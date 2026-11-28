@@ -2,6 +2,15 @@
 
 Original prompt: "lets go then, lets make this happen!!"
 
+## 2026-11-28 — Continue the revival with BallZ tracks and the 54-record census
+
+- User authorizes continued restoration, testing and deployment, with durable source/discovery tracking and the historical archive preserved. Start in an isolated checkout at99808b4; leave earlier checkouts and their receipts untouched.
+- Reconcile the54 dated census records with actual current destinations, retaining historical classifications separately from current fidelity and outstanding work. Do not infer playable games from a mesh or silently discard same-name revisions.
+- Recover the active566-vertex Atmel Slide1 rather than substituting the282-vertex StockRoom version. Preserve seven authored track studies, the original559-vertex Ball, material assignments/normals/UVs and four byte-identical texture files. Keep the older Slide1 as an explicit comparison. Source controls are incomplete and source rings temporary; no historical race is invented.
+- New content uses ordinary v2 model URLs and the existing host/API/renderer. Source poses live beneath reversible presentation transforms; the optional, separately labeled Rapier drop uses two world-root copies and exact trimesh/convex geometry. No shared runtime or solver implementation changes are required.
+- All54 dated records are now mapped in docs/revival-census.json and its generated readable report:44 have a current destination/subset and10 remain source-only. These are reachability links, not completion or54 browser acceptances. The original statuses and snapshot remain separate. Guards validate every identity, registered target and linked file.
+- Iteration evidence caught the reduced-gravity sleep threshold stopping the ball in mid-air. Preserve the source gravity's numeric value on scaled geometry as an explicitly accelerated current trial. The stronger browser check compares against an identical free-falling body and checks the first response against the visible mesh height. Reset returns paused; it does not race an automatically advancing simulation.
+
 ## 2026-11-26 — Restore Three.js Playground and Dominus in the current Studio
 
 - User asks for both original experiences, Studio access, tests and deployment; keep the historical archive unchanged. The follow-up also requests durable tracking of discoveries and remaining archaeology.

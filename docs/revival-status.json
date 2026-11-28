@@ -1,8 +1,8 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-11-26",
+  "updated": "2026-11-28",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
-  "historicalCensus": { "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md", "date": "2026-07-18", "distinctRecords": 54, "currentCompletionScore": false },
+  "historicalCensus": { "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md", "date": "2026-07-18", "distinctRecords": 54, "currentCompletionScore": false, "reconciliation": "docs/revival-census.json" },
   "experiences": [
     {
       "id": "threejs-playground", "phase": "ported", "fidelity": "source-with-explicit-adapters", "route": "?app=playground",
@@ -19,11 +19,36 @@
       "discovered": ["port_crateshed.X: 274 vertices, 176 triangles and four original material bindings recovered from binary X.", "renzokscale.X: 917 vertices, 1118 triangles and the original RENZOKDO.JPG recovered from binary X.", "The previous 63 decoded / 2 unsupported snapshot is superseded for these two assets; its original evidence is retained."],
       "remaining": ["The 28 placements are an ObjectLibrary editor grid. A completed authored village/game was not established; the 65-model gallery is a current inspection layout."],
       "verification": ["test/archive-revivals.test.mjs", "scripts/smoke-revival-dominus.mjs", "scripts/smoke-revival-lifecycle.mjs"]
+    },
+    {
+      "id": "ballz-tracks",
+      "phase": "ported",
+      "fidelity": "native-geometry-and-poses-with-explicit-physics-adapter",
+      "route": "?app=tracks",
+      "evidence": "public/assets/ports/archive-ballz-tracks.json",
+      "implementation": "src/archive-ballz-tracks-scene.ts",
+      "sourceStudies": 7,
+      "modelReferences": 9,
+      "exactRuntimeTextures": 4,
+      "discovered": [
+        "Slide1 Atmel (566 vertices/552 triangles) differs from the StockRoom revision (282/556).",
+        "SlideBumpGridTex is a distinct UV/vertex export; SlideLong1 is an existing Level1 alias and Pipe1 belongs to FlightX.",
+        "Scaling down gravity allowed the solver to sleep in mid-air; the modern accelerated drop keeps native poses and tests an independent free-fall control."
+      ],
+      "remaining": [
+        "Native input is incomplete and the 100 rings are debug placeholders, not a recovered race.",
+        "Unhosted studies still have no proven native spawn/camera/objective. StockRoom uses its earlier compact adapted export."
+      ],
+      "verification": [
+        "test/ballz-tracks.test.mjs",
+        "scripts/smoke-ballz-tracks.mjs",
+        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+      ]
     }
   ],
   "previewReconciliation": [
-    { "id": "ballz-slide1", "disposition": "needs-review", "note": "Do not confuse Slide1 with the already ported SlideLarge/Great Slide." },
-    { "id": "ballz-track-gallery", "disposition": "needs-review", "note": "Reconcile individual track revisions with current playable courses before counting scenes." },
+    {"id":"ballz-slide1","disposition":"graduated","note":"Native studies are current v2 worlds. Source controls, unhosted geometry and compact StockRoom fidelity remain explicit.","experience":"ballz-tracks"},
+    {"id":"ballz-track-gallery","disposition":"graduated","note":"Native studies are current v2 worlds. Source controls, unhosted geometry and compact StockRoom fidelity remain explicit.","experience":"ballz-tracks"},
     { "id": "ballz-xml-worlds", "disposition": "needs-review", "note": "Trace each authored XML composition and unresolved references." },
     { "id": "ballz2011-level1", "disposition": "modern-counterpart", "implementation": "src/archive-level1-2011-scene.ts" },
     { "id": "common-archive", "disposition": "modern-counterpart", "implementation": "src/archive-worlds.ts" },
@@ -41,7 +66,7 @@
     { "id": "xml-scene", "disposition": "needs-review", "note": "Compare source scene documents with the current legacy XML importer; do not imply all documents are exposed." }
   ],
   "researchQueue": [
-    { "id": "census-product-reconciliation", "state": "to-reconcile", "evidence": "docs/legacy-revival-audit.json", "next": "Map every one of the 54 dated historical records to current routes, original assets, behavior fidelity and exact acceptance evidence. Existing delivered families have their own linked revival documents; do not infer a current completion percentage from the old census." },
+    {"id":"census-product-reconciliation","state":"mapped-with-explicit-remaining-work","evidence":"docs/revival-census.json","next":"44 records link to a current equivalent/subset; 10 remain source-only. Continue XML compositions, BallZ18 AI and ZombieKiller; retain per-record fidelity work and separate acceptance receipts. This is not a completion percentage."},
     { "id": "cubz-original-keys", "state": "unestablished", "evidence": "docs/CUBZ_BUTTONS.md", "next": "Historical internal artwork/actions and old compressed payload versions. Current keys are explicit reconstructions, not proof of the original meanings." },
     { "id": "xml-reference-resolution", "state": "to-reconcile", "evidence": "src/content/xml-scene-documents.json", "next": "Resolve each missing/duplicate path against source versions and identify new binary-X candidates." },
     { "id": "historical-games", "state": "to-reconcile", "evidence": "src/race-definitions.ts", "next": "Trace ZombieKiller, native HUD/rules and remaining authored tracks into current product destinations." },
@@ -51,6 +76,6 @@
   ],
   "acceptance": {
     "rule": "Ported describes source integration, not passed tests or deployment. The corresponding commit/PR carries actual local gate, CI, production identity and browser receipts.",
-    "releaseIdentity": "release.json", "softwareEvidence": "output/revival/", "physicalAcceptance": "separate"
+    "releaseIdentity": "release.json", "softwareEvidence": "Commit/PR receipts; BallZ: output/ballz-revival/; Playground/Dominus: output/revival/", "physicalAcceptance": "separate"
   }
 }

@@ -1,0 +1,1662 @@
+{
+  "schema": "graphysx.revival-census/v1",
+  "reviewed": "2026-11-28",
+  "source": {
+    "path": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
+    "date": "2026-07-18",
+    "originalSha256": "2ea80f8ec8d47495fb8616e4ee1be7bd80ceb24c23b61338a9c9bbf9472f35b0",
+    "canonicalSha256": "2ea80f8ec8d47495fb8616e4ee1be7bd80ceb24c23b61338a9c9bbf9472f35b0",
+    "snapshot": "test/fixtures/revival/census-2026-07-18.md"
+  },
+  "scope": "Source-to-product reconciliation, not a completion score, full historical fidelity, or acceptance of every route on this revision.",
+  "records": [
+    {
+      "id": "archive-census-01",
+      "number": 1,
+      "name": "Main Menu",
+      "original": {
+        "name": "Main Menu",
+        "section": "1. Scene3D application flow",
+        "line": 47,
+        "evidence": "Application screen",
+        "datedStatus": "RESTORED",
+        "datedFinding": "Modern project-family home is reachable, readable, and versioned; exact `MainMenuScreen.layout` now supplies original GUI provenance"
+      },
+      "disposition": "mapped-current",
+      "current": "L’accueil actuel sépare création, jeux et archives. Les anciens menus sont une provenance, pas une seconde application à conserver.",
+      "remaining": "Comparer les intentions des dispositions natives sans imposer leur ancienne ergonomie.",
+      "implementation": [
+        "src/showroom-welcome.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?intro=0",
+          "entry": "Accueil",
+          "file": "src/main.ts",
+          "token": "mountFrontDoor"
+        }
+      ],
+      "verification": [
+        "scripts/smoke-ux-navigation.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-02",
+      "number": 2,
+      "name": "Select Race",
+      "original": {
+        "name": "Select Race",
+        "section": "1. Scene3D application flow",
+        "line": 48,
+        "evidence": "Application screen",
+        "datedStatus": "RESTORED",
+        "datedFinding": "All BallZ challenges, references, records, and load state are exposed; exact `SetRaceScreen.layout` proves the three source rule modes"
+      },
+      "disposition": "mapped-current",
+      "current": "Le menu BallZ et les listes de jeux donnent accès aux parcours actuels.",
+      "remaining": "Les trois modes source et toutes les destinations natives ne sont pas intégralement rapprochés.",
+      "implementation": [
+        "src/ballz-menu.ts",
+        "src/games-shelf.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "workflow",
+          "id": "games-shelf",
+          "entry": "Accueil → Jeux",
+          "file": "src/main.ts",
+          "token": "openGamesShelf"
+        }
+      ],
+      "verification": [
+        "scripts/smoke-ballz.mjs",
+        "scripts/smoke-archive-cup.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-03",
+      "number": 3,
+      "name": "Gameplay",
+      "original": {
+        "name": "Gameplay",
+        "section": "1. Scene3D application flow",
+        "line": 49,
+        "evidence": "Application screen",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "BallZ and vehicle loops work; legacy behavior/content fidelity remains"
+      },
+      "disposition": "mapped-current",
+      "current": "Les parcours courants utilisent le moteur v2. Leur existence ne prouve pas toutes les règles de GamePlayScreen.",
+      "remaining": "Règles/HUD/caméra, modes manquants et correspondance des variantes.",
+      "implementation": [
+        "src/ballz-level-scene.ts",
+        "src/race-definitions.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "game",
+          "id": "archive-ballz-level1",
+          "entry": "Accueil → Jeux / BallZ / Archive Cup",
+          "file": "src/main.ts",
+          "token": "\"archive-ballz-level1\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-ballz.mjs",
+        "scripts/smoke-archive-cup.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-04",
+      "number": 4,
+      "name": "After Race",
+      "original": {
+        "name": "After Race",
+        "section": "1. Scene3D application flow",
+        "line": 50,
+        "evidence": "Application screen",
+        "datedStatus": "RESTORED",
+        "datedFinding": "Completion, medal, records, replay, and next flow work; `AfterRaceScreen.layout` proves Total Time, Best Lap, Rings, and Next Level"
+      },
+      "disposition": "mapped-current",
+      "current": "Le résultat, les records et la reprise existent dans la couche de jeu actuelle.",
+      "remaining": "Comparer chaque champ/transition des écrans natifs et les références de temps.",
+      "implementation": [
+        "src/ballz-play.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "workflow",
+          "id": "after-race",
+          "entry": "Jeux → terminer une course",
+          "file": "src/main.ts",
+          "token": "resumeArchiveCup"
+        }
+      ],
+      "verification": [
+        "scripts/smoke-results-browser.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-05",
+      "number": 5,
+      "name": "Scene Editor Screen",
+      "original": {
+        "name": "Scene Editor Screen",
+        "section": "1. Scene3D application flow",
+        "line": 51,
+        "evidence": "Application screen",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Tile editor/live preview exist; exact `EditorScreen.layout` restores the transform/mass/static/debug and Save/Load/Clear/Add X/Add TVM/Delete vocabulary, while full scene authoring remains"
+      },
+      "disposition": "mapped-current",
+      "current": "Le Studio permet modifier, sauvegarder, rouvrir et annuler des documents v2.",
+      "remaining": "Les commandes de l’éditeur natif restent des éléments de provenance ; les formats non intégrés demandent leur adaptateur.",
+      "implementation": [
+        "src/studio-simple.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "workflow",
+          "id": "studio",
+          "entry": "Accueil → Studio",
+          "file": "src/main.ts",
+          "token": "showViewport"
+        }
+      ],
+      "verification": [
+        "scripts/smoke-studio-simple.mjs",
+        "scripts/smoke-my-creations.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-06",
+      "number": 6,
+      "name": "Math Game Screen",
+      "original": {
+        "name": "Math Game Screen",
+        "section": "1. Scene3D application flow",
+        "line": 52,
+        "evidence": "Application screen",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Exact formula/molecule workbench scope is live with 10,000 molecules, 100 lanes, and all six source 1024px NightSky BMP faces; `MathGameScreen.layout` confirms A/B/C/M sliders and X Scale. First-person intent confirms this is a Math visualization playground—not a scored game; exact historical composition remains partial"
+      },
+      "disposition": "mapped-current",
+      "current": "Math Lab est maintenant une page de formules éditables ; l’ancienne Math Game ne doit pas être présentée comme un jeu à score.",
+      "remaining": "Rapprocher la composition native, les molécules et les paramètres A/B/C/M du nouvel atelier.",
+      "implementation": [
+        "src/math-lab-page.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "math-lab.html",
+          "entry": "Accueil → Math Lab",
+          "file": "src/main.ts",
+          "token": "math-lab.html"
+        }
+      ],
+      "verification": [
+        "scripts/smoke-math-lab.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-07",
+      "number": 7,
+      "name": "Intro Physics Showcase",
+      "original": {
+        "name": "Intro Physics Showcase",
+        "section": "2. ArduinoGUI screen flow",
+        "line": 61,
+        "evidence": "Application screen",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Physics Lab covers constraints/stacks, not the exact alien-floor/light/cylinder scene"
+      },
+      "disposition": "mapped-current",
+      "current": "La scène de vingt cylindres C# et son sol Alien sont reconstruits en v2, avec masses sources et poussée par clic.",
+      "remaining": "Caméra, lumière et réponse Newton/Rapier restent adaptées.",
+      "implementation": [
+        "src/archive-revival-scenes.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "shelf-scene",
+          "id": "archive-native-intro",
+          "entry": "Accueil → Archives",
+          "file": "src/shelf-thumbnails.ts",
+          "token": "\"archive-native-intro\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-revival.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-08",
+      "number": 8,
+      "name": "Arduino Math Screen",
+      "original": {
+        "name": "Arduino Math Screen",
+        "section": "2. ArduinoGUI screen flow",
+        "line": 62,
+        "evidence": "Application screen",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Covered by Math Game, without exact screen composition"
+      },
+      "disposition": "mapped-current",
+      "current": "Math Lab est un équivalent de fonction, pas la reconstruction de cet écran Arduino.",
+      "remaining": "Composition C#, branchements et interactions d’origine.",
+      "implementation": [
+        "src/math-lab-page.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "math-lab.html",
+          "entry": "Accueil → Math Lab",
+          "file": "src/main.ts",
+          "token": "math-lab.html"
+        }
+      ],
+      "verification": [
+        "scripts/smoke-math-lab.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-09",
+      "number": 9,
+      "name": "Arduino BallZ Screen",
+      "original": {
+        "name": "Arduino BallZ Screen",
+        "section": "2. ArduinoGUI screen flow",
+        "line": 63,
+        "evidence": "Application screen",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Covered by the modern BallZ loop, not reconstructed as this exact screen version"
+      },
+      "disposition": "mapped-current",
+      "current": "BallZ fournit une boucle actuelle, sans revendiquer l’écran Arduino d’origine.",
+      "remaining": "Reconstituer l’écran C# et distinguer simulation, protocole et matériel.",
+      "implementation": [
+        "src/ballz-level-scene.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "game",
+          "id": "archive-ballz-level1",
+          "entry": "Accueil → Jeux / BallZ / Archive Cup",
+          "file": "src/main.ts",
+          "token": "\"archive-ballz-level1\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-ballz.mjs",
+        "scripts/smoke-archive-cup.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-10",
+      "number": 10,
+      "name": "Default Terrain / Atmosphere Scene",
+      "original": {
+        "name": "Default Terrain / Atmosphere Scene",
+        "section": "3. Implemented legacy scene classes and modes",
+        "line": 72,
+        "evidence": "`Yanik C++ BCKUP/3DScenes.h` — `CLDefaultScene`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Terrain, sharp archive skies, animated distortion water, day/night lighting, and a haze pass exist; authored heightmaps and reflection/refraction remain"
+      },
+      "disposition": "mapped-current",
+      "current": "L’observatoire expose les courbes jour/nuit ; les scènes Impreza reprennent des terrains sources. Ce sont des sous-ensembles identifiés.",
+      "remaining": "L’assemblage CLDefaultScene complet, eau/réflexion/réfraction et éclairage exact.",
+      "implementation": [
+        "src/archive-day-night-scene.ts",
+        "src/impreza-scene.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "shelf-scene",
+          "id": "archive-day-night-rig",
+          "entry": "Accueil → Archives",
+          "file": "src/main.ts",
+          "token": "\"archive-day-night-rig\""
+        },
+        {
+          "kind": "route",
+          "id": "?app=impreza",
+          "entry": "Accueil → Archives → Impreza",
+          "file": "src/main.ts",
+          "token": "id === \"impreza\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-day-night.mjs",
+        "scripts/smoke-impreza.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-11",
+      "number": 11,
+      "name": "BallZ Scene",
+      "original": {
+        "name": "BallZ Scene",
+        "section": "3. Implemented legacy scene classes and modes",
+        "line": 73,
+        "evidence": "`Archive/bckup/3DScenes.h` — `CLBallZScene`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Shell/controller, physics, rings, and gates are playable"
+      },
+      "disposition": "mapped-current",
+      "current": "Les courses BallZ et la visite Atmel Slide1 sont accessibles séparément.",
+      "remaining": "Ne pas confondre la classe BallZ générique, les arènes ASCII et les maquettes sans règles terminées.",
+      "implementation": [
+        "src/ballz-level-scene.ts",
+        "src/archive-ballz-tracks-scene.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "game",
+          "id": "archive-ballz-level1",
+          "entry": "Accueil → Jeux / BallZ / Archive Cup",
+          "file": "src/main.ts",
+          "token": "\"archive-ballz-level1\""
+        },
+        {
+          "kind": "route",
+          "id": "?app=tracks",
+          "entry": "Accueil → Archives → Pistes BallZ",
+          "file": "src/main.ts",
+          "token": "id === \"tracks\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-ballz-tracks.mjs",
+        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-12",
+      "number": 12,
+      "name": "Car Scene",
+      "original": {
+        "name": "Car Scene",
+        "section": "3. Implemented legacy scene classes and modes",
+        "line": 74,
+        "evidence": "`AtmelCubx/AtmelCubx/CarScene.cpp`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "One Impreza/Piste trial works. First-person intent confirms more cars and eventual vehicle/BallZ multiplayer were planned evolution, not completed features missing from this scene; terrain/opponents/network remain unfinished"
+      },
+      "disposition": "mapped-current",
+      "current": "Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables.",
+      "remaining": "Sémantique pneus/solveur, audio, véhicules orphelins et éventuel réseau ; pas de multijoueur historique attesté comme terminé.",
+      "implementation": [
+        "src/impreza-scene.ts",
+        "src/impreza-app.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=impreza",
+          "entry": "Accueil → Archives → Impreza",
+          "file": "src/main.ts",
+          "token": "id === \"impreza\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-impreza.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-13",
+      "number": 13,
+      "name": "Skybox Selector",
+      "original": {
+        "name": "Skybox Selector",
+        "section": "3. Implemented legacy scene classes and modes",
+        "line": 75,
+        "evidence": "`Yanik C++ BCKUP/3DScenes.cpp` — `CLSkyboxSelectScene`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Dedicated mode restores five 50-unit cubes on the 125-unit ring, five exact sky sets, archived camera, 50°/s rotation, click/zoom and panorama orbit. First-person intent places this selector in the welcome showroom while authored worlds retain assigned skies; that live assignment path and TV3D chase timing remain"
+      },
+      "disposition": "source-only",
+      "current": "L’ancien sélecteur à cinq cubes demeure une implémentation native/legacy, sans destination v2 exacte établie.",
+      "remaining": "Porter ses cinq ciels, sa sélection et son rattachement aux mondes ; ne pas le confondre avec Skybox Spiral.",
+      "implementation": [
+        "src/archive-skybox.ts",
+        "src/archive-skybox.ts"
+      ],
+      "destinations": [],
+      "verification": []
+    },
+    {
+      "id": "archive-census-14",
+      "number": 14,
+      "name": "Car Selector",
+      "original": {
+        "name": "Car Selector",
+        "section": "3. Implemented legacy scene classes and modes",
+        "line": 76,
+        "evidence": "`CubXSolution/3DScenes.cpp` — `CLCarSelectScene`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Dedicated mode restores the one-Impreza height terrain, recovered water distortion, gravity drop, archived camera and free-camera preview; the archived click callback was empty, so no invented confirmation flow is claimed"
+      },
+      "disposition": "source-only",
+      "current": "La visite des voitures/terrains existe dans Impreza ; le sélecteur natif distinct n’est pas rebranché comme écran actuel.",
+      "remaining": "Rapprocher terrain, caméra et callback natif vide sans inventer une confirmation.",
+      "implementation": [
+        "src/race-definitions.ts",
+        "src/impreza-app.ts"
+      ],
+      "destinations": [],
+      "verification": []
+    },
+    {
+      "id": "archive-census-15",
+      "number": 15,
+      "name": "CubX Hub World",
+      "original": {
+        "name": "CubX Hub World",
+        "section": "3. Implemented legacy scene classes and modes",
+        "line": 77,
+        "evidence": "`AtmelCubx/AtmelCubx/CubXScene.cpp`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "CubX/Earth/clock/domotic composition has a browser preview; the older 16-TVA CubXActor family now has a separate exact-geometry/timing inspector with all eight click meshes and the broken eighth actor slot preserved"
+      },
+      "disposition": "mapped-current",
+      "current": "L’accueil Atmel est accessible à partir du menu CubZ et conserve Terre/panneau/afficheurs.",
+      "remaining": "Lignée des seize acteurs, horloge/alphabet exacts, interactions domotiques et réception matérielle.",
+      "implementation": [
+        "src/cubx-atmel-scene.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=cubx",
+          "entry": "Accueil → Archives → CubZ → accueil Atmel",
+          "file": "src/main.ts",
+          "token": "id === \"cubx\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-cubx-atmel.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-16",
+      "number": 16,
+      "name": "CubZ Animated Cube Menu",
+      "original": {
+        "name": "CubZ Animated Cube Menu",
+        "section": "3. Implemented legacy scene classes and modes",
+        "line": 78,
+        "evidence": "`CubZ.cpp`, `MenuManager.cpp`, `CubeRot.tva`, `CubeOpen.tva`; first-person choreography",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "The full linked eight-cube/twelve-cylinder assembly now remains visible while source rotation brings the selected corner under a focused camera; top and two facing faces hinge via Right08/Top08/Left08 and carry four action buttons plus Close before reversing home. Original actor/button materials, exact labels, nice-scene composition and validated TV3D handedness remain"
+      },
+      "disposition": "mapped-current",
+      "current": "Le menu CubZ utilise la structure liée, la rotation centrale et les panneaux portant leurs boutons ; 32 actions internes sont proposées avec leur provenance.",
+      "remaining": "Les dessins et significations de toutes les touches natives restent partiellement reconstruits.",
+      "implementation": [
+        "src/cubz-menu-scene.ts",
+        "src/cubz-menu-app.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=cubx",
+          "entry": "Accueil → Archives → CubZ",
+          "file": "src/main.ts",
+          "token": "id === \"cubx\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-cubz-menu.mjs",
+        "scripts/smoke-cubz-buttons.mjs",
+        "scripts/smoke-cubz-studio-framing.mjs",
+        "scripts/smoke-cubz-storage.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-17",
+      "number": 17,
+      "name": "FlightX Pipe Flight",
+      "original": {
+        "name": "FlightX Pipe Flight",
+        "section": "3. Implemented legacy scene classes and modes",
+        "line": 79,
+        "evidence": "`FlightXScene.cpp`, `pipe1.tvm`; first-person mode intent",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Decoded pipe1 and archive airplane are playable with source-derived roll/pitch/thrust/airbrake/reset controls, HUD, and a verified 14-gate recovery route. Intended scope is now known—free flight, gates, timed loop and laps/race—but only the current recovery run is implemented and exact authored layouts remain unproven"
+      },
+      "disposition": "mapped-current",
+      "current": "FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++.",
+      "remaining": "Parcours originaux, réglages fins et réception humaine des modes.",
+      "implementation": [
+        "src/flightx-app.ts",
+        "src/flightx-revival.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=flightx",
+          "entry": "Accueil → Archives → FlightX",
+          "file": "src/main.ts",
+          "token": "id === \"flightx\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-flightx.mjs",
+        "scripts/smoke-flightx-modes.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-18",
+      "number": 18,
+      "name": "Notes Manager",
+      "original": {
+        "name": "Notes Manager",
+        "section": "3. Implemented legacy scene classes and modes",
+        "line": 80,
+        "evidence": "`Area.h` — `NOTEMGR_MODE`, `NotesManager.cpp`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Dedicated CubX-system visit preserves the exact 50-slot marble note block, zero-note start, 30-unit add cube, source layout, sequential activation and reset; the GUI layout and any text/edit/delete/save/load model are absent from the archive"
+      },
+      "disposition": "mapped-current",
+      "current": "Le bloc spatial de cinquante plaques et l’ajout séquentiel fonctionnent en v2.",
+      "remaining": "Le modèle texte/édition/suppression/persistance natif n’est pas établi : les plaques ne sont pas un gestionnaire de notes complet.",
+      "implementation": [
+        "src/archive-worlds.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "shelf-scene",
+          "id": "archive-notes",
+          "entry": "Accueil → Archives",
+          "file": "src/main.ts",
+          "token": "\"archive-notes\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-archive-worlds.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-19",
+      "number": 19,
+      "name": "CubX Screensaver",
+      "original": {
+        "name": "CubX Screensaver",
+        "section": "3. Implemented legacy scene classes and modes",
+        "line": 81,
+        "evidence": "`Screensaver.cpp`, `CubXScreensaver.tva`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Browser QA verified the 10-second idle orbit and 5°/s behavior; original TVA animation, aim target, and settings UI remain"
+      },
+      "disposition": "mapped-current",
+      "current": "Le CubZ actuel dispose d’une animation d’attente solidaire. Elle n’atteste pas tous les réglages du CubXScreensaver natif.",
+      "remaining": "Comparer l’animation/settings et les différentes familles d’acteurs d’origine.",
+      "implementation": [
+        "src/cubz-menu-scene.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=cubx",
+          "entry": "Archives → CubZ → attendre",
+          "file": "src/main.ts",
+          "token": "id === \"cubx\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-cubz-menu.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-20",
+      "number": 20,
+      "name": "Input & Device Lab",
+      "original": {
+        "name": "Input & Device Lab",
+        "section": "3. Implemented legacy scene classes and modes",
+        "line": 90,
+        "evidence": "BallZ18 `SerialComm.unity` + `ArduinoCtrl.unity`; GraphysX ArduinoGUI; AtmelCubx device-control lineage",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "One simulation-first best-version lab now has the source-sized live gamepad monitor, five serial profiles, exact robot frames, 182-point sonar sweep, eight I/O channels, four HHMM schedules, and repaired MeArm values. Physical Web Serial remains permission-gated and disabled pending hardware QA; no port is scanned or opened automatically"
+      },
+      "disposition": "source-only",
+      "current": "Le laboratoire historique et ses protocoles sont conservés ; aucun accès produit exact ni réception physique n’est établi par ce lot.",
+      "remaining": "Porter la simulation dans le moteur actuel, puis valider le matériel séparément avec autorisation.",
+      "implementation": [
+        "src/input-device-lab.ts"
+      ],
+      "destinations": [],
+      "verification": []
+    },
+    {
+      "id": "archive-census-21",
+      "number": 21,
+      "name": "Three.js Playground",
+      "original": {
+        "name": "Three.js Playground",
+        "section": "3. Implemented legacy scene classes and modes",
+        "line": 96,
+        "evidence": "`SBQC/public/Projects/3D Playground`",
+        "datedStatus": "RESTORED",
+        "datedFinding": "Complete source-backed browser composition with nine hash-locked runtime assets, all 16 original dat.GUI controllers, original FPS value/progress/color bands, Asteroids sky, Airplane.glb orbit, three shader-deformed spheres, procedural raycastable terrain, three Earth-textured bodies, cube, line and animated light. The hash-identical iGrow backup remains one alias"
+      },
+      "disposition": "mapped-current",
+      "current": "La composition Playground, ses vrais modèles, textures, déformations et animations est un document v2.",
+      "remaining": "Rendu historique pixel pour pixel non certifié ; les adaptations caméra/lumière et contrôles optionnels sont documentées.",
+      "implementation": [
+        "src/archive-playground-scene.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=playground",
+          "entry": "Accueil → Archives → Playground",
+          "file": "src/main.ts",
+          "token": "id === \"playground\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-revival-playground.mjs",
+        "scripts/smoke-revival-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-22",
+      "number": 22,
+      "name": "BallZ / Blender Level 1 Prototype",
+      "original": {
+        "name": "BallZ / Blender Level 1 Prototype",
+        "section": "3. Implemented legacy scene classes and modes",
+        "line": 97,
+        "evidence": "`blenderModel/Levels/Level1.blend`; Unity BallZ `Level1.fbx`",
+        "datedStatus": "RESTORED",
+        "datedFinding": "The best 356-vertex / 354-polygon revision is a complete authored geometry visit with its exact mesh, material, source camera and point light. It is not turned into a race because no host, spawn, physics, controls, checkpoints, rules or objective survives"
+      },
+      "disposition": "source-only",
+      "current": "L’export Blender Level1 est conservé séparément. Ce n’est ni le Level1 ASCII ni le Level1 TVM de 2011.",
+      "remaining": "Établir sa composition, ses matériaux et un accès v2 avant de le déclarer porté.",
+      "implementation": [
+        "src/content/ballz-blender-level1-export.json"
+      ],
+      "destinations": [],
+      "verification": []
+    },
+    {
+      "id": "archive-census-23",
+      "number": 23,
+      "name": "Maison Explorer",
+      "original": {
+        "name": "Maison Explorer",
+        "section": "3. Implemented legacy scene classes and modes",
+        "line": 98,
+        "evidence": "`blenderModel/Maison/maison.blend`; `Cuisine.blend`",
+        "datedStatus": "RESTORED",
+        "datedFinding": "One explorer preserves the complete best House and Kitchen compositions as separate source-camera/overview subspaces. The kitchen's absent unpacked Desktop JPG remains explicit; `.blend1` files remain older revisions, not extra scenes"
+      },
+      "disposition": "mapped-current",
+      "current": "Les compositions Maison et Cuisine conservent leurs pièces d’origine et passent au Studio.",
+      "remaining": "Caméra de visite/éclairage actuels ; garder l’étude de volumes distincte des compositions retrouvées.",
+      "implementation": [
+        "src/archive-worlds.ts",
+        "src/maison-app.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=maison",
+          "entry": "Accueil → Archives → Maison & Cuisine",
+          "file": "src/main.ts",
+          "token": "id === \"maison\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-maison.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-24",
+      "number": 24,
+      "name": "Unity Arena Archive",
+      "original": {
+        "name": "Unity Arena Archive",
+        "section": "3. Implemented legacy scene classes and modes",
+        "line": 99,
+        "evidence": "`bckup/Unity Projects/Arena/Assets/Arena.unity`; `Arena.obj`; `arena.png`",
+        "datedStatus": "RESTORED",
+        "datedFinding": "Complete scriptless 2017 Unity environment with the exact 48-vertex / 44-face octagonal OBJ, 1024² hand-painted atlas, Standard material values, source object transform, 60° camera and directional-light orientation. Overview/fill/double-sided inspection adapters are disclosed; no gameplay is invented"
+      },
+      "disposition": "mapped-current",
+      "current": "Le maillage OBJ et l’atlas Unity Arena composent un monde v2. Aucun gameplay n’est inventé.",
+      "remaining": "Rendu/éclairage du moteur Unity adaptés.",
+      "implementation": [
+        "src/archive-worlds.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "shelf-scene",
+          "id": "archive-unity-arena",
+          "entry": "Accueil → Archives",
+          "file": "src/main.ts",
+          "token": "\"archive-unity-arena\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-archive-worlds.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-25",
+      "number": 25,
+      "name": "Archive Level 1 — ASCII",
+      "original": {
+        "name": "Archive Level 1 — ASCII",
+        "section": "4. Authored BallZ arenas",
+        "line": 105,
+        "evidence": "`levelList.xml`, `Level1_base.ASCII`, `screenShotLevel1.png`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Exact 20×20 T layout, 20 R checkpoints, @ spawn, four posts, three laps, source 0.3-radius BallZ, ClearBlue, Alien01_B floor and archived best time are live; camera/light/handling remain"
+      },
+      "disposition": "mapped-current",
+      "current": "Level1 ASCII est accessible dans BallZ et l’Archive Cup.",
+      "remaining": "Caméra/lumière/handling et parité complète du moteur natif.",
+      "implementation": [
+        "src/archive-ballz-levels.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "game",
+          "id": "archive-ballz-level1",
+          "entry": "Accueil → Jeux / BallZ / Archive Cup",
+          "file": "src/main.ts",
+          "token": "\"archive-ballz-level1\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-archive-levels.mjs",
+        "scripts/smoke-archive-cup.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-26",
+      "number": 26,
+      "name": "Archive Level 2 — ASCII",
+      "original": {
+        "name": "Archive Level 2 — ASCII",
+        "section": "4. Authored BallZ arenas",
+        "line": 106,
+        "evidence": "`levelList.xml`, `Level2_base.ASCII`, `screenShotLevel2.png`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Exact 20×20 Z layout, 20 R checkpoints, @ spawn, four posts, three laps, source 0.3-radius BallZ, LostValley, checker/Wood03 materials, ten human proxies and archived best time are live; exact humans/camera/light/handling remain"
+      },
+      "disposition": "mapped-current",
+      "current": "Level2 ASCII est accessible dans BallZ et l’Archive Cup.",
+      "remaining": "Acteurs humains exacts, caméra/lumière et comportement natif.",
+      "implementation": [
+        "src/archive-ballz-levels.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "game",
+          "id": "archive-ballz-level2",
+          "entry": "Accueil → Jeux / BallZ / Archive Cup",
+          "file": "src/main.ts",
+          "token": "\"archive-ballz-level2\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-archive-levels.mjs",
+        "scripts/smoke-archive-cup.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-27",
+      "number": 27,
+      "name": "Archive Level 3 — ASCII",
+      "original": {
+        "name": "Archive Level 3 — ASCII",
+        "section": "4. Authored BallZ arenas",
+        "line": 107,
+        "evidence": "`levelList.xml`, `Level3_base.ASCII`, `screenShotLevel3.png`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Exact 20×19 M/r layout, 20 checkpoints, `$` spawn, four posts, three laps, source 0.3-radius BallZ, NightSky, Alien02 floor and archived best time are live; the Metal03 texture family survives but has no proven Level 3 binding, while camera/light/handling remain"
+      },
+      "disposition": "mapped-current",
+      "current": "Level3 est composé dans le moteur v2 et accessible dans les jeux.",
+      "remaining": "Caméra/lumière/handling et affectations de matières non prouvées.",
+      "implementation": [
+        "src/archive-level3-scene.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "game",
+          "id": "archive-level3-v2",
+          "entry": "Accueil → Jeux / BallZ / Archive Cup",
+          "file": "src/main.ts",
+          "token": "\"archive-level3-v2\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-level3.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-28",
+      "number": 28,
+      "name": "BallZ18 Level 01 — AI Circuit",
+      "original": {
+        "name": "BallZ18 Level 01 — AI Circuit",
+        "section": "4. Authored BallZ arenas",
+        "line": 108,
+        "evidence": "`BallZ18/Assets/!Scenes/Level01.unity`, `L1_floor.blend`, `CtrlerAI_Ball.cs`, `TargetLooper.cs`, `Countdown.cs`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Exact eight-object blue/red Blender circuit, both source starts, seven-point Raceline, 0.5-radius player, torque BallAI with the scene's 15-rad/s cap, source local wood cube, repaired countdown lock, byte-identical 3/2/1 and GO audio, and exact half/lap segments are playable. The source times recurring laps but has no terminal win, so the disclosed three-lap finish is a canonical revival layer"
+      },
+      "disposition": "source-only",
+      "current": "Les données Unity BallZ18 et l’ancienne course AI sont conservées, mais aucune entrée actuelle équivalente n’est établie.",
+      "remaining": "Porter ensemble le circuit, le rival, la séquence de départ, le son et les règles ; la limite de trois tours était une adaptation.",
+      "implementation": [
+        "src/content/ballz18-level01.json",
+        "src/race-definitions.ts"
+      ],
+      "destinations": [],
+      "verification": []
+    },
+    {
+      "id": "archive-census-29",
+      "number": 29,
+      "name": "Suzanne 1",
+      "original": {
+        "name": "Suzanne 1",
+        "section": "4. Authored BallZ arenas",
+        "line": 109,
+        "evidence": "`Suzanne1.ASCII`, `Suzanne1.xml`, `Suzanne1.png`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Correct 40×40 arena is live with 208 walls, 45 chain assemblies, 15 checkpoints, three pistons, two effects, exact 0.3-radius BallZ/start/gates and three laps; CubX actors, Airplane integration, legacy HUD/camera and exact old bindings remain"
+      },
+      "disposition": "mapped-current",
+      "current": "La vraie arène Suzanne1 ASCII est accessible ; l’étude mécanique est séparée.",
+      "remaining": "Acteurs CubX, Airplane, HUD/caméra et bindings historiques.",
+      "implementation": [
+        "src/archive-suzanne1-scene.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "game",
+          "id": "archive-suzanne1",
+          "entry": "Accueil → Jeux / BallZ / Archive Cup",
+          "file": "src/main.ts",
+          "token": "\"archive-suzanne1\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-suzanne1.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-30",
+      "number": 30,
+      "name": "Suzanne 2",
+      "original": {
+        "name": "Suzanne 2",
+        "section": "4. Authored BallZ arenas",
+        "line": 110,
+        "evidence": "`Suzanne2.ASCII`, `Suzanne2.xml`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Dedicated visit preserves the exact 40×40 composition, 315 collision cubes, 15 rings, chains, pistons, gates, effects, SuperCage player, Airplane, BonedGate and billboard; it exposes the shipped two-pickup/no-lap-target rule conflict without inventing corrected play"
+      },
+      "disposition": "mapped-current",
+      "current": "La composition Suzanne2 est une scène actuelle distincte.",
+      "remaining": "Rendre explicite le conflit natif de deux pickups/sans cible de tours ; ne pas prétendre une course historiquement corrigée.",
+      "implementation": [
+        "src/archive-suzanne2-scene.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "game",
+          "id": "archive-suzanne2",
+          "entry": "Accueil → Jeux / BallZ / Archive Cup",
+          "file": "src/main.ts",
+          "token": "\"archive-suzanne2\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-suzanne2.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-31",
+      "number": 31,
+      "name": "World 1",
+      "original": {
+        "name": "World 1",
+        "section": "5. BallZ world and slide concepts",
+        "line": 125,
+        "evidence": "StockRoom `World1*.TVM` assembly",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Decoded geometry is visitable with a prototype ring trial; materials/original intent remain"
+      },
+      "disposition": "mapped-current",
+      "current": "World1 est accessible comme monde récupéré avec un défi actuel.",
+      "remaining": "Matériaux et intention native ; distinguer le défi ajouté.",
+      "implementation": [
+        "src/archive-world1-scene.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "game",
+          "id": "archive-world1",
+          "entry": "Accueil → Jeux / BallZ / Archive Cup",
+          "file": "src/main.ts",
+          "token": "\"archive-world1\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-world1.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-32",
+      "number": 32,
+      "name": "Map 1 (2011)",
+      "original": {
+        "name": "Map 1 (2011)",
+        "section": "5. BallZ world and slide concepts",
+        "line": 126,
+        "evidence": "`BallZ 2011/BallZ/Map1.TVM`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Decoded vertical geometry is visitable; authored materials/play rules remain"
+      },
+      "disposition": "mapped-current",
+      "current": "Map1 vertical est composé et accessible dans les jeux.",
+      "remaining": "Matériaux et règles originales restent à établir.",
+      "implementation": [
+        "src/archive-map1-scene.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "game",
+          "id": "archive-map1",
+          "entry": "Accueil → Jeux / BallZ / Archive Cup",
+          "file": "src/main.ts",
+          "token": "\"archive-map1\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-map1.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-33",
+      "number": 33,
+      "name": "BallZ 2011 Level 0",
+      "original": {
+        "name": "BallZ 2011 Level 0",
+        "section": "5. BallZ world and slide concepts",
+        "line": 127,
+        "evidence": "`BallZ 2011/Release/Media/Level0.TVM`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Level0.TVM is byte-identical to SlideLarge.TVM; the decoded Great Slide is reachable/playable, while materials, original rules, and finish-loop fidelity remain"
+      },
+      "disposition": "mapped-current",
+      "current": "Level0 est l’alias binaire de SlideLarge / Great Slide, déjà accessible ; il ne devient pas une nouvelle scène.",
+      "remaining": "Fidélité des matériaux, règles et boucle de fin.",
+      "implementation": [
+        "src/agent-world-starters.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "game",
+          "id": "archive-great-slide",
+          "entry": "Accueil → Jeux / BallZ / Archive Cup",
+          "file": "src/main.ts",
+          "token": "\"archive-great-slide\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-great-slide.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-34",
+      "number": 34,
+      "name": "BallZ 2011 Level 1",
+      "original": {
+        "name": "BallZ 2011 Level 1",
+        "section": "5. BallZ world and slide concepts",
+        "line": 128,
+        "evidence": "`BallZ 2011/Release/Media/Level1.TVM`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Distinct non-race concept visit preserves the exact 828-vertex/1,648-triangle mesh and two closed components; neutral material, normalization and visit camera are labeled presentation because no loader, binding or gameplay survives"
+      },
+      "disposition": "mapped-current",
+      "current": "Le maillage 828 sommets / 1648 triangles est une visite/concept distinct.",
+      "remaining": "Chargeur, matières et gameplay non établis ; ne pas promouvoir SlideLong1 en course supplémentaire.",
+      "implementation": [
+        "src/archive-level1-2011-scene.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "game",
+          "id": "archive-level1-2011",
+          "entry": "Accueil → Jeux / BallZ / Archive Cup",
+          "file": "src/main.ts",
+          "token": "\"archive-level1-2011\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-level1-2011.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-35",
+      "number": 35,
+      "name": "Slide 1",
+      "original": {
+        "name": "Slide 1",
+        "section": "5. BallZ world and slide concepts",
+        "line": 129,
+        "evidence": "active Atmel `Media/Models/Slide1.tvm`, `Ball.tvm`, `Slide.cpp`, `Level.cpp`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Dedicated non-race visit preserves the correct 566v/552t revision, exact slide/Ball transforms, mass, chase offset, gravity, material and contact constants; incomplete input and explicitly temporary rings remain disclosed"
+      },
+      "disposition": "mapped-current",
+      "current": "La bonne révision Atmel 566/552, sa vraie balle et ses poses sont portées ; la révision StockRoom 282/556 reste comparée séparément.",
+      "remaining": "Commandes natives incomplètes, anneaux de débogage et parité Newton ; l’essai Rapier est actuel et accéléré.",
+      "implementation": [
+        "src/archive-ballz-tracks-scene.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=tracks",
+          "entry": "Archives → Pistes BallZ → Slide 1",
+          "file": "src/main.ts",
+          "token": "id === \"tracks\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-ballz-tracks.mjs",
+        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-36",
+      "number": 36,
+      "name": "Slide 1A",
+      "original": {
+        "name": "Slide 1A",
+        "section": "5. BallZ world and slide concepts",
+        "line": 130,
+        "evidence": "`Slide1a.tvm`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Exact 2,271v/2,849t legacy slide is visitable in the six-source gallery with older static-host transform/StdMat evidence; the later Ball assembly is not borrowed"
+      },
+      "disposition": "mapped-current",
+      "current": "Maquette v2 sélectionnable : 2271 sommets / 2849 triangles, pose et StdMat de l’ancien hôte.",
+      "remaining": "Ne pas emprunter la balle et les règles d’une autre révision.",
+      "implementation": [
+        "src/archive-ballz-tracks-scene.ts",
+        "public/assets/ports/archive-ballz-tracks.json"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=tracks",
+          "entry": "Archives → Pistes BallZ → slide1a-legacy-active",
+          "file": "src/main.ts",
+          "token": "id === \"tracks\"",
+          "asset": "slide1a-legacy-active"
+        }
+      ],
+      "verification": [
+        "scripts/smoke-ballz-tracks.mjs",
+        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-37",
+      "number": 37,
+      "name": "Level.Slides",
+      "original": {
+        "name": "Level.Slides",
+        "section": "5. BallZ world and slide concepts",
+        "line": 131,
+        "evidence": "`Level.Slides.TVM`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Exact 792v/1,524t three-group geometry/material study is visitable; no host assembly or behavior survives"
+      },
+      "disposition": "mapped-current",
+      "current": "Maquette v2 sélectionnable : 792 sommets / 1524 triangles et groupes de matières.",
+      "remaining": "Chargeur, pose native, caméra, spawn et objectif non établis.",
+      "implementation": [
+        "src/archive-ballz-tracks-scene.ts",
+        "public/assets/ports/archive-ballz-tracks.json"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=tracks",
+          "entry": "Archives → Pistes BallZ → level-slides",
+          "file": "src/main.ts",
+          "token": "id === \"tracks\"",
+          "asset": "level-slides"
+        }
+      ],
+      "verification": [
+        "scripts/smoke-ballz-tracks.mjs",
+        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-38",
+      "number": 38,
+      "name": "Level.Steps",
+      "original": {
+        "name": "Level.Steps",
+        "section": "5. BallZ world and slide concepts",
+        "line": 132,
+        "evidence": "`Level.Steps.TVM`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Exact 200v/120t study is visitable with byte-locked grass/concrete/wood bindings; no host behavior survives"
+      },
+      "disposition": "mapped-current",
+      "current": "Maquette v2 sélectionnable : 200 sommets / 120 triangles ; les trois textures herbe, béton et bois sont retrouvées et liées.",
+      "remaining": "Chargeur, pose native, spawn, collisions et objectif non établis.",
+      "implementation": [
+        "src/archive-ballz-tracks-scene.ts",
+        "public/assets/ports/archive-ballz-tracks.json"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=tracks",
+          "entry": "Archives → Pistes BallZ → level-steps",
+          "file": "src/main.ts",
+          "token": "id === \"tracks\"",
+          "asset": "level-steps"
+        }
+      ],
+      "verification": [
+        "scripts/smoke-ballz-tracks.mjs",
+        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-39",
+      "number": 39,
+      "name": "Slide Bump",
+      "original": {
+        "name": "Slide Bump",
+        "section": "5. BallZ world and slide concepts",
+        "line": 133,
+        "evidence": "`SlideBump.TVM`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Exact 699v/1,456t topology study is visitable; its zero material record and neutral inspection fallback are explicit"
+      },
+      "disposition": "mapped-current",
+      "current": "Maquette v2 sélectionnable : 699 sommets / 1456 triangles et topologie originale ; matière nulle remplacée explicitement pour inspection.",
+      "remaining": "Chargeur, matériau/pose et règles non établis.",
+      "implementation": [
+        "src/archive-ballz-tracks-scene.ts",
+        "public/assets/ports/archive-ballz-tracks.json"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=tracks",
+          "entry": "Archives → Pistes BallZ → slide-bump",
+          "file": "src/main.ts",
+          "token": "id === \"tracks\"",
+          "asset": "slide-bump"
+        }
+      ],
+      "verification": [
+        "scripts/smoke-ballz-tracks.mjs",
+        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-40",
+      "number": 40,
+      "name": "Slide Bump GridTex",
+      "original": {
+        "name": "Slide Bump GridTex",
+        "section": "5. BallZ world and slide concepts",
+        "line": 134,
+        "evidence": "`SlideBumpGridTex.TVM`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Distinct 685v/1,456t revision is visitable with exact EarthGri binding and topology evidence; it is not merged with Slide Bump"
+      },
+      "disposition": "mapped-current",
+      "current": "Maquette v2 sélectionnable : 685 sommets / 1456 triangles et EarthGri.bmp ; réexport UV distinct, pas un doublon à supprimer.",
+      "remaining": "Chargeur, pose et règles non établis.",
+      "implementation": [
+        "src/archive-ballz-tracks-scene.ts",
+        "public/assets/ports/archive-ballz-tracks.json"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=tracks",
+          "entry": "Archives → Pistes BallZ → slide-bump-gridtex",
+          "file": "src/main.ts",
+          "token": "id === \"tracks\"",
+          "asset": "slide-bump-gridtex"
+        }
+      ],
+      "verification": [
+        "scripts/smoke-ballz-tracks.mjs",
+        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-41",
+      "number": 41,
+      "name": "BallZ Track 1",
+      "original": {
+        "name": "BallZ Track 1",
+        "section": "5. BallZ world and slide concepts",
+        "line": 135,
+        "evidence": "`BallZTrack1.tvm`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Exact 385v/447t hosted track is visitable with source transform, Ball spawn and camera/chase evidence; commented input and temporary rings are not promoted into gameplay"
+      },
+      "disposition": "mapped-current",
+      "current": "Maquette v2 sélectionnable : 385 sommets / 447 triangles, pose/StdMat RacinX documentées.",
+      "remaining": "UpdateScene vide et contrôles commentés ; les anneaux temporaires ne prouvent pas une course.",
+      "implementation": [
+        "src/archive-ballz-tracks-scene.ts",
+        "public/assets/ports/archive-ballz-tracks.json"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=tracks",
+          "entry": "Archives → Pistes BallZ → ballz-track1",
+          "file": "src/main.ts",
+          "token": "id === \"tracks\"",
+          "asset": "ballz-track1"
+        }
+      ],
+      "verification": [
+        "scripts/smoke-ballz-tracks.mjs",
+        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-42",
+      "number": 42,
+      "name": "MyWorld",
+      "original": {
+        "name": "MyWorld",
+        "section": "6. Archived XML scene documents and sub-scenes",
+        "line": 145,
+        "evidence": "`BallZ2015.bckup/Media/MyWorld.xml`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Dedicated evidence visit renders the exact high-detail Airplane TVM and physics cylinder; both malformed DUPLICATE path targets remain unresolved, the document's own Actions table is used, and no finished-world claim is made"
+      },
+      "disposition": "source-only",
+      "current": "MyWorld reste une composition XML dans les données et l’ancien inspecteur.",
+      "remaining": "Résoudre les chemins, unités, matériaux et références avant un portage v2 conservant le document.",
+      "implementation": [
+        "src/content/ballz-xml-worlds.json",
+        "src/ballz-xml-worlds-environment.ts"
+      ],
+      "destinations": [],
+      "verification": []
+    },
+    {
+      "id": "archive-census-43",
+      "number": 43,
+      "name": "MyWorld — Copy",
+      "original": {
+        "name": "MyWorld — Copy",
+        "section": "6. Archived XML scene documents and sub-scenes",
+        "line": 146,
+        "evidence": "`MyWorld - Copie.xml`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Dedicated visit preserves all seven serialized transforms/physics metadata and renders four exact primitives plus exact AirplaneLP/Level2 TVMs; missing ArcheChinois stays absent and host physics/camera/light choices remain explicit"
+      },
+      "disposition": "source-only",
+      "current": "MyWorld — Copy est un document distinct, conservé dans un ancien rendu d’inspection.",
+      "remaining": "Porter ses placements et signaler chaque référence non résolue ; ne pas le fusionner arbitrairement avec MyWorld.",
+      "implementation": [
+        "src/content/xml-myworld-copy-scene.json",
+        "src/xml-scene-environment.ts"
+      ],
+      "destinations": [],
+      "verification": []
+    },
+    {
+      "id": "archive-census-44",
+      "number": 44,
+      "name": "TestWorld",
+      "original": {
+        "name": "TestWorld",
+        "section": "6. Archived XML scene documents and sub-scenes",
+        "line": 147,
+        "evidence": "`TestWorld.xml`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Dedicated evidence visit renders four exact primitives plus AirplaneLP.TVM; absent bush1.X and two invalid empty duplicate targets remain unresolved, and the loader fixture is not presented as a finished world"
+      },
+      "disposition": "source-only",
+      "current": "TestWorld est conservé comme document source, sans destination v2 exacte établie.",
+      "remaining": "Porter la composition après rapprochement des chemins/versions.",
+      "implementation": [
+        "src/content/ballz-xml-worlds.json"
+      ],
+      "destinations": [],
+      "verification": []
+    },
+    {
+      "id": "archive-census-45",
+      "number": 45,
+      "name": "ObjectLibrary Catalog Grid",
+      "original": {
+        "name": "ObjectLibrary Catalog Grid",
+        "section": "6. Archived XML scene documents and sub-scenes",
+        "line": 148,
+        "evidence": "`ObjectLibrary.xml`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Dedicated catalog visit preserves all 61 serialized records/transforms: 47 recovered objects, 13 missing records and one unsupported binary X asset, with family/status filters and no invented proxies or village layout"
+      },
+      "disposition": "mapped-current",
+      "current": "Les 28 placements Dominus du catalogue sont maintenant v2 ; les autres lignes ObjectLibrary restent à rapprocher individuellement.",
+      "remaining": "Ne pas présenter le sous-ensemble Dominus comme l’intégralité du catalogue ou un village terminé.",
+      "implementation": [
+        "src/archive-dominus-scene.ts",
+        "src/content/object-library-catalog.json"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=dominus",
+          "entry": "Archives → Dominus → placements sources",
+          "file": "src/main.ts",
+          "token": "id === \"dominus\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-revival-dominus.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-46",
+      "number": 46,
+      "name": "Spline Flight Path",
+      "original": {
+        "name": "Spline Flight Path",
+        "section": "6. Archived XML scene documents and sub-scenes",
+        "line": 149,
+        "evidence": "`Spline.xml`, `Spline3D.cpp`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Spline/airplane proxy is visible; original motion/mesh remain"
+      },
+      "disposition": "source-only",
+      "current": "La capacité actuelle de suivre un chemin ne prouve pas la restitution de la spline historique.",
+      "remaining": "Retrouver les points, axes, vitesse et hôte ; porter ce trajet source comme comportement v2.",
+      "implementation": [
+        "src/race-definitions.ts",
+        "src/agent-world-runtime.ts"
+      ],
+      "destinations": [],
+      "verification": []
+    },
+    {
+      "id": "archive-census-47",
+      "number": 47,
+      "name": "Anneaux / Ring Field",
+      "original": {
+        "name": "Anneaux / Ring Field",
+        "section": "6. Archived XML scene documents and sub-scenes",
+        "line": 150,
+        "evidence": "`Anneaux.cpp`, `Anneaux.xml`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Ring systems work in races; distinct authored sub-scene is not reconstructed"
+      },
+      "disposition": "mapped-current",
+      "current": "Le laboratoire ppl.shade reprend le binding du shader de ZRing ; les anneaux de jeu actuels ne prouvent pas l’assemblage Anneaux complet.",
+      "remaining": "Reconstituer la composition du champ, les paramètres/effets et liaisons de textures.",
+      "implementation": [
+        "src/archive-ppl-scene.ts",
+        "src/archive-ppl-material.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "shelf-scene",
+          "id": "archive-ppl-lab",
+          "entry": "Accueil → Archives",
+          "file": "src/main.ts",
+          "token": "\"archive-ppl-lab\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-ppl.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-48",
+      "number": 48,
+      "name": "Voie Lactée / Milky Way",
+      "original": {
+        "name": "Voie Lactée / Milky Way",
+        "section": "6. Archived XML scene documents and sub-scenes",
+        "line": 151,
+        "evidence": "`VoieLactee.cpp`, `GraphysX_1/Scene.cpp::CreateVoieLactee`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Corrected classification: five-body planetary vignette, not a star field. Exact later assets/transforms and the partial older rotation/orbit profile are directly inspectable; authored host camera/scene remains unknown"
+      },
+      "disposition": "mapped-current",
+      "current": "Voie Lactée est un document v2 avec tailles, taux et Lune rétrograde retrouvés.",
+      "remaining": "Matériaux/éclairage modernes et regroupement de présentation explicités.",
+      "implementation": [
+        "src/archive-milkyway.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "shelf-scene",
+          "id": "archive-voie-lactee",
+          "entry": "Accueil → Archives",
+          "file": "src/archive-milkyway.ts",
+          "token": "\"archive-voie-lactee\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-milkyway.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-49",
+      "number": 49,
+      "name": "Common Room",
+      "original": {
+        "name": "Common Room",
+        "section": "7. Standalone environments, vehicles, gameplay, and demos",
+        "line": 164,
+        "evidence": "`common/room.tvm`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Dedicated standalone visit preserves the exact 180-vertex/250-triangle inward shell and logo DDS pair; no authored host assembly survives, so its camera/light remain explicitly inferred"
+      },
+      "disposition": "mapped-current",
+      "current": "La coque room.tvm et ses cartes DDS diffuse/normale sont accessibles.",
+      "remaining": "L’hôte CommonRoom1/sky.tvm et son assemblage ne sont pas établis.",
+      "implementation": [
+        "src/archive-worlds.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "shelf-scene",
+          "id": "archive-common-room",
+          "entry": "Accueil → Archives",
+          "file": "src/main.ts",
+          "token": "\"archive-common-room\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-archive-worlds.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-50",
+      "number": 50,
+      "name": "Common Room 2 / Sky Space",
+      "original": {
+        "name": "Common Room 2 / Sky Space",
+        "section": "7. Standalone environments, vehicles, gameplay, and demos",
+        "line": 165,
+        "evidence": "`common/room2.tvm`, `common/sky.tvm`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Room 2 remains a dedicated shadow-mapping visit; the exact 726-vertex/1,200-triangle sky.tvm skydome is separately inspectable and correctly classified as a component rather than a distinct scene; exact HLSL fidelity remains"
+      },
+      "disposition": "mapped-current",
+      "current": "Le labo meshlight reprend les équations et cartes Room2. Un sky.tvm seul est un composant, pas une scène supplémentaire.",
+      "remaining": "Comparer le noyau d’ombres natif, les coefficients et la composition Room2/SkySpace.",
+      "implementation": [
+        "src/archive-meshlight-scene.ts",
+        "src/archive-meshlight-material.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "shelf-scene",
+          "id": "archive-meshlight-lab",
+          "entry": "Accueil → Archives",
+          "file": "src/main.ts",
+          "token": "\"archive-meshlight-lab\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-meshlight.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-51",
+      "number": 51,
+      "name": "Dominus Environment / Port WIP",
+      "original": {
+        "name": "Dominus Environment / Port WIP",
+        "section": "7. Standalone environments, vehicles, gameplay, and demos",
+        "line": 166,
+        "evidence": "Dominus asset set; `ObjectLibrary.xml` 28-row port subset; first-person WIP/editor intent",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "A dedicated evidence visit preserves the only surviving multi-asset placement: 28 exact catalog rows, 27 decoded meshes and one binary-X boundary. First-person evidence confirms this was broad environment/editor creation WIP, not a completed lost village; the separate playable tour remains labeled modern curated work"
+      },
+      "disposition": "mapped-current",
+      "current": "Les 65 modèles Dominus et les 28 placements de catalogue sont éditables ; les deux X binaires sont décodés.",
+      "remaining": "La source prouve un WIP d’environnement/éditeur, pas un village terminé. Galerie actuelle distincte de la composition.",
+      "implementation": [
+        "src/archive-dominus-scene.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=dominus",
+          "entry": "Accueil → Archives → Dominus",
+          "file": "src/main.ts",
+          "token": "id === \"dominus\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-revival-dominus.mjs",
+        "scripts/smoke-revival-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-52",
+      "number": 52,
+      "name": "Piste Ovale / Impreza",
+      "original": {
+        "name": "Piste Ovale / Impreza",
+        "section": "7. Standalone environments, vehicles, gameplay, and demos",
+        "line": 167,
+        "evidence": "`Piste Ovale.TVM`, Impreza 3DS/material set",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Driveable; nose/throttle/undercarriage corrected; handling/material groups/UI remain"
+      },
+      "disposition": "mapped-current",
+      "current": "La galerie conserve l’ovale 3DS et les anciennes voitures ; les mondes TVM Impreza sont une autre destination.",
+      "remaining": "La conduite sur PisteOvale natif, ses groupes de matériaux et l’UI ne sont pas équivalents à la galerie statique.",
+      "implementation": [
+        "src/archive-vehicles-scene.ts",
+        "src/impreza-scene.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "shelf-scene",
+          "id": "archive-garage",
+          "entry": "Accueil → Archives",
+          "file": "src/main.ts",
+          "token": "\"archive-garage\""
+        },
+        {
+          "kind": "route",
+          "id": "?app=impreza",
+          "entry": "Archives → Impreza",
+          "file": "src/main.ts",
+          "token": "id === \"impreza\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-impreza.mjs"
+      ]
+    },
+    {
+      "id": "archive-census-53",
+      "number": 53,
+      "name": "ZombieKiller",
+      "original": {
+        "name": "ZombieKiller",
+        "section": "7. Standalone environments, vehicles, gameplay, and demos",
+        "line": 168,
+        "evidence": "`GraphysX_1/ZombieKiller.cpp`, `Zombie.cpp`, `Human.cpp`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Squash loop works; shooting/infection/models/deeper AI remain"
+      },
+      "disposition": "source-only",
+      "current": "La définition legacy ZombieKiller est conservée. Quarantine est une démonstration de poursuite/infection, pas son portage complet.",
+      "remaining": "Ramener le squash/shooting, les modèles Human/Zombie, les règles et le HUD dans un jeu v2 atteignable.",
+      "implementation": [
+        "src/race-definitions.ts",
+        "src/agent-world-crowd.ts"
+      ],
+      "destinations": [],
+      "verification": []
+    },
+    {
+      "id": "archive-census-54",
+      "number": 54,
+      "name": "HLSL Shadow Mapping #23",
+      "original": {
+        "name": "HLSL Shadow Mapping #23",
+        "section": "7. Standalone environments, vehicles, gameplay, and demos",
+        "line": 169,
+        "evidence": "`#23 HLSL_Shadow_Mapping`",
+        "datedStatus": "PARTIAL",
+        "datedFinding": "Room 2 Shadow Lab reconstructs the archived room transform, teapot/light composition, DDS maps, point-shadow equivalent, camera, and A/D orbit; exact HLSL parallax/specular math remains"
+      },
+      "disposition": "mapped-current",
+      "current": "Le labo meshlight expose le parallax/specular récupéré et les cartes DDS ; cette fiche rejoint le même laboratoire que Room2.",
+      "remaining": "Noyau d’ombres HLSL natif et comparaison du rendu ; ne pas compter le labo deux fois comme nouvelle scène.",
+      "implementation": [
+        "src/archive-meshlight-scene.ts",
+        "src/archive-meshlight-material.ts"
+      ],
+      "destinations": [
+        {
+          "kind": "shelf-scene",
+          "id": "archive-meshlight-lab",
+          "entry": "Accueil → Archives",
+          "file": "src/main.ts",
+          "token": "\"archive-meshlight-lab\""
+        }
+      ],
+      "verification": [
+        "scripts/smoke-meshlight.mjs"
+      ]
+    }
+  ]
+}

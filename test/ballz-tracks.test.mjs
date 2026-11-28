@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createHash} from 'node:crypto';
+import {importBrowserModule} from './support/import-browser-module.mjs';
+import {validateStoredSceneDefinition,applyCommands} from '../server/scene-commands.mjs';
+import {productAssetManifest} from '../scripts/product-assets.mjs';
+const read=file=>fs.readFileSync(new URL('../'+file,import.meta.url));
+const json=file=>JSON.parse(read(file));
+const source=json('public/assets/ports/archive-ballz-tracks.json'),family=json('src/content/ballz-slide-track-family.json');
+const {buildBallzTracks,trackViewCommands}=await importBrowserModule(new URL('../src/archive-ballz-tracks-scene.ts',import.meta.url));
+test('seven source studies retain every native position, normal, UV, triangle and material assignment',()=>{
+ assert.equal(createHash('sha256').update(read('src/content/ballz-slide-track-family.json')).digest('hex'),source.source.familySha256);
+ for(const record of source.models.filter(m=>m.id!=='slide1-stockroom-revision')){
+  const original=record.id==='ball-tvm-atmel'?family.selectedCompanion:family.assets.find(a=>a.id===record.id),payload=json('public'+record.url),mesh=payload.meshes[0];
+  assert.deepEqual(mesh.positions,original.geometry.positions);assert.deepEqual(mesh.indices,original.geometry.indices);assert.deepEqual(mesh.uvs,original.geometry.uvs);
+  if(original.geometry.normals.some(n=>Math.abs(n)>1e-6))assert.deepEqual(mesh.normals,original.geometry.normals);
+  assert.equal(mesh.groups.reduce((n,g)=>n+g.count,0),original.triangleCount*3);
+  for(const group of mesh.groups)assert.ok(original.geometry.materialIndexByTriangle.slice(group.start/3,(group.start+group.count)/3).every(n=>n===group.materialIndex));
+ }
+ assert.equal(source.models.find(m=>m.id==='slide1-atmel-active').vertices,566);assert.equal(source.models.find(m=>m.id==='slide1-stockroom-revision').vertices,282);
+ assert.ok(!source.ids.includes('slide-long1')&&!source.ids.includes('pipe1'));
+});
+test('ordinary v2 views preserve authored edits and keep trial physics separate from native references',()=>{
+ let doc=buildBallzTracks(source);validateStoredSceneDefinition(doc);assert.equal(doc.entities.filter(e=>e.type==='model').length,13);
+ assert.ok(doc.entities.find(e=>e.id==='tracks-source-level-steps-pose').tags.includes('unestablished:host-pose'));
+ assert.ok(doc.entities.find(e=>e.id==='tracks-source-slide1-atmel-active-pose').tags.includes('source:host-pose'));
+ const model=doc.entities.find(e=>e.id==='tracks-source-slide1-atmel-active-model');model.label='My native slope';doc.entities.push({id:'my-addition',type:'box'});
+ for(const [id,view] of [[source.ids[0],'trial'],['level-steps','source'],[source.ids[0],'compare']]){
+  doc=applyCommands(doc,trackViewCommands(source,doc,id,view)).definition;validateStoredSceneDefinition(doc);
+  assert.equal(doc.entities.find(e=>e.id===model.id).label,'My native slope');assert.ok(doc.entities.some(e=>e.id==='my-addition'));
+  const ball=doc.entities.find(e=>e.id==='tracks-trial-ball');assert.equal(!!ball.physics,view==='trial');assert.equal(ball.parentId,undefined);
+  assert.ok(!doc.entities.find(e=>e.id==='tracks-ball-source').physics);
+  if(view==='trial'){assert.equal(ball.physics.mass,5000);assert.equal(ball.physics.collider,'convex-hull');assert.equal(doc.entities.find(e=>e.id==='tracks-trial-slide').physics.collider,'trimesh');assert.ok(Math.abs(doc.environment.physics.gravity[1]+9.800908285)<1e-9);}
+ }
+});
+test('all four original texture bytes and all model URLs are included in production',async()=>{
+ const manifest=await productAssetManifest(),files=new Set(manifest.files);
+ for(const model of source.models)assert.ok(files.has(model.url),model.url);
+ for(const texture of source.textures){assert.ok(files.has(texture.url),texture.url);assert.equal(createHash('sha256').update(read('public'+texture.url)).digest('hex'),texture.sha256);}
+ const steps=json('public'+source.models.find(m=>m.id==='level-steps').url);
+ assert.equal(steps.meshes[0].materials.filter(m=>m.textureUrl).length,3);assert.ok(steps.meshes[0].materials.every(m=>m.textureFlipY===false));
+});
