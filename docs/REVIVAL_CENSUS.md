@@ -1,0 +1,822 @@
+# Les 54 fiches historiques, rapprochées du produit actuel
+
+Rapprochement du 2026-11-28. **44 fiches ont une destination ou un sous-ensemble actuel ; 10 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+
+Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
+
+Chaque destination de catalogue donne son vrai identifiant et son entrée dans l’interface. Un identifiant de catalogue n’est pas une URL `?scene=`. Les routes directes sont indiquées uniquement lorsqu’elles existent.
+
+Les contrôles liés sont des points d’entrée reproductibles ; leur présence ne signifie pas qu’ils ont tous été exécutés sur cette révision. Les résultats de chaque livraison restent dans la PR et les reçus de qualification. Aucune ligne n’autorise une suppression de l’archive.
+
+<a id="archive-census-01"></a>
+## 1. Main Menu
+
+Source : 1. Scene3D application flow, ligne 47 du recensement. État daté : `RESTORED`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil actuel sépare création, jeux et archives. Les anciens menus sont une provenance, pas une seconde application à conserver.
+
+- Accueil — [?intro=0](https://graphysx.specialblend.ca/?intro=0) ; [branchement](../src/main.ts).
+
+À poursuivre : Comparer les intentions des dispositions natives sans imposer leur ancienne ergonomie.
+
+Implémentation / données : [src/showroom-welcome.ts](../src/showroom-welcome.ts).
+
+Contrôles liés : [smoke-ux-navigation.mjs](../scripts/smoke-ux-navigation.mjs).
+
+<a id="archive-census-02"></a>
+## 2. Select Race
+
+Source : 1. Scene3D application flow, ligne 48 du recensement. État daté : `RESTORED`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le menu BallZ et les listes de jeux donnent accès aux parcours actuels.
+
+- Accueil → Jeux — `games-shelf` ; [branchement](../src/main.ts).
+
+À poursuivre : Les trois modes source et toutes les destinations natives ne sont pas intégralement rapprochés.
+
+Implémentation / données : [src/ballz-menu.ts](../src/ballz-menu.ts), [src/games-shelf.ts](../src/games-shelf.ts).
+
+Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs).
+
+<a id="archive-census-03"></a>
+## 3. Gameplay
+
+Source : 1. Scene3D application flow, ligne 49 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les parcours courants utilisent le moteur v2. Leur existence ne prouve pas toutes les règles de GamePlayScreen.
+
+- Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
+
+À poursuivre : Règles/HUD/caméra, modes manquants et correspondance des variantes.
+
+Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/race-definitions.ts](../src/race-definitions.ts).
+
+Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs).
+
+<a id="archive-census-04"></a>
+## 4. After Race
+
+Source : 1. Scene3D application flow, ligne 50 du recensement. État daté : `RESTORED`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le résultat, les records et la reprise existent dans la couche de jeu actuelle.
+
+- Jeux → terminer une course — `after-race` ; [branchement](../src/main.ts).
+
+À poursuivre : Comparer chaque champ/transition des écrans natifs et les références de temps.
+
+Implémentation / données : [src/ballz-play.ts](../src/ballz-play.ts).
+
+Contrôles liés : [smoke-results-browser.mjs](../scripts/smoke-results-browser.mjs).
+
+<a id="archive-census-05"></a>
+## 5. Scene Editor Screen
+
+Source : 1. Scene3D application flow, ligne 51 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le Studio permet modifier, sauvegarder, rouvrir et annuler des documents v2.
+
+- Accueil → Studio — `studio` ; [branchement](../src/main.ts).
+
+À poursuivre : Les commandes de l’éditeur natif restent des éléments de provenance ; les formats non intégrés demandent leur adaptateur.
+
+Implémentation / données : [src/studio-simple.ts](../src/studio-simple.ts).
+
+Contrôles liés : [smoke-studio-simple.mjs](../scripts/smoke-studio-simple.mjs), [smoke-my-creations.mjs](../scripts/smoke-my-creations.mjs).
+
+<a id="archive-census-06"></a>
+## 6. Math Game Screen
+
+Source : 1. Scene3D application flow, ligne 52 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Math Lab est maintenant une page de formules éditables ; l’ancienne Math Game ne doit pas être présentée comme un jeu à score.
+
+- Accueil → Math Lab — [math-lab.html](https://graphysx.specialblend.ca/math-lab.html) ; [branchement](../src/main.ts).
+
+À poursuivre : Rapprocher la composition native, les molécules et les paramètres A/B/C/M du nouvel atelier.
+
+Implémentation / données : [src/math-lab-page.ts](../src/math-lab-page.ts).
+
+Contrôles liés : [smoke-math-lab.mjs](../scripts/smoke-math-lab.mjs).
+
+<a id="archive-census-07"></a>
+## 7. Intro Physics Showcase
+
+Source : 2. ArduinoGUI screen flow, ligne 61 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** La scène de vingt cylindres C# et son sol Alien sont reconstruits en v2, avec masses sources et poussée par clic.
+
+- Accueil → Archives — `archive-native-intro` ; [branchement](../src/shelf-thumbnails.ts).
+
+À poursuivre : Caméra, lumière et réponse Newton/Rapier restent adaptées.
+
+Implémentation / données : [src/archive-revival-scenes.ts](../src/archive-revival-scenes.ts).
+
+Contrôles liés : [smoke-revival.mjs](../scripts/smoke-revival.mjs).
+
+<a id="archive-census-08"></a>
+## 8. Arduino Math Screen
+
+Source : 2. ArduinoGUI screen flow, ligne 62 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Math Lab est un équivalent de fonction, pas la reconstruction de cet écran Arduino.
+
+- Accueil → Math Lab — [math-lab.html](https://graphysx.specialblend.ca/math-lab.html) ; [branchement](../src/main.ts).
+
+À poursuivre : Composition C#, branchements et interactions d’origine.
+
+Implémentation / données : [src/math-lab-page.ts](../src/math-lab-page.ts).
+
+Contrôles liés : [smoke-math-lab.mjs](../scripts/smoke-math-lab.mjs).
+
+<a id="archive-census-09"></a>
+## 9. Arduino BallZ Screen
+
+Source : 2. ArduinoGUI screen flow, ligne 63 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** BallZ fournit une boucle actuelle, sans revendiquer l’écran Arduino d’origine.
+
+- Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
+
+À poursuivre : Reconstituer l’écran C# et distinguer simulation, protocole et matériel.
+
+Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts).
+
+Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs).
+
+<a id="archive-census-10"></a>
+## 10. Default Terrain / Atmosphere Scene
+
+Source : 3. Implemented legacy scene classes and modes, ligne 72 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’observatoire expose les courbes jour/nuit ; les scènes Impreza reprennent des terrains sources. Ce sont des sous-ensembles identifiés.
+
+- Accueil → Archives — `archive-day-night-rig` ; [branchement](../src/main.ts).
+- Accueil → Archives → Impreza — [?app=impreza](https://graphysx.specialblend.ca/?app=impreza) ; [branchement](../src/main.ts).
+
+À poursuivre : L’assemblage CLDefaultScene complet, eau/réflexion/réfraction et éclairage exact.
+
+Implémentation / données : [src/archive-day-night-scene.ts](../src/archive-day-night-scene.ts), [src/impreza-scene.ts](../src/impreza-scene.ts).
+
+Contrôles liés : [smoke-day-night.mjs](../scripts/smoke-day-night.mjs), [smoke-impreza.mjs](../scripts/smoke-impreza.mjs).
+
+<a id="archive-census-11"></a>
+## 11. BallZ Scene
+
+Source : 3. Implemented legacy scene classes and modes, ligne 73 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les courses BallZ et la visite Atmel Slide1 sont accessibles séparément.
+
+- Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
+- Accueil → Archives → Pistes BallZ — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
+
+À poursuivre : Ne pas confondre la classe BallZ générique, les arènes ASCII et les maquettes sans règles terminées.
+
+Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts).
+
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
+
+<a id="archive-census-12"></a>
+## 12. Car Scene
+
+Source : 3. Implemented legacy scene classes and modes, ligne 74 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables.
+
+- Accueil → Archives → Impreza — [?app=impreza](https://graphysx.specialblend.ca/?app=impreza) ; [branchement](../src/main.ts).
+
+À poursuivre : Sémantique pneus/solveur, audio, véhicules orphelins et éventuel réseau ; pas de multijoueur historique attesté comme terminé.
+
+Implémentation / données : [src/impreza-scene.ts](../src/impreza-scene.ts), [src/impreza-app.ts](../src/impreza-app.ts).
+
+Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs).
+
+<a id="archive-census-13"></a>
+## 13. Skybox Selector
+
+Source : 3. Implemented legacy scene classes and modes, ligne 75 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : sources ou ancien aperçu seulement.** L’ancien sélecteur à cinq cubes demeure une implémentation native/legacy, sans destination v2 exacte établie.
+
+- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+
+À poursuivre : Porter ses cinq ciels, sa sélection et son rattachement aux mondes ; ne pas le confondre avec Skybox Spiral.
+
+Implémentation / données : [src/archive-skybox.ts](../src/archive-skybox.ts), [src/archive-skybox.ts](../src/archive-skybox.ts).
+
+Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+
+<a id="archive-census-14"></a>
+## 14. Car Selector
+
+Source : 3. Implemented legacy scene classes and modes, ligne 76 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : sources ou ancien aperçu seulement.** La visite des voitures/terrains existe dans Impreza ; le sélecteur natif distinct n’est pas rebranché comme écran actuel.
+
+- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+
+À poursuivre : Rapprocher terrain, caméra et callback natif vide sans inventer une confirmation.
+
+Implémentation / données : [src/race-definitions.ts](../src/race-definitions.ts), [src/impreza-app.ts](../src/impreza-app.ts).
+
+Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+
+<a id="archive-census-15"></a>
+## 15. CubX Hub World
+
+Source : 3. Implemented legacy scene classes and modes, ligne 77 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel est accessible à partir du menu CubZ et conserve Terre/panneau/afficheurs.
+
+- Accueil → Archives → CubZ → accueil Atmel — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
+
+À poursuivre : Lignée des seize acteurs, horloge/alphabet exacts, interactions domotiques et réception matérielle.
+
+Implémentation / données : [src/cubx-atmel-scene.ts](../src/cubx-atmel-scene.ts).
+
+Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs).
+
+<a id="archive-census-16"></a>
+## 16. CubZ Animated Cube Menu
+
+Source : 3. Implemented legacy scene classes and modes, ligne 78 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le menu CubZ utilise la structure liée, la rotation centrale et les panneaux portant leurs boutons ; 32 actions internes sont proposées avec leur provenance.
+
+- Accueil → Archives → CubZ — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
+
+À poursuivre : Les dessins et significations de toutes les touches natives restent partiellement reconstruits.
+
+Implémentation / données : [src/cubz-menu-scene.ts](../src/cubz-menu-scene.ts), [src/cubz-menu-app.ts](../src/cubz-menu-app.ts).
+
+Contrôles liés : [smoke-cubz-menu.mjs](../scripts/smoke-cubz-menu.mjs), [smoke-cubz-buttons.mjs](../scripts/smoke-cubz-buttons.mjs), [smoke-cubz-studio-framing.mjs](../scripts/smoke-cubz-studio-framing.mjs), [smoke-cubz-storage.mjs](../scripts/smoke-cubz-storage.mjs).
+
+<a id="archive-census-17"></a>
+## 17. FlightX Pipe Flight
+
+Source : 3. Implemented legacy scene classes and modes, ligne 79 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++.
+
+- Accueil → Archives → FlightX — [?app=flightx](https://graphysx.specialblend.ca/?app=flightx) ; [branchement](../src/main.ts).
+
+À poursuivre : Parcours originaux, réglages fins et réception humaine des modes.
+
+Implémentation / données : [src/flightx-app.ts](../src/flightx-app.ts), [src/flightx-revival.ts](../src/flightx-revival.ts).
+
+Contrôles liés : [smoke-flightx.mjs](../scripts/smoke-flightx.mjs), [smoke-flightx-modes.mjs](../scripts/smoke-flightx-modes.mjs).
+
+<a id="archive-census-18"></a>
+## 18. Notes Manager
+
+Source : 3. Implemented legacy scene classes and modes, ligne 80 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le bloc spatial de cinquante plaques et l’ajout séquentiel fonctionnent en v2.
+
+- Accueil → Archives — `archive-notes` ; [branchement](../src/main.ts).
+
+À poursuivre : Le modèle texte/édition/suppression/persistance natif n’est pas établi : les plaques ne sont pas un gestionnaire de notes complet.
+
+Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts).
+
+Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs).
+
+<a id="archive-census-19"></a>
+## 19. CubX Screensaver
+
+Source : 3. Implemented legacy scene classes and modes, ligne 81 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le CubZ actuel dispose d’une animation d’attente solidaire. Elle n’atteste pas tous les réglages du CubXScreensaver natif.
+
+- Archives → CubZ → attendre — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
+
+À poursuivre : Comparer l’animation/settings et les différentes familles d’acteurs d’origine.
+
+Implémentation / données : [src/cubz-menu-scene.ts](../src/cubz-menu-scene.ts).
+
+Contrôles liés : [smoke-cubz-menu.mjs](../scripts/smoke-cubz-menu.mjs).
+
+<a id="archive-census-20"></a>
+## 20. Input & Device Lab
+
+Source : 3. Implemented legacy scene classes and modes, ligne 90 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : sources ou ancien aperçu seulement.** Le laboratoire historique et ses protocoles sont conservés ; aucun accès produit exact ni réception physique n’est établi par ce lot.
+
+- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+
+À poursuivre : Porter la simulation dans le moteur actuel, puis valider le matériel séparément avec autorisation.
+
+Implémentation / données : [src/input-device-lab.ts](../src/input-device-lab.ts).
+
+Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+
+<a id="archive-census-21"></a>
+## 21. Three.js Playground
+
+Source : 3. Implemented legacy scene classes and modes, ligne 96 du recensement. État daté : `RESTORED`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** La composition Playground, ses vrais modèles, textures, déformations et animations est un document v2.
+
+- Accueil → Archives → Playground — [?app=playground](https://graphysx.specialblend.ca/?app=playground) ; [branchement](../src/main.ts).
+
+À poursuivre : Rendu historique pixel pour pixel non certifié ; les adaptations caméra/lumière et contrôles optionnels sont documentées.
+
+Implémentation / données : [src/archive-playground-scene.ts](../src/archive-playground-scene.ts).
+
+Contrôles liés : [smoke-revival-playground.mjs](../scripts/smoke-revival-playground.mjs), [smoke-revival-lifecycle.mjs](../scripts/smoke-revival-lifecycle.mjs).
+
+<a id="archive-census-22"></a>
+## 22. BallZ / Blender Level 1 Prototype
+
+Source : 3. Implemented legacy scene classes and modes, ligne 97 du recensement. État daté : `RESTORED`.
+
+**Aujourd’hui : sources ou ancien aperçu seulement.** L’export Blender Level1 est conservé séparément. Ce n’est ni le Level1 ASCII ni le Level1 TVM de 2011.
+
+- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+
+À poursuivre : Établir sa composition, ses matériaux et un accès v2 avant de le déclarer porté.
+
+Implémentation / données : [src/content/ballz-blender-level1-export.json](../src/content/ballz-blender-level1-export.json).
+
+Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+
+<a id="archive-census-23"></a>
+## 23. Maison Explorer
+
+Source : 3. Implemented legacy scene classes and modes, ligne 98 du recensement. État daté : `RESTORED`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les compositions Maison et Cuisine conservent leurs pièces d’origine et passent au Studio.
+
+- Accueil → Archives → Maison & Cuisine — [?app=maison](https://graphysx.specialblend.ca/?app=maison) ; [branchement](../src/main.ts).
+
+À poursuivre : Caméra de visite/éclairage actuels ; garder l’étude de volumes distincte des compositions retrouvées.
+
+Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts), [src/maison-app.ts](../src/maison-app.ts).
+
+Contrôles liés : [smoke-maison.mjs](../scripts/smoke-maison.mjs).
+
+<a id="archive-census-24"></a>
+## 24. Unity Arena Archive
+
+Source : 3. Implemented legacy scene classes and modes, ligne 99 du recensement. État daté : `RESTORED`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le maillage OBJ et l’atlas Unity Arena composent un monde v2. Aucun gameplay n’est inventé.
+
+- Accueil → Archives — `archive-unity-arena` ; [branchement](../src/main.ts).
+
+À poursuivre : Rendu/éclairage du moteur Unity adaptés.
+
+Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts).
+
+Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs).
+
+<a id="archive-census-25"></a>
+## 25. Archive Level 1 — ASCII
+
+Source : 4. Authored BallZ arenas, ligne 105 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Level1 ASCII est accessible dans BallZ et l’Archive Cup.
+
+- Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
+
+À poursuivre : Caméra/lumière/handling et parité complète du moteur natif.
+
+Implémentation / données : [src/archive-ballz-levels.ts](../src/archive-ballz-levels.ts).
+
+Contrôles liés : [smoke-archive-levels.mjs](../scripts/smoke-archive-levels.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs).
+
+<a id="archive-census-26"></a>
+## 26. Archive Level 2 — ASCII
+
+Source : 4. Authored BallZ arenas, ligne 106 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Level2 ASCII est accessible dans BallZ et l’Archive Cup.
+
+- Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level2` ; [branchement](../src/main.ts).
+
+À poursuivre : Acteurs humains exacts, caméra/lumière et comportement natif.
+
+Implémentation / données : [src/archive-ballz-levels.ts](../src/archive-ballz-levels.ts).
+
+Contrôles liés : [smoke-archive-levels.mjs](../scripts/smoke-archive-levels.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs).
+
+<a id="archive-census-27"></a>
+## 27. Archive Level 3 — ASCII
+
+Source : 4. Authored BallZ arenas, ligne 107 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Level3 est composé dans le moteur v2 et accessible dans les jeux.
+
+- Accueil → Jeux / BallZ / Archive Cup — `archive-level3-v2` ; [branchement](../src/main.ts).
+
+À poursuivre : Caméra/lumière/handling et affectations de matières non prouvées.
+
+Implémentation / données : [src/archive-level3-scene.ts](../src/archive-level3-scene.ts).
+
+Contrôles liés : [smoke-level3.mjs](../scripts/smoke-level3.mjs).
+
+<a id="archive-census-28"></a>
+## 28. BallZ18 Level 01 — AI Circuit
+
+Source : 4. Authored BallZ arenas, ligne 108 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : sources ou ancien aperçu seulement.** Les données Unity BallZ18 et l’ancienne course AI sont conservées, mais aucune entrée actuelle équivalente n’est établie.
+
+- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+
+À poursuivre : Porter ensemble le circuit, le rival, la séquence de départ, le son et les règles ; la limite de trois tours était une adaptation.
+
+Implémentation / données : [src/content/ballz18-level01.json](../src/content/ballz18-level01.json), [src/race-definitions.ts](../src/race-definitions.ts).
+
+Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+
+<a id="archive-census-29"></a>
+## 29. Suzanne 1
+
+Source : 4. Authored BallZ arenas, ligne 109 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** La vraie arène Suzanne1 ASCII est accessible ; l’étude mécanique est séparée.
+
+- Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne1` ; [branchement](../src/main.ts).
+
+À poursuivre : Acteurs CubX, Airplane, HUD/caméra et bindings historiques.
+
+Implémentation / données : [src/archive-suzanne1-scene.ts](../src/archive-suzanne1-scene.ts).
+
+Contrôles liés : [smoke-suzanne1.mjs](../scripts/smoke-suzanne1.mjs).
+
+<a id="archive-census-30"></a>
+## 30. Suzanne 2
+
+Source : 4. Authored BallZ arenas, ligne 110 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** La composition Suzanne2 est une scène actuelle distincte.
+
+- Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne2` ; [branchement](../src/main.ts).
+
+À poursuivre : Rendre explicite le conflit natif de deux pickups/sans cible de tours ; ne pas prétendre une course historiquement corrigée.
+
+Implémentation / données : [src/archive-suzanne2-scene.ts](../src/archive-suzanne2-scene.ts).
+
+Contrôles liés : [smoke-suzanne2.mjs](../scripts/smoke-suzanne2.mjs).
+
+<a id="archive-census-31"></a>
+## 31. World 1
+
+Source : 5. BallZ world and slide concepts, ligne 125 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** World1 est accessible comme monde récupéré avec un défi actuel.
+
+- Accueil → Jeux / BallZ / Archive Cup — `archive-world1` ; [branchement](../src/main.ts).
+
+À poursuivre : Matériaux et intention native ; distinguer le défi ajouté.
+
+Implémentation / données : [src/archive-world1-scene.ts](../src/archive-world1-scene.ts).
+
+Contrôles liés : [smoke-world1.mjs](../scripts/smoke-world1.mjs).
+
+<a id="archive-census-32"></a>
+## 32. Map 1 (2011)
+
+Source : 5. BallZ world and slide concepts, ligne 126 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Map1 vertical est composé et accessible dans les jeux.
+
+- Accueil → Jeux / BallZ / Archive Cup — `archive-map1` ; [branchement](../src/main.ts).
+
+À poursuivre : Matériaux et règles originales restent à établir.
+
+Implémentation / données : [src/archive-map1-scene.ts](../src/archive-map1-scene.ts).
+
+Contrôles liés : [smoke-map1.mjs](../scripts/smoke-map1.mjs).
+
+<a id="archive-census-33"></a>
+## 33. BallZ 2011 Level 0
+
+Source : 5. BallZ world and slide concepts, ligne 127 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Level0 est l’alias binaire de SlideLarge / Great Slide, déjà accessible ; il ne devient pas une nouvelle scène.
+
+- Accueil → Jeux / BallZ / Archive Cup — `archive-great-slide` ; [branchement](../src/main.ts).
+
+À poursuivre : Fidélité des matériaux, règles et boucle de fin.
+
+Implémentation / données : [src/agent-world-starters.ts](../src/agent-world-starters.ts).
+
+Contrôles liés : [smoke-great-slide.mjs](../scripts/smoke-great-slide.mjs).
+
+<a id="archive-census-34"></a>
+## 34. BallZ 2011 Level 1
+
+Source : 5. BallZ world and slide concepts, ligne 128 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le maillage 828 sommets / 1648 triangles est une visite/concept distinct.
+
+- Accueil → Jeux / BallZ / Archive Cup — `archive-level1-2011` ; [branchement](../src/main.ts).
+
+À poursuivre : Chargeur, matières et gameplay non établis ; ne pas promouvoir SlideLong1 en course supplémentaire.
+
+Implémentation / données : [src/archive-level1-2011-scene.ts](../src/archive-level1-2011-scene.ts).
+
+Contrôles liés : [smoke-level1-2011.mjs](../scripts/smoke-level1-2011.mjs).
+
+<a id="archive-census-35"></a>
+## 35. Slide 1
+
+Source : 5. BallZ world and slide concepts, ligne 129 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** La bonne révision Atmel 566/552, sa vraie balle et ses poses sont portées ; la révision StockRoom 282/556 reste comparée séparément.
+
+- Archives → Pistes BallZ → Slide 1 — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
+
+À poursuivre : Commandes natives incomplètes, anneaux de débogage et parité Newton ; l’essai Rapier est actuel et accéléré.
+
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts).
+
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
+
+<a id="archive-census-36"></a>
+## 36. Slide 1A
+
+Source : 5. BallZ world and slide concepts, ligne 130 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Maquette v2 sélectionnable : 2271 sommets / 2849 triangles, pose et StdMat de l’ancien hôte.
+
+- Archives → Pistes BallZ → slide1a-legacy-active — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
+
+À poursuivre : Ne pas emprunter la balle et les règles d’une autre révision.
+
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [public/assets/ports/archive-ballz-tracks.json](../public/assets/ports/archive-ballz-tracks.json).
+
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
+
+<a id="archive-census-37"></a>
+## 37. Level.Slides
+
+Source : 5. BallZ world and slide concepts, ligne 131 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Maquette v2 sélectionnable : 792 sommets / 1524 triangles et groupes de matières.
+
+- Archives → Pistes BallZ → level-slides — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
+
+À poursuivre : Chargeur, pose native, caméra, spawn et objectif non établis.
+
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [public/assets/ports/archive-ballz-tracks.json](../public/assets/ports/archive-ballz-tracks.json).
+
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
+
+<a id="archive-census-38"></a>
+## 38. Level.Steps
+
+Source : 5. BallZ world and slide concepts, ligne 132 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Maquette v2 sélectionnable : 200 sommets / 120 triangles ; les trois textures herbe, béton et bois sont retrouvées et liées.
+
+- Archives → Pistes BallZ → level-steps — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
+
+À poursuivre : Chargeur, pose native, spawn, collisions et objectif non établis.
+
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [public/assets/ports/archive-ballz-tracks.json](../public/assets/ports/archive-ballz-tracks.json).
+
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
+
+<a id="archive-census-39"></a>
+## 39. Slide Bump
+
+Source : 5. BallZ world and slide concepts, ligne 133 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Maquette v2 sélectionnable : 699 sommets / 1456 triangles et topologie originale ; matière nulle remplacée explicitement pour inspection.
+
+- Archives → Pistes BallZ → slide-bump — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
+
+À poursuivre : Chargeur, matériau/pose et règles non établis.
+
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [public/assets/ports/archive-ballz-tracks.json](../public/assets/ports/archive-ballz-tracks.json).
+
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
+
+<a id="archive-census-40"></a>
+## 40. Slide Bump GridTex
+
+Source : 5. BallZ world and slide concepts, ligne 134 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Maquette v2 sélectionnable : 685 sommets / 1456 triangles et EarthGri.bmp ; réexport UV distinct, pas un doublon à supprimer.
+
+- Archives → Pistes BallZ → slide-bump-gridtex — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
+
+À poursuivre : Chargeur, pose et règles non établis.
+
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [public/assets/ports/archive-ballz-tracks.json](../public/assets/ports/archive-ballz-tracks.json).
+
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
+
+<a id="archive-census-41"></a>
+## 41. BallZ Track 1
+
+Source : 5. BallZ world and slide concepts, ligne 135 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Maquette v2 sélectionnable : 385 sommets / 447 triangles, pose/StdMat RacinX documentées.
+
+- Archives → Pistes BallZ → ballz-track1 — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
+
+À poursuivre : UpdateScene vide et contrôles commentés ; les anneaux temporaires ne prouvent pas une course.
+
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [public/assets/ports/archive-ballz-tracks.json](../public/assets/ports/archive-ballz-tracks.json).
+
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
+
+<a id="archive-census-42"></a>
+## 42. MyWorld
+
+Source : 6. Archived XML scene documents and sub-scenes, ligne 145 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : sources ou ancien aperçu seulement.** MyWorld reste une composition XML dans les données et l’ancien inspecteur.
+
+- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+
+À poursuivre : Résoudre les chemins, unités, matériaux et références avant un portage v2 conservant le document.
+
+Implémentation / données : [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json), [src/ballz-xml-worlds-environment.ts](../src/ballz-xml-worlds-environment.ts).
+
+Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+
+<a id="archive-census-43"></a>
+## 43. MyWorld — Copy
+
+Source : 6. Archived XML scene documents and sub-scenes, ligne 146 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : sources ou ancien aperçu seulement.** MyWorld — Copy est un document distinct, conservé dans un ancien rendu d’inspection.
+
+- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+
+À poursuivre : Porter ses placements et signaler chaque référence non résolue ; ne pas le fusionner arbitrairement avec MyWorld.
+
+Implémentation / données : [src/content/xml-myworld-copy-scene.json](../src/content/xml-myworld-copy-scene.json), [src/xml-scene-environment.ts](../src/xml-scene-environment.ts).
+
+Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+
+<a id="archive-census-44"></a>
+## 44. TestWorld
+
+Source : 6. Archived XML scene documents and sub-scenes, ligne 147 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : sources ou ancien aperçu seulement.** TestWorld est conservé comme document source, sans destination v2 exacte établie.
+
+- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+
+À poursuivre : Porter la composition après rapprochement des chemins/versions.
+
+Implémentation / données : [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json).
+
+Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+
+<a id="archive-census-45"></a>
+## 45. ObjectLibrary Catalog Grid
+
+Source : 6. Archived XML scene documents and sub-scenes, ligne 148 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les 28 placements Dominus du catalogue sont maintenant v2 ; les autres lignes ObjectLibrary restent à rapprocher individuellement.
+
+- Archives → Dominus → placements sources — [?app=dominus](https://graphysx.specialblend.ca/?app=dominus) ; [branchement](../src/main.ts).
+
+À poursuivre : Ne pas présenter le sous-ensemble Dominus comme l’intégralité du catalogue ou un village terminé.
+
+Implémentation / données : [src/archive-dominus-scene.ts](../src/archive-dominus-scene.ts), [src/content/object-library-catalog.json](../src/content/object-library-catalog.json).
+
+Contrôles liés : [smoke-revival-dominus.mjs](../scripts/smoke-revival-dominus.mjs).
+
+<a id="archive-census-46"></a>
+## 46. Spline Flight Path
+
+Source : 6. Archived XML scene documents and sub-scenes, ligne 149 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : sources ou ancien aperçu seulement.** La capacité actuelle de suivre un chemin ne prouve pas la restitution de la spline historique.
+
+- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+
+À poursuivre : Retrouver les points, axes, vitesse et hôte ; porter ce trajet source comme comportement v2.
+
+Implémentation / données : [src/race-definitions.ts](../src/race-definitions.ts), [src/agent-world-runtime.ts](../src/agent-world-runtime.ts).
+
+Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+
+<a id="archive-census-47"></a>
+## 47. Anneaux / Ring Field
+
+Source : 6. Archived XML scene documents and sub-scenes, ligne 150 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le laboratoire ppl.shade reprend le binding du shader de ZRing ; les anneaux de jeu actuels ne prouvent pas l’assemblage Anneaux complet.
+
+- Accueil → Archives — `archive-ppl-lab` ; [branchement](../src/main.ts).
+
+À poursuivre : Reconstituer la composition du champ, les paramètres/effets et liaisons de textures.
+
+Implémentation / données : [src/archive-ppl-scene.ts](../src/archive-ppl-scene.ts), [src/archive-ppl-material.ts](../src/archive-ppl-material.ts).
+
+Contrôles liés : [smoke-ppl.mjs](../scripts/smoke-ppl.mjs).
+
+<a id="archive-census-48"></a>
+## 48. Voie Lactée / Milky Way
+
+Source : 6. Archived XML scene documents and sub-scenes, ligne 151 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Voie Lactée est un document v2 avec tailles, taux et Lune rétrograde retrouvés.
+
+- Accueil → Archives — `archive-voie-lactee` ; [branchement](../src/archive-milkyway.ts).
+
+À poursuivre : Matériaux/éclairage modernes et regroupement de présentation explicités.
+
+Implémentation / données : [src/archive-milkyway.ts](../src/archive-milkyway.ts).
+
+Contrôles liés : [smoke-milkyway.mjs](../scripts/smoke-milkyway.mjs).
+
+<a id="archive-census-49"></a>
+## 49. Common Room
+
+Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 164 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** La coque room.tvm et ses cartes DDS diffuse/normale sont accessibles.
+
+- Accueil → Archives — `archive-common-room` ; [branchement](../src/main.ts).
+
+À poursuivre : L’hôte CommonRoom1/sky.tvm et son assemblage ne sont pas établis.
+
+Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts).
+
+Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs).
+
+<a id="archive-census-50"></a>
+## 50. Common Room 2 / Sky Space
+
+Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 165 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le labo meshlight reprend les équations et cartes Room2. Un sky.tvm seul est un composant, pas une scène supplémentaire.
+
+- Accueil → Archives — `archive-meshlight-lab` ; [branchement](../src/main.ts).
+
+À poursuivre : Comparer le noyau d’ombres natif, les coefficients et la composition Room2/SkySpace.
+
+Implémentation / données : [src/archive-meshlight-scene.ts](../src/archive-meshlight-scene.ts), [src/archive-meshlight-material.ts](../src/archive-meshlight-material.ts).
+
+Contrôles liés : [smoke-meshlight.mjs](../scripts/smoke-meshlight.mjs).
+
+<a id="archive-census-51"></a>
+## 51. Dominus Environment / Port WIP
+
+Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 166 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les 65 modèles Dominus et les 28 placements de catalogue sont éditables ; les deux X binaires sont décodés.
+
+- Accueil → Archives → Dominus — [?app=dominus](https://graphysx.specialblend.ca/?app=dominus) ; [branchement](../src/main.ts).
+
+À poursuivre : La source prouve un WIP d’environnement/éditeur, pas un village terminé. Galerie actuelle distincte de la composition.
+
+Implémentation / données : [src/archive-dominus-scene.ts](../src/archive-dominus-scene.ts).
+
+Contrôles liés : [smoke-revival-dominus.mjs](../scripts/smoke-revival-dominus.mjs), [smoke-revival-lifecycle.mjs](../scripts/smoke-revival-lifecycle.mjs).
+
+<a id="archive-census-52"></a>
+## 52. Piste Ovale / Impreza
+
+Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 167 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** La galerie conserve l’ovale 3DS et les anciennes voitures ; les mondes TVM Impreza sont une autre destination.
+
+- Accueil → Archives — `archive-garage` ; [branchement](../src/main.ts).
+- Archives → Impreza — [?app=impreza](https://graphysx.specialblend.ca/?app=impreza) ; [branchement](../src/main.ts).
+
+À poursuivre : La conduite sur PisteOvale natif, ses groupes de matériaux et l’UI ne sont pas équivalents à la galerie statique.
+
+Implémentation / données : [src/archive-vehicles-scene.ts](../src/archive-vehicles-scene.ts), [src/impreza-scene.ts](../src/impreza-scene.ts).
+
+Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs).
+
+<a id="archive-census-53"></a>
+## 53. ZombieKiller
+
+Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 168 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : sources ou ancien aperçu seulement.** La définition legacy ZombieKiller est conservée. Quarantine est une démonstration de poursuite/infection, pas son portage complet.
+
+- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+
+À poursuivre : Ramener le squash/shooting, les modèles Human/Zombie, les règles et le HUD dans un jeu v2 atteignable.
+
+Implémentation / données : [src/race-definitions.ts](../src/race-definitions.ts), [src/agent-world-crowd.ts](../src/agent-world-crowd.ts).
+
+Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+
+<a id="archive-census-54"></a>
+## 54. HLSL Shadow Mapping #23
+
+Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 169 du recensement. État daté : `PARTIAL`.
+
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le labo meshlight expose le parallax/specular récupéré et les cartes DDS ; cette fiche rejoint le même laboratoire que Room2.
+
+- Accueil → Archives — `archive-meshlight-lab` ; [branchement](../src/main.ts).
+
+À poursuivre : Noyau d’ombres HLSL natif et comparaison du rendu ; ne pas compter le labo deux fois comme nouvelle scène.
+
+Implémentation / données : [src/archive-meshlight-scene.ts](../src/archive-meshlight-scene.ts), [src/archive-meshlight-material.ts](../src/archive-meshlight-material.ts).
+
+Contrôles liés : [smoke-meshlight.mjs](../scripts/smoke-meshlight.mjs).

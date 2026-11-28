@@ -16,6 +16,8 @@ export const VERIFY_STATIC_CHECKS = {
 // reports it as not run unless `--gpu-receptions` is given on a machine with a GPU.
 // See "GPU receptions" in docs/CI_PERFORMANCE.md.
 export const VERIFY_SMOKES = [
+  { name: "ballz-tracks", tier: "apps", script: "scripts/smoke-ballz-tracks.mjs", covers: "Eight distinct native track geometries, all source bounds/materials, Slide1 revision comparison, exact trimesh/convex drop, edit-preserving views, full Studio/save/cold reopen and 320/390/844 layouts" },
+  { name: "ballz-tracks-lifecycle", tier: "apps", script: "scripts/smoke-ballz-tracks-lifecycle.mjs", covers: "Delayed BallZ metadata cannot replace a foreign same-ID world or a document already handed to Studio" },
   { name: "revival-playground", tier: "apps", script: "scripts/smoke-revival-playground.mjs", covers: "Original GLB/sky/terrain/morph composition, 16 effective controls, shader pause/step, full terrain range, user edits, Studio/save/cold reopen and reduced-motion 320/390 layouts" },
   { name: "revival-dominus", tier: "apps", script: "scripts/smoke-revival-dominus.mjs", covers: "All 65 native models including two binary-X recoveries, measured bounds for all 28 source placements, view undo/redo, source material edits, Studio persistence and unobscured mobile models" },
   { name: "revival-lifecycle", tier: "apps", script: "scripts/smoke-revival-lifecycle.mjs", covers: "Real delayed source responses cannot replace a foreign same-ID world or a document already handed to Studio" },

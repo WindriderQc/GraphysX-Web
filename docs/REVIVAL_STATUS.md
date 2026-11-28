@@ -12,9 +12,17 @@ Les commits et descriptions de PR conservent les résultats de validation et de 
 - [Impreza](IMPREZA_REVIVAL.md), [FlightX](FLIGHTX_REVIVAL.md) et [modes de vol](FLIGHTX_MODES.md) : modèles, comportements, pistes et différences avec les moteurs natifs.
 - [Anciens aperçus](PREVIEWS.md) : registre technique complet, rapproché ci-dessous du contenu réellement accessible.
 
-La réconciliation détaillée des 54 fiches historiques avec les destinations actuelles reste
-une recherche ouverte dans le registre. Les deux nouveaux portages ne sont pas une déclaration
-que toutes les archives ou tous les petits jeux sont terminés.
+Les [54 fiches historiques sont maintenant rapprochées](REVIVAL_CENSUS.md) une par une,
+avec leurs sources, leur destination réelle et le travail restant. Le [registre JSON](revival-census.json)
+conserve séparément l’ancien état et le constat actuel. **44 fiches ont un équivalent ou un
+sous-ensemble accessible ; 10 restent sans accès produit exact établi.** Ce n’est pas un score
+de restauration : plusieurs destinations actuelles gardent des limites de fidélité explicites.
+
+Les dix entrées sans accès produit établi sont les sélecteurs natifs de ciel/voiture, le
+laboratoire matériel, le prototype Blender Level1, le circuit AI BallZ18, les trois documents
+MyWorld/MyWorld Copy/TestWorld, la spline historique et ZombieKiller. Leurs codes/données
+restent conservés. Les premiers rapprochements prioritaires sont les mondes XML et ces
+petits jeux ; « sans accès actuel » ne veut pas dire « perdu ».
 
 ## États et preuves
 
@@ -31,6 +39,43 @@ Le recensement historique de juillet compte **54 scènes/écrans**. Ses anciens 
 « 7 restaurés / 47 partiels » ne mesurent pas l’achèvement du produit actuel.
 Les **17 anciens aperçus non convertis** ne sont pas 17 scènes manquantes : le registre
 les rapproche de leurs équivalents actuels et conserve les recherches encore ouvertes.
+
+## Lot pistes BallZ — 2026-11-28
+
+Depuis **Archives → Pistes BallZ**, ou `?app=tracks`, sept maquettes utilisent leurs
+géométries TVM dans le moteur actuel : Slide1 Atmel, Slide1A, Level.Slides, Level.Steps,
+SlideBump, SlideBumpGridTex et BallZTrack1. Les sommets, normales présentes, UV, triangles,
+affectations de matériaux et quatre textures d’origine sont conservés. La vraie Ball.tvm
+accompagne uniquement l’assemblage Atmel dont les sources prouvent la pose.
+
+Le nom Slide1 désignait **deux fichiers différents** : Atmel (566 sommets / 552 triangles)
+et StockRoom (282 / 556). La comparaison garde les deux ; StockRoom réutilise son export
+compact antérieur (positions arrondies, normales et matière adaptées). SlideLong1 est l’alias
+de Level1 2011 et Pipe1 appartient déjà à FlightX : ils ne gonflent pas le nombre de scènes.
+
+Les poses natives vivent sous une transformation de présentation réversible. L’essai de
+chute est séparé : deux copies, collision triangulaire de la piste et enveloppe convexe de
+la balle, solveur Rapier. À l’échelle 0,02, conserver la valeur numérique de la gravité rend
+le temps plus rapide que la source ; c’est une adaptation annoncée. Réduire aussi la gravité
+avait laissé la balle s’endormir en l’air : le test compare maintenant sa trajectoire à une
+balle identique en chute libre et vérifie que le contact arrive à la géométrie visible.
+« Recommencer » remet les corps au départ en pause ; « Animer » relance la chute.
+
+Les commandes natives étaient incomplètes ; les cent anneaux étaient explicitement
+temporaires. Les maquettes sans chargeur retrouvé ne deviennent pas des courses inventées.
+Le Studio conserve toutes les variantes, objets masqués et modifications dans un document v2.
+
+```powershell
+node scripts/vendor-ballz-tracks.mjs --archive=C:/Users/Yanik/codes/GraphysX --check
+node scripts/audit-revival-census.mjs --archive=C:/Users/Yanik/codes/GraphysX
+node --test test/ballz-tracks.test.mjs test/revival-census.test.mjs
+npm run verify -- --wait --checks=ballz-tracks,ballz-tracks-lifecycle
+```
+
+Le [manifeste](../public/assets/ports/archive-ballz-tracks.json) donne les neuf modèles,
+les empreintes des sources et des textures, les placements et les limites de la restitution.
+Le contrôle du recensement fonctionne aussi en CI avec son instantané daté ; il vérifie
+les 54 identités, les chemins, les destinations enregistrées et la cohérence du rapport.
 
 ## Lot Playground et Dominus — 2026-11-26
 
