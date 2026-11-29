@@ -8,6 +8,7 @@ const OUTPUT = path.resolve("public/assets/shelf-thumbnails");
 const PORT = Number(process.env.SHELF_THUMBNAIL_PORT || 4197);
 const BASE = `http://127.0.0.1:${PORT}/?intro=0`;
 const BROWSE_IDS = [
+  "archive-xml-worlds",
   "archive-ballz-tracks",
   "archive-threejs-playground",
   "archive-dominus",
@@ -54,7 +55,7 @@ const browser = await chromium.launch({ headless: true, args: ["--use-angle=swif
 async function capture(id, shelf, selector) {
   const page = await browser.newPage({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
   const directFlight = id === "archive-flightx";
-  const revival = id === "archive-ballz-tracks" ? "tracks" : id === "archive-threejs-playground" ? "playground" : id === "archive-dominus" ? "dominus" : null;
+  const revival = id === "archive-xml-worlds" ? "xml-worlds" : id === "archive-ballz-tracks" ? "tracks" : id === "archive-threejs-playground" ? "playground" : id === "archive-dominus" ? "dominus" : null;
   await page.goto(revival ? new URL(`?app=${revival}&view=models&intro=0`, BASE).href : directFlight ? new URL("?app=flightx&view=source&intro=0", BASE).href : BASE, { waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.waitForFunction(() => Boolean(window.__GRAPHYSX_HOST__), null, { timeout: 60_000 });
   if (!directFlight && !revival) {
@@ -79,6 +80,10 @@ async function capture(id, shelf, selector) {
   if (revival === "tracks") {
     await page.selectOption('[data-tracks-select]', 'level-steps');
     await page.evaluate(() => window.__GRAPHYSX_HOST__.frameView([95, 87, 110], [0, 28, 0], 0));
+  }
+  if (revival === "xml-worlds") {
+    await page.selectOption('[data-xml-world]', 'testworld');
+    await page.evaluate(() => window.__GRAPHYSX_HOST__.frameView([33, 19, 20], [13, 0, 0], 0));
   }
   if (id === "archive-cubz-menu") {
     await page.waitForSelector('[data-cubz-choice="7"]');

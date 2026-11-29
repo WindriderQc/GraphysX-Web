@@ -2,23 +2,60 @@
   "schema": "graphysx.revival-status/v1",
   "updated": "2026-11-28",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
-  "historicalCensus": { "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md", "date": "2026-07-18", "distinctRecords": 54, "currentCompletionScore": false, "reconciliation": "docs/revival-census.json" },
+  "historicalCensus": {
+    "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
+    "date": "2026-07-18",
+    "distinctRecords": 54,
+    "currentCompletionScore": false,
+    "reconciliation": "docs/revival-census.json"
+  },
   "experiences": [
     {
-      "id": "threejs-playground", "phase": "ported", "fidelity": "source-with-explicit-adapters", "route": "?app=playground",
-      "evidence": "public/assets/ports/archive-playground.json", "implementation": "src/archive-playground-scene.ts",
-      "sourceFamily": "SBQC/public/Projects/3D Playground", "sourceFilesHashed": 12, "exactRuntimeAssets": 9,
-      "discovered": ["Original planet X updates were commented out; the new X controls are explicitly optional adaptations.", "SceneSubject was imported but commented out of the source composition, so it is not added as a recovered object."],
-      "remaining": ["Historical pixel-for-pixel rendering is not certified; modern lighting and colour management are disclosed."],
-      "verification": ["test/archive-revivals.test.mjs", "scripts/smoke-revival-playground.mjs", "scripts/smoke-revival-lifecycle.mjs"]
+      "id": "threejs-playground",
+      "phase": "ported",
+      "fidelity": "source-with-explicit-adapters",
+      "route": "?app=playground",
+      "evidence": "public/assets/ports/archive-playground.json",
+      "implementation": "src/archive-playground-scene.ts",
+      "sourceFamily": "SBQC/public/Projects/3D Playground",
+      "sourceFilesHashed": 12,
+      "exactRuntimeAssets": 9,
+      "discovered": [
+        "Original planet X updates were commented out; the new X controls are explicitly optional adaptations.",
+        "SceneSubject was imported but commented out of the source composition, so it is not added as a recovered object."
+      ],
+      "remaining": [
+        "Historical pixel-for-pixel rendering is not certified; modern lighting and colour management are disclosed."
+      ],
+      "verification": [
+        "test/archive-revivals.test.mjs",
+        "scripts/smoke-revival-playground.mjs",
+        "scripts/smoke-revival-lifecycle.mjs"
+      ]
     },
     {
-      "id": "dominus", "phase": "ported", "fidelity": "source-models-and-catalog-placements", "route": "?app=dominus",
-      "evidence": "public/assets/ports/archive-dominus.json", "implementation": "src/archive-dominus-scene.ts",
-      "sourceFamily": "Yanik C++ BCKUP/Media/Models/Dominus Art", "modelCount": 65, "sourcePortPlacements": 28,
-      "discovered": ["port_crateshed.X: 274 vertices, 176 triangles and four original material bindings recovered from binary X.", "renzokscale.X: 917 vertices, 1118 triangles and the original RENZOKDO.JPG recovered from binary X.", "The previous 63 decoded / 2 unsupported snapshot is superseded for these two assets; its original evidence is retained."],
-      "remaining": ["The 28 placements are an ObjectLibrary editor grid. A completed authored village/game was not established; the 65-model gallery is a current inspection layout."],
-      "verification": ["test/archive-revivals.test.mjs", "scripts/smoke-revival-dominus.mjs", "scripts/smoke-revival-lifecycle.mjs"]
+      "id": "dominus",
+      "phase": "ported",
+      "fidelity": "source-models-and-catalog-placements",
+      "route": "?app=dominus",
+      "evidence": "public/assets/ports/archive-dominus.json",
+      "implementation": "src/archive-dominus-scene.ts",
+      "sourceFamily": "Yanik C++ BCKUP/Media/Models/Dominus Art",
+      "modelCount": 65,
+      "sourcePortPlacements": 28,
+      "discovered": [
+        "port_crateshed.X: 274 vertices, 176 triangles and four original material bindings recovered from binary X.",
+        "renzokscale.X: 917 vertices, 1118 triangles and the original RENZOKDO.JPG recovered from binary X.",
+        "The previous 63 decoded / 2 unsupported snapshot is superseded for these two assets; its original evidence is retained."
+      ],
+      "remaining": [
+        "The 28 placements are an ObjectLibrary editor grid. A completed authored village/game was not established; the 65-model gallery is a current inspection layout."
+      ],
+      "verification": [
+        "test/archive-revivals.test.mjs",
+        "scripts/smoke-revival-dominus.mjs",
+        "scripts/smoke-revival-lifecycle.mjs"
+      ]
     },
     {
       "id": "ballz-tracks",
@@ -44,38 +81,177 @@
         "scripts/smoke-ballz-tracks.mjs",
         "scripts/smoke-ballz-tracks-lifecycle.mjs"
       ]
+    },
+    {
+      "id": "xml-worlds",
+      "phase": "ported",
+      "fidelity": "native-compositions-with-explicit-loader-interpretations",
+      "route": "?app=xml-worlds",
+      "evidence": "public/assets/ports/archive-xml-worlds.json",
+      "implementation": "src/archive-xml-worlds-scene.ts",
+      "sourceDocuments": 3,
+      "sourceRecords": 19,
+      "models": 5,
+      "exactRuntimeTextures": 9,
+      "discovered": [
+        "Each XML uses its own Actions table; TestWorld13 is DUPLICATE while MyWorld14 is DUPLICATE. The conserved compiled C++ enum maps14 to PHYSICXSTATIC and15 to DUPLICATE. Preserve both readings rather than claiming the original executable version is established.",
+        "The two Suzanne X files exist. MyWorld defaults to the C++ compatibility reading with explicitly rebased paths; its own XML table remains available.",
+        "AirplaneLP and Level2 are decoded from native Float32 TVM bytes and counted MGRP materials. Their normal buffers are zero/subnormal; inspection normals are derived. All native model pivots and document units remain intact.",
+        "Six alternate XML copies are byte-identical. Two relevant RAR directory listings contain neither missing exact model name."
+      ],
+      "remaining": [
+        "ArcheChinois.TVM and bush1.X are not located in the searched roots; two Bushx1 duplicates have empty targets. Four unresolved entries stay in the saved document, with no invented geometry or permanent-loss claim.",
+        "Exact authoring executable/physics context remains unestablished. The compositions are frozen; source masses and Newton metadata remain. Camera, lights and compact Suzanne X conversion are disclosed adapters."
+      ],
+      "verification": [
+        "test/archive-xml-worlds.test.mjs",
+        "scripts/smoke-xml-worlds.mjs",
+        "scripts/smoke-xml-worlds-lifecycle.mjs"
+      ]
     }
   ],
   "previewReconciliation": [
-    {"id":"ballz-slide1","disposition":"graduated","note":"Native studies are current v2 worlds. Source controls, unhosted geometry and compact StockRoom fidelity remain explicit.","experience":"ballz-tracks"},
-    {"id":"ballz-track-gallery","disposition":"graduated","note":"Native studies are current v2 worlds. Source controls, unhosted geometry and compact StockRoom fidelity remain explicit.","experience":"ballz-tracks"},
-    { "id": "ballz-xml-worlds", "disposition": "needs-review", "note": "Trace each authored XML composition and unresolved references." },
-    { "id": "ballz2011-level1", "disposition": "modern-counterpart", "implementation": "src/archive-level1-2011-scene.ts" },
-    { "id": "common-archive", "disposition": "modern-counterpart", "implementation": "src/archive-worlds.ts" },
-    { "id": "cubx-actor-lineage", "disposition": "partial-counterpart", "implementation": "src/cubx-atmel-scene.ts", "note": "The lineage inspector and Atmel/CubZ families are distinct evidence." },
-    { "id": "cubz-tva-animation", "disposition": "modern-counterpart", "implementation": "src/archive-world-motion.ts" },
-    { "id": "dominus-asset-gallery", "disposition": "graduated", "experience": "dominus" },
-    { "id": "dominus-port-evidence", "disposition": "graduated", "experience": "dominus" },
-    { "id": "notes-manager", "disposition": "partial-counterpart", "implementation": "src/archive-worlds.ts", "note": "Source plates/addition are available. An original text editor/persistence implementation remains unestablished." },
-    { "id": "object-library-catalog", "disposition": "partial-counterpart", "experience": "dominus", "note": "The 28 Dominus port records are covered. Reconcile the other ObjectLibrary records separately." },
-    { "id": "particle-effect", "disposition": "needs-review", "note": "Compare source effects with current emitter presets; a shared particle system alone is not full effect parity." },
-    { "id": "particle-preset-library", "disposition": "needs-review", "note": "Reconcile each source preset and its textures." },
-    { "id": "stockroom-xml-artifact", "disposition": "needs-review", "note": "Keep serializer evidence distinct from authored worlds." },
-    { "id": "suzanne2-ascii", "disposition": "modern-counterpart", "implementation": "src/archive-suzanne2-scene.ts" },
-    { "id": "threejs-playground", "disposition": "graduated", "experience": "threejs-playground" },
-    { "id": "xml-scene", "disposition": "needs-review", "note": "Compare source scene documents with the current legacy XML importer; do not imply all documents are exposed." }
+    {
+      "id": "ballz-slide1",
+      "disposition": "graduated",
+      "note": "Native studies are current v2 worlds. Source controls, unhosted geometry and compact StockRoom fidelity remain explicit.",
+      "experience": "ballz-tracks"
+    },
+    {
+      "id": "ballz-track-gallery",
+      "disposition": "graduated",
+      "note": "Native studies are current v2 worlds. Source controls, unhosted geometry and compact StockRoom fidelity remain explicit.",
+      "experience": "ballz-tracks"
+    },
+    {
+      "id": "ballz-xml-worlds",
+      "disposition": "graduated",
+      "note": "All19 records of MyWorld, MyWorld Copy and TestWorld are editable v2 content. Four unresolved entries and differing source/C++ action tables remain explicit; this is not a claim that every legacy XML dialect is supported.",
+      "experience": "xml-worlds"
+    },
+    {
+      "id": "ballz2011-level1",
+      "disposition": "modern-counterpart",
+      "implementation": "src/archive-level1-2011-scene.ts"
+    },
+    {
+      "id": "common-archive",
+      "disposition": "modern-counterpart",
+      "implementation": "src/archive-worlds.ts"
+    },
+    {
+      "id": "cubx-actor-lineage",
+      "disposition": "partial-counterpart",
+      "implementation": "src/cubx-atmel-scene.ts",
+      "note": "The lineage inspector and Atmel/CubZ families are distinct evidence."
+    },
+    {
+      "id": "cubz-tva-animation",
+      "disposition": "modern-counterpart",
+      "implementation": "src/archive-world-motion.ts"
+    },
+    {
+      "id": "dominus-asset-gallery",
+      "disposition": "graduated",
+      "experience": "dominus"
+    },
+    {
+      "id": "dominus-port-evidence",
+      "disposition": "graduated",
+      "experience": "dominus"
+    },
+    {
+      "id": "notes-manager",
+      "disposition": "partial-counterpart",
+      "implementation": "src/archive-worlds.ts",
+      "note": "Source plates/addition are available. An original text editor/persistence implementation remains unestablished."
+    },
+    {
+      "id": "object-library-catalog",
+      "disposition": "partial-counterpart",
+      "experience": "dominus",
+      "note": "The 28 Dominus port records are covered. Reconcile the other ObjectLibrary records separately."
+    },
+    {
+      "id": "particle-effect",
+      "disposition": "needs-review",
+      "note": "Compare source effects with current emitter presets; a shared particle system alone is not full effect parity."
+    },
+    {
+      "id": "particle-preset-library",
+      "disposition": "needs-review",
+      "note": "Reconcile each source preset and its textures."
+    },
+    {
+      "id": "stockroom-xml-artifact",
+      "disposition": "needs-review",
+      "note": "Keep serializer evidence distinct from authored worlds."
+    },
+    {
+      "id": "suzanne2-ascii",
+      "disposition": "modern-counterpart",
+      "implementation": "src/archive-suzanne2-scene.ts"
+    },
+    {
+      "id": "threejs-playground",
+      "disposition": "graduated",
+      "experience": "threejs-playground"
+    },
+    {
+      "id": "xml-scene",
+      "disposition": "graduated",
+      "note": "All19 records of MyWorld, MyWorld Copy and TestWorld are editable v2 content. Four unresolved entries and differing source/C++ action tables remain explicit; this is not a claim that every legacy XML dialect is supported.",
+      "experience": "xml-worlds"
+    }
   ],
   "researchQueue": [
-    {"id":"census-product-reconciliation","state":"mapped-with-explicit-remaining-work","evidence":"docs/revival-census.json","next":"44 records link to a current equivalent/subset; 10 remain source-only. Continue XML compositions, BallZ18 AI and ZombieKiller; retain per-record fidelity work and separate acceptance receipts. This is not a completion percentage."},
-    { "id": "cubz-original-keys", "state": "unestablished", "evidence": "docs/CUBZ_BUTTONS.md", "next": "Historical internal artwork/actions and old compressed payload versions. Current keys are explicit reconstructions, not proof of the original meanings." },
-    { "id": "xml-reference-resolution", "state": "to-reconcile", "evidence": "src/content/xml-scene-documents.json", "next": "Resolve each missing/duplicate path against source versions and identify new binary-X candidates." },
-    { "id": "historical-games", "state": "to-reconcile", "evidence": "src/race-definitions.ts", "next": "Trace ZombieKiller, native HUD/rules and remaining authored tracks into current product destinations." },
-    { "id": "vehicles-flight", "state": "partial", "evidence": "docs/IMPREZA_REVIVAL.md", "next": "Original audio, solver/tire semantics, orphan-car bindings, historical FlightX layouts and networking." },
-    { "id": "device-integration", "state": "hardware-unverified", "evidence": "docs/CUBX_ATMEL.md", "next": "Separate protocol evidence/simulation from actual serial, Arduino and TCP acceptance." },
-    { "id": "native-rendering", "state": "partial", "evidence": "docs/REVIVAL_AND_UX.md", "next": "Compare source water, materials, shader/sky bindings and lighting with the current adapters." }
+    {
+      "id": "census-product-reconciliation",
+      "state": "mapped-with-explicit-remaining-work",
+      "evidence": "docs/revival-census.json",
+      "next": "47 records link to a current equivalent/subset;7 remain source-only. Continue BallZ18 AI, ZombieKiller, selectors, device lab, Blender Level1 and the historical spline; retain per-record fidelity work and separate acceptance receipts. This is not a completion percentage."
+    },
+    {
+      "id": "cubz-original-keys",
+      "state": "unestablished",
+      "evidence": "docs/CUBZ_BUTTONS.md",
+      "next": "Historical internal artwork/actions and old compressed payload versions. Current keys are explicit reconstructions, not proof of the original meanings."
+    },
+    {
+      "id": "xml-reference-resolution",
+      "state": "partially-resolved",
+      "evidence": "docs/XML_WORLDS_REVIVAL.md",
+      "next": "Three compositions and both Suzanne paths are integrated with explicit loader interpretations. Continue ArcheChinois.TVM, bush1.X, empty duplicate targets and compressed/offline version research; keep native host physics unestablished."
+    },
+    {
+      "id": "historical-games",
+      "state": "to-reconcile",
+      "evidence": "src/race-definitions.ts",
+      "next": "Trace ZombieKiller, native HUD/rules and remaining authored tracks into current product destinations."
+    },
+    {
+      "id": "vehicles-flight",
+      "state": "partial",
+      "evidence": "docs/IMPREZA_REVIVAL.md",
+      "next": "Original audio, solver/tire semantics, orphan-car bindings, historical FlightX layouts and networking."
+    },
+    {
+      "id": "device-integration",
+      "state": "hardware-unverified",
+      "evidence": "docs/CUBX_ATMEL.md",
+      "next": "Separate protocol evidence/simulation from actual serial, Arduino and TCP acceptance."
+    },
+    {
+      "id": "native-rendering",
+      "state": "partial",
+      "evidence": "docs/REVIVAL_AND_UX.md",
+      "next": "Compare source water, materials, shader/sky bindings and lighting with the current adapters."
+    }
   ],
   "acceptance": {
     "rule": "Ported describes source integration, not passed tests or deployment. The corresponding commit/PR carries actual local gate, CI, production identity and browser receipts.",
-    "releaseIdentity": "release.json", "softwareEvidence": "Commit/PR receipts; BallZ: output/ballz-revival/; Playground/Dominus: output/revival/", "physicalAcceptance": "separate"
+    "releaseIdentity": "release.json",
+    "softwareEvidence": "Commit/PR receipts; BallZ: output/ballz-revival/; Playground/Dominus: output/revival/; XML worlds: output/xml-revival/",
+    "physicalAcceptance": "separate"
   }
 }
