@@ -23,11 +23,11 @@ describe("verification by changed area", () => {
     assert.equal(selectVerification(["scripts/audit-cubz-buttons.mjs"]).mode, "static");
   });
   it("covers the isolated NACRE mission without narrowing shared XR or audio changes", () => {
-    for (const file of ["src/quest3-scene.ts", "src/quest3-showcase.ts", "src/quest3-showcase.css", "src/nacre-mission.ts", "public/assets/quest3/audio/reactor-loop.wav"]) {
+    for (const file of ["src/quest3-scene.ts", "src/quest3-showcase.ts", "src/quest3-showcase.css", "src/nacre-mission.ts", "src/nacre-diagnostics.ts", "public/assets/quest3/audio/reactor-loop.wav"]) {
       const plan = selectVerification([file]);
       assert.equal(plan.mode, "targeted", file);
       assert.equal(plan.deploy, true, file);
-      assert.deepEqual(names(plan), ["quest3", "quest3-controls", "standalone", "product-assets", "asset-guard"], file);
+      assert.deepEqual(names(plan), ["quest3", "quest3-controls", "quest3-diagnostics", "standalone", "product-assets", "asset-guard"], file);
     }
     for (const file of ["scripts/build-quest3-assets.mjs", "scripts/build-nacre-audio.mjs"]) {
       const plan = selectVerification([file]);
