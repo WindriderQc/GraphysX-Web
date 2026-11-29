@@ -805,7 +805,7 @@ Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 168 du
 
 Implémentation / données : [src/zombiekiller-scene.ts](../src/zombiekiller-scene.ts), [src/zombiekiller-app.ts](../src/zombiekiller-app.ts), [src/agent-world-hunt.ts](../src/agent-world-hunt.ts), [src/agent-world-runtime.ts](../src/agent-world-runtime.ts), [public/assets/ports/archive-zombiekiller.json](../public/assets/ports/archive-zombiekiller.json), [docs/ZOMBIEKILLER_REVIVAL.md](../docs/ZOMBIEKILLER_REVIVAL.md).
 
-Contrôles liés : [hunt.test.mjs](../test/hunt.test.mjs), [smoke-zombiekiller.mjs](../scripts/smoke-zombiekiller.mjs), [smoke-zombiekiller-lifecycle.mjs](../scripts/smoke-zombiekiller-lifecycle.mjs).
+Contrôles liés : [hunt.test.mjs](../test/hunt.test.mjs), [hunt-runtime.test.mjs](../test/hunt-runtime.test.mjs), [smoke-zombiekiller.mjs](../scripts/smoke-zombiekiller.mjs), [smoke-zombiekiller-lifecycle.mjs](../scripts/smoke-zombiekiller-lifecycle.mjs).
 
 <a id="archive-census-54"></a>
 ## 54. HLSL Shadow Mapping #23

@@ -3758,7 +3758,7 @@ export class AgentWorldRuntime {
     const hunt = this.rules?.hunt, subject = this.rules?.subjectId ? this.entities.get(this.rules.subjectId) : null;
     if (!hunt || !subject) return;
     if (this.run?.phase !== "running") {
-      for (const id of this.huntShots.keys()) if (this.entities.has(id)) this.removeInternal(id);
+      for (const id of this.huntShots.keys()) { const entity = this.entities.get(id); if (entity && this.isHuntShot(entity)) this.removeInternal(id); }
       this.huntShots.clear(); return;
     }
     const contacts = huntContacts(hunt, this.huntActors(), subject.object.position.toArray() as HuntVector, this.run.elapsedSeconds);
@@ -3776,7 +3776,7 @@ export class AgentWorldRuntime {
     // them at the arena's walls/crypts; humans cannot be defeated by a shot.
     for (const [id, shot] of this.huntShots) {
       const entity = this.entities.get(id);
-      if (!entity) { this.huntShots.delete(id); continue; }
+      if (!entity || !this.isHuntShot(entity)) { this.huntShots.delete(id); continue; }
       const position = entity.object.position.toArray() as HuntVector;
       let victim: string | null = null, first = Infinity;
       for (const actor of this.huntActors()) if (actor.tags.includes(HUNT_ZOMBIE) && !actor.tags.includes(HUNT_DEFEATED)) {

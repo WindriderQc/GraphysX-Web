@@ -54,6 +54,9 @@ limite d’échec. La victoire survient quand aucun infecté vivant ne reste.
 apparence, réglages de conduite et bloc `rules.hunt` restent des données éditables.
 Les étiquettes `hunt-human`, `hunt-zombie` et `hunt-defeated` conservent les conversions
 et éliminations. Les tirs sont temporaires et ne polluent pas les sauvegardes.
+Transformer explicitement un tir en objet permanent le retire du nettoyage automatique,
+y compris après la victoire. Les coordonnées de réinitialisation et les bornes restent
+dans les limites finies de la plateforme (±10000).
 
 Après **Enregistrer**, la scène se retrouve dans **Mes créations**, y compris après
 redémarrage du navigateur. **Tester le jeu** ouvre ses commandes actuelles ; retour au
@@ -73,6 +76,8 @@ Pas de nouvelle boucle d’animation, de nouveau moteur ou d’élargissement du
 `node scripts/vendor-zombiekiller.mjs --check --audit-source` contrôle les empreintes
 en lecture seule (`GRAPHYSX_ARCHIVE_ROOT` permet une autre racine).
 `node --test test/hunt.test.mjs` vérifie contrats, poursuite, contacts et provenance.
+`node --test test/hunt-runtime.test.mjs` vérifie la conservation des objets promus et
+la protection des projections temporaires dans le vrai moteur sans affichage.
 `scripts/smoke-zombiekiller.mjs` exerce le jeu physique, obstacles, conversion, victoire,
 édition, sauvegarde et vrai redémarrage de navigateur, puis les écrans 320/390/844.
 `scripts/smoke-zombiekiller-lifecycle.mjs` garde les frontières de chargement/Studio.

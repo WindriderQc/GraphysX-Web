@@ -57,9 +57,13 @@ it("hunt input refuses unknown, duplicate, reserved, nonfinite and unbounded act
   for (const mutate of [
     h => { h.actors[0].id = "missing"; }, h => { h.actors[1].id = h.actors[0].id; },
     h => { h.actors[0].spawn[0] = NaN; }, h => { h.bounds = [14, -14, -14, 14]; },
+    h => { h.actors[0].spawn[0] = 1e300; }, h => { h.bounds = [-1e300, 1e300, -14, 14]; },
     h => { h.wanderSeconds = 0; }, h => { h.infectionRadius = Infinity; }, h => { h.actors = Array(129).fill(h.actors[0]); },
     h => { h.unknown = true; }, h => { h.projectileTag = {}; },
   ]) { const r = structuredClone(scene.rules); mutate(r.hunt); assert.throws(() => assertRulesDefinition(r, ids)); }
+  for (const position of [[1e300, 0, 0], [0, Infinity, 0], [0, 1], "bad"]) {
+    const r = structuredClone(scene.rules); r.spawn.position = position; assert.throws(() => assertRulesDefinition(r, ids));
+  }
   const reserved = document(); reserved.rules.hunt.actors[0].id = "live-agent:user";
   assert.deepEqual(findHostOnlyEntityIdInWorld(reserved), { id: "live-agent:user", prefix: "live-agent:", path: "rules.hunt.actors[0].id" });
 });

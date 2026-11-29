@@ -78,6 +78,8 @@ export function assertRulesDefinition(rules, knownIds) {
   if (rules.hunt !== undefined) {
     const h = rules.hunt;
     if (!h || typeof h !== "object" || Array.isArray(h)) throw new Error("Rules hunt must be an object");
+    const boundedVector = (value, length) => Array.isArray(value) && value.length === length && value.every(n => Number.isFinite(n) && Math.abs(n) <= 10000);
+    if (rules.spawn?.position !== undefined && !boundedVector(rules.spawn.position, 3)) throw new Error("Rules hunt subject spawn must stay within finite world limits (-10000 to 10000)");
     if (!rules.subjectId) throw new Error("Rules hunt needs a subjectId");
     if (rules.subjects || rules.finish || rules.checkpoints?.length || rules.collectibles) throw new Error("Hunt rules cannot also declare race/pickup goals");
     if (!Array.isArray(h.actors) || h.actors.length < 1 || h.actors.length > 128) throw new Error("Rules hunt needs 1 to 128 actors");
@@ -87,10 +89,10 @@ export function assertRulesDefinition(rules, knownIds) {
       require(a.id, "hunt actor");
       if (actors.has(a.id) || a.id === rules.subjectId) throw new Error("Rules hunt actor ids must be unique and exclude the subject");
       actors.add(a.id);
-      if (!Array.isArray(a.spawn) || a.spawn.length !== 3 || !a.spawn.every(Number.isFinite)) throw new Error("Rules hunt actor spawn must be a finite vector");
+      if (!boundedVector(a.spawn, 3)) throw new Error("Rules hunt actor spawn must stay within finite world limits (-10000 to 10000)");
     }
     if (!h.actors.some(a => a.role === "zombie")) throw new Error("Rules hunt needs an initial zombie");
-    if (!Array.isArray(h.bounds) || h.bounds.length !== 4 || !h.bounds.every(Number.isFinite) || h.bounds[0] >= h.bounds[1] || h.bounds[2] >= h.bounds[3]) throw new Error("Rules hunt bounds must be ordered finite X/Z limits");
+    if (!boundedVector(h.bounds, 4) || h.bounds[0] >= h.bounds[1] || h.bounds[2] >= h.bounds[3]) throw new Error("Rules hunt bounds must be ordered finite X/Z limits within -10000 to 10000");
     const ranges = { wanderSeconds: [.05, 30], turnDegrees: [0, 180], humanThrust: [0, 1], infectionRadius: [.01, 10], infectionGraceSeconds: [0, 3600], squashRadius: [.01, 10], projectileLifeSeconds: [.05, 30], projectileHitRadius: [.01, 10] };
     const allowed = new Set(["actors", "bounds", "seed", "projectileTag", ...Object.keys(ranges)]);
     for (const key of Object.keys(h)) if (!allowed.has(key)) throw new Error(`Unknown hunt field: ${key}`);

@@ -159,6 +159,7 @@
       ],
       "verification": [
         "test/hunt.test.mjs",
+        "test/hunt-runtime.test.mjs",
         "scripts/smoke-zombiekiller.mjs",
         "scripts/smoke-zombiekiller-lifecycle.mjs"
       ]
