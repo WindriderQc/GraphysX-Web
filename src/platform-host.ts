@@ -479,7 +479,6 @@ export class PlatformHost {
       // button, an agent's levels.play(), or a stored scene. Keying on content rather than on
       // the caller is what keeps those three identical.
       if (this.api.query({ tag: "player" }).length > 0) {
-        const alreadyPlaying = this.currentMode === "play";
         this.setMode("play");
         // A newly loaded world needs a FRESH play layer. setMode early-returns when the mode
         // has not changed, so replaying a level kept the previous HUD alive and its ring count
@@ -487,11 +486,9 @@ export class PlatformHost {
         // remount one microtask: world.loaded deliberately fires before load() installs the
         // incoming rules block, and mounting synchronously can therefore inherit the previous
         // completed run (`won=true`) forever even though the new world itself is pristine.
-        if (alreadyPlaying) {
-          queueMicrotask(() => {
-            if (!this.disposed && this.currentMode === "play") this.remountPlayLayer();
-          });
-        }
+        queueMicrotask(() => {
+          if (!this.disposed && this.currentMode === "play") this.remountPlayLayer();
+        });
       } else if (this.currentMode === "play") {
         // The world was replaced by something with nothing to play. Leaving the play surface up
         // over a scene with no ball would be a mode lying about what it contains.
@@ -643,6 +640,7 @@ export class PlatformHost {
         api: this.api,
         container: this.container,
         onEnvironmentChanged: () => this.applyEnvironment(),
+        onPlay: () => { this.setMode("play"); this.api.pause(false); },
         // Only offer a way out when there is a showroom to go back to.
         onExit: this.onExitEditor ? () => this.exitEditor() : undefined,
         onOpenPersonalScenes: this.onOpenPersonalScenes,
@@ -1370,10 +1368,11 @@ export class PlatformHost {
     this.playLayer?.();
     this.playLayer = this.currentMode === "play"
       ? mountBallzPlay(this.api, this.container, () => this.exitPlay(), {
-          exitLabel: this.onExitPlay
+          exitLabel: this.modeBeforePlay === "editor" ? "← Scene Editor" : this.onExitPlay
             ? this.playExitLabel?.() ?? "← Back"
-            : this.modeBeforePlay === "editor" ? "← Scene Editor" : "← Scene",
+            : "← Scene",
           screenToGround: (clientX, clientY) => this.screenToGround(clientX, clientY),
+          onStudio: () => { void this.enterEditor(); },
         })
       : null;
     // A steerable subject gets the chase camera (it eases in from wherever the camera is,
@@ -1513,8 +1512,9 @@ export class PlatformHost {
   /** Leave play and go back where you came from. */
   exitPlay(): void {
     if (this.currentMode !== "play") return;
+    const returnToEditor = this.modeBeforePlay === "editor";
     this.setMode(this.modeBeforePlay);
-    this.onExitPlay?.();
+    if (!returnToEditor) this.onExitPlay?.();
   }
 
   private tick(): void {

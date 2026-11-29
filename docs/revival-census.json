@@ -1680,15 +1680,39 @@
         "datedStatus": "PARTIAL",
         "datedFinding": "Squash loop works; shooting/infection/models/deeper AI remain"
       },
-      "disposition": "source-only",
-      "current": "La définition legacy ZombieKiller est conservée. Quarantine est une démonstration de poursuite/infection, pas son portage complet.",
-      "remaining": "Ramener le squash/shooting, les modèles Human/Zombie, les règles et le HUD dans un jeu v2 atteignable.",
+      "disposition": "mapped-current",
+      "current": "ZombieKiller est accessible depuis Jeux et Archives, avec la cage/textures C++, les sphères Human et la chasse/infection de la première reprise web, dans un document v2 éditable. Les règles, rôles et éliminations survivent au Studio et aux sauvegardes. Zombie.cpp natif est un squelette : la chasse ne lui est pas faussement attribuée.",
+      "remaining": "Localiser le cycle natif de 50 PNG de flamme ; poursuivre la fidélité Newton/TV3D. Aucun modèle Human/Zombie détaillé ni arène native autonome achevée ne sont établis dans les sources inspectées. Les sphères natives, la reconstruction web et les adaptations actuelles sont distinguées.",
       "implementation": [
-        "src/race-definitions.ts",
-        "src/agent-world-crowd.ts"
+        "src/zombiekiller-scene.ts",
+        "src/zombiekiller-app.ts",
+        "src/agent-world-hunt.ts",
+        "src/agent-world-runtime.ts",
+        "public/assets/ports/archive-zombiekiller.json",
+        "docs/ZOMBIEKILLER_REVIVAL.md"
       ],
-      "destinations": [],
-      "verification": []
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=zombiekiller",
+          "entry": "Archives → ZombieKiller",
+          "file": "src/main.ts",
+          "token": "mountZombieKiller"
+        },
+        {
+          "kind": "game",
+          "id": "archive-zombiekiller",
+          "entry": "Jeux → Tous → ZombieKiller",
+          "file": "src/main.ts",
+          "token": "archive-zombiekiller"
+        }
+      ],
+      "verification": [
+        "test/hunt.test.mjs",
+        "test/hunt-runtime.test.mjs",
+        "scripts/smoke-zombiekiller.mjs",
+        "scripts/smoke-zombiekiller-lifecycle.mjs"
+      ]
     },
     {
       "id": "archive-census-54",

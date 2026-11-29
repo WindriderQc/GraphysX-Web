@@ -582,10 +582,30 @@ if (appParam === "quest3") {
     let returnFromApplicationStudio = false;
     let sceneBrowser: SceneBrowser | null = null;
     const openApplication = (id: string): boolean => {
-      if (id !== "make-ten" && id !== "ev3-lab" && id !== "llmx" && id !== "diskx" && id !== "ecosystem" && id !== "netx" && id !== "island" && id !== "creation" && id !== "dna" && id !== "cubx" && id !== "impreza" && id !== "flightx" && id !== "maison" && id !== "playground" && id !== "dominus" && id !== "tracks" && id !== "xml-worlds" && id !== "ballz18") return false;
+      if (id !== "make-ten" && id !== "ev3-lab" && id !== "llmx" && id !== "diskx" && id !== "ecosystem" && id !== "netx" && id !== "island" && id !== "creation" && id !== "dna" && id !== "cubx" && id !== "impreza" && id !== "flightx" && id !== "maison" && id !== "playground" && id !== "dominus" && id !== "tracks" && id !== "xml-worlds" && id !== "ballz18" && id !== "zombiekiller") return false;
       if (applicationOpen) return true;
       applicationOpen = true;
       requestShowroomInteraction(false);
+      if (id === "zombiekiller") {
+        showroomEnvironment?.(); showroomEnvironment = null;
+        const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", "zombiekiller");
+        if (explicitStore) destination.searchParams.set("store", explicitStore);
+        history.replaceState(null, "", destination.pathname + destination.search);
+        void import("./zombiekiller-app").then(({ mountZombieKiller }) => {
+          if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
+          appSurface = mountZombieKiller(root, host, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
+          }, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
+            const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("host", "editor");
+            if (explicitStore) destination.searchParams.set("store", explicitStore);
+            history.replaceState(null, "", destination.pathname + destination.search);
+            sceneBrowser?.setEnabled(!nestorBlockedByLiveSession()); host.applyEnvironment(); enterBrowsedEditor();
+            void host.editorReady().then(editor => { if (host.mode === "editor" && matchMedia("(max-width:700px)").matches) editor?.showViewport(); });
+          });
+        }).catch((error: unknown) => showStartupError(root, error));
+        return true;
+      }
       if (id === "ballz18") {
         showroomEnvironment?.(); showroomEnvironment = null;
         const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", "ballz18");
@@ -1069,6 +1089,7 @@ if (appParam === "quest3") {
           return;
         }
         const composed = [
+          { id: "archive-zombiekiller", label: "ZombieKiller · La chasse retrouvée", meta: "Cage et textures C++ · chasse / infection de la reprise web · accès au Studio", play: (): Promise<void> => { openApplication("zombiekiller"); return Promise.resolve(); } },
           { id: "archive-ballz18-ai", label: "BallZ18 · Le circuit IA", meta: "Circuit Blender et cage FBX d’origine · trois tours avec BallAI · accès au Studio", play: (): Promise<void> => { openApplication("ballz18"); return Promise.resolve(); } },
           {
             id: "ballsy-slime",
@@ -1379,6 +1400,7 @@ if (appParam === "quest3") {
             // editor like any browsed scene.
             // Complete source-backed archive applications share the Studio world.
             ...([
+              { app: "zombiekiller", id: "archive-zombiekiller", label: "ZombieKiller · La chasse retrouvée", openLabel: "Jouer à ZombieKiller", summary: "La cage C++, les sphères et les textures retrouvent la chasse de la première reprise web. Protège les humains, puis conserve ton arène dans le Studio.", meta: "14 humains · 10 infectés · tir, contact, infection · règles sauvegardées" },
               { app: "ballz18", id: "archive-ballz18-ai", label: "BallZ18 · Le circuit IA", openLabel: "Rejouer avec BallAI", summary: "Le circuit Blender, la vraie cage de bille et le rival retrouvent le moteur actuel. Boucle trois tours, puis garde ton circuit dans le Studio.", meta: "8 objets d’origine · 7 points Raceline · défi actuel de 3 tours" },
               { app: "xml-worlds", id: "archive-xml-worlds", label: "MyWorld · MyWorld Copy · TestWorld", openLabel: "Explorer les mondes XML", summary: "Trois compositions XML, les deux avions, les primitives et Level2 d’origine. Examine les pièces, distingue les références réparées puis garde ta version dans le Studio.", meta: "19 enregistrements conservés · placements natifs · références non résolues signalées" },
               { app: "tracks", id: "archive-ballz-tracks", label: "BallZ · pistes et maquettes retrouvées", openLabel: "Explorer les pistes", summary: "Sept maquettes, leurs vrais matériaux et les deux révisions de Slide 1. Explore, compare, essaie une chute physique puis garde ta version dans le Studio.", meta: "TVM d’origine · poses natives conservées · essai physique actuel distinct" },

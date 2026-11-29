@@ -137,6 +137,32 @@
         "scripts/smoke-ballz18.mjs",
         "scripts/smoke-ballz18-lifecycle.mjs"
       ]
+    },
+    {
+      "id": "zombiekiller",
+      "phase": "ported",
+      "fidelity": "native-controller-models-with-prior-web-hunt-and-explicit-adapters",
+      "route": "?app=zombiekiller",
+      "evidence": "public/assets/ports/archive-zombiekiller.json",
+      "implementation": "src/zombiekiller-scene.ts",
+      "sourceFamily": "GraphysX_1, GraphysX (2016), Scene3D and the first web-prototype revival",
+      "sourceFilesHashed": 12,
+      "pinnedRuntimeAssets": 4,
+      "discovered": [
+        "Both inspected native Zombie.cpp files are empty 124-byte stubs; chase/infection are traced to the previous web reconstruction, not a completed native AI.",
+        "Native Human actors are spheres. The prior-web humanoids were procedural; no native detailed Human/Zombie model is established.",
+        "Native flame cycle references 50 PNGs at 15 fps. Exact bundle is unlocated in the scanned archive roots; current flame is an explicit TVPJ adaptation."
+      ],
+      "remaining": [
+        "Locate the original 50-frame flame pixels.",
+        "Native Newton/TV3D physics/render equivalence is not certified."
+      ],
+      "verification": [
+        "test/hunt.test.mjs",
+        "test/hunt-runtime.test.mjs",
+        "scripts/smoke-zombiekiller.mjs",
+        "scripts/smoke-zombiekiller-lifecycle.mjs"
+      ]
     }
   ],
   "previewReconciliation": [
@@ -238,7 +264,7 @@
       "id": "census-product-reconciliation",
       "state": "mapped-with-explicit-remaining-work",
       "evidence": "docs/revival-census.json",
-      "next": "48 records link to a current equivalent/subset;6 remain source-only. Continue ZombieKiller, selectors, device lab, Blender Level1 and the historical spline; retain per-record fidelity work and separate acceptance receipts. This is not a completion percentage."
+      "next": "49 records link to a current equivalent/subset;5 remain source-only. Continue selectors, device lab, Blender Level1 and the historical spline, plus per-record fidelity work and separate acceptance receipts. This is not a completion percentage."
     },
     {
       "id": "cubz-original-keys",
@@ -256,7 +282,7 @@
       "id": "historical-games",
       "state": "to-reconcile",
       "evidence": "docs/BALLZ18_REVIVAL.md",
-      "next": "BallZ18 Level01 now has a native v2 destination. Continue ZombieKiller, remaining source HUD/rules, authored tracks and per-game fidelity; do not treat historic partial statuses as current completion."
+      "next": "BallZ18 Level01 and ZombieKiller now have native v2 destinations, with explicit provenance/adapters. Continue source HUD/rules, authored tracks and per-game fidelity; do not treat historic partial statuses as current completion."
     },
     {
       "id": "vehicles-flight",
@@ -280,7 +306,7 @@
   "acceptance": {
     "rule": "Ported describes source integration, not passed tests or deployment. The corresponding commit/PR carries actual local gate, CI, production identity and browser receipts.",
     "releaseIdentity": "release.json",
-    "softwareEvidence": "Commit/PR receipts; BallZ: output/ballz-revival/; Playground/Dominus: output/revival/; XML worlds: output/xml-revival/; BallZ18: output/ballz18-revival/",
+    "softwareEvidence": "Commit/PR receipts; BallZ: output/ballz-revival/; Playground/Dominus: output/revival/; XML worlds: output/xml-revival/; BallZ18: output/ballz18-revival/; ZombieKiller: output/zombiekiller-revival/",
     "physicalAcceptance": "separate"
   }
 }

@@ -8,6 +8,7 @@ const OUTPUT = path.resolve("public/assets/shelf-thumbnails");
 const PORT = Number(process.env.SHELF_THUMBNAIL_PORT || 4197);
 const BASE = `http://127.0.0.1:${PORT}/?intro=0`;
 const BROWSE_IDS = [
+  "archive-zombiekiller",
   "archive-ballz18-ai",
   "archive-xml-worlds",
   "archive-ballz-tracks",
@@ -56,7 +57,7 @@ const browser = await chromium.launch({ headless: true, args: ["--use-angle=swif
 async function capture(id, shelf, selector) {
   const page = await browser.newPage({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
   const directFlight = id === "archive-flightx";
-  const revival = id === "archive-ballz18-ai" ? "ballz18" : id === "archive-xml-worlds" ? "xml-worlds" : id === "archive-ballz-tracks" ? "tracks" : id === "archive-threejs-playground" ? "playground" : id === "archive-dominus" ? "dominus" : null;
+  const revival = id === "archive-zombiekiller" ? "zombiekiller" : id === "archive-ballz18-ai" ? "ballz18" : id === "archive-xml-worlds" ? "xml-worlds" : id === "archive-ballz-tracks" ? "tracks" : id === "archive-threejs-playground" ? "playground" : id === "archive-dominus" ? "dominus" : null;
   await page.goto(revival ? new URL(`?app=${revival}&view=models&intro=0`, BASE).href : directFlight ? new URL("?app=flightx&view=source&intro=0", BASE).href : BASE, { waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.waitForFunction(() => Boolean(window.__GRAPHYSX_HOST__), null, { timeout: 60_000 });
   if (!directFlight && !revival) {
@@ -75,7 +76,7 @@ async function capture(id, shelf, selector) {
     await page.evaluate(kind => {
       window.__GRAPHYSX__.pause(true);
       window.__GRAPHYSX__.step(2);
-      window.__GRAPHYSX_HOST__.frameView(kind === "ballz18" ? [35, 46, -30] : kind === "playground" ? [68, 58, 72] : [55, 65, 80], kind === "ballz18" ? [-12, 2, 32] : kind === "playground" ? [15, 14, 5] : [0, 2, 3], 0);
+      window.__GRAPHYSX_HOST__.frameView(kind === "zombiekiller" ? [25, 27, 30] : kind === "ballz18" ? [35, 46, -30] : kind === "playground" ? [68, 58, 72] : [55, 65, 80], kind === "ballz18" ? [-12, 2, 32] : kind === "playground" ? [15, 14, 5] : [0, 2, 3], 0);
     }, revival);
   }
   if (revival === "tracks") {

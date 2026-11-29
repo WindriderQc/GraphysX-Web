@@ -4,6 +4,7 @@ import type {
   AgentWorldVector3,
 } from "./agent-world-runtime";
 import { assertRulesDefinition } from "../server/scene-document.mjs";
+import { huntCounts, type HuntRules } from "./agent-world-hunt";
 
 /**
  * The rules layer: what a crossing *means*.
@@ -84,6 +85,7 @@ export const GRAPHYSX_AGENT_RULES_CAPABILITIES = [
   "rules.collectibles",
   "rules.resync",
   "rules.subjects",
+  "rules.hunt",
 ] as const;
 
 /**
@@ -156,6 +158,8 @@ export type AgentWorldRulesDefinition = {
    * but one unwinnable. Rings are co-op world state; the race is the laps.
    */
   subjects?: AgentWorldRaceSubject[];
+  /** Pursuit/contact challenge, persisted with the editable actors rather than its HUD. */
+  hunt?: HuntRules;
 };
 
 /** One racer's run plus its identity, as `standings()` reports it. */
@@ -204,6 +208,7 @@ export type AgentWorldRunStatus = {
    */
   desynced: boolean;
   resyncs: number;
+  hunt?: ReturnType<typeof huntCounts>;
 };
 
 /**
@@ -285,6 +290,7 @@ export function armRun(
     sequence,
     desynced: false,
     resyncs: 0,
+    ...(rules.hunt ? { hunt: huntCounts(snapshot.entities, rules.hunt) } : {}),
   };
 }
 
@@ -325,6 +331,12 @@ export function advanceRun(
   if (next.phase === "running") {
     for (const event of page.events) next = applyEvent(next, rules, event, asSubject);
     next.elapsedSeconds = Math.max(0, snapshot.nowSeconds - next.startedAtSeconds);
+    if (rules.hunt) {
+      next.hunt = huntCounts(snapshot.entities, rules.hunt);
+      if (next.hunt.zombies === 0) {
+        next.phase = "complete"; next.outcome = "complete"; next.lap = next.laps;
+      }
+    }
 
     const limit = rules.timer?.limitSeconds;
     if (next.phase === "running" && limit !== undefined && next.elapsedSeconds >= limit) {

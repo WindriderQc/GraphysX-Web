@@ -1,9 +1,10 @@
 import type { AgentWorldEntityPatch, AgentWorldEntityState, AgentWorldState } from "./agent-world-runtime";
 
-export type StudioAction = "undo" | "redo" | "play" | "step" | "frame" | "duplicate" | "remove" | "save" | "my-scenes" | "export" | "import" | "exit" | "complete";
+export type StudioAction = "undo" | "redo" | "play" | "test" | "step" | "frame" | "duplicate" | "remove" | "save" | "my-scenes" | "export" | "import" | "exit" | "complete";
 export type SimpleStudioState = {
   world: AgentWorldState | null; selectedId: string | null; savedName: string | null; dirty: boolean;
   notice: string; mode: "translate" | "rotate" | "scale";
+  canTest?: boolean;
 };
 export type SimpleStudio = { update: (value: SimpleStudioState, inspector?: "auto" | "skip" | "force") => void; setVisible: (visible: boolean) => void; showViewport: () => void; showInspector: () => void; frameRegion: () => { left: number; top: number; right: number; bottom: number }; dispose: () => void };
 
@@ -56,6 +57,7 @@ export function mountSimpleStudio(container: HTMLElement, actions: {
   header.append(identity, primary);
   const tools = document.createElement("nav"); tools.className = "gx-studio-tools"; tools.setAttribute("aria-label", "Actions du Studio");
   const undo = command("↶ Annuler", "undo"), redo = command("↷ Rétablir", "redo"), play = command("Simuler", "play"), step = command("Un pas", "step");
+  const test = command("Tester le jeu", "test"); test.hidden = true;
   const add = document.createElement("select"); add.setAttribute("aria-label", "Ajouter un objet");
   for (const [key, label] of [["", "+ Ajouter"], ["box", "Cube"], ["sphere", "Boule"], ["point-light", "Lumière"]]) add.append(new Option(label, key));
   add.addEventListener("change", () => { if (add.value) actions.add(add.value as "box" | "sphere" | "point-light"); add.value = ""; });
@@ -63,7 +65,7 @@ export function mountSimpleStudio(container: HTMLElement, actions: {
   const fileTitle = document.createElement("summary"); fileTitle.textContent = "Fichier";
   file.append(fileTitle, command("Importer un fichier", "import"), command("Exporter un fichier", "export"));
   file.addEventListener("click", event => { if ((event.target as Element).closest("button")) file.open = false; });
-  tools.append(add, play, undo, redo, step, file);
+  tools.append(add, play, test, undo, redo, step, file);
   const tree = document.createElement("aside"); tree.className = "gx-studio-panel gx-studio-objects"; tree.setAttribute("aria-label", "Objets de la scène");
   const treeHeading = document.createElement("h2"); treeHeading.textContent = "Objets";
   const search = document.createElement("input"); search.type = "search"; search.placeholder = "Trouver un objet…"; search.setAttribute("aria-label", "Trouver un objet");
@@ -145,6 +147,7 @@ export function mountSimpleStudio(container: HTMLElement, actions: {
   };
   const update = (value: SimpleStudioState, refresh: "auto" | "skip" | "force" = "auto"): void => {
     latest = value;
+    test.hidden = !value.canTest;
     const entities = visibleStudioEntities(value.world?.entities ?? []);
     title.textContent = value.savedName || value.world?.world.label || "Ma scène";
     status.textContent = value.savedName

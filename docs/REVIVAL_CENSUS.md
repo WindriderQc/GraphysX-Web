@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-11-29. **48 fiches ont une destination ou un sous-ensemble actuel ; 6 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2026-11-29. **49 fiches ont une destination ou un sous-ensemble actuel ; 5 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -796,15 +796,16 @@ Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs).
 
 Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 168 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : sources ou ancien aperçu seulement.** La définition legacy ZombieKiller est conservée. Quarantine est une démonstration de poursuite/infection, pas son portage complet.
+**Aujourd’hui : destination actuelle, avec limites explicites.** ZombieKiller est accessible depuis Jeux et Archives, avec la cage/textures C++, les sphères Human et la chasse/infection de la première reprise web, dans un document v2 éditable. Les règles, rôles et éliminations survivent au Studio et aux sauvegardes. Zombie.cpp natif est un squelette : la chasse ne lui est pas faussement attribuée.
 
-- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+- Archives → ZombieKiller — [?app=zombiekiller](https://graphysx.specialblend.ca/?app=zombiekiller) ; [branchement](../src/main.ts).
+- Jeux → Tous → ZombieKiller — `archive-zombiekiller` ; [branchement](../src/main.ts).
 
-À poursuivre : Ramener le squash/shooting, les modèles Human/Zombie, les règles et le HUD dans un jeu v2 atteignable.
+À poursuivre : Localiser le cycle natif de 50 PNG de flamme ; poursuivre la fidélité Newton/TV3D. Aucun modèle Human/Zombie détaillé ni arène native autonome achevée ne sont établis dans les sources inspectées. Les sphères natives, la reconstruction web et les adaptations actuelles sont distinguées.
 
-Implémentation / données : [src/race-definitions.ts](../src/race-definitions.ts), [src/agent-world-crowd.ts](../src/agent-world-crowd.ts).
+Implémentation / données : [src/zombiekiller-scene.ts](../src/zombiekiller-scene.ts), [src/zombiekiller-app.ts](../src/zombiekiller-app.ts), [src/agent-world-hunt.ts](../src/agent-world-hunt.ts), [src/agent-world-runtime.ts](../src/agent-world-runtime.ts), [public/assets/ports/archive-zombiekiller.json](../public/assets/ports/archive-zombiekiller.json), [docs/ZOMBIEKILLER_REVIVAL.md](../docs/ZOMBIEKILLER_REVIVAL.md).
 
-Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+Contrôles liés : [hunt.test.mjs](../test/hunt.test.mjs), [hunt-runtime.test.mjs](../test/hunt-runtime.test.mjs), [smoke-zombiekiller.mjs](../scripts/smoke-zombiekiller.mjs), [smoke-zombiekiller-lifecycle.mjs](../scripts/smoke-zombiekiller-lifecycle.mjs).
 
 <a id="archive-census-54"></a>
 ## 54. HLSL Shadow Mapping #23

@@ -1,0 +1,89 @@
+# ZombieKiller — sources et chasse jouable
+
+Entrées : **Jeux → Tous → ZombieKiller**, **Archives → ZombieKiller**, ou
+`?app=zombiekiller`. La visite, le jeu et le Studio utilisent le même monde v2.
+L’archive est lue uniquement ; cette livraison n’autorise aucune suppression.
+
+## Ce qui vient des sources
+
+Le [manifeste publié](../public/assets/ports/archive-zombiekiller.json) et la
+[fixture d’empreintes](../scripts/fixtures/zombiekiller-sources.json) identifient
+12 fichiers de l’archive et quatre médias déjà décodés/publiés.
+Les deux JSON de géométrie sont contrôlés après normalisation LF de Git ; les JPEG
+sont contrôlés octet par octet. La publication vérifie séparément les octets Git servis.
+
+- `GraphysX_1/ZombieKiller.cpp` et la variante 2016 : bille avec couple, cage extérieure,
+  visée intérieure indépendante, saut permis après contact avec le sol.
+- `Scene3D/GamePlayScreen.cpp` : `SuperCage.x`, `FireArrow800.jpg`, tir B avec
+  `metal13.jpg`, rayon de projectile 0,15 et masse 1 ; dix sphères Human bleues.
+- `Human.cpp` : marche aléatoire, changement de direction tous les 20 appels,
+  angle aléatoire de ±40°, billboard de flamme optionnel.
+- `Scene.cpp` : cycle de 50 PNG de flamme, 15 images/s. Les références sont retrouvées ;
+  le lot exact de pixels n’est pas localisé dans les racines d’archives inspectées.
+- `web-prototype/src/race-definitions.ts` et `race-scene.ts` : arène de 28 × 28,
+  quatre murs, trois obstacles, 14 humains et 10 zombies, poursuite du plus proche,
+  infection après trois secondes, squash, tirs et expiration.
+
+**Correction de provenance :** `Zombie.cpp` est un squelette de 124 octets dans les deux
+branches natives inspectées. Le C++ conservé utilise ZombieKiller comme contrôleur de
+bille dans les courses ; un jeu natif de chasse autonome avec IA d’infection achevée
+n’est pas établi. Les humanoïdes de la première reprise web étaient procéduraux.
+La chasse actuelle reprend cette reconstruction web en utilisant les sphères natives ;
+elle ne prétend pas retrouver des modèles Human/Zombie détaillés qui ne sont pas attestés.
+
+## Adaptations actuelles
+
+La cage décodée conserve sa géométrie source. La bille/physique est agrandie pour lire
+la scène ; la visée TVM BallFire utilise la texture native FireArrow800. Les sphères,
+forces et limites de vitesse sont adaptées à Rapier. Les repères verts distinguent les
+infectés, les repères chauds les humains. Les flammes utilisent le preset TVPJ actuel,
+pas les 50 PNG natifs non localisés. Départs déterministes, lumière et caméra sont adaptés.
+
+Le joueur élimine les infectés au contact ou avec B / **Tirer**. Les humains ne sont pas
+des cibles. Le contact tient compte de la hauteur ; survoler un infecté ne l’élimine pas.
+Les tirs sont physiques, bloqués par les obstacles et vérifiés par segments pour éviter
+de sauter une cible entre deux pas. Hauteur/impulsion verticale sont adaptées aux sphères.
+La durée d’un tir est la seconde de la reprise web ; **1000 dans le C++ signifie des appels
+de mise à jour**, et 500 est une force initiale, pas une vitesse de 500 m/s.
+Le chronomètre mesure le jeu ; le temps cible historique de 75 s n’est pas inventé en
+limite d’échec. La victoire survient quand aucun infecté vivant ne reste.
+
+## Studio, sauvegarde et reprise
+
+**Ouvrir dans le Studio** fige les poses réelles des corps. Position des obstacles,
+apparence, réglages de conduite et bloc `rules.hunt` restent des données éditables.
+Les étiquettes `hunt-human`, `hunt-zombie` et `hunt-defeated` conservent les conversions
+et éliminations. Les tirs sont temporaires et ne polluent pas les sauvegardes.
+Transformer explicitement un tir en objet permanent le retire du nettoyage automatique,
+y compris après la victoire. Les coordonnées de réinitialisation et les bornes restent
+dans les limites finies de la plateforme (±10000).
+
+Après **Enregistrer**, la scène se retrouve dans **Mes créations**, y compris après
+redémarrage du navigateur. **Tester le jeu** ouvre ses commandes actuelles ; retour au
+Studio sans changer de scène. **Repartir** restaure les rôles et départs déclarés par les
+règles, rétablit les corps éliminés et garde les réglages de force/matière/obstacles.
+Les références d’acteurs sont validées : supprimer un acteur encore requis par les règles
+est refusé plutôt que de produire une sauvegarde impossible à recharger.
+
+`rules.hunt` contient les acteurs/rôles/départs, bornes XZ, graine, cadence et angle de
+marche, poussée humaine, délai/rayon d’infection, rayon de contact, étiquette/durée/rayon
+des projectiles. Aucun comportement n’est détenu uniquement par l’écran de jeu :
+`api.pause`, `api.step`, export/import et chargement hors de cet écran gardent les règles.
+Pas de nouvelle boucle d’animation, de nouveau moteur ou d’élargissement du MCP.
+
+## Contrôles reproductibles et limites
+
+`node scripts/vendor-zombiekiller.mjs --check --audit-source` contrôle les empreintes
+en lecture seule (`GRAPHYSX_ARCHIVE_ROOT` permet une autre racine).
+`node --test test/hunt.test.mjs` vérifie contrats, poursuite, contacts et provenance.
+`node --test test/hunt-runtime.test.mjs` vérifie la conservation des objets promus et
+la protection des projections temporaires dans le vrai moteur sans affichage.
+`scripts/smoke-zombiekiller.mjs` exerce le jeu physique, obstacles, conversion, victoire,
+édition, sauvegarde et vrai redémarrage de navigateur, puis les écrans 320/390/844.
+`scripts/smoke-zombiekiller-lifecycle.mjs` garde les frontières de chargement/Studio.
+Les parcours WebGL passent sous le verrou machine ; une modification du runtime partagé
+requiert le contrôle local complet, puis CI et réception de la révision publique exacte.
+Les reçus de cette livraison restent dans la PR et `output/zombiekiller-revival/`.
+
+Les PNG natifs de flamme restent à chercher. L’équivalence Newton/TV3D image par image
+et la réception tactile sur appareil physique ne sont pas certifiées par ces tests logiciels.

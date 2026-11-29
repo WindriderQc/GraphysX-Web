@@ -1,4 +1,5 @@
 import { PUSH_DIRECTIONS } from "./ballz-level-scene";
+import { fireHuntShot, keepHuntPoses, restartHuntRun } from "./hunt-controls";
 import { coachProgramFor, describeCoachRun, runCoachProgram } from "./agent-coach";
 import { describeRun, formatClock, type AgentWorldDefinition, type GraphysXAgentWorldApi } from "./agent-world-runtime";
 import { archiveReferenceMs, raceRecordIdForWorld } from "./archive-race-records";
@@ -41,6 +42,7 @@ import {
  * the ball itself, so a key press is an ordinary API call an agent could make too.
  */
 export type BallzPlayOptions = {
+  onStudio?: () => void;
   /** Visible destination, supplied by the host for HUD, pause and results exits. */
   exitLabel?: string;
   /**
@@ -75,6 +77,7 @@ export function mountBallzPlay(
 ): () => void {
   const exitLabel = options.exitLabel ?? "← Back";
   const rules = api.rules.get();
+  const hunt = rules?.hunt;
   const players = api.query({ tag: "player" });
   // Rules are the authority: composed courses deliberately use their own subject ids
   // (`spiral-ball`, `world1-ball`, `great-slide-ball`). The old hard-coded `ballz-ball`
@@ -174,7 +177,7 @@ export function mountBallzPlay(
         : steerable
           ? "← → aim · ↑ roll · ↓ brake · space jump"
           : "arrow keys to roll";
-    hint.textContent = `${modeHint}${suffix}`;
+    hint.textContent = `${modeHint}${hunt ? " · B / Tirer : éliminer les infectés" : ""}${suffix}`;
   };
   controlSelect.addEventListener("change", () => {
     controlMode = controlSelect.value as PlayControlMode;
@@ -198,6 +201,18 @@ export function mountBallzPlay(
   });
   document.addEventListener("fullscreenchange", syncFullscreen);
   actions.append(controlSelect, pauseButton, fullscreenButton);
+  const shoot = (): void => { if (!won && !menuPaused) fireHuntShot(api); };
+  const onShootKey = (event: KeyboardEvent): void => {
+    if (hunt && event.code === "KeyB" && !event.repeat && !isFormField(event.target)) { event.preventDefault(); shoot(); }
+  };
+  if (hunt) {
+    const fire = document.createElement("button"); fire.type = "button"; fire.className = "gx-bz-action"; fire.dataset.gxHuntFire = ""; fire.textContent = "Tirer · B"; fire.onclick = shoot; actions.append(fire);
+    if (options.onStudio) {
+      const studio = document.createElement("button"); studio.type = "button"; studio.className = "gx-bz-action"; studio.dataset.gxHuntStudio = ""; studio.textContent = "Ouvrir dans le Studio";
+      studio.onclick = () => { keepHuntPoses(api); options.onStudio?.(); }; actions.append(studio);
+    }
+    window.addEventListener("keydown", onShootKey);
+  }
 
   // Racing the agent, but only on a course it has actually driven. A button offering a
   // baseline that does not exist would be the coach guessing, which is the one thing this
@@ -239,6 +254,10 @@ export function mountBallzPlay(
       return;
     }
     const parts = [describeRun(run)];
+    if (run.hunt) {
+      status.textContent = `${run.hunt.humans} humains · ${run.hunt.zombies} infectés · ${run.hunt.defeated} éliminés · ${formatClock(run.elapsedSeconds)}`;
+      return;
+    }
     // Only when the lap's requirements are met do we say the finish is live — announcing it
     // earlier invites a run straight at a gate that will not count.
     const ringsIn = run.collected.length >= run.collectibleTarget;
@@ -279,6 +298,7 @@ export function mountBallzPlay(
   };
   const restart = (): void => {
     setMenuPaused(false);
+    if (hunt) { restartHuntRun(api); return; }
     const worldId = api.state()?.world.id ?? "";
     const levelId = worldId.startsWith("ballz-level-") ? worldId.slice("ballz-level-".length) : null;
     if (levelId) api.levels.play(levelId);
@@ -382,7 +402,7 @@ export function mountBallzPlay(
     const worldId = api.state()?.world.id ?? "";
     const levelId = worldId.startsWith("ballz-level-") ? worldId.slice("ballz-level-".length) : null;
     const replayDefinition = pristineDefinition;
-    const replay = levelId
+    const replay = hunt ? () => { restartHuntRun(api); } : levelId
       ? () => { api.levels.play(levelId); }
       : replayDefinition
         ? () => { void reloadPristineScene(api, replayDefinition); }
@@ -405,6 +425,7 @@ export function mountBallzPlay(
     teardownCountdown?.();
     teardownControls();
     window.removeEventListener("keydown", onPauseKey);
+    window.removeEventListener("keydown", onShootKey);
     document.removeEventListener("fullscreenchange", syncFullscreen);
     if (menuPaused) api.pause(false);
     ghostSession?.dispose();
@@ -858,7 +879,8 @@ function buildWinPanel(
 
   const sub = document.createElement("div");
   sub.className = "gx-bz-win-sub";
-  const summary = totalRings > 0 ? `all ${totalRings} rings · ${formatClock(seconds)}` : `finish reached · ${formatClock(seconds)}`;
+  const hunt = api.rules.status()?.hunt;
+  const summary = hunt ? `${hunt.humans} humains sauvés · ${hunt.defeated} infectés éliminés · ${formatClock(seconds)}` : totalRings > 0 ? `all ${totalRings} rings · ${formatClock(seconds)}` : `finish reached · ${formatClock(seconds)}`;
   // A time whose evidence had a gap in it is shown, and labelled. Honesty over theatre: the
   // run is still won, but this is not a number to put on a board.
   sub.textContent = desynced ? `${summary} · time unverified (stream gap)` : summary;
