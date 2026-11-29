@@ -14,15 +14,14 @@ Les commits et descriptions de PR conservent les résultats de validation et de 
 
 Les [54 fiches historiques sont maintenant rapprochées](REVIVAL_CENSUS.md) une par une,
 avec leurs sources, leur destination réelle et le travail restant. Le [registre JSON](revival-census.json)
-conserve séparément l’ancien état et le constat actuel. **44 fiches ont un équivalent ou un
-sous-ensemble accessible ; 10 restent sans accès produit exact établi.** Ce n’est pas un score
+conserve séparément l’ancien état et le constat actuel. **47 fiches ont un équivalent ou un
+sous-ensemble accessible ; 7 restent sans accès produit exact établi.** Ce n’est pas un score
 de restauration : plusieurs destinations actuelles gardent des limites de fidélité explicites.
 
-Les dix entrées sans accès produit établi sont les sélecteurs natifs de ciel/voiture, le
-laboratoire matériel, le prototype Blender Level1, le circuit AI BallZ18, les trois documents
-MyWorld/MyWorld Copy/TestWorld, la spline historique et ZombieKiller. Leurs codes/données
-restent conservés. Les premiers rapprochements prioritaires sont les mondes XML et ces
-petits jeux ; « sans accès actuel » ne veut pas dire « perdu ».
+Les sept entrées sans accès produit établi sont les sélecteurs natifs de ciel/voiture, le
+laboratoire matériel, le prototype Blender Level1, le circuit AI BallZ18, la spline historique
+et ZombieKiller. Leurs codes/données restent conservés. Les petits jeux restent un lot à
+rapprocher ; « sans accès actuel » ne veut pas dire « perdu ».
 
 ## États et preuves
 
@@ -39,6 +38,31 @@ Le recensement historique de juillet compte **54 scènes/écrans**. Ses anciens 
 « 7 restaurés / 47 partiels » ne mesurent pas l’achèvement du produit actuel.
 Les **17 anciens aperçus non convertis** ne sont pas 17 scènes manquantes : le registre
 les rapproche de leurs équivalents actuels et conserve les recherches encore ouvertes.
+
+## Lot mondes XML — 2026-11-28
+
+Depuis **Archives → Mondes XML**, ou `?app=xml-worlds`, MyWorld, MyWorld Copy et TestWorld
+conservent leurs **19 entrées** dans un document v2 éditable, avec sauvegarde et réouverture
+dans le Studio. Les unités et pivots restent natifs : l’avion détaillé est 100 fois plus
+grand qu’AirplaneLP ; l’isolation permet aussi d’examiner le minuscule cylindre.
+
+Les propres tables `Actions` des documents diffèrent du code C++ conservé. MyWorld ouvre
+la **Compatibilité C++**, qui retrouve les deux fichiers Suzanne X avec leurs chemins
+rétablis ; **Table du XML** reste disponible. L’exécutable exact de création n’est pas établi.
+Les deux TVM LP/Level2 sont redécodés à pleine précision ; neuf textures d’origine sont
+contrôlées par empreinte. Les conversions X compactes et les normales d’inspection adaptées
+sont signalées. Les métadonnées physiques sont conservées, sans inventer le contexte moteur.
+
+Quatre entrées restent sans visuel établi : ArcheChinois.TVM, bush1.X et deux copies Bushx1
+à cible vide. Les six autres copies XML retrouvées sont identiques par empreinte. Deux
+RAR pertinents ont été listés en lecture seule ; la recherche reste ouverte dans les
+autres versions/compressés. Les fichiers manquants ne sont pas déclarés définitivement perdus.
+
+Le [dossier du lot](XML_WORLDS_REVIVAL.md) précise les sources, divergences, commandes de
+reproduction et limites. Le [manifeste](../public/assets/ports/archive-xml-worlds.json)
+conserve les trois XML originaux et les empreintes des modèles, textures et sources C++.
+Les anciens aperçus `ballz-xml-worlds` et `xml-scene` ont maintenant cette destination,
+sans prétendre couvrir tous les dialectes XML historiques.
 
 ## Lot pistes BallZ — 2026-11-28
 

@@ -77,6 +77,9 @@ the first web revival and the current product, and records remaining recovery wo
 The [current revival tracker](docs/REVIVAL_STATUS.md) links discoveries, unresolved research,
 source hashes, product destinations and validation evidence. Playground (`?app=playground`)
 and Dominus (`?app=dominus`) use the same editable world and Studio as current creations.
+MyWorld, MyWorld Copy and TestWorld (`?app=xml-worlds`) preserve all 19 original XML
+records, native pivots/units and explicit source-table/C++ interpretations. See the
+[XML worlds recovery](docs/XML_WORLDS_REVIVAL.md) for provenance and unresolved references.
 BallZ tracks (`?app=tracks`) add seven original TVM studies, the two distinct Slide1 revisions
 and an explicitly modern physics drop. The [54-record reconciliation](docs/REVIVAL_CENSUS.md)
 distinguishes current destinations from retained sources, incomplete games and remaining fidelity.

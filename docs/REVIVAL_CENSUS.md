@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-11-28. **44 fiches ont une destination ou un sous-ensemble actuel ; 10 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2026-11-28. **47 fiches ont une destination ou un sous-ensemble actuel ; 7 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -630,45 +630,45 @@ Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), 
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 145 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : sources ou ancien aperçu seulement.** MyWorld reste une composition XML dans les données et l’ancien inspecteur.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les quatre enregistrements et leurs poses sont conservés dans un monde v2. La table XML rend l’avion détaillé et le cylindre ; le dispatch C++ conservé rend aussi les deux vrais Suzanne X avec chemins rétablis. Les deux lectures restent accessibles et voyagent dans le même document Studio.
 
-- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+- Archives → Mondes XML → MyWorld → Ouvrir dans le Studio — [?app=xml-worlds&world=myworld](https://graphysx.specialblend.ca/?app=xml-worlds&world=myworld) ; [branchement](../src/main.ts).
 
-À poursuivre : Résoudre les chemins, unités, matériaux et références avant un portage v2 conservant le document.
+À poursuivre : Établir la version exacte du chargeur associée au XML et le contexte physique d’origine. Suzanne garde sa conversion X compacte ; caméra, lumière et normales d’inspection sont adaptées.
 
-Implémentation / données : [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json), [src/ballz-xml-worlds-environment.ts](../src/ballz-xml-worlds-environment.ts).
+Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds.json](../public/assets/ports/archive-xml-worlds.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json), [src/ballz-xml-worlds-environment.ts](../src/ballz-xml-worlds-environment.ts).
 
-Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test.mjs), [smoke-xml-worlds.mjs](../scripts/smoke-xml-worlds.mjs), [smoke-xml-worlds-lifecycle.mjs](../scripts/smoke-xml-worlds-lifecycle.mjs).
 
 <a id="archive-census-43"></a>
 ## 43. MyWorld — Copy
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 146 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : sources ou ancien aperçu seulement.** MyWorld — Copy est un document distinct, conservé dans un ancien rendu d’inspection.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les sept enregistrements du document distinct sont conservés : quatre primitives, AirplaneLP et Level2 sont visibles avec leurs unités, pivots et matériaux sources. ArcheChinois reste une référence vide conservée dans le Studio.
 
-- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+- Archives → Mondes XML → MyWorld Copy → Ouvrir dans le Studio — [?app=xml-worlds&world=myworld-copy](https://graphysx.specialblend.ca/?app=xml-worlds&world=myworld-copy) ; [branchement](../src/main.ts).
 
-À poursuivre : Porter ses placements et signaler chaque référence non résolue ; ne pas le fusionner arbitrairement avec MyWorld.
+À poursuivre : Retrouver ArcheChinois.TVM dans les versions/compressés encore à examiner et établir le contexte physique natif. Une recherche négative par nom ne prouve pas une perte.
 
-Implémentation / données : [src/content/xml-myworld-copy-scene.json](../src/content/xml-myworld-copy-scene.json), [src/xml-scene-environment.ts](../src/xml-scene-environment.ts).
+Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds.json](../public/assets/ports/archive-xml-worlds.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/xml-myworld-copy-scene.json](../src/content/xml-myworld-copy-scene.json), [src/xml-scene-environment.ts](../src/xml-scene-environment.ts).
 
-Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test.mjs), [smoke-xml-worlds.mjs](../scripts/smoke-xml-worlds.mjs), [smoke-xml-worlds-lifecycle.mjs](../scripts/smoke-xml-worlds-lifecycle.mjs).
 
 <a id="archive-census-44"></a>
 ## 44. TestWorld
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 147 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : sources ou ancien aperçu seulement.** TestWorld est conservé comme document source, sans destination v2 exacte établie.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les huit enregistrements sont conservés dans un monde v2 : quatre primitives et AirplaneLP sont visibles. La propre table de TestWorld garde son type13 DUPLICATE ; bush1.X et les deux copies à cible vide ne deviennent pas des modèles inventés.
 
-- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+- Archives → Mondes XML → TestWorld → Ouvrir dans le Studio — [?app=xml-worlds&world=testworld](https://graphysx.specialblend.ca/?app=xml-worlds&world=testworld) ; [branchement](../src/main.ts).
 
-À poursuivre : Porter la composition après rapprochement des chemins/versions.
+À poursuivre : Retrouver bush1.X et une preuve des cibles des deux copies vides ; établir le contexte d’exécution physique. Les six copies XML comparées sont identiques aux sources.
 
-Implémentation / données : [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json).
+Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds.json](../public/assets/ports/archive-xml-worlds.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json).
 
-Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test.mjs), [smoke-xml-worlds.mjs](../scripts/smoke-xml-worlds.mjs), [smoke-xml-worlds-lifecycle.mjs](../scripts/smoke-xml-worlds-lifecycle.mjs).
 
 <a id="archive-census-45"></a>
 ## 45. ObjectLibrary Catalog Grid
