@@ -187,6 +187,14 @@ export function mountQuest3Showcase(root: HTMLElement): {dispose(): Promise<void
       vr.floorPosition.fromArray(target.floor);vr.rig.position.copy(vr.floorPosition);
       if(vr.referenceSpace==="local")vr.rig.position.y+=1.6;
       vr.rig.rotation.y=target.yaw;consoleGroup.position.copy(vr.floorPosition);consoleGroup.rotation.y=target.yaw;
+      // Keep the normal-size targets on the near side of the sill, below the line of sight.
+      const observation = target.zone === "belvedere";
+      metric.visible = !observation;
+      for (const { mesh } of buttons) {
+        mesh.position.y = observation ? .54 : 1.18;
+        mesh.position.z = observation ? -1.08 : -1.72;
+        mesh.rotation.x = observation ? -.64 : -.18;
+      }
       movingView=false;
     } else {
       previewView=index;resizePreview();
@@ -422,6 +430,9 @@ export function mountQuest3Showcase(root: HTMLElement): {dispose(): Promise<void
       stats.textContent=diagnostic.scope+" · "+(diagnostic.observedHz??"—")+" Hz observés\nTrame p95 "+(diagnostic.intervalMs.p95??"—")+" ms · CPU p95 "+(diagnostic.cpuSubmissionMs.p95??"—")+" ms\n"+diagnostic.calls+" appels · "+diagnostic.triangles.toLocaleString("fr-CA")+" triangles\nGPU non mesuré";
     }
     const text=stepFailure?"ÉTAPE INTERROMPUE\nPOINTEZ RÉESSAYER":(phase?HELP[phase]:"EXPLORATION LIBRE")+"\n"+(phase==="cell"?"POIGNÉE / PINCEMENT POUR SAISIR":phase==="carrying"?"RELÂCHEZ DANS LE SOCLE":phase==="docked"?"POINTEZ ALLUMER":phase==="charging"||phase==="opening"?Math.round(progress*100)+" %":"NACRE / ORBITAL OBSERVATORY");
+    const revealing = xrZone === "reactor" && (phase === "opening" || phase === "ready");
+    metric.position.set(revealing ? 1.14 : 0, revealing ? 1.58 : 1.75, revealing ? -2.25 : -1.85);
+    metric.scale.setScalar(revealing ? .63 : 1);
     if(text!==drawnPanel){drawPanel(metric,text);drawnPanel=text;}
   });
 
