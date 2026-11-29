@@ -14,13 +14,13 @@ Les commits et descriptions de PR conservent les résultats de validation et de 
 
 Les [54 fiches historiques sont maintenant rapprochées](REVIVAL_CENSUS.md) une par une,
 avec leurs sources, leur destination réelle et le travail restant. Le [registre JSON](revival-census.json)
-conserve séparément l’ancien état et le constat actuel. **48 fiches ont un équivalent ou un
-sous-ensemble accessible ; 6 restent sans accès produit exact établi.** Ce n’est pas un score
+conserve séparément l’ancien état et le constat actuel. **49 fiches ont un équivalent ou un
+sous-ensemble accessible ; 5 restent sans accès produit exact établi.** Ce n’est pas un score
 de restauration : plusieurs destinations actuelles gardent des limites de fidélité explicites.
 
-Les six entrées sans accès produit établi sont les sélecteurs natifs de ciel/voiture, le
-laboratoire matériel, le prototype Blender Level1, la spline historique
-et ZombieKiller. Leurs codes/données restent conservés. Les petits jeux restent un lot à
+Les cinq entrées sans accès produit établi sont les sélecteurs natifs de ciel/voiture, le
+laboratoire matériel, le prototype Blender Level1 et la spline historique.
+Leurs codes/données restent conservés. Les petits jeux restent un lot à
 rapprocher ; « sans accès actuel » ne veut pas dire « perdu ».
 
 Le [circuit BallZ18 et BallAI](BALLZ18_REVIVAL.md) est maintenant accessible depuis
@@ -28,7 +28,12 @@ Jeux et Archives, puis modifiable dans le Studio. Les huit objets Blender, la ca
 FBX, les sept points et les sons d’origine sont reliés aux sources. Le verrou de départ
 et l’alignement de l’arrivée sont corrigés ; le défi de trois tours est une adaptation.
 La physique moderne, le ciel procédural et le rendu des matières gardent des écarts
-documentés. Ce lot ne termine pas les six autres intégrations ni la fidélité des lots portés.
+documentés. Ce lot ne termine pas les cinq autres intégrations ni la fidélité des lots portés.
+
+Le [ZombieKiller retrouvé](ZOMBIEKILLER_REVIVAL.md) ajoute la cage et les textures C++,
+les sphères humaines et la chasse de la première reprise web. Tir, infection, contacts,
+règles et sauvegardes utilisent le monde v2. Les squelettes natifs Zombie ne sont pas
+présentés comme une IA achevée retrouvée ; le cycle natif de flamme reste à localiser.
 
 ## États et preuves
 

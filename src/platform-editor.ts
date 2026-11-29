@@ -42,6 +42,7 @@ export interface PlatformEditorDeps {
   container: HTMLElement;
   /** Called after the world is replaced/cleared so the host can re-read env (sky/fog). */
   onEnvironmentChanged?: () => void;
+  onPlay?: () => void;
   /** Leave the editor and return to the showroom. Omit to hide the exit control. */
   onExit?: () => void;
   /** Open the page's personal scene library; this does not change world authority. */
@@ -577,6 +578,7 @@ export class PlatformEditor {
       case "undo": this.deps.api.undo(); this.select(null); break;
       case "redo": this.deps.api.redo(); this.select(null); break;
       case "play": this.deps.api.pause(!this.deps.api.state()?.paused); this.refresh("skip"); break;
+      case "test": this.deps.onPlay?.(); break;
       case "step": this.deps.api.step(); this.refresh(); break;
       case "frame": this.focusSelection(); break;
       case "duplicate": this.duplicateSelected(); break;
@@ -1002,7 +1004,7 @@ export class PlatformEditor {
     this.pauseButton.setAttribute("aria-pressed", String(paused));
     this.syncDocumentStatus(false);
     if (this.namedScene?.definition?.id !== state?.world.id) this.namedScene = null;
-    if (this.experience === "simple") this.simpleStudio?.update({ world: state, selectedId: this.selectedId, savedName: this.namedScene?.name ?? null, dirty: this.dirty, notice: this.toolbarNotice, mode: this.gizmo.getMode() }, inspector);
+    if (this.experience === "simple") this.simpleStudio?.update({ world: state, selectedId: this.selectedId, savedName: this.namedScene?.name ?? null, dirty: this.dirty, notice: this.toolbarNotice, mode: this.gizmo.getMode(), canTest: Boolean(this.deps.onPlay && this.deps.api.rules.get()?.hunt) }, inspector);
     this.readout.textContent = this.selectedId
       ? `${this.selectedId} · ${this.gizmo.getMode()} · rev ${state?.revision ?? 0}`
       : `${entities.length} entities · rev ${state?.revision ?? 0} · click to select`;

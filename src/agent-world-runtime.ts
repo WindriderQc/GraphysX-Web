@@ -1,5 +1,6 @@
 import { resolveAgentAppearance, type AgentAppearance } from "../server/agent-appearance.mjs";
 import { LOCAL_SCENE_PREFIX } from "./local-scenes";
+import { huntSteering, huntContacts, huntShotHit, HUNT_HUMAN, HUNT_ZOMBIE, HUNT_DEFEATED, type HuntActor, type HuntVector } from "./agent-world-hunt";
 import type { RenderDiagnosticSnapshot } from "./render-diagnostics";
 import { AgentWorldVoxelFace, findVoxelFace, resolveAgentWorldFace } from "./agent-world-face";
 import { createAgentRobot, findAgentRobot } from "./agent-world-robot";
@@ -1153,6 +1154,8 @@ export type AgentWorldStreamEvent = {
 };
 
 export type AgentWorldStreamEventType =
+  | "hunt.defeated"
+  | "hunt.infected"
   | "trigger.enter"
   | "trigger.exit"
   | "crowd.converted"
@@ -1660,6 +1663,8 @@ export class AgentWorldRuntime {
    */
   private subjectRuns: Map<string, { subject: AgentWorldRaceSubject; run: AgentWorldRunStatus }> | null = null;
   private rulesCursor = 0;
+  private huntTurn = -1;
+  private huntShots = new Map<string, { born: number; previous: HuntVector }>();
   private definition: AgentWorldDefinition = deepClone(GRAPHYSX_AGENT_DEMO_WORLD);
   private environment: AgentWorldEnvironment = deepClone(DEFAULT_ENVIRONMENT);
   private selectedIds: string[] = [];
@@ -2234,6 +2239,12 @@ export class AgentWorldRuntime {
     this.validatingCommands = new Set();
     try {
       for (const command of commands) this.applyCommand(command);
+      if (this.rules?.hunt) {
+        validateRules(this.rules, new Set(this.entities.keys()));
+        for (const id of [this.rules.subjectId!, ...this.rules.hunt.actors.map(actor => actor.id)]) {
+          if (this.entities.get(id)?.definition.ephemeral) throw new Error(`Hunt actors must be authored entities: ${id}`);
+        }
+      }
     } finally {
       this.validatingCommands = null;
       this.entities = entities;
@@ -3177,7 +3188,14 @@ export class AgentWorldRuntime {
     if (input.brake !== undefined) steering.brake = clamp(input.brake, 0, 1);
     const body = runtime.definition.physics?.mode === "dynamic" ? runtime.body : null;
     const kicked = body ? clamp(input.kick ?? 0, 0, 1) : 0;
-    const jumped = body ? clamp(input.jump ?? 0, 0, 1) : 0;
+    let jumped = body ? clamp(input.jump ?? 0, 0, 1) : 0;
+    if (jumped && body && this.rules?.hunt && this.rules.subjectId === id && !this.validatingCommands) {
+      const contacts: Parameters<PhysicsEngine["readContacts"]>[1] = [];
+      this.physicsWorld.readContacts(body, contacts);
+      const grounded = contacts.some(contact => contact === this.groundBody || [...this.entities.values()].some(entity => entity.body === contact && entity.definition.physics?.material === "ground"));
+      this.physicsWorld.readLinearVelocity(body, this.physicsScratch.linearVelocity);
+      if (!grounded || this.physicsScratch.linearVelocity.y > .2) jumped = 0;
+    }
     if (!this.validatingCommands && body && kicked > 0) {
       const radians = steering.headingDegrees * (Math.PI / 180);
       const magnitude = kicked * steering.kickImpulse;
@@ -3338,11 +3356,30 @@ export class AgentWorldRuntime {
       this.subjectRuns = null;
       this.definition.rules = undefined;
       this.rulesCursor = this.streamSequence;
+      this.huntTurn = -1; this.huntShots.clear();
       return;
     }
     validateRules(rules, new Set(this.entities.keys()));
+    if (rules.hunt) {
+      assertAuthoredWorldEntityNamespaces({ rules });
+      for (const id of [rules.subjectId!, ...rules.hunt.actors.map(actor => actor.id)]) {
+        this.assertNotScopedTransient(id, "use in hunt rules");
+        if (this.entities.get(id)?.definition.ephemeral) throw new Error(`Hunt actors must be authored entities: ${id}`);
+      }
+    }
     this.rules = deepClone(rules);
     this.definition.rules = deepClone(rules);
+    this.huntTurn = -1; this.huntShots.clear();
+    for (const actor of this.rules.hunt?.actors ?? []) {
+      const entity = this.entities.get(actor.id)!;
+      if (!entity.definition.tags.some(tag => tag === HUNT_HUMAN || tag === HUNT_ZOMBIE)) entity.definition.tags.push(actor.role === "zombie" ? HUNT_ZOMBIE : HUNT_HUMAN);
+      if (entity.definition.tags.includes(HUNT_DEFEATED)) {
+        entity.definition.visible = false; entity.object.visible = false;
+        if (entity.body) this.physicsWorld.removeBody(entity.body);
+        entity.body = null;
+      }
+    }
+    this.syncHuntVisuals();
     this.rulesCursor = this.streamSequence;
     this.armSubjectRuns();
     this.run = this.armPrimaryRun();
@@ -3484,7 +3521,21 @@ export class AgentWorldRuntime {
     for (const subject of this.rules.subjects ?? []) {
       if (subject.id !== spawn?.entityId) returnToSpawn(subject.id, subject.spawn?.position);
     }
+    for (const actor of this.rules.hunt?.actors ?? []) {
+      const entity = this.entities.get(actor.id);
+      if (!entity) continue;
+      entity.definition.tags = entity.definition.tags.filter(tag => ![HUNT_DEFEATED, HUNT_HUMAN, HUNT_ZOMBIE].includes(tag));
+      entity.definition.tags.push(actor.role === "zombie" ? HUNT_ZOMBIE : HUNT_HUMAN);
+      entity.definition.visible = true; entity.object.visible = true;
+      if (!entity.body) this.rebuildPhysicsBody(entity);
+      returnToSpawn(actor.id, actor.spawn);
+    }
+    if (this.rules.hunt) {
+      for (const entity of [...this.entities.values()]) if (this.isHuntShot(entity)) this.removeInternal(entity.definition.id);
+    }
+    this.huntTurn = -1; this.huntShots.clear();
     this.rulesCursor = this.streamSequence;
+    this.syncHuntVisuals();
     this.armSubjectRuns();
     this.run = this.armPrimaryRun();
     // A paused reset must move the existing visual anchors with their subjects.
@@ -3607,7 +3658,7 @@ export class AgentWorldRuntime {
     // Steering and fields act before the solver: a force applied after the step would not be
     // integrated until the next one, which is a one-frame lag that shows up as jitter on a
     // fast attractor — and as mushy controls on a steered ball.
-    if (deltaSeconds > 0) this.applySteering(deltaSeconds);
+    if (deltaSeconds > 0) { this.updateHuntSteering(); this.applySteering(deltaSeconds); }
     this.applyForceFields();
     if (deltaSeconds > 0) this.physicsWorld.step(deltaSeconds, { fixedTimeStep: 1 / 60, maxSubSteps: 4 });
     for (const runtime of this.entities.values()) {
@@ -3621,6 +3672,7 @@ export class AgentWorldRuntime {
     this.placeSteeringArrows();
     this.placeVehicleWheels();
     this.updateTriggers();
+    if (deltaSeconds > 0) this.updateHuntContacts();
     // Emitters, water and flocks tick inside updateSimulation, so they inherit pause/step for
     // free — `api.pause(true)` freezes the murmuration, and `api.step(dt)` advances it one
     // deterministic slice, exactly as it does a rigid body.
@@ -3670,6 +3722,91 @@ export class AgentWorldRuntime {
     this.drawSurfaces(deltaSeconds);
     // Last, so the rules see the crossings this slice produced rather than last slice's.
     this.updateRules();
+  }
+
+  private huntActors(): HuntActor[] {
+    return (this.rules?.hunt?.actors ?? []).flatMap(actor => {
+      const entity = this.entities.get(actor.id);
+      return entity ? [{ id: actor.id, position: entity.object.position.toArray() as HuntVector, heading: entity.definition.steering?.headingDegrees ?? 0, tags: entity.definition.tags }] : [];
+    });
+  }
+
+  private isHuntShot(entity: RuntimeEntity): boolean {
+    return entity.definition.ephemeral && entity.definition.physics?.mode === "dynamic"
+      && !this.isScopedTransientEntity(entity.definition.id)
+      && entity.definition.id !== this.rules?.subjectId
+      && !this.rules?.hunt?.actors.some(actor => actor.id === entity.definition.id)
+      && entity.definition.tags.includes(this.rules?.hunt?.projectileTag ?? "hunt-projectile");
+  }
+
+  private updateHuntSteering(): void {
+    const hunt = this.rules?.hunt, subject = this.rules?.subjectId ? this.entities.get(this.rules.subjectId) : null;
+    if (!hunt || !subject) return;
+    const active = this.run?.phase === "running";
+    const result = huntSteering(hunt, this.huntActors(), subject.object.position.toArray() as HuntVector, this.run?.elapsedSeconds ?? 0, this.huntTurn);
+    this.huntTurn = result.turn;
+    for (const input of result.inputs) {
+      const steering = this.entities.get(input.id)?.definition.steering;
+      if (steering) { steering.headingDegrees = normalizeHeadingDegrees(input.headingDegrees); steering.thrust = active ? input.thrust : 0; steering.turn = 0; }
+    }
+    for (const entity of this.entities.values()) if (this.isHuntShot(entity) && !this.huntShots.has(entity.definition.id)) {
+      this.huntShots.set(entity.definition.id, { born: this.elapsedSeconds, previous: entity.object.position.toArray() as HuntVector });
+    }
+  }
+
+  private updateHuntContacts(): void {
+    const hunt = this.rules?.hunt, subject = this.rules?.subjectId ? this.entities.get(this.rules.subjectId) : null;
+    if (!hunt || !subject) return;
+    if (this.run?.phase !== "running") {
+      for (const id of this.huntShots.keys()) if (this.entities.has(id)) this.removeInternal(id);
+      this.huntShots.clear(); return;
+    }
+    const contacts = huntContacts(hunt, this.huntActors(), subject.object.position.toArray() as HuntVector, this.run.elapsedSeconds);
+    const defeat = (id: string, cause: string): void => {
+      const entity = this.entities.get(id);
+      if (!entity || entity.definition.tags.includes(HUNT_DEFEATED)) return;
+      entity.definition.tags.push(HUNT_DEFEATED); entity.definition.visible = false; entity.object.visible = false;
+      if (entity.body) this.physicsWorld.removeBody(entity.body);
+      entity.body = null;
+      if (entity.definition.steering) entity.definition.steering.thrust = 0;
+      this.emit("hunt.defeated", [id], { cause });
+    };
+    for (const id of contacts.defeated) defeat(id, "squash");
+    // Segment sweeps catch fast shots between physics samples. Actual rigid bodies stop
+    // them at the arena's walls/crypts; humans cannot be defeated by a shot.
+    for (const [id, shot] of this.huntShots) {
+      const entity = this.entities.get(id);
+      if (!entity) { this.huntShots.delete(id); continue; }
+      const position = entity.object.position.toArray() as HuntVector;
+      let victim: string | null = null, first = Infinity;
+      for (const actor of this.huntActors()) if (actor.tags.includes(HUNT_ZOMBIE) && !actor.tags.includes(HUNT_DEFEATED)) {
+        const hit = huntShotHit(shot.previous, position, actor.position, hunt.projectileHitRadius ?? .65);
+        if (hit !== null && hit < first) { first = hit; victim = actor.id; }
+      }
+      if (victim) defeat(victim, "shot");
+      if (victim || this.elapsedSeconds - shot.born >= (hunt.projectileLifeSeconds ?? 1)) {
+        this.removeInternal(id); this.huntShots.delete(id);
+      } else shot.previous = position;
+    }
+    for (const id of huntContacts(hunt, this.huntActors(), subject.object.position.toArray() as HuntVector, this.run.elapsedSeconds).infected) {
+      const entity = this.entities.get(id);
+      if (!entity || entity.definition.tags.includes(HUNT_DEFEATED)) continue;
+      entity.definition.tags = entity.definition.tags.filter(tag => tag !== HUNT_HUMAN);
+      entity.definition.tags.push(HUNT_ZOMBIE);
+      this.emit("hunt.infected", [id], {});
+    }
+    this.syncHuntVisuals();
+  }
+
+  /** Role markers are ordinary editable children; the authored body/material stays intact. */
+  private syncHuntVisuals(): void {
+    for (const entity of this.entities.values()) {
+      const parent = entity.definition.parentId ? this.entities.get(entity.definition.parentId) : null;
+      if (!parent || !this.rules?.hunt?.actors.some(actor => actor.id === parent.definition.id)) continue;
+      const zombie = parent.definition.tags.includes(HUNT_ZOMBIE);
+      if (entity.definition.tags.includes("hunt-zombie-visual")) entity.definition.visible = entity.object.visible = zombie;
+      if (entity.definition.tags.includes("hunt-human-visual")) entity.definition.visible = entity.object.visible = !zombie;
+    }
   }
 
   /**
@@ -4189,6 +4326,11 @@ export class AgentWorldRuntime {
   }
 
   private rebuildPhysicsBody(runtime: RuntimeEntity): void {
+    if (this.rules?.hunt?.actors.some(actor => actor.id === runtime.definition.id) && runtime.definition.tags.includes(HUNT_DEFEATED)) {
+      if (runtime.body && !this.validatingCommands) this.physicsWorld.removeBody(runtime.body);
+      runtime.body = null; runtime.colliderStats = null;
+      return;
+    }
     if (runtime.definition.mesh) {
       const { positions, indices } = runtime.definition.mesh;
       runtime.collisionMesh = { vertices: positions, indices, vertexCount: positions.length / 3, triangleCount: indices.length / 3 };

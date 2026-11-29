@@ -1,0 +1,137 @@
+{
+  "schema": "graphysx.archive-zombiekiller/v1",
+  "sourceFiles": [
+    {
+      "path": "GraphysX_1/ZombieKiller.cpp",
+      "bytes": 4031,
+      "sha256": "6c26e602a561ed59416d74725c884bd029e43c83f2f94a0c8beecc8f21a1b701"
+    },
+    {
+      "path": "GraphysX_1/Human.cpp",
+      "bytes": 1648,
+      "sha256": "506b1f69a6fd2b24f5ab2eecba1cbddc14db2ad0fbb1acb569c8950a08dbf068"
+    },
+    {
+      "path": "GraphysX_1/Zombie.cpp",
+      "bytes": 124,
+      "sha256": "fe27931371b15ea9caf51ba520a77704ca84a933a3145a3431f68ed0564f1cae"
+    },
+    {
+      "path": "GraphysX_1/Bullet.cpp",
+      "bytes": 1099,
+      "sha256": "7f7db710a7f84d05d03023041198f592b39338ebac27204c52c370b502fd8799"
+    },
+    {
+      "path": "GraphysX_1/Agent.cpp",
+      "bytes": 361,
+      "sha256": "6b38300855b7b89f61ce4b4dee875e0629e15f09d452ac79e404aa9c9a803aaf"
+    },
+    {
+      "path": "GraphysX_1/Scene.cpp",
+      "bytes": 31355,
+      "sha256": "ff58807d2650991f72aa2a90625f938c6d23b3d547b6a2b282a910fae61e4c5f"
+    },
+    {
+      "path": "GraphysX (2016)/ZombieKiller.cpp",
+      "bytes": 4029,
+      "sha256": "2801ae7817509d2be8993dee1972f6cfe22f2e301467ec649648b186b07b47aa"
+    },
+    {
+      "path": "GraphysX (2016)/Human.cpp",
+      "bytes": 1547,
+      "sha256": "84d1cf7693d1fd3446bc66a67ae220009e6536246ae5f4aa7242dbddb7588cef"
+    },
+    {
+      "path": "GraphysX (2016)/Zombie.cpp",
+      "bytes": 124,
+      "sha256": "fe27931371b15ea9caf51ba520a77704ca84a933a3145a3431f68ed0564f1cae"
+    },
+    {
+      "path": "Scene3D/GamePlayScreen.cpp",
+      "bytes": 21552,
+      "sha256": "b5233236d809c1d28ff91bd1c8e2256688f5e0c9bfe27155efd231e38c990745"
+    },
+    {
+      "path": "web-prototype/src/race-scene.ts",
+      "bytes": 393844,
+      "sha256": "ada5f76f620f203c5baa830a3fcc82981d359f69100618dae0aa0019317db516"
+    },
+    {
+      "path": "web-prototype/src/race-definitions.ts",
+      "bytes": 34228,
+      "sha256": "0a4f79e320397671d53c16a29f087aa042ecf574c534db62c79030516ef2b3ed"
+    }
+  ],
+  "assets": [
+    {
+      "url": "/assets/ports/archive-suzanne2-super-cage.json",
+      "bytes": 1710092,
+      "sha256": "368c4d57ba38a61588c0e67d7d26dd13b1cbe18da3ed5802a055294e27b47bcf",
+      "hashEncoding": "git-lf"
+    },
+    {
+      "url": "/assets/ports/archive-ballfire.json",
+      "bytes": 27616,
+      "sha256": "00604194a6cce6a7e90d0842b5d984b732748420b398dc24610f778c1f3b4d69",
+      "hashEncoding": "git-lf"
+    },
+    {
+      "url": "/assets/textures/ball/FireArrow800.jpg",
+      "bytes": 31844,
+      "sha256": "748394f0d3d5308f410f71a7ec0f5e888ee8f708654ad140a73cd026cfcb569f",
+      "hashEncoding": "binary"
+    },
+    {
+      "url": "/assets/textures/metal13.jpg",
+      "bytes": 19526,
+      "sha256": "fde1492267778575cd8fe79df7b5a0a89b241925ed756babfad306e591678561",
+      "hashEncoding": "binary"
+    }
+  ],
+  "counts": {
+    "humans": 14,
+    "zombies": 10
+  },
+  "models": [
+    {
+      "id": "archive-suzanne2-super-cage",
+      "url": "/assets/ports/archive-suzanne2-super-cage.json",
+      "fidelity": "faithful decoded SuperCage.x geometry; playable scale adapted"
+    },
+    {
+      "id": "archive-ballfire",
+      "url": "/assets/ports/archive-ballfire.json",
+      "fidelity": "source TVM aim mesh with original FireArrow800 texture; C++ used a generated sphere"
+    }
+  ],
+  "faithful": {
+    "cpp": "ZombieKiller rolling controller, separate aim sphere, SuperCage.x, FireArrow800.jpg, metal13.jpg bullets, wandering blue Human spheres, flame billboard references, ground-only jump and B key",
+    "cppValues": {
+      "cageScale": 0.3,
+      "innerSphereScale": 0.225,
+      "humanCount": 10,
+      "humanDirectionFrames": 20,
+      "humanTurnDegrees": 40,
+      "bulletRadius": 0.15,
+      "bulletMass": 1,
+      "bulletInitialForce": 500,
+      "bulletLifetimeFrames": 1000,
+      "flameFrames": 50,
+      "flameFps": 15
+    },
+    "previousWeb": "zombie-hunt 28x28 arena, four walls, three crypts, 14 humans / 10 zombies, nearest-target pursuit, infection at .85 after 3 s, 3.4 / 4.6 forces, 26 m/s shots"
+  },
+  "adapted": {
+    "composition": "Native ZombieKiller is a player controller used in race scenes. No standalone native zombie arena or completed native Zombie AI is evidenced. Arena and hunt rules come from the first web revival.",
+    "actors": "Spheres follow the native Human visual vocabulary; green infection rings, deterministic separated starts, floor guides, plain night background and readable lighting are new. The prior-web arena used clearnight. Previous web humanoids were procedural, not native character assets.",
+    "physics": "Rapier torque, player radius .88 and mass 1.7, contact jump impulse 8, AI speed cap 3.4. These are playable web tuning, not Newton/TV3D equivalence.",
+    "combat": "Only infected actors can be squashed; distance includes height. Swept shots avoid missed contacts; physical obstacles block projectiles. Shot height and lift are adapted to the native spherical targets. Shot expiry is the previous web 1 s, not the C++ 1000 update frames. No invented 75 s deadline.",
+    "fire": "Current campfire emitter is from the decoded TVPJ library, not the missing 50-frame native flame cycle.",
+    "persistence": "Scene-native rules.hunt, role/defeat tags, editable actors, Studio handoff, save/cold reopen, and replay controls are current platform integration."
+  },
+  "remaining": [
+    "Locate the exact Flames/256X256/50 frames/fire1_ 01.png through fire1_ 50.png bundle; references alone do not recover its pixels.",
+    "Zombie.cpp in both inspected native forks is a stub. Earlier web pursuit/infection must not be described as recovered completed native AI.",
+    "Native Newton/TV3D timing and force units are not reproduced bit-for-bit by the current Rapier solver."
+  ]
+}

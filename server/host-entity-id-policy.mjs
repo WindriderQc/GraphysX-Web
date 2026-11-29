@@ -98,6 +98,10 @@ function vehicleViolation(vehicle, path) {
 
 function rulesViolation(rules, path) {
   if (!isRecord(rules)) return null;
+  for (let index = 0; index < (rules.hunt?.actors?.length ?? 0); index += 1) {
+    const found = violation(rules.hunt.actors[index]?.id, `${path}.hunt.actors[${index}].id`);
+    if (found) return found;
+  }
   const direct = violation(rules.subjectId, `${path}.subjectId`)
     ?? violation(rules.spawn?.entityId, `${path}.spawn.entityId`)
     ?? violation(rules.finish?.triggerId, `${path}.finish.triggerId`);

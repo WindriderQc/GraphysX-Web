@@ -16,6 +16,7 @@ export type AgentWorldTextureDescriptor = {
  * documents readable while the browser-facing URLs remain an implementation detail.
  */
 export const GRAPHYSX_AGENT_WORLD_TEXTURES = [
+  { id: "zombiekiller-metal13", label: "ZombieKiller · projectile", url: "/assets/textures/metal13.jpg", category: "surface", description: "Original metal13.jpg requested by GamePlayScreen::shotBullet.", defaultRepeat: [1, 1], source: "Archive/bckup/BallZ2015.bckup/Media/metal13.jpg" },
   { id: "playground-two-way", label: "Playground · panneau d’origine", url: "/assets/threejs-playground/textures/twoway.jpg", category: "pattern", description: "Byte-identical texture from SBQC 3D Playground.", defaultRepeat: [1, 1], source: "SBQC/public/Projects/3D Playground/textures/twoway.jpg" },
   { id: "playground-earth", label: "Playground · Terre d’origine", url: "/assets/threejs-playground/textures/earth/earth_uv_with_topo.jpg", category: "science", description: "The source uses this same Earth texture for all three named planets.", defaultRepeat: [1, 1], source: "SBQC/public/Projects/3D Playground/textures/earth/earth_uv_with_topo.jpg" },
   {
