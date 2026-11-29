@@ -25,6 +25,38 @@ const sound = (id: string, source: string, position: [number,number,number], vol
   id,type:"sound",transform:{position,scale:[.01,.01,.01]},sound:{source,volume,positional:true,refDistance,loop:true,autoplay:false},tags:["nacre","spatial-audio"],
 });
 
+/** The observation bay extends the baked deck with a chamfered, open aperture. */
+function observationBay(): AgentWorldEntityDefinition[] {
+  const arch = (id: string, profile: [number, number][], depth: number, z: number, color: string): AgentWorldEntityDefinition => ({
+    id, type: "mesh", mesh: buildInlineMesh({ kind: "extrude", profile, depth }),
+    transform: { position: [0, 0, z], rotationDegrees: [-90, 0, 0] },
+    material: { color, metalness: .5, roughness: .45 },
+    castShadow: false, receiveShadow: false, tags: ["nacre", "belvedere"],
+  });
+  const opening: [number, number][] = [[3.9, .09], [3.9, 5.05], [2.94, 6.66], [-2.94, 6.66], [-3.9, 5.05], [-3.9, .09]];
+  const structure: [number, number][] = [[-4.64, .09], [-4.64, 5.27], [-3.35, 7.14], [3.35, 7.14], [4.64, 5.27], [4.64, .09]];
+  const trim: [number, number][] = [[-4.05, .09], [-4.05, 5.11], [-3.02, 6.79], [3.02, 6.79], [4.05, 5.11], [4.05, .09]];
+  return [
+    {
+      id: "nacre-observation-deck", type: "mesh", castShadow: false, tags: ["nacre", "belvedere"],
+      mesh: buildInlineMesh({ kind: "extrude", depth: .23,
+        profile: [[-4.75, -23.38], [4.75, -23.38], [4.75, -27.42], [2.54, -27.42],
+          [1.86, -25.4], [-1.86, -25.4], [-2.54, -27.42], [-4.75, -27.42]] }),
+      transform: { position: [0, -.1, 0] }, material: { color: "#263b4b", metalness: .42, roughness: .62 },
+    },
+    arch("nacre-observation-frame", [...structure, ...opening], .54, -27.2, "#344b5e"),
+    arch("nacre-observation-trim", [...trim, ...opening], .09, -27.13, "#91aaa8"),
+    ...[-1, 1].flatMap(side => {
+      const name = side < 0 ? "port" : "starboard";
+      return [
+        block(`nacre-observation-${name}-parapet`, [.25, .72, 3.66], [side * 4.07, .48, -25.4], "#456071"),
+        { ...block(`nacre-observation-${name}-inlay`, [.055, .012, 3.35], [side * 2.63, .137, -25.28], "#dcbe83"),
+          material: { color: "#b8a27c", emissive: "#b78440", emissiveIntensity: .65, roughness: .6 } },
+      ];
+    }),
+  ];
+}
+
 /** Two swept strands share one authored mesh/material/draw; no runtime mesh mutation. */
 function plasmaHelix() {
   const profile=Array.from({length:8},(_,i)=>[Math.cos(i*Math.PI/4)*.065,Math.sin(i*Math.PI/4)*.065]);
@@ -77,6 +109,7 @@ export function createQuest3Scene(): AgentWorldDefinition {
     block("nacre-door-frame-top",[13.6,.25,.5],[0,6.15,-21.5],"#4a626a"),
     block("nacre-door-frame-left",[.28,6.1,.5],[-6.65,3.05,-21.5],"#4a626a"),
     block("nacre-door-frame-right",[.28,6.1,.5],[6.65,3.05,-21.5],"#4a626a"),
+    ...observationBay(),
     {id:"nacre-window-chime",type:"group",transform:{position:[0,3,-22]},interactions:[{id:"success",type:"play-sound",sound:"/assets/quest3/audio/success.wav",volume:.45,positional:true,refDistance:5}]},
     sound("nacre-charge-sound","/assets/quest3/audio/charge-loop.wav",[0,2.4,-11],.25,6),
     sound("nacre-reactor-sound","/assets/quest3/audio/reactor-loop.wav",[0,2.4,-11],.28,6),

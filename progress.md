@@ -5799,3 +5799,8 @@ Request: "tu me refait un passage pour améliorer encore nos capacités GraphysX
 ## NACRE — reduce runtime work per tick
 
 - Compared with 06c8720 on the same 50-entity NACRE standby scene in Chromium. Direct mission tag reads remove 3 full state projections per tick. Dirty audio sync reads only the 3 sound configurations and removes 50 projections. Visual updates visit 8 material entries instead of 54 in standby, with no measured improvement in visual-update time. Desktop and synthetic XR checks cover cell placement, reactor modulation, door opening, HRTF audio, mute and the belvedere. The delayed audio decode regression passes. Physical Quest performance remains to be measured.
+
+## NACRE — frame the Earth from the observation bay
+
+- The published 94b122e belvedere composition placed the status and command panels over the Earth at both 1.22 m and 1.68 m. Add a chamfered station aperture and a recessed floor extension with side guides. Shift the reactor status aside while the doors open and keep the belvedere controls low on the near side of the sill.
+- The before/after capture couples identical head poses, projection, asset, door positions and simulation time, with no light-render override. Tested the Son target from both head heights. Keep the seated/standing and three-stage reveal captures in `output/belvedere/`.
