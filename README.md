@@ -77,6 +77,9 @@ the first web revival and the current product, and records remaining recovery wo
 The [current revival tracker](docs/REVIVAL_STATUS.md) links discoveries, unresolved research,
 source hashes, product destinations and validation evidence. Playground (`?app=playground`)
 and Dominus (`?app=dominus`) use the same editable world and Studio as current creations.
+BallZ18 (`?app=ballz18`) restores the original Level01 circuit, FBX cage, seven-point
+BallAI torque pilot and source countdown sounds, with a disclosed three-lap challenge
+and full Studio/save/reopen support. See [BallZ18 recovery](docs/BALLZ18_REVIVAL.md).
 MyWorld, MyWorld Copy and TestWorld (`?app=xml-worlds`) preserve all 19 original XML
 records, native pivots/units and explicit source-table/C++ interpretations. See the
 [XML worlds recovery](docs/XML_WORLDS_REVIVAL.md) for provenance and unresolved references.

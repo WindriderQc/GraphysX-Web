@@ -16,6 +16,8 @@ export const VERIFY_STATIC_CHECKS = {
 // reports it as not run unless `--gpu-receptions` is given on a machine with a GPU.
 // See "GPU receptions" in docs/CI_PERFORMANCE.md.
 export const VERIFY_SMOKES = [
+  { name: "ballz18", tier: "apps", script: "scripts/smoke-ballz18.mjs", covers: "Eight native Blender meshes, original FBX cage, actual player and AI three-lap torque race, countdown/audio, pause/restart/input release, grounded jump, modified Studio/save/cold reopen, persistent AI and 320/390/844 layouts" },
+  { name: "ballz18-lifecycle", tier: "apps", script: "scripts/smoke-ballz18-lifecycle.mjs", covers: "Delayed BallZ18 source cannot replace a foreign same-ID scene or a document handed to Studio; browser/HTTP/console errors collected" },
   { name: "xml-worlds", tier: "apps", script: "scripts/smoke-xml-worlds.mjs", covers: "All 19 original XML records, independent native bounds, two optional path repairs, tiny-object and undo framing, exact source download, authored model/material edits, full Studio/save/cold reopen and 320/390/844 layouts" },
   { name: "xml-worlds-lifecycle", tier: "apps", script: "scripts/smoke-xml-worlds-lifecycle.mjs", covers: "Delayed XML source metadata cannot replace a foreign same-ID document or a world already handed to Studio; browser/HTTP/console errors collected" },
   { name: "ballz-tracks", tier: "apps", script: "scripts/smoke-ballz-tracks.mjs", covers: "Eight distinct native track geometries, all source bounds/materials, Slide1 revision comparison, exact trimesh/convex drop, edit-preserving views, full Studio/save/cold reopen and 320/390/844 layouts" },

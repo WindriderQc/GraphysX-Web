@@ -582,10 +582,30 @@ if (appParam === "quest3") {
     let returnFromApplicationStudio = false;
     let sceneBrowser: SceneBrowser | null = null;
     const openApplication = (id: string): boolean => {
-      if (id !== "make-ten" && id !== "ev3-lab" && id !== "llmx" && id !== "diskx" && id !== "ecosystem" && id !== "netx" && id !== "island" && id !== "creation" && id !== "dna" && id !== "cubx" && id !== "impreza" && id !== "flightx" && id !== "maison" && id !== "playground" && id !== "dominus" && id !== "tracks" && id !== "xml-worlds") return false;
+      if (id !== "make-ten" && id !== "ev3-lab" && id !== "llmx" && id !== "diskx" && id !== "ecosystem" && id !== "netx" && id !== "island" && id !== "creation" && id !== "dna" && id !== "cubx" && id !== "impreza" && id !== "flightx" && id !== "maison" && id !== "playground" && id !== "dominus" && id !== "tracks" && id !== "xml-worlds" && id !== "ballz18") return false;
       if (applicationOpen) return true;
       applicationOpen = true;
       requestShowroomInteraction(false);
+      if (id === "ballz18") {
+        showroomEnvironment?.(); showroomEnvironment = null;
+        const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", "ballz18");
+        if (explicitStore) destination.searchParams.set("store", explicitStore);
+        history.replaceState(null, "", destination.pathname + destination.search);
+        void import("./ballz18-app").then(({ mountBallz18 }) => {
+          if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
+          appSurface = mountBallz18(root, host, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
+          }, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
+            const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("host", "editor");
+            if (explicitStore) destination.searchParams.set("store", explicitStore);
+            history.replaceState(null, "", destination.pathname + destination.search);
+            sceneBrowser?.setEnabled(!nestorBlockedByLiveSession()); host.applyEnvironment(); enterBrowsedEditor();
+            void host.editorReady().then(editor => { if (host.mode === "editor" && matchMedia("(max-width:700px)").matches) editor?.showViewport(); });
+          });
+        }).catch((error: unknown) => showStartupError(root, error));
+        return true;
+      }
       if (id === "xml-worlds") {
         showroomEnvironment?.(); showroomEnvironment = null;
         void import("./archive-xml-worlds-app").then(({ mountXmlWorlds }) => {
@@ -1049,6 +1069,7 @@ if (appParam === "quest3") {
           return;
         }
         const composed = [
+          { id: "archive-ballz18-ai", label: "BallZ18 · Le circuit IA", meta: "Circuit Blender et cage FBX d’origine · trois tours avec BallAI · accès au Studio", play: (): Promise<void> => { openApplication("ballz18"); return Promise.resolve(); } },
           {
             id: "ballsy-slime",
             label: "Ballsy : la course du volcan",
@@ -1358,6 +1379,7 @@ if (appParam === "quest3") {
             // editor like any browsed scene.
             // Complete source-backed archive applications share the Studio world.
             ...([
+              { app: "ballz18", id: "archive-ballz18-ai", label: "BallZ18 · Le circuit IA", openLabel: "Rejouer avec BallAI", summary: "Le circuit Blender, la vraie cage de bille et le rival retrouvent le moteur actuel. Boucle trois tours, puis garde ton circuit dans le Studio.", meta: "8 objets d’origine · 7 points Raceline · défi actuel de 3 tours" },
               { app: "xml-worlds", id: "archive-xml-worlds", label: "MyWorld · MyWorld Copy · TestWorld", openLabel: "Explorer les mondes XML", summary: "Trois compositions XML, les deux avions, les primitives et Level2 d’origine. Examine les pièces, distingue les références réparées puis garde ta version dans le Studio.", meta: "19 enregistrements conservés · placements natifs · références non résolues signalées" },
               { app: "tracks", id: "archive-ballz-tracks", label: "BallZ · pistes et maquettes retrouvées", openLabel: "Explorer les pistes", summary: "Sept maquettes, leurs vrais matériaux et les deux révisions de Slide 1. Explore, compare, essaie une chute physique puis garde ta version dans le Studio.", meta: "TVM d’origine · poses natives conservées · essai physique actuel distinct" },
               { app: "playground", id: "archive-threejs-playground", label: "Three.js Playground · la scène retrouvée", openLabel: "Explorer le Playground", summary: "L’avion GLB, trois planètes, les sphères déformées et le terrain du projet d’origine. Ajuste les réglages puis ouvre ta version dans le Studio.", meta: "9 fichiers d’origine · 16 réglages · animations et sauvegarde dans le même moteur" },

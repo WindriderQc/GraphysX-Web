@@ -109,9 +109,11 @@ export const FIELDS = Object.freeze({
   surface: Object.freeze(["sketch", "resolution", "fps", "emissive", "tint"]),
   // thrust/turn are live inputs and are intentionally not document-authoring fields.
   steering: Object.freeze([
+    "driveMode", "angularSpeedCap", "waypoints",
     "headingDegrees", "force", "speedCap", "turnRateDegrees", "kickImpulse", "jumpImpulse", "arrowId", "arrowLift", "vehicle",
   ]),
   physics: Object.freeze([
+    "linearDamping", "angularDamping",
     "mode", "mass", "material", "friction", "restitution", "linearVelocity", "angularVelocity", "collider",
   ]),
   behaviors: Object.freeze({
@@ -685,6 +687,19 @@ function validateSurface(value, label) {
 function validateSteering(value, label) {
   if (value === null) return;
   allowedKeys(value, setOf(FIELDS.steering), label);
+  if (value.driveMode !== undefined && !["force", "torque"].includes(value.driveMode)) reject(`${label}.driveMode must be force or torque`);
+  if (value.angularSpeedCap !== undefined) requireFinite(value.angularSpeedCap, `${label}.angularSpeedCap`, 0.01, 10000);
+  if (value.waypoints !== undefined && value.waypoints !== null) {
+    const path = value.waypoints;
+    allowedKeys(path, setOf(["pathId", "markerId", "index", "reachRadius", "cooldownSeconds", "cruiseSpeed"]), `${label}.waypoints`);
+    requireStableId(path.pathId, `${label}.waypoints.pathId`);
+    if (path.markerId !== undefined) requireStableId(path.markerId, `${label}.waypoints.markerId`);
+    if (path.index !== undefined) { requireFinite(path.index, `${label}.waypoints.index`, 0, 511); if (!Number.isInteger(path.index)) reject(`${label}.waypoints.index must be an integer`); }
+    if (path.reachRadius !== undefined) requireFinite(path.reachRadius, `${label}.waypoints.reachRadius`, 0.001, 100);
+    if (path.cooldownSeconds !== undefined) requireFinite(path.cooldownSeconds, `${label}.waypoints.cooldownSeconds`, 0, 60);
+    if (path.cruiseSpeed !== undefined) requireFinite(path.cruiseSpeed, `${label}.waypoints.cruiseSpeed`, 0.1, 10000);
+  }
+  if (value.vehicle && (value.driveMode === "torque" || value.waypoints)) reject(`${label}.vehicle cannot combine torque or waypoint drive`);
   for (const key of ["headingDegrees", "force", "speedCap", "turnRateDegrees", "kickImpulse", "jumpImpulse", "arrowLift"]) {
     if (value[key] !== undefined) requireFinite(value[key], `${label}.${key}`);
   }
@@ -703,6 +718,7 @@ function validatePhysics(value, label, entity) {
   if (entity.type === "plane" && value.mode === "dynamic") reject("Plane physics can only be static or kinematic");
   if (entity.parentId) reject("Physics entities must remain at the world root");
   if (value.mass !== undefined) requireFinite(value.mass, `${label}.mass`, ...LIMITS.physics.mass);
+  for (const key of ["linearDamping", "angularDamping"]) if (value[key] !== undefined) requireFinite(value[key], `${label}.${key}`, 0, 100);
   if (value.material !== undefined && !ENUMS.physicsMaterials.includes(value.material)) {
     reject(`Unsupported ${label}.material: ${String(value.material)}`);
   }

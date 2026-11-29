@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-11-28. **47 fiches ont une destination ou un sous-ensemble actuel ; 7 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2026-11-29. **48 fiches ont une destination ou un sous-ensemble actuel ; 6 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -420,15 +420,15 @@ Contrôles liés : [smoke-level3.mjs](../scripts/smoke-level3.mjs).
 
 Source : 4. Authored BallZ arenas, ligne 108 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : sources ou ancien aperçu seulement.** Les données Unity BallZ18 et l’ancienne course AI sont conservées, mais aucune entrée actuelle équivalente n’est établie.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Circuit Level01 v2 accessible depuis Jeux/Archives : huit objets Blender à pivots natifs, cage FBX2018, départs sérialisés, trajectoire BallAI à sept points, sons et compte à rebours, Studio et sauvegarde.
 
-- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+- Jeux ou Archives → BallZ18 → Ouvrir dans le Studio — [?app=ballz18](https://graphysx.specialblend.ca/?app=ballz18) ; [branchement](../src/main.ts).
 
-À poursuivre : Porter ensemble le circuit, le rival, la séquence de départ, le son et les règles ; la limite de trois tours était une adaptation.
+À poursuivre : Conserver les écarts explicites : Rapier60Hz/PhysX50Hz, coefficients de contact, rayon de passage, ciel procédural et shader bois. Le verrou de départ et l’arrivée décalée sont réparés ; trois tours et classement du rival sont des adaptations actuelles.
 
-Implémentation / données : [src/content/ballz18-level01.json](../src/content/ballz18-level01.json), [src/race-definitions.ts](../src/race-definitions.ts).
+Implémentation / données : [src/ballz18-scene.ts](../src/ballz18-scene.ts), [src/ballz18-app.ts](../src/ballz18-app.ts), [scripts/vendor-ballz18.mjs](../scripts/vendor-ballz18.mjs), [public/assets/ports/archive-ballz18.json](../public/assets/ports/archive-ballz18.json), [docs/BALLZ18_REVIVAL.md](../docs/BALLZ18_REVIVAL.md).
 
-Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+Contrôles liés : [ballz18.test.mjs](../test/ballz18.test.mjs), [torque-waypoints.test.mjs](../test/torque-waypoints.test.mjs), [smoke-ballz18.mjs](../scripts/smoke-ballz18.mjs), [smoke-ballz18-lifecycle.mjs](../scripts/smoke-ballz18-lifecycle.mjs).
 
 <a id="archive-census-29"></a>
 ## 29. Suzanne 1
