@@ -43,6 +43,7 @@ export function mountZombieKiller(root: HTMLElement, host: PlatformHost, onHome:
     for (const [key, value] of [["humans", counts?.humans ?? 14], ["zombies", counts?.zombies ?? 10], ["defeated", counts?.defeated ?? 0]] as const) el(`[data-zk-${key}]`).textContent = String(value);
     el("[data-zk-result]").textContent = run?.phase === "complete" ? `Arène libérée ! ${counts?.humans ?? 0} humains sauvés · ${run.elapsedSeconds.toFixed(1)} s` : host.world.getClock().paused ? "Pause · ta scène reste en place" : "Élimine les infectés · B pour tirer";
     el("[data-zk-pause]").textContent = host.world.getClock().paused ? "Reprendre" : "Pause";
+    el<HTMLButtonElement>("[data-zk-pause]").disabled = run?.phase !== "running";
     el<HTMLButtonElement>("[data-zk-fire]").disabled = !active();
     el("[data-zk-camera]").textContent = following ? "Tout voir" : "Suivre ma bille";
   };
