@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { RenderDiagnostics } from '../src/render-diagnostics.ts';
+import { NacreQuestDiagnostics } from '../src/nacre-diagnostics.ts';
 import { negotiateQuestRate } from '../src/xr/quest-profile.ts';
 import { resolveModelPresentation } from '../server/model-presentation.mjs';
 import { validateStoredSceneDefinition } from '../server/scene-commands.mjs';
@@ -24,6 +25,30 @@ test('Quest rate negotiation follows capabilities and a refusal preserves sessio
   await negotiateQuestRate(session,'economy');assert.equal(session.frameRate,72);
   session.updateTargetFrameRate=async()=>{throw Error('refused');};const rejected=await negotiateQuestRate(session,'quality');assert.match(rejected.error,/refused/);assert.equal(rejected.activeHz,72);
   assert.deepEqual(await negotiateQuestRate({},'balanced'),{requestedHz:null,activeHz:null,error:null});
+});
+
+test('NACRE exports visible XR timings by zone across the session', () => {
+  const capture = new NacreQuestDiagnostics({ revision: 'a'.repeat(40), profile: 'balanced', requestedHz: 90, refreshRateError: null });
+  assert.equal(capture.report(), null);
+  capture.record('cell', 90, 900, 2);
+  capture.record('cell', 90, 11, 3);
+  capture.record('reactor', 90, 900, 8);
+  capture.record('reactor', 90, 12, 4);
+  capture.interrupt();
+  capture.record('reactor', 72, 10_000, 4);
+  capture.record('reactor', 72, 1500, 6);
+  capture.record('belvedere', undefined, 900, 0);
+  capture.record('belvedere', undefined, 15, 1);
+  const report = capture.report();
+  assert.equal(report.revision, 'a'.repeat(40));
+  assert.equal(report.requestedHz, 90);
+  assert.deepEqual(report.zones.map(({ zone, activeHz }) => [zone, activeHz]), [['cell', [90]], ['reactor', [90, 72]], ['belvedere', []]]);
+  assert.deepEqual(report.zones.map(({ frameIntervalMs }) => frameIntervalMs.samples), [1, 2, 1]);
+  const reactor = report.zones[1];
+  assert.equal(reactor.frameIntervalMs.max, 1500, 'keep genuine stalls, exclude time spanning a pause');
+  assert.equal(reactor.frameIntervalMs.overOneSecond, 1);
+  assert.equal(reactor.frameIntervalMs.p95, null);
+  assert.equal(reactor.cpuSubmissionMs.p95, 8, 'keep CPU work done on the zone entry frame');
 });
 const asset={format:'gltf',url:'/model.glb',instances:[{position:[1,2,3]}],lods:[{url:'/low.glb',distance:12}],lightmap:{url:'/bake.ktx2'}};
 test('native model presentation validates at the document boundary and rejects ambiguous or unbounded batches',()=>{
