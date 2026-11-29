@@ -1824,6 +1824,9 @@ if (appParam === "quest3") {
         if (!editor || !ownsOpening()) return;
         const error = await editor.openPersonalScene((localDraft || localVersion)!, ownsOpening);
         if (error) { if (!ownsOpening()) return; throw new Error(error); }
+        const loaded = host.api.state();
+        await host.enterEditor();
+        if (host.mode !== "editor" || nestorBlockedByLiveSession() || host.api.state()?.world.id !== loaded?.world.id || host.api.state()?.revision !== loaded?.revision) return;
         editor.showStudio(); editor.showViewport(); host.frameLoadedStudio();
       }).catch((error: unknown) => showStartupError(root, error));
     } else if (editorFirst && localScene && !liveSessionRequested && !storeScene) {
@@ -1834,6 +1837,12 @@ if (appParam === "quest3") {
         if (!editor || !ownsOpening()) return;
         const error = await editor.openPersonalScene("graphysx.agent-world.v2." + localScene, ownsOpening);
         if (error) { if (!ownsOpening()) return; throw new Error(error); }
+        // Loading a player-tagged document activates the shared Play surface. A
+        // personal Studio URL explicitly owns the opening surface, just as the
+        // Mes créations callback does after loading the same saved document.
+        const loaded = host.api.state();
+        await host.enterEditor();
+        if (host.mode !== "editor" || nestorBlockedByLiveSession() || host.api.state()?.world.id !== loaded?.world.id || host.api.state()?.revision !== loaded?.revision) return;
         document.title = localScene + " · GraphysX";
         host.api.pause(params.get("paused") === "1" ? true : params.get("paused") === "0" ? false : initial?.paused ?? true);
         editor.showStudio(); editor.showViewport(); host.frameLoadedStudio();
