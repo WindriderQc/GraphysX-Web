@@ -50,7 +50,9 @@ function entityViolation(entity, path) {
   if (!isRecord(entity)) return null;
   const direct = violation(entity.id, `${path}.id`)
     ?? violation(entity.parentId, `${path}.parentId`)
-    ?? violation(entity.steering?.arrowId, `${path}.steering.arrowId`);
+    ?? violation(entity.steering?.arrowId, `${path}.steering.arrowId`)
+    ?? violation(entity.steering?.waypoints?.pathId, `${path}.steering.waypoints.pathId`)
+    ?? violation(entity.steering?.waypoints?.markerId, `${path}.steering.waypoints.markerId`);
   if (direct) return direct;
   const vehicle = vehicleViolation(entity.steering?.vehicle, `${path}.steering.vehicle`);
   if (vehicle) return vehicle;
@@ -68,7 +70,9 @@ function entityViolation(entity, path) {
 function patchViolation(patch, path) {
   if (!isRecord(patch)) return null;
   const direct = violation(patch.parentId, `${path}.parentId`)
-    ?? violation(patch.steering?.arrowId, `${path}.steering.arrowId`);
+    ?? violation(patch.steering?.arrowId, `${path}.steering.arrowId`)
+    ?? violation(patch.steering?.waypoints?.pathId, `${path}.steering.waypoints.pathId`)
+    ?? violation(patch.steering?.waypoints?.markerId, `${path}.steering.waypoints.markerId`);
   if (direct) return direct;
   const vehicle = vehicleViolation(patch.steering?.vehicle, `${path}.steering.vehicle`);
   if (vehicle) return vehicle;

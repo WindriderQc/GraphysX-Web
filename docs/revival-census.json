@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-census/v1",
-  "reviewed": "2026-11-28",
+  "reviewed": "2026-11-29",
   "source": {
     "path": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
     "date": "2026-07-18",
@@ -856,15 +856,31 @@
         "datedStatus": "PARTIAL",
         "datedFinding": "Exact eight-object blue/red Blender circuit, both source starts, seven-point Raceline, 0.5-radius player, torque BallAI with the scene's 15-rad/s cap, source local wood cube, repaired countdown lock, byte-identical 3/2/1 and GO audio, and exact half/lap segments are playable. The source times recurring laps but has no terminal win, so the disclosed three-lap finish is a canonical revival layer"
       },
-      "disposition": "source-only",
-      "current": "Les données Unity BallZ18 et l’ancienne course AI sont conservées, mais aucune entrée actuelle équivalente n’est établie.",
-      "remaining": "Porter ensemble le circuit, le rival, la séquence de départ, le son et les règles ; la limite de trois tours était une adaptation.",
+      "disposition": "mapped-current",
+      "current": "Circuit Level01 v2 accessible depuis Jeux/Archives : huit objets Blender à pivots natifs, cage FBX2018, départs sérialisés, trajectoire BallAI à sept points, sons et compte à rebours, Studio et sauvegarde.",
+      "remaining": "Conserver les écarts explicites : Rapier60Hz/PhysX50Hz, coefficients de contact, rayon de passage, ciel procédural et shader bois. Le verrou de départ et l’arrivée décalée sont réparés ; trois tours et classement du rival sont des adaptations actuelles.",
       "implementation": [
-        "src/content/ballz18-level01.json",
-        "src/race-definitions.ts"
+        "src/ballz18-scene.ts",
+        "src/ballz18-app.ts",
+        "scripts/vendor-ballz18.mjs",
+        "public/assets/ports/archive-ballz18.json",
+        "docs/BALLZ18_REVIVAL.md"
       ],
-      "destinations": [],
-      "verification": []
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=ballz18",
+          "entry": "Jeux ou Archives → BallZ18 → Ouvrir dans le Studio",
+          "file": "src/main.ts",
+          "token": "archive-ballz18-ai"
+        }
+      ],
+      "verification": [
+        "test/ballz18.test.mjs",
+        "test/torque-waypoints.test.mjs",
+        "scripts/smoke-ballz18.mjs",
+        "scripts/smoke-ballz18-lifecycle.mjs"
+      ]
     },
     {
       "id": "archive-census-29",

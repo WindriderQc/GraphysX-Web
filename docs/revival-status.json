@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-11-28",
+  "updated": "2026-11-29",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -108,6 +108,35 @@
         "scripts/smoke-xml-worlds.mjs",
         "scripts/smoke-xml-worlds-lifecycle.mjs"
       ]
+    },
+    {
+      "id": "ballz18-ai",
+      "phase": "ported",
+      "fidelity": "native-circuit-prefabs-and-pilot-with-explicit-adapters",
+      "route": "?app=ballz18",
+      "evidence": "public/assets/ports/archive-ballz18.json",
+      "implementation": "src/ballz18-scene.ts",
+      "sourceFamily": "Unity Projects/BallZ18",
+      "sourceFilesHashed": 29,
+      "nativeCircuitObjects": 8,
+      "nativeWaypoints": 7,
+      "discovered": [
+        "Fresh native Blender export recovers valid split normals, original pivots and Damier finish texture.",
+        "Zero scene overrides apply to empty prefab roots; the child rigid-body starts remain separated and valid.",
+        "The serialized lap trigger is on the opposite wall from the native FinishLine mesh.",
+        "Source player controller ignores isEnabled; its speed field in the AI only draws a debug ray. Scene override15rad/s is authoritative."
+      ],
+      "remaining": [
+        "Unity procedural Desert sky, wood parallax/specular shading and PhysX solver parity are not reproduced.",
+        "Three-lap challenge, rival standings, arrival radius,5m/s velocity-feedback pilot, countdown lock, corrected finish and current controls/camera are disclosed adaptations.",
+        "Stale imported-model override targets remain recorded; the seven path nodes come from the pinned Blender hierarchy."
+      ],
+      "verification": [
+        "test/ballz18.test.mjs",
+        "test/torque-waypoints.test.mjs",
+        "scripts/smoke-ballz18.mjs",
+        "scripts/smoke-ballz18-lifecycle.mjs"
+      ]
     }
   ],
   "previewReconciliation": [
@@ -209,7 +238,7 @@
       "id": "census-product-reconciliation",
       "state": "mapped-with-explicit-remaining-work",
       "evidence": "docs/revival-census.json",
-      "next": "47 records link to a current equivalent/subset;7 remain source-only. Continue BallZ18 AI, ZombieKiller, selectors, device lab, Blender Level1 and the historical spline; retain per-record fidelity work and separate acceptance receipts. This is not a completion percentage."
+      "next": "48 records link to a current equivalent/subset;6 remain source-only. Continue ZombieKiller, selectors, device lab, Blender Level1 and the historical spline; retain per-record fidelity work and separate acceptance receipts. This is not a completion percentage."
     },
     {
       "id": "cubz-original-keys",
@@ -226,8 +255,8 @@
     {
       "id": "historical-games",
       "state": "to-reconcile",
-      "evidence": "src/race-definitions.ts",
-      "next": "Trace ZombieKiller, native HUD/rules and remaining authored tracks into current product destinations."
+      "evidence": "docs/BALLZ18_REVIVAL.md",
+      "next": "BallZ18 Level01 now has a native v2 destination. Continue ZombieKiller, remaining source HUD/rules, authored tracks and per-game fidelity; do not treat historic partial statuses as current completion."
     },
     {
       "id": "vehicles-flight",
@@ -251,7 +280,7 @@
   "acceptance": {
     "rule": "Ported describes source integration, not passed tests or deployment. The corresponding commit/PR carries actual local gate, CI, production identity and browser receipts.",
     "releaseIdentity": "release.json",
-    "softwareEvidence": "Commit/PR receipts; BallZ: output/ballz-revival/; Playground/Dominus: output/revival/; XML worlds: output/xml-revival/",
+    "softwareEvidence": "Commit/PR receipts; BallZ: output/ballz-revival/; Playground/Dominus: output/revival/; XML worlds: output/xml-revival/; BallZ18: output/ballz18-revival/",
     "physicalAcceptance": "separate"
   }
 }

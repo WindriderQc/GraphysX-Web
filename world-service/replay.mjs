@@ -122,7 +122,16 @@ export async function startReplayServer(options) {
     ...(recording.skipped > 0 ? { skipped_lines: recording.skipped } : {}),
   });
 
+  let closing = false;
+  let shutdown = null;
   const server = createServer((request, response) => {
+    // A keep-alive socket can already contain a second parsed request when close()
+    // stops listening. Do not let that queued request reopen an endless SSE stream.
+    response.once("finish", () => { if (closing) server.closeIdleConnections(); });
+    if (closing) {
+      response.setHeader("connection", "close");
+      return send(response, 503, { error: "Replay server is closing" });
+    }
     const url = new URL(request.url ?? "/", "http://replay.local");
     const route = `${request.method} ${url.pathname}`;
     if (request.method === "OPTIONS") { response.writeHead(204, CORS); response.end(); return; }
@@ -191,13 +200,15 @@ export async function startReplayServer(options) {
     server,
     get spectatorCount() { return spectators.size; },
     advance,
-    close: async () => {
+    close: () => shutdown ??= (async () => {
+      closing = true;
+      const closed = new Promise((done) => server.close(() => done()));
       if (timer) clearInterval(timer);
       if (heartbeat) clearInterval(heartbeat);
       for (const response of spectators) response.end();
       spectators.clear();
-      await new Promise((done) => server.close(() => done()));
-    },
+      await closed;
+    })(),
   };
 }
 
