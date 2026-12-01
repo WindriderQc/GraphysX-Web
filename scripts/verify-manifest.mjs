@@ -16,7 +16,7 @@ export const VERIFY_STATIC_CHECKS = {
 // reports it as not run unless `--gpu-receptions` is given on a machine with a GPU.
 // See "GPU receptions" in docs/CI_PERFORMANCE.md.
 export const VERIFY_SMOKES = [
-  { name: "zombiekiller", tier: "apps", script: "scripts/smoke-zombiekiller.mjs", covers: "Native cage/textures, physical movement/grounded jump/shots/occlusion, infection/height contact/finish/reset, exact edited Studio save with disk process restart, test return and 320/390/844 input release" },
+  { name: "zombiekiller", tier: "apps", script: "scripts/smoke-zombiekiller.mjs", covers: "Per-render physical camera follow/fixed overview, native cage/textures, movement/grounded jump/shots/occlusion, infection/height contact/finish/reset, exact edited Studio save with disk process restart, test return and 320/390/844 input release" },
   { name: "zombiekiller-lifecycle", tier: "apps", script: "scripts/smoke-zombiekiller-lifecycle.mjs", covers: "Delayed ZombieKiller source cannot replace a foreign same-ID scene or a document handed to Studio; browser/HTTP/console errors collected" },
   { name: "ballz18", tier: "apps", script: "scripts/smoke-ballz18.mjs", covers: "Eight native Blender meshes, original FBX cage, actual player and AI three-lap torque race, countdown/audio, pause/restart/input release, grounded jump, modified Studio/save/cold reopen, persistent AI and 320/390/844 layouts" },
   { name: "ballz18-lifecycle", tier: "apps", script: "scripts/smoke-ballz18-lifecycle.mjs", covers: "Delayed BallZ18 source cannot replace a foreign same-ID scene or a document handed to Studio; browser/HTTP/console errors collected" },

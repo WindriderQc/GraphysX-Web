@@ -2,6 +2,14 @@
 
 Original prompt: "lets go then, lets make this happen!!"
 
+## 2026-11-30 — ZombieKiller camera cadence
+
+- Prioritize the reported movement stutter while retaining the archive status request. Published base is eeef762; work stays isolated in codex/zombiekiller-smooth-camera. Eight previous repositories, including the historic archive and the delivered ZombieKiller checkout, have independent custody snapshots.
+- Reproduce against the unchanged published application: the actual shared render loop showed 14 stale-camera moving frames out of 32 and 0.275 m maximum planar lag. The previous smoke advanced simulation with advanceTime, which explicitly reframed and concealed the 100 ms HUD throttle on follow updates. Preserve the negative browser trace and failure capture in output/zombie-camera/.
+- Follow the player after every shared physics frame, leaving only DOM HUD updates sampled at 10 Hz. Keep overview/orbit behavior and the single frame loop. The regression observes real held-key physics and rendered camera poses, fixed overview, and immediate return to follow, without deterministic advanceTime concealing cadence.
+- Classify only the isolated ZombieKiller application/CSS surface for its game/lifecycle, Studio, saves, round-trip and deployment-baseline checks. Scene construction, hunt rules, controller helpers and the shared camera/runtime still require the full suite; cover that boundary with Node contracts.
+- Archive status remains 49 mapped equivalents/subsets and five source-only entries: native sky/car selectors, device lab, Blender Level1 prototype and historical spline. Per-record fidelity and media searches remain distinct from that link count. Complete focused qualification, CI and exact public reception before declaring the camera fix shipped.
+
 ## 2026-11-29 — Continue with ZombieKiller
 
 - Continue after published a72692b in isolated codex/revive-zombiekiller. Keep the historic GraphysX archive, six prior protected checkouts and the delivered BallZ18 checkout unchanged; fresh custody captures seven repositories before edits. No source consolidation or MCP expansion.
