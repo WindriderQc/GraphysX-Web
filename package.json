@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"test/*.test.mjs\"",
+    "worktrees:audit": "node scripts/worktree-audit.mjs",
     "lint": "eslint . --max-warnings 0",
     "verify": "node scripts/verify.mjs",
     "smoke:zombiekiller": "node scripts/smoke-zombiekiller.mjs",
