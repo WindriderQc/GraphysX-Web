@@ -27,6 +27,36 @@ const reachable = async selectors => {
   }
 };
 const step = ms => page.evaluate(ms => window.advanceTime(ms), ms);
+// Sample the actual shared render loop: advanceTime explicitly reframes the camera and
+// would hide a follow camera that only updates at the HUD's 100 ms polling interval.
+const cameraJourney = async following => {
+  await page.keyboard.down("ArrowUp");
+  try {
+    await page.evaluate(() => {
+      const host = window.__GRAPHYSX_HOST__, api = window.__GRAPHYSX__;
+      window.__zombieCameraTrace = [];
+      const stop = host.subscribeAfterRender(delta => {
+        const player = api.query({ ids: ["zombiekiller-player"] })[0].position;
+        window.__zombieCameraTrace.push({ delta, player, camera: host.camera.position.toArray(), target: host.orbitTarget.toArray() });
+        if (window.__zombieCameraTrace.length === 32) stop();
+      });
+    });
+    await page.waitForFunction(() => window.__zombieCameraTrace?.length === 32);
+  } finally { await page.keyboard.up("ArrowUp"); }
+  const samples = await page.evaluate(() => window.__zombieCameraTrace);
+  await fs.writeFile(path.join(output, following ? "camera-follow.json" : "camera-overview.json"), JSON.stringify(samples));
+  const distance = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+  const moving = samples.slice(1).filter((s, i) => distance(s.player, samples[i].player) > .001);
+  assert.ok(moving.length >= 6, "camera proof observes actual physical movement across rendered frames");
+  assert.ok(distance(samples[0].player, samples.at(-1).player) > .25, "held input physically moves the player during camera reception");
+  if (following) {
+    const lag = Math.max(...samples.map(s => Math.hypot(s.target[0] - s.player[0], s.target[2] - (s.player[2] - 3))));
+    assert.ok(lag < .003, `follow camera must track every rendered frame, maximum planar lag ${lag.toFixed(4)} m`);
+  } else {
+    assert.ok(samples.every(s => distance(s.target, samples[0].target) < .003 && distance(s.camera, samples[0].camera) < .003), "overview stays fixed while the actual player moves");
+  }
+  return { frames: samples.length, movingFrames: moving.length };
+};
 const park = async () => page.evaluate(() => {
   const api = window.__GRAPHYSX__, actors = api.rules.get().hunt.actors;
   const result = api.transaction(actors.map((a, i) => ({ op: "update", id: a.id, patch: { transform: { position: [-11 + (i % 6) * 4, .5, -11 + Math.floor(i / 6) * 3] }, steering: { force: 0 }, tags: ["zombiekiller", "hunt-actor", "hunt-" + a.role], visible: true } })));
@@ -42,7 +72,19 @@ try {
   assert.equal(await page.evaluate(() => window.__GRAPHYSX__.query({ type: "model" }).filter(m => m.asset?.status === "ready").length), 2);
   assert.equal(await page.evaluate(() => window.__GRAPHYSX__.remove("zk-human-0").ok), false, "required actors cannot be deleted into an unloadable document");
   await reachable(["[data-zk-home]", "[data-zk-studio]", "[data-zk-start]"]); await screenshot("zombiekiller-menu");
-  await page.click("[data-zk-start]"); await page.evaluate(() => window.__GRAPHYSX_HOST__.setFramesSuspended(true));
+  await page.click("[data-zk-start]");
+  await page.setViewportSize({ width: 640, height: 480 });
+  await page.evaluate(() => window.__GRAPHYSX_HOST__.setFramesSuspended(false));
+  const follow = await cameraJourney(true);
+  await page.screenshot({ path: path.join(output, "zombiekiller-camera-follow.png") });
+  await page.click("[data-zk-restart]"); await page.click("[data-zk-camera]");
+  const overview = await cameraJourney(false);
+  await page.click("[data-zk-camera]");
+  assert.ok(await page.evaluate(() => { const h = window.__GRAPHYSX_HOST__, p = window.__GRAPHYSX__.query({ ids: ["zombiekiller-player"] })[0].position; return Math.hypot(h.orbitTarget.x - p[0], h.orbitTarget.z - p[2] + 3) < .003; }), "returning to follow immediately frames the current player");
+  receipts.push({ cameraFollow: follow, cameraOverview: overview });
+  console.log("PASS per-render physical camera follow, fixed overview and immediate follow return");
+  await page.click("[data-zk-restart]"); await page.setViewportSize({ width: 1440, height: 960 });
+  await page.evaluate(() => window.__GRAPHYSX_HOST__.setFramesSuspended(true));
   const before = (await state()).player.position;
   await page.keyboard.down("ArrowUp"); await step(700); await page.keyboard.up("ArrowUp");
   assert.ok(Math.hypot(...(await state()).player.position.map((v, i) => v - before[i])) > .3, "held controls roll the actual body");

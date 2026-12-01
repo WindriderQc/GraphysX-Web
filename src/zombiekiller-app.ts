@@ -80,7 +80,10 @@ export function mountZombieKiller(root: HTMLElement, host: PlatformHost, onHome:
       if (failed) { error = failed.asset?.error ?? "Modèle indisponible"; render(); return; }
       if (models.length === 2 && models.every(m => m.asset?.status === "ready")) { ready = true; api.step(.5); api.rules.reset(); api.pause(true); frame(); render(); }
     }
-    if (performance.now() - sampled > 100) { sampled = performance.now(); if (api.rules.status()?.phase === "complete" && playing && !host.world.getClock().paused) { release(); api.pause(true); } if (following) frame(); render(); }
+    // The camera follows the same physics pose rendered in this host frame. Only the
+    // DOM HUD is sampled at 10 Hz; sharing that throttle made movement visibly jump.
+    if (following) frame();
+    if (performance.now() - sampled > 100) { sampled = performance.now(); if (api.rules.status()?.phase === "complete" && playing && !host.world.getClock().paused) { release(); api.pause(true); } render(); }
   });
   void fetch(ZOMBIE_SOURCE, { signal: abort.signal }).then(async response => { if (!response.ok) throw Error("Source HTTP " + response.status); return await response.json() as ZombieSource; }).then(source => {
     if (disposed || foreign) return; creating = true;

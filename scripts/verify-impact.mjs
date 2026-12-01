@@ -54,6 +54,9 @@ const RULES = [
   // runtime, host and motion sampler retain the full-suite fallback below.
   { match: /^src\/cubz-menu(?:-(?:app|scene|buttons))?\.(?:ts|css)$/, checks: ["cubz-menu", "cubz-buttons", "cubz-studio-framing", "cubx-atmel", "studio-simple", "my-creations", "roundtrip"], label: "CubZ authored mechanical menu and Studio handoff", deploy: true },
   { match: /^scripts\/audit-cubz-buttons\.mjs$/, checks: [], label: "read-only CubZ archive audit", deploy: false },
+  // Only the ZombieKiller application surface is isolated here. Its scene, hunt rules,
+  // shared camera host and controller helpers keep the conservative full-suite fallback.
+  { match: /^src\/(?:zombiekiller-app\.ts|zombiekiller\.css)$/, checks: [...family("zombiekiller"), "studio-simple", "my-creations", "roundtrip"], label: "ZombieKiller application and Studio handoff", deploy: true },
   { match: /^src\/(?:ballz-|archive-ballz-levels\.ts)/, checks: GAMES, label: "BallZ games", deploy: true },
   { match: /^(?:src\/results-client\.ts|server\/results-store\.mjs)$/, checks: ["results", "results-browser"], label: "results", deploy: true },
   { match: /^server\/ballsy-[\w-]+\.(?:mjs|d\.mts)$/, checks: ["ballsy", "ballsy-volcano", "ballsy-giant", "ballsy-setup", "ballsy-entrypoints", "ballsy-camera-finish", "ballsy-contact-visual", "ballsy-shared-vr", "store-auth", "live-sessions-security"], label: "shipped Ballsy relay and command vocabulary", deploy: true },

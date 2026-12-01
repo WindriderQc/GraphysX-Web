@@ -11,6 +11,16 @@ import { findDeploymentBase } from "../scripts/plan-verification.mjs";
 const names = (plan) => plan.smokes.map((smoke) => smoke.name);
 
 describe("verification by changed area", () => {
+  it("covers ZombieKiller's isolated UI and keeps shared hunt and camera behavior on the full gate", () => {
+    for (const file of ["src/zombiekiller-app.ts", "src/zombiekiller.css"]) {
+      const plan = selectVerification([file]);
+      assert.equal(plan.mode, "targeted"); assert.equal(plan.deploy, true);
+      for (const check of ["zombiekiller", "zombiekiller-lifecycle", "studio-simple", "my-creations", "roundtrip", "standalone", "product-assets", "asset-guard"]) assert.ok(names(plan).includes(check));
+    }
+    for (const shared of ["src/zombiekiller-scene.ts", "src/agent-world-hunt.ts", "src/hunt-controls.ts", "src/platform-host.ts", "src/agent-world-runtime.ts", "src/main.ts"]) {
+      assert.equal(selectVerification(["src/zombiekiller-app.ts", shared]).mode, "full");
+    }
+  });
   it("covers CubZ's authored menu, all keys and Studio handoff without narrowing shared runtime changes", () => {
     for (const file of ["src/cubz-menu-app.ts", "src/cubz-menu-scene.ts", "src/cubz-menu-buttons.ts", "src/cubz-menu.css"]) {
       const plan = selectVerification([file]);
