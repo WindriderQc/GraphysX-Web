@@ -712,7 +712,7 @@ export class PlatformEditor {
 
   /** Frame authored subjects, retaining the environment as an unchanged backdrop. */
   frameVisibleWorld(): void {
-    const roots = (this.deps.api.state()?.entities ?? []).filter(entity => !entity.parentId).flatMap(entity => {
+    const roots = (this.deps.api.state()?.entities ?? []).filter(entity => !entity.parentId && !entity.tags.includes("environment-backdrop")).flatMap(entity => {
       const object = this.deps.world.getEntityObject(entity.id);
       return object ? [object] : [];
     });

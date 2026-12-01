@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-11-29",
+  "updated": "2026-11-30",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -163,6 +163,31 @@
         "scripts/smoke-zombiekiller.mjs",
         "scripts/smoke-zombiekiller-lifecycle.mjs"
       ]
+    },
+    {
+      "id": "archive-selectors",
+      "phase": "ported",
+      "fidelity": "native-skies-and-car-media-with-explicit-terrain-water-and-camera-adapters",
+      "route": "?app=sky-selector",
+      "additionalRoute": "?app=car-selector",
+      "evidence": "public/assets/ports/archive-selectors.json",
+      "implementation": "src/archive-selectors-scene.ts",
+      "sourceFilesHashed": 56,
+      "pinnedRuntimeAssets": 40,
+      "discovered": [
+        "Five source sky sets, exact ring/cube layout and local spin; LostValley prior web exports preserve the owner-reported compass correction.",
+        "The car selector contains one Impreza and an empty confirmation callback. Source free camera is restored through current time-based controls.",
+        "Original height/ground JPEG and uncompressed RGBA DDS are byte-identical. The precise native terrain sampling and DUDV shader remain unestablished."
+      ],
+      "remaining": [
+        "Native terrain/solver/tire and pixel rendering equivalence.",
+        "TV3D DUDV/refraction processing, distinct from the retained native plane and DDS comparison."
+      ],
+      "verification": [
+        "test/archive-selectors.test.mjs",
+        "scripts/smoke-archive-selectors.mjs",
+        "scripts/smoke-archive-selectors-lifecycle.mjs"
+      ]
     }
   ],
   "previewReconciliation": [
@@ -264,7 +289,7 @@
       "id": "census-product-reconciliation",
       "state": "mapped-with-explicit-remaining-work",
       "evidence": "docs/revival-census.json",
-      "next": "49 records link to a current equivalent/subset;5 remain source-only. Continue selectors, device lab, Blender Level1 and the historical spline, plus per-record fidelity work and separate acceptance receipts. This is not a completion percentage."
+      "next": "51 records link to a current equivalent/subset; 3 remain source-only: device lab, distinct Blender Level1 prototype and historical spline. Continue per-record fidelity and media research with separate acceptance receipts. This is not a completion percentage."
     },
     {
       "id": "cubz-original-keys",

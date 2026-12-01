@@ -1,0 +1,65 @@
+import type { AgentWorldDefinition, AgentWorldEntityDefinition } from "./agent-world-runtime";
+import { imprezaVehicle } from "./impreza-scene";
+import { imprezaWebPosition, type ImprezaVector } from "./impreza-source";
+import { selectorHeights, type ArchiveSelectorsSource, type SelectorKind, type SelectorSkyId } from "./archive-selectors-source";
+export const SELECTOR_LIFT = 400;
+export const SELECTOR_CAR = "selector-impreza";
+export const selectorWorldId = (kind: SelectorKind): string => `archive-${kind}`;
+const groundSamples = new WeakMap<ArchiveSelectorsSource, number[]>();
+export function selectorGroundHeight(source: ArchiveSelectorsSource, x: number, z: number): number {
+  const { size, heightScale, samples } = source.car.terrain;
+  let values = groundSamples.get(source); if (!values) { values = selectorHeights(source); groundSamples.set(source, values); }
+  const gx = Math.max(0, Math.min(samples - 1, (x / size + .5) * (samples - 1))), gz = Math.max(0, Math.min(samples - 1, (z / size + .5) * (samples - 1)));
+  const x0 = Math.floor(gx), z0 = Math.floor(gz), x1 = Math.min(samples - 1, x0 + 1), z1 = Math.min(samples - 1, z0 + 1);
+  const a = values[z0 * samples + x0] * (1 - gx + x0) + values[z0 * samples + x1] * (gx - x0);
+  const b = values[z1 * samples + x0] * (1 - gx + x0) + values[z1 * samples + x1] * (gx - x0);
+  return SELECTOR_LIFT + (a * (1 - gz + z0) + b * (gz - z0)) * heightScale;
+}
+/** Keep fitted/following views above the recovered terrain, including intervening hills. */
+export function selectorClearCamera(source: ArchiveSelectorsSource, camera: ImprezaVector, target: ImprezaVector): ImprezaVector {
+  let rise = 0;
+  for (let i = 1; i <= 32; i++) {
+    const t = i / 32, point = target.map((v, axis) => v + (camera[axis] - v) * t);
+    if (Math.abs(point[0]) > source.car.terrain.size / 2 || Math.abs(point[2]) > source.car.terrain.size / 2) continue;
+    rise = Math.max(rise, (selectorGroundHeight(source, point[0], point[2]) + .4 - point[1]) / t);
+  }
+  return [camera[0], camera[1] + rise, camera[2]];
+}
+export function selectorCarPoses(source: ArchiveSelectorsSource, drop: boolean): Record<string, ImprezaVector> {
+  const position = imprezaWebPosition(source.car.spawn).map(v => v || 0) as ImprezaVector; position[1] = drop ? position[1] + SELECTOR_LIFT : selectorGroundHeight(source, position[0], position[2]) + .9;
+  return Object.fromEntries([[SELECTOR_CAR, position], ...source.car.vehicle.wheels.map(w => [SELECTOR_CAR + "-" + w.id, position.map((v, i) => v + imprezaWebPosition(w.sourcePosition)[i]) as ImprezaVector])]);
+}
+export function buildSelectorScene(source: ArchiveSelectorsSource, kind: SelectorKind, sky: SelectorSkyId = "clearblue"): AgentWorldDefinition {
+  const common: AgentWorldEntityDefinition[] = [
+    { id: "selector-ambient", type: "ambient-light", intensity: kind === "sky-selector" ? 1.5 : .9, material: { color: "#ffffff" } },
+    { id: "selector-sun", type: "directional-light", intensity: kind === "sky-selector" ? .6 : 2.4, transform: { position: [50, kind === "sky-selector" ? 200 : 460, 90] }, material: { color: "#fff3df" } },
+  ];
+  if (kind === "sky-selector") return {
+    schema: "graphysx.agent-world/v2", id: selectorWorldId(kind), label: "Les cinq ciels · sélecteur C++",
+    environment: { background: "#091c29", sky: null, ground: { visible: false, grid: false, size: 400, color: "#17333d", gridColor: "#45616a" }, envelope: { cameraFar: 4000, fogNear: 3000, fogFar: 3900 }, lighting: { source: "sky", intensity: .5, yawDegrees: 0, backgroundIntensity: 1, backgroundBlur: 0 } },
+    entities: [...common, ...source.skies.map(s => ({ id: `selector-icon-${s.id}`, label: `${s.label} · cube C++`, type: "model" as const,
+      asset: { ...s.icon, format: "graphysx-mesh-json" as const, fitSize: 50 }, transform: { position: imprezaWebPosition(s.sourcePosition) },
+      behaviors: [{ id: "source-icon-spin", type: "spin" as const, axis: "y" as const, speedDegrees: -source.sky.rotationDegreesPerSecond }], tags: ["archive-selector", "sky-selector-icon", `selector-sky-${s.id}`] })),
+      { id: "selector-camera-aim", label: "CameraAim C++ · masqué", type: "box", visible: false, geometry: { width: 10, height: 10, depth: 10 }, transform: { position: [10, 0, -10] }, tags: ["source-camera-aim"] }],
+  };
+  const poses = selectorCarPoses(source, false), model = (key: keyof ArchiveSelectorsSource["car"]["models"]) => ({ id: source.car.models[key].id, url: source.car.models[key].url, format: "graphysx-mesh-json" as const });
+  return {
+    schema: "graphysx.agent-world/v2", id: selectorWorldId(kind), label: "Garage Impreza · sélecteur C++",
+    environment: { background: "#b2c9d1", sky, ground: { visible: false, grid: false, size: 100, color: "#788775", gridColor: "#a2b5a1" }, physics: { gravity: [0, -9.81, 0] }, envelope: { cameraFar: 2500, fogNear: 700, fogFar: 2300 },
+      lighting: { source: "hdri", hdri: "studio-small-08", intensity: .65, yawDegrees: -25, backgroundIntensity: 1, backgroundBlur: 0 } },
+    entities: [...common,
+      { id: "selector-terrain", label: "height.jpg · terrain du sélecteur", type: "terrain", transform: { position: [0, SELECTOR_LIFT, 0] },
+        terrain: { heights: selectorHeights(source), size: source.car.terrain.size, segments: source.car.terrain.samples - 1, heightScale: source.car.terrain.heightScale, heightOffset: 0, flattenRadius: 0, flattenFalloff: 0 },
+        material: { color: "#ffffff", roughness: 1, texture: { id: "selector-ground", repeat: [10, 10] } }, tags: ["archive-selector", "source-height-image", "environment-backdrop", "presentation-lift-400"] },
+      { id: SELECTOR_CAR, label: "Impreza · châssis d’origine", type: "model", asset: model("chassis"), transform: { position: poses[SELECTOR_CAR] }, physics: { mode: "dynamic", mass: source.car.vehicle.mass, collider: "convex-hull" },
+        steering: { vehicle: imprezaVehicle(source.car, SELECTOR_CAR) }, tags: ["archive-selector", "selector-car-part", "native-tvm", "settled-preview-adapter"] },
+      ...source.car.vehicle.wheels.map(w => ({ id: `${SELECTOR_CAR}-${w.id}`, label: `Impreza · roue ${w.id.toUpperCase()}`, type: "model" as const, asset: model(w.model), transform: { position: poses[`${SELECTOR_CAR}-${w.id}`] }, tags: ["archive-selector", "selector-car-part", "native-tvm"] })),
+      { id: "selector-native-water", label: "Eau C++ · plan et DDS d’origine", type: "mesh", visible: false, transform: { position: [0, SELECTOR_LIFT + source.car.water.height, 0] },
+        mesh: { positions: [-2048, 0, -2048, 2048, 0, -2048, 2048, 0, 2048, -2048, 0, 2048], indices: [0, 2, 1, 0, 3, 2], normals: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], uvs: [0, 0, 1, 0, 1, 1, 0, 1] },
+        material: { color: "#a5d5df", opacity: .6, roughness: .24, metalness: .15, side: "double", texture: { id: "selector-water-dudv", repeat: [16, 16] } },
+        tags: ["archive-selector", "source-water-plane", "dudv-diffuse-comparison-adapter", "environment-backdrop", "presentation-lift-400"] },
+      { id: "selector-modern-water", label: "Eau animée · rendu actuel adapté", type: "water", transform: { position: [0, SELECTOR_LIFT + source.car.water.height, 0] },
+        water: { size: 2000, color: "#1d6d83", distortionScale: 2.6, rippleScale: 10, flowSpeed: .5, opacity: .8, reflectionResolution: 256 }, tags: ["archive-selector", "current-water-adapter", "environment-backdrop", "presentation-lift-400"] },
+    ],
+  };
+}
