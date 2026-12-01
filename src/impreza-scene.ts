@@ -6,7 +6,7 @@ export const IMPREZA_PLAYER = "impreza-player";
 export const IMPREZA_PRESENTATION_LIFT = 400;
 
 /** These are Rapier tuning adapters, not a claim about closed TV3D/Newton solver units. */
-export function imprezaVehicle(source: ImprezaSource, id: string): PhysicsVehicleDefinition {
+export function imprezaVehicle(source: Pick<ImprezaSource, "vehicle">, id: string): PhysicsVehicleDefinition {
   return {
     wheels: source.vehicle.wheels.map(wheel => {
       const connection = imprezaWebPosition(wheel.sourcePosition);

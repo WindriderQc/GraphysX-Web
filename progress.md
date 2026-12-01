@@ -2,6 +2,16 @@
 
 Original prompt: "lets go then, lets make this happen!!"
 
+## 2026-11-30 — Recover native sky and car selectors
+
+- Continue from published 711f076 in isolated codex/revive-archive-selectors. Snapshot the historic archive and 21 previous repositories, preserving existing dirty/deleted files. No archive write, consolidation or MCP expansion.
+- Pin 56 native source files and 40 published inputs. Restore five 50-unit source sky cubes on the radius-125 ring, source spin, actual click/zoom and panorama, with scene-local sky and an explicit sky-bearing garage link. Preserve the historical LostValley compass repair and polar image orientation; do not replace repaired JPEG exports with misleading native JPG aliases.
+- Restore one complete Impreza in its distinct selector with source JPEG height/ground, original RGBA DDS and native water plane. Expose the empty native confirmation callback honestly. Disclose 129-grid/22-height terrain, modern water/solver, +400 presentation lift and time-based free camera as adapters. Native-height replay retains authored props.
+- Use ordinary v2 documents and the single shared frame loop. Fence delayed metadata against both same-ID world replacement and revision edits, release camera/input at Studio handoff, and reserve subjects when framing around tagged terrain/water backdrops.
+- Add source/geometry/asset contracts, per-render zoom and physical drop browser proofs, free-camera/release/resize coverage, exact edited save across real process restart, cold Studio framing, reduced-motion 320/390/844 layouts and both source-loading lifecycle fences. Capture real shelf previews and inspect actual screenshots before final qualification.
+- Capture review catches a mobile Display chip overlapping the raise-camera button and stale framebuffers when the new smoke captures a suspended renderer. Resume rendering for actual state captures; independently verify real terrain vertices against body/camera positions. Clear terrain along inspection/follow sightlines with cached source samples, preserve free/native views and source poses, and reserve Display space. Keep the failed captures/logs and meaningful regressions.
+- Reconcile census records13/14 with real Archives/Studio routes. Current mapping is51 linked equivalents/subsets and3 source-only records (device lab, distinct Blender Level1 prototype, historical spline), not a restoration percentage. Per-record media/fidelity gaps remain open. Complete the full local release gate, hosted checks, exact public revision/asset/browser reception and custody comparison before declaring this increment delivered.
+
 ## 2026-11-30 — ZombieKiller camera cadence
 
 - Prioritize the reported movement stutter while retaining the archive status request. Published base is eeef762; work stays isolated in codex/zombiekiller-smooth-camera. Eight previous repositories, including the historic archive and the delivered ZombieKiller checkout, have independent custody snapshots.

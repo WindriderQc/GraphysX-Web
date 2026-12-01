@@ -1,0 +1,958 @@
+{
+  "schema": "graphysx.archive-selectors/v1",
+  "sourceFiles": [
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/3DScenes.cpp",
+      "bytes": 8049,
+      "sha256": "5e0031bd59ba795546cca891471693cba1170a6f50d0bdbde375fd092009cf07"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/3DScenes.h",
+      "bytes": 5372,
+      "sha256": "81c42e5cd1330c8ac242b239d887331effc5a4078a322d5bbabf4040bfde1fbe"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/CLSkybox.cpp",
+      "bytes": 3322,
+      "sha256": "1c4e22534af2bb52fbcca956e9a6a59b94451b3f173ed2dff906d27c70fff58d"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/CLSkybox.h",
+      "bytes": 756,
+      "sha256": "29c9724688b46c406aca46bbb7b3248f460e80fc9a17ee3c883d4d4605aa655e"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/Land.cpp",
+      "bytes": 1399,
+      "sha256": "653b29795eed1493db500dca29dc5296f641d753a0ed3f036249fe2fd4da59c2"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/Land.h",
+      "bytes": 507,
+      "sha256": "c1d171bc033056199bb27c59a465d2d276551532f1432191eda7958d043cf9f8"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/Water.cpp",
+      "bytes": 1694,
+      "sha256": "2b2cf2fb72b3a889655086570fd8bd52f7d2b7dc8ce10a4accd093fb9724a3f6"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/Water.h",
+      "bytes": 534,
+      "sha256": "46c025b8bcdadcf0889b5c03a9f489aca845143dd56999c7823b0e7f6061fbb4"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/Vehicule.cpp",
+      "bytes": 13747,
+      "sha256": "0b19f99239571d53512248036a9f5c1fda3f9a17c87adb530d64eacb231f41ba"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/Vehicule.h",
+      "bytes": 1620,
+      "sha256": "6cd2cf734af8108c90ca17e555a3f62fbe7c6d2300043d8c5e2d951a6ff0ddd1"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/Scene.cpp",
+      "bytes": 2505,
+      "sha256": "ee37b2abd7f1ab8ee2e3606537cfbe65a4ec9568eb7e9ce08ca3b61b2f9dc95c"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/Area.cpp",
+      "bytes": 5924,
+      "sha256": "2e2ce7180d64a2b41bcff4a54066880e81b328f1cf949f46c413ab30d40525e9"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/SetupGUI.cpp",
+      "bytes": 2680,
+      "sha256": "b885fc1031b5c67e946e5827b955f4af5c10371c08c858160db70105f7cec179"
+    },
+    {
+      "path": "AtmelCubx/AtmelCubx/Atmosphere.cpp",
+      "bytes": 8790,
+      "sha256": "b179c1ec400a3df1cd2d97c9145a1dc7fe4a44555dd4dfa9d61ea9ec8a3d8dfb"
+    },
+    {
+      "path": "RECUPERATION_LEDGER.md",
+      "bytes": 15092,
+      "sha256": "1693245bbb3956e08520215b0caa3ccbf6c747dc2bc08b8b63aad5be5aeed1ab"
+    },
+    {
+      "path": "web-prototype/src/archive-selector-environments.ts",
+      "bytes": 36708,
+      "sha256": "79a03c6ec42066d0f60accdc4fe08da9465fade814ec8b4476f02f35d507881b"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Left.jpg",
+      "bytes": 152464,
+      "sha256": "f684c299e111894468c0d32b63e5a9d48e052110181dc8475233cdaa1003b711"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Right.jpg",
+      "bytes": 162712,
+      "sha256": "4823f3ceaca3f31464c507e1b6c576fd8d0f10da157459dc71e74ef1947a1640"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Up.jpg",
+      "bytes": 72704,
+      "sha256": "f28bf9daea7652709846796acd4f3facf41612475f294e632a111ea00f70328e"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Down.jpg",
+      "bytes": 186860,
+      "sha256": "eca4805da9503552dccdae012f7095fea1a8aa27c5fe7298bf9f67e8abf2115a"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Front.jpg",
+      "bytes": 154417,
+      "sha256": "859ec5d4521d1c2db986dda50e054585a601c19ba614eb43a1cf1ec998a344b3"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Back.jpg",
+      "bytes": 155325,
+      "sha256": "66c71fa70f33685973c9d2589125a4413af22ebf852df56c93f719664dd6fe80"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Left.JPG",
+      "bytes": 29565,
+      "sha256": "4f64830991a97c1814aa5f2cc981a3dec7adcd58545199a6d3bcaf996a8f3c96"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Right.JPG",
+      "bytes": 28179,
+      "sha256": "937e475ba971d8226026b96e18809ad37e603c810a4b21c4fac1b238900798d5"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Up.JPG",
+      "bytes": 12572,
+      "sha256": "b40d160d9953536a96bc133d6d928a890f6e16f2e64064f44759f84f5fbe6762"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Down.JPG",
+      "bytes": 39019,
+      "sha256": "90e360676b13853e8d9ecd3938c36c1c8879d3f31711b04c32821b3781433b8e"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Front.JPG",
+      "bytes": 28678,
+      "sha256": "b90d604b09b1988af61fedaff9718a150bed1827d0f0b1e82e1acfe2ef1ff3a0"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Back.JPG",
+      "bytes": 24756,
+      "sha256": "8e7bc20278e9a620196a1a4ca7a67d566129bd4753d38e1b9c5d0620ee7ebf6d"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Left.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Right.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Up.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Down.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Front.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Back.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1"
+    },
+    {
+      "path": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_north.bmp",
+      "bytes": 3145782,
+      "sha256": "19e6be0b2d013d3df93f85c0cae8ed6ceffc3b45afe934e200c54b575869faf2"
+    },
+    {
+      "path": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_south.bmp",
+      "bytes": 3145782,
+      "sha256": "04e9c9edfc3030e7eb6e580fe076b42b0e73e75e673054d4cc07e5a6ef033afb"
+    },
+    {
+      "path": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_up.bmp",
+      "bytes": 3145782,
+      "sha256": "6841c5c4263b261ab8ae3b73f2d2c92ed06d3332ea16fd372b8912b332019f6c"
+    },
+    {
+      "path": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_down.bmp",
+      "bytes": 3145782,
+      "sha256": "92790f1cafafa940a557cf15317468322c651f7f978c982c07489195597a5d84"
+    },
+    {
+      "path": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_west.bmp",
+      "bytes": 3145782,
+      "sha256": "d1e3eace9064b1e5a0f97ed811036fbb65d800d6caed76ca3b8cbadf576ab10f"
+    },
+    {
+      "path": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_east.bmp",
+      "bytes": 3145782,
+      "sha256": "249af7c334f6d532b89b5e6be34ec44e594657f9711a1b0f007139e4de5ecf87"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Left.jpg",
+      "bytes": 9289,
+      "sha256": "a3221d634c063d014e602d784a0b91b63427e111126c9e5527e12174c585f2ad"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Right.jpg",
+      "bytes": 7543,
+      "sha256": "23b5a9dc18f724d8ab0c6b21345ca4ac3fb0ba4ae9fcbb713d0493b9693394bd"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Up.jpg",
+      "bytes": 6267,
+      "sha256": "0d8c3b1a7031b8ec5914f3264d7a759f3f48b8537511c74a9d86df138f376bf8"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Down.jpg",
+      "bytes": 10408,
+      "sha256": "c5af512523b5280a18fc0716c2d51d40b203f853b17aeebdbf6cb10e416f87e3"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Front.jpg",
+      "bytes": 10474,
+      "sha256": "7ed61e429e98cd8cfd8015f505d36ba729058f23fe97395293df7a9d700a1b15"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Back.jpg",
+      "bytes": 10548,
+      "sha256": "b20d992631b8e5c9114d8836b1885e031a799b729c593ba8ce7c5dd59ab0f87b"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/textures n else/Heightmaps/HEIGHT.JPG",
+      "bytes": 23004,
+      "sha256": "45f76437cca7945f89eaed4a806fe8ab26bb569b7e7edd49082eb4694b0820d2"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/Models/Ground.jpg",
+      "bytes": 186860,
+      "sha256": "eca4805da9503552dccdae012f7095fea1a8aa27c5fe7298bf9f67e8abf2115a"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/Models/distortiontexture.dds",
+      "bytes": 349652,
+      "sha256": "05deaec71cbf27313102c6a2f0cf389b65b4e9d10219991a7a47410a6eb292df"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/Models/cars/chassis.TVM",
+      "bytes": 85284,
+      "sha256": "991061c6199e20ba5d3ee797dd6919c630e9ffb1704ccbd39deaf9e153410bc1"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/Models/cars/wheel_l.TVM",
+      "bytes": 28832,
+      "sha256": "13f5f0737a2683d8b78a70ab4d3b323eba7144d92484c9bcacdcd0c5985fd2d8"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/Models/cars/wheel_r.TVM",
+      "bytes": 28832,
+      "sha256": "f17d62d548ab59f65f5a4728980eed52d9b7f55886eaed4750f911b693f75449"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/Models/cars/ChassisSTi.bmp",
+      "bytes": 786486,
+      "sha256": "6ead313512a67b3a55b71b34f215f17ff85529e404dffcbb6cdf8e403132b0a5"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/Models/cars/Windows.bmp",
+      "bytes": 786486,
+      "sha256": "afa6a733340c7517a048545d49b777ae8008859ffab83159f14bd025a743f6c2"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/Models/cars/Undercarriage.bmp",
+      "bytes": 98358,
+      "sha256": "5ead6001574d370f4854b827e6f22a1356f6b8871d7aa7478dce612352ea6d65"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/Models/cars/Wheel.bmp",
+      "bytes": 196662,
+      "sha256": "a4af4f90e249365728074402aaeac9326d7a3043bfd81dd43648add4e018910b"
+    }
+  ],
+  "assets": [
+    {
+      "url": "/assets/sky/clearblue/left.jpg",
+      "bytes": 152464,
+      "sha256": "f684c299e111894468c0d32b63e5a9d48e052110181dc8475233cdaa1003b711",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Left.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearblue/right.jpg",
+      "bytes": 162712,
+      "sha256": "4823f3ceaca3f31464c507e1b6c576fd8d0f10da157459dc71e74ef1947a1640",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Right.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearblue/up.jpg",
+      "bytes": 72704,
+      "sha256": "f28bf9daea7652709846796acd4f3facf41612475f294e632a111ea00f70328e",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Up.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearblue/down.jpg",
+      "bytes": 186860,
+      "sha256": "eca4805da9503552dccdae012f7095fea1a8aa27c5fe7298bf9f67e8abf2115a",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Down.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearblue/front.jpg",
+      "bytes": 154417,
+      "sha256": "859ec5d4521d1c2db986dda50e054585a601c19ba614eb43a1cf1ec998a344b3",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Front.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearblue/back.jpg",
+      "bytes": 155325,
+      "sha256": "66c71fa70f33685973c9d2589125a4413af22ebf852df56c93f719664dd6fe80",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Back.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/skyx/left.jpg",
+      "bytes": 29565,
+      "sha256": "4f64830991a97c1814aa5f2cc981a3dec7adcd58545199a6d3bcaf996a8f3c96",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Left.JPG",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/skyx/right.jpg",
+      "bytes": 28179,
+      "sha256": "937e475ba971d8226026b96e18809ad37e603c810a4b21c4fac1b238900798d5",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Right.JPG",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/skyx/up.jpg",
+      "bytes": 12572,
+      "sha256": "b40d160d9953536a96bc133d6d928a890f6e16f2e64064f44759f84f5fbe6762",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Up.JPG",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/skyx/down.jpg",
+      "bytes": 39019,
+      "sha256": "90e360676b13853e8d9ecd3938c36c1c8879d3f31711b04c32821b3781433b8e",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Down.JPG",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/skyx/front.jpg",
+      "bytes": 28678,
+      "sha256": "b90d604b09b1988af61fedaff9718a150bed1827d0f0b1e82e1acfe2ef1ff3a0",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Front.JPG",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/skyx/back.jpg",
+      "bytes": 24756,
+      "sha256": "8e7bc20278e9a620196a1a4ca7a67d566129bd4753d38e1b9c5d0620ee7ebf6d",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Back.JPG",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearnight/left.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Left.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearnight/right.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Right.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearnight/up.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Up.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearnight/down.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Down.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearnight/front.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Front.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearnight/back.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Back.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/lostvalley/left.jpg",
+      "bytes": 129988,
+      "sha256": "5a84f0cc22efbf0f8c00497d182f7171f648dba2ab2d9735d0fbb5cc80837dd0",
+      "source": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_north.bmp",
+      "fidelity": "prior-web JPEG, compass-corrected against Atmel Atmosphere.cpp"
+    },
+    {
+      "url": "/assets/sky/lostvalley/right.jpg",
+      "bytes": 185645,
+      "sha256": "8956ed5c5d08db6a81b4407368b1430983689d3b2347aa7b518166927cb5b14d",
+      "source": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_south.bmp",
+      "fidelity": "prior-web JPEG, compass-corrected against Atmel Atmosphere.cpp"
+    },
+    {
+      "url": "/assets/sky/lostvalley/up.jpg",
+      "bytes": 40080,
+      "sha256": "39a8e13a8e3ec0299ff7e46d68a95524e00dd0c0c467c172315a846a61a4288e",
+      "source": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_up.bmp",
+      "fidelity": "prior-web JPEG, compass-corrected against Atmel Atmosphere.cpp"
+    },
+    {
+      "url": "/assets/sky/lostvalley/down.jpg",
+      "bytes": 396636,
+      "sha256": "4fc5fb4464d9aaa99519e8c3386d86d6dbb37d40e61d3dfddadd0a014630bd6c",
+      "source": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_down.bmp",
+      "fidelity": "prior-web JPEG, compass-corrected against Atmel Atmosphere.cpp"
+    },
+    {
+      "url": "/assets/sky/lostvalley/front.jpg",
+      "bytes": 144146,
+      "sha256": "f8c6e220e051135beeb9da6f2c1bfd12bdbf1a7690473038c1fd63363baf80a2",
+      "source": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_west.bmp",
+      "fidelity": "prior-web JPEG, compass-corrected against Atmel Atmosphere.cpp"
+    },
+    {
+      "url": "/assets/sky/lostvalley/back.jpg",
+      "bytes": 278847,
+      "sha256": "0048621631735f437420b2cf3bbd886a9184c4bf83d12444a2150321d2147feb",
+      "source": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_east.bmp",
+      "fidelity": "prior-web JPEG, compass-corrected against Atmel Atmosphere.cpp"
+    },
+    {
+      "url": "/assets/sky/winter/left.jpg",
+      "bytes": 9289,
+      "sha256": "a3221d634c063d014e602d784a0b91b63427e111126c9e5527e12174c585f2ad",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Left.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/winter/right.jpg",
+      "bytes": 7543,
+      "sha256": "23b5a9dc18f724d8ab0c6b21345ca4ac3fb0ba4ae9fcbb713d0493b9693394bd",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Right.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/winter/up.jpg",
+      "bytes": 6267,
+      "sha256": "0d8c3b1a7031b8ec5914f3264d7a759f3f48b8537511c74a9d86df138f376bf8",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Up.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/winter/down.jpg",
+      "bytes": 10408,
+      "sha256": "c5af512523b5280a18fc0716c2d51d40b203f853b17aeebdbf6cb10e416f87e3",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Down.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/winter/front.jpg",
+      "bytes": 10474,
+      "sha256": "7ed61e429e98cd8cfd8015f505d36ba729058f23fe97395293df7a9d700a1b15",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Front.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/winter/back.jpg",
+      "bytes": 10548,
+      "sha256": "b20d992631b8e5c9114d8836b1885e031a799b729c593ba8ce7c5dd59ab0f87b",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Back.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/selectors/car/height.jpg",
+      "bytes": 23004,
+      "sha256": "45f76437cca7945f89eaed4a806fe8ab26bb569b7e7edd49082eb4694b0820d2",
+      "source": "Yanik C++ BCKUP/Media/textures n else/Heightmaps/HEIGHT.JPG",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/selectors/car/ground.jpg",
+      "bytes": 186860,
+      "sha256": "eca4805da9503552dccdae012f7095fea1a8aa27c5fe7298bf9f67e8abf2115a",
+      "source": "Yanik C++ BCKUP/Media/Models/Ground.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/selectors/car/distortiontexture.dds",
+      "bytes": 349652,
+      "sha256": "05deaec71cbf27313102c6a2f0cf389b65b4e9d10219991a7a47410a6eb292df",
+      "source": "Yanik C++ BCKUP/Media/Models/distortiontexture.dds",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/ports/impreza/models/chassis.json",
+      "bytes": 327106,
+      "sha256": "1e935fbb812e419c48860f947c572e077840ca525687f78ee540e3399c7db43c",
+      "hashEncoding": "git-lf",
+      "source": "Yanik C++ BCKUP/Media/Models/cars/chassis.TVM",
+      "fidelity": "already decoded TVM; native positions/normals/UVs/material groups"
+    },
+    {
+      "url": "/assets/ports/impreza/models/leftWheel.json",
+      "bytes": 115654,
+      "sha256": "c90295105708f3927fd5da2d8d7653d4afd2857a574d8da5712fb9dfd147ea99",
+      "hashEncoding": "git-lf",
+      "source": "Yanik C++ BCKUP/Media/Models/cars/wheel_l.TVM",
+      "fidelity": "already decoded TVM; native positions/normals/UVs/material groups"
+    },
+    {
+      "url": "/assets/ports/impreza/models/rightWheel.json",
+      "bytes": 110814,
+      "sha256": "40c475297535fee94e3c002c797115db4df935240334d0daac515e01d173fda4",
+      "hashEncoding": "git-lf",
+      "source": "Yanik C++ BCKUP/Media/Models/cars/wheel_r.TVM",
+      "fidelity": "already decoded TVM; native positions/normals/UVs/material groups"
+    },
+    {
+      "url": "/assets/ports/impreza/textures/ChassisSTi.bmp",
+      "bytes": 786486,
+      "sha256": "6ead313512a67b3a55b71b34f215f17ff85529e404dffcbb6cdf8e403132b0a5",
+      "source": "Yanik C++ BCKUP/Media/Models/cars/ChassisSTi.bmp",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/ports/impreza/textures/Windows.bmp",
+      "bytes": 786486,
+      "sha256": "afa6a733340c7517a048545d49b777ae8008859ffab83159f14bd025a743f6c2",
+      "source": "Yanik C++ BCKUP/Media/Models/cars/Windows.bmp",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/ports/impreza/textures/Undercarriage.bmp",
+      "bytes": 98358,
+      "sha256": "5ead6001574d370f4854b827e6f22a1356f6b8871d7aa7478dce612352ea6d65",
+      "source": "Yanik C++ BCKUP/Media/Models/cars/Undercarriage.bmp",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/ports/impreza/textures/Wheel.bmp",
+      "bytes": 196662,
+      "sha256": "a4af4f90e249365728074402aaeac9326d7a3043bfd81dd43648add4e018910b",
+      "source": "Yanik C++ BCKUP/Media/Models/cars/Wheel.bmp",
+      "fidelity": "native-byte-identical"
+    }
+  ],
+  "skies": [
+    {
+      "id": "clearblue",
+      "name": "ClearBlue",
+      "label": "Clear Blue",
+      "icon": {
+        "id": "archive-selector-sky-clearblue",
+        "url": "/assets/ports/archive-selector-sky-clearblue.json"
+      },
+      "sourcePosition": [
+        125,
+        0,
+        0
+      ],
+      "faces": [
+        "/assets/sky/clearblue/left.jpg",
+        "/assets/sky/clearblue/right.jpg",
+        "/assets/sky/clearblue/up.jpg",
+        "/assets/sky/clearblue/down.jpg",
+        "/assets/sky/clearblue/front.jpg",
+        "/assets/sky/clearblue/back.jpg"
+      ]
+    },
+    {
+      "id": "skyx",
+      "name": "SkyX",
+      "label": "SkyX",
+      "icon": {
+        "id": "archive-selector-sky-skyx",
+        "url": "/assets/ports/archive-selector-sky-skyx.json"
+      },
+      "sourcePosition": [
+        38.62712429686843,
+        0,
+        118.88206453689419
+      ],
+      "faces": [
+        "/assets/sky/skyx/left.jpg",
+        "/assets/sky/skyx/right.jpg",
+        "/assets/sky/skyx/up.jpg",
+        "/assets/sky/skyx/down.jpg",
+        "/assets/sky/skyx/front.jpg",
+        "/assets/sky/skyx/back.jpg"
+      ]
+    },
+    {
+      "id": "clearnight",
+      "name": "ClearNight",
+      "label": "Clear Night",
+      "icon": {
+        "id": "archive-selector-sky-clearnight",
+        "url": "/assets/ports/archive-selector-sky-clearnight.json"
+      },
+      "sourcePosition": [
+        -101.12712429686842,
+        0,
+        73.47315653655916
+      ],
+      "faces": [
+        "/assets/sky/clearnight/left.jpg",
+        "/assets/sky/clearnight/right.jpg",
+        "/assets/sky/clearnight/up.jpg",
+        "/assets/sky/clearnight/down.jpg",
+        "/assets/sky/clearnight/front.jpg",
+        "/assets/sky/clearnight/back.jpg"
+      ]
+    },
+    {
+      "id": "lostvalley",
+      "name": "LostValley",
+      "label": "Lost Valley",
+      "icon": {
+        "id": "archive-selector-sky-lostvalley",
+        "url": "/assets/ports/archive-selector-sky-lostvalley.json"
+      },
+      "sourcePosition": [
+        -101.12712429686843,
+        0,
+        -73.47315653655913
+      ],
+      "faces": [
+        "/assets/sky/lostvalley/left.jpg",
+        "/assets/sky/lostvalley/right.jpg",
+        "/assets/sky/lostvalley/up.jpg",
+        "/assets/sky/lostvalley/down.jpg",
+        "/assets/sky/lostvalley/front.jpg",
+        "/assets/sky/lostvalley/back.jpg"
+      ]
+    },
+    {
+      "id": "winter",
+      "name": "Winter",
+      "label": "Winter",
+      "icon": {
+        "id": "archive-selector-sky-winter",
+        "url": "/assets/ports/archive-selector-sky-winter.json"
+      },
+      "sourcePosition": [
+        38.6271242968684,
+        0,
+        -118.8820645368942
+      ],
+      "faces": [
+        "/assets/sky/winter/left.jpg",
+        "/assets/sky/winter/right.jpg",
+        "/assets/sky/winter/up.jpg",
+        "/assets/sky/winter/down.jpg",
+        "/assets/sky/winter/front.jpg",
+        "/assets/sky/winter/back.jpg"
+      ]
+    }
+  ],
+  "sky": {
+    "iconSize": 50,
+    "rotationDegreesPerSecond": 50,
+    "camera": {
+      "position": [
+        150,
+        200,
+        500
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "fov": 45,
+      "near": 0.1,
+      "far": 1000
+    },
+    "panorama": {
+      "position": [
+        1000,
+        5,
+        0
+      ],
+      "target": [
+        0,
+        3,
+        0
+      ],
+      "aim": [
+        10,
+        0,
+        10
+      ],
+      "radius": 500,
+      "degreesPerSourceFrame": 0.1,
+      "adaptedDegreesPerSecond": 6
+    }
+  },
+  "car": {
+    "models": {
+      "chassis": {
+        "id": "archive-impreza-native-chassis",
+        "url": "/assets/ports/impreza/models/chassis.json",
+        "source": "Yanik C++ BCKUP/Media/Models/cars/chassis.TVM",
+        "sourceSha256": "991061c6199e20ba5d3ee797dd6919c630e9ffb1704ccbd39deaf9e153410bc1",
+        "vertexCount": 1883,
+        "triangleCount": 2436,
+        "materialCount": 3,
+        "sourceBounds": {
+          "min": [
+            -0.9766709804534912,
+            -0.324521005153656,
+            -2.538304090499878
+          ],
+          "max": [
+            0.9671750068664551,
+            0.9723510146141052,
+            2.1210789680480957
+          ],
+          "size": [
+            1.9438459873199463,
+            1.2968720197677612,
+            4.659383058547974
+          ]
+        },
+        "preserveOrigin": true,
+        "trailerBytes": 12,
+        "trailerSha256": "7b7b02346a4c687c2727c47e6bda27282547fc522d901211b22072aec6f9a684"
+      },
+      "leftWheel": {
+        "id": "archive-impreza-native-wheel-left",
+        "url": "/assets/ports/impreza/models/leftWheel.json",
+        "source": "Yanik C++ BCKUP/Media/Models/cars/wheel_l.TVM",
+        "sourceSha256": "13f5f0737a2683d8b78a70ab4d3b323eba7144d92484c9bcacdcd0c5985fd2d8",
+        "vertexCount": 674,
+        "triangleCount": 690,
+        "materialCount": 1,
+        "sourceBounds": {
+          "min": [
+            -0.17249999940395355,
+            -0.3619999885559082,
+            -0.36250001192092896
+          ],
+          "max": [
+            0.17249999940395355,
+            0.3619999885559082,
+            0.36250001192092896
+          ],
+          "size": [
+            0.3449999988079071,
+            0.7239999771118164,
+            0.7250000238418579
+          ]
+        },
+        "preserveOrigin": true,
+        "trailerBytes": 12,
+        "trailerSha256": "7b7b02346a4c687c2727c47e6bda27282547fc522d901211b22072aec6f9a684"
+      },
+      "rightWheel": {
+        "id": "archive-impreza-native-wheel-right",
+        "url": "/assets/ports/impreza/models/rightWheel.json",
+        "source": "Yanik C++ BCKUP/Media/Models/cars/wheel_r.TVM",
+        "sourceSha256": "f17d62d548ab59f65f5a4728980eed52d9b7f55886eaed4750f911b693f75449",
+        "vertexCount": 674,
+        "triangleCount": 690,
+        "materialCount": 1,
+        "sourceBounds": {
+          "min": [
+            -0.17249999940395355,
+            -0.3619999885559082,
+            -0.36250001192092896
+          ],
+          "max": [
+            0.17249999940395355,
+            0.3619999885559082,
+            0.36250001192092896
+          ],
+          "size": [
+            0.3449999988079071,
+            0.7239999771118164,
+            0.7250000238418579
+          ]
+        },
+        "preserveOrigin": true,
+        "trailerBytes": 12,
+        "trailerSha256": "7b7b02346a4c687c2727c47e6bda27282547fc522d901211b22072aec6f9a684"
+      }
+    },
+    "vehicle": {
+      "source": "Yanik C++ BCKUP/CubXSolution/Vehicule.cpp",
+      "mass": 1500,
+      "wheelMass": 25,
+      "enginePower": 3000,
+      "tireSizeArguments": [
+        0.5,
+        0.372
+      ],
+      "tireArgumentMeaning": "SDK declaration unavailable; original argument order retained without asserting width/radius labels",
+      "suspensionSource": {
+        "height": 0.5,
+        "length": 1,
+        "shock": 40,
+        "spring": 300
+      },
+      "centreOfMassCall": [
+        0,
+        -1,
+        10
+      ],
+      "wheels": [
+        {
+          "id": "fl",
+          "model": "leftWheel",
+          "sourcePosition": [
+            -0.8,
+            -0.5,
+            1.25
+          ],
+          "steering": true,
+          "driven": false
+        },
+        {
+          "id": "fr",
+          "model": "rightWheel",
+          "sourcePosition": [
+            0.8,
+            -0.5,
+            1.25
+          ],
+          "steering": true,
+          "driven": false
+        },
+        {
+          "id": "rl",
+          "model": "leftWheel",
+          "sourcePosition": [
+            -0.8,
+            -0.5,
+            -1.425
+          ],
+          "steering": false,
+          "driven": true
+        },
+        {
+          "id": "rr",
+          "model": "rightWheel",
+          "sourcePosition": [
+            0.8,
+            -0.5,
+            -1.425
+          ],
+          "steering": false,
+          "driven": true
+        }
+      ],
+      "steeringDegreesPerSourceFrame": 10,
+      "maximumSteerDegrees": 45,
+      "rearHandbrakeForce": 2000,
+      "setPositionYOffset": 0.2,
+      "materialAdapter": "Use intended body/glass/undercarriage bindings; the native LoadTextures call misorders its string arguments. BMP maps read top row first, with original TVM UVs unchanged."
+    },
+    "spawn": [
+      30,
+      100.2,
+      0
+    ],
+    "quantity": 1,
+    "selectionCallback": "empty",
+    "terrain": {
+      "heightmap": "/assets/selectors/car/height.jpg",
+      "texture": "/assets/selectors/car/ground.jpg",
+      "size": 100,
+      "sourceOrigin": [
+        -50,
+        0,
+        -50
+      ],
+      "heightScale": 22,
+      "schema": "graphysx.selector-height/v1",
+      "width": 512,
+      "height": 512,
+      "samples": 129,
+      "decodedRgbSha256": "f0dc627bb30d9bcfd21f91d6e927bf4332055d42c41ac987e6e2e9b56821b355",
+      "encodedHeights": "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amdjX1tXVFFPTUxMS0tLhoiJjY+TlJWUk5KRkJGRlJebnqGjpKSioJ6cm5yeoKSorLC1u8HHztXb3uHh39zY1NDLx7+4r6aclIuFfnhybmlnZWNkZ210foiTnaiwt7y/wMHCwsG/vbu5t7KwrKqop6enp6enpaGdmZaRjYiFgX15dnFtamZiX1xaWFhXVlZWiouNjpGSk5KQjouJh4aHiYyRlZmdnZ2cm5mYmJmanqKpr7W7wsnQ197j6Oro5uPg3NjUz8nDurGnnpWNh4B5dHBta2tscXd/h5KcprC4vsLFxsjIx8bEw8G/vLq3tLKxr6+vr6+vraunpKCcmJOPi4iEgH13dHBtamdlZGNjYmFijI2Oj4+Qj46LiISBfnx8foKGi5CTlZWVlJOTk5SXm6GosLfAyNDX3+br7vDu7ern4+Hd2dTNxLyyqJ6Wj4iBe3VzcnN2e4GJkpylrre+xMjKyszMzMrJx8bDwb+9uri3tre3t7e2tbKurKikoJuXk5CMiYR/e3h1c3Fvb25ubm1tjY2Oj46OjYmGgXx4dHFxc3d8gYaKjY2NjYuMjI+TmJ+osbvEztbg5+3y9vb28/Hu7Onn5N/Z0ci/tKmgmJCLhH58e32AhoyVnKavt77Fyc3O0NDQ0M7NzMrIxsTCwL6+vb28vLu8u7i1s7CrqKSfmpaTj4uIhIF+fHp4eHh6eXl5jY2OjoyLiIWAe3Vwa2hnaWxxd3yBg4WFhISEhomOlJ2msbzH0tzm7vT4+vr6+fb08/Hv7Onk3NTJv7OqoZmSjIeFhYiLkpmgqLC4v8XLz9HT1NTU1NLRz87My8jHxcTCwcDAwL+/vr26t7Svq6ejnpuWk5CNiYeEgoGBgICBgYGBjY2OjIqHhH96dG5oYl5dXmJnbXJ3eXt8e3x9f4SKkZqmsb/K1uHr8/j8/v7+/fz6+Pb39fLt59/Vyr+0q6KclpOSkZWZn6Wts7vBx83R1NfY2NjY2NbU09HQzs3LycjHxcXExMPCwb+9u7i0sKuloJyYlZKPjIqIh4aHh4eJiYmKjYyLioaDf3p0bmdhW1ZUVlleY2htcHJzc3V2en+Fj5mlsr/M2eTu9vv+//////7+/Pz8+/n17+fe08i+ta2loZ+foKOnrbO5v8TJztPW2dvc3Nzc29jX1tTS0c/OzMvJyMjHxsXEw8C+vLizsKumoJyZlZKQjYyKioqKi4yMjY2NjIuKh4R/enRuZ2BZUk5MTFBUWV5kZ2hqa21wdHqCjJims8HO3Ofx+P7//////////////v359/Dn3dPJwbmzr66ur7K2vMHFys/R1djc3t/f4N/f3dvZ2NfV09LQz83MysnIxsXDwb+8ubWxrKeinpmWk5CNjIuKioqKi4yNjI2Ni4qHhYF7dW9oYVlTTEhFRkhMUVZaXmBiZGdrcXiBjJmmtMLQ3eny+v7////////////////9+vXu5dvTy8W/vby8vsHFyc3R1NfY29zf4eHh4eHg3t3b2tjX1dPS0M7My8nHxcPBv7y6tbKtqaSfmpaSj42LiomIiIiJiouLi4uLiYiGgn13cGliW1NNRkI/PkBESE1RVFhbXmFnbXeAjZmotcTR3+v1/P///////////////////fn07OXe1tHOzMzMzdDT19nc3t/g4eLj4+Pj5OPh4N/d3NrX1dXS0c/Ny8jGxMG+u7eyr6umoZ2XlI+MiYeFhIOEhYWFhoaGhoaFh4aDf3lza2RcVk5IQj06Ojs/QkdKTlFUWF1kbHaBjpupt8XT4ez1/P////////////////////z48uzm4Nza2dna29/h4+Xl5eXl5eXl5eXl5OTj4uDf3dzZ2NXT0c/MysfEv7y4tbCrp6OempaRjIeEgYB+fn5+f39/fn5+fn5+hYOBfHZuZl9YUEtEPTk2NTc5PUFFSEtPVVpia3aCj52sucfV4+33/P////////////////////769vLu6ujm5ebo6evt7u7t7Ozr6ujo5+fm5eXk4+Lh393b2dfV0c7LxsO+u7ayraijn5qXko2Ig398eXh2dnZ2dnZ2dnZ2dnZ2g4F+eXJqYltTTEZBOjc0MzQ2ODxAREhNUlhhanaDkZ6tu8nX4+72/P/////////////////////8+ff18vDv7/Dx8/T29fX08vDu6+rp6Ofm5eXk4+Lh397b2dbU0M3Hw766tbCqpZ+alZCMh4J+eXVycG5tbW5ubm5ubm5ubmxsgoF7dW5mXlZPSEI9ODUzMjM1Njo9QkZKUFdga3eEk6GvvMvY5e72+////////////////////////fz59/b29vn6+/r6+vr49fPw7evp6Ofm5eXk4+Hg3tza19TRzcnEv7q0rqiim5WPioWAe3dzb2toZWVkZGRlZmZmZmVkYmFhgX95dGxkW1NLRT86NTMyMTI0NTg8QERJT1dga3iFlKKxvszZ5e31+v3//////////////////////v38+/v6+/3+/v7+/v359vPw7evp6Ofm5eTj4uDe3NrY1dHNycS+ubOtpqCZkouFf3p1cGtoZGFeXFtaWltcXV1eXVxaWFdWgH54cmphWVFJQj04NDExMDI0Njg8P0NJT1dha3mHlqSyv83Z5Ovy9/v+//7//////////////////////v79/v7+/////vz69/Pw7erp5+bl5OPg393a2dbV0c3JxL+5sqylnpeQiIF5c25oY2BcWVVTUVBPUVBSU1NTU1FQTk1LgH54cWhfVk9GQDo2MjAwMDE0NTg7P0JIT1dha3mGlaOxv8vX3+fu8/b6/v///////////////////////v79/v7//////v369vPv7Orn5uXj4eDd3NrY1tTRzcnEvrmyrKSdlo+GfnZvaGJdWFVST01KSUhHR0hJS0tLS0lIRkRDgH13b2deVUxFPTg0MjAwMDIzNTc7PkJIT1dga3mFlKGwvMnS3OLo7vL2+v7//////////////////////v7+/v7+/v38/Pr39fHu6+jm5OPh3tza2NbU09DNycS9uLKrpJyUjIR8c2tkXFZSTUpHRUNCQD8+Pz9AQEFBQUA/Pjw7gX54cGddU0tCPDYzMDAvMDEzNTc6PkFITlZfaneEkZ+suMPN1dzi6O7y9/v9//////////////////7+/f38/Pz8/Pr6+ff08u7s6Obj4d/e2tjW1NLQzsvHw764saujnZSMhHxzamFaUk1IREE/PTw6OTg4ODk5Ojs7Ozo4NzY2gn95cWhdU0lAOjUxLy4vMDIzNTc7PkFHTlVfaXWBj5yotL/I0Nbd4+nu8/j8/v////////////////7+/fz7+/r6+fn39fPx7+vo5eLg3tvZ1tTS0M/MycXBvbixqqObk4yDe3NqYFhPSEM+Ozk3NjQ0MzMyMjMzMzQ1NTQzMjEwgoB6cmhdUkk/OTMvLi0uLzEzNTc6PkFGTFRdZ3J+i5ikr7nCytDX3ePp8PX5/f/////////////+/v38+vr5+Pf39vX08e/s6+bk4d7c2tfV0tDOzcrHw7+7trCpopuSi4N8c2tiWU9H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",
+      "sampling": "Nearest source pixels, luminance mean rounded to 8 bits; rows reversed at the native +Z to web -Z boundary.",
+      "imageSha256": "45f76437cca7945f89eaed4a806fe8ab26bb569b7e7edd49082eb4694b0820d2"
+    },
+    "water": {
+      "height": 2,
+      "extent": [
+        -2048,
+        -2048,
+        2048,
+        2048
+      ],
+      "distortionTexture": "/assets/selectors/car/distortiontexture.dds",
+      "repeat": [
+        16,
+        16
+      ]
+    },
+    "camera": {
+      "position": [
+        75,
+        100,
+        50
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "fov": 45,
+      "near": 0.1,
+      "far": 1000
+    }
+  },
+  "faithful": [
+    "Five source sky names/order, 50-unit icons, 125-unit ring and 50 degrees/s spin.",
+    "Click stops rotation, zooms to the cube, selects its panorama and resumes rotation.",
+    "One Impreza, original TVM chassis/four wheel geometry, textures, source terrain/ground/DDS and source camera/drop references.",
+    "Car MeshClickedAction is empty in C++; inspection and Studio access do not pretend it committed a vehicle selection."
+  ],
+  "adapted": [
+    "Existing TV3D directional/polar mapping is retained. LostValley uses the earlier compass-corrected JPEG export, not the misleading compass-literal aliases; original BMPs are hash-pinned.",
+    "Camera timing uses the prior web 0.85 s transition and converts .1 degrees/frame to 6 degrees/s. Responsive framing, reduced motion and pointer interruption are current UX.",
+    "Terrain uses a 129x129 sampled grid and the prior web 22-unit vertical presentation; TV3D GenerateTerrain precision/height interpretation is not certified.",
+    "Car uses the existing Rapier vehicle adapter and a reversible +400Y presentation lift. A settled preview is current; replay restores the native 100.2-unit drop.",
+    "The native 4096-unit plane and DDS are retained as a source-texture comparison. Optional modern water uses the current shader and a smaller viewing surface; native TV3D refraction/DUDV processing is not reproduced.",
+    "The selected sky belongs to the v2 document. Passing it to the garage is an explicit URL/scene choice, never a global sky preference."
+  ],
+  "remaining": [
+    "Native TV3D chase, water/refraction and Newton suspension/render parity.",
+    "Exact SDK GenerateTerrain sampling/height scale and original mesh-click vehicle confirmation were not established; the latter callback is empty."
+  ]
+}

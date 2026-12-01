@@ -16,6 +16,8 @@ export const VERIFY_STATIC_CHECKS = {
 // reports it as not run unless `--gpu-receptions` is given on a machine with a GPU.
 // See "GPU receptions" in docs/CI_PERFORMANCE.md.
 export const VERIFY_SMOKES = [
+  { name: "archive-selectors", tier: "apps", script: "scripts/smoke-archive-selectors.mjs", covers: "Five native sky cubes, real click and per-render zoom, panorama and scoped garage sky, original Impreza/DDS/terrain and solver drop, free camera, exact edited Studio save after process restart, cold framing and 320/390/844 layouts" },
+  { name: "archive-selectors-lifecycle", tier: "apps", script: "scripts/smoke-archive-selectors-lifecycle.mjs", covers: "Both native selectors preserve foreign same-ID worlds and pre-source edits, cancel delayed source at Studio handoff and release camera ownership during transitions" },
   { name: "zombiekiller", tier: "apps", script: "scripts/smoke-zombiekiller.mjs", covers: "Per-render physical camera follow/fixed overview, native cage/textures, movement/grounded jump/shots/occlusion, infection/height contact/finish/reset, exact edited Studio save with disk process restart, test return and 320/390/844 input release" },
   { name: "zombiekiller-lifecycle", tier: "apps", script: "scripts/smoke-zombiekiller-lifecycle.mjs", covers: "Delayed ZombieKiller source cannot replace a foreign same-ID scene or a document handed to Studio; browser/HTTP/console errors collected" },
   { name: "ballz18", tier: "apps", script: "scripts/smoke-ballz18.mjs", covers: "Eight native Blender meshes, original FBX cage, actual player and AI three-lap torque race, countdown/audio, pause/restart/input release, grounded jump, modified Studio/save/cold reopen, persistent AI and 320/390/844 layouts" },

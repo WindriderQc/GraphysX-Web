@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import {it} from 'node:test';
+import {readFileSync} from 'node:fs';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {build} from 'vite';
+import {validateStoredSceneDefinition} from '../server/scene-commands.mjs';
+import {productAssetManifest} from '../scripts/product-assets.mjs';
+const read=file=>JSON.parse(readFileSync(new URL('../'+file,import.meta.url),'utf8'));
+const source=read('public/assets/ports/archive-selectors.json'),evidence=read('scripts/fixtures/selectors-sources.json');
+const result=await build({configFile:false,logLevel:'silent',build:{write:false,minify:false,lib:{entry:path.resolve('src/archive-selectors-scene.ts'),formats:['es'],fileName:'selector-contract'}}});
+const chunk=(Array.isArray(result)?result:[result]).flatMap(r=>r.output).find(o=>o.type==='chunk');
+const {buildSelectorScene,selectorGroundHeight,selectorCarPoses,selectorClearCamera}=await import('data:text/javascript;base64,'+Buffer.from(chunk.code).toString('base64'));
+const hash=b=>createHash('sha256').update(b).digest('hex');
+
+it('pins native files, prior conversions and original image bytes without conflating the LostValley repair',()=>{
+ assert.equal(evidence.sourceFiles.length,56);assert.equal(evidence.assets.length,40);assert.equal(new Set(evidence.sourceFiles.map(s=>s.path)).size,56);
+ for(const a of evidence.assets){let b=readFileSync(new URL('../public'+a.url,import.meta.url));if(a.hashEncoding==='git-lf')b=Buffer.from(b.toString().replace(/\r\n/g,'\n'));assert.equal(b.length,a.bytes,a.url);assert.equal(hash(b),a.sha256,a.url);
+  const original=evidence.sourceFiles.find(s=>s.path===a.source);assert.ok(original,a.url);if(a.fidelity==='native-byte-identical')assert.equal(original.sha256,a.sha256,a.url);
+ }
+ const lost=evidence.assets.filter(a=>a.url.includes('/sky/lostvalley/'));assert.equal(lost.length,6);
+ assert.ok(lost.every(a=>a.fidelity.startsWith('prior-web JPEG')));
+ assert.ok(lost.find(a=>a.url.endsWith('/left.jpg')).source.endsWith('lostvalley_north.bmp'));
+ assert.ok(lost.find(a=>a.url.endsWith('/front.jpg')).source.endsWith('lostvalley_west.bmp'));
+});
+it('retains five source identities and real 50-unit six-face cubes, with no procedural replacement panoramas',()=>{
+ assert.deepEqual(source.skies.map(s=>s.name),['ClearBlue','SkyX','ClearNight','LostValley','Winter']);
+ for(const s of source.skies){
+  const icon=read('public'+s.icon.url),mesh=icon.meshes[0];assert.equal(mesh.positions.length/3,24);assert.equal(mesh.indices.length/3,12);
+  assert.equal(mesh.groups.length,6);assert.deepEqual(mesh.materials.map(m=>m.textureUrl),s.faces);
+  for(let axis=0;axis<3;axis++){const values=mesh.positions.filter((_,i)=>i%3===axis);assert.equal(Math.min(...values),-25);assert.equal(Math.max(...values),25);}
+  assert.ok(mesh.uvs.every(v=>v>=0&&v<=1));assert.equal(mesh.groups.reduce((sum,g)=>sum+g.count,0),36);
+ }
+});
+it('builds the actual source ring and persistent spin as a valid v2 document',()=>{
+ const world=buildSelectorScene(source,'sky-selector');assert.doesNotThrow(()=>validateStoredSceneDefinition(world));
+ const icons=world.entities.filter(e=>e.tags?.includes('sky-selector-icon'));assert.equal(icons.length,5);
+ for(const [i,e]of icons.entries()){assert.ok(Math.abs(Math.hypot(e.transform.position[0],e.transform.position[2])-125)<1e-9);assert.ok(Math.abs(e.transform.position[2]+Math.sin(i*2*Math.PI/5)*125)<1e-9);assert.equal(e.behaviors[0].speedDegrees,-50);}
+ assert.equal(world.entities.find(e=>e.id==='selector-camera-aim').visible,false);assert.equal(world.environment.sky,null);
+});
+it('keeps a single real Impreza with all four wheels, native source media and disclosed water alternatives',()=>{
+ const world=buildSelectorScene(source,'car-selector','lostvalley');assert.doesNotThrow(()=>validateStoredSceneDefinition(world));
+ assert.equal(world.environment.sky,'lostvalley');assert.equal(source.car.selectionCallback,'empty');
+ const parts=world.entities.filter(e=>e.tags?.includes('selector-car-part'));assert.equal(parts.length,5);assert.equal(parts[0].physics.mass,1500);assert.equal(parts[0].steering.vehicle.wheels.length,4);
+ assert.equal(new Set(parts.map(e=>e.asset.url)).size,3);
+ const water=world.entities.find(e=>e.id==='selector-native-water');assert.equal(water.mesh.positions.length,12);assert.deepEqual(water.material.texture,{id:'selector-water-dudv',repeat:[16,16]});
+ assert.equal(Math.max(...water.mesh.positions),2048);assert.equal(Math.min(...water.mesh.positions),-2048);assert.ok(water.tags.includes('environment-backdrop'));
+ assert.ok(world.entities.find(e=>e.id==='selector-terrain').tags.includes('environment-backdrop'));
+});
+it('retains source image identity and sampled terrain heights without stretching the pixel range',()=>{
+ const t=source.car.terrain,bytes=Buffer.from(t.encodedHeights,'base64');assert.equal(t.width,512);assert.equal(t.height,512);assert.equal(t.samples,129);assert.equal(bytes.length,129**2);
+ assert.equal(t.imageSha256,hash(readFileSync(new URL('../public/assets/selectors/car/height.jpg',import.meta.url))));
+ assert.ok(Math.max(...bytes)>Math.min(...bytes));
+ assert.equal(selectorGroundHeight(source,-50,-50),400+bytes[0]/255*22);
+ assert.equal(selectorGroundHeight(source,50,50),400+bytes.at(-1)/255*22);
+});
+it('restores the native drop and handed wheel poses independently of the settled preview',()=>{
+ const poses=selectorCarPoses(source,true);assert.deepEqual(poses['selector-impreza'],[30,500.2,0]);
+ for(const wheel of source.car.vehicle.wheels)assert.deepEqual(poses['selector-impreza-'+wheel.id],[30+wheel.sourcePosition[0],500.2+wheel.sourcePosition[1],-wheel.sourcePosition[2]]);
+ assert.ok(selectorCarPoses(source,false)['selector-impreza'][1]<423);
+});
+it('keeps an inspection/follow camera above intervening native height samples',()=>{
+ const target=[28.69,403.715,10.434],camera=[38,400,-3],clear=selectorClearCamera(source,camera,target);assert.ok(clear[1]>camera[1]);
+ for(let i=1;i<=32;i++){const t=i/32,p=target.map((v,j)=>v+(clear[j]-v)*t);assert.ok(p[1]>=selectorGroundHeight(source,p[0],p[2])+.4-1e-9);}
+ assert.deepEqual(selectorClearCamera(source,[40,510,-12],[30,500,0]),[40,510,-12]);
+});
+it('publishes all five model payloads, both raw car images, the original DDS and complete source metadata',async()=>{
+ const {files}=await productAssetManifest();for(const s of source.skies)assert.ok(files.includes(s.icon.url),s.icon.url);
+ for(const a of evidence.assets)assert.ok(files.includes(a.url),a.url);assert.ok(files.includes('/assets/ports/archive-selectors.json'));
+});

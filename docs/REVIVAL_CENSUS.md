@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-11-29. **49 fiches ont une destination ou un sous-ensemble actuel ; 5 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2026-11-30. **51 fiches ont une destination ou un sous-ensemble actuel ; 3 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -195,30 +195,30 @@ Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs).
 
 Source : 3. Implemented legacy scene classes and modes, ligne 75 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : sources ou ancien aperçu seulement.** L’ancien sélecteur à cinq cubes demeure une implémentation native/legacy, sans destination v2 exacte établie.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les cinq cubes sources, leurs panoramas et le clic/zoom sont accessibles depuis Archives et dans le Studio ; le ciel choisi est conservé dans le document et transmis explicitement au garage.
 
-- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+- Archives → Les cinq ciels → Studio — [?app=sky-selector](https://graphysx.specialblend.ca/?app=sky-selector) ; [branchement](../src/main.ts).
 
-À poursuivre : Porter ses cinq ciels, sa sélection et son rattachement aux mondes ; ne pas le confondre avec Skybox Spiral.
+À poursuivre : Comparer le timing et le rendu TV3D natifs. La durée de zoom, la balade à 6 degrés/s et le cadrage sont des adaptations ; Lost Valley conserve la correction des directions historiques.
 
-Implémentation / données : [src/archive-skybox.ts](../src/archive-skybox.ts), [src/archive-skybox.ts](../src/archive-skybox.ts).
+Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors.json](../public/assets/ports/archive-selectors.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md).
 
-Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.mjs), [smoke-archive-selectors.mjs](../scripts/smoke-archive-selectors.mjs), [smoke-archive-selectors-lifecycle.mjs](../scripts/smoke-archive-selectors-lifecycle.mjs).
 
 <a id="archive-census-14"></a>
 ## 14. Car Selector
 
 Source : 3. Implemented legacy scene classes and modes, ligne 76 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : sources ou ancien aperçu seulement.** La visite des voitures/terrains existe dans Impreza ; le sélecteur natif distinct n’est pas rebranché comme écran actuel.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le sélecteur distinct retrouve une seule Impreza et ses quatre roues, height.jpg, Ground.jpg, le DDS et le plan d’eau source, une chute physique et la caméra libre ; accès au Studio avec sauvegarde.
 
-- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+- Archives → Garage Impreza → Studio — [?app=car-selector](https://graphysx.specialblend.ca/?app=car-selector) ; [branchement](../src/main.ts).
 
-À poursuivre : Rapprocher terrain, caméra et callback natif vide sans inventer une confirmation.
+À poursuivre : Le callback natif reste vide. Précision du terrain, physique/pneus, vitres et DUDV/réfraction TV3D ne sont pas certifiés équivalents ; les choix actuels sont documentés.
 
-Implémentation / données : [src/race-definitions.ts](../src/race-definitions.ts), [src/impreza-app.ts](../src/impreza-app.ts).
+Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors.json](../public/assets/ports/archive-selectors.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md).
 
-Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.mjs), [smoke-archive-selectors.mjs](../scripts/smoke-archive-selectors.mjs), [smoke-archive-selectors-lifecycle.mjs](../scripts/smoke-archive-selectors-lifecycle.mjs).
 
 <a id="archive-census-15"></a>
 ## 15. CubX Hub World
