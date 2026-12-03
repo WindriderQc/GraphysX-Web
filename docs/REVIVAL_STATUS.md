@@ -48,6 +48,8 @@ présentés comme une IA achevée retrouvée ; le cycle natif de flamme reste à
 
 ## États et preuves
 
+Le [laboratoire Unity](UNITY_DEVICE_SCENES.md) retrouve les compositions **SerialComm** et **ArduinoCtrl** : 6 et 16 GameObjects, poses et caméras natives, cube cliquable, témoins et entrées de manette simulées, puis instantanés éditables dans le Studio. Le banc moderne reste séparé. Les adaptations Canvas/éclairage et les limites matérielles sont explicites; les 54 identités historiques restent le même recensement.
+
 - **Découvert** : un fichier ou comportement a été identifié, avec chemin et empreinte.
 - **À examiner** : sa composition, ses liens ou son équivalent actuel restent à établir.
 - **Porté** : le contenu utilise le moteur actuel et peut passer dans le Studio.

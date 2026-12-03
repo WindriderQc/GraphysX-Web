@@ -1,0 +1,143 @@
+{
+  "root": "Unity Projects/BallZ18",
+  "sourceFiles": [
+    {
+      "fixture": "SerialComm.unity",
+      "path": "Assets/!Scenes/SerialComm.unity",
+      "bytes": 20638,
+      "sha256": "57b509c1493712b47dc830a3c56fdaf18469520172cdd420f2ac3ecc80141e6e"
+    },
+    {
+      "fixture": "SerialComm.unity.meta",
+      "path": "Assets/!Scenes/SerialComm.unity.meta",
+      "bytes": 155,
+      "sha256": "3daac43582aaaccd7c667cebfa6293e4967ea59e95960466e1fd6dfda29a5534"
+    },
+    {
+      "fixture": "ArduinoCtrl.unity",
+      "path": "Assets/Scenes/ArduinoCtrl.unity",
+      "bytes": 43565,
+      "sha256": "2ca297e156d7eaa76ea963755c9a65fc75c13834bcb6490ff9d82a16c530d526"
+    },
+    {
+      "fixture": "ArduinoCtrl.unity.meta",
+      "path": "Assets/Scenes/ArduinoCtrl.unity.meta",
+      "bytes": 175,
+      "sha256": "4d27854a49954f178a31cc24d137f0ddaabdde7d8a57da08e871d9c563ab3833"
+    },
+    {
+      "fixture": "ArduinoComm.cs",
+      "path": "Assets/Scripts/networking/ArduinoComm.cs",
+      "bytes": 3127,
+      "sha256": "cf15ef769e615160be1045d43d952369b0cf9bb134b2b05e0bcbb4622eee4bcc"
+    },
+    {
+      "fixture": "ArduinoComm.cs.meta",
+      "path": "Assets/Scripts/networking/ArduinoComm.cs.meta",
+      "bytes": 243,
+      "sha256": "493efda832288ebd834969fa32221b3add1a3c9507b40c7c20d546f9b0295297"
+    },
+    {
+      "fixture": "commandOnClick.cs",
+      "path": "Assets/Scripts/networking/commandOnClick.cs",
+      "bytes": 1531,
+      "sha256": "5bbca817f660ebe8fb5f5aafd8981aecc2a92cbd756ecbf87296d890158c35ff"
+    },
+    {
+      "fixture": "commandOnClick.cs.meta",
+      "path": "Assets/Scripts/networking/commandOnClick.cs.meta",
+      "bytes": 243,
+      "sha256": "1bf2f0b462c7f30477d43ab70d98df348f575e86cd7d10db1d60e217b51aa524"
+    },
+    {
+      "fixture": "changeColorOnClick.cs",
+      "path": "Assets/Scripts/networking/changeColorOnClick.cs",
+      "bytes": 783,
+      "sha256": "eaaf3565e59afaebe4ae3b58e47ce0be8d002a459e54e4c8ab8ee3447939e57b"
+    },
+    {
+      "fixture": "changeColorOnClick.cs.meta",
+      "path": "Assets/Scripts/networking/changeColorOnClick.cs.meta",
+      "bytes": 243,
+      "sha256": "68c31861b77303f6c6145cdbb19500759c6da7933ac1e2fc160aa6d2fba92b59"
+    },
+    {
+      "fixture": "linkWithTrigger.cs",
+      "path": "Assets/Scripts/networking/linkWithTrigger.cs",
+      "bytes": 813,
+      "sha256": "a7b5b630c1a21198996eb57877d98319be504d89d927ee0ca125a1937cfd70a8"
+    },
+    {
+      "fixture": "linkWithTrigger.cs.meta",
+      "path": "Assets/Scripts/networking/linkWithTrigger.cs.meta",
+      "bytes": 243,
+      "sha256": "31cc2bac1351d4743f3e0e4f701d61ec0b92b07540876ae947f43364fdd932b0"
+    },
+    {
+      "fixture": "ManetteLink.cs",
+      "path": "Assets/Scripts/ManetteLink.cs",
+      "bytes": 1005,
+      "sha256": "d91680c01f31c8ab70b333d9c032064a03f82d94c1bf4e79301426a42e6e2dd2"
+    },
+    {
+      "fixture": "ManetteLink.cs.meta",
+      "path": "Assets/Scripts/ManetteLink.cs.meta",
+      "bytes": 263,
+      "sha256": "8e3b62d6edf767dfb3f711e155b0327d6515543240de508b0e9f26a2b9116fd2"
+    },
+    {
+      "fixture": "PointerUpdate.cs",
+      "path": "Assets/Scripts/PointerUpdate.cs",
+      "bytes": 765,
+      "sha256": "1a349dea6b650ab17f53dde6517e25891ff0ad2ca9b9f83190f256002b34036a"
+    },
+    {
+      "fixture": "PointerUpdate.cs.meta",
+      "path": "Assets/Scripts/PointerUpdate.cs.meta",
+      "bytes": 263,
+      "sha256": "8676b6144df461485d40ead04a3a2ebcdd5efd3821b702328a382f648e317160"
+    },
+    {
+      "fixture": "CommCheck.cs",
+      "path": "Assets/Scripts/CommCheck.cs",
+      "bytes": 10784,
+      "sha256": "01dccbf3923dbbd89fb9fc16aa5f40fc6cf30a8e4d0617a1c72f096be43f9b49"
+    },
+    {
+      "fixture": "CommCheck.cs.meta",
+      "path": "Assets/Scripts/CommCheck.cs.meta",
+      "bytes": 263,
+      "sha256": "7df2d00b0807e39723f5f94c8c1418c7a4c3328a7477e8c9c52ae6c1a661c74c"
+    },
+    {
+      "fixture": "InputManager.asset",
+      "path": "ProjectSettings/InputManager.asset",
+      "bytes": 5795,
+      "sha256": "6899d565dc36bafbf687af2bdfb45bcdcd9568d015fade4dc8d61363da6e1322"
+    },
+    {
+      "fixture": "Red.mat",
+      "path": "Assets/Meshes/Materials/Red.mat",
+      "bytes": 1991,
+      "sha256": "386ecc0e7b2555bfd7213a04476a637fe42682356a70dfdbb444859c73585372"
+    },
+    {
+      "fixture": "Red.mat.meta",
+      "path": "Assets/Meshes/Materials/Red.mat.meta",
+      "bytes": 208,
+      "sha256": "a182bad7ea1a3c848f0b86a7571f54a6a94bc001a54b09d6e31ccab54fceb2a9"
+    },
+    {
+      "fixture": "red-light.mat",
+      "path": "Assets/Materials/red light.mat",
+      "bytes": 2008,
+      "sha256": "db15e85437e0a44727c2be59da38de459500182a96b82c5578f222a85a0149dd"
+    },
+    {
+      "fixture": "red-light.mat.meta",
+      "path": "Assets/Materials/red light.mat.meta",
+      "bytes": 182,
+      "sha256": "f25b72955b3c50094f06eb0071282d9cea1214fc3a92ca2d034f203d83f9146a"
+    }
+  ]
+}

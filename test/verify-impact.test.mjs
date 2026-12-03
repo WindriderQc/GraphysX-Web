@@ -11,6 +11,17 @@ import { findDeploymentBase } from "../scripts/plan-verification.mjs";
 const names = (plan) => plan.smokes.map((smoke) => smoke.name);
 
 describe("verification by changed area", () => {
+  it("covers every Device Lab composition and keeps shared runtime, input and deployment outside its isolated rule", () => {
+    assert.equal(selectVerification(["docs/revival-status.json"]).mode, "static");
+    assert.equal(selectVerification(["docs/revival-status.json"]).deploy, false);
+    for (const file of ["src/device-lab-app.ts", "src/device-lab-scene.ts", "src/device-lab-unity-app.ts", "src/device-lab-unity-scene.ts", "src/device-lab-unity-bindings.ts", "src/device-lab.css", "public/assets/ports/unity-device-scenes.json", "scripts/vendor-unity-devices.mjs", "scripts/fixtures/unity-devices/SerialComm.unity"]) {
+      const plan = selectVerification([file]); assert.equal(plan.mode, "targeted", file); assert.equal(plan.deploy, true);
+      assert.deepEqual(new Set(names(plan)), new Set(["device-lab", "device-lab-unity", "device-lab-unity-lifecycle", "studio-simple", "my-creations", "roundtrip", "standalone", "product-assets", "asset-guard"]));
+    }
+    for (const file of ["src/device-lab-input.ts", "src/input-device-lab.ts", "src/device-lab-unclassified.ts", "src/agent-world-runtime.ts", "src/platform-host.ts", "src/main.ts", "scripts/product-assets.mjs"]) assert.equal(selectVerification(["src/device-lab-unity-app.ts", file]).mode, "full", file);
+    const storage = names(selectVerification(["server/scene-document.mjs"]));
+    assert.ok(storage.every(name => names(selectVerification(["src/device-lab-unity-app.ts", "server/scene-document.mjs"])).includes(name)), "existing storage coverage must remain in the union");
+  });
   it("covers ZombieKiller's isolated UI and keeps shared hunt and camera behavior on the full gate", () => {
     for (const file of ["src/zombiekiller-app.ts", "src/zombiekiller.css"]) {
       const plan = selectVerification([file]);

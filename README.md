@@ -92,6 +92,9 @@ for evaluated geometry, recovered controller intent and the remaining native-eng
 The [Input and Device Lab](docs/REVIVAL_DEVICE_LAB.md) (`?app=device-lab`) restores five
 simulation profiles, the live input monitor and a current editable bench snapshot for Studio.
 Native command evidence and synthetic responses remain separate; no hardware is accessed.
+The lab also offers the original Unity **SerialComm** and **ArduinoCtrl** compositions,
+with their native primitives, poses, camera views and simulated input bindings. Each opens
+an editable visual snapshot in Studio. See [Unity device scenes](docs/UNITY_DEVICE_SCENES.md).
 The [complete UI/UX review](docs/UI_UX_REVIEW.md) maps visitor intentions to destinations,
 documents the November navigation polish and Maison visit, and orders the remaining work.
 It is **not a deletion clearance** for the historical repository.

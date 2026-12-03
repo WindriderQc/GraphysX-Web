@@ -2,7 +2,7 @@
 
 Ouvrir **Accueil → Archives → Laboratoire** ou `?app=device-lab`. Choisir un profil, explorer ses commandes, puis **Ouvrir dans le Studio** pour modifier et sauvegarder l’instantané du banc dans **Mes créations**.
 
-Cette livraison porte le laboratoire 2D du prototype Web dans le produit actuel. Son banc 3D est une présentation actuelle construite avec des objets v2 ordinaires. Aucune composition native 3D de ce laboratoire n’est établie. La scène sauvegardée conserve les objets, angles, couleurs et modifications; elle ne transporte pas une session de protocole, des traces ou des connexions.
+Le **Banc actuel** porte le laboratoire 2D du prototype Web dans une présentation 3D actuelle, construite avec des objets v2 ordinaires. Deux compositions natives distinctes sont également disponibles : **SerialComm · Unity** et **ArduinoCtrl · Unity**, documentées dans [la reprise Unity](UNITY_DEVICE_SCENES.md). La scène sauvegardée conserve les objets, angles, couleurs et modifications; elle ne transporte pas une session de protocole, des traces ou des connexions.
 
 | Profil | Sources et comportement retrouvé | Limites explicites |
 | --- | --- | --- |

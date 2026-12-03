@@ -11,3 +11,4 @@ public/assets/xr/profiles/meta-quest-touch-plus/profile.json text eol=lf
 scripts/fixtures/prototypes/native-level1.json -text whitespace=cr-at-eol
 # Byte-exact native evidence includes legacy encodings and historical whitespace.
 scripts/fixtures/device-lab/* -text -whitespace
+scripts/fixtures/unity-devices/* -text -whitespace

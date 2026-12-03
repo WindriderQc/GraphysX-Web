@@ -141,7 +141,7 @@
     "Original four dashboard images and .19 gamepad dead zone, inverted Y, fire buttons and jump."
   ],
   "adapted": [
-    "Current editable 3D bench visualizes commands; no original native 3D lab composition is established. Studio receives a visual snapshot only, without the protocol session, input bindings or trace history.",
+    "Current editable 3D bench visualizes commands; native SerialComm and ArduinoCtrl compositions are separate views with their own source manifest (unity-device-scenes.json). Studio receives a visual snapshot only, without the protocol session, input bindings or trace history.",
     "All replies, acknowledgements and distances are synthetic, not device observations. No transport implementation, scan or permission request exists.",
     "MeArm left/right/claw assignments omitted by the recovered firmware are repaired in the simulation. Potentiometer override, timing and servo geometry are not modeled.",
     "Four schedule pairs use the prior Web defaults and even alarm addresses 0/2/4/6; native dialog exposes eight independent alarms. AtmelCard.cpp is a stub; the working wire evidence is MainCubx.cpp.",

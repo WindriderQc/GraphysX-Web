@@ -2,6 +2,15 @@
 
 Original prompt: "lets go then, lets make this happen!!"
 
+## 2026-12-03 — Original Unity SerialComm and ArduinoCtrl compositions
+
+- Continue from deployed 8f7e37f in isolated codex/revive-unity-device-scenes. Capture custody for the original GraphysX archive and eight pre-existing Web repositories; preserve all dirty files. No hardware transport, homelab access, archive writes or MCP expansion.
+- Pin 23 byte-exact Unity scene/script/material/meta/input files. Restore all 6/16 source GameObjects, hierarchy, reflected quaternion transforms, eight primitive meshes (2 SerialComm, 6 ArduinoCtrl), material colors and native 60-degree cameras as ordinary v2 documents. Keep modern bench separate from native visits.
+- Restore SerialComm real mesh press blue / release red and 16/129/0/0 simulation, connection sphere, four ArduinoCtrl held-renderer inputs and world-start joystick offset. Preserve native -1 servo overrides without inventing commands; label Canvas/font/skybox/ambient and keyboard/touch adapters.
+- Use one shared frame loop, cached exact source documents rather than rounded telemetry for binding ownership, edit relinquishment and view-switch guards. Fence delayed native sources from foreign worlds, edits and Studio handoff; freeze the exact visual snapshot on disposal.
+- Initial browser probes caught a cold-load assertion before IndexedDB completion and a real joystick binding bug caused by using rounded, flattened telemetry as a document. Wait for the reopened document identity, and use exact v2 document fields cached by revision. Preserve the failed logs. Qualification, visual review, hosted checks, exact public reception and final custody are required before claiming delivery.
+- All 41 focused Node contracts pass. Production-bundle probes pass both source visits, native mesh press/release, live keyboard/mouse and synthetic gamepad, exact edited saves after process restart, four responsive sizes, eight source ownership fences and clean/edited view switching; the existing five-profile bench also passes. Keep refused optional development-store probes as negative evidence and qualify the production bundle without filtering errors. Final coverage adds exact rendered orientation and a Studio snapshot retaining all four held-button cubes.
+
 ## 2026-12-03 — Input and Device Lab
 
 - Continue from published 563560b in isolated codex/revive-device-lab. Custody captures the original GraphysX archive and seven pre-existing Web checkouts; no archive edits, migration, cleanup, hardware access or MCP expansion.

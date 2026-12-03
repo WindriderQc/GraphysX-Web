@@ -1,0 +1,1546 @@
+{
+  "schema": "graphysx.unity-device-scenes/v1",
+  "sourceFiles": [
+    {
+      "fixture": "SerialComm.unity",
+      "path": "Assets/!Scenes/SerialComm.unity",
+      "bytes": 20638,
+      "sha256": "57b509c1493712b47dc830a3c56fdaf18469520172cdd420f2ac3ecc80141e6e"
+    },
+    {
+      "fixture": "SerialComm.unity.meta",
+      "path": "Assets/!Scenes/SerialComm.unity.meta",
+      "bytes": 155,
+      "sha256": "3daac43582aaaccd7c667cebfa6293e4967ea59e95960466e1fd6dfda29a5534"
+    },
+    {
+      "fixture": "ArduinoCtrl.unity",
+      "path": "Assets/Scenes/ArduinoCtrl.unity",
+      "bytes": 43565,
+      "sha256": "2ca297e156d7eaa76ea963755c9a65fc75c13834bcb6490ff9d82a16c530d526"
+    },
+    {
+      "fixture": "ArduinoCtrl.unity.meta",
+      "path": "Assets/Scenes/ArduinoCtrl.unity.meta",
+      "bytes": 175,
+      "sha256": "4d27854a49954f178a31cc24d137f0ddaabdde7d8a57da08e871d9c563ab3833"
+    },
+    {
+      "fixture": "ArduinoComm.cs",
+      "path": "Assets/Scripts/networking/ArduinoComm.cs",
+      "bytes": 3127,
+      "sha256": "cf15ef769e615160be1045d43d952369b0cf9bb134b2b05e0bcbb4622eee4bcc"
+    },
+    {
+      "fixture": "ArduinoComm.cs.meta",
+      "path": "Assets/Scripts/networking/ArduinoComm.cs.meta",
+      "bytes": 243,
+      "sha256": "493efda832288ebd834969fa32221b3add1a3c9507b40c7c20d546f9b0295297"
+    },
+    {
+      "fixture": "commandOnClick.cs",
+      "path": "Assets/Scripts/networking/commandOnClick.cs",
+      "bytes": 1531,
+      "sha256": "5bbca817f660ebe8fb5f5aafd8981aecc2a92cbd756ecbf87296d890158c35ff"
+    },
+    {
+      "fixture": "commandOnClick.cs.meta",
+      "path": "Assets/Scripts/networking/commandOnClick.cs.meta",
+      "bytes": 243,
+      "sha256": "1bf2f0b462c7f30477d43ab70d98df348f575e86cd7d10db1d60e217b51aa524"
+    },
+    {
+      "fixture": "changeColorOnClick.cs",
+      "path": "Assets/Scripts/networking/changeColorOnClick.cs",
+      "bytes": 783,
+      "sha256": "eaaf3565e59afaebe4ae3b58e47ce0be8d002a459e54e4c8ab8ee3447939e57b"
+    },
+    {
+      "fixture": "changeColorOnClick.cs.meta",
+      "path": "Assets/Scripts/networking/changeColorOnClick.cs.meta",
+      "bytes": 243,
+      "sha256": "68c31861b77303f6c6145cdbb19500759c6da7933ac1e2fc160aa6d2fba92b59"
+    },
+    {
+      "fixture": "linkWithTrigger.cs",
+      "path": "Assets/Scripts/networking/linkWithTrigger.cs",
+      "bytes": 813,
+      "sha256": "a7b5b630c1a21198996eb57877d98319be504d89d927ee0ca125a1937cfd70a8"
+    },
+    {
+      "fixture": "linkWithTrigger.cs.meta",
+      "path": "Assets/Scripts/networking/linkWithTrigger.cs.meta",
+      "bytes": 243,
+      "sha256": "31cc2bac1351d4743f3e0e4f701d61ec0b92b07540876ae947f43364fdd932b0"
+    },
+    {
+      "fixture": "ManetteLink.cs",
+      "path": "Assets/Scripts/ManetteLink.cs",
+      "bytes": 1005,
+      "sha256": "d91680c01f31c8ab70b333d9c032064a03f82d94c1bf4e79301426a42e6e2dd2"
+    },
+    {
+      "fixture": "ManetteLink.cs.meta",
+      "path": "Assets/Scripts/ManetteLink.cs.meta",
+      "bytes": 263,
+      "sha256": "8e3b62d6edf767dfb3f711e155b0327d6515543240de508b0e9f26a2b9116fd2"
+    },
+    {
+      "fixture": "PointerUpdate.cs",
+      "path": "Assets/Scripts/PointerUpdate.cs",
+      "bytes": 765,
+      "sha256": "1a349dea6b650ab17f53dde6517e25891ff0ad2ca9b9f83190f256002b34036a"
+    },
+    {
+      "fixture": "PointerUpdate.cs.meta",
+      "path": "Assets/Scripts/PointerUpdate.cs.meta",
+      "bytes": 263,
+      "sha256": "8676b6144df461485d40ead04a3a2ebcdd5efd3821b702328a382f648e317160"
+    },
+    {
+      "fixture": "CommCheck.cs",
+      "path": "Assets/Scripts/CommCheck.cs",
+      "bytes": 10784,
+      "sha256": "01dccbf3923dbbd89fb9fc16aa5f40fc6cf30a8e4d0617a1c72f096be43f9b49"
+    },
+    {
+      "fixture": "CommCheck.cs.meta",
+      "path": "Assets/Scripts/CommCheck.cs.meta",
+      "bytes": 263,
+      "sha256": "7df2d00b0807e39723f5f94c8c1418c7a4c3328a7477e8c9c52ae6c1a661c74c"
+    },
+    {
+      "fixture": "InputManager.asset",
+      "path": "ProjectSettings/InputManager.asset",
+      "bytes": 5795,
+      "sha256": "6899d565dc36bafbf687af2bdfb45bcdcd9568d015fade4dc8d61363da6e1322"
+    },
+    {
+      "fixture": "Red.mat",
+      "path": "Assets/Meshes/Materials/Red.mat",
+      "bytes": 1991,
+      "sha256": "386ecc0e7b2555bfd7213a04476a637fe42682356a70dfdbb444859c73585372"
+    },
+    {
+      "fixture": "Red.mat.meta",
+      "path": "Assets/Meshes/Materials/Red.mat.meta",
+      "bytes": 208,
+      "sha256": "a182bad7ea1a3c848f0b86a7571f54a6a94bc001a54b09d6e31ccab54fceb2a9"
+    },
+    {
+      "fixture": "red-light.mat",
+      "path": "Assets/Materials/red light.mat",
+      "bytes": 2008,
+      "sha256": "db15e85437e0a44727c2be59da38de459500182a96b82c5578f222a85a0149dd"
+    },
+    {
+      "fixture": "red-light.mat.meta",
+      "path": "Assets/Materials/red light.mat.meta",
+      "bytes": 182,
+      "sha256": "f25b72955b3c50094f06eb0071282d9cea1214fc3a92ca2d034f203d83f9146a"
+    }
+  ],
+  "materials": {
+    "33453128b6f914b42b372122b23142a4": {
+      "fixture": "Red.mat",
+      "name": "Red",
+      "color": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "emission": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "metallic": 0,
+      "smoothness": 0.5
+    },
+    "69091cb5dbec78c448b90685a5fed753": {
+      "fixture": "red-light.mat",
+      "name": "red light",
+      "color": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "emission": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "metallic": 0,
+      "smoothness": 0.689
+    }
+  },
+  "scenes": [
+    {
+      "key": "serialcomm",
+      "label": "SerialComm",
+      "blocks": 32,
+      "objects": [
+        {
+          "id": "397474885",
+          "name": "Label",
+          "active": true,
+          "componentTypes": [
+            224,
+            23,
+            114
+          ],
+          "transform": {
+            "id": "397474886",
+            "parentId": "1341258059",
+            "rect": true,
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "quaternion": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {
+              "m_AnchorMin": "{x: 0.5, y: 0.5}",
+              "m_AnchorMax": "{x: 0.5, y: 0.5}",
+              "m_AnchoredPosition": "{x: 0, y: 1}",
+              "m_SizeDelta": "{x: 20, y: 5}",
+              "m_Pivot": "{x: 0.5, y: 0.5}"
+            }
+          },
+          "scripts": [
+            {
+              "componentId": "397474887",
+              "guid": "9541d86e2fd84c1d9990edf0852d74ab",
+              "name": "Unity UI / TextMeshPro",
+              "fields": {
+                "m_text": "Arduino Comm",
+                "m_fontSize": "4",
+                "m_Color": "{r: 1, g: 1, b: 1, a: 1}"
+              }
+            }
+          ],
+          "colliders": []
+        },
+        {
+          "id": "418186572",
+          "name": "Cube",
+          "active": true,
+          "componentTypes": [
+            4,
+            33,
+            23,
+            65,
+            114,
+            114
+          ],
+          "transform": {
+            "id": "418186573",
+            "parentId": "1341258059",
+            "rect": false,
+            "position": [
+              -1.11,
+              -1.513,
+              3.35
+            ],
+            "quaternion": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {}
+          },
+          "mesh": {
+            "fileId": "10202",
+            "guid": "0000000000000000e000000000000000"
+          },
+          "renderer": {
+            "enabled": true,
+            "materials": [
+              {
+                "fileId": "10303",
+                "guid": "0000000000000000f000000000000000"
+              }
+            ]
+          },
+          "scripts": [
+            {
+              "componentId": "418186575",
+              "guid": "c167759c73ed3f648845c1f8a7e32e56",
+              "name": "commandOnClick",
+              "fields": {
+                "byte1": "16",
+                "byte2": "129",
+                "byte3": "0",
+                "byte4": "0"
+              }
+            },
+            {
+              "componentId": "418186574",
+              "guid": "6ca5e5c0c779f9f43a0eba929f003b48",
+              "name": "changeColorOnClick",
+              "fields": {}
+            }
+          ],
+          "colliders": [
+            {
+              "type": 65,
+              "enabled": true,
+              "center": [
+                0,
+                0,
+                0
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1245924551",
+          "name": "Sphere",
+          "active": true,
+          "componentTypes": [
+            4,
+            33,
+            23,
+            135,
+            114,
+            114
+          ],
+          "transform": {
+            "id": "1245924552",
+            "parentId": "1341258059",
+            "rect": false,
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "quaternion": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {}
+          },
+          "mesh": {
+            "fileId": "10207",
+            "guid": "0000000000000000e000000000000000"
+          },
+          "renderer": {
+            "enabled": true,
+            "materials": [
+              {
+                "fileId": "2100000",
+                "guid": "69091cb5dbec78c448b90685a5fed753"
+              }
+            ]
+          },
+          "scripts": [
+            {
+              "componentId": "1245924554",
+              "guid": "6ca5e5c0c779f9f43a0eba929f003b48",
+              "name": "changeColorOnClick",
+              "fields": {}
+            },
+            {
+              "componentId": "1245924553",
+              "guid": "cf8b641c9892888449949c143df34532",
+              "name": "linkWithTrigger",
+              "fields": {}
+            }
+          ],
+          "colliders": [
+            {
+              "type": 135,
+              "enabled": true,
+              "center": [
+                0,
+                0,
+                0
+              ],
+              "radius": 0.5
+            }
+          ]
+        },
+        {
+          "id": "1341258059",
+          "name": "ArduinoComm",
+          "active": true,
+          "componentTypes": [
+            4,
+            114
+          ],
+          "transform": {
+            "id": "1341258061",
+            "parentId": null,
+            "rect": false,
+            "position": [
+              43.613716,
+              -34.64527,
+              8.811712
+            ],
+            "quaternion": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {}
+          },
+          "scripts": [
+            {
+              "componentId": "1341258060",
+              "guid": "b5afe8f28089e9347be7f998fabd8399",
+              "name": "ArduinoComm",
+              "fields": {
+                "ComPort": "COM5",
+                "bConnected": "0"
+              }
+            }
+          ],
+          "colliders": []
+        },
+        {
+          "id": "1412749194",
+          "name": "Directional Light",
+          "active": true,
+          "componentTypes": [
+            4,
+            108
+          ],
+          "transform": {
+            "id": "1412749196",
+            "parentId": null,
+            "rect": false,
+            "position": [
+              0,
+              4.95,
+              -6.8
+            ],
+            "quaternion": [
+              0.40821788,
+              -0.23456968,
+              0.10938163,
+              0.8754261
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {}
+          },
+          "light": {
+            "kind": 1,
+            "color": [
+              1,
+              0.95686275,
+              0.8392157,
+              1
+            ],
+            "intensity": 1
+          },
+          "scripts": [],
+          "colliders": []
+        },
+        {
+          "id": "2037988096",
+          "name": "Main Camera",
+          "active": true,
+          "componentTypes": [
+            4,
+            20,
+            81
+          ],
+          "transform": {
+            "id": "2037988099",
+            "parentId": null,
+            "rect": false,
+            "position": [
+              41.8,
+              -33.05,
+              1.06
+            ],
+            "quaternion": [
+              0,
+              0.13165112,
+              0,
+              0.9912962
+            ],
+            "scale": [
+              1,
+              0.9710668,
+              1.007629
+            ],
+            "rectFields": {}
+          },
+          "camera": {
+            "fov": 60,
+            "near": 0.3,
+            "far": 1000,
+            "orthographic": false,
+            "background": [
+              0.19215687,
+              0.3019608,
+              0.4745098,
+              0
+            ]
+          },
+          "scripts": [],
+          "colliders": []
+        }
+      ],
+      "environment": {
+        "ambientSky": [
+          0.212,
+          0.227,
+          0.259,
+          1
+        ],
+        "ambientEquator": [
+          0.114,
+          0.125,
+          0.133,
+          1
+        ],
+        "ambientGround": [
+          0.047,
+          0.043,
+          0.035,
+          1
+        ],
+        "ambientIntensity": 1,
+        "fog": false,
+        "skybox": {
+          "fileId": "10304",
+          "guid": "0000000000000000f000000000000000"
+        }
+      }
+    },
+    {
+      "key": "arduinoctrl",
+      "label": "ArduinoCtrl",
+      "blocks": 80,
+      "objects": [
+        {
+          "id": "146223050",
+          "name": "DetectSerial",
+          "active": true,
+          "componentTypes": [
+            224,
+            222,
+            114
+          ],
+          "transform": {
+            "id": "146223051",
+            "parentId": "743524944",
+            "rect": true,
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "quaternion": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {
+              "m_AnchorMin": "{x: 0.5, y: 0.5}",
+              "m_AnchorMax": "{x: 0.5, y: 0.5}",
+              "m_AnchoredPosition": "{x: 0, y: 39.9}",
+              "m_SizeDelta": "{x: 160, y: 30}",
+              "m_Pivot": "{x: 0.5, y: 0.5}"
+            }
+          },
+          "scripts": [
+            {
+              "componentId": "146223052",
+              "guid": "5f7201a12d95ffc409449d95f23cf332",
+              "name": "Unity UI / TextMeshPro",
+              "fields": {
+                "m_Text": "...",
+                "m_Color": "{r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}"
+              }
+            }
+          ],
+          "colliders": []
+        },
+        {
+          "id": "258358009",
+          "name": "Cube (3)",
+          "active": true,
+          "componentTypes": [
+            4,
+            33,
+            65,
+            23,
+            114
+          ],
+          "transform": {
+            "id": "258358013",
+            "parentId": null,
+            "rect": false,
+            "position": [
+              -10.959153,
+              -0.53,
+              0.3703948
+            ],
+            "quaternion": [
+              0,
+              0.7071068,
+              0,
+              0.7071068
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {}
+          },
+          "mesh": {
+            "fileId": "10202",
+            "guid": "0000000000000000e000000000000000"
+          },
+          "renderer": {
+            "enabled": true,
+            "materials": [
+              {
+                "fileId": "10303",
+                "guid": "0000000000000000f000000000000000"
+              }
+            ]
+          },
+          "scripts": [
+            {
+              "componentId": "258358014",
+              "guid": "5fec4ef0be2045e44b9dde1e528d853a",
+              "name": "ManetteLink",
+              "fields": {
+                "isButton": "1",
+                "isLeftJoystick": "0",
+                "ButtonName": "Fire1"
+              }
+            }
+          ],
+          "colliders": [
+            {
+              "type": 65,
+              "enabled": true,
+              "center": [
+                0,
+                0,
+                0
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "id": "269622269",
+          "name": "Text",
+          "active": true,
+          "componentTypes": [
+            224,
+            222,
+            114
+          ],
+          "transform": {
+            "id": "269622270",
+            "parentId": "904173321",
+            "rect": true,
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "quaternion": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {
+              "m_AnchorMin": "{x: 0.5, y: 0.5}",
+              "m_AnchorMax": "{x: 0.5, y: 0.5}",
+              "m_AnchoredPosition": "{x: 66, y: -61.7}",
+              "m_SizeDelta": "{x: 50.3, y: 21.6}",
+              "m_Pivot": "{x: 0.5, y: 0.5}"
+            }
+          },
+          "scripts": [
+            {
+              "componentId": "269622271",
+              "guid": "5f7201a12d95ffc409449d95f23cf332",
+              "name": "Unity UI / TextMeshPro",
+              "fields": {
+                "m_Text": "  0,  0",
+                "m_Color": "{r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}"
+              }
+            }
+          ],
+          "colliders": []
+        },
+        {
+          "id": "295826619",
+          "name": "Pointer",
+          "active": true,
+          "componentTypes": [
+            224,
+            222,
+            114
+          ],
+          "transform": {
+            "id": "295826620",
+            "parentId": "904173321",
+            "rect": true,
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "quaternion": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {
+              "m_AnchorMin": "{x: 0.5, y: 0.5}",
+              "m_AnchorMax": "{x: 0.5, y: 0.5}",
+              "m_AnchoredPosition": "{x: 0, y: 0}",
+              "m_SizeDelta": "{x: 25, y: 25}",
+              "m_Pivot": "{x: 0.5, y: 0.5}"
+            }
+          },
+          "scripts": [
+            {
+              "componentId": "295826621",
+              "guid": "fe87c0e1cc204ed48ad3b37840f39efc",
+              "name": "Unity UI / TextMeshPro",
+              "fields": {
+                "m_Sprite": "{fileID: 21300000, guid: f73644f99ff22b941bdf68517aebc424, type: 3}",
+                "m_Color": "{r: 1, g: 1, b: 1, a: 1}"
+              }
+            }
+          ],
+          "colliders": []
+        },
+        {
+          "id": "339978287",
+          "name": "CommCheck",
+          "active": true,
+          "componentTypes": [
+            4,
+            33,
+            135,
+            23,
+            114
+          ],
+          "transform": {
+            "id": "339978292",
+            "parentId": null,
+            "rect": false,
+            "position": [
+              -1.43,
+              9.95,
+              -5.7601
+            ],
+            "quaternion": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {}
+          },
+          "mesh": {
+            "fileId": "10207",
+            "guid": "0000000000000000e000000000000000"
+          },
+          "renderer": {
+            "enabled": true,
+            "materials": [
+              {
+                "fileId": "2100000",
+                "guid": "33453128b6f914b42b372122b23142a4"
+              }
+            ]
+          },
+          "scripts": [
+            {
+              "componentId": "339978288",
+              "guid": "bae305b4e5130a4458b395d1face30cb",
+              "name": "CommCheck",
+              "fields": {
+                "IsConnected": "0",
+                "IsStarted": "0",
+                "serialText": "{fileID: 805313163}",
+                "detectText": "{fileID: 146223052}",
+                "IsClicked": "0",
+                "comPort": "COM7",
+                "middle": "-1",
+                "left": "-1",
+                "right": "-1",
+                "claw": "-1"
+              }
+            }
+          ],
+          "colliders": [
+            {
+              "type": 135,
+              "enabled": true,
+              "center": [
+                0,
+                0,
+                0
+              ],
+              "radius": 0.5
+            }
+          ]
+        },
+        {
+          "id": "382985675",
+          "name": "Main Camera",
+          "active": true,
+          "componentTypes": [
+            4,
+            20,
+            124,
+            81
+          ],
+          "transform": {
+            "id": "382985680",
+            "parentId": null,
+            "rect": false,
+            "position": [
+              -6.0051384,
+              8.191774,
+              -23.946651
+            ],
+            "quaternion": [
+              0.048869662,
+              0.023961455,
+              -0.0011747852,
+              0.99851704
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {}
+          },
+          "camera": {
+            "fov": 60,
+            "near": 0.3,
+            "far": 1000,
+            "orthographic": false,
+            "background": [
+              0.19215687,
+              0.3019608,
+              0.4745098,
+              0
+            ]
+          },
+          "scripts": [],
+          "colliders": []
+        },
+        {
+          "id": "590643778",
+          "name": "EventSystem",
+          "active": true,
+          "componentTypes": [
+            4,
+            114,
+            114
+          ],
+          "transform": {
+            "id": "590643781",
+            "parentId": null,
+            "rect": false,
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "quaternion": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {}
+          },
+          "scripts": [
+            {
+              "componentId": "590643780",
+              "guid": "76c392e42b5098c458856cdf6ecaaaa1",
+              "name": "Unity UI / TextMeshPro",
+              "fields": {}
+            },
+            {
+              "componentId": "590643779",
+              "guid": "4f231c4fb786f3946a6b90b886c48677",
+              "name": "Unity UI / TextMeshPro",
+              "fields": {}
+            }
+          ],
+          "colliders": []
+        },
+        {
+          "id": "631189093",
+          "name": "OuterRing",
+          "active": true,
+          "componentTypes": [
+            224,
+            222,
+            114
+          ],
+          "transform": {
+            "id": "631189094",
+            "parentId": "904173321",
+            "rect": true,
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "quaternion": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {
+              "m_AnchorMin": "{x: 0.5, y: 0.5}",
+              "m_AnchorMax": "{x: 0.5, y: 0.5}",
+              "m_AnchoredPosition": "{x: 0, y: 0}",
+              "m_SizeDelta": "{x: 145, y: 145}",
+              "m_Pivot": "{x: 0.5, y: 0.5}"
+            }
+          },
+          "scripts": [
+            {
+              "componentId": "631189095",
+              "guid": "fe87c0e1cc204ed48ad3b37840f39efc",
+              "name": "Unity UI / TextMeshPro",
+              "fields": {
+                "m_Sprite": "{fileID: 21300000, guid: 75b1481bd9e22cc49b28cc85b6323743, type: 3}",
+                "m_Color": "{r: 0.53676474, g: 0.53676474, b: 0.53676474, a: 1}"
+              }
+            }
+          ],
+          "colliders": []
+        },
+        {
+          "id": "743524944",
+          "name": "Canvas",
+          "active": true,
+          "componentTypes": [
+            224,
+            223,
+            114,
+            114
+          ],
+          "transform": {
+            "id": "743524948",
+            "parentId": null,
+            "rect": true,
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "quaternion": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              0,
+              0,
+              0
+            ],
+            "rectFields": {
+              "m_AnchorMin": "{x: 0, y: 0}",
+              "m_AnchorMax": "{x: 0, y: 0}",
+              "m_AnchoredPosition": "{x: 0, y: 0}",
+              "m_SizeDelta": "{x: 0, y: 0}",
+              "m_Pivot": "{x: 0, y: 0}"
+            }
+          },
+          "scripts": [
+            {
+              "componentId": "743524946",
+              "guid": "0cd44c1031e13a943bb63640046fad76",
+              "name": "Unity UI / TextMeshPro",
+              "fields": {}
+            },
+            {
+              "componentId": "743524945",
+              "guid": "dc42784cf147c0c48a680349fa168899",
+              "name": "Unity UI / TextMeshPro",
+              "fields": {}
+            }
+          ],
+          "colliders": []
+        },
+        {
+          "id": "805313161",
+          "name": "TextSerial",
+          "active": true,
+          "componentTypes": [
+            224,
+            222,
+            114
+          ],
+          "transform": {
+            "id": "805313162",
+            "parentId": "743524944",
+            "rect": true,
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "quaternion": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {
+              "m_AnchorMin": "{x: 0.5, y: 0.5}",
+              "m_AnchorMax": "{x: 0.5, y: 0.5}",
+              "m_AnchoredPosition": "{x: 0, y: 0}",
+              "m_SizeDelta": "{x: 160, y: 30}",
+              "m_Pivot": "{x: 0.5, y: 0.5}"
+            }
+          },
+          "scripts": [
+            {
+              "componentId": "805313163",
+              "guid": "5f7201a12d95ffc409449d95f23cf332",
+              "name": "Unity UI / TextMeshPro",
+              "fields": {
+                "m_Text": "New Text",
+                "m_Color": "{r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}"
+              }
+            }
+          ],
+          "colliders": []
+        },
+        {
+          "id": "904173321",
+          "name": "JoystickDisplay",
+          "active": true,
+          "componentTypes": [
+            224,
+            114
+          ],
+          "transform": {
+            "id": "904173322",
+            "parentId": "743524944",
+            "rect": true,
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "quaternion": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {
+              "m_AnchorMin": "{x: 0, y: 0}",
+              "m_AnchorMax": "{x: 0, y: 0}",
+              "m_AnchoredPosition": "{x: 90, y: 90}",
+              "m_SizeDelta": "{x: 100, y: 100}",
+              "m_Pivot": "{x: 0.5, y: 0.5}"
+            }
+          },
+          "scripts": [
+            {
+              "componentId": "904173323",
+              "guid": "8a39c8b6d0b6dbc4fb67b6de90d50a56",
+              "name": "PointerUpdate",
+              "fields": {
+                "pointer": "{fileID: 295826619}",
+                "uiText": "{fileID: 269622271}",
+                "DistanceRatio": "50"
+              }
+            }
+          ],
+          "colliders": []
+        },
+        {
+          "id": "988750596",
+          "name": "Cube (1)",
+          "active": true,
+          "componentTypes": [
+            4,
+            33,
+            65,
+            23,
+            114
+          ],
+          "transform": {
+            "id": "988750600",
+            "parentId": null,
+            "rect": false,
+            "position": [
+              -12.54,
+              1.0713062,
+              0.32680696
+            ],
+            "quaternion": [
+              0,
+              0.7071068,
+              0,
+              0.7071068
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {}
+          },
+          "mesh": {
+            "fileId": "10202",
+            "guid": "0000000000000000e000000000000000"
+          },
+          "renderer": {
+            "enabled": true,
+            "materials": [
+              {
+                "fileId": "10303",
+                "guid": "0000000000000000f000000000000000"
+              }
+            ]
+          },
+          "scripts": [
+            {
+              "componentId": "988750601",
+              "guid": "5fec4ef0be2045e44b9dde1e528d853a",
+              "name": "ManetteLink",
+              "fields": {
+                "isButton": "1",
+                "isLeftJoystick": "0",
+                "ButtonName": "Fire3"
+              }
+            }
+          ],
+          "colliders": [
+            {
+              "type": 65,
+              "enabled": true,
+              "center": [
+                0,
+                0,
+                0
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1516331647",
+          "name": "Sphere",
+          "active": true,
+          "componentTypes": [
+            4,
+            33,
+            135,
+            23,
+            114
+          ],
+          "transform": {
+            "id": "1516331651",
+            "parentId": null,
+            "rect": false,
+            "position": [
+              -15.6986,
+              1.0713062,
+              0.44251573
+            ],
+            "quaternion": [
+              0,
+              0.7071068,
+              0,
+              0.7071068
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {}
+          },
+          "mesh": {
+            "fileId": "10207",
+            "guid": "0000000000000000e000000000000000"
+          },
+          "renderer": {
+            "enabled": true,
+            "materials": [
+              {
+                "fileId": "10303",
+                "guid": "0000000000000000f000000000000000"
+              }
+            ]
+          },
+          "scripts": [
+            {
+              "componentId": "1516331652",
+              "guid": "5fec4ef0be2045e44b9dde1e528d853a",
+              "name": "ManetteLink",
+              "fields": {
+                "isButton": "0",
+                "isLeftJoystick": "1",
+                "ButtonName": ""
+              }
+            }
+          ],
+          "colliders": [
+            {
+              "type": 135,
+              "enabled": true,
+              "center": [
+                0,
+                0,
+                0
+              ],
+              "radius": 0.5
+            }
+          ]
+        },
+        {
+          "id": "1791566301",
+          "name": "Cube (2)",
+          "active": true,
+          "componentTypes": [
+            4,
+            33,
+            65,
+            23,
+            114
+          ],
+          "transform": {
+            "id": "1791566305",
+            "parentId": null,
+            "rect": false,
+            "position": [
+              -10.960174,
+              2.95,
+              0.30276138
+            ],
+            "quaternion": [
+              0,
+              0.7071068,
+              0,
+              0.7071068
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {}
+          },
+          "mesh": {
+            "fileId": "10202",
+            "guid": "0000000000000000e000000000000000"
+          },
+          "renderer": {
+            "enabled": true,
+            "materials": [
+              {
+                "fileId": "10303",
+                "guid": "0000000000000000f000000000000000"
+              }
+            ]
+          },
+          "scripts": [
+            {
+              "componentId": "1791566306",
+              "guid": "5fec4ef0be2045e44b9dde1e528d853a",
+              "name": "ManetteLink",
+              "fields": {
+                "isButton": "1",
+                "isLeftJoystick": "0",
+                "ButtonName": "Jump"
+              }
+            }
+          ],
+          "colliders": [
+            {
+              "type": 65,
+              "enabled": true,
+              "center": [
+                0,
+                0,
+                0
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1808587964",
+          "name": "Cube",
+          "active": true,
+          "componentTypes": [
+            4,
+            33,
+            65,
+            23,
+            114
+          ],
+          "transform": {
+            "id": "1808587968",
+            "parentId": null,
+            "rect": false,
+            "position": [
+              -9.437205,
+              1.0713062,
+              0.34723294
+            ],
+            "quaternion": [
+              0,
+              0.7071068,
+              0,
+              0.7071068
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {}
+          },
+          "mesh": {
+            "fileId": "10202",
+            "guid": "0000000000000000e000000000000000"
+          },
+          "renderer": {
+            "enabled": true,
+            "materials": [
+              {
+                "fileId": "10303",
+                "guid": "0000000000000000f000000000000000"
+              }
+            ]
+          },
+          "scripts": [
+            {
+              "componentId": "1808587969",
+              "guid": "5fec4ef0be2045e44b9dde1e528d853a",
+              "name": "ManetteLink",
+              "fields": {
+                "isButton": "1",
+                "isLeftJoystick": "0",
+                "ButtonName": "Fire2"
+              }
+            }
+          ],
+          "colliders": [
+            {
+              "type": 65,
+              "enabled": true,
+              "center": [
+                0,
+                0,
+                0
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "id": "2096238767",
+          "name": "Directional Light",
+          "active": true,
+          "componentTypes": [
+            4,
+            108
+          ],
+          "transform": {
+            "id": "2096238769",
+            "parentId": null,
+            "rect": false,
+            "position": [
+              0,
+              3,
+              0
+            ],
+            "quaternion": [
+              0.40821788,
+              -0.23456968,
+              0.10938163,
+              0.8754261
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rectFields": {}
+          },
+          "light": {
+            "kind": 1,
+            "color": [
+              1,
+              0.95686275,
+              0.8392157,
+              1
+            ],
+            "intensity": 1
+          },
+          "scripts": [],
+          "colliders": []
+        }
+      ],
+      "environment": {
+        "ambientSky": [
+          0.212,
+          0.227,
+          0.259,
+          1
+        ],
+        "ambientEquator": [
+          0.114,
+          0.125,
+          0.133,
+          1
+        ],
+        "ambientGround": [
+          0.047,
+          0.043,
+          0.035,
+          1
+        ],
+        "ambientIntensity": 1,
+        "fog": false,
+        "skybox": {
+          "fileId": "10304",
+          "guid": "0000000000000000f000000000000000"
+        }
+      }
+    }
+  ],
+  "faithful": [
+    "All 6 SerialComm and 16 ArduinoCtrl GameObject identities, local positions, quaternion rotations, scales, hierarchy and primitive cube/sphere references are pinned.",
+    "SerialComm cube down/up blue/red, four-byte 16/129/0/0 request, connected status sphere, original native perspective cameras.",
+    "ArduinoCtrl Fire1/Fire2/Fire3/Jump renderer visibility, joystick sphere start-world-position plus Horizontal1/Vertical1, pointer distance 50, source serial fields -1."
+  ],
+  "adapted": [
+    "Unity left-handed coordinates reflect Z into Three.js; quaternion orientation is preserved through that reflection. Unity cube/sphere built-ins use current equivalent primitives.",
+    "Unity Standard colors/emission/smoothness use current PBR materials. Ambient sky lighting is approximated by one ambient light; source directional orientation uses a portable light adapter. Unity skybox is replaced by the native camera clear color.",
+    "Unity Canvas, Text and TextMeshPro are represented by reference groups plus a responsive HTML monitor. The screen-space Canvas serialized zero scale becomes a unit reference scale. Original images remain byte-exact.",
+    "Static source colliders establish click targets only; no Rigidbody exists in either scene and no dynamics are invented. Keyboard/touch supplement native joystick axes and buttons.",
+    "Every connection, reply and sonar value is simulated without a delay or hardware API. Modern identify/LED controls replace blocking serial startup; no servo angle command is emitted for the native -1 values.",
+    "Studio receives the exact current editable visual document. Live bindings, input monitor, camera session, protocol state and traces are session-only."
+  ],
+  "remaining": [
+    "Real serial transport, native timing, COMOK firmware pairing, hardware reception and electronics are outside this restoration.",
+    "Unity pixel, shader, font, skybox, Canvas layout and physical-device parity have not been established."
+  ]
+}
