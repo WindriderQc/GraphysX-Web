@@ -236,7 +236,7 @@
       "phase": "ported-simulation",
       "fidelity": "native-unity-compositions-and-protocol-evidence-with-explicit-adapters",
       "route": "?app=device-lab",
-      "evidence": "public/assets/ports/device-lab.json",
+      "evidence": "public/assets/ports/device-lab-v2.json",
       "implementation": "src/device-lab-app.ts",
       "sourceFamily": "ArduinoGUI, Scene3D, BallZ18, MeArmUnity and AtmelCubx63_2003.rar",
       "sourceFilesHashed": 14,
