@@ -16,6 +16,7 @@ export const VERIFY_STATIC_CHECKS = {
 // reports it as not run unless `--gpu-receptions` is given on a machine with a GPU.
 // See "GPU receptions" in docs/CI_PERFORMANCE.md.
 export const VERIFY_SMOKES = [
+  { name: "device-lab", tier: "apps", script: "scripts/smoke-device-lab.mjs", covers: "Five simulation profiles, native protocol frames, input monitor, sonar sweep, eight IOs, alarms and servos, edited Studio snapshot across process restart, responsive controls and world ownership fences" },
   { name: "archive-prototypes", tier: "apps", script: "scripts/smoke-archive-prototypes.mjs", covers: "Complete evaluated Blender Level1, seven native spline points and real TVM plane, per-render follow camera, isolated restart, exact edited Studio saves across process restart and 320/390/844 framing" },
   { name: "archive-prototypes-lifecycle", tier: "apps", script: "scripts/smoke-archive-prototypes-lifecycle.mjs", covers: "Both prototype visits fence delayed source from foreign same-ID worlds and authored edits, cancel at Studio handoff and release native/follow camera ownership" },
   { name: "archive-selectors", tier: "apps", script: "scripts/smoke-archive-selectors.mjs", covers: "Five native sky cubes, real click and per-render zoom, panorama and scoped garage sky, original Impreza/DDS/terrain and solver drop, free camera, exact edited Studio save after process restart, cold framing and 320/390/844 layouts" },

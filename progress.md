@@ -2,6 +2,16 @@
 
 Original prompt: "lets go then, lets make this happen!!"
 
+## 2026-12-03 — Input and Device Lab
+
+- Continue from published 563560b in isolated codex/revive-device-lab. Custody captures the original GraphysX archive and seven pre-existing Web checkouts; no archive edits, migration, cleanup, hardware access or MCP expansion.
+- Recover all five simulation profiles behind a modern Archives route and ordinary v2 bench. The historic lab was 2D; the current 3D presentation and keyboard axes are disclosed adaptations. Studio receives an editable visual snapshot, not a protocol session.
+- Pin 14 native/prior-Web sources and four exact images. Read-only RAR extraction recovers Atmel MainCubx D/E/S/C command sender; AtmelCard is a stub. MeArm firmware confirms stale x/c/v assignments and LED semantics. Keep pin8 vs firmware pin11/A5, paired alarm addresses and synthetic acknowledgements explicit.
+- Six focused Node contracts pass; source audit compares all native bytes, including the RAR container and members. Browser qualification, responsive captures, persistent edited saves, full release gate and exact public reception remain required before release claims.
+- Production-bundle focused browser qualification passes all five profiles, 182-point sweeps, all eight IOs/four alarm pairs/four servos, actual shared-frame keyboard/mouse plus synthetic gamepad, blur release, exact edited save across process restart, 320/390/844 layouts and four ownership fences. The first harness attempt stacked fetch-delay hooks; guard installation once per document. A dev-only store probe produced refused localhost requests; qualify the unmodified production bundle instead of filtering those errors. Preserve both negative receipts. Inspect desktop/mobile/Studio captures and ship a real bench thumbnail.
+- The installed unmodified game client passes action bursts and the 182-point sonar state on production output; isolate its fresh artifacts from the failed development probe. Typecheck, full lint and 30 focused contracts pass. Publish the simulation-only guide and update both recovery registers to54 mapped equivalents/subsets, with every remaining fidelity statement retained. Freeze one coherent commit for the full local gate and hosted/public qualification; no physical acceptance is claimed.
+- Inspecting the standard client's1280x720 capture reveals a clipped deck corner despite the prior responsive control checks. Replace fixed extents with actual visible bounds and include subject depth in the fit. Stop the initial full gate before completion; retain its receipt as interrupted. Add explicit projected-vertex/frustum and clear-canvas assertions, including1280x720, then qualify the corrected revision without relaxing assertions or deadlines.
+
 ## 2026-12-02 — Blender Level1 and the seven-point flight path
 
 - Continue from published d6752a8 in isolated codex/revive-archive-prototypes. Fresh custody baseline protects the native archive and six other existing repositories; no source writes, migration, cleanup or MCP expansion.

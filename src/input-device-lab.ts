@@ -27,9 +27,9 @@ export type DeviceLabState = {
 };
 
 export const DEVICE_PROFILES: ReadonlyArray<{ id: DeviceProfileId; label: string; wire: string }> = [
-  { id: "physx-robot", label: "PhysX Robot", wire: "4-byte [10 cmd pin value]" },
+  { id: "physx-robot", label: "PhysX Robot", wire: "4-byte hex [10 cmd pin value]" },
   { id: "ballz18-comok", label: "BallZ18 COMOK", wire: "4-byte + -COMOK-- / CSV" },
-  { id: "scene3d", label: "Scene3D", wire: "5-byte [10 cmd pin value 04]" },
+  { id: "scene3d", label: "Scene3D", wire: "5-byte hex [10 cmd pin value 04]" },
   { id: "mearm", label: "MeArm", wire: "H/A/a/z/x/c/v text" },
   { id: "atmel-cubx", label: "AtmelCubx", wire: "D/E/S/C ASCII + raw IO" }
 ];
@@ -41,7 +41,7 @@ const asciiHex = (value: string): string => hex(Array.from(value, (character) =>
 export class InputDeviceLab {
   private state: DeviceLabState = {
     transport: "simulation",
-    hardwareAvailable: typeof navigator !== "undefined" && "serial" in navigator && window.isSecureContext,
+    hardwareAvailable: false,
     profile: "physx-robot",
     baud: 9600,
     armed: false,
@@ -78,6 +78,8 @@ export class InputDeviceLab {
 
   setProfile(profile: DeviceProfileId): void {
     if (!DEVICE_PROFILES.some((candidate) => candidate.id === profile)) return;
+    this.setArmed(false);
+    this.state.meArm.started = false;
     this.state.profile = profile;
     this.info(`${DEVICE_PROFILES.find((candidate) => candidate.id === profile)?.label ?? profile} selected · 9600 baud simulation`);
   }
@@ -89,6 +91,7 @@ export class InputDeviceLab {
   }
 
   sendRobot(command: RobotCommand): boolean {
+    if (!this.robotProfile() || ![2, 4, 6, 8].includes(command)) return this.block("Robot command unavailable for this profile");
     if (command !== 2 && !this.state.armed) {
       this.addLog("BLOCKED", `command ${command} requires ARM`, []);
       return false;
@@ -99,11 +102,13 @@ export class InputDeviceLab {
   }
 
   setPin(on: boolean): void {
+    if (!this.robotProfile()) { this.block("Pin command unavailable for this profile"); return; }
     this.state.pinOn = on;
     this.transact(this.robotFrame(127, this.state.pin, on ? 1 : 0), `pin ${this.state.pin} ${on ? "ON" : "OFF"}`, "-Ok");
   }
 
   identify(): void {
+    if (this.state.profile === "atmel-cubx") { this.info("No native Atmel identification frame established"); return; }
     const response = this.state.profile === "ballz18-comok"
       ? "-COMOK--"
       : this.state.profile === "scene3d"
@@ -116,11 +121,13 @@ export class InputDeviceLab {
   }
 
   readSonar(): void {
+    if (!this.robotProfile()) { this.block("Sonar unavailable for this profile"); return; }
     this.state.sonarDistanceCm = 42 + ((this.state.sonarDistanceCm * 7) % 71);
     this.transact(this.robotFrame(129, 0, 0), "single sonar", `${this.state.sonarDistanceCm}-Ok`);
   }
 
   sweepSonar(): void {
+    if (!this.robotProfile()) { this.block("Sonar unavailable for this profile"); return; }
     const forward = Array.from({ length: 91 }, (_, index) => {
       const angle = index * 2;
       return { angle, radius: this.radarRadius(angle, 0), pass: "forward" as const };
@@ -135,13 +142,14 @@ export class InputDeviceLab {
   }
 
   toggleIo(index: number): void {
-    if (index < 0 || index >= 8) return;
+    if (this.state.profile !== "atmel-cubx" || !Number.isInteger(index) || index < 0 || index >= 8) return;
     this.state.io[index] = !this.state.io[index];
     const prefix = this.state.io[index] ? "D" : "E";
     this.transact([prefix.charCodeAt(0), index], `IO ${index} ${this.state.io[index] ? "ON" : "OFF"}`, "-Ok");
   }
 
   toggleSchedule(index: number): void {
+    if (this.state.profile !== "atmel-cubx" || !Number.isInteger(index)) return;
     const schedule = this.state.schedules[index];
     if (!schedule) return;
     schedule.enabled = !schedule.enabled;
@@ -151,6 +159,7 @@ export class InputDeviceLab {
   }
 
   setServo(id: ServoId, value: number): void {
+    if (this.state.profile !== "mearm" || !["middle", "left", "right", "claw"].includes(id) || !Number.isFinite(value)) return;
     const clamped = Math.max(0, Math.min(180, Math.round(value)));
     this.state.meArm[id] = clamped;
     const prefix: Record<ServoId, string> = { middle: "z", left: "x", right: "c", claw: "v" };
@@ -158,20 +167,34 @@ export class InputDeviceLab {
   }
 
   setMeArmStarted(started: boolean): boolean {
+    if (this.state.profile !== "mearm") return this.block("MeArm command unavailable for this profile");
     if (started && !this.state.armed) {
       this.addLog("BLOCKED", "MeArm start requires ARM", []);
       return false;
     }
     this.state.meArm.started = started;
-    this.transact(started ? "A" : "a", `MeArm LED ${started ? "ON" : "OFF"}`, started ? "started" : "stopped");
+    this.transact(started ? "A" : "a", `MeArm LED ${started ? "ON" : "OFF"}`, started ? "LED high" : "LED low");
     return true;
   }
 
   private robotFrame(command: number, pin: number, value: number): number[] | string {
-    if (this.state.profile === "mearm") return "H";
     const bytes = [0x10, command, pin, value];
     return this.state.profile === "scene3d" ? [...bytes, 0x04] : bytes;
   }
+
+  setSchedule(index: number, start: string, stop: string): boolean {
+    if (this.state.profile !== "atmel-cubx" || !Number.isInteger(index) || !this.state.schedules[index] || !/^([01]\d|2[0-3])[0-5]\d$/.test(start) || !/^([01]\d|2[0-3])[0-5]\d$/.test(stop)) return this.block("Valid HHMM times required");
+    Object.assign(this.state.schedules[index], { start, stop });
+    return true;
+  }
+
+  setTime(hours: number, minutes: number): boolean {
+    if (this.state.profile !== "atmel-cubx" || !Number.isInteger(hours) || !Number.isInteger(minutes) || hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return this.block("Valid clock time required");
+    this.transact(`S${String(hours).padStart(2, "0")}${String(minutes).padStart(2, "0")}`, "Atmel clock", "-Ok"); return true;
+  }
+
+  private robotProfile(): boolean { return ["physx-robot", "ballz18-comok", "scene3d"].includes(this.state.profile); }
+  private block(text: string): false { this.addLog("BLOCKED", text, []); return false; }
 
   private transact(frame: number[] | string, label: string, response: string): void {
     this.addLog("TX", label, frame);
