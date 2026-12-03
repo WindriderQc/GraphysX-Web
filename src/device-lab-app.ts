@@ -4,17 +4,28 @@ import { visibleSceneBounds } from "./visible-scene-bounds";
 import { InputDeviceLab, DEVICE_PROFILES, type DeviceProfileId, type RobotCommand, type ServoId } from "./input-device-lab";
 import { buildDeviceBench, deviceBenchCommands, DEVICE_IMAGES, DEVICE_SOURCE, DEVICE_WORLD } from "./device-lab-scene";
 import { labInput, type LabInput } from "./device-lab-input";
+import { deviceViewLinks, mountUnityDeviceScene, type DeviceView } from "./device-lab-unity-app";
 import "./device-lab.css";
 
 export function mountDeviceLab(root: HTMLElement, host: PlatformHost, onHome: () => void, onStudio: () => void) {
+  let view: DeviceView = "bench";
+  let current: ReturnType<typeof mountDeviceBench> | ReturnType<typeof mountUnityDeviceScene>;
+  const change = (next: DeviceView) => { if (next === view || !current.canLeave()) return; current.dispose(); view = next; current = mount(); };
+  const mount = () => view === "bench" ? mountDeviceBench(root, host, onHome, onStudio, change) : mountUnityDeviceScene(root, host, view, onHome, onStudio, change);
+  current = mount();
+  return { state: () => ({ ...current.state(), view }), advanceTime: (ms: number) => current.advanceTime(ms), dispose: () => current.dispose() };
+}
+
+function mountDeviceBench(root: HTMLElement, host: PlatformHost, onHome: () => void, onStudio: () => void, onView: (view: DeviceView) => void) {
   const { api } = host, lab = new InputDeviceLab(), abort = new AbortController(), keys = new Set<string>(), mouse = new Set<number>();
-  const initial = { id: host.world.getClock().worldId, revision: api.state()?.revision }, previous = { title: document.title, orbit: host.orbitEnabled };
-  let ready = false, foreign = false, creating = false, disposed = false, error = "", lastUi = 0, input: LabInput = labInput(keys, mouse, []);
+  const initial = { id: host.world.getClock().worldId, revision: host.world.getClock().revision }, previous = { title: document.title, orbit: host.orbitEnabled };
+  let ready = false, foreign = false, creating = false, disposed = false, authored = false, expectedRevision: number | undefined, error = "", lastUi = 0, input: LabInput = labInput(keys, mouse, []);
   const owned = () => ready && !foreign && host.world.getClock().worldId === DEVICE_WORLD;
+  const markEdits = () => { if (owned() && expectedRevision !== host.world.getClock().revision) authored = true; };
   const url = (path: string) => import.meta.env.BASE_URL + path.slice(1);
   const surface = document.createElement("main"); surface.className = "gx-device-lab";
   surface.innerHTML = `<header class="gx-device-header"><button data-device-home>← Accueil</button><span>Archives / Laboratoire</span><button data-device-studio>Ouvrir dans le Studio ↗</button></header>
-    <section class="gx-device-panel"><p class="gx-device-kicker">LES COMMANDES RETROUVÉES</p><h1>Branche ta curiosité.</h1><p>Cinq profils historiques, un banc pour explorer leurs commandes. Tout se passe ici en simulation.</p>
+    <section class="gx-device-panel"><p class="gx-device-kicker">LES COMMANDES RETROUVÉES</p>${deviceViewLinks("bench")}<h1>Branche ta curiosité.</h1><p>Cinq profils historiques et deux scènes Unity d’origine. Choisis une composition, explore ses commandes puis conserve ton instantané dans le Studio.</p>
     <p class="gx-device-badge">SIMULATION · aucun appareil connecté</p><label class="gx-device-profile">Profil <select data-device-profile>${DEVICE_PROFILES.map(p => `<option value="${p.id}">${p.label}</option>`).join("")}</select></label><p data-device-wire class="gx-device-wire"></p>
     <div class="gx-device-actions"><button data-device-identify>Identifier</button><button data-device-arm aria-pressed="false">Armer la simulation</button><button data-device-frame>Recentrer le banc</button></div>
     <fieldset data-device-robot><legend>Robot et sonar</legend><div class="gx-device-dpad"><button data-device-command="8">↑ Avancer</button><button data-device-command="4">← Gauche</button><button data-device-command="2">■ STOP</button><button data-device-command="6">Droite →</button></div><div class="gx-device-actions"><button data-device-pin aria-pressed="false">Broche 8 : OFF</button><button data-device-sonar>Lire le sonar</button><button data-device-sweep>Balayer 0° → 180° → 0°</button></div><p data-device-distance>Distance simulée : 64 cm</p><svg data-device-radar viewBox="0 0 240 125" role="img" aria-label="Balayage sonar simulé"><path d="M10 120 A110 110 0 0 1 230 120 M120 10 V120 M10 120 H230" fill="none" stroke="#506b8b"/><polyline fill="none" stroke="#58f1bb" stroke-width="2"/></svg></fieldset>
@@ -59,7 +70,8 @@ export function mountDeviceLab(root: HTMLElement, host: PlatformHost, onHome: ()
     const log = el("[data-device-log]"); log.replaceChildren(...s.log.map(entry => { const li = document.createElement("li"), text = document.createElement("span"), code = document.createElement("code"); text.textContent = `${entry.at} ${entry.direction} · ${entry.text.slice(0, 240)}`; code.textContent = entry.hex.length > 400 ? entry.hex.slice(0, 400) + "…" : entry.hex; li.append(text, code); return li; }));
     el("[data-device-notice]").textContent = foreign ? "Une autre scène est active. Tu peux la conserver dans le Studio." : error || (!ready ? "Chargement des références…" : "Simulation prête · instantané visuel disponible dans le Studio"); renderInput();
   };
-  const act = (fn: () => unknown) => { if (!owned()) return; fn(); const commands = deviceBenchCommands(lab.getState()).filter(c => "id" in c && api.query({ ids: [c.id] })[0]?.tags.includes("device-indicator")); const result = api.transaction(commands); if (!result.ok) error = result.error ?? "Mise à jour impossible"; render(); };
+  const act = (fn: () => unknown) => { if (!owned()) return; markEdits(); fn(); const commands = deviceBenchCommands(lab.getState()).filter(c => "id" in c && api.query({ ids: [c.id] })[0]?.tags.includes("device-indicator")); const result = api.transaction(commands); expectedRevision = host.world.getClock().revision; if (!result.ok) error = result.error ?? "Mise à jour impossible"; render(); };
+  for (const button of surface.querySelectorAll<HTMLButtonElement>("[data-device-view]")) button.onclick = () => onView(button.dataset.deviceView as DeviceView);
   el("[data-device-home]").onclick = onHome; el("[data-device-studio]").onclick = onStudio; el("[data-device-frame]").onclick = frame;
   el<HTMLSelectElement>("[data-device-profile]").onchange = e => act(() => lab.setProfile((e.target as HTMLSelectElement).value as DeviceProfileId));
   el("[data-device-arm]").onclick = () => act(() => lab.setArmed(!lab.getState().armed)); el("[data-device-identify]").onclick = () => act(() => lab.identify());
@@ -83,13 +95,13 @@ export function mountDeviceLab(root: HTMLElement, host: PlatformHost, onHome: ()
   const frames = host.subscribeFrame(() => { if (disposed || !owned()) return; input = labInput(keys, mouse, navigator.getGamepads?.() ?? []); if (performance.now() - lastUi > 100) { lastUi = performance.now(); renderInput(); } });
   void fetch(url(DEVICE_SOURCE), { signal: abort.signal }).then(async r => { if (!r.ok) throw Error(`Sources HTTP ${r.status}`); return await r.json() as { schema: string }; }).then(source => {
     if (disposed || foreign) return;
-    if (host.world.getClock().worldId !== initial.id || api.state()?.revision !== initial.revision) { foreign = true; render(); return; }
+    if (host.world.getClock().worldId !== initial.id || host.world.getClock().revision !== initial.revision) { foreign = true; render(); return; }
     if (source.schema !== "graphysx.device-lab-source/v1") throw Error("Références invalides"); creating = true;
     try { const result = api.create(buildDeviceBench()); if (!result.ok) throw Error(result.error); } finally { creating = false; }
-    ready = true; api.pause(true); host.setMode("scene"); host.applyEnvironment(); act(() => {}); frame(); render();
+    ready = true; api.pause(true); expectedRevision = host.world.getClock().revision; host.setMode("scene"); host.applyEnvironment(); act(() => {}); frame(); render();
   }).catch((cause: unknown) => { if (!disposed && !foreign) { error = cause instanceof Error ? cause.message : String(cause); render(); } });
   render();
-  return { state: () => ({ id: "device-lab", ready: owned(), phase: foreign ? "foreign" : error ? "error" : ready ? "simulation" : "loading", notice: error, coordinateSystem: "Y up; input Y up; current bench in metres", ...lab.getState(), input, entities: owned() ? api.query({ tag: "device-bench" }) : [] }), advanceTime: (ms: number) => { if (!Number.isFinite(ms) || ms < 0) throw Error("Non-negative milliseconds required"); if (owned()) { input = labInput(keys, mouse, navigator.getGamepads?.() ?? []); api.step(Math.min(ms / 1000, 30)); renderInput(); } }, dispose: () => {
+  return { state: () => ({ id: "device-lab", ready: owned(), phase: foreign ? "foreign" : error ? "error" : ready ? "simulation" : "loading", notice: error, coordinateSystem: "Y up; input Y up; current bench in metres", ...lab.getState(), input, entities: owned() ? api.query({ tag: "device-bench" }) : [] }), canLeave: () => { markEdits(); if (!owned() || authored) { error = "Ouvre la scène dans le Studio pour conserver tes modifications avant de changer de composition."; render(); return false; } return true; }, advanceTime: (ms: number) => { if (!Number.isFinite(ms) || ms < 0) throw Error("Non-negative milliseconds required"); if (owned()) { markEdits(); input = labInput(keys, mouse, navigator.getGamepads?.() ?? []); api.step(Math.min(ms / 1000, 30)); expectedRevision = host.world.getClock().revision; renderInput(); } }, dispose: () => {
     if (disposed) return; const restore = owned(); clear(); disposed = true; abort.abort(); unsubscribe(); frames(); window.removeEventListener("keydown", keydown); window.removeEventListener("keyup", keyup); window.removeEventListener("blur", clear); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("pointerup", pointerup); window.removeEventListener("pointercancel", clear); window.removeEventListener("resize", frame); if (restore) host.setOrbitEnabled(previous.orbit); surface.remove(); document.title = previous.title;
   } };
 }

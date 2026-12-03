@@ -234,26 +234,41 @@
     {
       "id": "device-lab",
       "phase": "ported-simulation",
-      "fidelity": "native-protocol-evidence-current-presentation",
+      "fidelity": "native-unity-compositions-and-protocol-evidence-with-explicit-adapters",
       "route": "?app=device-lab",
       "evidence": "public/assets/ports/device-lab.json",
       "implementation": "src/device-lab-app.ts",
       "sourceFamily": "ArduinoGUI, Scene3D, BallZ18, MeArmUnity and AtmelCubx63_2003.rar",
       "sourceFilesHashed": 14,
       "exactRuntimeAssets": 4,
+      "nativeCompositions": {
+        "evidence": "public/assets/ports/unity-device-scenes.json",
+        "implementation": "src/device-lab-unity-scene.ts",
+        "sourceFilesHashed": 23,
+        "views": [
+          { "id": "serialcomm", "source": "Assets/!Scenes/SerialComm.unity", "gameObjects": 6, "primitiveMeshes": 2 },
+          { "id": "arduinoctrl", "source": "Assets/Scenes/ArduinoCtrl.unity", "gameObjects": 16, "primitiveMeshes": 6 }
+        ]
+      },
       "discovered": [
         "Atmel MainCubx.cpp in the read-only RAR establishes D/E/S/C framing; AtmelCard is a stub.",
         "MeArmUnity firmware confirms x/c/v stale assignments and A/a LED semantics.",
-        "Original lab was a 2D dashboard; the editable 3D bench is a disclosed current adaptation."
+        "The prior Web lab was a 2D dashboard; the editable 3D bench remains a disclosed current adaptation.",
+        "Two distinct native Unity compositions retain their source hierarchy, poses, primitive materials, cameras and simulated script bindings.",
+        "ArduinoCtrl serializes four servo overrides to -1; no servo command is invented and CommCheck has no native click action."
       ],
       "remaining": [
         "Hardware, timing, mechanics and native pixel parity unverified; simulation never opens a transport.",
         "PhysX pin8 UI differs from firmware pin11/A5 and HIGH255; synthetic ACKs and distances remain explicit.",
-        "Exact COMOK firmware, electronic alarm execution and legacy runtime wiring remain unestablished."
+        "Exact COMOK firmware, electronic alarm execution and legacy runtime wiring remain unestablished.",
+        "Native Canvas/font, skybox, ambient and shader parity are not established; responsive HTML and current lighting are disclosed adapters."
       ],
       "verification": [
         "test/device-lab.test.mjs",
-        "scripts/smoke-device-lab.mjs"
+        "scripts/smoke-device-lab.mjs",
+        "test/unity-devices.test.mjs",
+        "scripts/smoke-device-lab-unity.mjs",
+        "scripts/smoke-device-lab-unity-lifecycle.mjs"
       ]
     }
   ],
