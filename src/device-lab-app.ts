@@ -1,4 +1,6 @@
 import type { PlatformHost } from "./platform-host";
+import { Vector3 } from "three";
+import { visibleSceneBounds } from "./visible-scene-bounds";
 import { InputDeviceLab, DEVICE_PROFILES, type DeviceProfileId, type RobotCommand, type ServoId } from "./input-device-lab";
 import { buildDeviceBench, deviceBenchCommands, DEVICE_IMAGES, DEVICE_SOURCE, DEVICE_WORLD } from "./device-lab-scene";
 import { labInput, type LabInput } from "./device-lab-input";
@@ -27,11 +29,14 @@ export function mountDeviceLab(root: HTMLElement, host: PlatformHost, onHome: ()
     if (!owned()) return;
     const card = el(".gx-device-panel").getBoundingClientRect(), header = el(".gx-device-header").getBoundingClientRect(), compact = innerWidth <= 740;
     const safe = compact ? { x: innerWidth / 2, y: (header.bottom + card.top) / 2, w: innerWidth - 24, h: Math.max(90, card.top - header.bottom - 20) } : { x: (card.right + innerWidth) / 2, y: (header.bottom + innerHeight) / 2, w: innerWidth - card.right - 32, h: innerHeight - header.bottom - 30 };
-    const tangent = Math.tan(host.camera.fov * Math.PI / 360), distance = Math.max(10, 6 / (tangent * host.camera.aspect * safe.w / innerWidth), 4 / (tangent * safe.h / innerHeight));
+    const roots = api.query({ tag: "device-bench" }).filter(e => !e.parentId).flatMap(e => { const object = host.world.getEntityObject(e.id); return object ? [object] : []; }), bounds = visibleSceneBounds(roots);
+    if (bounds.isEmpty()) return;
+    const center = bounds.getCenter(new Vector3()), half = bounds.getSize(new Vector3()).multiplyScalar(.5), direction = new Vector3(1, 1.08, 1.5).normalize(), right = new Vector3(direction.z, 0, -direction.x).normalize(), up = new Vector3().crossVectors(direction, right).normalize();
+    const extent = (a: Vector3) => Math.abs(a.x) * half.x + Math.abs(a.y) * half.y + Math.abs(a.z) * half.z;
+    const tangent = Math.tan(host.camera.fov * Math.PI / 360), distance = Math.max(8, extent(right) / (tangent * host.camera.aspect * safe.w / innerWidth), extent(up) / (tangent * safe.h / innerHeight)) * 1.13 + extent(direction);
     const dx = (safe.x / innerWidth * 2 - 1) * distance * tangent * host.camera.aspect, dy = (1 - safe.y / innerHeight * 2) * distance * tangent;
-    // Camera right=(.832,0,-.555), up=(-.285,.857,-.429) for this fixed overview.
-    const target: [number, number, number] = [-dx * .832 + dy * .285, .5 - dy * .857, dx * .555 + dy * .429];
-    host.setOrbitEnabled(true); host.frameView([target[0] + distance * .476, target[1] + distance * .515, target[2] + distance * .714], target, 0);
+    const target = center.addScaledVector(right, -dx).addScaledVector(up, -dy);
+    host.setOrbitEnabled(true); host.frameView(target.clone().addScaledVector(direction, distance).toArray() as [number, number, number], target.toArray() as [number, number, number], 0);
   };
   const renderInput = () => {
     el("[data-device-pointer]").style.transform = `translate(${input.horizontal * 50}px,${-input.vertical * 50}px)`;
