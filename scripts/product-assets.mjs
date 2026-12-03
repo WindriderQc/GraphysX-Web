@@ -146,6 +146,7 @@ export async function productAssetManifest() {
   // Complete TVA rigs load only on the CubZ route; their source data is not JS boot code.
   for (const url of await anyAssetLiterals("src/cubz-menu-scene.ts")) wanted.add(url);
   for (const url of await anyAssetLiterals("src/cubx-atmel-scene.ts")) wanted.add(url);
+  for (const url of await anyAssetLiterals("src/device-lab-scene.ts")) wanted.add(url);
   for (const source of ["src/archive-playground-scene.ts", "src/archive-dominus-scene.ts", "src/archive-ballz-tracks-scene.ts", "src/archive-xml-worlds-scene.ts", "src/ballz18-scene.ts", "src/zombiekiller-scene.ts", "src/archive-selectors-source.ts", "src/archive-prototypes-source.ts"]) {
     for (const url of await anyAssetLiterals(source)) {
       if (url.endsWith(".json")) for (const asset of await modelManifestAssets(PUBLIC, url)) wanted.add(asset);

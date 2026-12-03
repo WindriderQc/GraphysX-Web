@@ -13,6 +13,8 @@
     "test": "node --test \"test/*.test.mjs\"",
     "lint": "eslint . --max-warnings 0",
     "verify": "node scripts/verify.mjs",
+    "smoke:device-lab": "node scripts/smoke-device-lab.mjs",
+    "assets:device-lab": "node scripts/vendor-device-lab.mjs",
     "smoke:archive-prototypes": "node scripts/smoke-archive-prototypes.mjs",
     "smoke:archive-prototypes-lifecycle": "node scripts/smoke-archive-prototypes-lifecycle.mjs",
     "assets:archive-prototypes": "node scripts/vendor-archive-prototypes.mjs && node scripts/build-asset-catalog.mjs",

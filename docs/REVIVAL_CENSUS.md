@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-12-02. **53 fiches ont une destination ou un sous-ensemble actuel ; 1 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2026-12-03. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -300,15 +300,15 @@ Contrôles liés : [smoke-cubz-menu.mjs](../scripts/smoke-cubz-menu.mjs).
 
 Source : 3. Implemented legacy scene classes and modes, ligne 90 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : sources ou ancien aperçu seulement.** Le laboratoire historique et ses protocoles sont conservés ; aucun accès produit exact ni réception physique n’est établi par ce lot.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les cinq profils du laboratoire sont accessibles dans Archives : trames retrouvées, entrées, sonar, I/O, alarmes et servos en simulation. Le banc 3D actuel est un instantané éditable et sauvegardable dans le Studio, pas une composition native retrouvée.
 
-- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+- Accueil → Archives → Laboratoire · entrées et appareils → Studio — [?app=device-lab](https://graphysx.specialblend.ca/?app=device-lab) ; [branchement](../src/main.ts).
 
-À poursuivre : Porter la simulation dans le moteur actuel, puis valider le matériel séparément avec autorisation.
+À poursuivre : Réception physique avec autorisation, firmware COMOK exact, comportement électronique Atmel, timing et mécanique native restent à établir. Broche 8, alarmes par paires et réponses synthétiques sont des adaptations documentées ; ce lien ne signifie pas une restauration complète.
 
-Implémentation / données : [src/input-device-lab.ts](../src/input-device-lab.ts).
+Implémentation / données : [src/input-device-lab.ts](../src/input-device-lab.ts), [src/device-lab-input.ts](../src/device-lab-input.ts), [src/device-lab-app.ts](../src/device-lab-app.ts), [src/device-lab-scene.ts](../src/device-lab-scene.ts), [public/assets/ports/device-lab.json](../public/assets/ports/device-lab.json).
 
-Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+Contrôles liés : [device-lab.test.mjs](../test/device-lab.test.mjs), [smoke-device-lab.mjs](../scripts/smoke-device-lab.mjs).
 
 <a id="archive-census-21"></a>
 ## 21. Three.js Playground

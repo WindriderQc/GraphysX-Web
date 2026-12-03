@@ -14,11 +14,13 @@ Les commits et descriptions de PR conservent les résultats de validation et de 
 
 Les [54 fiches historiques sont maintenant rapprochées](REVIVAL_CENSUS.md) une par une,
 avec leurs sources, leur destination réelle et le travail restant. Le [registre JSON](revival-census.json)
-conserve séparément l’ancien état et le constat actuel. **53 fiches ont un équivalent ou un
-sous-ensemble accessible ; 1 reste sans accès produit exact établi.** Ce n’est pas un score
+conserve séparément l’ancien état et le constat actuel. **54 fiches ont un équivalent ou un
+sous-ensemble accessible ; aucune ne reste sans lien produit établi.** Ce n’est pas un score
 de restauration : plusieurs destinations actuelles gardent des limites de fidélité explicites.
 
-La fiche sans accès produit établi est le laboratoire matériel. Le
+Le [laboratoire d’entrées et appareils](REVIVAL_DEVICE_LAB.md) ouvre ses cinq profils en
+simulation, avec moniteur et instantané éditable dans le Studio. Les protocoles ont leurs
+sources et empreintes; aucune réception matérielle n’est impliquée. Le
 [prototype Blender Level1 et la spline historique](PROTOTYPES_REVIVAL.md) ont leurs
 visites sources et leur accès au Studio, avec adaptations et recherches restantes explicites.
 Les codes/données restent conservés. Les petits jeux restent un lot à

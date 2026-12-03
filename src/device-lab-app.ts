@@ -1,0 +1,90 @@
+import type { PlatformHost } from "./platform-host";
+import { InputDeviceLab, DEVICE_PROFILES, type DeviceProfileId, type RobotCommand, type ServoId } from "./input-device-lab";
+import { buildDeviceBench, deviceBenchCommands, DEVICE_IMAGES, DEVICE_SOURCE, DEVICE_WORLD } from "./device-lab-scene";
+import { labInput, type LabInput } from "./device-lab-input";
+import "./device-lab.css";
+
+export function mountDeviceLab(root: HTMLElement, host: PlatformHost, onHome: () => void, onStudio: () => void) {
+  const { api } = host, lab = new InputDeviceLab(), abort = new AbortController(), keys = new Set<string>(), mouse = new Set<number>();
+  const initial = { id: host.world.getClock().worldId, revision: api.state()?.revision }, previous = { title: document.title, orbit: host.orbitEnabled };
+  let ready = false, foreign = false, creating = false, disposed = false, error = "", lastUi = 0, input: LabInput = labInput(keys, mouse, []);
+  const owned = () => ready && !foreign && host.world.getClock().worldId === DEVICE_WORLD;
+  const url = (path: string) => import.meta.env.BASE_URL + path.slice(1);
+  const surface = document.createElement("main"); surface.className = "gx-device-lab";
+  surface.innerHTML = `<header class="gx-device-header"><button data-device-home>← Accueil</button><span>Archives / Laboratoire</span><button data-device-studio>Ouvrir dans le Studio ↗</button></header>
+    <section class="gx-device-panel"><p class="gx-device-kicker">LES COMMANDES RETROUVÉES</p><h1>Branche ta curiosité.</h1><p>Cinq profils historiques, un banc pour explorer leurs commandes. Tout se passe ici en simulation.</p>
+    <p class="gx-device-badge">SIMULATION · aucun appareil connecté</p><label class="gx-device-profile">Profil <select data-device-profile>${DEVICE_PROFILES.map(p => `<option value="${p.id}">${p.label}</option>`).join("")}</select></label><p data-device-wire class="gx-device-wire"></p>
+    <div class="gx-device-actions"><button data-device-identify>Identifier</button><button data-device-arm aria-pressed="false">Armer la simulation</button><button data-device-frame>Recentrer le banc</button></div>
+    <fieldset data-device-robot><legend>Robot et sonar</legend><div class="gx-device-dpad"><button data-device-command="8">↑ Avancer</button><button data-device-command="4">← Gauche</button><button data-device-command="2">■ STOP</button><button data-device-command="6">Droite →</button></div><div class="gx-device-actions"><button data-device-pin aria-pressed="false">Broche 8 : OFF</button><button data-device-sonar>Lire le sonar</button><button data-device-sweep>Balayer 0° → 180° → 0°</button></div><p data-device-distance>Distance simulée : 64 cm</p><svg data-device-radar viewBox="0 0 240 125" role="img" aria-label="Balayage sonar simulé"><path d="M10 120 A110 110 0 0 1 230 120 M120 10 V120 M10 120 H230" fill="none" stroke="#506b8b"/><polyline fill="none" stroke="#58f1bb" stroke-width="2"/></svg></fieldset>
+    <fieldset data-device-mearm hidden><legend>MeArm · quatre servos</legend><p>Angles simulés de 0° à 180°. A/a commande la lampe, pas le mouvement du bras.</p>${([['middle','Centre'],['left','Gauche'],['right','Droite'],['claw','Pince']] as const).map(([id,label]) => `<label class="gx-device-servo">${label}<input type="range" min="0" max="180" value="${id === 'claw' ? 25 : 90}" data-device-servo="${id}"><output data-device-angle="${id}">${id === 'claw' ? 25 : 90}°</output></label>`).join("")}<button data-device-led aria-pressed="false">Lampe MeArm : OFF</button></fieldset>
+    <fieldset data-device-atmel hidden><legend>AtmelCubx · huit sorties</legend><div class="gx-device-io">${Array.from({ length: 8 }, (_, i) => `<button data-device-io="${i}" aria-pressed="false"><img alt="" src="${url(DEVICE_IMAGES.closed)}">IO ${i}<span>OFF</span></button>`).join("")}</div><div class="gx-device-clock"><label>Horloge <input type="time" data-device-clock value="12:00"></label><button data-device-time>Envoyer l’heure</button></div><p>Quatre paires d’alarmes du prototype Web, adresses 0 / 2 / 4 / 6.</p>${lab.getState().schedules.map((s, i) => `<div class="gx-device-schedule"><span>${s.label}</span><label>Début<input aria-label="${s.label} début" data-device-start="${i}" type="time" value="${s.start.slice(0,2)}:${s.start.slice(2)}"></label><label>Fin<input aria-label="${s.label} fin" data-device-stop="${i}" type="time" value="${s.stop.slice(0,2)}:${s.stop.slice(2)}"></label><button data-device-schedule="${i}" aria-pressed="false">Activer</button></div>`).join("")}</fieldset>
+    <details open><summary>Moniteur d’entrées</summary><div class="gx-device-monitor" tabindex="0" aria-label="Zone du moniteur clavier souris"><div class="gx-device-target"><img src="${url(DEVICE_IMAGES.ring)}" alt=""><img data-device-pointer src="${url(DEVICE_IMAGES.target)}" alt="Position des axes"></div><p data-device-input></p></div><p>Manette : axes + boutons 1–4. Clavier : flèches/WASD, Ctrl, Alt, Shift, Espace. Clique ou place le focus dans le moniteur pour les boutons de souris. Les entrées restent séparées des commandes du robot.</p></details>
+    <details><summary>Traces TX / RX simulées · 9600 bauds</summary><p>Aucune trame ne quitte le navigateur. Les RX et distances ci-dessous sont synthétiques.</p><ol class="gx-device-log" data-device-log></ol></details>
+    <details><summary>Origine et adaptations</summary><p>PhysX Robot : trames de quatre octets. Scene3D : cinq octets avec terminaison 04. BallZ18 : détection COMOK et lecture CSV. MeArm : H/A/a/z/x/c/v. AtmelCubx : D/E, S et C retrouvés dans le RAR historique.</p><p>Le banc 3D est une présentation actuelle du laboratoire 2D. Il montre les angles et les sorties; il ne prédit pas la mécanique ou l’électronique. Les corrections MeArm et les valeurs initiales du prototype Web sont documentées. La broche 8 du prototype diffère des broches traitées par le firmware PhysX retrouvé.</p><p>Le Studio reçoit un instantané visuel modifiable et sauvegardable. Les traces, entrées et connexions ne font pas partie de cette scène.</p><a href="${url(DEVICE_SOURCE)}" target="_blank" rel="noopener">Consulter les sources et empreintes</a></details><p data-device-notice role="status">Chargement des références…</p></section>`;
+  root.append(surface); document.title = "Laboratoire d’entrées · GraphysX";
+  const el = <T extends HTMLElement = HTMLElement>(s: string) => surface.querySelector<T>(s)!;
+  const frame = () => {
+    if (!owned()) return;
+    const card = el(".gx-device-panel").getBoundingClientRect(), header = el(".gx-device-header").getBoundingClientRect(), compact = innerWidth <= 740;
+    const safe = compact ? { x: innerWidth / 2, y: (header.bottom + card.top) / 2, w: innerWidth - 24, h: Math.max(90, card.top - header.bottom - 20) } : { x: (card.right + innerWidth) / 2, y: (header.bottom + innerHeight) / 2, w: innerWidth - card.right - 32, h: innerHeight - header.bottom - 30 };
+    const tangent = Math.tan(host.camera.fov * Math.PI / 360), distance = Math.max(10, 6 / (tangent * host.camera.aspect * safe.w / innerWidth), 4 / (tangent * safe.h / innerHeight));
+    const dx = (safe.x / innerWidth * 2 - 1) * distance * tangent * host.camera.aspect, dy = (1 - safe.y / innerHeight * 2) * distance * tangent;
+    // Camera right=(.832,0,-.555), up=(-.285,.857,-.429) for this fixed overview.
+    const target: [number, number, number] = [-dx * .832 + dy * .285, .5 - dy * .857, dx * .555 + dy * .429];
+    host.setOrbitEnabled(true); host.frameView([target[0] + distance * .476, target[1] + distance * .515, target[2] + distance * .714], target, 0);
+  };
+  const renderInput = () => {
+    el("[data-device-pointer]").style.transform = `translate(${input.horizontal * 50}px,${-input.vertical * 50}px)`;
+    el("[data-device-input]").textContent = `${input.gamepad ?? "Clavier / souris"}\nX ${input.horizontal.toFixed(2)} · Y ${input.vertical.toFixed(2)}\nFeu ${input.fire.map(v => v ? "●" : "○").join(" ")} · Saut ${input.jump ? "●" : "○"}`;
+  };
+  const render = () => {
+    const s = lab.getState(), robot = ["physx-robot", "ballz18-comok", "scene3d"].includes(s.profile);
+    el("[data-device-robot]").hidden = !robot; el("[data-device-mearm]").hidden = s.profile !== "mearm"; el("[data-device-atmel]").hidden = s.profile !== "atmel-cubx";
+    el("[data-device-wire]").textContent = DEVICE_PROFILES.find(p => p.id === s.profile)!.wire;
+    for (const control of surface.querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLSelectElement>("button,input,select")) if (!control.matches("[data-device-home],[data-device-studio]")) control.disabled = !owned();
+    el<HTMLButtonElement>("[data-device-identify]").disabled = !owned() || s.profile === "atmel-cubx";
+    el("[data-device-arm]").textContent = s.armed ? "Désarmer · STOP" : "Armer la simulation"; el("[data-device-arm]").setAttribute("aria-pressed", String(s.armed));
+    el("[data-device-pin]").textContent = `Broche 8 : ${s.pinOn ? "ON" : "OFF"}`; el("[data-device-pin]").setAttribute("aria-pressed", String(s.pinOn));
+    el("[data-device-led]").textContent = `Lampe MeArm : ${s.meArm.started ? "ON" : "OFF"}`; el("[data-device-led]").setAttribute("aria-pressed", String(s.meArm.started));
+    el("[data-device-distance]").textContent = `Distance simulée : ${s.sonarDistanceCm} cm · ${s.radar.length} points de balayage`;
+    el("[data-device-radar] polyline").setAttribute("points", s.radar.map(p => `${120 + Math.cos(p.angle * Math.PI / 180) * p.radius},${120 - Math.sin(p.angle * Math.PI / 180) * p.radius}`).join(" "));
+    for (const [i, on] of s.io.entries()) { const b = el<HTMLButtonElement>(`[data-device-io="${i}"]`); b.setAttribute("aria-pressed", String(on)); b.querySelector("span")!.textContent = on ? "ON" : "OFF"; b.querySelector("img")!.src = url(on ? DEVICE_IMAGES.opened : DEVICE_IMAGES.closed); }
+    for (const [i, schedule] of s.schedules.entries()) { const b = el(`[data-device-schedule="${i}"]`); b.textContent = schedule.enabled ? "Désactiver" : "Activer"; b.setAttribute("aria-pressed", String(schedule.enabled)); }
+    for (const id of ["middle", "left", "right", "claw"] as const) { el<HTMLOutputElement>(`[data-device-angle="${id}"]`).value = s.meArm[id] + "°"; el<HTMLInputElement>(`[data-device-servo="${id}"]`).value = String(s.meArm[id]); }
+    const log = el("[data-device-log]"); log.replaceChildren(...s.log.map(entry => { const li = document.createElement("li"), text = document.createElement("span"), code = document.createElement("code"); text.textContent = `${entry.at} ${entry.direction} · ${entry.text.slice(0, 240)}`; code.textContent = entry.hex.length > 400 ? entry.hex.slice(0, 400) + "…" : entry.hex; li.append(text, code); return li; }));
+    el("[data-device-notice]").textContent = foreign ? "Une autre scène est active. Tu peux la conserver dans le Studio." : error || (!ready ? "Chargement des références…" : "Simulation prête · instantané visuel disponible dans le Studio"); renderInput();
+  };
+  const act = (fn: () => unknown) => { if (!owned()) return; fn(); const commands = deviceBenchCommands(lab.getState()).filter(c => "id" in c && api.query({ ids: [c.id] })[0]?.tags.includes("device-indicator")); const result = api.transaction(commands); if (!result.ok) error = result.error ?? "Mise à jour impossible"; render(); };
+  el("[data-device-home]").onclick = onHome; el("[data-device-studio]").onclick = onStudio; el("[data-device-frame]").onclick = frame;
+  el<HTMLSelectElement>("[data-device-profile]").onchange = e => act(() => lab.setProfile((e.target as HTMLSelectElement).value as DeviceProfileId));
+  el("[data-device-arm]").onclick = () => act(() => lab.setArmed(!lab.getState().armed)); el("[data-device-identify]").onclick = () => act(() => lab.identify());
+  for (const b of surface.querySelectorAll<HTMLButtonElement>("[data-device-command]")) b.onclick = () => act(() => lab.sendRobot(Number(b.dataset.deviceCommand) as RobotCommand));
+  el("[data-device-pin]").onclick = () => act(() => lab.setPin(!lab.getState().pinOn)); el("[data-device-sonar]").onclick = () => act(() => lab.readSonar()); el("[data-device-sweep]").onclick = () => act(() => lab.sweepSonar());
+  for (const b of surface.querySelectorAll<HTMLButtonElement>("[data-device-io]")) b.onclick = () => act(() => lab.toggleIo(Number(b.dataset.deviceIo)));
+  for (const b of surface.querySelectorAll<HTMLButtonElement>("[data-device-schedule]")) b.onclick = () => act(() => { const i = Number(b.dataset.deviceSchedule); if (lab.setSchedule(i, el<HTMLInputElement>(`[data-device-start="${i}"]`).value.replace(":", ""), el<HTMLInputElement>(`[data-device-stop="${i}"]`).value.replace(":", ""))) lab.toggleSchedule(i); });
+  el("[data-device-time]").onclick = () => act(() => { const [h, m] = el<HTMLInputElement>("[data-device-clock]").value.split(":").map(Number); lab.setTime(h, m); });
+  for (const slider of surface.querySelectorAll<HTMLInputElement>("[data-device-servo]")) slider.oninput = () => act(() => lab.setServo(slider.dataset.deviceServo as ServoId, Number(slider.value)));
+  el("[data-device-led]").onclick = () => act(() => lab.setMeArmStarted(!lab.getState().meArm.started));
+  const clear = () => { keys.clear(); mouse.clear(); input = labInput(keys, mouse, []); if (owned()) { lab.setArmed(false); render(); } };
+  const keydown = (e: KeyboardEvent) => { if (!owned() || /^(INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY)$/.test((e.target as HTMLElement)?.tagName) || e.metaKey) return; keys.add(e.code); if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault(); };
+  const keyup = (e: KeyboardEvent) => { keys.delete(e.code); };
+  const pointerdown = (e: PointerEvent) => { if (owned()) { mouse.add(e.button); el(".gx-device-monitor").setPointerCapture(e.pointerId); } };
+  const pointerup = (e: PointerEvent) => { mouse.delete(e.button); };
+  const contextmenu = (e: Event) => e.preventDefault();
+  const visibility = () => { if (document.hidden) clear(); };
+  window.addEventListener("keydown", keydown); window.addEventListener("keyup", keyup); window.addEventListener("blur", clear); document.addEventListener("visibilitychange", visibility);
+  el(".gx-device-monitor").addEventListener("pointerdown", pointerdown); el(".gx-device-monitor").addEventListener("contextmenu", contextmenu); window.addEventListener("pointerup", pointerup); window.addEventListener("pointercancel", clear); window.addEventListener("resize", frame);
+  const unsubscribe = host.world.subscribeEvents(e => { if (e.type === "world.loaded" && !creating && e.data.reason === "replace") { foreign = true; clear(); render(); } });
+  const frames = host.subscribeFrame(() => { if (disposed || !owned()) return; input = labInput(keys, mouse, navigator.getGamepads?.() ?? []); if (performance.now() - lastUi > 100) { lastUi = performance.now(); renderInput(); } });
+  void fetch(url(DEVICE_SOURCE), { signal: abort.signal }).then(async r => { if (!r.ok) throw Error(`Sources HTTP ${r.status}`); return await r.json() as { schema: string }; }).then(source => {
+    if (disposed || foreign) return;
+    if (host.world.getClock().worldId !== initial.id || api.state()?.revision !== initial.revision) { foreign = true; render(); return; }
+    if (source.schema !== "graphysx.device-lab-source/v1") throw Error("Références invalides"); creating = true;
+    try { const result = api.create(buildDeviceBench()); if (!result.ok) throw Error(result.error); } finally { creating = false; }
+    ready = true; api.pause(true); host.setMode("scene"); host.applyEnvironment(); act(() => {}); frame(); render();
+  }).catch((cause: unknown) => { if (!disposed && !foreign) { error = cause instanceof Error ? cause.message : String(cause); render(); } });
+  render();
+  return { state: () => ({ id: "device-lab", ready: owned(), phase: foreign ? "foreign" : error ? "error" : ready ? "simulation" : "loading", notice: error, coordinateSystem: "Y up; input Y up; current bench in metres", ...lab.getState(), input, entities: owned() ? api.query({ tag: "device-bench" }) : [] }), advanceTime: (ms: number) => { if (!Number.isFinite(ms) || ms < 0) throw Error("Non-negative milliseconds required"); if (owned()) { input = labInput(keys, mouse, navigator.getGamepads?.() ?? []); api.step(Math.min(ms / 1000, 30)); renderInput(); } }, dispose: () => {
+    if (disposed) return; const restore = owned(); clear(); disposed = true; abort.abort(); unsubscribe(); frames(); window.removeEventListener("keydown", keydown); window.removeEventListener("keyup", keyup); window.removeEventListener("blur", clear); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("pointerup", pointerup); window.removeEventListener("pointercancel", clear); window.removeEventListener("resize", frame); if (restore) host.setOrbitEnabled(previous.orbit); surface.remove(); document.title = previous.title;
+  } };
+}

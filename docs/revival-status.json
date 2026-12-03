@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-12-02",
+  "updated": "2026-12-03",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -230,6 +230,31 @@
         "scripts/smoke-archive-prototypes.mjs",
         "scripts/smoke-archive-prototypes-lifecycle.mjs"
       ]
+    },
+    {
+      "id": "device-lab",
+      "phase": "ported-simulation",
+      "fidelity": "native-protocol-evidence-current-presentation",
+      "route": "?app=device-lab",
+      "evidence": "public/assets/ports/device-lab.json",
+      "implementation": "src/device-lab-app.ts",
+      "sourceFamily": "ArduinoGUI, Scene3D, BallZ18, MeArmUnity and AtmelCubx63_2003.rar",
+      "sourceFilesHashed": 14,
+      "exactRuntimeAssets": 4,
+      "discovered": [
+        "Atmel MainCubx.cpp in the read-only RAR establishes D/E/S/C framing; AtmelCard is a stub.",
+        "MeArmUnity firmware confirms x/c/v stale assignments and A/a LED semantics.",
+        "Original lab was a 2D dashboard; the editable 3D bench is a disclosed current adaptation."
+      ],
+      "remaining": [
+        "Hardware, timing, mechanics and native pixel parity unverified; simulation never opens a transport.",
+        "PhysX pin8 UI differs from firmware pin11/A5 and HIGH255; synthetic ACKs and distances remain explicit.",
+        "Exact COMOK firmware, electronic alarm execution and legacy runtime wiring remain unestablished."
+      ],
+      "verification": [
+        "test/device-lab.test.mjs",
+        "scripts/smoke-device-lab.mjs"
+      ]
     }
   ],
   "previewReconciliation": [
@@ -331,7 +356,7 @@
       "id": "census-product-reconciliation",
       "state": "mapped-with-explicit-remaining-work",
       "evidence": "docs/revival-census.json",
-      "next": "53 records link to a current equivalent/subset; 1 remains source-only: Input & Device Lab. Continue per-record fidelity and media research with separate acceptance receipts. This is not a completion percentage."
+      "next": "54 records link to a current equivalent/subset. Continue explicit per-record fidelity and media research with separate acceptance receipts. This link count is not a restoration percentage or archive deletion clearance."
     },
     {
       "id": "cubz-original-keys",
@@ -360,8 +385,8 @@
     {
       "id": "device-integration",
       "state": "hardware-unverified",
-      "evidence": "docs/CUBX_ATMEL.md",
-      "next": "Separate protocol evidence/simulation from actual serial, Arduino and TCP acceptance."
+      "evidence": "docs/REVIVAL_DEVICE_LAB.md",
+      "next": "Five profiles and native command evidence are available in simulation. Hardware reception, firmware equivalence and mechanics need a separate authorized session."
     },
     {
       "id": "native-rendering",

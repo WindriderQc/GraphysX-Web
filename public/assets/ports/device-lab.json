@@ -1,0 +1,157 @@
+{
+  "schema": "graphysx.device-lab-source/v1",
+  "sourceFiles": [
+    {
+      "root": "archive",
+      "path": "web-prototype/src/input-device-lab.ts",
+      "fixture": "web-lab.ts",
+      "bytes": 7693,
+      "sha256": "d44901e1fa8bf1741fd8a9049d67a2fb8e77f94157d7e7c7608aa300da2be657"
+    },
+    {
+      "root": "archive",
+      "path": "web-prototype/src/engine/input-controller.ts",
+      "fixture": "web-input.ts",
+      "bytes": 7669,
+      "sha256": "e393d02d503b5975513ff125d63790b939a2753a1a6581abc33da66f706db417"
+    },
+    {
+      "root": "archive",
+      "path": "ArduinoGUI/ArduinoGUI/ArduinoGUI.cs",
+      "fixture": "ArduinoGUI.cs",
+      "bytes": 9932,
+      "sha256": "c62940cab9c82f97374f5a3ce4c1fdb15ef97921d95d67810f3eff7c2a5c3362"
+    },
+    {
+      "root": "archive",
+      "path": "ArduinoGUI/ArduinoCode/PhysXRobot/PhysXRobot.ino",
+      "fixture": "PhysXRobot.ino",
+      "bytes": 3347,
+      "sha256": "f3919803978547559f5aefd274c05c9f67c61d1fa878acfea923c5ddca626e07"
+    },
+    {
+      "root": "archive",
+      "path": "ArduinoGUI/ArduinoCode/PhysXRobot/SerialComm.h",
+      "fixture": "SerialComm.h",
+      "bytes": 641,
+      "sha256": "8202537a2d6f3c0b01d2a7090d144f4032c29a6a9bff78328a38e65008624af6"
+    },
+    {
+      "root": "archive",
+      "path": "ArduinoGUI/ArduinoCode/PhysXRobot/SonicSensor.h",
+      "fixture": "SonicSensor.h",
+      "bytes": 2822,
+      "sha256": "a3a3ec8a2455d69f0067079b719315f791a248fd2371c208a3cfabc552205848"
+    },
+    {
+      "root": "archive",
+      "path": "Scene3D/ArduinoCtrl.h",
+      "fixture": "ArduinoCtrl.h",
+      "bytes": 3276,
+      "sha256": "65ff6f9ab5b99e88435cc43d1bb9a62bba6574876e6633ac0ff5546c34fb73fa"
+    },
+    {
+      "root": "archive",
+      "path": "AtmelCubx/AtmelCubx/CubXScene.cpp",
+      "fixture": "CubXScene.cpp",
+      "bytes": 20010,
+      "sha256": "25626834a79e4d8a86f78598ec10f0f6a6c7e81aa94f445d9eae1ded45047ff0"
+    },
+    {
+      "root": "datalake",
+      "path": "bckup/Unity Projects/BallZ18/Assets/Scripts/networking/ArduinoComm.cs",
+      "fixture": "ArduinoComm.cs",
+      "bytes": 3127,
+      "sha256": "cf15ef769e615160be1045d43d952369b0cf9bb134b2b05e0bcbb4622eee4bcc"
+    },
+    {
+      "root": "datalake",
+      "path": "bckup/Unity Projects/BallZ18/ProjectSettings/InputManager.asset",
+      "fixture": "InputManager.asset",
+      "bytes": 5795,
+      "sha256": "6899d565dc36bafbf687af2bdfb45bcdcd9568d015fade4dc8d61363da6e1322"
+    },
+    {
+      "root": "datalake",
+      "path": "Codes/Arduino/MeArmUnity/MeArmUnity.ino",
+      "fixture": "MeArmUnity.ino",
+      "bytes": 6879,
+      "sha256": "dbe0e8919d62163bf17399b680be078a2f0a40b814412ef53b429cc33c25c8c2"
+    },
+    {
+      "root": "datalake",
+      "path": "Codes/AtmelCubx/AtmelCubx63_2003.rar",
+      "member": "AtmelCubx/MainCubx.cpp",
+      "containerSha256": "552d665c7ab8782a4f8847a80361a0088de5f1e97b869d0c7e40e167836511ec",
+      "fixture": "MainCubx.cpp",
+      "bytes": 23621,
+      "sha256": "490bc1e89555f249c4025846d6ffdf87c7ec9d39173382ba5c47999d92183d07"
+    },
+    {
+      "root": "datalake",
+      "path": "Codes/AtmelCubx/AtmelCubx63_2003.rar",
+      "member": "AtmelCubx/AtmelCard.h",
+      "containerSha256": "552d665c7ab8782a4f8847a80361a0088de5f1e97b869d0c7e40e167836511ec",
+      "fixture": "AtmelCard.h",
+      "bytes": 432,
+      "sha256": "bba376b556f5284ec75d8572595efd39df6f4acb2ed03444af89755334ba66bb"
+    },
+    {
+      "root": "datalake",
+      "path": "Codes/AtmelCubx/AtmelCubx63_2003.rar",
+      "member": "AtmelCubx/AtmelCard.cpp",
+      "containerSha256": "552d665c7ab8782a4f8847a80361a0088de5f1e97b869d0c7e40e167836511ec",
+      "fixture": "AtmelCard.cpp",
+      "bytes": 227,
+      "sha256": "1a9f224a66990be1a177d24bd3a23641335559a932854bb1f37a27b3cb1622f7"
+    }
+  ],
+  "assets": [
+    {
+      "url": "/assets/device-lab/OpenedIcon.bmp",
+      "bytes": 127154,
+      "sha256": "a7864a792cecb01db9d3fed3161baf93aeca7d2ba99427b5528a7c13367da88a",
+      "source": "archive/Yanik C++ BCKUP/Media/Models/OpenedIcon.bmp"
+    },
+    {
+      "url": "/assets/device-lab/ClosedIc.bmp",
+      "bytes": 127154,
+      "sha256": "f37ec3a25c52b81179332e2f650c34f0e33c25595ebb3c658465e2ca58fe7289",
+      "source": "archive/web-prototype/public/assets/device-lab/ClosedIc.bmp"
+    },
+    {
+      "url": "/assets/device-lab/Circle-Thick-Purple-300x300.png",
+      "bytes": 25498,
+      "sha256": "efe45e8ea41054500bc54280bede07030814984ffd8effc4829af66758b95767",
+      "source": "datalake/bckup/Unity Projects/BallZ18/Assets/Meshes/Textures/Circle-Thick-Purple-300x300.png"
+    },
+    {
+      "url": "/assets/device-lab/CenterTarget.png",
+      "bytes": 30868,
+      "sha256": "d4c8c4f4d70775a8d770ae943f03b10e53730f1a57f454ab1ec54fa55034c175",
+      "source": "datalake/bckup/Unity Projects/BallZ18/Assets/Meshes/Textures/CenterTarget.png"
+    }
+  ],
+  "faithful": [
+    "PhysX four-byte 10/cmd/pin/value framing and 2/4/6/8, 127/128/129/130 commands; Scene3D five-byte variant ending 04.",
+    "BallZ18 ArduinoComm.cs checks COMOK after a four-byte identification request; its SerialComm.cs namesake is an empty stub.",
+    "Sonar native sweep has 91 forward and 91 reverse samples, two-degree intervals.",
+    "MeArmUnity firmware: H hello, A/a LED, z/x/c/v plus three digits, defaults 90/90/90/25.",
+    "Atmel MainCubx.cpp recovered read-only from AtmelCubx63_2003.rar: D/E plus raw IO byte, S plus HHMM, C plus ASCII alarm ID, eight time digits and enabled flag.",
+    "Original four dashboard images and .19 gamepad dead zone, inverted Y, fire buttons and jump."
+  ],
+  "adapted": [
+    "Current editable 3D bench visualizes commands; no original native 3D lab composition is established. Studio receives a visual snapshot only, without the protocol session, input bindings or trace history.",
+    "All replies, acknowledgements and distances are synthetic, not device observations. No transport implementation, scan or permission request exists.",
+    "MeArm left/right/claw assignments omitted by the recovered firmware are repaired in the simulation. Potentiometer override, timing and servo geometry are not modeled.",
+    "Four schedule pairs use the prior Web defaults and even alarm addresses 0/2/4/6; native dialog exposes eight independent alarms. AtmelCard.cpp is a stub; the working wire evidence is MainCubx.cpp.",
+    "Pin 8 and values 0/1 retain the prior Web UI intent. Recovered PhysX firmware handles pin 11 and A5, using 255 for HIGH; pin 8 is not a validated native output.",
+    "Keyboard axes supplement the recovered monitor. Modern profile capability guards avoid emitting a robot frame on MeArm or Atmel."
+  ],
+  "remaining": [
+    "Physical reception, native timing/stream parsing, mechanics and safety are untested. Hardware integration is separate and requires explicit authorization.",
+    "Exact BallZ18 COMOK firmware and runtime wiring of all legacy controls remain unestablished. The C# sender establishes the COMOK expectation, not a working attached device.",
+    "Native Atmel alarm execution and electronics are not reproduced; the recovered command sender is established.",
+    "Native pixel parity and full device semantics remain open. The 54 current census links do not measure complete restoration."
+  ]
+}

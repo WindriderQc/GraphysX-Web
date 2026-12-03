@@ -46,7 +46,7 @@ export async function auditCensus(census,{archive}={}){
   for(const f of [...r.implementation,...r.verification]){assert.ok(!path.isAbsolute(f)&&!f.includes('..'),f);await fs.access(path.join(root,f));}
   for(const d of r.destinations){
    assert.ok(['route','shelf-scene','game','workflow'].includes(d.kind));assert.ok(d.entry&&d.id&&d.token);assert.ok((await fs.readFile(path.join(root,d.file),'utf8')).includes(d.token),r.name+' has an unregistered destination');
-   if(d.kind==='route')assert.ok(d.id==='?intro=0'||d.id==='?library=local'||d.id==='math-lab.html'||/^\?app=(cubx|impreza|flightx|maison|playground|dominus|tracks|ballz18|zombiekiller|sky-selector|car-selector|blender-level1|spline-flight)$/.test(d.id)||/^\?app=xml-worlds(?:&world=(myworld|myworld-copy|testworld))?$/.test(d.id));
+   if(d.kind==='route')assert.ok(d.id==='?intro=0'||d.id==='?library=local'||d.id==='math-lab.html'||/^\?app=(cubx|impreza|flightx|maison|playground|dominus|tracks|ballz18|zombiekiller|sky-selector|car-selector|blender-level1|spline-flight|device-lab)$/.test(d.id)||/^\?app=xml-worlds(?:&world=(myworld|myworld-copy|testworld))?$/.test(d.id));
    else assert.ok(!d.id.startsWith('?scene='),'Catalogue ids must not masquerade as stored documents');
   }
  }

@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-census/v1",
-  "reviewed": "2026-12-02",
+  "reviewed": "2026-12-03",
   "source": {
     "path": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
     "date": "2026-07-18",
@@ -652,14 +652,29 @@
         "datedStatus": "PARTIAL",
         "datedFinding": "One simulation-first best-version lab now has the source-sized live gamepad monitor, five serial profiles, exact robot frames, 182-point sonar sweep, eight I/O channels, four HHMM schedules, and repaired MeArm values. Physical Web Serial remains permission-gated and disabled pending hardware QA; no port is scanned or opened automatically"
       },
-      "disposition": "source-only",
-      "current": "Le laboratoire historique et ses protocoles sont conservés ; aucun accès produit exact ni réception physique n’est établi par ce lot.",
-      "remaining": "Porter la simulation dans le moteur actuel, puis valider le matériel séparément avec autorisation.",
+      "disposition": "mapped-current",
+      "current": "Les cinq profils du laboratoire sont accessibles dans Archives : trames retrouvées, entrées, sonar, I/O, alarmes et servos en simulation. Le banc 3D actuel est un instantané éditable et sauvegardable dans le Studio, pas une composition native retrouvée.",
+      "remaining": "Réception physique avec autorisation, firmware COMOK exact, comportement électronique Atmel, timing et mécanique native restent à établir. Broche 8, alarmes par paires et réponses synthétiques sont des adaptations documentées ; ce lien ne signifie pas une restauration complète.",
       "implementation": [
-        "src/input-device-lab.ts"
+        "src/input-device-lab.ts",
+        "src/device-lab-input.ts",
+        "src/device-lab-app.ts",
+        "src/device-lab-scene.ts",
+        "public/assets/ports/device-lab.json"
       ],
-      "destinations": [],
-      "verification": []
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=device-lab",
+          "entry": "Accueil → Archives → Laboratoire · entrées et appareils → Studio",
+          "file": "src/main.ts",
+          "token": "\"device-lab\""
+        }
+      ],
+      "verification": [
+        "test/device-lab.test.mjs",
+        "scripts/smoke-device-lab.mjs"
+      ]
     },
     {
       "id": "archive-census-21",
