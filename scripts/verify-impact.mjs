@@ -59,7 +59,7 @@ const RULES = [
   { match: /^scripts\/audit-cubz-buttons\.mjs$/, checks: [], label: "read-only CubZ archive audit", deploy: false },
   // Device Lab owns only its authored documents, provenance data and application UI.
   // Shared input, runtime, camera host, assets pipeline and main retain the full fallback.
-  { match: /^(?:src\/device-lab-(?:app|scene|unity-(?:app|scene|bindings))\.ts|src\/device-lab\.css|public\/assets\/ports\/(?:unity-device-scenes|device-lab)\.json|scripts\/vendor-(?:unity-devices|device-lab)\.mjs|scripts\/fixtures\/unity-devices\/[^/]+)$/, checks: [...family("device-lab"), "studio-simple", "my-creations", "roundtrip"], label: "Device Lab compositions, native evidence and Studio handoff", deploy: true },
+  { match: /^(?:src\/device-lab-(?:app|scene|unity-(?:app|scene|bindings))\.ts|src\/device-lab\.css|public\/assets\/ports\/(?:unity-device-scenes|device-lab(?:-v2)?)\.json|scripts\/vendor-(?:unity-devices|device-lab)\.mjs|scripts\/fixtures\/unity-devices\/[^/]+)$/, checks: [...family("device-lab"), "studio-simple", "my-creations", "roundtrip"], label: "Device Lab compositions, native evidence and Studio handoff", deploy: true },
   // Only the ZombieKiller application surface is isolated here. Its scene, hunt rules,
   // shared camera host and controller helpers keep the conservative full-suite fallback.
   { match: /^src\/(?:zombiekiller-app\.ts|zombiekiller\.css)$/, checks: [...family("zombiekiller"), "studio-simple", "my-creations", "roundtrip"], label: "ZombieKiller application and Studio handoff", deploy: true },

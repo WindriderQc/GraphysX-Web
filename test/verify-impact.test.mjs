@@ -12,6 +12,8 @@ const names = (plan) => plan.smokes.map((smoke) => smoke.name);
 
 describe("verification by changed area", () => {
   it("covers every Device Lab composition and keeps shared runtime, input and deployment outside its isolated rule", () => {
+    assert.equal(selectVerification(["public/assets/ports/device-lab-v2.json"]).mode, "targeted");
+    assert.equal(selectVerification(["public/assets/ports/device-lab-v3.json"]).mode, "full");
     assert.equal(selectVerification(["docs/revival-status.json"]).mode, "static");
     assert.equal(selectVerification(["docs/revival-status.json"]).deploy, false);
     for (const file of ["src/device-lab-app.ts", "src/device-lab-scene.ts", "src/device-lab-unity-app.ts", "src/device-lab-unity-scene.ts", "src/device-lab-unity-bindings.ts", "src/device-lab.css", "public/assets/ports/unity-device-scenes.json", "scripts/vendor-unity-devices.mjs", "scripts/fixtures/unity-devices/SerialComm.unity"]) {

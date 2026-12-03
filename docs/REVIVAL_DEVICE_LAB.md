@@ -16,7 +16,7 @@ Le sonar conserve les **182 angles natifs** (91 aller + 91 retour, pas de 2°), 
 
 Le moniteur conserve les images originales, leur taille de 145/25 pixels, le déplacement de 50 pixels, la zone morte manette de 0,19 et Y inversé. Les axes clavier sont un ajout actuel; les commandes du moniteur ne pilotent pas le robot. Il est lu à chaque frame partagée; seul son texte est rafraîchi à 10 Hz. Aucun second moteur de rendu ou boucle d’animation.
 
-Les [empreintes publiées](../public/assets/ports/device-lab.json) lient 14 fichiers de preuve et quatre images. Les fixtures gardent leurs octets et encodages natifs. `node scripts/vendor-device-lab.mjs --check` vérifie les fixtures et images sans accès aux archives. `--audit-source` compare aussi les sources locales en lecture seule; l’extraction RAR passe les octets sur stdout et ne modifie pas le conteneur.
+Les [empreintes publiées](../public/assets/ports/device-lab-v2.json) lient 14 fichiers de preuve et quatre images. Les fixtures gardent leurs octets et encodages natifs. `node scripts/vendor-device-lab.mjs --check` vérifie les fixtures et images sans accès aux archives. `--audit-source` compare aussi les sources locales en lecture seule; l’extraction RAR passe les octets sur stdout et ne modifie pas le conteneur.
 
 Les contrats Node et `npm run smoke:device-lab` couvrent les profils, trames, entrées, servos, alarmes, garde des mondes étrangers, contrôles mobiles et un instantané édité sauvegardé puis rouvert après un redémarrage réel du navigateur. Les résultats observés, captures inspectées, révision publiée et garde des archives doivent figurer dans le reçu de livraison. Une réception matérielle ne peut pas être déduite de ces tests.
 
