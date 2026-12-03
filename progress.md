@@ -2,6 +2,15 @@
 
 Original prompt: "lets go then, lets make this happen!!"
 
+## 2026-12-02 — Blender Level1 and the seven-point flight path
+
+- Continue from published d6752a8 in isolated codex/revive-archive-prototypes. Fresh custody baseline protects the native archive and six other existing repositories; no source writes, migration, cleanup or MCP expansion.
+- Verify the native Level1.blend on local E: against the archived Blender inspection, and retain all 33,984 evaluated FBX vertices / 11,328 triangles, exported basis, native world origin, camera pose and lamp position. Authored 356 vertices /354 polygons are separate from modifier output. Native procedural material/rendering and host/game behavior remain unverified.
+- Recover all seven Spline.xml positions, the six straight Spline3D segments and CLBallZScene's intended loop/orientation/constant-speed4 controller. Explicitly activate the recovered AirplaneLP variant; original invocation and runtime name-binding remain uncertain. Current Catmull-Rom, world-unit speed and per-render camera are disclosed adapters.
+- Use ordinary v2 models, groups, splines and behaviors with Studio handoff. Guard asynchronous sources against replaced worlds and revision edits. Restart only the follower without replacing authored objects. A cold document preserves authored parameters/phase, without the elapsed runtime clock.
+- Complete meaningful source/geometry, browser, real-frame follow, responsive, edited persistence across process restart and lifecycle checks; inspect captures, run the complete release gate, then verify hosted/public revision, artifacts and custody before claiming delivery.
+- Focused qualification passes all8 selected checks (1486 Node tests passed /1 existing skip), both edited saves after a real persistent-browser restart, eight lifecycle fences and the unmodified installed game client on both routes. Inspected actual overview/source/follow/Studio/mobile and shelf captures. The observed follow trace has29 moving rendered frames and0 stale camera frames. Fix a manifest prefix-directory inclusion caught by the first build; preserve its failed log and regression. Final full qualification also covers pause/manual interruption and responsive follow framing.
+
 ## 2026-11-30 — Recover native sky and car selectors
 
 - Continue from published 711f076 in isolated codex/revive-archive-selectors. Snapshot the historic archive and 21 previous repositories, preserving existing dirty/deleted files. No archive write, consolidation or MCP expansion.

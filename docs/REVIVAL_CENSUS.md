@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-11-30. **51 fiches ont une destination ou un sous-ensemble actuel ; 3 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2026-12-02. **53 fiches ont une destination ou un sous-ensemble actuel ; 1 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -330,15 +330,15 @@ Contrôles liés : [smoke-revival-playground.mjs](../scripts/smoke-revival-playg
 
 Source : 3. Implemented legacy scene classes and modes, ligne 97 du recensement. État daté : `RESTORED`.
 
-**Aujourd’hui : sources ou ancien aperçu seulement.** L’export Blender Level1 est conservé séparément. Ce n’est ni le Level1 ASCII ni le Level1 TVM de 2011.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La surface Blender complète est visitable : 33984 sommets évalués /11328 triangles, coordonnées natives, caméra et lampe d’origine adaptées, accès au Studio. Distinct des autres Level1.
 
-- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+- Archives → Level1 Blender → Studio — [?app=blender-level1](https://graphysx.specialblend.ca/?app=blender-level1) ; [branchement](../src/main.ts).
 
-À poursuivre : Établir sa composition, ses matériaux et un accès v2 avant de le déclarer porté.
+À poursuivre : Matériau procédural Blender Internal, rendu natif et composition/contrôleur de jeu non établis.
 
-Implémentation / données : [src/content/ballz-blender-level1-export.json](../src/content/ballz-blender-level1-export.json).
+Implémentation / données : [src/archive-prototypes-scene.ts](../src/archive-prototypes-scene.ts), [src/archive-prototypes-app.ts](../src/archive-prototypes-app.ts), [public/assets/ports/archive-prototypes.json](../public/assets/ports/archive-prototypes.json).
 
-Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+Contrôles liés : [archive-prototypes.test.mjs](../test/archive-prototypes.test.mjs), [smoke-archive-prototypes.mjs](../scripts/smoke-archive-prototypes.mjs), [smoke-archive-prototypes-lifecycle.mjs](../scripts/smoke-archive-prototypes-lifecycle.mjs).
 
 <a id="archive-census-23"></a>
 ## 23. Maison Explorer
@@ -690,15 +690,15 @@ Contrôles liés : [smoke-revival-dominus.mjs](../scripts/smoke-revival-dominus.
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 149 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : sources ou ancien aperçu seulement.** La capacité actuelle de suivre un chemin ne prouve pas la restitution de la spline historique.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les sept points XML, six segments droits et AirplaneLP TVM sont visibles. Le contrôleur en boucle/vitesse constante/orientation est porté via un comportement v2, avec caméra de suivi et Studio.
 
-- Aucun accès produit exact établi : ne pas confondre les données/aperçus conservés avec un monde v2 livré.
+- Archives → Trajet spline → Studio — [?app=spline-flight](https://graphysx.specialblend.ca/?app=spline-flight) ; [branchement](../src/main.ts).
 
-À poursuivre : Retrouver les points, axes, vitesse et hôte ; porter ce trajet source comme comportement v2.
+À poursuivre : Interpolation et unité de vitesse TV3D exactes, invocation native de AddInteractions et variante Airplane liée à l’exécution restent non vérifiées.
 
-Implémentation / données : [src/race-definitions.ts](../src/race-definitions.ts), [src/agent-world-runtime.ts](../src/agent-world-runtime.ts).
+Implémentation / données : [src/archive-prototypes-scene.ts](../src/archive-prototypes-scene.ts), [src/archive-prototypes-app.ts](../src/archive-prototypes-app.ts), [public/assets/ports/archive-prototypes.json](../public/assets/ports/archive-prototypes.json).
 
-Contrôles liés : aucune réception du portage actuel ; à ajouter lors de son intégration.
+Contrôles liés : [archive-prototypes.test.mjs](../test/archive-prototypes.test.mjs), [smoke-archive-prototypes.mjs](../scripts/smoke-archive-prototypes.mjs), [smoke-archive-prototypes-lifecycle.mjs](../scripts/smoke-archive-prototypes-lifecycle.mjs).
 
 <a id="archive-census-47"></a>
 ## 47. Anneaux / Ring Field

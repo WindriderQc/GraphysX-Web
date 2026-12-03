@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-11-30",
+  "updated": "2026-12-02",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -188,6 +188,48 @@
         "scripts/smoke-archive-selectors.mjs",
         "scripts/smoke-archive-selectors-lifecycle.mjs"
       ]
+    },
+    {
+      "id": "blender-level1",
+      "phase": "ported",
+      "fidelity": "source-with-explicit-adapters",
+      "route": "?app=blender-level1",
+      "evidence": "public/assets/ports/archive-prototypes.json",
+      "implementation": "src/archive-prototypes-scene.ts",
+      "discovered": [
+        "Native .blend on local E: matches the archived Blender inspection hash.",
+        "356 authored vertices /354 polygons differ from the retained33984 evaluated FBX vertices /11328 triangles.",
+        "FBX camera orientation is not trusted; source Blender world forward/up establish the source pose."
+      ],
+      "remaining": [
+        "Native procedural Tex/Blender Internal rendering and host/game behavior remain unestablished."
+      ],
+      "verification": [
+        "test/archive-prototypes.test.mjs",
+        "scripts/smoke-archive-prototypes.mjs",
+        "scripts/smoke-archive-prototypes-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "spline-flight",
+      "phase": "ported",
+      "fidelity": "source-with-explicit-adapters",
+      "route": "?app=spline-flight",
+      "evidence": "public/assets/ports/archive-prototypes.json",
+      "implementation": "src/archive-prototypes-scene.ts",
+      "discovered": [
+        "Seven exact XML points and six straight unclosed Spline3D segments recovered.",
+        "CLBallZScene::AddInteractions requests loop, orientation and constant speed4; no invocation found in the inspected branch.",
+        "Current visit explicitly binds recovered AirplaneLP; original runtime binding by name remains uncertain."
+      ],
+      "remaining": [
+        "Exact TV3D interpolation and speed units, host activation and runtime model binding remain unverified."
+      ],
+      "verification": [
+        "test/archive-prototypes.test.mjs",
+        "scripts/smoke-archive-prototypes.mjs",
+        "scripts/smoke-archive-prototypes-lifecycle.mjs"
+      ]
     }
   ],
   "previewReconciliation": [
@@ -289,7 +331,7 @@
       "id": "census-product-reconciliation",
       "state": "mapped-with-explicit-remaining-work",
       "evidence": "docs/revival-census.json",
-      "next": "51 records link to a current equivalent/subset; 3 remain source-only: device lab, distinct Blender Level1 prototype and historical spline. Continue per-record fidelity and media research with separate acceptance receipts. This is not a completion percentage."
+      "next": "53 records link to a current equivalent/subset; 1 remains source-only: Input & Device Lab. Continue per-record fidelity and media research with separate acceptance receipts. This is not a completion percentage."
     },
     {
       "id": "cubz-original-keys",
@@ -326,12 +368,18 @@
       "state": "partial",
       "evidence": "docs/REVIVAL_AND_UX.md",
       "next": "Compare source water, materials, shader/sky bindings and lighting with the current adapters."
+    },
+    {
+      "id": "prototype-native-fidelity",
+      "state": "partial",
+      "evidence": "docs/PROTOTYPES_REVIVAL.md",
+      "next": "Blender Internal procedural material, native host/game evidence, TV3D path interpolation/speed semantics, original AddInteractions activation and runtime plane-name binding."
     }
   ],
   "acceptance": {
     "rule": "Ported describes source integration, not passed tests or deployment. The corresponding commit/PR carries actual local gate, CI, production identity and browser receipts.",
     "releaseIdentity": "release.json",
-    "softwareEvidence": "Commit/PR receipts; BallZ: output/ballz-revival/; Playground/Dominus: output/revival/; XML worlds: output/xml-revival/; BallZ18: output/ballz18-revival/; ZombieKiller: output/zombiekiller-revival/",
+    "softwareEvidence": "Commit/PR receipts; BallZ: output/ballz-revival/; Playground/Dominus: output/revival/; XML worlds: output/xml-revival/; BallZ18: output/ballz18-revival/; ZombieKiller: output/zombiekiller-revival/; Native selectors: output/selectors-revival/; Blender/spline prototypes: output/prototypes-revival/",
     "physicalAcceptance": "separate"
   }
 }

@@ -1,0 +1,151 @@
+{
+  "schema": "graphysx.archive-prototypes-inputs/v1",
+  "sourceFiles": [
+    {
+      "root": "archive",
+      "path": "Archive/bckup/BallZ2015.bckup/Media/Spline.xml",
+      "bytes": 295,
+      "sha256": "6b7b6b46a2909134c8fc354a6e9d85502c846846030df632341eb23448859511"
+    },
+    {
+      "root": "archive",
+      "path": "Archive/bckup/BallZ2015.bckup/SplineFollow.h",
+      "bytes": 986,
+      "sha256": "07b43cc69f28440b3d2ee377a2810f528d4f5ba0b3909674d7aea41cd1167e2b"
+    },
+    {
+      "root": "archive",
+      "path": "Archive/bckup/BallZ2015.bckup/3DScenes.cpp",
+      "bytes": 36963,
+      "sha256": "c3c89299ea0117129972b1266bd47b4c199227bd9bdc9a1a48cfab7fb8a8a740"
+    },
+    {
+      "root": "archive",
+      "path": "Archive/bckup/BallZ2015.bckup/Tools.cpp",
+      "bytes": 10042,
+      "sha256": "c4d0a643d9985b6669e04a960726ce07842755410c6bd7d6a1c0446b58d7fbcc"
+    },
+    {
+      "root": "archive",
+      "path": "GraphysX_1/Spline3D.cpp",
+      "bytes": 1163,
+      "sha256": "fd20142f62da80346669a0d3354f0bf6dc888f7502f88a749ec21b0509dfd711"
+    },
+    {
+      "root": "archive",
+      "path": "Archive/GNet/Deps/Include/TV3D65/CTVPath.h",
+      "bytes": 834,
+      "sha256": "88b5ade38795aebfcc08ab20d4d071974a1ce5300b781ab565f7d4268f2ddc5f"
+    },
+    {
+      "root": "archive",
+      "path": "Archive/GNet/Deps/Include/TV3D65/CTVMesh.h",
+      "bytes": 12176,
+      "sha256": "36f5d2b35ebf79953f9bd53f23d6eaba87363279431a9c20bd111b5086a4c31f"
+    },
+    {
+      "root": "archive",
+      "path": "Archive/bckup/BallZ2015.bckup/Media/Airplane/AirplaneLP.TVM",
+      "bytes": 267360,
+      "sha256": "a2a5aa1187fa35e780cd062cb8ee600580bf25cae47ab89247174b0b1eb04991"
+    },
+    {
+      "root": "archive",
+      "path": "web-prototype/src/legacy/inspection-level1-blend.json",
+      "bytes": 3234,
+      "sha256": "6cbc566bfe8e7d0234d602ff297d4faa1e09c33f7da762b4abcd150f989e82a7"
+    },
+    {
+      "root": "archive",
+      "path": "web-prototype/public/assets/ballz-blender-level1/level1-best.fbx",
+      "bytes": 234476,
+      "sha256": "a7c248041e5e2ccfd0b9455b68535a4f7ef09bd47d9972d3d2bcc718f8c727d6"
+    },
+    {
+      "root": "datalake",
+      "path": "blenderModel/Levels/Level1.blend",
+      "bytes": 490292,
+      "sha256": "0aa62ff04fa06988f7dff71b429d980b2766a985f1cf6bb13a160278f38b4e9e"
+    }
+  ],
+  "assets": [
+    {
+      "url": "/assets/ballz-blender-level1/level1-best.fbx",
+      "bytes": 234476,
+      "sha256": "a7c248041e5e2ccfd0b9455b68535a4f7ef09bd47d9972d3d2bcc718f8c727d6"
+    },
+    {
+      "url": "/assets/ports/archive-xml-airplane-lp.json",
+      "bytes": 596199,
+      "sha256": "c4f6956a75aa00687247c0d4a3b60ffac15c2a13cbe3a36cc9c246b5cfa0986d",
+      "hashEncoding": "git-lf"
+    },
+    {
+      "url": "/assets/textures/flightx/FUS.BMP",
+      "bytes": 425880,
+      "sha256": "d927442d68b371739633423c5a41d16f71f6861bf06fe2deec2cafa68d219d27"
+    },
+    {
+      "url": "/assets/textures/flightx/HTAIL.BMP",
+      "bytes": 29228,
+      "sha256": "45bce7c7c36f46d85d6c08adc749e8a522f7fff256e97b0648ef6355bfa2fb96"
+    },
+    {
+      "url": "/assets/textures/flightx/RED.BMP",
+      "bytes": 428,
+      "sha256": "44939cc8c42966105bf59a780363368ec552b7618adb094b123a4a1321e313b8"
+    },
+    {
+      "url": "/assets/textures/flightx/VTAIL.BMP",
+      "bytes": 53556,
+      "sha256": "1fbac73edb738235fe8fb20894aa6fc9c93e756035fc4a9053a1c604cf76053a"
+    },
+    {
+      "url": "/assets/textures/flightx/WHEEL.BMP",
+      "bytes": 89316,
+      "sha256": "b47d80d3d6cf0a94293fa4e8ddfabccbc4e1107161c899bf5ce4555a0f4c835f"
+    },
+    {
+      "url": "/assets/textures/flightx/WING.BMP",
+      "bytes": 416404,
+      "sha256": "be9355ef3bc832d802eac83b5262ced309b9b4e844220b422a988048618cf9cc"
+    }
+  ],
+  "points": [
+    [
+      40,
+      15,
+      70
+    ],
+    [
+      45,
+      -5,
+      60
+    ],
+    [
+      60,
+      -5,
+      50
+    ],
+    [
+      60,
+      0,
+      40
+    ],
+    [
+      40,
+      5,
+      20
+    ],
+    [
+      20,
+      10,
+      10
+    ],
+    [
+      5,
+      10,
+      0
+    ]
+  ]
+}

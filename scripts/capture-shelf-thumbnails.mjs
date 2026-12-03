@@ -8,6 +8,8 @@ const OUTPUT = path.resolve("public/assets/shelf-thumbnails");
 const PORT = Number(process.env.SHELF_THUMBNAIL_PORT || 4197);
 const BASE = `http://127.0.0.1:${PORT}/?intro=0`;
 const BROWSE_IDS = [
+  "archive-blender-level1",
+  "archive-spline-flight",
   "archive-sky-selector",
   "archive-car-selector",
   "archive-zombiekiller",
@@ -59,7 +61,7 @@ const browser = await chromium.launch({ headless: true, args: ["--use-angle=swif
 async function capture(id, shelf, selector) {
   const page = await browser.newPage({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
   const directFlight = id === "archive-flightx";
-  const revival = id === "archive-sky-selector" ? "sky-selector" : id === "archive-car-selector" ? "car-selector" : id === "archive-zombiekiller" ? "zombiekiller" : id === "archive-ballz18-ai" ? "ballz18" : id === "archive-xml-worlds" ? "xml-worlds" : id === "archive-ballz-tracks" ? "tracks" : id === "archive-threejs-playground" ? "playground" : id === "archive-dominus" ? "dominus" : null;
+  const revival = id === "archive-blender-level1" ? "blender-level1" : id === "archive-spline-flight" ? "spline-flight" : id === "archive-sky-selector" ? "sky-selector" : id === "archive-car-selector" ? "car-selector" : id === "archive-zombiekiller" ? "zombiekiller" : id === "archive-ballz18-ai" ? "ballz18" : id === "archive-xml-worlds" ? "xml-worlds" : id === "archive-ballz-tracks" ? "tracks" : id === "archive-threejs-playground" ? "playground" : id === "archive-dominus" ? "dominus" : null;
   await page.goto(revival ? new URL(`?app=${revival}&view=models&intro=0`, BASE).href : directFlight ? new URL("?app=flightx&view=source&intro=0", BASE).href : BASE, { waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.waitForFunction(() => Boolean(window.__GRAPHYSX_HOST__), null, { timeout: 60_000 });
   if (!directFlight && !revival) {
@@ -83,6 +85,8 @@ async function capture(id, shelf, selector) {
         const p = window.__GRAPHYSX__.query({ ids: ["selector-impreza"] })[0].position;
         window.__GRAPHYSX_HOST__.frameView([p[0] + 4, p[1] + 3, p[2] - 5], [p[0], p[1] + .2, p[2]], 0);
       }
+      if (kind === "blender-level1") window.__GRAPHYSX_HOST__.frameView([58, 40, 52], [16, -1, -13], 0);
+      if (kind === "spline-flight") window.__GRAPHYSX_HOST__.frameView([104, 64, 34], [32, 4, -33], 0);
     }, revival);
   }
   if (revival === "tracks") {

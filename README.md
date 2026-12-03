@@ -86,6 +86,9 @@ records, native pivots/units and explicit source-table/C++ interpretations. See 
 BallZ tracks (`?app=tracks`) add seven original TVM studies, the two distinct Slide1 revisions
 and an explicitly modern physics drop. The [54-record reconciliation](docs/REVIVAL_CENSUS.md)
 distinguishes current destinations from retained sources, incomplete games and remaining fidelity.
+Blender Level1 (`?app=blender-level1`) and the seven-point flight path (`?app=spline-flight`)
+now have source-backed visits and full Studio handoff. See the [prototype recovery](docs/PROTOTYPES_REVIVAL.md)
+for evaluated geometry, recovered controller intent and the remaining native-engine differences.
 The [complete UI/UX review](docs/UI_UX_REVIEW.md) maps visitor intentions to destinations,
 documents the November navigation polish and Maison visit, and orders the remaining work.
 It is **not a deletion clearance** for the historical repository.

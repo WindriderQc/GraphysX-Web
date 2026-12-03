@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-census/v1",
-  "reviewed": "2026-11-30",
+  "reviewed": "2026-12-02",
   "source": {
     "path": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
     "date": "2026-07-18",
@@ -705,14 +705,28 @@
         "datedStatus": "RESTORED",
         "datedFinding": "The best 356-vertex / 354-polygon revision is a complete authored geometry visit with its exact mesh, material, source camera and point light. It is not turned into a race because no host, spawn, physics, controls, checkpoints, rules or objective survives"
       },
-      "disposition": "source-only",
-      "current": "L’export Blender Level1 est conservé séparément. Ce n’est ni le Level1 ASCII ni le Level1 TVM de 2011.",
-      "remaining": "Établir sa composition, ses matériaux et un accès v2 avant de le déclarer porté.",
+      "disposition": "mapped-current",
+      "current": "La surface Blender complète est visitable : 33984 sommets évalués /11328 triangles, coordonnées natives, caméra et lampe d’origine adaptées, accès au Studio. Distinct des autres Level1.",
+      "remaining": "Matériau procédural Blender Internal, rendu natif et composition/contrôleur de jeu non établis.",
       "implementation": [
-        "src/content/ballz-blender-level1-export.json"
+        "src/archive-prototypes-scene.ts",
+        "src/archive-prototypes-app.ts",
+        "public/assets/ports/archive-prototypes.json"
       ],
-      "destinations": [],
-      "verification": []
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=blender-level1",
+          "entry": "Archives → Level1 Blender → Studio",
+          "file": "src/main.ts",
+          "token": "\"blender-level1\""
+        }
+      ],
+      "verification": [
+        "test/archive-prototypes.test.mjs",
+        "scripts/smoke-archive-prototypes.mjs",
+        "scripts/smoke-archive-prototypes-lifecycle.mjs"
+      ]
     },
     {
       "id": "archive-census-23",
@@ -1489,15 +1503,28 @@
         "datedStatus": "PARTIAL",
         "datedFinding": "Spline/airplane proxy is visible; original motion/mesh remain"
       },
-      "disposition": "source-only",
-      "current": "La capacité actuelle de suivre un chemin ne prouve pas la restitution de la spline historique.",
-      "remaining": "Retrouver les points, axes, vitesse et hôte ; porter ce trajet source comme comportement v2.",
+      "disposition": "mapped-current",
+      "current": "Les sept points XML, six segments droits et AirplaneLP TVM sont visibles. Le contrôleur en boucle/vitesse constante/orientation est porté via un comportement v2, avec caméra de suivi et Studio.",
+      "remaining": "Interpolation et unité de vitesse TV3D exactes, invocation native de AddInteractions et variante Airplane liée à l’exécution restent non vérifiées.",
       "implementation": [
-        "src/race-definitions.ts",
-        "src/agent-world-runtime.ts"
+        "src/archive-prototypes-scene.ts",
+        "src/archive-prototypes-app.ts",
+        "public/assets/ports/archive-prototypes.json"
       ],
-      "destinations": [],
-      "verification": []
+      "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=spline-flight",
+          "entry": "Archives → Trajet spline → Studio",
+          "file": "src/main.ts",
+          "token": "\"spline-flight\""
+        }
+      ],
+      "verification": [
+        "test/archive-prototypes.test.mjs",
+        "scripts/smoke-archive-prototypes.mjs",
+        "scripts/smoke-archive-prototypes-lifecycle.mjs"
+      ]
     },
     {
       "id": "archive-census-47",

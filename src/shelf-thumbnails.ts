@@ -6,6 +6,8 @@ import type { AgentLevelState } from "./agent-level-library";
  * `scripts/capture-shelf-thumbnails.mjs` regenerates the files from the real product route.
  */
 export const SHELF_SCENE_THUMBNAIL_IDS: ReadonlySet<string> = new Set([
+  "archive-blender-level1",
+  "archive-spline-flight",
   "archive-sky-selector",
   "archive-car-selector",
   "archive-zombiekiller",
