@@ -24,6 +24,8 @@ Les 13 DDS restent intacts. Leurs décodages PNG RGBA sont publiés sous une nou
 
 Les anciens fichiers et URL publiés restent inchangés. Rien ici n’autorise à supprimer l’archive, à exécuter les anciens binaires ou à déclarer une fidélité native complète.
 
+Une recherche élargie compare aussi **85 chemins TVP/TVPJ** dans l’archive GraphysX et le datalake local : 34 empreintes distinctes, dont les 33 documents/variantes ci-dessus et une étude supplémentaire, `Yanik C++ BCKUP/Media/textures n else/effects/test.TVPJ`. Cette étude contient des **clés d’émetteur** (position, direction, puissance, durée, couleur, vitesse), distinctes des clés de particules de la bibliothèque. Sa texture `auto2.jpg` est retrouvée, avec des octets identiques dans l’archive et le datalake. Le [registre](revival-status.json) conserve les empreintes et suit son comportement et la vitesse zéro comme travail restant; elle n’est pas comptée dans les 33 variantes portées. La recherche dans les membres de conteneurs compressés reste non exhaustive.
+
 ## Vérification
 
 `node scripts/vendor-native-particles.mjs --check` contrôle les fixtures, PNG et deux manifestes sans disque E: ni Python. `--audit-source` ajoute la comparaison locale avec l’archive. `--decode-textures` sert uniquement à régénérer explicitement les nouveaux PNG et leurs empreintes.

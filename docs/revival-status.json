@@ -318,7 +318,13 @@
     "distinctCompiledVariants": 17,
     "emitters": 63,
     "exactTextureDecodes": 13,
-    "historicalWorldCountContribution": 0
+    "historicalWorldCountContribution": 0,
+    "additionalInventory": {
+      "filesCompared": 85,
+      "distinctTvpAndTvpjHashes": 34,
+      "additionalUnportedXml": 1,
+      "scope": "Original GraphysX tree and E:/Media/Datalake; compressed container members are not exhaustively inventoried."
+    }
   },
   "previewReconciliation": [
     {
@@ -470,6 +476,18 @@
       "state": "partial",
       "evidence": "docs/NATIVE_PARTICLES_REVIVAL.md",
       "next": "Resolve three texture bindings and supplemental compiled semantics; native solver/blends and timed/attached effect wrappers remain separate from the recovered library."
+    },
+    {
+      "id": "native-emitter-motion-study",
+      "state": "source-found-not-ported",
+      "evidence": "docs/NATIVE_PARTICLES_REVIVAL.md",
+      "sourcePath": "Yanik C++ BCKUP/Media/textures n else/effects/test.TVPJ",
+      "sourceSha256": "494ec7387861b9861ac30732e8375cc2c8cef78e8cd23dc60832cfbfaff43249",
+      "sourceBytes": 708,
+      "next": "The original auto2.jpg binding is found with matching archive/datalake bytes. Port emitter-keyframe location/direction/power/lifetime/color/speed behavior and establish speed-zero semantics; keep this study separate from the 16 particle-keyframe resource documents.",
+      "sourceTexturePath": "Yanik C++ BCKUP/Media/textures n else/effects/auto2.jpg",
+      "sourceTextureBytes": 1779,
+      "sourceTextureSha256": "9bcd44b426864498270a0d71df75497322d77b893605b7d54b9d0dc8d417ac5a"
     }
   ],
   "acceptance": {
