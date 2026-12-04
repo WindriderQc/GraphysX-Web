@@ -2,6 +2,8 @@ import type { AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldComman
 import type { DeviceLabState } from "./input-device-lab";
 export const DEVICE_WORLD = "archive-device-lab";
 export const DEVICE_SOURCE = "/assets/ports/device-lab-v2.json";
+/** The first published provenance stays available at its original immutable URL. */
+export const DEVICE_SOURCE_PREVIOUS = "/assets/ports/device-lab.json";
 export const UNITY_DEVICE_SOURCE = "/assets/ports/unity-device-scenes.json";
 export const DEVICE_IMAGES = { ring: "/assets/device-lab/Circle-Thick-Purple-300x300.png", target: "/assets/device-lab/CenterTarget.png", opened: "/assets/device-lab/OpenedIcon.bmp", closed: "/assets/device-lab/ClosedIc.bmp" };
 /** Current presentation only: the recovered dashboard was 2D, not this bench. */
