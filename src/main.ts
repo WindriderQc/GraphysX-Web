@@ -582,7 +582,7 @@ if (appParam === "quest3") {
     let returnFromApplicationStudio = false;
     let sceneBrowser: SceneBrowser | null = null;
     const openApplication = (id: string): boolean => {
-      if (id !== "make-ten" && id !== "ev3-lab" && id !== "llmx" && id !== "diskx" && id !== "ecosystem" && id !== "netx" && id !== "island" && id !== "creation" && id !== "dna" && id !== "cubx" && id !== "impreza" && id !== "flightx" && id !== "maison" && id !== "playground" && id !== "dominus" && id !== "tracks" && id !== "xml-worlds" && id !== "ballz18" && id !== "zombiekiller" && id !== "sky-selector" && id !== "car-selector" && id !== "blender-level1" && id !== "spline-flight" && id !== "device-lab") return false;
+      if (id !== "make-ten" && id !== "ev3-lab" && id !== "llmx" && id !== "diskx" && id !== "ecosystem" && id !== "netx" && id !== "island" && id !== "creation" && id !== "dna" && id !== "cubx" && id !== "impreza" && id !== "flightx" && id !== "maison" && id !== "playground" && id !== "dominus" && id !== "tracks" && id !== "xml-worlds" && id !== "ballz18" && id !== "zombiekiller" && id !== "sky-selector" && id !== "car-selector" && id !== "blender-level1" && id !== "spline-flight" && id !== "device-lab" && id !== "native-particles") return false;
       if (applicationOpen) return true;
       applicationOpen = true;
       requestShowroomInteraction(false);
@@ -594,6 +594,26 @@ if (appParam === "quest3") {
         void import("./device-lab-app").then(({ mountDeviceLab }) => {
           if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
           appSurface = mountDeviceLab(root, host, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
+          }, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
+            const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("host", "editor");
+            if (explicitStore) destination.searchParams.set("store", explicitStore);
+            history.replaceState(null, "", destination.pathname + destination.search);
+            sceneBrowser?.setEnabled(!nestorBlockedByLiveSession()); host.applyEnvironment(); enterBrowsedEditor();
+            void host.editorReady().then(editor => { if (host.mode === "editor" && matchMedia("(max-width:700px)").matches) editor?.showViewport(); });
+          });
+        }).catch((error: unknown) => showStartupError(root, error));
+        return true;
+      }
+      if (id === "native-particles") {
+        showroomEnvironment?.(); showroomEnvironment = null;
+        const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", id);
+        if (explicitStore) destination.searchParams.set("store", explicitStore);
+        history.replaceState(null, "", destination.pathname + destination.search);
+        void import("./native-particles-app").then(({ mountNativeParticles }) => {
+          if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
+          appSurface = mountNativeParticles(root, host, () => {
             appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
           }, () => {
             appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
@@ -1466,6 +1486,7 @@ if (appParam === "quest3") {
               { app: "blender-level1", id: "archive-blender-level1", label: "Level1 · le prototype Blender", openLabel: "Explorer Level1", summary: "La surface complète du fichier Blender, sa lampe et sa caméra d’origine. Visite cette maquette puis conserve ta version dans le Studio.", meta: "11 328 triangles évalués · maquette distincte des jeux Level1" },
               { app: "spline-flight", id: "archive-spline-flight", label: "Spline · le trajet retrouvé", openLabel: "Suivre l’avion", summary: "L’avion TVM suit les sept points du trajet historique. Compare la ligne d’origine et la boucle actuelle, puis modifie la scène dans le Studio.", meta: "7 points XML · AirplaneLP d’origine · contrôleur et caméra adaptés" },
               { app: "device-lab", id: "archive-device-lab", label: "Laboratoire · entrées et appareils", openLabel: "Explorer les commandes", summary: "Cinq profils historiques, le moniteur d’entrées et les trames d’origine. Explore les sorties et les servos en simulation, puis conserve le banc dans le Studio.", meta: "PhysX Robot · BallZ18 · Scene3D · MeArm · AtmelCubx · simulation" },
+              { app: "native-particles", id: "archive-native-particles", label: "Effets TV3D · la bibliothèque retrouvée", openLabel: "Explorer les effets", summary: "Explosions, traces et éclats : compare les réglages de l’éditeur et les exports compilés, puis conserve tes effets dans le Studio.", meta: "33 variantes · 63 émetteurs · 13 images d’origine · simulation adaptée" },
               { app: "zombiekiller", id: "archive-zombiekiller", label: "ZombieKiller · La chasse retrouvée", openLabel: "Jouer à ZombieKiller", summary: "La cage C++, les sphères et les textures retrouvent la chasse de la première reprise web. Protège les humains, puis conserve ton arène dans le Studio.", meta: "14 humains · 10 infectés · tir, contact, infection · règles sauvegardées" },
               { app: "ballz18", id: "archive-ballz18-ai", label: "BallZ18 · Le circuit IA", openLabel: "Rejouer avec BallAI", summary: "Le circuit Blender, la vraie cage de bille et le rival retrouvent le moteur actuel. Boucle trois tours, puis garde ton circuit dans le Studio.", meta: "8 objets d’origine · 7 points Raceline · défi actuel de 3 tours" },
               { app: "xml-worlds", id: "archive-xml-worlds", label: "MyWorld · MyWorld Copy · TestWorld", openLabel: "Explorer les mondes XML", summary: "Trois compositions XML, les deux avions, les primitives et Level2 d’origine. Examine les pièces, distingue les références réparées puis garde ta version dans le Studio.", meta: "19 enregistrements conservés · placements natifs · références non résolues signalées" },
@@ -1620,7 +1641,7 @@ if (appParam === "quest3") {
     };
     // These applications own their scene from the first frame. Avoid booting the showroom
     // and its cubemap only to discard them when the app mounts.
-    const directSceneApp = (appParam === "make-ten" || appParam === "ev3-lab" || appParam === "creation" || appParam === "dna" || appParam === "cubx" || appParam === "impreza" || appParam === "flightx" || appParam === "maison" || appParam === "sky-selector" || appParam === "car-selector" || appParam === "blender-level1" || appParam === "spline-flight" || appParam === "device-lab") && !editorFirst && !storeScene && !liveSessionRequested;
+    const directSceneApp = (appParam === "make-ten" || appParam === "ev3-lab" || appParam === "creation" || appParam === "dna" || appParam === "cubx" || appParam === "impreza" || appParam === "flightx" || appParam === "maison" || appParam === "sky-selector" || appParam === "car-selector" || appParam === "blender-level1" || appParam === "spline-flight" || appParam === "device-lab" || appParam === "native-particles") && !editorFirst && !storeScene && !liveSessionRequested;
     const host = new PlatformHost(root, {
       world: directSceneApp ? {
         schema: "graphysx.agent-world/v2", id: appParam + "-startup", label: appParam === "make-ten" || appParam === "ev3-lab" ? "KidX" : "GraphysX",

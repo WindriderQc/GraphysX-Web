@@ -1046,7 +1046,7 @@ export type AgentWorldEntityState = {
   } & ResolvedAgentWorldModelAsset) | null;
   appearance: Required<AgentAppearance> | null;
   agent: ResolvedAgentWorldAgentProfile | null;
-  emitter: (ResolvedAgentWorldEmitter & { liveParticles: number }) | null;
+  emitter: (ResolvedAgentWorldEmitter & { liveParticles: number; emittedParticles?: number; completed?: boolean }) | null;
   sound: ResolvedAgentWorldSound | null;
   /** Terrain configuration plus the derived collider facts an agent needs to place things. */
   terrain: (ResolvedAgentWorldTerrain & { minimumHeight: number; maximumHeight: number; colliderVertices: number }) | null;
@@ -4847,7 +4847,8 @@ export class AgentWorldRuntime {
       asset: runtime.assetState ? deepClone(runtime.assetState) : null,
       agent: runtime.definition.agent ? deepClone(runtime.definition.agent) : null,
       emitter: runtime.definition.emitter
-        ? { ...deepClone(runtime.definition.emitter), liveParticles: findParticleSystem(runtime.object)?.activeCount ?? 0 }
+        ? { ...deepClone(runtime.definition.emitter), liveParticles: findParticleSystem(runtime.object)?.activeCount ?? 0,
+          ...(runtime.definition.emitter.preset.startsWith("tv3d-") ? { emittedParticles: findParticleSystem(runtime.object)?.emittedCount ?? 0, completed: findParticleSystem(runtime.object)?.completed ?? false } : {}) }
         : null,
       sound: runtime.definition.sound ? deepClone(runtime.definition.sound) : null,
       terrain: runtime.definition.terrain ? terrainStateOf(runtime) : null,
