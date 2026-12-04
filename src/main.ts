@@ -586,15 +586,34 @@ if (appParam === "quest3") {
       if (applicationOpen) return true;
       applicationOpen = true;
       requestShowroomInteraction(false);
-      if (id === "device-lab" || id === "native-particles") {
+      if (id === "device-lab") {
         showroomEnvironment?.(); showroomEnvironment = null;
         const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", id);
         if (explicitStore) destination.searchParams.set("store", explicitStore);
         history.replaceState(null, "", destination.pathname + destination.search);
-        const mount = id === "device-lab" ? import("./device-lab-app").then(m => m.mountDeviceLab) : import("./native-particles-app").then(m => m.mountNativeParticles);
-        void mount.then(mountApplication => {
+        void import("./device-lab-app").then(({ mountDeviceLab }) => {
           if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
-          appSurface = mountApplication(root, host, () => {
+          appSurface = mountDeviceLab(root, host, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
+          }, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
+            const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("host", "editor");
+            if (explicitStore) destination.searchParams.set("store", explicitStore);
+            history.replaceState(null, "", destination.pathname + destination.search);
+            sceneBrowser?.setEnabled(!nestorBlockedByLiveSession()); host.applyEnvironment(); enterBrowsedEditor();
+            void host.editorReady().then(editor => { if (host.mode === "editor" && matchMedia("(max-width:700px)").matches) editor?.showViewport(); });
+          });
+        }).catch((error: unknown) => showStartupError(root, error));
+        return true;
+      }
+      if (id === "native-particles") {
+        showroomEnvironment?.(); showroomEnvironment = null;
+        const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", id);
+        if (explicitStore) destination.searchParams.set("store", explicitStore);
+        history.replaceState(null, "", destination.pathname + destination.search);
+        void import("./native-particles-app").then(({ mountNativeParticles }) => {
+          if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
+          appSurface = mountNativeParticles(root, host, () => {
             appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
           }, () => {
             appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
