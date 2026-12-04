@@ -2,6 +2,12 @@
 
 Original prompt: "lets go then, lets make this happen!!"
 
+## 2026-12-03 — Retain the original published Device Lab provenance
+
+- Native particle release cdee64a (PR188) passes the complete local165-check gate and hosted deployment47266853152. Its final public reception finds an older provenance URL returning404: the original device-lab.json remains unchanged in Git but asset pruning drops it after consumers move to device-lab-v2.json.
+- Reproduce the missing release-manifest entry with a failing immutable-provenance contract. Add an actual reference to the initially published provenance in the bench's source details. Its existing scene registry now retains both URLs in pruned builds; preserve all original bytes, asset guards and verification rules.
+- Extend the browser bench journey to open the source details, request the historical URL from the built release and check its original SHA256. Qualify this isolated UI/provenance correction with the existing Device Lab impact plan, then finish the exact public particle/Unity/bench reception and archive custody checks. Keep the original particle full-gate receipts tied to their own qualified revision.
+
 ## 2026-12-03 — Native TV3D particle library
 
 - Continue from published 15bbe31 in isolated codex/revive-native-particle-library. Capture custody of the original archive and nine pre-existing Web checkouts; keep all original media, dirty files and earlier proof folders intact.
