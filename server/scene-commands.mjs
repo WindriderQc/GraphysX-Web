@@ -17,6 +17,7 @@ import {
   assertAuthoredWorldEntityNamespaces,
 } from "./host-entity-id-policy.mjs";
 import { WORLD_SCHEMA, WORLD_ENTITY_TYPES, assertWorldDefinition, assertRulesDefinition } from "./scene-document.mjs";
+import nativeParticles from "./native-particles-v1.json" with { type: "json" };
 
 export const ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,79}$/;
 const MAX_AUTHORED_ENTITIES = 1_024;
@@ -246,6 +247,7 @@ const MODEL_ASSET_IDS = new Set([
 ]);
 const EMITTER_PRESETS = new Set([
   "campfire", "fireball", "ember-smoke", "spark-burst", "plasma-trail", "energy-orb", "firetrail", "shockwave",
+  ...nativeParticles.readable.flatMap(p => p.emitters.map(e => `tv3d-${p.id}-${e.id}`)),
 ]);
 const HEIGHTMAP_IDS = new Set(["canyon", "highlands", "basin", "carx", "rolling"]);
 const FLOCK_PRESETS = new Set(["starlings", "koi", "orbital-swarm"]);

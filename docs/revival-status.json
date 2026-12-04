@@ -246,8 +246,18 @@
         "implementation": "src/device-lab-unity-scene.ts",
         "sourceFilesHashed": 23,
         "views": [
-          { "id": "serialcomm", "source": "Assets/!Scenes/SerialComm.unity", "gameObjects": 6, "primitiveMeshes": 2 },
-          { "id": "arduinoctrl", "source": "Assets/Scenes/ArduinoCtrl.unity", "gameObjects": 16, "primitiveMeshes": 6 }
+          {
+            "id": "serialcomm",
+            "source": "Assets/!Scenes/SerialComm.unity",
+            "gameObjects": 6,
+            "primitiveMeshes": 2
+          },
+          {
+            "id": "arduinoctrl",
+            "source": "Assets/Scenes/ArduinoCtrl.unity",
+            "gameObjects": 16,
+            "primitiveMeshes": 6
+          }
         ]
       },
       "discovered": [
@@ -270,8 +280,46 @@
         "scripts/smoke-device-lab-unity.mjs",
         "scripts/smoke-device-lab-unity-lifecycle.mjs"
       ]
+    },
+    {
+      "id": "native-particles",
+      "phase": "ported",
+      "fidelity": "source-parameters-and-pixels-with-explicit-adapters",
+      "route": "?app=native-particles",
+      "evidence": "public/assets/ports/native-particles-v1.json",
+      "implementation": "src/native-particles-scene.ts",
+      "sourceFamily": "Yanik C++ BCKUP/Media/PartSys/resources",
+      "sourceFilesHashed": 53,
+      "xmlDocuments": 16,
+      "compiledVariants": 17,
+      "emitterCount": 63,
+      "exactTextureDecodes": 13,
+      "discovered": [
+        "Three formerly opaque TVP files decode as separate variants. Same-name TVPJ/TVP settings can differ materially.",
+        "Compiled TVPA semantics remain unestablished and raw; the known XML attractor stays separate."
+      ],
+      "remaining": [
+        "clumpy_blurry.dds, flash3.dds and e1impact.dds remain unresolved bindings. Filename search in the original archive and E:/Media/Datalake returned no matches; compressed container coverage is not exhaustive.",
+        "Native RNG/integrator and supplemental rotation/mesh/path/compiled attractor semantics, COLOR/ADDALPHA parity, and the CLEffect/CLExplosion duration and attachment wrappers."
+      ],
+      "verification": [
+        "test/native-particles.test.mjs",
+        "scripts/smoke-native-particles.mjs",
+        "scripts/smoke-native-particles-lifecycle.mjs",
+        "docs/NATIVE_PARTICLES_REVIVAL.md"
+      ]
     }
   ],
+  "nativeParticleLibrary": {
+    "experience": "native-particles",
+    "sourceFilesHashed": 53,
+    "xmlDocuments": 16,
+    "compiledFiles": 19,
+    "distinctCompiledVariants": 17,
+    "emitters": 63,
+    "exactTextureDecodes": 13,
+    "historicalWorldCountContribution": 0
+  },
   "previewReconciliation": [
     {
       "id": "ballz-slide1",
@@ -336,13 +384,15 @@
     },
     {
       "id": "particle-effect",
-      "disposition": "needs-review",
-      "note": "Compare source effects with current emitter presets; a shared particle system alone is not full effect parity."
+      "disposition": "partial-counterpart",
+      "experience": "native-particles",
+      "note": "All TVPJ and distinct TVP emission records are accessible beside the eight curated presets. Native CLEffect/CLExplosion attachment, duration wrappers and TV3D solver parity remain distinct work."
     },
     {
       "id": "particle-preset-library",
-      "disposition": "needs-review",
-      "note": "Reconcile each source preset and its textures."
+      "disposition": "graduated",
+      "experience": "native-particles",
+      "note": "33 separately selectable XML/compiled variants, 63 emitters, 13 exact DDS pixel decodes, source metadata, Studio editing and named saves. Three texture bindings and supplemental compiled semantics remain explicit."
     },
     {
       "id": "stockroom-xml-artifact",
@@ -414,12 +464,18 @@
       "state": "partial",
       "evidence": "docs/PROTOTYPES_REVIVAL.md",
       "next": "Blender Internal procedural material, native host/game evidence, TV3D path interpolation/speed semantics, original AddInteractions activation and runtime plane-name binding."
+    },
+    {
+      "id": "native-particle-fidelity",
+      "state": "partial",
+      "evidence": "docs/NATIVE_PARTICLES_REVIVAL.md",
+      "next": "Resolve three texture bindings and supplemental compiled semantics; native solver/blends and timed/attached effect wrappers remain separate from the recovered library."
     }
   ],
   "acceptance": {
     "rule": "Ported describes source integration, not passed tests or deployment. The corresponding commit/PR carries actual local gate, CI, production identity and browser receipts.",
     "releaseIdentity": "release.json",
-    "softwareEvidence": "Commit/PR receipts; BallZ: output/ballz-revival/; Playground/Dominus: output/revival/; XML worlds: output/xml-revival/; BallZ18: output/ballz18-revival/; ZombieKiller: output/zombiekiller-revival/; Native selectors: output/selectors-revival/; Blender/spline prototypes: output/prototypes-revival/",
+    "softwareEvidence": "Commit/PR receipts; BallZ: output/ballz-revival/; Playground/Dominus: output/revival/; XML worlds: output/xml-revival/; BallZ18: output/ballz18-revival/; ZombieKiller: output/zombiekiller-revival/; Native selectors: output/selectors-revival/; Blender/spline prototypes: output/prototypes-revival/; Native particles: output/particle-library-revival/",
     "physicalAcceptance": "separate"
   }
 }

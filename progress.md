@@ -2,6 +2,15 @@
 
 Original prompt: "lets go then, lets make this happen!!"
 
+## 2026-12-03 — Native TV3D particle library
+
+- Continue from published 15bbe31 in isolated codex/revive-native-particle-library. Capture custody of the original archive and nine pre-existing Web checkouts; keep all original media, dirty files and earlier proof folders intact.
+- Pin 53 source files; preserve 16 TVPJ documents (29 emitters) and decode all 19 compiled TVP files into 17 distinct variants (34 emitters). Keep XML/compiled differences and byte aliases explicit. Preserve supplemental records and the unresolved compiled attractor without inventing its semantics.
+- Add 63 native emitter choices beside the eight curated choices, lossless RGBA PNGs from 13 original DDS textures, ordinary-v2 Archives/Studio handoff, native one-shot/looping behavior, deterministic 120 Hz integration and large instanced billboards. Three texture bindings remain unresolved and visibly diagnostic.
+- Ten focused Node contracts pass, including independently decoded PNG pixels and sampled lifetime bounds. The installed unmodified game client passes on the production bundle. Its inspected capture exposed later explosion clipping; correct camera fitting with lifetime envelopes before qualifying the final revision. Focused browser journeys, full local gate, CI, deployment and exact public reception remain required.
+- The focused production journeys pass all 33 variants, four viewports, source images, one-shot/replay controls and an exact edited Smartbomb save across process restart. Retain lifetime bounds even before the first particle so cold Studio framing includes future motion. The full Node suite passes 1507 tests with one pre-existing skip.
+- Inspect 16 focused captures plus the installed-client frame. Replace the faint opening effect with the source firetrail loop, advance loop previews to 1.25 seconds and remove the oversized presentation ring. Preserve authored simulation ownership when a one-shot completes. Freeze this coherent lot for the full local visual gate and exact hosted/public qualification; the earlier focused receipts remain partial evidence.
+
 ## 2026-12-03 — Original Unity SerialComm and ArduinoCtrl compositions
 
 - Continue from deployed 8f7e37f in isolated codex/revive-unity-device-scenes. Capture custody for the original GraphysX archive and eight pre-existing Web repositories; preserve all dirty files. No hardware transport, homelab access, archive writes or MCP expansion.

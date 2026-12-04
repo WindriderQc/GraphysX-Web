@@ -16,6 +16,8 @@ export const VERIFY_STATIC_CHECKS = {
 // reports it as not run unless `--gpu-receptions` is given on a machine with a GPU.
 // See "GPU receptions" in docs/CI_PERFORMANCE.md.
 export const VERIFY_SMOKES = [
+  { name: "native-particles", tier: "apps", script: "scripts/smoke-native-particles.mjs", covers: "33 TVPJ/TVP variants, full-lifetime native billboards, 13 exact DDS pixel decodes, one-shot/replay, responsive framing, authored restart/guard and exact Studio save across browser process restart" },
+  { name: "native-particles-lifecycle", tier: "apps", script: "scripts/smoke-native-particles-lifecycle.mjs", covers: "Delayed source preserves foreign same-ID worlds, prior edits and early Studio handoff; failed source and post-load ownership fences" },
   { name: "device-lab-unity", tier: "apps", script: "scripts/smoke-device-lab-unity.mjs", covers: "Both native Unity compositions, actual mesh picking, held inputs on shared frames, native camera, edit ownership, responsive controls and exact Studio snapshots across process restart" },
   { name: "device-lab-unity-lifecycle", tier: "apps", script: "scripts/smoke-device-lab-unity-lifecycle.mjs", covers: "Both Unity source loads fence foreign same-ID worlds, pre-source edits and Studio handoff; camera/input listeners detach and edited views cannot be replaced" },
   { name: "device-lab", tier: "apps", script: "scripts/smoke-device-lab.mjs", covers: "Five simulation profiles, native protocol frames, input monitor, sonar sweep, eight IOs, alarms and servos, edited Studio snapshot across process restart, responsive controls and world ownership fences" },
