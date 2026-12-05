@@ -1,0 +1,123 @@
+﻿using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+/*
+* Used to control an object with Keyboard or Mouse
+*  ------------------------------------------------
+*
+* Assign this to an Object and create in your scene a Quad named MouseSensor, assign it on the MouseSensor layer.
+*  MouseSensor layer must be deactivate in Project Setting/Physic!! 
+*  
+*/
+
+
+public class Ctrler : MonoBehaviour
+{
+
+    private int mouseSensorMask;         // used to detect mouse click on the mouseSensor Quad
+    private int groundMask;              // used to allow jumping if contact with ground
+    private float camRayLength = 100f;   // The length of the ray from the camera into the scene.
+    private float ballHalfSize;          // The length of the ray to check if the ball is grounded.
+    private Vector3 move;                // the world-relative desired move direction, calculated from the camForward and user input.
+    private bool jump;
+    private bool gaz;
+    private Transform cam;      // A reference to the main camera in the scenes transform
+    private Vector3 camForward; // The current forward direction of the camera
+    private Rigidbody m_Rigidbody;
+
+    [Header("Setup")]  //  Example of organisation in a GameObject Inspector   //  Serialized field makes a private variable accessible in the inspector
+    [SerializeField] private GameObject mouseSensor;
+    [SerializeField] private bool mouseCtrl = true;
+    [SerializeField] private bool m_UseTorque = true; // Whether or not to use torque to move the ball.
+    [Range(2f, 6f)]
+    [SerializeField] private float m_JumpPower = 5; // The force added to the ball when it jumps.
+
+    [Space]
+
+    [Header("Power")]
+    [SerializeField] private float m_MovePower = 5; // The force added to the ball to move it.
+    [SerializeField] private float m_MaxAngularVelocity = 25; // The maximum velocity the ball can rotate at.
+    [SerializeField] private float speed = 5;
+   
+    public bool isEnabled = false;
+
+    void Awake()
+    {
+        m_Rigidbody = GetComponent<Rigidbody>();
+        m_Rigidbody.maxAngularVelocity = m_MaxAngularVelocity; // Set the maximum angular velocity.
+        Collider collider = GetComponent<Collider>();
+        ballHalfSize = collider.bounds.extents.y;
+        Debug.Log("Ball Half Size: " + ballHalfSize);
+        // get the transform of the main camera
+        if (Camera.main != null) cam = Camera.main.transform;
+        else // we use world-relative controls in this case, which may not be what the user wants, but hey, we warned them!
+            Debug.LogWarning("Warning: no main camera found. Need a Camera tagged \"MainCamera\", for camera-relative controls.");
+    }
+    // Use this for initialization
+    void Start()
+    {
+        mouseSensorMask = LayerMask.GetMask("MouseSensor");
+        groundMask = LayerMask.GetMask("Ground");
+    }
+    // Update is called once per frame
+    void Update()
+    {
+        // Get the axis and jump input.
+        float h = Input.GetAxis("Horizontal");
+        float v = Input.GetAxis("Vertical");
+        jump = Input.GetButton("Fire2");
+        gaz = Input.GetButton("Fire1");
+        if (mouseCtrl)
+        {
+            Vector3 pos = transform.position;
+            pos.y = pos.y - ballHalfSize;
+            mouseSensor.transform.position = pos;
+            if (gaz)
+                move = player2mouse();
+            else
+                move = Vector3.zero;
+        }
+        else if (cam != null)
+        {
+            camForward = Vector3.Scale(cam.forward, new Vector3(1, 0, 1)).normalized;  // calculate camera relative direction to move
+            move = (v * camForward + h * cam.right).normalized;
+        }
+        else
+        {
+            move = (v * Vector3.forward + h * Vector3.right).normalized;  // we use world-relative directions in the case of no main camera
+        }
+    }
+    Vector3 player2mouse()
+    {
+        Vector3 playerToMouse = Vector3.zero;
+        Ray camRay = Camera.main.ScreenPointToRay(Input.mousePosition); // Create a ray from the mouse cursor on screen in the direction of the camera.
+        RaycastHit floorHit;
+        if (Physics.Raycast(camRay, out floorHit, camRayLength, mouseSensorMask))
+        {
+            playerToMouse = floorHit.point - transform.position;
+            playerToMouse.y = 0f;
+            playerToMouse = playerToMouse.normalized;
+            Debug.DrawRay(transform.position, playerToMouse * speed, Color.yellow);  // Gizmos must be activated in Unity to see the vector 
+        }
+        return playerToMouse;
+    }
+
+    private void FixedUpdate()
+    {
+        // Call the Move function of the ball controller
+        Move(move, jump);
+        jump = false;
+    }
+    public void Move(Vector3 moveDirection, bool jump)
+    {
+        if (m_UseTorque)
+            m_Rigidbody.AddTorque(new Vector3(moveDirection.z, 0, -moveDirection.x) * m_MovePower);
+        else
+            m_Rigidbody.AddForce(moveDirection * m_MovePower);
+        // If on the ground and jump is pressed...
+        if (Physics.Raycast(transform.position, -Vector3.up, ballHalfSize, groundMask) && jump)
+        {
+            m_Rigidbody.AddForce(Vector3.up * m_JumpPower, ForceMode.Impulse);
+        }
+    }
+}

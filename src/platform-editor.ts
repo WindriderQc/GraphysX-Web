@@ -25,6 +25,7 @@ import type {
   GraphysXAgentWorldApi,
 } from "./agent-world-runtime";
 import { modelMaterialPresetsFor } from "./agent-world-model-materials";
+import type { AgentWorldRulesDefinition } from "./agent-world-rules";
 import type { AgentLevelState, GraphysXAgentLevelApi } from "./agent-level-library";
 import type { AgentMediaFileEntry, AgentMediaListing, AgentWorldMediaDescriptor } from "./agent-world-media";
 import type { MapEditorTile } from "./map-editor-tiles";
@@ -1004,7 +1005,7 @@ export class PlatformEditor {
     this.pauseButton.setAttribute("aria-pressed", String(paused));
     this.syncDocumentStatus(false);
     if (this.namedScene?.definition?.id !== state?.world.id) this.namedScene = null;
-    if (this.experience === "simple") this.simpleStudio?.update({ world: state, selectedId: this.selectedId, savedName: this.namedScene?.name ?? null, dirty: this.dirty, notice: this.toolbarNotice, mode: this.gizmo.getMode(), canTest: Boolean(this.deps.onPlay && this.deps.api.rules.get()?.hunt) }, inspector);
+    if (this.experience === "simple") this.simpleStudio?.update({ world: state, selectedId: this.selectedId, savedName: this.namedScene?.name ?? null, dirty: this.dirty, notice: this.toolbarNotice, mode: this.gizmo.getMode(), canTest: Boolean(this.deps.onPlay && (this.deps.api.rules.get()?.hunt || this.deps.api.rules.get()?.presentation)) }, inspector);
     this.readout.textContent = this.selectedId
       ? `${this.selectedId} · ${this.gizmo.getMode()} · rev ${state?.revision ?? 0}`
       : `${entities.length} entities · rev ${state?.revision ?? 0} · click to select`;
@@ -1184,7 +1185,8 @@ export class PlatformEditor {
       hint.className = "gx-ed-hint";
       hint.textContent = "Click an object in the scene, pick a row from the scene tree, or add one from the library below.";
       empty.append(glyph, text, hint);
-      this.inspector.replaceChildren(empty);
+      const rules = this.gameRulesSection();
+      this.inspector.replaceChildren(empty, ...(rules ? [rules] : []));
       return;
     }
 
@@ -1202,7 +1204,68 @@ export class PlatformEditor {
     const sections: HTMLElement[] = [header, this.transformSection(entity), this.materialSection(entity), this.physicsSection(entity), this.behaviourSection(entity)];
     if (entity.type === "emitter") sections.push(this.emitterSection(entity));
     if (entity.type === "sound") sections.push(this.soundSection(entity));
+    if (entity.type === "formula-field") sections.push(this.formulaSection(entity));
+    const rules = this.gameRulesSection();
+    if (rules) sections.push(rules);
     this.inspector.replaceChildren(...sections);
+  }
+
+  private gameRulesSection(): HTMLElement | null {
+    const rules = this.deps.api.rules.get();
+    if (!rules?.presentation) return null;
+    const completion = this.selectInput(["goals", "collectibles", "manual"], rules.completion ?? "goals");
+    completion.setAttribute("aria-label", "Fin de partie");
+    const target = this.numberInput(rules.collectibles?.targetCount, 1, 1);
+    target.setAttribute("aria-label", "Anneaux à collecter");
+    const laps = this.numberInput(rules.laps, 1, 1); laps.setAttribute("aria-label", "Tours à terminer");
+    const controls = [this.field("Fin de partie", completion)];
+    if (rules.collectibles) controls.push(this.field("Anneaux cible", target));
+    if (rules.finish) controls.push(this.field("Tours cible", laps));
+    const camera = rules.presentation.camera;
+    const mode = this.selectInput(["fixed", "follow", "free"], camera?.mode ?? "free"); mode.setAttribute("aria-label", "Mode caméra du jeu");
+    const position = this.vectorRow("Caméra · position", camera?.position ?? [0, 10, 20], .1, () => {});
+    const look = this.vectorRow("Caméra · cible", camera?.target ?? [0, 0, 0], .1, () => {});
+    // Changing a FOV must not quantize a serialized Unity camera's untouched pose.
+    camera?.position.forEach((n, i) => { position.inputs[i].value = String(n); });
+    camera?.target?.forEach((n, i) => { look.inputs[i].value = String(n); });
+    const fov = this.numberInput(camera?.fov ?? 60, 1, 10); fov.max = "120"; fov.setAttribute("aria-label", "Champ de vision du jeu");
+    controls.push(this.field("Mode caméra", mode), position.row);
+    if (camera?.target || !rules.subjectId) controls.push(look.row);
+    controls.push(this.field("Champ de vision", fov));
+    const note = document.createElement("p"); note.className = "gx-ed-hint";
+    note.textContent = "manual : les tours continuent. collectibles : la cible d’anneaux termine la partie. goals : les objectifs et les tours du document. Ces modifications seront sauvegardées avec ta scène.";
+    controls.push(note, this.chip("Appliquer règles et caméra", () => {
+      const current = this.deps.api.rules.get(); if (!current?.presentation) return;
+      const next: AgentWorldRulesDefinition = { ...current, completion: completion.value as AgentWorldRulesDefinition["completion"], presentation: { ...current.presentation, camera: { ...camera, mode: mode.value as "fixed" | "follow" | "free", position: readVector(position), fov: Number(fov.value), ...((camera?.target || !rules.subjectId) ? { target: readVector(look) } : {}) } } };
+      if (next.collectibles && target.value !== "") next.collectibles = { ...next.collectibles, targetCount: Number(target.value) };
+      if (next.finish && laps.value !== "") next.laps = Number(laps.value); else delete next.laps;
+      const result = this.deps.api.rules.set(next);
+      this.toolbarNotice = result.ok ? "Règles et caméra enregistrées dans le document." : result.error ?? "Modification refusée";
+      this.refresh("force");
+    }));
+    const section = this.section("Jeu · règles et caméra", controls); section.dataset.gxGameRules = ""; return section;
+  }
+
+  private formulaSection(entity: AgentWorldEntityState): HTMLElement {
+    const formula = entity.formula!;
+    const kind = this.selectInput(formula.kind === "expression" ? ["parabola", "slope", "expression"] : ["parabola", "slope"], formula.kind);
+    kind.setAttribute("aria-label", "Formule dans le Studio");
+    kind.onchange = () => this.patchEntity(entity.id, { formula: { kind: kind.value as typeof formula.kind, ...(kind.value === "expression" ? { expression: formula.expression ?? "a*x^2+b*x+c" } : {}) } }, "force");
+    const controls = [this.field("Équation", kind)];
+    if (formula.kind === "expression") {
+      const expression = document.createElement("input"); expression.value = formula.expression ?? ""; expression.setAttribute("aria-label", "Expression de la formule");
+      expression.onchange = () => this.patchEntity(entity.id, { formula: { expression: expression.value } });
+      controls.push(this.field("Expression", expression));
+    }
+    for (const key of ["a", "b", "c", "m", "xOffset"] as const) {
+      const input = this.numberInput(formula[key], .01, formula.layout === "native-grid" ? -10 : -5);
+      input.max = formula.layout === "native-grid" ? "10" : "5";
+      input.setAttribute("aria-label", "Studio formule " + key);
+      input.onchange = () => this.patchEntity(entity.id, { formula: { [key]: Number(input.value) } });
+      controls.push(this.field(key === "xOffset" ? "X (sans effet natif)" : key.toUpperCase(), input));
+    }
+    const hint = document.createElement("p"); hint.className = "gx-ed-hint"; hint.textContent = formula.layout === "native-grid" ? "Grille d’origine : hauteurs brutes, x entier, z × 1,5. X est enregistré sans déplacer l’équation." : "Champ adapté au plateau : hauteur et espacement limités.";
+    return this.section("Formule", [...controls, hint]);
   }
 
   /**
@@ -1211,6 +1274,12 @@ export class PlatformEditor {
    * fields say no (they already show the new value), outside controls say yes.
    */
   private patchEntity(id: string, patch: AgentWorldEntityPatch, onSuccess: "skip" | "force" = "skip"): void {
+    if (patch.formula) {
+      // The public formula block replaces its config; a single inspector coefficient
+      // edit must retain the stored layout, counts and all untouched coefficients.
+      const current = this.deps.api.exportDocument()?.entities.find(e => e.id === id)?.formula;
+      patch = { ...patch, formula: { ...current, ...patch.formula } };
+    }
     const result = this.deps.api.update(id, patch);
     if (!result.ok) this.toolbarNotice = result.error ?? "Modification refusée";
     this.refresh(result.ok ? onSuccess : "force");

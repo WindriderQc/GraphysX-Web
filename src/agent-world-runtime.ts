@@ -3287,7 +3287,10 @@ export class AgentWorldRuntime {
       const modulationError = findModulateTargetError(runtime.definition);
       if (modulationError) this.recordEvent("behavior.ignored", modulationError);
     }
-    this.updateSimulation(0);
+    // Loading synchronizes poses but is not a trigger crossing. Incoming rules are
+    // armed below; running interactions here let overlapping scenery consume saved
+    // pickups before the new subject filter existed (notably Suzanne2 cold saves).
+    this.updateSimulation(0, true);
     // A wholesale replacement invalidates any incremental picture a consumer was keeping,
     // whether it came from a load, a rollback or an undo. Saying so is cheaper than every
     // consumer inferring it from a storm of spawn events.
@@ -3596,7 +3599,7 @@ export class AgentWorldRuntime {
     }
   }
 
-  private updateSimulation(deltaSeconds: number): void {
+  private updateSimulation(deltaSeconds: number, synchronizeOnly = false): void {
     this.elapsedSeconds += deltaSeconds;
     const degreesToRadians = Math.PI / 180;
     for (const runtime of this.entities.values()) {
@@ -3672,7 +3675,7 @@ export class AgentWorldRuntime {
     // position — anchoring before the step would trail it by one frame at speed.
     this.placeSteeringArrows();
     this.placeVehicleWheels();
-    this.updateTriggers();
+    if (!synchronizeOnly) this.updateTriggers();
     if (deltaSeconds > 0) this.updateHuntContacts();
     // Emitters, water and flocks tick inside updateSimulation, so they inherit pause/step for
     // free — `api.pause(true)` freezes the murmuration, and `api.step(dt)` advances it one
@@ -3722,7 +3725,7 @@ export class AgentWorldRuntime {
     // never open a second frame loop.
     this.drawSurfaces(deltaSeconds);
     // Last, so the rules see the crossings this slice produced rather than last slice's.
-    this.updateRules();
+    if (!synchronizeOnly) this.updateRules();
   }
 
   private huntActors(): HuntActor[] {

@@ -93,7 +93,7 @@ export const FIELDS = Object.freeze({
   ]),
   crowdConversion: Object.freeze(["from", "to", "radius", "afterSeconds"]),
   formula: Object.freeze([
-    "preset", "kind", "a", "b", "c", "m", "xOffset", "lanes", "perLane", "spacing", "moleculeSize", "nearColor", "farColor",
+    "preset", "kind", "layout", "expression", "a", "b", "c", "m", "xOffset", "lanes", "perLane", "spacing", "moleculeSize", "nearColor", "farColor",
   ]),
   dna: Object.freeze([
     "preset", "seed", "generation", "mutationRate", "trees", "columns", "spacing", "layoutJitter", "genome", "growSeconds",
@@ -631,8 +631,12 @@ function validateCrowd(value, label) {
 
 function validateFormula(value, label) {
   allowedKeys(value, setOf(FIELDS.formula), label);
+  // Canonical parabola/slope exports explicitly carry expression:null. General
+  // expression persistence is outside this two-equation storage vocabulary.
+  if (value.expression !== undefined && value.expression !== null) reject(`${label}.expression must be null for stored parabola/slope fields`);
   if (value.preset !== undefined && value.preset !== null && !FORMULA_PRESETS.has(value.preset)) reject(`Unknown ${label}.preset: ${String(value.preset)}`);
   if (value.kind !== undefined && !ENUMS.formulaKinds.includes(value.kind)) reject(`${label}.kind must be parabola or slope`);
+  if (value.layout !== undefined && !["board", "native-grid"].includes(value.layout)) reject(`${label}.layout must be board or native-grid`);
   for (const key of ["a", "b", "c", "m", "xOffset", "lanes", "perLane", "spacing", "moleculeSize"]) {
     if (value[key] !== undefined) requireFinite(value[key], `${label}.${key}`);
   }

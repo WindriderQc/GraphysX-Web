@@ -93,6 +93,7 @@ export async function productAssetManifest() {
   const nativeParticles = JSON.parse(await readFile(path.join(ROOT, "server/native-particles-v2.json"), "utf8"));
   wanted.add("/assets/ports/native-particles-v1.json");
   wanted.add("/assets/ports/native-particles-v2.json");
+  wanted.add("/assets/ports/native-gameplay-v1.json");
   for (const texture of nativeParticles.textures) wanted.add(texture.url);
   for (const texture of nativeParticles.reconstructedTextures) wanted.add(texture.url);
   // The XR adapter uses same-origin generic input profiles, never a required model CDN.

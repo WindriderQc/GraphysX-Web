@@ -313,6 +313,11 @@ export class PlatformHost {
    * fixed play framing. Null outside play.
    */
   private chaseTargetId: string | null = null;
+  private presentationCameraFree = false;
+  private presentationCameraInitialized = false;
+  private presentationRestart: (() => void) | null = null;
+  private presentationStudio: (() => void) | null = null;
+  private presentationFov: number | null = null;
   /** The subject's world radius, for camera distances and the aim plane's height. */
   private chaseRadius = 0.5;
   /** Last horizontal travel heading in radians; held through rest and contact jitter. */
@@ -679,6 +684,16 @@ export class PlatformHost {
   setOrbitEnabled(enabled: boolean): void {
     this.desktopControlsEnabled = enabled;
     this.controls.enabled = enabled && !this.immersiveCamera;
+  }
+
+  /** An owning application may handle replay through its normal source composer. */
+  bindPresentationRestart(action: () => void): () => void {
+    this.presentationRestart = action;
+    return () => { if (this.presentationRestart === action) this.presentationRestart = null; };
+  }
+  bindPresentationStudio(action: () => void): () => void {
+    this.presentationStudio = action;
+    return () => { if (this.presentationStudio === action) this.presentationStudio = null; };
   }
 
   /** True while a {@link focusOn} move is still easing. */
@@ -1345,6 +1360,9 @@ export class PlatformHost {
     if (this.disposed || mode === this.currentMode) return;
     if (mode === "play") this.modeBeforePlay = this.currentMode;
     this.currentMode = mode;
+    this.presentationCameraFree = false;
+    this.presentationCameraInitialized = false;
+    if (mode !== "play") this.restorePresentationFov();
     document.documentElement.dataset.gxMode = mode;
 
     // Idle orbit is a screensaver for an unattended scene; it fights both authoring and play.
@@ -1372,7 +1390,9 @@ export class PlatformHost {
             ? this.playExitLabel?.() ?? "← Back"
             : "← Scene",
           screenToGround: (clientX, clientY) => this.screenToGround(clientX, clientY),
-          onStudio: () => { void this.enterEditor(); },
+          onCameraToggle: () => { this.presentationCameraFree = !this.presentationCameraFree; },
+          onRestart: () => { if (!this.presentationRestart || !this.api.rules.get()?.presentation) return false; this.presentationRestart(); return true; },
+          onStudio: () => { if (this.presentationStudio && this.api.rules.get()?.presentation) this.presentationStudio(); else void this.enterEditor(); },
         })
       : null;
     // A steerable subject gets the chase camera (it eases in from wherever the camera is,
@@ -1425,6 +1445,45 @@ export class PlatformHost {
    * the orbit spherical state cannot fight the follow pose. The orbit target is kept synced
    * to the ball, which is what makes leaving play (or losing the subject) seamless.
    */
+  private restorePresentationFov(): void {
+    if (this.presentationFov === null) return;
+    this.camera.fov = this.presentationFov;
+    this.presentationFov = null;
+    this.camera.updateProjectionMatrix();
+  }
+
+  private updatePresentationCamera(delta: number): boolean {
+    const config = this.api.rules.get()?.presentation?.camera;
+    if (this.currentMode !== "play" || !config) { this.restorePresentationFov(); return false; }
+    if (config.fov === undefined) this.restorePresentationFov();
+    else if (this.camera.fov !== config.fov) {
+      this.presentationFov ??= this.camera.fov;
+      this.camera.fov = config.fov;
+      this.camera.updateProjectionMatrix();
+    }
+    if (config.mode === "free" && !this.presentationCameraInitialized) {
+      this.camera.position.fromArray(config.position);
+      if (config.target) this.controls.target.fromArray(config.target);
+      this.camera.lookAt(this.controls.target);
+      this.presentationCameraInitialized = true;
+    }
+    if (this.presentationCameraFree || config.mode === "free") { this.controls.update(); return true; }
+    const subjectId = this.api.rules.get()?.subjectId;
+    const subject = subjectId ? this.world.getEntityObject(subjectId) : null;
+    const scratch = this.chaseScratch;
+    if (config.target) scratch.look.fromArray(config.target);
+    else if (subject) subject.getWorldPosition(scratch.look);
+    else return false;
+    scratch.desired.fromArray(config.position);
+    if (config.mode === "follow" && subject) scratch.desired.add(subject.getWorldPosition(scratch.velocity));
+    this.focusMove = null;
+    if (config.smoothing) this.camera.position.lerp(scratch.desired, 1 - Math.exp(-config.smoothing * delta));
+    else this.camera.position.copy(scratch.desired);
+    this.controls.target.copy(scratch.look);
+    this.camera.lookAt(scratch.look);
+    return true;
+  }
+
   private updateChase(delta: number): void {
     const subject = this.chaseTargetId ? this.world.getEntityObject(this.chaseTargetId) : null;
     if (!subject) {
@@ -1539,7 +1598,8 @@ export class PlatformHost {
     // The chase camera replaces the orbit update for the frame while play has a steerable
     // subject; every other surface keeps OrbitControls exactly as before.
     if (!this.immersiveCamera) {
-      if (this.currentMode === "play" && this.chaseTargetId) this.updateChase(delta);
+      if (this.updatePresentationCamera(delta)) { /* saved camera owns this shared frame */ }
+      else if (this.currentMode === "play" && this.chaseTargetId) this.updateChase(delta);
       else this.controls.update();
     }
     const onDemand = this.rendersOnDemand && !this.immersiveCamera && !this.renderer.xr.isPresenting;

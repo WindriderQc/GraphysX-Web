@@ -1,0 +1,50 @@
+﻿using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+public class LapCompletedTrigger : MonoBehaviour {
+
+    public GameObject LapCompleteTrig;
+    public GameObject HalfLapTrig;
+
+    public GameObject MinuteBox;
+    public GameObject SecondBox;
+    public GameObject MilliBox;
+
+    //public GameObject LapTimeDisplay;
+
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other.gameObject.tag == "Player")
+        {
+            if (LapTimeManager.SecondCount <= 9)
+            {
+                SecondBox.GetComponent<Text>().text = "0" + LapTimeManager.SecondCount + ".";
+            }
+            else
+            {
+                SecondBox.GetComponent<Text>().text = "" + LapTimeManager.SecondCount + ".";
+            }
+
+            if (LapTimeManager.MinuteCount <= 9)
+            {
+                MinuteBox.GetComponent<Text>().text = "0" + LapTimeManager.MinuteCount + ".";
+            }
+            else
+            {
+                MinuteBox.GetComponent<Text>().text = "" + LapTimeManager.MinuteCount + ".";
+            }
+
+            MilliBox.GetComponent<Text>().text = "" + LapTimeManager.MilliCount;
+
+            LapTimeManager.MinuteCount = 0;
+            LapTimeManager.SecondCount = 0;
+            LapTimeManager.MilliCount = 0;
+
+            HalfLapTrig.SetActive(true);
+            LapCompleteTrig.SetActive(false);
+        }
+    }
+}

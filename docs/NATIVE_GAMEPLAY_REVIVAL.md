@@ -1,0 +1,114 @@
+# Petits jeux : règles, HUD et caméras par source
+
+Entrée : **Jeux ou Archives → Petits jeux · les versions d’origine**, route
+[`?app=native-games`](https://graphysx.specialblend.ca/?app=native-games).
+Le sélecteur présente huit profils indépendants des défis modernes. Ils utilisent le
+même monde v2, Rapier, les commandes de jeu et le Studio. Les règles, la présentation
+et les paramètres de formule font partie du document sauvegardé.
+
+Ce lot rapproche des comportements attestés. Il ne certifie ni l’exécution des anciens
+moteurs, ni la parité de tous leurs helpers ou de leurs objets de test.
+
+| Profil | Règle et HUD retrouvés | Caméra et limites |
+| --- | --- | --- |
+| Suzanne 1 · Scene3D C++ | Deux anneaux parmi quinze terminent le niveau. Demi-tour puis arrivée comptent les tours séparément. Time, Score, Lap ; Speed reste un tiret car le code affichait un placeholder. | Position fixe au centre de la carte à hauteur10 native, regard vers la bille. Conversion centrée ×2,4 de la composition déjà portée. |
+| Suzanne 2 · Scene3D C++ | Même seuil de deux anneaux ; aucun objectif de trois tours ajouté. Le bouton de niveau suivant retrouve la boucle des deux niveaux. | Même caméra de l’update actif. La pose d’entrée est remplacée par cet update dans la source. |
+| Level 1 · ArduinoGUI C# | Session continue, demi-tour/arrivée, score de tour et meilleur score de session. Expression source : `ringScore / time * 100000000`. | Pose d’entrée `[0,10,-10]` vers `[10,5,10]`, convertie dans le repère du niveau. `Cam_alignWith` n’est pas établi ; aucun suivi supposé. |
+| Level 2 · ArduinoGUI C# | Deuxième composition du LevelList, même session continue et score. | Même limite sur les helpers et l’alignement. |
+| Level 3 · ArduinoGUI C# | Troisième composition ; les marqueurs minuscules r restent ceux de la reprise précédente. | Le couplage exact RingSys/LChecker reste opaque ; la composition v2 n’est pas une exécution de leurs binaires. |
+| BallZ18 · Unity Level01 | Départ3/2/1 aux instants0,5/1,5/2,5s, GO à3,5s et sons sources. Demi-tour avant arrivée ; temps du tour et dernier tour, sans arrêt après trois tours. L’arrivée reprend sa pose Unity complète, distincte de la correction du défi moderne. | Pose sérialisée et champ60°. `CameraFollow.cs` existe, mais sa GUID n’est pas attachée à Main Camera dans Level01. |
+| Math Game · C++ | Démonstration sans victoire : 100×100 cubes, x entier −50…49, z de0 à148,5, y brut `ax²+bx+c` ou `mx+b`. A/B/C/M commencent à0. X est lu mais inutilisé par les équations. | Caméra `[0,0,-200]` vers `[0,50,100]`, ciel NightSky déjà récupéré. Éclairage actuel. |
+| Math · C# | Même domaine, A/B/C issus du formulaire (A÷100, B÷10, C brut). M reste1 car FormMath n’expose pas M. X reste sans effet. | Caméra `[50,100,-250]` vers `[0,50,100]`. Constructeur MoleculeNET opaque : taille0,9 et gradient sont une adaptation explicitement informée par C++. |
+
+## Ce que les sources ne prouvent pas
+
+- `GamePlayScreen.h` décrit « tous les anneaux », «5/10 tours» et «2/5 minutes» dans
+  un commentaire TODO. Le callback Start de SelectRace ne transfère pas ces options.
+  Ces choix ne sont pas annoncés comme des modes natifs achevés.
+- Le C# appelle `LChecker.getLapTime()`, `RingSys` et `Cam_alignWith`. Leurs unités et
+  leur implémentation ne sont pas établies dans ce jeu de sources. Le profil utilise
+  des secondes de simulation et des pickups v2 ; **Score adapté** le signale dans le HUD.
+  Le meilleur score est celui de la session, sans écrire dans les XML d’archive.
+- Le C# délègue le sauvetage sous y<−5 à `goCatch/isCatched`. Ce helper et les extras
+  du host (avion, humains temporaires, objets de test) restent à rapprocher séparément.
+- Le ghost C++ échantillonné tous les100 frames n’est pas reproduit à l’identique.
+  La reprise utilise les fonctions courantes sans certifier leur timing natif.
+- Les projectiles et les autres interactions spécifiques des anciens hosts restent
+  un lot distinct : ce lot qualifie leurs règles, leurs compteurs et leurs caméras.
+- World1, Map1, Great Slide et les maquettes de pistes gardent leurs défis/visites
+  déjà documentés. Un modèle ou une caméra générique ne suffit pas à prouver un
+  branchement natif de règles, HUD et caméra pour chaque composition.
+- ZombieKiller conserve sa chasse web reconstruite. Les squelettes d’IA natifs ne
+  deviennent pas une IA achevée à la faveur de ce lot.
+
+Le solveur physique, les commandes sûres, la pause et le HTML responsive sont actuels.
+Le compteur 3D du défi moderne de trois tours reste masqué et éditable dans les profils
+C# continus ; leur HUD source affiche les tours réels sans plafond.
+Les collisions reposent sur les volumes v2 ; les zones C++ reproduisent l’AABB mondiale
+des boîtes tournées de LapChecker, pas une ligne orientée inventée.
+
+## Jouer, modifier et retrouver sa scène
+
+1. Choisir une source, puis **Jouer la source**. La vue d’ensemble facilite la visite ;
+   la caméra native prend la main pendant le jeu. **C** bascule en caméra libre.
+2. **Sources** revient au sélecteur sans recréer le document. **Studio** conserve
+   objets masqués, modifications et poses physiques courantes.
+3. Dans le Studio complet, **Jeu · règles et caméra** modifie la fin de partie, la
+   cible d’anneaux ou de tours et la caméra. Un objet formula-field expose aussi ses
+   coefficients. Le Studio simple garde son bouton **Tester**, y compris sans bille.
+4. Enregistrer sous un nom, puis retrouver la scène dans **Mes créations**. La scène
+   enregistrée conserve son HUD et sa caméra quand on la teste après réouverture.
+
+Une modification d’objet empêche le sélecteur de l’écraser silencieusement.
+Un chargement retardé ne remplace ni un monde étranger portant le même identifiant,
+ni un transfert au Studio. Un échec de chargement garde un bouton de réessai.
+Le choix d’une source ne réécrit pas la bibliothèque personnelle de niveaux.
+
+## Contrat enregistré et compatibilité
+
+`rules.completion` vaut `goals` (défaut historique), `collectibles` (seuil indépendant
+des tours) ou `manual` (session continue). `rules.scoring` déclare la formule de score,
+son unité explicite et son échelle. `rules.presentation` contient `sourceId`, les champs
+HUD et une caméra `fixed`, `follow` ou `free`, sa position, cible facultative, FOV et
+lissage facultatifs. Le countdown facultatif enregistre délai, intervalle et groupe audio
+avec ses interactions ready/go. Les profils natifs de ce lot n’inventent pas de suivi actif.
+
+Les champs sont validés par le même validateur que le stockage et le runtime. Ils
+restent facultatifs ; les défis existants conservent leurs conditions de fin et la
+forme de leurs états. La configuration se sauvegarde ; le chronomètre et le meilleur
+score de la session sont des états de jeu transitoires.
+
+`formula.layout: "native-grid"` restaure le domaine et les hauteurs natives. La limite
+de sécurité masque les valeurs non finies ou au-delà de±10000. Le mode board conserve
+la reprise web précédente (espacement0,13, décalage X, hauteur bornée sur le plateau).
+Ces choix de plateau ne sont plus décrits comme la géométrie originale.
+Les contrôles de coefficients préservent la configuration complète : le bloc public
+`patch.formula` remplace sa configuration, ce n’est pas un patch de sous-champs implicite.
+
+## Sources, conservation et contrôles
+
+[`native-gameplay-v1.json`](../public/assets/ports/native-gameplay-v1.json) publie les
+31 chemins/tailles/SHA-256, huit profils, la caméra Unity et les recherches restantes.
+Les fixtures de code sont copiées octet pour octet ; aucun binaire natif n’est exécuté.
+L’archive et les anciens worktrees restent intacts. Ce lot n’autorise aucune suppression.
+
+```powershell
+node scripts/vendor-native-gameplay.mjs --check
+node scripts/vendor-native-gameplay.mjs --check --audit-source
+node --test test/native-gameplay.test.mjs
+node scripts/audit-revival-census.mjs
+node scripts/verify.mjs --checks=native-gameplay,native-gameplay-lifecycle --wait
+npm run verify -- --wait
+```
+
+Le test Node vérifie notamment objectifs indépendants, tours continus, score/unité,
+contrats invalides, HUD et grille native. Les parcours navigateur exercent vrais
+contrôles clavier, caméra libre, passages dans les triggers Rapier, huit compositions,
+édition Studio, sauvegarde puis nouveau processus navigateur, quatre tailles d’écran
+et les clôtures de chargement. Les passages par téléportation de test sont des sondes
+fonctionnelles de triggers ; ils ne certifient pas un tour entièrement piloté au clavier.
+
+Les résultats réels et la révision publiée sont consignés dans la PR et les reçus de
+livraison. Un script présent dans le dépôt ne constitue pas à lui seul une réussite.
+La validation matérielle, le confort de pilotage et la fidélité pixel par pixel ne
+sont pas impliqués par les réceptions automatisées.

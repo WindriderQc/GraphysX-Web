@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-12-03. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2026-12-05. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -43,15 +43,16 @@ Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive
 
 Source : 1. Scene3D application flow, ligne 49 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les parcours courants utilisent le moteur v2. Leur existence ne prouve pas toutes les règles de GamePlayScreen.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Deux profils Scene3D ajoutent le seuil actif de deux anneaux, les tours indépendants, le HUD source et sa caméra dans un document v2 éditable.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
+- Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Règles/HUD/caméra, modes manquants et correspondance des variantes.
+À poursuivre : Modes du commentaire TODO non implémentés dans la source ; extras du host, ghost natif et parité solveur restent distincts.
 
-Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/race-definitions.ts](../src/race-definitions.ts).
+Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/race-definitions.ts](../src/race-definitions.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v1.json](../public/assets/ports/native-gameplay-v1.json).
 
-Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs).
+Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 
 <a id="archive-census-04"></a>
 ## 4. After Race
@@ -88,15 +89,16 @@ Contrôles liés : [smoke-studio-simple.mjs](../scripts/smoke-studio-simple.mjs)
 
 Source : 1. Scene3D application flow, ligne 52 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Math Lab est maintenant une page de formules éditables ; l’ancienne Math Game ne doit pas être présentée comme un jeu à score.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Math C++ retrouve 10000 cubes, domaine entier, hauteurs brutes, A/B/C/M et caméra source ; X reste sans effet. Le Math Lab actuel reste séparé.
 
 - Accueil → Math Lab — [math-lab.html](https://graphysx.specialblend.ca/math-lab.html) ; [branchement](../src/main.ts).
+- Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Rapprocher la composition native, les molécules et les paramètres A/B/C/M du nouvel atelier.
+À poursuivre : Éclairage/rendu actuels et borne de sécurité±10000 ; aucune victoire ou reconstruction pixel par pixel revendiquée.
 
-Implémentation / données : [src/math-lab-page.ts](../src/math-lab-page.ts).
+Implémentation / données : [src/math-lab-page.ts](../src/math-lab-page.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v1.json](../public/assets/ports/native-gameplay-v1.json).
 
-Contrôles liés : [smoke-math-lab.mjs](../scripts/smoke-math-lab.mjs).
+Contrôles liés : [smoke-math-lab.mjs](../scripts/smoke-math-lab.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 
 <a id="archive-census-07"></a>
 ## 7. Intro Physics Showcase
@@ -118,30 +120,32 @@ Contrôles liés : [smoke-revival.mjs](../scripts/smoke-revival.mjs).
 
 Source : 2. ArduinoGUI screen flow, ligne 62 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Math Lab est un équivalent de fonction, pas la reconstruction de cet écran Arduino.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Math C# retrouve sa grille, sa caméra et les conversions FormMath A/B/C ; M reste1, X est lu sans effet.
 
 - Accueil → Math Lab — [math-lab.html](https://graphysx.specialblend.ca/math-lab.html) ; [branchement](../src/main.ts).
+- Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Composition C#, branchements et interactions d’origine.
+À poursuivre : Constructeur MoleculeNET opaque : taille/couleur et rendu actuels explicitement adaptés.
 
-Implémentation / données : [src/math-lab-page.ts](../src/math-lab-page.ts).
+Implémentation / données : [src/math-lab-page.ts](../src/math-lab-page.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v1.json](../public/assets/ports/native-gameplay-v1.json).
 
-Contrôles liés : [smoke-math-lab.mjs](../scripts/smoke-math-lab.mjs).
+Contrôles liés : [smoke-math-lab.mjs](../scripts/smoke-math-lab.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 
 <a id="archive-census-09"></a>
 ## 9. Arduino BallZ Screen
 
 Source : 2. ArduinoGUI screen flow, ligne 63 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** BallZ fournit une boucle actuelle, sans revendiquer l’écran Arduino d’origine.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Trois profils ArduinoGUI retrouvent les compositions du LevelList, session continue, expression de score et pose caméra d’entrée, avec accès au Studio.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
+- Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Reconstituer l’écran C# et distinguer simulation, protocole et matériel.
+À poursuivre : Unités LChecker, RingSys, Cam_alignWith et rescuer restent opaques ; score en secondes, pickups et caméra fixe sont des adaptations. Matériel non réceptionné.
 
-Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts).
+Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v1.json](../public/assets/ports/native-gameplay-v1.json).
 
-Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs).
+Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 
 <a id="archive-census-10"></a>
 ## 10. Default Terrain / Atmosphere Scene
@@ -375,30 +379,32 @@ Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mj
 
 Source : 4. Authored BallZ arenas, ligne 105 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Level1 ASCII est accessible dans BallZ et l’Archive Cup.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La composition ASCII existante reçoit aussi un profil ArduinoGUI distinct : tours continus, score adapté et pose d’entrée C# sauvegardés.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
+- Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Caméra/lumière/handling et parité complète du moteur natif.
+À poursuivre : Helpers de score/caméra et solveur natif non établis ; la conversion de grille reste celle déjà documentée.
 
-Implémentation / données : [src/archive-ballz-levels.ts](../src/archive-ballz-levels.ts).
+Implémentation / données : [src/archive-ballz-levels.ts](../src/archive-ballz-levels.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v1.json](../public/assets/ports/native-gameplay-v1.json).
 
-Contrôles liés : [smoke-archive-levels.mjs](../scripts/smoke-archive-levels.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs).
+Contrôles liés : [smoke-archive-levels.mjs](../scripts/smoke-archive-levels.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 
 <a id="archive-census-26"></a>
 ## 26. Archive Level 2 — ASCII
 
 Source : 4. Authored BallZ arenas, ligne 106 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Level2 ASCII est accessible dans BallZ et l’Archive Cup.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La composition ASCII existante reçoit aussi le deuxième profil ArduinoGUI, sans victoire de trois tours inventée.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level2` ; [branchement](../src/main.ts).
+- Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Acteurs humains exacts, caméra/lumière et comportement natif.
+À poursuivre : Acteurs/hôtes exacts, helpers C#, lumière et parité du solveur restent à rapprocher.
 
-Implémentation / données : [src/archive-ballz-levels.ts](../src/archive-ballz-levels.ts).
+Implémentation / données : [src/archive-ballz-levels.ts](../src/archive-ballz-levels.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v1.json](../public/assets/ports/native-gameplay-v1.json).
 
-Contrôles liés : [smoke-archive-levels.mjs](../scripts/smoke-archive-levels.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs).
+Contrôles liés : [smoke-archive-levels.mjs](../scripts/smoke-archive-levels.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 
 <a id="archive-census-27"></a>
 ## 27. Archive Level 3 — ASCII
@@ -435,30 +441,32 @@ Contrôles liés : [ballz18.test.mjs](../test/ballz18.test.mjs), [torque-waypoin
 
 Source : 4. Authored BallZ arenas, ligne 109 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La vraie arène Suzanne1 ASCII est accessible ; l’étude mécanique est séparée.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La composition Suzanne1 reçoit un profil Scene3D : deux anneaux parmi quinze terminent le niveau, tours indépendants, HUD et caméra source sauvegardés.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne1` ; [branchement](../src/main.ts).
+- Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Acteurs CubX, Airplane, HUD/caméra et bindings historiques.
+À poursuivre : Acteurs CubX/Airplane du host, ghost natif, ancien solveur et bindings non établis restent séparés.
 
-Implémentation / données : [src/archive-suzanne1-scene.ts](../src/archive-suzanne1-scene.ts).
+Implémentation / données : [src/archive-suzanne1-scene.ts](../src/archive-suzanne1-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v1.json](../public/assets/ports/native-gameplay-v1.json).
 
-Contrôles liés : [smoke-suzanne1.mjs](../scripts/smoke-suzanne1.mjs).
+Contrôles liés : [smoke-suzanne1.mjs](../scripts/smoke-suzanne1.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 
 <a id="archive-census-30"></a>
 ## 30. Suzanne 2
 
 Source : 4. Authored BallZ arenas, ligne 110 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La composition Suzanne2 est une scène actuelle distincte.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Un profil Scene3D distinct rend le conflit explicite : le code actif termine après deux anneaux, sans cible de tours ; le défi moderne reste disponible séparément.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne2` ; [branchement](../src/main.ts).
+- Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Rendre explicite le conflit natif de deux pickups/sans cible de tours ; ne pas prétendre une course historiquement corrigée.
+À poursuivre : Modes TODO non actifs, extras du host et parité historique du moteur ne sont pas annoncés comme terminés.
 
-Implémentation / données : [src/archive-suzanne2-scene.ts](../src/archive-suzanne2-scene.ts).
+Implémentation / données : [src/archive-suzanne2-scene.ts](../src/archive-suzanne2-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v1.json](../public/assets/ports/native-gameplay-v1.json).
 
-Contrôles liés : [smoke-suzanne2.mjs](../scripts/smoke-suzanne2.mjs).
+Contrôles liés : [smoke-suzanne2.mjs](../scripts/smoke-suzanne2.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 
 <a id="archive-census-31"></a>
 ## 31. World 1
