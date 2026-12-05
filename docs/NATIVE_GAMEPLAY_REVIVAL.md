@@ -64,6 +64,17 @@ Un chargement retardé ne remplace ni un monde étranger portant le même identi
 ni un transfert au Studio. Un échec de chargement garde un bouton de réessai.
 Le choix d’une source ne réécrit pas la bibliothèque personnelle de niveaux.
 
+Le panneau des scènes serveur cède son interface et sa session aux petits jeux,
+y compris quand il était déjà chargé sur l’accueil avant le passage par Jeux.
+Il redevient disponible au transfert vers le Studio. La réception couvre un serveur
+prêt avant ou après l’ouverture, sur ordinateur et mobile, avec un vrai clic Studio
+et une sauvegarde personnelle ; le serveur de ces tests utilise un dossier jetable.
+L’arrivée utilise le cadrage du Studio pour garder le plateau dégagé de ses panneaux.
+Cette vue d’édition ne modifie pas la caméra source enregistrée dans les règles.
+Le brouillard du port est reculé dans ces profils pour laisser les plateaux visibles
+aux distances de la vue d’ensemble et de l’éditeur en portrait. Il s’agit d’une
+adaptation du rendu actuel, distincte des poses et champs de vision retrouvés.
+
 ## Contrat enregistré et compatibilité
 
 `rules.completion` vaut `goals` (défaut historique), `collectibles` (seuil indépendant
