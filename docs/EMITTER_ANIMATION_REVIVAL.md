@@ -21,7 +21,7 @@ L’adaptation actuelle est donc explicite : les valeurs de départ forment une 
 
 L’origine, la vitesse initiale, la couleur et la durée de vie sont capturées à la naissance de chaque particule. Les clés suivantes affectent les nouvelles particules; elles n’entraînent pas les anciennes avec l’émetteur. La gravité et les champs de forces continuent à agir normalement. Le débit, la vitesse et la durée de vie modifiés dans le Studio composent avec les courbes; la direction ajoute un décalage relatif à la direction source. Les paramètres et le germe sont sauvegardés. La phase vivante n’est pas capturée : une réouverture repart à zéro, puis **Simuler** fait avancer l’étude.
 
-Le JPEG est décodé en PNG sans modifier ses pixels. Son fond noir opaque produisait des cartes noires dans l’adaptation COLOR. Le matériau de cette étude dérive une couverture du maximum RGB pour son fond noir; le fichier source et son décodage restent inchangés. Cette règle actuelle est distincte d’une fidélité native pixel pour pixel.
+Le JPEG est décodé en PNG sans modifier ses pixels. Son fond noir opaque produisait des cartes noires dans l’adaptation COLOR. Le matériau de cette étude dérive une couverture du maximum RGB pour son fond noir, puis déprémultiplie sa couleur avant le mélange alpha pour éviter une double atténuation du bord. Le fichier source et son décodage restent inchangés. Cette règle actuelle est distincte d’une fidélité native pixel pour pixel.
 
 ## Recherche des trois DDS
 

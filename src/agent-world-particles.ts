@@ -809,7 +809,11 @@ const FRAGMENT_SHADER = /* glsl */ `
     #ifdef GX_BLACK_KEY
       // The recovered JPEG is opaque with a black background. Keep its pixels;
       // derive current COLOR-mode coverage rather than rendering opaque cards.
-      sprite.a *= max(sprite.r, max(sprite.g, sprite.b));
+      float coverage = max(sprite.r, max(sprite.g, sprite.b));
+      // Black-matted RGB already contains coverage. Convert it to straight RGB
+      // before normal alpha blending, so the soft edge is not attenuated twice.
+      sprite.rgb = coverage > 0.00001 ? sprite.rgb / coverage : vec3(0.0);
+      sprite.a *= coverage;
     #endif
     #ifdef GX_ADDITIVE
       // Additive: fold the ramp alpha into the colour so a fading particle simply adds less light.
