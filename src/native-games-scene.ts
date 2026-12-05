@@ -55,6 +55,9 @@ export function composeNativeGame(api: GraphysXAgentWorldApi, source: NativeGame
     authored.collectibles = { tag: "collectible", targetCount: 2, requiredToFinish: false };
     authored.checkpoints = [{ triggerId: half.id!, label: "Demi-tour source" }]; authored.finish = { triggerId: finish.id! };
   } else if (profile.kind === "lap-score") {
+    // This mesh counter belongs to the current three-lap challenge. Its finite
+    // glyph set cannot represent a source session with indefinitely recurring laps.
+    entities = entities.map(e => e.id === "ballz-lap-display" ? { ...e, visible: false } : e);
     authored.collectibles = { tag: "collectible", requiredToFinish: false };
     if (authored.finish) authored.scoring = { mode: "collectibles-per-lap-time", timeUnit: "seconds", scale: 1e8 };
     presentation.hud = { fields: ["time", "score", "lap", "last-lap"], score: "lap-score" };

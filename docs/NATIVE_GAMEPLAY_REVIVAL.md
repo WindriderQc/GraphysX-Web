@@ -42,6 +42,8 @@ moteurs, ni la parité de tous leurs helpers ou de leurs objets de test.
   deviennent pas une IA achevée à la faveur de ce lot.
 
 Le solveur physique, les commandes sûres, la pause et le HTML responsive sont actuels.
+Le compteur 3D du défi moderne de trois tours reste masqué et éditable dans les profils
+C# continus ; leur HUD source affiche les tours réels sans plafond.
 Les collisions reposent sur les volumes v2 ; les zones C++ reproduisent l’AABB mondiale
 des boîtes tournées de LapChecker, pas une ligne orientée inventée.
 

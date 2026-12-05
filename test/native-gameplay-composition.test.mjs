@@ -25,6 +25,9 @@ test('source lap zones use the original rotated-box AABB, not thin oriented gate
   }
  }
 });
+test('continuous C# profiles keep the finite modern lap counter as hidden editable evidence',()=>{
+ for(const id of ['arduino-level1','arduino-level2']){const d=compose(id);assert.equal(d.rules.completion,'manual');assert.equal(d.entities.find(e=>e.id==='ballz-lap-display').visible,false);assert.ok(d.entities.some(e=>e.id==='ballz-lap-digit-1'));}
+});
 test('Unity keeps its source finish scale and complete quaternion-derived rotation and countdown data',()=>{
  const d=compose('unity-ballz18'),f=d.entities.find(e=>e.id==='ballz18-finish');
  assert.deepEqual(f.transform.position,unity.source.finish.position);assert.deepEqual(f.transform.scale,unity.source.finish.scale);assert.equal(f.transform.rotationDegrees.length,3);

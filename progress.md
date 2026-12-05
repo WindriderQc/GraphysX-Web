@@ -5937,3 +5937,8 @@ User request: "On attaque les règles, HUD et caméras d’origine des petits je
 - Coefficient UI now retains the complete formula config, including native layout and10000 instances; canonical expression:null for the two stored equations round-trips through the existing validator. Modern formula replacement semantics are unchanged.
 - Corrected overview framing to exclude decorative terrain and fit the subject into the space beside/above the card. Both C# boards have projected-corner checks and were inspected in rendered captures.
 - No old executables or hardware used. Source audit matches31 pinned files; archive and twelve prior Web worktrees remain unchanged. Remaining native helper units/alignment/rescue, host projectiles, frame-sampled ghosts, unhosted bindings and TODO modes are explicitly tracked.
+
+### Final continuous-session HUD correction
+
+- Hid the finite modern three-lap mesh counter in the C# source profiles while retaining it as editable scene data. The source HTML HUD reports actual recurring laps. Added a source-composition contract and a four-lap C# browser probe/capture; the complete focused gate passed again (focused-gate-12.log,24 rendered captures).
+- The initial full qualification on73d37aa was interrupted at the owning verifier process to include this correction. Its partial log and original release target are retained; it is not a completed release gate. The replacement full gate must qualify the final head before merge/deployment.
