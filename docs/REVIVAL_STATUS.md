@@ -48,6 +48,8 @@ présentés comme une IA achevée retrouvée ; le cycle natif de flamme reste à
 
 ## États et preuves
 
+L’[étude d’animation des émetteurs](EMITTER_ANIMATION_REVIVAL.md) rejoint la bibliothèque TV3D : 34 variantes, 64 émetteurs sources, 13 DDS décodés et son JPEG original. Les clés d’émetteur ont une adaptation temporelle explicite. Trois images procédurales optionnelles gardent des identifiants distincts des liaisons sources non retrouvées. Le relevé de recherche consigne les 496 chemins de conteneurs, les erreurs et les zones non inventoriées; ces reconstructions ne sont pas présentées comme des originaux récupérés.
+
 Le [laboratoire Unity](UNITY_DEVICE_SCENES.md) retrouve les compositions **SerialComm** et **ArduinoCtrl** : 6 et 16 GameObjects, poses et caméras natives, cube cliquable, témoins et entrées de manette simulées, puis instantanés éditables dans le Studio. Le banc moderne reste séparé. Les adaptations Canvas/éclairage et les limites matérielles sont explicites; les 54 identités historiques restent le même recensement.
 
 - **Découvert** : un fichier ou comportement a été identifié, avec chemin et empreinte.

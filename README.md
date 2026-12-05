@@ -11,9 +11,11 @@ Live application: <https://graphysx.specialblend.ca>
 scenes or drafts from one library. Advanced tools remain in Complete mode; JSON import/export
 keeps a portable backup. See the [Studio and personal scenes guide](docs/STUDIO_AND_MY_CREATIONS.md).
 
-**Recovered TV3D effects:** Archives → Effets TV3D (`?app=native-particles`) exposes 16 TVPJ
-documents and 17 distinct decoded TVP variants, with 63 source emitters and 13 original DDS
-pixel decodes. Pause, step, replay, then edit/save the same scene in Studio. See the
+**Recovered TV3D effects:** Archives → Effets TV3D (`?app=native-particles`) exposes 17 TVPJ
+documents and 17 distinct decoded TVP variants, with 64 source emitters, 13 original DDS
+pixel decodes and the emitter study's original JPEG. Inspect emitter-key animation, choose
+three explicitly identified texture reconstructions, then edit/save the same scene in Studio.
+See the [emitter study and texture research](docs/EMITTER_ANIMATION_REVIVAL.md) and the
 [source, fidelity and verification guide](docs/NATIVE_PARTICLES_REVIVAL.md).
 
 > **Status: v1 met, deployed.** The site opens into the platform showroom; a human and
