@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-12-03",
+  "updated": "2026-12-04",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -286,45 +286,60 @@
       "phase": "ported",
       "fidelity": "source-parameters-and-pixels-with-explicit-adapters",
       "route": "?app=native-particles",
-      "evidence": "public/assets/ports/native-particles-v1.json",
+      "evidence": "public/assets/ports/native-particles-v2.json",
       "implementation": "src/native-particles-scene.ts",
-      "sourceFamily": "Yanik C++ BCKUP/Media/PartSys/resources",
-      "sourceFilesHashed": 53,
-      "xmlDocuments": 16,
+      "sourceFamily": "Yanik C++ BCKUP/Media/PartSys/resources and Media/textures n else/effects",
+      "sourceFilesHashed": 55,
+      "xmlDocuments": 17,
       "compiledVariants": 17,
-      "emitterCount": 63,
+      "emitterCount": 64,
       "exactTextureDecodes": 13,
       "discovered": [
         "Three formerly opaque TVP files decode as separate variants. Same-name TVPJ/TVP settings can differ materially.",
-        "Compiled TVPA semantics remain unestablished and raw; the known XML attractor stays separate."
+        "Compiled TVPA semantics remain unestablished and raw; the known XML attractor stays separate.",
+        "The extra test.TVPJ has emitter keys, not particle-age ramps; its original auto2.jpg is pinned. Current interpolation, looping and bounded zero-ms generation are explicit adapters.",
+        "The read-only texture audit indexes53311 container entries and26 PACK entries plus14635 best-effort local ZIP headers. No original texture match is established; CRC/index errors remain recorded.",
+        "Three optional procedural reconstructions use four distinct preset IDs. Original source preset IDs and diagnostic missing bindings remain unchanged."
       ],
       "remaining": [
-        "clumpy_blurry.dds, flash3.dds and e1impact.dds remain unresolved bindings. Filename search in the original archive and E:/Media/Datalake returned no matches; compressed container coverage is not exhaustive.",
-        "Native RNG/integrator and supplemental rotation/mesh/path/compiled attractor semantics, COLOR/ADDALPHA parity, and the CLEffect/CLExplosion duration and attachment wrappers."
+        "Original clumpy_blurry.dds, flash3.dds and e1impact.dds bytes remain unconfirmed. Optional reconstructions do not count as recovered DDS images; the bounded read-only audit and unindexed/error cases remain explicit.",
+        "Native RNG/integrator and supplemental rotation/mesh/path/compiled attractor semantics, COLOR/ADDALPHA parity, and the CLEffect/CLExplosion duration and attachment wrappers.",
+        "Exact native emitter-key timing/interpolation and zero-interval internals are unestablished; the current adapter and JPEG black-background coverage are documented."
       ],
       "verification": [
         "test/native-particles.test.mjs",
         "scripts/smoke-native-particles.mjs",
         "scripts/smoke-native-particles-lifecycle.mjs",
-        "docs/NATIVE_PARTICLES_REVIVAL.md"
-      ]
+        "docs/NATIVE_PARTICLES_REVIVAL.md",
+        "test/emitter-animation.test.mjs",
+        "scripts/smoke-emitter-animation.mjs",
+        "docs/EMITTER_ANIMATION_REVIVAL.md"
+      ],
+      "previousEvidence": "public/assets/ports/native-particles-v1.json",
+      "sourceJpegImages": 1,
+      "reconstructedSpriteCount": 3
     }
   ],
   "nativeParticleLibrary": {
     "experience": "native-particles",
-    "sourceFilesHashed": 53,
-    "xmlDocuments": 16,
+    "sourceFilesHashed": 55,
+    "xmlDocuments": 17,
     "compiledFiles": 19,
     "distinctCompiledVariants": 17,
-    "emitters": 63,
+    "emitters": 64,
     "exactTextureDecodes": 13,
     "historicalWorldCountContribution": 0,
     "additionalInventory": {
       "filesCompared": 85,
       "distinctTvpAndTvpjHashes": 34,
-      "additionalUnportedXml": 1,
-      "scope": "Original GraphysX tree and E:/Media/Datalake; compressed container members are not exhaustively inventoried."
-    }
+      "additionalUnportedXml": 0,
+      "scope": "Original GraphysX tree and E:/Media/Datalake; compressed container members are not exhaustively inventoried.",
+      "additionalPortedEmitterStudies": 1,
+      "textureAudit": "scripts/fixtures/emitter-animation/texture-search.json"
+    },
+    "sourceJpegImages": 1,
+    "reconstructedSpriteCount": 3,
+    "apiPresetCount": 76
   },
   "previewReconciliation": [
     {
@@ -398,7 +413,7 @@
       "id": "particle-preset-library",
       "disposition": "graduated",
       "experience": "native-particles",
-      "note": "33 separately selectable XML/compiled variants, 63 emitters, 13 exact DDS pixel decodes, source metadata, Studio editing and named saves. Three texture bindings and supplemental compiled semantics remain explicit."
+      "note": "34 XML/compiled variants,64 source emitters,13 exact DDS decodes and the study JPEG, source metadata, emitter-key animation and editable named Studio saves. Three optional procedural reconstructions have distinct IDs; originals and supplemental native semantics remain unresolved."
     },
     {
       "id": "stockroom-xml-artifact",
@@ -474,17 +489,17 @@
     {
       "id": "native-particle-fidelity",
       "state": "partial",
-      "evidence": "docs/NATIVE_PARTICLES_REVIVAL.md",
-      "next": "Resolve three texture bindings and supplemental compiled semantics; native solver/blends and timed/attached effect wrappers remain separate from the recovered library."
+      "evidence": "docs/EMITTER_ANIMATION_REVIVAL.md",
+      "next": "Three original DDS bindings remain unconfirmed after the documented loose/container scan. Reconstructions are selectable and identified separately. Continue native solver/blends, supplemental compiled semantics and timed/attached effect wrappers with separate source evidence."
     },
     {
       "id": "native-emitter-motion-study",
-      "state": "source-found-not-ported",
-      "evidence": "docs/NATIVE_PARTICLES_REVIVAL.md",
+      "state": "ported-with-explicit-adapters",
+      "evidence": "docs/EMITTER_ANIMATION_REVIVAL.md",
       "sourcePath": "Yanik C++ BCKUP/Media/textures n else/effects/test.TVPJ",
       "sourceSha256": "494ec7387861b9861ac30732e8375cc2c8cef78e8cd23dc60832cfbfaff43249",
       "sourceBytes": 708,
-      "next": "The original auto2.jpg binding is found with matching archive/datalake bytes. Port emitter-keyframe location/direction/power/lifetime/color/speed behavior and establish speed-zero semantics; keep this study separate from the 16 particle-keyframe resource documents.",
+      "next": "Original study and auto2.jpg are integrated as ordinary Studio content, with initial-state/terminal-key interpolation, looping and bounded zero-ms generation. Native engine interpolation/timing and zero-interval equivalence remain unestablished; future native reception must remain distinct.",
       "sourceTexturePath": "Yanik C++ BCKUP/Media/textures n else/effects/auto2.jpg",
       "sourceTextureBytes": 1779,
       "sourceTextureSha256": "9bcd44b426864498270a0d71df75497322d77b893605b7d54b9d0dc8d417ac5a"
@@ -493,7 +508,7 @@
   "acceptance": {
     "rule": "Ported describes source integration, not passed tests or deployment. The corresponding commit/PR carries actual local gate, CI, production identity and browser receipts.",
     "releaseIdentity": "release.json",
-    "softwareEvidence": "Commit/PR receipts; BallZ: output/ballz-revival/; Playground/Dominus: output/revival/; XML worlds: output/xml-revival/; BallZ18: output/ballz18-revival/; ZombieKiller: output/zombiekiller-revival/; Native selectors: output/selectors-revival/; Blender/spline prototypes: output/prototypes-revival/; Native particles: output/particle-library-revival/",
+    "softwareEvidence": "Commit/PR receipts; BallZ: output/ballz-revival/; Playground/Dominus: output/revival/; XML worlds: output/xml-revival/; BallZ18: output/ballz18-revival/; ZombieKiller: output/zombiekiller-revival/; Native selectors: output/selectors-revival/; Blender/spline prototypes: output/prototypes-revival/; Native particles: output/particle-library-revival/; Emitter animation: output/emitter-animation-revival/",
     "physicalAcceptance": "separate"
   }
 }

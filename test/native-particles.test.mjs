@@ -12,6 +12,7 @@ import {productAssetManifest} from '../scripts/product-assets.mjs';
 
 const fixture=name=>readFileSync(new URL('../scripts/fixtures/native-particles/'+name,import.meta.url));
 const source=JSON.parse(readFileSync(new URL('../server/native-particles-v1.json',import.meta.url)));
+const current=JSON.parse(readFileSync(new URL('../server/native-particles-v2.json',import.meta.url)));
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const result=await build({configFile:false,logLevel:'silent',build:{write:false,minify:false,lib:{entry:'test/fixtures/native-particle-contract-entry.ts',formats:['es']}}});
 const chunk=(Array.isArray(result)?result:[result]).flatMap(r=>r.output).find(c=>c.type==='chunk');
@@ -58,8 +59,8 @@ test('all 13 decoded DDS textures retain their pinned RGBA pixels and ship in th
  assert.deepEqual([...new Set(native.filter(p=>!p.native.textureUrl).map(p=>p.native.emitter.textureFile))].sort(),['clumpy_blurry.dds','e1impact.dds','flash3.dds']);
 });
 
-test('71 exact API presets preserve eight curated defaults, source emitter fields, normalized keys and 600-particle budgets',()=>{
- assert.equal(presets.length,71);assert.equal(native.length,63);assert.deepEqual(presets.slice(0,8).map(p=>p.id),['campfire','fireball','ember-smoke','spark-burst','plasma-trail','energy-orb','firetrail','shockwave']);
+test('76 exact API presets preserve eight curated defaults, source emitter fields, normalized keys and 600-particle budgets',()=>{
+ assert.equal(presets.length,76);assert.equal(native.length,68);assert.deepEqual(presets.slice(0,8).map(p=>p.id),['campfire','fireball','ember-smoke','spark-burst','plasma-trail','energy-orb','firetrail','shockwave']);
  assert.equal(config('campfire',{rate:2000,maxParticles:10,lifetimeSeconds:2}).rate,5);
  for(const p of native){const e=p.native.emitter,c=config(p.id);assert.equal(c.rate,1000/Math.max(1,e.generationSpeedMilliseconds));assert.equal(c.maxParticles,Math.min(600,e.maxParticles));assert.equal(c.lifetimeSeconds,e.lifetimeSeconds);assert.equal(c.speed,e.power);assert.deepEqual(c.direction,[e.direction[0],e.direction[1],-e.direction[2]]);assert.deepEqual(c.gravity,e.gravityEnabled?[e.gravity[0],e.gravity[1],-e.gravity[2]]:[0,0,0]);assert.ok(e.keyframes.every(k=>k.size.every(n=>n===k.size[0])));assert.ok(!e.compiledSupplement||e.compiledSupplement.billboardHeight===e.defaultSize);
   for(let i=0;i<e.keyframes.length;i++){assert.equal(p.keyframes[i].t,e.keyframes[i].timeSeconds/e.lifetimeSeconds);assert.equal(p.keyframes[i].size,e.keyframes[i].size[0]);}
@@ -68,8 +69,8 @@ test('71 exact API presets preserve eight curated defaults, source emitter field
 });
 
 test('ordinary v2 scene contains all source groups; exact native preset IDs validate and forged IDs are rejected',()=>{
- const doc=buildNativeParticles();assert.doesNotThrow(()=>validateStoredSceneDefinition(doc));assert.equal(doc.entities.filter(e=>e.type==='emitter').length,63);assert.equal(doc.entities.filter(e=>e.type==='group').length,33);assert.equal(doc.entities.filter(e=>e.type==='group'&&e.visible).length,1);
- for(const p of source.readable){const commands=selectNativeParticleCommands(p.id),copy=structuredClone(doc);for(const c of commands){const e=copy.entities.find(e=>e.id===c.id);for(const [key,value]of Object.entries(c.patch))e[key]=key==='emitter'?{...e.emitter,...value}:value;}assert.doesNotThrow(()=>validateStoredSceneDefinition(copy));assert.equal(copy.entities.filter(e=>e.emitter?.enabled).length,p.emitters.length);}
+ const doc=buildNativeParticles();assert.doesNotThrow(()=>validateStoredSceneDefinition(doc));assert.equal(doc.entities.filter(e=>e.type==='emitter').length,64);assert.equal(doc.entities.filter(e=>e.type==='group').length,34);assert.equal(doc.entities.filter(e=>e.type==='group'&&e.visible).length,1);
+ for(const p of current.readable){const commands=selectNativeParticleCommands(p.id),copy=structuredClone(doc);for(const c of commands){const e=copy.entities.find(e=>e.id===c.id);for(const [key,value]of Object.entries(c.patch))e[key]=key==='emitter'?{...e.emitter,...value}:value;}assert.doesNotThrow(()=>validateStoredSceneDefinition(copy));assert.equal(copy.entities.filter(e=>e.emitter?.enabled).length,p.emitters.length);}
  const forged=structuredClone(doc);forged.entities.find(e=>e.emitter).emitter.preset='tv3d-forged-0';assert.throws(()=>validateStoredSceneDefinition(forged));
 });
 

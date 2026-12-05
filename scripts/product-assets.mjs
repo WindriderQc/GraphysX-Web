@@ -90,9 +90,11 @@ export async function productAssetManifest() {
   const wanted = new Set();
   // Native TV3D library textures are lossless decoded sprites, reachable in the
   // preset player and in every saved native emitter, including Studio documents.
-  const nativeParticles = JSON.parse(await readFile(path.join(ROOT, "server/native-particles-v1.json"), "utf8"));
+  const nativeParticles = JSON.parse(await readFile(path.join(ROOT, "server/native-particles-v2.json"), "utf8"));
   wanted.add("/assets/ports/native-particles-v1.json");
+  wanted.add("/assets/ports/native-particles-v2.json");
   for (const texture of nativeParticles.textures) wanted.add(texture.url);
+  for (const texture of nativeParticles.reconstructedTextures) wanted.add(texture.url);
   // The XR adapter uses same-origin generic input profiles, never a required model CDN.
   for (const url of await xrAssetManifest()) wanted.add(url);
   for (const source of ["src/quest3-scene.ts", "src/agent-world-gltf.ts"]) {

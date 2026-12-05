@@ -1,5 +1,6 @@
 import { resolveAgentAppearance, type AgentAppearance } from "../server/agent-appearance.mjs";
 import { LOCAL_SCENE_PREFIX } from "./local-scenes";
+import type { NativeEmitterAnimationState } from "./native-emitter-animation";
 import { huntSteering, huntContacts, huntShotHit, HUNT_HUMAN, HUNT_ZOMBIE, HUNT_DEFEATED, type HuntActor, type HuntVector } from "./agent-world-hunt";
 import type { RenderDiagnosticSnapshot } from "./render-diagnostics";
 import { AgentWorldVoxelFace, findVoxelFace, resolveAgentWorldFace } from "./agent-world-face";
@@ -1046,7 +1047,7 @@ export type AgentWorldEntityState = {
   } & ResolvedAgentWorldModelAsset) | null;
   appearance: Required<AgentAppearance> | null;
   agent: ResolvedAgentWorldAgentProfile | null;
-  emitter: (ResolvedAgentWorldEmitter & { liveParticles: number; emittedParticles?: number; completed?: boolean }) | null;
+  emitter: (ResolvedAgentWorldEmitter & { liveParticles: number; emittedParticles?: number; completed?: boolean; animation?: NativeEmitterAnimationState }) | null;
   sound: ResolvedAgentWorldSound | null;
   /** Terrain configuration plus the derived collider facts an agent needs to place things. */
   terrain: (ResolvedAgentWorldTerrain & { minimumHeight: number; maximumHeight: number; colliderVertices: number }) | null;
@@ -4776,6 +4777,8 @@ export class AgentWorldRuntime {
         },
       };
     }
+    const emitterSystem = runtime.definition.emitter ? findParticleSystem(runtime.object) : undefined;
+    const emitterAnimation = emitterSystem?.animation;
     return {
       formula: formulaState,
       appearance: deepClone(runtime.definition.appearance),
@@ -4847,8 +4850,9 @@ export class AgentWorldRuntime {
       asset: runtime.assetState ? deepClone(runtime.assetState) : null,
       agent: runtime.definition.agent ? deepClone(runtime.definition.agent) : null,
       emitter: runtime.definition.emitter
-        ? { ...deepClone(runtime.definition.emitter), liveParticles: findParticleSystem(runtime.object)?.activeCount ?? 0,
-          ...(runtime.definition.emitter.preset.startsWith("tv3d-") ? { emittedParticles: findParticleSystem(runtime.object)?.emittedCount ?? 0, completed: findParticleSystem(runtime.object)?.completed ?? false } : {}) }
+        ? { ...deepClone(runtime.definition.emitter), liveParticles: emitterSystem?.activeCount ?? 0,
+          ...(runtime.definition.emitter.preset.startsWith("tv3d-") ? { emittedParticles: emitterSystem?.emittedCount ?? 0, completed: emitterSystem?.completed ?? false,
+            ...(emitterAnimation ? { animation: emitterAnimation } : {}) } : {}) }
         : null,
       sound: runtime.definition.sound ? deepClone(runtime.definition.sound) : null,
       terrain: runtime.definition.terrain ? terrainStateOf(runtime) : null,

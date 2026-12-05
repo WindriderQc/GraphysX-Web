@@ -1526,20 +1526,31 @@ export class PlatformEditor {
     if (resolved) preset.value = resolved.preset;
 
     const rate = this.numberInput(resolved?.rate, 5, 0);
+    const speed = this.numberInput(resolved?.speed, 5, 0);
+    const lifetime = this.numberInput(resolved?.lifetimeSeconds, 0.05, 0.05);
+    speed.setAttribute("aria-label", "Emitter speed");
+    lifetime.setAttribute("aria-label", "Emitter lifetime (s)");
     const sizeScale = this.numberInput(resolved?.sizeScale, 0.1, 0);
     const commit = (): void => {
       this.patchEntity(entity.id, {
         emitter: {
           preset: preset.value,
           ...(rate.value === "" ? {} : { rate: Number(rate.value) }),
+          ...(speed.value === "" ? {} : { speed: Number(speed.value) }),
+          ...(lifetime.value === "" ? {} : { lifetimeSeconds: Number(lifetime.value) }),
           ...(sizeScale.value === "" ? {} : { sizeScale: Number(sizeScale.value) }),
         } as never,
       });
     };
-    for (const input of [preset, rate, sizeScale]) input.addEventListener("change", commit);
+    for (const input of [preset, rate, speed, lifetime, sizeScale]) input.addEventListener("change", commit);
 
     const fields = [this.field("Preset", preset)];
-    if (resolved) fields.push(this.field("Rate", rate), this.field("Size", sizeScale));
+    if (resolved) fields.push(this.field("Rate", rate), this.field("Speed", speed), this.field("Lifetime (s)", lifetime), this.field("Size", sizeScale));
+    if (resolved?.animation) {
+      const hint = document.createElement("p"); hint.className = "gx-ed-hint";
+      hint.textContent = "Emitter keys keep animating. Rate, Speed and Lifetime scale their source tracks; existing particles keep their birth settings.";
+      fields.push(hint);
+    }
     return this.section("Emitter", fields);
   }
 

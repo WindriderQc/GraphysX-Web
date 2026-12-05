@@ -1,0 +1,58 @@
+{
+  "readOnly": true,
+  "auditedAt": "2026-12-05T00:22:08.317Z",
+  "archiveHead": "f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25",
+  "searchedNames": [
+    "clumpy_blurry.dds",
+    "flash3.dds",
+    "e1impact.dds"
+  ],
+  "looseFiles": {
+    "caseInsensitive": true,
+    "roots": [
+      "Original GraphysX archive",
+      "E:/Media/Datalake"
+    ],
+    "matches": 0,
+    "reportedErrors": 0
+  },
+  "containers": {
+    "roots": [
+      "Original GraphysX archive",
+      "Local datalake: Codes, StockRoom, Shared Software, bckup, backups, temp 3d, blenderModel"
+    ],
+    "pathsEnumerated": 496,
+    "uniqueByteHashes": 333,
+    "indexedMembers": 53311,
+    "matchingNames": 0,
+    "initialIndexErrors": 7,
+    "receiptSha256": "c01d3f70990bb9bc0b42b93568bec2e43f7a23aa8809f0a4fe0c4809dc2cd237"
+  },
+  "recoveredPackDirectory": {
+    "sourcePath": "Yanik C++ BCKUP/Media/textures n else/TEXTURE.PAK",
+    "bytes": 204808,
+    "sha256": "a5b67827d101ce98046f4fd4e3d387caecfde3939a5f437a3648608b69d7a124",
+    "indexedMembers": 26,
+    "matchingNames": 0
+  },
+  "incompleteUnityZip": {
+    "bytes": 4294967295,
+    "sha256": "fcc0c5d10a92918477e1618e351accb3db4879312236d8505f52b106b980db31",
+    "centralDirectoryUnavailable": true,
+    "validatedLocalHeaders": 14635,
+    "matchingNames": 0,
+    "method": "Best-effort local-header name scan; not a complete or payload-verified ZIP recovery."
+  },
+  "nestedOriginalArchives": {
+    "attempted": 5,
+    "crcReadErrors": 5,
+    "indexedMembers": 0
+  },
+  "limits": [
+    "Names and readable container directories are searched; unrelated same-name Internet files cannot establish the original bytes.",
+    "The empty native pak.pak, nonstandard/corrupt containers and CRC failures remain preserved.",
+    "Other nested datalake containers and all historical/offline/remote copies are not exhaustively inventoried.",
+    "No reconstruction is counted as a recovered DDS."
+  ],
+  "detailedEvidence": "Preserved local output/emitter-animation-revival/ receipts; no archived binary was executed."
+}

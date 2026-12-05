@@ -13,3 +13,4 @@ scripts/fixtures/prototypes/native-level1.json -text whitespace=cr-at-eol
 scripts/fixtures/device-lab/* -text -whitespace
 scripts/fixtures/unity-devices/* -text -whitespace
 scripts/fixtures/native-particles/* -text -whitespace
+scripts/fixtures/emitter-animation/* -text -whitespace
