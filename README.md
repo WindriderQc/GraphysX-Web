@@ -7,6 +7,11 @@ discoverable tool bridge.
 
 Live application: <https://graphysx.specialblend.ca>
 
+**Native small-game behaviors:** Games/Archives → Petits jeux (`?app=native-games`) exposes
+eight C++/C#/Unity profiles with source-specific rules, HUD and saved cameras. Play Suzanne's
+two-ring goal, continuous lap sessions and the original molecule grids, then edit/save the
+same document in Studio. See [source evidence, adapters and remaining work](docs/NATIVE_GAMEPLAY_REVIVAL.md).
+
 **Simple Studio and My creations:** edit objects, name/save a scene and find existing local
 scenes or drafts from one library. Advanced tools remain in Complete mode; JSON import/export
 keeps a portable backup. See the [Studio and personal scenes guide](docs/STUDIO_AND_MY_CREATIONS.md).

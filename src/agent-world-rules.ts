@@ -107,6 +107,16 @@ export type AgentWorldCheckpointRule = {
 
 export type AgentWorldRulesDefinition = {
   schema: typeof GRAPHYSX_AGENT_RULES_SCHEMA;
+  /** Manual counts recurring laps; collectibles completes independently of lap gates. */
+  completion?: "goals" | "collectibles" | "manual";
+  scoring?: { mode: "collectibles-per-lap-time"; timeUnit: "seconds" | "milliseconds"; scale: number };
+  /** Saved presentation, used by the same host when reopened from the Studio. */
+  presentation?: {
+    sourceId?: string;
+    countdown?: { delaySeconds: number; intervalSeconds: number; audioEntityId?: string };
+    hud?: { fields: ("time" | "score" | "lap" | "speed" | "last-lap")[]; speed?: "velocity" | "placeholder"; score?: "collectibles" | "lap-score"; clock?: "elapsed" | "lap" };
+    camera?: { mode: "fixed" | "follow" | "free"; position: AgentWorldVector3; target?: AgentWorldVector3; fov?: number; smoothing?: number };
+  };
   /**
    * Whose crossings count. Absent means any mover, which is right for a co-op collection
    * scene and wrong for a race — so a course sets it to the ball/car.
@@ -208,6 +218,9 @@ export type AgentWorldRunStatus = {
    */
   desynced: boolean;
   resyncs: number;
+  /** Only present for opted-in lap scoring; other run snapshots retain their shape. */
+  lastLap?: { elapsedSeconds: number; seconds: number; score?: number };
+  bestLapScore?: number;
   hunt?: ReturnType<typeof huntCounts>;
 };
 
@@ -331,6 +344,9 @@ export function advanceRun(
   if (next.phase === "running") {
     for (const event of page.events) next = applyEvent(next, rules, event, asSubject);
     next.elapsedSeconds = Math.max(0, snapshot.nowSeconds - next.startedAtSeconds);
+    if (rules.completion === "collectibles" && next.collectibleTarget > 0 && next.collected.length >= next.collectibleTarget) {
+      next.phase = "complete"; next.outcome = "complete";
+    }
     if (rules.hunt) {
       next.hunt = huntCounts(snapshot.entities, rules.hunt);
       if (next.hunt.zombies === 0) {
@@ -384,11 +400,11 @@ function applyEvent(
     // Keep that rule in data instead of fabricating a finish line or choosing privileged
     // collectibles. Suzanne 2 is the source-shaped example: any two of fifteen rings.
     if (
-      !rules.finish
-      && (rules.checkpoints?.length ?? 0) === 0
+      rules.completion !== "manual"
+      && (rules.completion === "collectibles" || (!rules.finish && (rules.checkpoints?.length ?? 0) === 0))
       && next.collected.length >= next.collectibleTarget
     ) {
-      next.lap = next.laps;
+      if (rules.completion !== "collectibles") next.lap = next.laps;
       next.phase = "complete";
       next.outcome = "complete";
     }
@@ -405,7 +421,15 @@ function applyEvent(
 
   if (rules.finish && rules.finish.triggerId === triggerId && lapIsReady(next, rules)) {
     next.lap += 1;
-    if (next.lap >= next.laps) {
+    if (rules.scoring || rules.presentation?.hud?.fields.includes("last-lap")) {
+      const elapsedSeconds = Math.max(0, event.atSeconds - next.startedAtSeconds);
+      const seconds = Math.max(0, elapsedSeconds - (next.lastLap?.elapsedSeconds ?? 0));
+      const divisor = seconds * (rules.scoring?.timeUnit === "milliseconds" ? 1000 : 1);
+      const score = rules.scoring && divisor > 0 ? next.collected.length / divisor * rules.scoring.scale : 0;
+      next.lastLap = { elapsedSeconds, seconds, ...(rules.scoring ? { score: Number.isFinite(score) ? score : 0 } : {}) };
+      if (rules.scoring) next.bestLapScore = Math.max(next.bestLapScore ?? 0, next.lastLap.score ?? 0);
+    }
+    if ((rules.completion ?? "goals") === "goals" && next.lap >= next.laps) {
       next.phase = "complete";
       next.outcome = "complete";
     } else {

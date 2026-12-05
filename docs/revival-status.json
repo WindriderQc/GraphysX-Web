@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -318,6 +318,34 @@
       "previousEvidence": "public/assets/ports/native-particles-v1.json",
       "sourceJpegImages": 1,
       "reconstructedSpriteCount": 3
+    },
+    {
+      "id": "native-gameplay",
+      "phase": "ported",
+      "fidelity": "source-with-explicit-adapters",
+      "route": "?app=native-games",
+      "evidence": "public/assets/ports/native-gameplay-v1.json",
+      "implementation": "src/native-games-scene.ts",
+      "sourceFamily": "Scene3D C++ / ArduinoGUI C# / Unity BallZ18 Level01",
+      "sourceFilesHashed": 31,
+      "profiles": 8,
+      "discovered": [
+        "Scene3D ends either Suzanne at any two rings; lap counts are independent. Header variants are TODOs without callback transfer.",
+        "Unity Level01 Main Camera is fixed at its serialized pose/FOV; CameraFollow.cs is not attached.",
+        "Native molecule fields use raw integer-domain equations; X is read but unused. C# form scales A/B and has no M control."
+      ],
+      "remaining": [
+        "C# LChecker/RingSys clock units and Cam_alignWith remain opaque; seconds, pickups and entry-camera are explicit adapters.",
+        "C# rescuer/host extras, frame-sampled C++ ghosts, old solver/handling/render parity remain separate.",
+        "Unhosted model studies do not gain invented native modes. ZombieKiller hunt remains a web reconstruction."
+      ],
+      "verification": [
+        "test/native-gameplay.test.mjs",
+        "scripts/smoke-native-gameplay.mjs",
+        "scripts/smoke-native-gameplay-lifecycle.mjs",
+        "scripts/vendor-native-gameplay.mjs"
+      ],
+      "documentation": "docs/NATIVE_GAMEPLAY_REVIVAL.md"
     }
   ],
   "nativeParticleLibrary": {

@@ -1,4 +1,5 @@
 import { PUSH_DIRECTIONS } from "./ballz-level-scene";
+import { presentationHud, keepPresentationPoses, mountPresentationViewer, type GamePresentation } from "./game-presentation";
 import { fireHuntShot, keepHuntPoses, restartHuntRun } from "./hunt-controls";
 import { coachProgramFor, describeCoachRun, runCoachProgram } from "./agent-coach";
 import { describeRun, formatClock, type AgentWorldDefinition, type GraphysXAgentWorldApi } from "./agent-world-runtime";
@@ -42,6 +43,8 @@ import {
  * the ball itself, so a key press is an ordinary API call an agent could make too.
  */
 export type BallzPlayOptions = {
+  onRestart?: () => boolean;
+  onCameraToggle?: () => void;
   onStudio?: () => void;
   /** Visible destination, supplied by the host for HUD, pause and results exits. */
   exitLabel?: string;
@@ -86,8 +89,14 @@ export function mountBallzPlay(
   const subjectId = rules?.subjectId ?? rules?.spawn?.entityId ?? (players.length === 1 ? players[0]?.id : null);
   const ball = subjectId ? api.query({ ids: [subjectId] })[0] : null;
   // A level with no controllable subject is a layout rather than something to play.
-  if (!ball || !subjectId) return () => {};
+  if (!ball || !subjectId) {
+    if (!rules?.presentation) return () => {};
+    injectStyleOnce();
+    return mountPresentationViewer(api, container, onExit, options);
+  }
   const ballId = subjectId;
+  const steerable = Boolean(ball.steering);
+  let sourceCountdownActive = Boolean(rules?.presentation?.countdown);
   const worldId = api.state()?.world.id ?? "";
   const recordId = raceRecordIdForWorld(worldId);
   // Snapshot the durable library revision when this materialisation begins. Runtime world
@@ -177,7 +186,9 @@ export function mountBallzPlay(
         : steerable
           ? "← → aim · ↑ roll · ↓ brake · space jump"
           : "arrow keys to roll";
-    hint.textContent = `${modeHint}${hunt ? " · B / Tirer : éliminer les infectés" : ""}${suffix}`;
+    const run = rules?.presentation ? api.rules.status() : null;
+    const goal = rules?.presentation ? rules.completion === "manual" ? "Session libre · tours continus" : rules.completion === "collectibles" ? `Prends ${run?.collectibleTarget ?? 0} anneaux · tours séparés` : "Objectif du document" : "";
+    hint.textContent = `${goal ? goal + " · " : ""}${modeHint}${hunt ? " · B / Tirer : éliminer les infectés" : ""}${rules?.presentation?.camera ? " · C caméra" : ""}${suffix}`;
   };
   controlSelect.addEventListener("change", () => {
     controlMode = controlSelect.value as PlayControlMode;
@@ -213,6 +224,21 @@ export function mountBallzPlay(
     }
     window.addEventListener("keydown", onShootKey);
   }
+  if (rules?.presentation) {
+    hud.classList.add("gx-bz-source-hud");
+    if (options.onStudio) {
+      const studio = document.createElement("button"); studio.type = "button"; studio.className = "gx-bz-action"; studio.dataset.gxSourceStudio = ""; studio.textContent = "Studio";
+      studio.onclick = () => { try { keepPresentationPoses(api); options.onStudio?.(); } catch (error) { hint.textContent = String(error); } }; actions.append(studio);
+    }
+    if (options.onCameraToggle && rules.presentation.camera) {
+      const camera = document.createElement("button"); camera.type = "button"; camera.className = "gx-bz-action"; camera.textContent = "Caméra · C"; camera.dataset.gxSourceCamera = "";
+      camera.onclick = options.onCameraToggle; actions.append(camera);
+    }
+  }
+  const onCameraKey = (event: KeyboardEvent): void => {
+    if (rules?.presentation?.camera && event.code === "KeyC" && !event.repeat && !isFormField(event.target)) { event.preventDefault(); options.onCameraToggle?.(); }
+  };
+  window.addEventListener("keydown", onCameraKey);
 
   // Racing the agent, but only on a course it has actually driven. A button offering a
   // baseline that does not exist would be the coach guessing, which is the one thing this
@@ -247,10 +273,20 @@ export function mountBallzPlay(
   }
   container.append(hud);
 
+  let lastSpeedSample: { at: number; position: number[] } | null = null;
   const renderHud = (): void => {
     const run = api.rules.status();
     if (!run) {
       status.textContent = "roll the ball";
+      return;
+    }
+    if (rules?.presentation?.hud) {
+      const position = api.query({ ids: [ballId] })[0]?.position;
+      const dt = lastSpeedSample ? run.elapsedSeconds - lastSpeedSample.at : 0;
+      const speed = position && lastSpeedSample && dt > 0 ? Math.hypot(...position.map((n, i) => n - lastSpeedSample!.position[i])) / dt : 0;
+      if (position) lastSpeedSample = { at: run.elapsedSeconds, position };
+      status.textContent = presentationHud(rules.presentation, sourceCountdownActive ? { ...run, elapsedSeconds: 0 } : run, speed).join("  ·  ");
+      updateHint();
       return;
     }
     const parts = [describeRun(run)];
@@ -276,7 +312,6 @@ export function mountBallzPlay(
   // authored before steering existed — keeps the four-direction held-key pushes. Arrow keys
   // in both cases, on purpose: the editor already binds W/E/R to gizmo modes and Delete to
   // remove, so WASD would fight it the moment someone plays a level with the editor open.
-  const steerable = !!api.query({ ids: [ballId] })[0]?.steering;
   updateHint();
 
   const pauseOverlay = buildPauseMenu();
@@ -298,6 +333,7 @@ export function mountBallzPlay(
   };
   const restart = (): void => {
     setMenuPaused(false);
+    if (options.onRestart?.()) return;
     if (hunt) { restartHuntRun(api); return; }
     const worldId = api.state()?.world.id ?? "";
     const levelId = worldId.startsWith("ballz-level-") ? worldId.slice("ballz-level-".length) : null;
@@ -366,12 +402,14 @@ export function mountBallzPlay(
   // cancels itself the moment anything touches the world through the API (a revision bump —
   // a smoke's teleport, an agent's steer) or pauses it (a deterministic harness's first
   // move). A human just watching changes neither, and gets the full ceremony.
-  let raceStarted = !steerable;
+  const showCountdown = !rules?.presentation || Boolean(rules.presentation.countdown);
+  let raceStarted = !steerable || !showCountdown;
   let teardownCountdown: (() => void) | null = null;
-  if (steerable) {
+  if (steerable && showCountdown) {
     teardownCountdown = mountCountdown(api, container, () => {
       raceStarted = true;
-    });
+      sourceCountdownActive = false;
+    }, rules?.presentation?.countdown);
   }
   const teardownControls = steerable
     ? mountSteerControls(api, ballId, container, () => won || menuPaused || (!raceStarted && !(api.state()?.paused ?? false)), options)
@@ -407,7 +445,8 @@ export function mountBallzPlay(
       : replayDefinition
         ? () => { void reloadPristineScene(api, replayDefinition); }
         : undefined;
-    const panel = buildWinPanel(api, totalRings, seconds, desynced, onExit, replay, exitLabel);
+    const replayOwned = replay ? () => { if (!options.onRestart?.()) replay(); } : undefined;
+    const panel = buildWinPanel(api, totalRings, seconds, desynced, onExit, replayOwned, exitLabel);
     container.append(panel);
     container.querySelector<HTMLElement>(".gx-bz-touch")?.setAttribute("inert", "");
     queueMicrotask(() => {
@@ -425,6 +464,7 @@ export function mountBallzPlay(
     teardownCountdown?.();
     teardownControls();
     window.removeEventListener("keydown", onPauseKey);
+    window.removeEventListener("keydown", onCameraKey);
     window.removeEventListener("keydown", onShootKey);
     document.removeEventListener("fullscreenchange", syncFullscreen);
     if (menuPaused) api.pause(false);
@@ -444,7 +484,7 @@ export function mountBallzPlay(
  * immediately, unlocks control, and skips the reset, so every programmatic consumer keeps
  * exactly the behaviour it had before countdowns existed.
  */
-function mountCountdown(api: GraphysXAgentWorldApi, container: HTMLElement, onGo: () => void): () => void {
+function mountCountdown(api: GraphysXAgentWorldApi, container: HTMLElement, onGo: () => void, config?: GamePresentation["countdown"]): () => void {
   const meshStages = new Set(api.query({ tag: "ballz-countdown-stage" }).map((entity) => entity.id));
   const expectedStages = ["ballz-countdown-stage-3", "ballz-countdown-stage-2", "ballz-countdown-stage-1", "ballz-countdown-stage-go"];
   const usesRecoveredMeshes = expectedStages.every((id) => meshStages.has(id));
@@ -468,6 +508,7 @@ function mountCountdown(api: GraphysXAgentWorldApi, container: HTMLElement, onGo
   let index = 0;
   let timer = 0;
   let clearTimer = 0;
+  let startTimer = 0;
   let visibleMeshStage: string | null = null;
   const setMeshStage = (stage: string | null): void => {
     if (!usesRecoveredMeshes || visibleMeshStage === stage) return;
@@ -486,6 +527,7 @@ function mountCountdown(api: GraphysXAgentWorldApi, container: HTMLElement, onGo
         overlay.classList.add("gx-bz-count-go");
       }
       setMeshStage("GO!");
+      if (config?.audioEntityId) api.interact(config.audioEntityId, "go");
       clearTimer = window.setTimeout(() => {
         overlay?.remove();
         setMeshStage(null);
@@ -499,6 +541,7 @@ function mountCountdown(api: GraphysXAgentWorldApi, container: HTMLElement, onGo
   const show = (): void => {
     const step = steps[index];
     setMeshStage(step);
+    if (config?.audioEntityId) api.interact(config.audioEntityId, "ready");
     if (digit) {
       digit.textContent = step;
       digit.classList.remove("gx-bz-count-pop");
@@ -507,8 +550,7 @@ function mountCountdown(api: GraphysXAgentWorldApi, container: HTMLElement, onGo
       digit.classList.add("gx-bz-count-pop");
     }
   };
-  show();
-  timer = window.setInterval(() => {
+  const tick = (): void => {
     const state = api.state();
     if (state?.paused || (baselineRevision !== null && (state?.revision ?? 0) !== baselineRevision)) {
       finish(false);
@@ -524,11 +566,21 @@ function mountCountdown(api: GraphysXAgentWorldApi, container: HTMLElement, onGo
     // Showing a recovered stage is itself an ordinary API update. Make those known revision
     // bumps the new baseline so the next tick still detects only outside activity.
     baselineRevision = api.state()?.revision ?? baselineRevision;
-  }, 800);
+  };
+  const start = (): void => {
+    if (config && api.state()?.paused) { finish(false); return; }
+    show();
+    // Native sound interactions and digit visibility are this countdown's own changes.
+    if (config) baselineRevision = api.state()?.revision ?? 0;
+    timer = window.setInterval(tick, (config?.intervalSeconds ?? .8) * 1000);
+  };
+  if (config) startTimer = window.setTimeout(start, config.delaySeconds * 1000);
+  else start();
 
   return () => {
     window.clearInterval(timer);
     window.clearTimeout(clearTimer);
+    window.clearTimeout(startTimer);
     overlay?.remove();
     setMeshStage(null);
   };
@@ -880,7 +932,8 @@ function buildWinPanel(
   const sub = document.createElement("div");
   sub.className = "gx-bz-win-sub";
   const hunt = api.rules.status()?.hunt;
-  const summary = hunt ? `${hunt.humans} humains sauvés · ${hunt.defeated} infectés éliminés · ${formatClock(seconds)}` : totalRings > 0 ? `all ${totalRings} rings · ${formatClock(seconds)}` : `finish reached · ${formatClock(seconds)}`;
+  const run = api.rules.status(), source = api.rules.get()?.presentation;
+  const summary = source ? `${run?.collected.length ?? 0} / ${run?.collectibleTarget ?? totalRings} anneaux · ${run?.lap ?? 0} tours · ${formatClock(seconds)}` : hunt ? `${hunt.humans} humains sauvés · ${hunt.defeated} infectés éliminés · ${formatClock(seconds)}` : totalRings > 0 ? `all ${totalRings} rings · ${formatClock(seconds)}` : `finish reached · ${formatClock(seconds)}`;
   // A time whose evidence had a gap in it is shown, and labelled. Honesty over theatre: the
   // run is still won, but this is not a number to put on a board.
   sub.textContent = desynced ? `${summary} · time unverified (stream gap)` : summary;
@@ -1164,6 +1217,11 @@ const BALLZ_PLAY_CSS = `
 .gx-bz-status{color:var(--gx-ink);letter-spacing:.08em;font-size:13px;font-weight:650}
 .gx-bz-hint{color:var(--gx-ink-faint);font-size:10px;letter-spacing:.06em}
 .gx-bz-hud-actions{display:flex;align-items:center;justify-content:center;gap:5px;pointer-events:auto;margin-top:3px}
+.gx-bz-source-hud{box-sizing:border-box;min-width:0;width:max-content;max-width:calc(100% - 16px)}
+.gx-bz-source-hud .gx-bz-hud-actions{flex-wrap:wrap;max-width:100%}
+.gx-bz-source-hud :is(.gx-bz-status,.gx-bz-hint){white-space:normal;text-align:center;overflow-wrap:anywhere}
+.gx-bz-source-hud :is(button,select){min-height:44px}
+.gx-bz-source-hud>strong{color:var(--gx-ink);font-size:12px;text-align:center}
 .gx-bz-control-mode{max-width:145px;padding:4px 6px;border:1px solid var(--gx-accent-ring);border-radius:5px;background:rgba(10,22,30,.8);color:var(--gx-ink-soft);font:10px/1 var(--gx-font)}
 /* The HUD is pointer-events:none so it never eats a click meant for the scene; the one
    interactive child opts back in. */

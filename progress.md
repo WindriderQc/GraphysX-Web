@@ -5918,3 +5918,22 @@ Request: "tu me refait un passage pour améliorer encore nos capacités GraphysX
 
 - The published 94b122e belvedere composition placed the status and command panels over the Earth at both 1.22 m and 1.68 m. Add a chamfered station aperture and a recessed floor extension with side guides. Shift the reactor status aside while the doors open and keep the belvedere controls low on the near side of the sill.
 - The before/after capture couples identical head poses, projection, asset, door positions and simulation time, with no light-render override. Tested the Son target from both head heights. Keep the seated/standing and three-stage reveal captures in `output/belvedere/`.
+
+## 2026-12-05 — Native small-game rules, HUD and cameras (in progress)
+
+User request: "On attaque les règles, HUD et caméras d’origine des petits jeux, source par source. Intégration au Studio, tests et déploiement jusqu’au bout. Continue de documenter et garde l’archive safe!"
+
+- Isolated `codex/revive-native-gameplay` worktree from deployed 051da81a; archive and twelve existing Web worktrees pinned read-only by output/native-gameplay-revival/custody-start.json.
+- Eight separate source profiles: Suzanne1/2 Scene3D, ArduinoGUI Level1/2/3, Unity BallZ18, C++/C# molecule demonstrations. Existing modern challenges remain independently available.
+- Source findings: active C++ completion is any two rings; laps are independent. Race variants in the header are TODOs, not implemented modes. Native Speed is a placeholder. Unity Level01 serializes a fixed camera (CameraFollow.cs is not attached). C# helper clock units, Cam_alignWith and rescue internals remain opaque and are disclosed adaptations.
+- Shared rules gain optional completion/scoring/HUD/camera data; no separate physics or game loop. Studio edits and personal scene persistence carry this same data. Native formula grid restores raw heights and unused X; earlier board adaptation stays the default.
+- Source fixtures are byte/hash pinned, with no archived binary execution. Qualification, visual reception, CI and deployment remain pending; no release claim yet.
+
+### Focused reception before release freeze
+
+- All eight focused checks passed in focused-gate-11.log: Node contracts, types, lint, build, both Rapier probes and both new browser journeys. Full release qualification and public delivery are still pending at this checkpoint.
+- Browser evidence: eight profiles, native Unity3/2/1/GO and four continuous laps, independent two-ring completion, source next/replay, exact edited game and molecule saves across new Chromium processes, seven ownership/retry fences, four viewports, 23 actual screenshots and five rendered red/blue pixel probes.
+- Fixed real cold-load data loss: synchronization used to run trigger interactions before arming the incoming rules; scenery could consume a saved ring. A headless regression and the exact browser cold-save comparison cover the fix.
+- Coefficient UI now retains the complete formula config, including native layout and10000 instances; canonical expression:null for the two stored equations round-trips through the existing validator. Modern formula replacement semantics are unchanged.
+- Corrected overview framing to exclude decorative terrain and fit the subject into the space beside/above the card. Both C# boards have projected-corner checks and were inspected in rendered captures.
+- No old executables or hardware used. Source audit matches31 pinned files; archive and twelve prior Web worktrees remain unchanged. Remaining native helper units/alignment/rescue, host projectiles, frame-sampled ghosts, unhosted bindings and TODO modes are explicitly tracked.

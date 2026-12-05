@@ -16,6 +16,8 @@ export const VERIFY_STATIC_CHECKS = {
 // reports it as not run unless `--gpu-receptions` is given on a machine with a GPU.
 // See "GPU receptions" in docs/CI_PERFORMANCE.md.
 export const VERIFY_SMOKES = [
+  { name: "native-gameplay", tier: "apps", script: "scripts/smoke-native-gameplay.mjs", covers: "Eight source-specific rules/HUD/cameras, real keyboard and trigger probes, native molecule grid, ordinary Studio edits and exact cold personal save, four viewports" },
+  { name: "native-gameplay-lifecycle", tier: "apps", script: "scripts/smoke-native-gameplay-lifecycle.mjs", covers: "Delayed source/Unity responses preserve foreign same-ID worlds, edits and Studio handoff; source retry and post-load ownership" },
   { name: "native-particles", tier: "apps", script: "scripts/smoke-native-particles.mjs", covers: "34 TVPJ/TVP variants, full-lifetime native billboards, 13 exact DDS decodes and original JPEG, one-shot/replay, responsive framing, authored restart/guard and exact Studio save across browser process restart" },
   { name: "native-particles-lifecycle", tier: "apps", script: "scripts/smoke-native-particles-lifecycle.mjs", covers: "Delayed source preserves foreign same-ID worlds, prior edits and early Studio handoff; failed source and post-load ownership fences" },
   { name: "emitter-animation", tier: "apps", script: "scripts/smoke-emitter-animation.mjs", covers: "Actual emitter-key seek/loop controls, birth properties, three optional reconstruction sprites, original diagnostics/provenance, four viewport fits, actual Studio preset inspector and exact edited save across browser process restart" },

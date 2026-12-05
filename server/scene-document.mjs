@@ -22,6 +22,36 @@ const RULES_SCHEMA = "graphysx.agent-rules/v1";
 
 export function assertRulesDefinition(rules, knownIds) {
   if (!rules || typeof rules !== "object") throw new Error("Rules must be an object");
+  const object = value => value && typeof value === "object" && !Array.isArray(value);
+  const vector = value => Array.isArray(value) && value.length === 3 && value.every(n => Number.isFinite(n) && Math.abs(n) <= 10000);
+  if (rules.completion !== undefined && !["goals", "collectibles", "manual"].includes(rules.completion)) throw new Error("Invalid rules completion");
+  if (rules.completion === "collectibles" && !rules.collectibles) throw new Error("Collectibles completion needs collectibles");
+  if (rules.scoring !== undefined) {
+    const s = rules.scoring;
+    if (!object(s) || s.mode !== "collectibles-per-lap-time" || !["seconds", "milliseconds"].includes(s.timeUnit) || !Number.isFinite(s.scale) || s.scale <= 0 || s.scale > 1e9 || !rules.finish) throw new Error("Invalid lap scoring");
+    if (Object.keys(s).some(k => !["mode", "timeUnit", "scale"].includes(k))) throw new Error("Unknown scoring field");
+  }
+  if (rules.presentation !== undefined) {
+    const p = rules.presentation;
+    if (!object(p) || Object.keys(p).some(k => !["sourceId", "hud", "camera", "countdown"].includes(k))) throw new Error("Invalid rules presentation");
+    if (p.countdown !== undefined) {
+      const c = p.countdown;
+      if (!object(c) || Object.keys(c).some(k => !["delaySeconds", "intervalSeconds", "audioEntityId"].includes(k)) || !Number.isFinite(c.delaySeconds) || c.delaySeconds < 0 || c.delaySeconds > 10 || !Number.isFinite(c.intervalSeconds) || c.intervalSeconds < .1 || c.intervalSeconds > 10 || (c.audioEntityId !== undefined && (typeof c.audioEntityId !== "string" || !knownIds.has(c.audioEntityId)))) throw new Error("Invalid presentation countdown");
+    }
+    if (p.sourceId !== undefined && (typeof p.sourceId !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,79}$/.test(p.sourceId))) throw new Error("Invalid presentation sourceId");
+    if (p.hud !== undefined) {
+      const h = p.hud;
+      if (!object(h) || Object.keys(h).some(k => !["fields", "speed", "score", "clock"].includes(k)) || !Array.isArray(h.fields) || h.fields.length > 5 || new Set(h.fields).size !== h.fields.length || h.fields.some(f => !["time", "score", "lap", "speed", "last-lap"].includes(f))) throw new Error("Invalid HUD fields");
+      if (h.clock !== undefined && !["elapsed", "lap"].includes(h.clock)) throw new Error("Invalid HUD clock");
+      if (h.speed !== undefined && !["velocity", "placeholder"].includes(h.speed)) throw new Error("Invalid HUD speed mode");
+      if (h.score !== undefined && !["collectibles", "lap-score"].includes(h.score)) throw new Error("Invalid HUD score mode");
+    }
+    if (p.camera !== undefined) {
+      const c = p.camera;
+      if (!object(c) || Object.keys(c).some(k => !["mode", "position", "target", "fov", "smoothing"].includes(k)) || !["fixed", "follow", "free"].includes(c.mode) || !vector(c.position) || (c.target !== undefined && !vector(c.target)) || (c.fov !== undefined && (!Number.isFinite(c.fov) || c.fov < 10 || c.fov > 120)) || (c.smoothing !== undefined && (!Number.isFinite(c.smoothing) || c.smoothing < 0 || c.smoothing > 30))) throw new Error("Invalid presentation camera");
+      if (!rules.subjectId && c.mode !== "free" && !c.target) throw new Error("Presentation camera needs a target or subject");
+    }
+  }
   for (const key of ["checkpoints", "subjects"]) {
     if (rules[key] !== undefined && !Array.isArray(rules[key])) throw new Error(`Rules ${key} must be an array`);
   }
@@ -100,7 +130,7 @@ export function assertRulesDefinition(rules, knownIds) {
     if (h.seed !== undefined && (!Number.isSafeInteger(h.seed) || Math.abs(h.seed) > 2147483647)) throw new Error("Rules hunt seed must be a signed 32-bit integer");
     if (h.projectileTag !== undefined && (typeof h.projectileTag !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,79}$/.test(h.projectileTag))) throw new Error("Rules hunt projectileTag must be a stable tag");
   }
-  if (!rules.finish && !rules.checkpoints?.length && !rules.collectibles && !rules.hunt) {
+  if (rules.completion !== "manual" && !rules.finish && !rules.checkpoints?.length && !rules.collectibles && !rules.hunt) {
     // A block with a spawn and a clock and nothing to reach is almost certainly a half-typed
     // course rather than an intent. Say so now.
     throw new Error("Rules need at least a finish, a checkpoint or a collectible to be reachable");

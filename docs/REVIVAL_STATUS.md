@@ -23,8 +23,10 @@ simulation, avec moniteur et instantané éditable dans le Studio. Les protocole
 sources et empreintes; aucune réception matérielle n’est impliquée. Le
 [prototype Blender Level1 et la spline historique](PROTOTYPES_REVIVAL.md) ont leurs
 visites sources et leur accès au Studio, avec adaptations et recherches restantes explicites.
-Les codes/données restent conservés. Les petits jeux restent un lot à
-rapprocher ; « sans accès actuel » ne veut pas dire « perdu ».
+Les codes/données restent conservés. Le [rapprochement des petits jeux](NATIVE_GAMEPLAY_REVIVAL.md)
+ajoute huit profils C++/C#/Unity : règles, HUD et caméras sauvegardées, avec leurs limites
+source par source. « Sans accès actuel » ne veut pas dire « perdu » ; les helpers opaques,
+extras des hosts, modes TODO et liaisons des maquettes restent distingués du contenu porté.
 
 Les [sélecteurs C++ de ciel et de voiture](SELECTORS_REVIVAL.md) ont maintenant deux
 entrées Archives → Studio. Les cinq cubes et panoramas conservent la correction de

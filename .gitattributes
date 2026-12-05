@@ -14,3 +14,4 @@ scripts/fixtures/device-lab/* -text -whitespace
 scripts/fixtures/unity-devices/* -text -whitespace
 scripts/fixtures/native-particles/* -text -whitespace
 scripts/fixtures/emitter-animation/* -text -whitespace
+scripts/fixtures/native-gameplay/*.txt -text -whitespace

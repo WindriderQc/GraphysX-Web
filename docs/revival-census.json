@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-census/v1",
-  "reviewed": "2026-12-03",
+  "reviewed": "2026-12-05",
   "source": {
     "path": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
     "date": "2026-07-18",
@@ -87,11 +87,13 @@
         "datedFinding": "BallZ and vehicle loops work; legacy behavior/content fidelity remains"
       },
       "disposition": "mapped-current",
-      "current": "Les parcours courants utilisent le moteur v2. Leur existence ne prouve pas toutes les règles de GamePlayScreen.",
-      "remaining": "Règles/HUD/caméra, modes manquants et correspondance des variantes.",
+      "current": "Deux profils Scene3D ajoutent le seuil actif de deux anneaux, les tours indépendants, le HUD source et sa caméra dans un document v2 éditable.",
+      "remaining": "Modes du commentaire TODO non implémentés dans la source ; extras du host, ghost natif et parité solveur restent distincts.",
       "implementation": [
         "src/ballz-level-scene.ts",
-        "src/race-definitions.ts"
+        "src/race-definitions.ts",
+        "src/native-games-scene.ts",
+        "public/assets/ports/native-gameplay-v1.json"
       ],
       "destinations": [
         {
@@ -100,11 +102,21 @@
           "entry": "Accueil → Jeux / BallZ / Archive Cup",
           "file": "src/main.ts",
           "token": "\"archive-ballz-level1\""
+        },
+        {
+          "kind": "route",
+          "id": "?app=native-games",
+          "entry": "Jeux ou Archives → Petits jeux · les versions d’origine",
+          "file": "src/main.ts",
+          "token": "id === \"native-games\""
         }
       ],
       "verification": [
         "scripts/smoke-ballz.mjs",
-        "scripts/smoke-archive-cup.mjs"
+        "scripts/smoke-archive-cup.mjs",
+        "test/native-gameplay.test.mjs",
+        "scripts/smoke-native-gameplay.mjs",
+        "scripts/smoke-native-gameplay-lifecycle.mjs"
       ]
     },
     {
@@ -183,10 +195,12 @@
         "datedFinding": "Exact formula/molecule workbench scope is live with 10,000 molecules, 100 lanes, and all six source 1024px NightSky BMP faces; `MathGameScreen.layout` confirms A/B/C/M sliders and X Scale. First-person intent confirms this is a Math visualization playground—not a scored game; exact historical composition remains partial"
       },
       "disposition": "mapped-current",
-      "current": "Math Lab est maintenant une page de formules éditables ; l’ancienne Math Game ne doit pas être présentée comme un jeu à score.",
-      "remaining": "Rapprocher la composition native, les molécules et les paramètres A/B/C/M du nouvel atelier.",
+      "current": "Le profil Math C++ retrouve 10000 cubes, domaine entier, hauteurs brutes, A/B/C/M et caméra source ; X reste sans effet. Le Math Lab actuel reste séparé.",
+      "remaining": "Éclairage/rendu actuels et borne de sécurité±10000 ; aucune victoire ou reconstruction pixel par pixel revendiquée.",
       "implementation": [
-        "src/math-lab-page.ts"
+        "src/math-lab-page.ts",
+        "src/native-games-scene.ts",
+        "public/assets/ports/native-gameplay-v1.json"
       ],
       "destinations": [
         {
@@ -195,10 +209,20 @@
           "entry": "Accueil → Math Lab",
           "file": "src/main.ts",
           "token": "math-lab.html"
+        },
+        {
+          "kind": "route",
+          "id": "?app=native-games",
+          "entry": "Jeux ou Archives → Petits jeux · les versions d’origine",
+          "file": "src/main.ts",
+          "token": "id === \"native-games\""
         }
       ],
       "verification": [
-        "scripts/smoke-math-lab.mjs"
+        "scripts/smoke-math-lab.mjs",
+        "test/native-gameplay.test.mjs",
+        "scripts/smoke-native-gameplay.mjs",
+        "scripts/smoke-native-gameplay-lifecycle.mjs"
       ]
     },
     {
@@ -245,10 +269,12 @@
         "datedFinding": "Covered by Math Game, without exact screen composition"
       },
       "disposition": "mapped-current",
-      "current": "Math Lab est un équivalent de fonction, pas la reconstruction de cet écran Arduino.",
-      "remaining": "Composition C#, branchements et interactions d’origine.",
+      "current": "Le profil Math C# retrouve sa grille, sa caméra et les conversions FormMath A/B/C ; M reste1, X est lu sans effet.",
+      "remaining": "Constructeur MoleculeNET opaque : taille/couleur et rendu actuels explicitement adaptés.",
       "implementation": [
-        "src/math-lab-page.ts"
+        "src/math-lab-page.ts",
+        "src/native-games-scene.ts",
+        "public/assets/ports/native-gameplay-v1.json"
       ],
       "destinations": [
         {
@@ -257,10 +283,20 @@
           "entry": "Accueil → Math Lab",
           "file": "src/main.ts",
           "token": "math-lab.html"
+        },
+        {
+          "kind": "route",
+          "id": "?app=native-games",
+          "entry": "Jeux ou Archives → Petits jeux · les versions d’origine",
+          "file": "src/main.ts",
+          "token": "id === \"native-games\""
         }
       ],
       "verification": [
-        "scripts/smoke-math-lab.mjs"
+        "scripts/smoke-math-lab.mjs",
+        "test/native-gameplay.test.mjs",
+        "scripts/smoke-native-gameplay.mjs",
+        "scripts/smoke-native-gameplay-lifecycle.mjs"
       ]
     },
     {
@@ -276,10 +312,12 @@
         "datedFinding": "Covered by the modern BallZ loop, not reconstructed as this exact screen version"
       },
       "disposition": "mapped-current",
-      "current": "BallZ fournit une boucle actuelle, sans revendiquer l’écran Arduino d’origine.",
-      "remaining": "Reconstituer l’écran C# et distinguer simulation, protocole et matériel.",
+      "current": "Trois profils ArduinoGUI retrouvent les compositions du LevelList, session continue, expression de score et pose caméra d’entrée, avec accès au Studio.",
+      "remaining": "Unités LChecker, RingSys, Cam_alignWith et rescuer restent opaques ; score en secondes, pickups et caméra fixe sont des adaptations. Matériel non réceptionné.",
       "implementation": [
-        "src/ballz-level-scene.ts"
+        "src/ballz-level-scene.ts",
+        "src/native-games-scene.ts",
+        "public/assets/ports/native-gameplay-v1.json"
       ],
       "destinations": [
         {
@@ -288,11 +326,21 @@
           "entry": "Accueil → Jeux / BallZ / Archive Cup",
           "file": "src/main.ts",
           "token": "\"archive-ballz-level1\""
+        },
+        {
+          "kind": "route",
+          "id": "?app=native-games",
+          "entry": "Jeux ou Archives → Petits jeux · les versions d’origine",
+          "file": "src/main.ts",
+          "token": "id === \"native-games\""
         }
       ],
       "verification": [
         "scripts/smoke-ballz.mjs",
-        "scripts/smoke-archive-cup.mjs"
+        "scripts/smoke-archive-cup.mjs",
+        "test/native-gameplay.test.mjs",
+        "scripts/smoke-native-gameplay.mjs",
+        "scripts/smoke-native-gameplay-lifecycle.mjs"
       ]
     },
     {
@@ -819,10 +867,12 @@
         "datedFinding": "Exact 20×20 T layout, 20 R checkpoints, @ spawn, four posts, three laps, source 0.3-radius BallZ, ClearBlue, Alien01_B floor and archived best time are live; camera/light/handling remain"
       },
       "disposition": "mapped-current",
-      "current": "Level1 ASCII est accessible dans BallZ et l’Archive Cup.",
-      "remaining": "Caméra/lumière/handling et parité complète du moteur natif.",
+      "current": "La composition ASCII existante reçoit aussi un profil ArduinoGUI distinct : tours continus, score adapté et pose d’entrée C# sauvegardés.",
+      "remaining": "Helpers de score/caméra et solveur natif non établis ; la conversion de grille reste celle déjà documentée.",
       "implementation": [
-        "src/archive-ballz-levels.ts"
+        "src/archive-ballz-levels.ts",
+        "src/native-games-scene.ts",
+        "public/assets/ports/native-gameplay-v1.json"
       ],
       "destinations": [
         {
@@ -831,11 +881,21 @@
           "entry": "Accueil → Jeux / BallZ / Archive Cup",
           "file": "src/main.ts",
           "token": "\"archive-ballz-level1\""
+        },
+        {
+          "kind": "route",
+          "id": "?app=native-games",
+          "entry": "Jeux ou Archives → Petits jeux · les versions d’origine",
+          "file": "src/main.ts",
+          "token": "id === \"native-games\""
         }
       ],
       "verification": [
         "scripts/smoke-archive-levels.mjs",
-        "scripts/smoke-archive-cup.mjs"
+        "scripts/smoke-archive-cup.mjs",
+        "test/native-gameplay.test.mjs",
+        "scripts/smoke-native-gameplay.mjs",
+        "scripts/smoke-native-gameplay-lifecycle.mjs"
       ]
     },
     {
@@ -851,10 +911,12 @@
         "datedFinding": "Exact 20×20 Z layout, 20 R checkpoints, @ spawn, four posts, three laps, source 0.3-radius BallZ, LostValley, checker/Wood03 materials, ten human proxies and archived best time are live; exact humans/camera/light/handling remain"
       },
       "disposition": "mapped-current",
-      "current": "Level2 ASCII est accessible dans BallZ et l’Archive Cup.",
-      "remaining": "Acteurs humains exacts, caméra/lumière et comportement natif.",
+      "current": "La composition ASCII existante reçoit aussi le deuxième profil ArduinoGUI, sans victoire de trois tours inventée.",
+      "remaining": "Acteurs/hôtes exacts, helpers C#, lumière et parité du solveur restent à rapprocher.",
       "implementation": [
-        "src/archive-ballz-levels.ts"
+        "src/archive-ballz-levels.ts",
+        "src/native-games-scene.ts",
+        "public/assets/ports/native-gameplay-v1.json"
       ],
       "destinations": [
         {
@@ -863,11 +925,21 @@
           "entry": "Accueil → Jeux / BallZ / Archive Cup",
           "file": "src/main.ts",
           "token": "\"archive-ballz-level2\""
+        },
+        {
+          "kind": "route",
+          "id": "?app=native-games",
+          "entry": "Jeux ou Archives → Petits jeux · les versions d’origine",
+          "file": "src/main.ts",
+          "token": "id === \"native-games\""
         }
       ],
       "verification": [
         "scripts/smoke-archive-levels.mjs",
-        "scripts/smoke-archive-cup.mjs"
+        "scripts/smoke-archive-cup.mjs",
+        "test/native-gameplay.test.mjs",
+        "scripts/smoke-native-gameplay.mjs",
+        "scripts/smoke-native-gameplay-lifecycle.mjs"
       ]
     },
     {
@@ -952,10 +1024,12 @@
         "datedFinding": "Correct 40×40 arena is live with 208 walls, 45 chain assemblies, 15 checkpoints, three pistons, two effects, exact 0.3-radius BallZ/start/gates and three laps; CubX actors, Airplane integration, legacy HUD/camera and exact old bindings remain"
       },
       "disposition": "mapped-current",
-      "current": "La vraie arène Suzanne1 ASCII est accessible ; l’étude mécanique est séparée.",
-      "remaining": "Acteurs CubX, Airplane, HUD/caméra et bindings historiques.",
+      "current": "La composition Suzanne1 reçoit un profil Scene3D : deux anneaux parmi quinze terminent le niveau, tours indépendants, HUD et caméra source sauvegardés.",
+      "remaining": "Acteurs CubX/Airplane du host, ghost natif, ancien solveur et bindings non établis restent séparés.",
       "implementation": [
-        "src/archive-suzanne1-scene.ts"
+        "src/archive-suzanne1-scene.ts",
+        "src/native-games-scene.ts",
+        "public/assets/ports/native-gameplay-v1.json"
       ],
       "destinations": [
         {
@@ -964,10 +1038,20 @@
           "entry": "Accueil → Jeux / BallZ / Archive Cup",
           "file": "src/main.ts",
           "token": "\"archive-suzanne1\""
+        },
+        {
+          "kind": "route",
+          "id": "?app=native-games",
+          "entry": "Jeux ou Archives → Petits jeux · les versions d’origine",
+          "file": "src/main.ts",
+          "token": "id === \"native-games\""
         }
       ],
       "verification": [
-        "scripts/smoke-suzanne1.mjs"
+        "scripts/smoke-suzanne1.mjs",
+        "test/native-gameplay.test.mjs",
+        "scripts/smoke-native-gameplay.mjs",
+        "scripts/smoke-native-gameplay-lifecycle.mjs"
       ]
     },
     {
@@ -983,10 +1067,12 @@
         "datedFinding": "Dedicated visit preserves the exact 40×40 composition, 315 collision cubes, 15 rings, chains, pistons, gates, effects, SuperCage player, Airplane, BonedGate and billboard; it exposes the shipped two-pickup/no-lap-target rule conflict without inventing corrected play"
       },
       "disposition": "mapped-current",
-      "current": "La composition Suzanne2 est une scène actuelle distincte.",
-      "remaining": "Rendre explicite le conflit natif de deux pickups/sans cible de tours ; ne pas prétendre une course historiquement corrigée.",
+      "current": "Un profil Scene3D distinct rend le conflit explicite : le code actif termine après deux anneaux, sans cible de tours ; le défi moderne reste disponible séparément.",
+      "remaining": "Modes TODO non actifs, extras du host et parité historique du moteur ne sont pas annoncés comme terminés.",
       "implementation": [
-        "src/archive-suzanne2-scene.ts"
+        "src/archive-suzanne2-scene.ts",
+        "src/native-games-scene.ts",
+        "public/assets/ports/native-gameplay-v1.json"
       ],
       "destinations": [
         {
@@ -995,10 +1081,20 @@
           "entry": "Accueil → Jeux / BallZ / Archive Cup",
           "file": "src/main.ts",
           "token": "\"archive-suzanne2\""
+        },
+        {
+          "kind": "route",
+          "id": "?app=native-games",
+          "entry": "Jeux ou Archives → Petits jeux · les versions d’origine",
+          "file": "src/main.ts",
+          "token": "id === \"native-games\""
         }
       ],
       "verification": [
-        "scripts/smoke-suzanne2.mjs"
+        "scripts/smoke-suzanne2.mjs",
+        "test/native-gameplay.test.mjs",
+        "scripts/smoke-native-gameplay.mjs",
+        "scripts/smoke-native-gameplay-lifecycle.mjs"
       ]
     },
     {
