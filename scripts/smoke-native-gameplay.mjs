@@ -26,6 +26,75 @@ const near=(actual,expected)=>actual.forEach((n,i)=>assert.ok(Math.abs(n-expecte
 // probe, not a claim that keyboard driving completed the whole course.
 const cross=async id=>page.evaluate(id=>{const a=window.__GRAPHYSX__,r=a.rules.get(),subject=r.subjectId,target=a.query({ids:[id]})[0];if(!target)throw Error('Missing trigger '+id);const p=target.position;for(const point of [[p[0]+200,p[1]+30,p[2]+200],p]){const x=a.update(subject,{transform:{position:point}});if(!x.ok)throw Error(x.error);a.step(.05);}return a.rules.status();},id);
 
+async function flightOverview(name) {
+  await reach(['[data-ng-flight]']);
+  await page.click('[data-ng-flight]');
+  assert.equal(await page.locator('[data-ng-flight]').getAttribute('aria-pressed'), 'true');
+  await drawStudio(page);
+  const framing = await page.evaluate(() => {
+    const host = window.__GRAPHYSX_HOST__, api = window.__GRAPHYSX__;
+    const plane = host.world.getEntityObject('native-suzanne-airplane');
+    const path = api.exportDocument().entities.find(entity => entity.id === 'native-suzanne-airplane-path').path;
+    const center = plane.getWorldPosition(plane.position.clone());
+    const card = document.querySelector('.gx-ng-card').getBoundingClientRect();
+    const header = document.querySelector('.gx-ng-header').getBoundingClientRect();
+    const points = [...path.points.map(point => center.clone().fromArray(point)), center];
+    const screen = points.map(point => {
+      point.project(host.camera);
+      return { x: (point.x + 1) * innerWidth / 2, y: (1 - point.y) * innerHeight / 2, depth: point.z };
+    });
+    return { card: { right: card.right, top: card.top }, header: header.bottom, screen, width: innerWidth, height: innerHeight };
+  });
+  for (const point of framing.screen) {
+    assert.ok(point.depth > -1 && point.depth < 1
+      && point.x > (framing.width < 740 ? 8 : framing.card.right) && point.x < framing.width - 8
+      && point.y > framing.header && point.y < (framing.width < 740 ? framing.card.top : framing.height - 8),
+    'The real flight points and airplane must fit clear of the menu: ' + JSON.stringify(framing));
+  }
+  await shot(name);
+  await page.click('[data-ng-frame]');
+  assert.equal(await page.locator('[data-ng-flight]').getAttribute('aria-pressed'), 'false');
+  receipts.push({ flightOverview: name, pointsInside: framing.screen.length });
+}
+
+async function probeAirplaneFlight(name) {
+  const sample = () => page.evaluate(() => {
+    const host = window.__GRAPHYSX_HOST__, api = window.__GRAPHYSX__;
+    const plane = host.world.getEntityObject('native-suzanne-airplane');
+    let triangles = 0;
+    plane.traverse(object => {
+      if (object.isMesh) triangles += (object.geometry.index?.count ?? object.geometry.getAttribute('position').count) / 3;
+    });
+    return {
+      position: plane.getWorldPosition(plane.position.clone()).toArray(),
+      triangles,
+      entities: api.exportDocument().entities.filter(entity => entity.tags.includes('suzanne-source-flight')),
+    };
+  });
+  const start = await sample();
+  // The loader expands every source triangle to preserve its per-group material boundaries.
+  assert.equal(start.triangles, 9202, 'The rendered airplane uses the recovered TVM triangles');
+  assert.equal(start.entities.length, 10);
+  await drawStudio(page);
+  near((await sample()).position, start.position);
+  await page.keyboard.press('KeyC');
+  await page.evaluate(position => {
+    const host = window.__GRAPHYSX_HOST__;
+    host.frameView([position[0] + 15, position[1] + 10, position[2] + 22], position, 0);
+  }, start.position);
+  await shot(name + '-start');
+  const result = await page.evaluate(() => window.__GRAPHYSX__.step(.5));
+  assert.equal(result.ok, true);
+  const moved = await sample();
+  const displacement = Math.hypot(...moved.position.map((n, i) => n - start.position[i]));
+  assert.ok(displacement > 4 && displacement < 6.2, 'Airplane advances about six world units per half second: ' + displacement);
+  assert.deepEqual(moved.entities, start.entities, 'Flight preserves authored path, mesh and controller');
+  await shot(name + '-moving');
+  await page.keyboard.press('KeyC');
+  await drawStudio(page);
+  receipts.push({ airplaneFlight: name, meshTriangles: moved.triangles, displacement, authoredPathPreserved: true });
+}
+
 async function probeSuzanneTrace(name) {
   const before = canonicalScene(await sceneDocument(page));
   const probe = await page.evaluate(() => {
@@ -138,6 +207,8 @@ try{
   if(id.startsWith('scene3d')){assert.equal(d.rules.collectibles.targetCount,2);assert.equal(d.rules.collectibles.requiredToFinish,false);assert.equal(d.rules.checkpoints.length,1);assert.equal(d.rules.presentation.lastLapTrace,true);}
   if(id.startsWith('math')){const f=d.entities.find(e=>e.id==='native-molecules').formula;assert.equal(f.layout,'native-grid');assert.equal(f.lanes*f.perLane,10000);assert.equal(f.a,0);assert.equal(f.b,0);assert.equal(f.c,0);assert.equal(f.m,id==='math-cpp'?0:1);}
   await shot(id+'-overview');
+  if (id.startsWith('scene3d')) await flightOverview(id + '-flight-overview');
+  else assert.equal(await page.locator('[data-ng-flight]').isVisible(), false);
   if(['arduino-level1','arduino-level2'].includes(id)){
    const framing=await page.evaluate(()=>{const a=window.__GRAPHYSX__,h=window.__GRAPHYSX_HOST__,e=a.query({ids:['ballz-floor']})[0],panel=document.querySelector('.gx-ng-card').getBoundingClientRect(),header=document.querySelector('.gx-ng-header').getBoundingClientRect();return[-1,1].flatMap(x=>[-1,1].map(z=>{const p=h.camera.position.clone().set(e.position[0]+x*e.geometry.width/2,e.position[1],e.position[2]+z*e.geometry.depth/2).project(h.camera),px=(p.x+1)*innerWidth/2,py=(1-p.y)*innerHeight/2;return{px,py,z:p.z,visible:p.z>-1&&p.z<1&&px>panel.right&&px<innerWidth&&py>header.bottom&&py<innerHeight};}));});assert.ok(framing.every(p=>p.visible),'The recovered board must be rendered in front of the camera and clear of the card: '+JSON.stringify(framing));receipts.push({profile:id,boardFraming:framing});
   }
@@ -154,7 +225,10 @@ try{
    receipts.push({actualKeyboardMove:true,blurReleased:true,savedCameraAndFreeToggle:true,pauseRestartUsesSourceComposer:true});
   }
   if(id.startsWith('math')){assert.equal(await page.locator('.gx-bz-source-hud').count(),1);assert.equal((await state()).run.phase,'running');await page.evaluate(()=>window.__GRAPHYSX__.step(1));assert.equal((await state()).run.phase,'running');}
-  if (id.startsWith('scene3d')) await probeSuzanneTrace(id + '-last-lap-trace');
+  if (id.startsWith('scene3d')) {
+   await probeAirplaneFlight(id + '-airplane');
+   await probeSuzanneTrace(id + '-last-lap-trace');
+  }
   await page.click('[data-ng-menu]');await drawStudio(page);assert.equal((await state()).phase,'menu');
   if (id.startsWith('scene3d')) assert.deepEqual((await state()).run.lastLapTrace, { lap: 1, samples: 4, visible: false });
   receipts.push({profile:id,completion:d.rules.completion,camera:p.actual,sourceFov:p.fov});
@@ -190,12 +264,14 @@ try{
  await page.locator('.gx-ed-toolbar').getByRole('button',{name:'Mode simple',exact:true}).click();await namedSave(page,'Mes règles Suzanne');assert.deepEqual(canonicalScene(JSON.parse(await readStoredScene(page,'Mes règles Suzanne'))),canonicalScene(edited));await shot('studio-saved');const savedUrl=page.url();
  await context.close();context=await launchPersistentSmokeContext(profile,{viewport:{width:1280,height:900},reducedMotion:'reduce'});await attach();await page.goto(savedUrl);await page.locator('.gx-studio-simple:not([hidden])').waitFor();await page.waitForFunction(()=>window.__GRAPHYSX__?.exportDocument().id==='native-gameplay-scene3d-suzanne2');await page.evaluate(()=>{window.__GRAPHYSX__.pause(true);window.__GRAPHYSX_HOST__.setRenderOnDemand(true);});const cold=await sceneDocument(page);await fs.writeFile(path.join(output,'native-gameplay-cold-scene.json'),JSON.stringify(cold));assert.deepEqual(canonicalScene(cold),canonicalScene(edited));
  await page.click('[data-studio-action=test]');await page.locator('.gx-bz-source-hud').waitFor();await page.evaluate(()=>window.__GRAPHYSX__.pause(true));await drawStudio(page);assert.equal(await page.evaluate(()=>window.__GRAPHYSX_HOST__.camera.fov),72);assert.match(await page.locator('.gx-bz-hint').innerText(),/3 anneaux/);await shot('studio-cold-test');
+ await probeAirplaneFlight('studio-cold-airplane');
  await probeSuzanneTrace('studio-cold-last-lap-trace');
  await page.locator('[data-gx-source-studio]').click();await page.locator('.gx-studio-simple:not([hidden])').waitFor();
  assert.equal(await page.evaluate(() => window.__GRAPHYSX__.rules.status().lastLapTrace.visible), false);
  receipts.push({exactAuthoredSave:true,newBrowserProcess:true,sourceHudAndCameraFromSavedDocument:true,lastLapTraceStudioOption:true});
  await open('math-csharp');await page.getByLabel('Paramètre source c',{exact:true}).fill('10');await page.getByLabel('Paramètre source c',{exact:true}).press('Tab');assert.equal((await sceneDocument(page)).entities.find(e=>e.id==='native-molecules').formula.c,10);await page.click('[data-ng-studio]');await enterCompleteStudio(page);await page.locator('.gx-ed-row').filter({has:page.locator('.gx-ed-row-id',{hasText:/^native-molecules$/})}).click();await page.getByLabel('Studio formule a',{exact:true}).fill('.01');await page.getByLabel('Studio formule a',{exact:true}).press('Tab');assert.equal((await sceneDocument(page)).entities.find(e=>e.id==='native-molecules').formula.a,.01);await shot('formula-studio');
  const mathDocument=await sceneDocument(page);await page.locator('.gx-ed-toolbar').getByRole('button',{name:'Mode simple',exact:true}).click();await namedSave(page,'Mes molécules sources');assert.deepEqual(canonicalScene(JSON.parse(await readStoredScene(page,'Mes molécules sources'))),canonicalScene(mathDocument));const mathUrl=page.url();await context.close();context=await launchPersistentSmokeContext(profile,{viewport:{width:1280,height:900},reducedMotion:'reduce'});await attach();await page.goto(mathUrl);await page.locator('.gx-studio-simple:not([hidden])').waitFor();await page.waitForFunction(()=>window.__GRAPHYSX__?.exportDocument().id==='native-gameplay-math-csharp');await page.evaluate(()=>{window.__GRAPHYSX__.pause(true);window.__GRAPHYSX_HOST__.setRenderOnDemand(true);});assert.deepEqual(canonicalScene(await sceneDocument(page)),canonicalScene(mathDocument));await page.click('[data-studio-action=test]');await page.locator('[data-gx-source-studio]').waitFor();await drawStudio(page);near((await probe()).actual,mathDocument.rules.presentation.camera.position);await shot('math-cold-test');await page.locator('[data-gx-source-studio]').click();await page.locator('.gx-studio-simple:not([hidden])').waitFor();receipts.push({nativeFormulaExactSave:true,newBrowserProcess:true,nonPlayerStudioTest:true});
+ await page.setViewportSize({width:390,height:844});await open('scene3d-suzanne1');await flightOverview('mobile-flight-overview');
  for(const [width,height]of [[1280,900],[390,844],[320,760],[844,390]]){await page.setViewportSize({width,height});await open('math-cpp');await reach(['[data-ng-home]','[data-ng-studio]','[data-ng-profile]','[data-ng-play]','[data-ng-frame]']);await page.locator('.gx-ng-card').evaluate(e=>e.scrollTop=0);await shot('responsive-'+width);await play();await reach(['[data-ng-menu]','[data-gx-source-studio]']);await shot('responsive-play-'+width);receipts.push({viewport:[width,height],reachable:true});}
  assert.deepEqual(errors,[]);assert.equal(renderedPixelProbes.length,5);await fs.writeFile(path.join(output,'native-gameplay.json'),JSON.stringify({passed:true,base,errors,receipts,captures,renderedPixelProbes},null,2));console.log('PASS eight source profiles, actual inputs/cameras/triggers, Studio edits and exact cold save, four viewports and rendered gradient pixels');
 }catch(error){if(page&&!page.isClosed()){await page.screenshot({path:path.join(output,'native-gameplay-failure.png')}).catch(()=>{});await fs.writeFile(path.join(output,'native-gameplay-failure-state.json'),JSON.stringify(await state().catch(()=>null),null,2));}throw error;}finally{await context?.close();}

@@ -1,0 +1,102 @@
+{
+  "schema": "graphysx.suzanne-airplane/v1",
+  "model": {
+    "id": "archive-xml-airplane-lp",
+    "url": "/assets/ports/archive-xml-airplane-lp.json"
+  },
+  "points": [
+    [
+      40,
+      15,
+      70
+    ],
+    [
+      45,
+      -5,
+      60
+    ],
+    [
+      60,
+      -5,
+      50
+    ],
+    [
+      60,
+      0,
+      40
+    ],
+    [
+      40,
+      5,
+      20
+    ],
+    [
+      20,
+      10,
+      10
+    ],
+    [
+      5,
+      10,
+      0
+    ]
+  ],
+  "native": {
+    "speed": 5,
+    "mass": 2,
+    "spawn": [
+      5,
+      5,
+      5
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "loop": true,
+    "constantSpeed": true
+  },
+  "sources": [
+    {
+      "path": "Scene3D/GamePlayScreen.cpp",
+      "bytes": 21552,
+      "sha256": "b5233236d809c1d28ff91bd1c8e2256688f5e0c9bfe27155efd231e38c990745"
+    },
+    {
+      "path": "Archive/bckup/BallZ2015.bckup/Media/Airplane/AirplaneLP.TVM",
+      "bytes": 267360,
+      "sha256": "a2a5aa1187fa35e780cd062cb8ee600580bf25cae47ab89247174b0b1eb04991"
+    },
+    {
+      "path": "Archive/bckup/BallZ2015.bckup/Media/Spline.xml",
+      "bytes": 295,
+      "sha256": "6b7b6b46a2909134c8fc354a6e9d85502c846846030df632341eb23448859511"
+    },
+    {
+      "path": "GraphysX_1/MeshPrimitive.cpp",
+      "bytes": 5286,
+      "sha256": "9148c4b38d863a8d8d3dfc983f036f176ceef89bd6bd01b43e89980cc022c722"
+    },
+    {
+      "path": "GraphysX (2016)/MeshPrimitive.cpp",
+      "bytes": 5164,
+      "sha256": "c0873c83764c8ba069feb9bd3593511ffda5e1602647b4019f0b1217caa7c19a"
+    },
+    {
+      "path": "Scene3D/Tools.cpp",
+      "bytes": 10936,
+      "sha256": "d3d5b8d184e9c14d443816e91344aed9ceff62eb5eb650e807aaec2d4345e361"
+    },
+    {
+      "path": "Archive/GNet/Deps/Include/TV3D65/CTVMesh.h",
+      "bytes": 12176,
+      "sha256": "36f5d2b35ebf79953f9bd53f23d6eaba87363279431a9c20bd111b5086a4c31f"
+    }
+  ],
+  "pathBinding": {
+    "referenced": "../StockRoom/Spline.xml",
+    "candidate": "Archive/bckup/BallZ2015.bckup/Media/Spline.xml",
+    "exactRuntimeFileEstablished": false
+  }
+}

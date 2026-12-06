@@ -5,6 +5,8 @@ import path from 'node:path';
 import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {after} from 'node:test';
+import { execFileSync } from 'node:child_process';
+import { CatmullRomCurve3, Euler, Vector3 } from 'three';
 import {build} from 'vite';
 import {validateStoredSceneDefinition} from '../server/scene-commands.mjs';
 const out=await fs.mkdtemp(path.join(tmpdir(),'graphysx-native-gameplay-contract-'));
@@ -25,6 +27,86 @@ test('source lap zones use the original rotated-box AABB, not thin oriented gate
    assert.ok(Math.abs(e.geometry.depth-(Math.abs(dz)+.1*Math.abs(dx/length))*2.4)<1e-10);assert.equal(e.geometry.height,24);
   }
  }
+});
+
+test('the audited AirplaneLP path is an editable Suzanne-only scene composition', () => {
+  const audit = JSON.parse(execFileSync(process.execPath, ['scripts/vendor-suzanne-airplane.mjs', '--check'], { encoding: 'utf8' }));
+  assert.equal(audit.points, 7);
+  assert.equal(audit.nativeSpeed, 5);
+  const points = [[40, 15, 70], [45, -5, 60], [60, -5, 50], [60, 0, 40], [40, 5, 20], [20, 10, 10], [5, 10, 0]]
+    .map(([x, y, z]) => [(x - 20) * 2.4, y * 2.4, (z - 20) * 2.4]);
+  for (const profile of source.profiles) {
+    const entities = compose(profile.id).entities.filter(entity => entity.tags.includes('suzanne-source-flight'));
+    if (profile.kind !== 'collection') {
+      assert.deepEqual(entities, []);
+      continue;
+    }
+    const byId = id => entities.find(entity => entity.id === 'native-suzanne-airplane-' + id);
+    const carrier = byId('carrier');
+    const path = byId('path');
+    const plane = entities.find(entity => entity.id === 'native-suzanne-airplane');
+    assert.equal(plane.asset.id, 'archive-xml-airplane-lp');
+    assert.equal(plane.parentId, carrier.id);
+    assert.equal(plane.physics?.mode ?? 'none', 'none');
+    assert.deepEqual(plane.transform.scale, [2.4, 2.4, 2.4]);
+    assert.deepEqual(plane.transform.rotationDegrees, [0, 180, 0]);
+    assert.deepEqual(path.path, { points, closed: true, tension: .5 });
+    assert.equal(path.visible, false);
+    assert.deepEqual(carrier.transform.position, points[0]);
+    assert.deepEqual(carrier.behaviors[0], {
+      id: 'native-suzanne-airplane-flight', type: 'follow-spline', splineId: path.id,
+      speed: 12, loop: true, orientToPath: true,
+    });
+    const segments = entities.filter(entity => entity.parentId === byId('guide').id);
+    assert.equal(segments.length, points.length - 1);
+    for (let i = 0; i < segments.length; i++) {
+      const segment = byId('guide-' + (i + 1));
+      const rotation = new Euler(...segment.transform.rotationDegrees.map(deg => deg * Math.PI / 180));
+      const half = new Vector3(0, segment.geometry.height / 2, 0).applyEuler(rotation);
+      const center = new Vector3(...segment.transform.position);
+      const start = center.clone().sub(half);
+      const end = center.clone().add(half);
+      assert.ok(start.distanceTo(new Vector3(...points[i])) < 1e-8, JSON.stringify({ start, goal: points[i], transform: segment.transform }));
+      assert.ok(end.distanceTo(new Vector3(...points[i + 1])) < 1e-8, JSON.stringify({ end, goal: points[i + 1], transform: segment.transform }));
+      assert.equal(segment.material.color, '#ffff00');
+      assert.equal(segment.physics?.mode ?? 'none', 'none');
+    }
+  }
+});
+
+test('the source plane follows its path across the loop seam and survives a fresh world load', () => {
+  const scene = compose('scene3d-suzanne1');
+  const spline = scene.entities.find(entity => entity.id === 'native-suzanne-airplane-path');
+  const carrier = scene.entities.find(entity => entity.id === 'native-suzanne-airplane-carrier');
+  const phase = .99;
+  const known = new CatmullRomCurve3(spline.path.points.map(point => new Vector3(...point)), true, 'catmullrom', .5);
+  const flight = {
+    schema: 'graphysx.agent-world/v2', id: 'flight-contract', label: 'Flight contract',
+    entities: [spline, { ...carrier, behaviors: [{ ...carrier.behaviors[0], phase }] }],
+  };
+  const runtime = new AgentWorldRuntime(flight);
+  const api = createAgentWorldApi(runtime);
+  const length = known.getLength();
+  const duration = 2 * (1 - phase) * length / carrier.behaviors[0].speed;
+  const position = () => runtime.getEntityObject(carrier.id).getWorldPosition(new Vector3());
+  const verifyAt = fraction => assert.ok(position().distanceTo(known.getPointAt(fraction)) < 1e-6);
+  try {
+    api.pause(true);
+    verifyAt(phase);
+    runtime.update(1 / 20);
+    verifyAt(phase);
+    assert.ok(api.step(duration).ok);
+    verifyAt(1 - phase);
+    const carrierObject = runtime.getEntityObject(carrier.id);
+    const tangent = known.getPointAt(1 - phase + .002).sub(position()).normalize();
+    assert.ok(carrierObject.getWorldDirection(new Vector3()).dot(tangent) > .99999);
+    const saved = api.exportDocument();
+    assert.doesNotThrow(() => validateStoredSceneDefinition(saved));
+    assert.ok(api.load(saved).ok);
+    verifyAt(phase);
+  } finally {
+    runtime.dispose();
+  }
 });
 
 test('Suzanne last-lap line takes every hundredth active update and replaces only on a valid lap', () => {
