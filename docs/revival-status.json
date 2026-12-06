@@ -324,7 +324,7 @@
       "phase": "ported",
       "fidelity": "source-with-explicit-adapters",
       "route": "?app=native-games",
-      "evidence": "public/assets/ports/native-gameplay-v1.json",
+      "evidence": "public/assets/ports/native-gameplay-v2.json",
       "implementation": "src/native-games-scene.ts",
       "sourceFamily": "Scene3D C++ / ArduinoGUI C# / Unity BallZ18 Level01",
       "sourceFilesHashed": 33,

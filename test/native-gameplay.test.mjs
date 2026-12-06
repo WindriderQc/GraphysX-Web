@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { Matrix4, Vector3 } from 'three';
 import { importBrowserModule } from './support/import-browser-module.mjs';
 import { assertRulesDefinition } from '../server/scene-document.mjs';
@@ -114,10 +115,15 @@ test('all eight profiles pin the actual source bytes and the Unity camera has no
   assert.equal(trace.sampleEveryUpdates, 100);
   assert.equal(trace.color, '#ffff00');
   assert.equal(trace.sources.filter(file => file.endsWith('/Spline3D.cpp')).length, 2);
-  const published=JSON.parse(await fs.readFile(new URL('../public/assets/ports/native-gameplay-v1.json',import.meta.url)));
+  const published=JSON.parse(await fs.readFile(new URL('../public/assets/ports/native-gameplay-v2.json',import.meta.url)));
   assert.deepEqual(published,evidence);
 });
 
-test('the source evidence manifest is claimed by the actual product release', async () => {
-  const {files}=await productAssetManifest(); assert.ok(files.includes('/assets/ports/native-gameplay-v1.json'));
+test('the release publishes the original evidence bytes and claims both manifest URLs', async () => {
+  const original = await fs.readFile(new URL('../public/assets/ports/native-gameplay-v1.json', import.meta.url), 'utf8');
+  const sha = createHash('sha256').update(original.replace(/\r\n/g, '\n')).digest('hex');
+  assert.equal(sha, 'fcc88fe45ebf3448ba3c973d8bfeae70744b9b377225c095fad1a4d01ec81683');
+  const { files } = await productAssetManifest();
+  assert.ok(files.includes('/assets/ports/native-gameplay-v1.json'));
+  assert.ok(files.includes('/assets/ports/native-gameplay-v2.json'));
 });

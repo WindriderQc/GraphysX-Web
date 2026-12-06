@@ -122,8 +122,10 @@ Les contrôles de coefficients préservent la configuration complète : le bloc 
 
 ## Sources, conservation et contrôles
 
-[`native-gameplay-v1.json`](../public/assets/ports/native-gameplay-v1.json) publie les
+[`native-gameplay-v2.json`](../public/assets/ports/native-gameplay-v2.json) publie les
 33 chemins/tailles/SHA-256, huit profils, la caméra Unity et les recherches restantes.
+L’URL v1 publie le relevé initial de 31 sources. La v2 reprend le même schéma de
+lecture et ajoute les deux implémentations du tracé.
 Les fixtures de code sont copiées octet pour octet ; aucun binaire natif n’est exécuté.
 L’archive et les anciens worktrees restent intacts. Ce lot n’autorise aucune suppression.
 

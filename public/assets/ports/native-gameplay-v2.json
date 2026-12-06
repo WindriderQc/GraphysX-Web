@@ -1,0 +1,449 @@
+{
+  "schema": "graphysx.native-gameplay/v1",
+  "sources": [
+    {
+      "family": "archive",
+      "path": "Scene3D/GamePlayScreen.cpp",
+      "fixture": "archive-0.txt",
+      "bytes": 21552,
+      "sha256": "b5233236d809c1d28ff91bd1c8e2256688f5e0c9bfe27155efd231e38c990745"
+    },
+    {
+      "family": "archive",
+      "path": "Scene3D/GamePlayScreen.h",
+      "fixture": "archive-1.txt",
+      "bytes": 2135,
+      "sha256": "fbdf6c91f95f00a1815bdde56adcb4c4ed7b495b19f884060e2b7ed429c627e0"
+    },
+    {
+      "family": "archive",
+      "path": "Scene3D/SelectRaceScreen.cpp",
+      "fixture": "archive-2.txt",
+      "bytes": 2242,
+      "sha256": "24e6fbb1c1170b6d217b54b2080a367a772d13c3d76ecbc247c70b45e4680d4b"
+    },
+    {
+      "family": "archive",
+      "path": "Scene3D/AfterRaceScreen.cpp",
+      "fixture": "archive-3.txt",
+      "bytes": 2919,
+      "sha256": "ba2bd6e8524ca46822d9b223f684b9b837911d7edd8573b509c4ecf40cadccf8"
+    },
+    {
+      "family": "archive",
+      "path": "Scene3D/LapChecker.h",
+      "fixture": "archive-4.txt",
+      "bytes": 3113,
+      "sha256": "c9bd73e946684cb17ad427f7301ef00437c0a6be572566e2c93b377344bb8777"
+    },
+    {
+      "family": "archive",
+      "path": "Scene3D/BallZLevel.h",
+      "fixture": "archive-5.txt",
+      "bytes": 929,
+      "sha256": "06a712d949fd0b39810d60e08d0513e220fc09fff0d33325bfc813982c926b75"
+    },
+    {
+      "family": "archive",
+      "path": "Scene3D/Anneaux.cpp",
+      "fixture": "archive-6.txt",
+      "bytes": 9748,
+      "sha256": "735f3799364cab28c67178672858e60b2b5f816e6a2fc8e877445dcb674b9985"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX_1/Displayer.cpp",
+      "fixture": "archive-7.txt",
+      "bytes": 1660,
+      "sha256": "5380f0f152c524ebec4d80db15990b8bba3291b8711860b71894f3b71df6f4dd"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX_1/Camera.cpp",
+      "fixture": "archive-8.txt",
+      "bytes": 4292,
+      "sha256": "8dc8d11dc8aaabe55bfbb1d15c77ed3c40e739c713c9e82c88ad330245ca78d6"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX_1/Camera.h",
+      "fixture": "archive-9.txt",
+      "bytes": 724,
+      "sha256": "89a071bbb49f4cac82952d0d8ab16d537755b52f195a2d59e0cf460e0c9bee67"
+    },
+    {
+      "family": "archive",
+      "path": "Scene3D/MathGameScreen.cpp",
+      "fixture": "archive-10.txt",
+      "bytes": 7246,
+      "sha256": "b203bf3d71b820cf888e89be3d89460e4c6b3badcb9cb51cbe415282756c3ed1"
+    },
+    {
+      "family": "archive",
+      "path": "Scene3D/Formulas.cpp",
+      "fixture": "archive-11.txt",
+      "bytes": 2228,
+      "sha256": "e725b868cef3142c576346501c89962d6f68f92b71bd78252a87de727b8acbfa"
+    },
+    {
+      "family": "archive",
+      "path": "Scene3D/Formulas.h",
+      "fixture": "archive-12.txt",
+      "bytes": 1323,
+      "sha256": "9adb51064fccf5045edafdf902bdbf505d42fe22996c391ca1df5e1fa12460c1"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+      "fixture": "archive-13.txt",
+      "bytes": 8404,
+      "sha256": "e0b81d828a9fdd8e3c30924de95be7d0e1fac2b04e1bf4a8995140c171a510bd"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/MathScreen.cs",
+      "fixture": "archive-14.txt",
+      "bytes": 5616,
+      "sha256": "c4f6736d6a2fedfa5b2f1bcf21231e35ee54cad46cb1c37a7a45f0567b1e1b96"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX/ArduinoGUI/ArduinoGUI/LevelList.cs",
+      "fixture": "archive-15.txt",
+      "bytes": 2882,
+      "sha256": "488b80d1e08a8505cde7566b270ab7c2ab00da9d4efd69a2cbe534d908e90102"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX/ArduinoGUI/ArduinoGUI/FormMath.cs",
+      "fixture": "archive-16.txt",
+      "bytes": 1349,
+      "sha256": "b3b705fba6172eba48490c52e568dabe5e3bb20a43928685edd919e0123c5cbf"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX/ArduinoGUI/ArduinoGUI/FormMath.Designer.cs",
+      "fixture": "archive-17.txt",
+      "bytes": 6089,
+      "sha256": "cc658569d5f6187828b089a78a267c711d578ad7a637921f4075627d0ff3c5fb"
+    },
+    {
+      "family": "archive",
+      "path": "Yanik C++ BCKUP/BallZ 2011/Scene.cpp",
+      "fixture": "archive-18.txt",
+      "bytes": 4704,
+      "sha256": "1af73970cdf85d2d38c03bf95fcf43f4a0f10ef71f93c762d024920542ff3be7"
+    },
+    {
+      "family": "archive",
+      "path": "Yanik C++ BCKUP/BallZ 2011/3DScenes.cpp",
+      "fixture": "archive-19.txt",
+      "bytes": 383,
+      "sha256": "b9c761c91dd2ee44e10cf69858d661323078a4ea525295e31469a3cb03c9d8c0"
+    },
+    {
+      "family": "archive",
+      "path": "Yanik C++ BCKUP/BallZ 2011/CLBallZ.cpp",
+      "fixture": "archive-20.txt",
+      "bytes": 3358,
+      "sha256": "102f2c17838b18fff722e7598e28afc4d491f204349ef5b800395addf0bef023"
+    },
+    {
+      "family": "archive",
+      "path": "Archive/bckup/Displayer.cpp",
+      "fixture": "archive-21.txt",
+      "bytes": 1717,
+      "sha256": "5a92cbdbbca8d2b555c45f96ad4995174102c82c78ec4459b7d76e09c2124303"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX_1/Spline3D.cpp",
+      "fixture": "archive-22.txt",
+      "bytes": 1163,
+      "sha256": "fd20142f62da80346669a0d3354f0bf6dc888f7502f88a749ec21b0509dfd711"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX (2016)/Spline3D.cpp",
+      "fixture": "archive-23.txt",
+      "bytes": 1132,
+      "sha256": "865a9d369b9b297b825cc7ec5e67e1a2a256ef505e9e890ac605bce8e961bc4a"
+    },
+    {
+      "family": "unity",
+      "path": "Assets/!Scenes/Level01.unity",
+      "fixture": "unity-0.txt",
+      "bytes": 93787,
+      "sha256": "8ca853fa395cba169f29bc0e7891db716e4dc854afb46e28ebdc3e0f795ca67a"
+    },
+    {
+      "family": "unity",
+      "path": "Assets/Scripts/CameraFollow.cs",
+      "fixture": "unity-1.txt",
+      "bytes": 452,
+      "sha256": "250737014dac2bde89468cbf17070959c9dea188ea0509035be540e5cd6e935f"
+    },
+    {
+      "family": "unity",
+      "path": "Assets/Scripts/CameraFollow.cs.meta",
+      "fixture": "unity-2.txt",
+      "bytes": 263,
+      "sha256": "d1d73e9ecb8dd7aabd24eddf50d1daf02449dbf4c4abfd4906303ec001d2dbc0"
+    },
+    {
+      "family": "unity",
+      "path": "Assets/Scripts/HalfLapTrigger.cs",
+      "fixture": "unity-3.txt",
+      "bytes": 448,
+      "sha256": "195b55e0dca541867cb98d35e7eb5208fe841b6cd73ff683e55484c28e9b68c9"
+    },
+    {
+      "family": "unity",
+      "path": "Assets/Scripts/LapCompletedTrigger.cs",
+      "fixture": "unity-4.txt",
+      "bytes": 1472,
+      "sha256": "00ab5ab6b5a9dd0bf4662a877dce5cecfe0cbad3cc8e2a3bb1216a739f98e1f4"
+    },
+    {
+      "family": "unity",
+      "path": "Assets/Scripts/LapTimeManager.cs",
+      "fixture": "unity-5.txt",
+      "bytes": 1322,
+      "sha256": "900547b387c5ab83343214ec0b4fbe19ca1977824fc47889e941a3153f01f2a0"
+    },
+    {
+      "family": "unity",
+      "path": "Assets/Scripts/Countdown.cs",
+      "fixture": "unity-6.txt",
+      "bytes": 1279,
+      "sha256": "efc7ab2f1ef4f99ad0d91719633a1aee430c9f2ae3d90db75f1922f141f71560"
+    },
+    {
+      "family": "unity",
+      "path": "Assets/Scripts/Ctrler.cs",
+      "fixture": "unity-7.txt",
+      "bytes": 5347,
+      "sha256": "a13324e95bab22225a8e8000fb4ed7c94454b1a785c0f123a83f9c5508b0eb14"
+    },
+    {
+      "family": "unity",
+      "path": "Assets/Scripts/CtrlerAI_Ball.cs",
+      "fixture": "unity-8.txt",
+      "bytes": 3337,
+      "sha256": "e9485989b1c30391d4eedeae1c800dd0018f8323dda59e5a64d3dbe81fc8e286"
+    }
+  ],
+  "profiles": [
+    {
+      "id": "scene3d-suzanne1",
+      "label": "Suzanne 1 · Scene3D C++",
+      "base": "suzanne1",
+      "kind": "collection",
+      "summary": "Deux anneaux terminent le niveau. Le tracé jaune montre le dernier tour.",
+      "cameraNote": "Caméra fixe au centre de la carte, regard vers la bille.",
+      "sources": [
+        "Scene3D/GamePlayScreen.cpp",
+        "Scene3D/LapChecker.h",
+        "GraphysX_1/Displayer.cpp",
+        "GraphysX_1/Spline3D.cpp",
+        "GraphysX (2016)/Spline3D.cpp"
+      ],
+      "next": "scene3d-suzanne2"
+    },
+    {
+      "id": "scene3d-suzanne2",
+      "label": "Suzanne 2 · Scene3D C++",
+      "base": "suzanne2",
+      "kind": "collection",
+      "summary": "Deux anneaux parmi quinze. Le tracé jaune montre le dernier tour.",
+      "cameraNote": "Le point de vue central de chaque update remplace la pose d’entrée.",
+      "sources": [
+        "Scene3D/GamePlayScreen.cpp",
+        "Scene3D/LapChecker.h",
+        "GraphysX_1/Displayer.cpp",
+        "GraphysX_1/Spline3D.cpp",
+        "GraphysX (2016)/Spline3D.cpp"
+      ],
+      "next": "scene3d-suzanne1"
+    },
+    {
+      "id": "arduino-level1",
+      "label": "Level 1 · ArduinoGUI C#",
+      "base": "archive1",
+      "kind": "lap-score",
+      "summary": "Tours continus et formule de score retrouvée. Secondes et comptage des anneaux sont des adaptations actuelles du helper opaque.",
+      "cameraNote": "Pose d’entrée C# retrouvée ; Cam_alignWith n’a pas d’implémentation établie dans les sources inspectées.",
+      "sources": [
+        "GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+        "GraphysX/ArduinoGUI/ArduinoGUI/LevelList.cs"
+      ]
+    },
+    {
+      "id": "arduino-level2",
+      "label": "Level 2 · ArduinoGUI C#",
+      "base": "archive2",
+      "kind": "lap-score",
+      "summary": "Deuxième niveau du LevelList C#, sans victoire ni limite de tours inventée.",
+      "cameraNote": "Pose d’entrée retrouvée ; alignement dynamique et solveur restent adaptés.",
+      "sources": [
+        "GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+        "GraphysX/ArduinoGUI/ArduinoGUI/LevelList.cs"
+      ]
+    },
+    {
+      "id": "arduino-level3",
+      "label": "Level 3 · ArduinoGUI C#",
+      "base": "level3",
+      "kind": "lap-score",
+      "summary": "Troisième niveau du LevelList C# ; géométrie conservée et session continue.",
+      "cameraNote": "Pose d’entrée retrouvée ; liaisons du helper et déplacements de caméra restent partiels.",
+      "sources": [
+        "GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+        "GraphysX/ArduinoGUI/ArduinoGUI/LevelList.cs"
+      ]
+    },
+    {
+      "id": "unity-ballz18",
+      "label": "BallZ18 · Unity Level01",
+      "base": "ballz18",
+      "kind": "laps",
+      "summary": "Demi-tour puis arrivée, chronomètre remis à zéro à chaque tour. Aucun arrêt après trois tours. Déclencheur d’arrivée à sa pose Unity, malgré son décalage par rapport au panneau.",
+      "cameraNote": "Pose fixe et champ de60° sérialisés dans Level01 ; le script CameraFollow présent n’est pas attaché à cette caméra.",
+      "sources": [
+        "Assets/!Scenes/Level01.unity",
+        "Assets/Scripts/HalfLapTrigger.cs",
+        "Assets/Scripts/LapCompletedTrigger.cs"
+      ]
+    },
+    {
+      "id": "math-cpp",
+      "label": "Math Game · Scene3D C++",
+      "base": "math",
+      "kind": "formula",
+      "summary": "10000 molécules, pente/parabole et contrôles A/B/C/M. X reste inutilisé comme dans les équations sources. Aucune règle de victoire.",
+      "cameraNote": "Pose C++ [0,0,-200] vers [0,50,100]. Éclairage et ciel actuels.",
+      "sources": [
+        "Scene3D/MathGameScreen.cpp",
+        "Scene3D/Formulas.cpp",
+        "Scene3D/Formulas.h"
+      ]
+    },
+    {
+      "id": "math-csharp",
+      "label": "Math · ArduinoGUI C#",
+      "base": "math",
+      "kind": "formula",
+      "summary": "Grille et équations C# retrouvées, coefficients après conversion du formulaire. Taille/couleur du cube .NET opaque explicitement adaptées.",
+      "cameraNote": "Pose C# [50,100,-250] vers [0,50,100]. Aucun score inventé.",
+      "sources": [
+        "GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/MathScreen.cs",
+        "GraphysX/ArduinoGUI/ArduinoGUI/FormMath.cs"
+      ]
+    }
+  ],
+  "unityCamera": {
+    "position": [
+      0.24340658,
+      3.689312,
+      -5.8186316
+    ],
+    "target": [
+      -5.494618012982319,
+      0.8029783378435127,
+      1.845842246882622
+    ],
+    "fov": 60,
+    "followScriptAttached": false
+  },
+  "findings": [
+    {
+      "id": "scene3d-goal",
+      "state": "implemented",
+      "sources": [
+        "Scene3D/GamePlayScreen.cpp",
+        "Scene3D/LapChecker.h"
+      ],
+      "detail": "Any two rings complete either Suzanne level; halfway then finish count laps independently, without a native lap target."
+    },
+    {
+      "id": "scene3d-last-lap-trace",
+      "state": "implemented",
+      "sources": [
+        "Scene3D/GamePlayScreen.cpp",
+        "Scene3D/LapChecker.h",
+        "GraphysX_1/Spline3D.cpp",
+        "GraphysX (2016)/Spline3D.cpp"
+      ],
+      "sampleEveryUpdates": 100,
+      "color": "#ffff00",
+      "detail": "LapChecker records the ball in a hidden spline, copies it at the valid finish and clears the recording. Both CLSpline3D sources draw straight yellow segments. The Web port counts active simulation updates per run and keeps the sampling phase across laps."
+    },
+    {
+      "id": "race-options",
+      "state": "todo-only",
+      "sources": [
+        "Scene3D/GamePlayScreen.h",
+        "Scene3D/SelectRaceScreen.cpp"
+      ],
+      "detail": "All rings /5 or10 laps /2 or5 minutes are TODO notes. The retained Start callback changes screen without transferring those options."
+    },
+    {
+      "id": "native-speed-field",
+      "state": "unimplemented-field",
+      "sources": [
+        "GraphysX_1/Displayer.cpp"
+      ],
+      "detail": "Time, Score and Lap are populated; Speed literally displays an unfinished Globalvar message."
+    },
+    {
+      "id": "arduino-scoring",
+      "state": "implemented-with-opaque-dependency",
+      "sources": [
+        "GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs"
+      ],
+      "detail": "ScoreBest = ringScore / LChecker.getLapTime() *1e8. LChecker/RingSys internals and Cam_alignWith implementation are not established in this source set; current seconds, pickups and entry-camera interpretation are disclosed adapters."
+    },
+    {
+      "id": "native-host-extras",
+      "state": "remaining",
+      "sources": [
+        "Scene3D/GamePlayScreen.cpp",
+        "GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs"
+      ],
+      "detail": "Shared host extras (airplane/rescue helpers, temporary humans, projectiles and test objects) remain separate from these level-specific compositions. C# y<-5 delegates goCatch/isCatched to an opaque helper."
+    },
+    {
+      "id": "unity-camera",
+      "state": "serialized-fixed-camera",
+      "sources": [
+        "Assets/!Scenes/Level01.unity",
+        "Assets/Scripts/CameraFollow.cs"
+      ],
+      "detail": "The retained Main Camera pose and60deg FOV are used. CameraFollow.cs exists but is not attached to this scene camera."
+    },
+    {
+      "id": "math-screens",
+      "state": "demonstration-not-scored-game",
+      "sources": [
+        "Scene3D/MathGameScreen.cpp",
+        "Scene3D/Formulas.cpp",
+        "GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/MathScreen.cs"
+      ],
+      "detail": "10000 cubes in100 lanes, integer x, z*1.5, raw parabola/slope. X is read but unused by both equations. Native .NET molecule constructor is opaque; its cube size/colour follows the explicit current C++-informed adapter."
+    },
+    {
+      "id": "unhosted-studies",
+      "state": "remaining",
+      "sources": [
+        "Yanik C++ BCKUP/BallZ 2011/3DScenes.cpp"
+      ],
+      "detail": "World1/Map1 and other unhosted slides keep their current disclosed challenges; no completed native rules/HUD/camera binding is invented from a model name."
+    }
+  ],
+  "adapters": [
+    "Rapier/current rendering and current safe input/pause replace the native engine.",
+    "Native GUI font/coordinates are translated into responsive HTML; elapsed clocks use simulation time.",
+    "Source trigger proximity and helper internals are not native solver parity. Unity trigger pose is retained in the original profile; the existing modern challenge keeps its finish repair.",
+    "A source profile is ordinary saved rules/presentation/formula data, not a second scene/player runtime."
+  ]
+}

@@ -38,7 +38,7 @@ export async function nativeGameplayEvidence({audit=false}={}){
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  if(process.argv.includes('--capture'))await capture();
- const d=await nativeGameplayEvidence({audit:process.argv.includes('--audit-source')}),out=path.join(root,'public/assets/ports/native-gameplay-v1.json'),encoded=JSON.stringify(d,null,2)+'\n';
+ const d=await nativeGameplayEvidence({audit:process.argv.includes('--audit-source')}),out=path.join(root,'public/assets/ports/native-gameplay-v2.json'),encoded=JSON.stringify(d,null,2)+'\n';
  if(process.argv.includes('--check'))assert.equal((await fs.readFile(out,'utf8')).replace(/\r\n/g,'\n'),encoded);else await fs.writeFile(out,encoded);
  console.log(JSON.stringify({passed:true,profiles:d.profiles.length,sources:d.sources.length,unityFollowAttached:d.unityCamera.followScriptAttached}));
 }
