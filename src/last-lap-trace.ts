@@ -33,8 +33,8 @@ export class LastLapTrace {
     this.lastLap = lap;
     this.lastSamples = this.points.length;
     if (this.points.length >= 2) {
-      // Both native implementations draw straight yellow segments. A shared outline
-      // keeps the same path legible against Suzanne 2's pale floor at any view distance.
+      // Both native implementations draw straight yellow segments. Leave a two-pixel
+      // border on each side so the outline stays legible after antialiasing.
       const geometry = new LineGeometry().setPositions(this.points.flatMap(point => point.toArray()));
       const stroke = (color: number, width: number, order: number): Line2 => {
         const material = new LineMaterial({ color, toneMapped: false, fog: false, depthWrite: false, alphaToCoverage: true });
@@ -44,7 +44,7 @@ export class LastLapTrace {
         return line;
       };
       const center = stroke(0xffff00, 2, 2);
-      const outline = stroke(0x352a10, 4, 1);
+      const outline = stroke(0x352a10, 6, 1);
       center.name = "LastLapTrace";
       center.visible = this.shown;
       center.add(outline);
