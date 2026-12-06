@@ -75,5 +75,8 @@ export function composeNativeGame(api: GraphysXAgentWorldApi, source: NativeGame
       entities = entities.map(e => e.id === "ballz18-finish" ? { ...e, transform: { position: v(pose.position), rotationDegrees: v([euler.x, euler.y, euler.z].map(n => n * 180 / Math.PI)), scale: v(pose.scale) } } : e);
     }
   }
-  assertCreated(api.create({ ...definition, id: "native-gameplay-" + profile.id, label: profile.label, entities, rules: authored }));
+  // Portrait overviews and Studio fitting stand farther back than the native play
+  // camera. Keep the recovered board visible through the port's modern fog.
+  const environment = { ...definition.environment, envelope: { ...definition.environment?.envelope, cameraFar: Math.max(2000, definition.environment?.envelope?.cameraFar ?? 0), fogNear: 1000, fogFar: 1600 } };
+  assertCreated(api.create({ ...definition, environment, id: "native-gameplay-" + profile.id, label: profile.label, entities, rules: authored }));
 }

@@ -607,6 +607,9 @@ if (appParam === "quest3") {
         return true;
       }
       if (id === "native-games") {
+        // Games can open after the store browser has already mounted on Home.
+        // Cede both its chrome and session authority before the app loads its world.
+        sceneBrowser?.setEnabled(false);
         showroomEnvironment?.(); showroomEnvironment = null;
         const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", id);
         const profile = new URLSearchParams(location.search).get("profile"); if (profile) destination.searchParams.set("profile", profile);
@@ -622,7 +625,7 @@ if (appParam === "quest3") {
             if (explicitStore) destination.searchParams.set("store", explicitStore);
             history.replaceState(null, "", destination.pathname + destination.search);
             sceneBrowser?.setEnabled(!nestorBlockedByLiveSession()); host.applyEnvironment(); enterBrowsedEditor();
-            void host.editorReady().then(editor => { if (host.mode === "editor" && matchMedia("(max-width:700px)").matches) editor?.showViewport(); });
+            frameLoadedStudio();
           });
         }).catch((error: unknown) => showStartupError(root, error));
         return true;
