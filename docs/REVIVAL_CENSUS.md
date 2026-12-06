@@ -50,7 +50,7 @@ Source : 1. Scene3D application flow, ligne 49 du recensement. État daté : `PA
 
 À poursuivre : Modes du commentaire TODO non implémentés dans la source. Extras du host et parité du solveur restent distincts.
 
-Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/race-definitions.ts](../src/race-definitions.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v1.json](../public/assets/ports/native-gameplay-v1.json).
+Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/race-definitions.ts](../src/race-definitions.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json).
 
 Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 
@@ -96,7 +96,7 @@ Source : 1. Scene3D application flow, ligne 52 du recensement. État daté : `PA
 
 À poursuivre : Éclairage/rendu actuels et borne de sécurité±10000 ; aucune victoire ou reconstruction pixel par pixel revendiquée.
 
-Implémentation / données : [src/math-lab-page.ts](../src/math-lab-page.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v1.json](../public/assets/ports/native-gameplay-v1.json).
+Implémentation / données : [src/math-lab-page.ts](../src/math-lab-page.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json).
 
 Contrôles liés : [smoke-math-lab.mjs](../scripts/smoke-math-lab.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 
@@ -127,7 +127,7 @@ Source : 2. ArduinoGUI screen flow, ligne 62 du recensement. État daté : `PART
 
 À poursuivre : Constructeur MoleculeNET opaque : taille/couleur et rendu actuels explicitement adaptés.
 
-Implémentation / données : [src/math-lab-page.ts](../src/math-lab-page.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v1.json](../public/assets/ports/native-gameplay-v1.json).
+Implémentation / données : [src/math-lab-page.ts](../src/math-lab-page.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json).
 
 Contrôles liés : [smoke-math-lab.mjs](../scripts/smoke-math-lab.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 
@@ -143,7 +143,7 @@ Source : 2. ArduinoGUI screen flow, ligne 63 du recensement. État daté : `PART
 
 À poursuivre : Unités LChecker, RingSys, Cam_alignWith et rescuer restent opaques ; score en secondes, pickups et caméra fixe sont des adaptations. Matériel non réceptionné.
 
-Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v1.json](../public/assets/ports/native-gameplay-v1.json).
+Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json).
 
 Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 
@@ -386,7 +386,7 @@ Source : 4. Authored BallZ arenas, ligne 105 du recensement. État daté : `PART
 
 À poursuivre : Helpers de score/caméra et solveur natif non établis ; la conversion de grille reste celle déjà documentée.
 
-Implémentation / données : [src/archive-ballz-levels.ts](../src/archive-ballz-levels.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v1.json](../public/assets/ports/native-gameplay-v1.json).
+Implémentation / données : [src/archive-ballz-levels.ts](../src/archive-ballz-levels.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json).
 
 Contrôles liés : [smoke-archive-levels.mjs](../scripts/smoke-archive-levels.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 
@@ -402,7 +402,7 @@ Source : 4. Authored BallZ arenas, ligne 106 du recensement. État daté : `PART
 
 À poursuivre : Acteurs/hôtes exacts, helpers C#, lumière et parité du solveur restent à rapprocher.
 
-Implémentation / données : [src/archive-ballz-levels.ts](../src/archive-ballz-levels.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v1.json](../public/assets/ports/native-gameplay-v1.json).
+Implémentation / données : [src/archive-ballz-levels.ts](../src/archive-ballz-levels.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json).
 
 Contrôles liés : [smoke-archive-levels.mjs](../scripts/smoke-archive-levels.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 
@@ -448,7 +448,7 @@ Source : 4. Authored BallZ arenas, ligne 109 du recensement. État daté : `PART
 
 À poursuivre : Acteurs CubX/Airplane du host, ancien solveur et bindings non établis restent séparés.
 
-Implémentation / données : [src/archive-suzanne1-scene.ts](../src/archive-suzanne1-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v1.json](../public/assets/ports/native-gameplay-v1.json).
+Implémentation / données : [src/archive-suzanne1-scene.ts](../src/archive-suzanne1-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json).
 
 Contrôles liés : [smoke-suzanne1.mjs](../scripts/smoke-suzanne1.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 
@@ -464,7 +464,7 @@ Source : 4. Authored BallZ arenas, ligne 110 du recensement. État daté : `PART
 
 À poursuivre : Modes TODO non actifs, extras du host et parité historique du moteur ne sont pas annoncés comme terminés.
 
-Implémentation / données : [src/archive-suzanne2-scene.ts](../src/archive-suzanne2-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v1.json](../public/assets/ports/native-gameplay-v1.json).
+Implémentation / données : [src/archive-suzanne2-scene.ts](../src/archive-suzanne2-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json).
 
 Contrôles liés : [smoke-suzanne2.mjs](../scripts/smoke-suzanne2.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 

@@ -11,7 +11,7 @@ import { buildBallz18, type Ballz18Source } from "./ballz18-scene";
 import suzanne1 from "./content/suzanne1-ascii-scene.json";
 import suzanne2 from "./content/suzanne2-ascii-scene.json";
 
-export const NATIVE_GAMES_SOURCE = "/assets/ports/native-gameplay-v1.json";
+export const NATIVE_GAMES_SOURCE = "/assets/ports/native-gameplay-v2.json";
 export type NativeGameProfile = { id: string; label: string; base: "suzanne1" | "suzanne2" | "archive1" | "archive2" | "level3" | "ballz18" | "math"; kind: "collection" | "lap-score" | "laps" | "formula"; summary: string; cameraNote: string; sources: string[]; next?: string };
 export type NativeGamesSource = { schema: string; sources: { family: string; path: string; bytes: number; sha256: string }[]; profiles: NativeGameProfile[]; unityCamera: { position: AgentWorldVector3; target: AgentWorldVector3; fov: number; followScriptAttached: boolean }; findings: { id: string; state: string; sources: string[]; detail: string }[]; adapters: string[] };
 
