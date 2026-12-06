@@ -18,12 +18,104 @@ test('every native composition passes the real persisted-scene validator without
 });
 test('source lap zones use the original rotated-box AABB, not thin oriented gates',async()=>{
  for(const id of ['scene3d-suzanne1','scene3d-suzanne2']){const d=compose(id),original=JSON.parse(await fs.readFile('src/content/'+(id.endsWith('1')?'suzanne1':'suzanne2')+'-ascii-scene.json')),g=original.sceneDefaults.gates;
+  assert.equal(d.rules.presentation.lastLapTrace, true);
   for(const [name,a,b]of [['half',g.halfStart,g.halfEnd],['finish',g.finishStart,g.finishEnd]]){
    const e=d.entities.find(e=>e.id==='native-'+name+'-zone'),dx=b[0]-a[0],dz=b[2]-a[2],length=Math.hypot(dx,dz);
    assert.ok(Math.abs(e.geometry.width-(Math.abs(dx)+.1*Math.abs(dz/length))*2.4)<1e-10);
    assert.ok(Math.abs(e.geometry.depth-(Math.abs(dz)+.1*Math.abs(dx/length))*2.4)<1e-10);assert.equal(e.geometry.height,24);
   }
  }
+});
+
+test('Suzanne last-lap line takes every hundredth active update and replaces only on a valid lap', () => {
+  const document = {
+    schema: 'graphysx.agent-world/v2',
+    id: 'trace-contract',
+    label: 'Trace contract',
+    environment: { physics: { gravity: [0, 0, 0] } },
+    entities: [
+      { id: 'ball', type: 'sphere', physics: { mode: 'dynamic' }, transform: { position: [10, 3, 0] } },
+      { id: 'half', type: 'box', physics: { mode: 'trigger' }, transform: { position: [-4, 3, 0] } },
+      { id: 'finish', type: 'box', physics: { mode: 'trigger' }, transform: { position: [4, 3, 0] } },
+    ],
+    rules: {
+      schema: 'graphysx.agent-rules/v1',
+      subjectId: 'ball',
+      checkpoints: [{ triggerId: 'half' }],
+      finish: { triggerId: 'finish' },
+      completion: 'manual',
+      // Save from before the port, without the optional setting.
+      presentation: { sourceId: 'scene3d-suzanne1' },
+    },
+  };
+  const runtime = new AgentWorldRuntime(document);
+  const api = createAgentWorldApi(runtime);
+  const line = () => runtime.group.getObjectByName('LastLapTrace');
+  const endpoints = stroke => Array.from(stroke.geometry.getAttribute('instanceStart').data.array);
+  const status = () => api.rules.status().lastLapTrace;
+  const at = (position, updates) => {
+    assert.equal(runtime.applyHostPoses([{ id: 'ball', position, quaternion: [0, 0, 0, 1] }]), 1);
+    for (let i = 0; i < updates; i++) assert.ok(api.step().ok);
+  };
+  const finish = [4, 3, 0], halfway = [-4, 3, 0], a = [20, 3, 0], b = [0, 3, 20], c = [-20, 3, 0];
+
+  try {
+    api.pause(true);
+    runtime.setLapTraceVisible(true);
+    const authored = api.exportDocument();
+    assert.equal(authored.rules.presentation.lastLapTrace, undefined);
+    assert.deepEqual(status(), { lap: 0, samples: 0, visible: false });
+    at(finish, 1);
+    assert.equal(api.rules.status().lap, 0);
+    at(a, 99); // first sample at update 100
+    for (let i = 0; i < 100; i++) runtime.update(1 / 60); // ordinary paused frames
+    at(halfway, 1);
+    at(b, 98);
+    assert.equal(line(), undefined);
+    at(finish, 1); // the 200th sample is included in the completed lap
+    const first = line();
+    assert.deepEqual(status(), { lap: 1, samples: 2, visible: true });
+    assert.equal(first.material.color.getHex(), 0xffff00);
+    assert.deepEqual(endpoints(first), [...a, ...finish]);
+    assert.deepEqual(api.exportDocument(), authored);
+
+    let disposedGeometry = false, disposedMaterial = false, disposedOutline = false;
+    first.geometry.addEventListener('dispose', () => { disposedGeometry = true; });
+    first.material.addEventListener('dispose', () => { disposedMaterial = true; });
+    first.children[0].material.addEventListener('dispose', () => { disposedOutline = true; });
+    runtime.setLapTraceVisible(false);
+    assert.equal(first.visible, false);
+    runtime.setLapTraceVisible(true);
+    at(a, 100);
+    at(halfway, 1);
+    at(b, 50);
+    assert.equal(line(), first, 'An in-progress lap keeps the previous one visible');
+    at(finish, 1);
+    assert.deepEqual(status(), { lap: 2, samples: 1, visible: false });
+    assert.equal(line(), undefined, 'A short last lap replaces the earlier trace too');
+    assert.ok(disposedGeometry && disposedMaterial && disposedOutline);
+
+    at(c, 48); // the cadence continues through the preceding lap boundary
+    at(halfway, 1);
+    at(b, 98);
+    at(finish, 1);
+    assert.deepEqual(status(), { lap: 3, samples: 2, visible: true });
+    assert.deepEqual(endpoints(line()), [...c, ...finish]);
+    assert.ok(api.rules.reset().ok);
+    assert.deepEqual(status(), { lap: 0, samples: 0, visible: false });
+    assert.equal(line(), undefined);
+
+    const disabled = structuredClone(authored);
+    disabled.rules.presentation.lastLapTrace = false;
+    assert.ok(api.load(disabled).ok);
+    assert.equal(status(), undefined, 'An explicit choice wins over the old-save default');
+    at(halfway, 1);
+    at(finish, 1);
+    assert.equal(api.rules.status().lap, 1);
+    assert.equal(line(), undefined);
+  } finally {
+    runtime.dispose();
+  }
 });
 test('continuous C# profiles keep the finite modern lap counter as hidden editable evidence',()=>{
  for(const id of ['arduino-level1','arduino-level2']){const d=compose(id);assert.equal(d.rules.completion,'manual');assert.equal(d.entities.find(e=>e.id==='ballz-lap-display').visible,false);assert.ok(d.entities.some(e=>e.id==='ballz-lap-digit-1'));}

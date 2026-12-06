@@ -80,6 +80,18 @@ test('saved camera, HUD, completion and scoring reject malformed nested data', (
   assert.doesNotThrow(()=>assertRulesDefinition({schema:r.schema,completion:'manual',presentation:{camera:{mode:'fixed',position:[0,1,2],target:[0,0,0]}}},new Set()));
 });
 
+test('the stored lap trace setting only accepts a boolean and needs a single subject and finish when enabled', () => {
+  const r = { ...rules(), presentation: { lastLapTrace: true } };
+  assert.doesNotThrow(() => assertRulesDefinition(r, ids));
+  for (const patch of [
+    { presentation: { lastLapTrace: 'yes' } },
+    { subjectId: undefined },
+    { finish: undefined },
+    { subjects: [{ id: 'ball' }] },
+  ]) assert.throws(() => assertRulesDefinition({ ...r, ...patch }, ids), /lap trace/i);
+  assert.doesNotThrow(() => assertRulesDefinition({ ...r, presentation: { lastLapTrace: false } }, ids));
+});
+
 test('native molecule grid uses raw integer-domain equations and stores X without applying it', () => {
   const c=resolveAgentWorldFormula({layout:'native-grid',a:2,b:1,c:10,xOffset:10,lanes:100,perLane:100,moleculeSize:.9});
   assert.equal(evaluateFormulaHeight(c,2),20); assert.equal(evaluateFormulaHeight({...c,xOffset:-10},2),20);
@@ -96,8 +108,12 @@ test('native molecule grid uses raw integer-domain equations and stores X withou
 
 test('all eight profiles pin the actual source bytes and the Unity camera has no attached follow script', async () => {
   const evidence=await nativeGameplayEvidence();
-  assert.equal(evidence.profiles.length,8); assert.equal(evidence.sources.length,31); assert.equal(evidence.unityCamera.followScriptAttached,false); assert.equal(evidence.unityCamera.fov,60);
+  assert.equal(evidence.profiles.length,8); assert.equal(evidence.sources.length,33); assert.equal(evidence.unityCamera.followScriptAttached,false); assert.equal(evidence.unityCamera.fov,60);
   assert.equal(evidence.findings.find(f=>f.id==='race-options').state,'todo-only');
+  const trace = evidence.findings.find(f => f.id === 'scene3d-last-lap-trace');
+  assert.equal(trace.sampleEveryUpdates, 100);
+  assert.equal(trace.color, '#ffff00');
+  assert.equal(trace.sources.filter(file => file.endsWith('/Spline3D.cpp')).length, 2);
   const published=JSON.parse(await fs.readFile(new URL('../public/assets/ports/native-gameplay-v1.json',import.meta.url)));
   assert.deepEqual(published,evidence);
 });

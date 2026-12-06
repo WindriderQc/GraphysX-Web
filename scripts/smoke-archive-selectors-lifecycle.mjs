@@ -5,7 +5,9 @@ import {launchSmokeBrowser,applySmokeTimeout} from './smoke-harness.mjs';
 import {sceneDocument,canonicalScene} from './studio-smoke-helpers.mjs';
 const base=process.env.SMOKE_BASE??'http://127.0.0.1:4210/',output=path.resolve(process.env.SMOKE_ARTIFACTS??'output/playwright/archive-selectors-lifecycle');await fs.mkdir(output,{recursive:true});
 const browser=await launchSmokeBrowser(),errors=[],receipts=[];
+let activeCase = '';
 try{for(const kind of ['sky-selector','car-selector'])for(const name of ['foreign-same-id','edited-before-source','studio-before-source','studio-during-transition']){
+ activeCase = `${kind} / ${name}`;
  const context=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'no-preference'}),page=applySmokeTimeout(await context.newPage());page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});page.on('requestfailed',r=>{if(r.failure()?.errorText!=='net::ERR_ABORTED')errors.push(r.failure()?.errorText+' '+r.url());});
  await page.addInitScript(()=>{const actual=fetch.bind(window);window.fetch=async(...args)=>{const r=await actual(...args);if(String(args[0]).includes('/assets/ports/archive-selectors.json')){window.__sourceHeld=true;await new Promise(resolve=>{window.__releaseSource=resolve;});}return r;};});
  await page.goto(new URL('?app='+kind+'&intro=0',base).href);await page.waitForFunction(()=>window.__sourceHeld);
@@ -22,4 +24,9 @@ try{for(const kind of ['sky-selector','car-selector'])for(const name of ['foreig
  // OrbitControls reconstructs its spherical pose, including a one-ULP Y roundoff.
  const after=await page.evaluate(()=>window.__GRAPHYSX_HOST__.camera.position.toArray());assert.ok(after.every((v,i)=>Math.abs(v-pose[i])<1e-9),'disposed application cannot overwrite a new Studio camera pose');
  receipts.push({kind,name,preserved:true});await page.screenshot({path:path.join(output,kind+'-'+name+'.png')});await context.close();
- }assert.deepEqual(errors,[]);await fs.writeFile(path.join(output,'archive-selectors-lifecycle.json'),JSON.stringify({passed:true,errors,receipts},null,2));console.log('PASS both selector late-source, revision, foreign-world and Studio transition fences');}finally{await browser.close();}
+ }assert.deepEqual(errors,[]);await fs.writeFile(path.join(output,'archive-selectors-lifecycle.json'),JSON.stringify({passed:true,errors,receipts},null,2));console.log('PASS both selector late-source, revision, foreign-world and Studio transition fences');
+} catch (error) {
+ // Print the recorded request failure before the locator timeout hides its cause.
+ console.error('Selector lifecycle failure in ' + activeCase, [...new Set(errors)].slice(-12));
+ throw error;
+} finally { await browser.close(); }

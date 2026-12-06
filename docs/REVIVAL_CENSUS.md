@@ -48,7 +48,7 @@ Source : 1. Scene3D application flow, ligne 49 du recensement. État daté : `PA
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Modes du commentaire TODO non implémentés dans la source ; extras du host, ghost natif et parité solveur restent distincts.
+À poursuivre : Modes du commentaire TODO non implémentés dans la source. Extras du host et parité du solveur restent distincts.
 
 Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/race-definitions.ts](../src/race-definitions.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v1.json](../public/assets/ports/native-gameplay-v1.json).
 
@@ -441,12 +441,12 @@ Contrôles liés : [ballz18.test.mjs](../test/ballz18.test.mjs), [torque-waypoin
 
 Source : 4. Authored BallZ arenas, ligne 109 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La composition Suzanne1 reçoit un profil Scene3D : deux anneaux parmi quinze terminent le niveau, tours indépendants, HUD et caméra source sauvegardés.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra et le tracé jaune du dernier tour. Le Studio sauvegarde le réglage du tracé.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Acteurs CubX/Airplane du host, ghost natif, ancien solveur et bindings non établis restent séparés.
+À poursuivre : Acteurs CubX/Airplane du host, ancien solveur et bindings non établis restent séparés.
 
 Implémentation / données : [src/archive-suzanne1-scene.ts](../src/archive-suzanne1-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v1.json](../public/assets/ports/native-gameplay-v1.json).
 
@@ -457,7 +457,7 @@ Contrôles liés : [smoke-suzanne1.mjs](../scripts/smoke-suzanne1.mjs), [native-
 
 Source : 4. Authored BallZ arenas, ligne 110 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Un profil Scene3D distinct rend le conflit explicite : le code actif termine après deux anneaux, sans cible de tours ; le défi moderne reste disponible séparément.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 2 termine après deux anneaux et montre le tracé jaune du dernier tour. Le défi moderne reste disponible séparément.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne2` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).

@@ -41,6 +41,7 @@ import {
   GRAPHYSX_AGENT_RULES_CAPABILITIES,
   advanceRun,
   armRun,
+  lastLapTraceOption,
   rankSubjectRuns,
   validateRules,
   type AgentWorldRaceSubject,
@@ -49,6 +50,7 @@ import {
   type AgentWorldRunStatus,
   type AgentWorldSubjectRun,
 } from "./agent-world-rules";
+import { LastLapTrace } from "./last-lap-trace";
 // Re-exported so a consumer that already imports the runtime's vocabulary does not have to
 // know the rules layer lives in its own module — `AgentWorldDefinition` and the rules block
 // that hangs off it should arrive from the same place.
@@ -1657,6 +1659,8 @@ export class AgentWorldRuntime {
    */
   private rules: AgentWorldRulesDefinition | null = null;
   private run: AgentWorldRunStatus | null = null;
+  private lastLapTrace: LastLapTrace | null = null;
+  private showLapTrace = false;
   /**
    * Multiplayer: one run per race subject (`rules.subjects`), advanced from the same event
    * pages as `run`. `run` is always the PRIMARY subject's entry in here when this is
@@ -2590,6 +2594,7 @@ export class AgentWorldRuntime {
   }
 
   dispose(): void {
+    this.clearLapTrace();
     this.physicsWorld.dispose();
     this.groundBody = null;
     disposeObjectTree(this.worldRoot);
@@ -3247,6 +3252,7 @@ export class AgentWorldRuntime {
   private loadDefinition(source: AgentWorldDefinition, reason: "initial" | "replace" | "undo" | "redo" | "rollback" = "replace"): void {
     validateWorldDefinition(source);
     assertAuthoredWorldEntityNamespaces(source);
+    this.clearLapTrace();
     // A wholesale world replacement owns the graph. Host presence controllers keep their
     // membership snapshot and reconcile after `world.loaded`; stale scope ownership must not
     // claim ids in the incoming authored document.
@@ -3355,6 +3361,7 @@ export class AgentWorldRuntime {
    */
   private applyRules(rules: AgentWorldRulesDefinition | null): void {
     if (!rules) {
+      this.clearLapTrace();
       this.rules = null;
       this.run = null;
       this.subjectRuns = null;
@@ -3373,6 +3380,10 @@ export class AgentWorldRuntime {
     }
     this.rules = deepClone(rules);
     this.definition.rules = deepClone(rules);
+    this.clearLapTrace();
+    if (rules.subjectId && lastLapTraceOption(rules)) {
+      this.lastLapTrace = new LastLapTrace(rules.subjectId, this.group, this.showLapTrace);
+    }
     this.huntTurn = -1; this.huntShots.clear();
     for (const actor of this.rules.hunt?.actors ?? []) {
       const entity = this.entities.get(actor.id)!;
@@ -3438,7 +3449,7 @@ export class AgentWorldRuntime {
    * a busy course overflows the 512-entry ring inside it, so the `dropped` branch is live
    * code on the real path instead of a limb only a test can reach.
    */
-  private updateRules(): void {
+  private updateRules(sampleSubject: boolean): void {
     if (!this.rules || !this.run) return;
     const page = this.readEvents(this.rulesCursor);
     this.rulesCursor = page.sequence;
@@ -3462,6 +3473,15 @@ export class AgentWorldRuntime {
     }
     const before = this.run;
     this.run = advanceRun(before, this.rules, page, snapshot);
+    const trace = this.lastLapTrace;
+    if (trace && before.phase === "running") {
+      const subject = this.entities.get(trace.subjectId)?.object;
+      if (!subject) trace.reset();
+      else {
+        if (sampleSubject) trace.sample(subject);
+        if (this.run.lap > before.lap) trace.complete(this.run.lap);
+      }
+    }
     if (this.run.resyncs > before.resyncs) {
       this.recordEvent("rules.resync", `stream gap at ${before.sequence}; collectibles rebuilt from the scene, lap and gate counts kept and flagged`);
     }
@@ -3483,12 +3503,25 @@ export class AgentWorldRuntime {
       return this.failure(error instanceof Error ? error.message : String(error));
     }
     this.definition.rules = this.rules ?? undefined;
-    return this.success(this.run ? deepClone(this.run) : null);
+    return this.success(this.runStatus());
+  }
+
+  setLapTraceVisible(visible: boolean): void {
+    this.showLapTrace = visible;
+    this.lastLapTrace?.setVisible(visible);
+  }
+
+  private clearLapTrace(): void {
+    this.lastLapTrace?.reset();
+    this.lastLapTrace = null;
   }
 
   /** The current run, or null when the scene declares no rules. */
   runStatus(): AgentWorldRunStatus | null {
-    return this.run ? deepClone(this.run) : null;
+    if (!this.run) return null;
+    const status = deepClone(this.run);
+    if (this.lastLapTrace) status.lastLapTrace = this.lastLapTrace.status();
+    return status;
   }
 
   /**
@@ -3542,11 +3575,12 @@ export class AgentWorldRuntime {
     this.syncHuntVisuals();
     this.armSubjectRuns();
     this.run = this.armPrimaryRun();
+    this.lastLapTrace?.reset();
     // A paused reset must move the existing visual anchors with their subjects.
     this.placeSteeringArrows();
     this.placeVehicleWheels();
     this.recordEvent("rules.reset", spawn?.entityId ?? "clock only");
-    return this.success(deepClone(this.run));
+    return this.success(this.runStatus());
   }
 
   /**
@@ -3725,7 +3759,7 @@ export class AgentWorldRuntime {
     // never open a second frame loop.
     this.drawSurfaces(deltaSeconds);
     // Last, so the rules see the crossings this slice produced rather than last slice's.
-    if (!synchronizeOnly) this.updateRules();
+    if (!synchronizeOnly) this.updateRules(deltaSeconds > 0);
   }
 
   private huntActors(): HuntActor[] {

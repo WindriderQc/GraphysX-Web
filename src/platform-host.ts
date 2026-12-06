@@ -1360,6 +1360,7 @@ export class PlatformHost {
     if (this.disposed || mode === this.currentMode) return;
     if (mode === "play") this.modeBeforePlay = this.currentMode;
     this.currentMode = mode;
+    this.world.setLapTraceVisible(mode === "play");
     this.presentationCameraFree = false;
     this.presentationCameraInitialized = false;
     if (mode !== "play") this.restorePresentationFov();

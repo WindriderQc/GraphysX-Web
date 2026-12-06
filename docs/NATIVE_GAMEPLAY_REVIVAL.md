@@ -11,14 +11,37 @@ moteurs, ni la parité de tous leurs helpers ou de leurs objets de test.
 
 | Profil | Règle et HUD retrouvés | Caméra et limites |
 | --- | --- | --- |
-| Suzanne 1 · Scene3D C++ | Deux anneaux parmi quinze terminent le niveau. Demi-tour puis arrivée comptent les tours séparément. Time, Score, Lap ; Speed reste un tiret car le code affichait un placeholder. | Position fixe au centre de la carte à hauteur10 native, regard vers la bille. Conversion centrée ×2,4 de la composition déjà portée. |
-| Suzanne 2 · Scene3D C++ | Même seuil de deux anneaux ; aucun objectif de trois tours ajouté. Le bouton de niveau suivant retrouve la boucle des deux niveaux. | Même caméra de l’update actif. La pose d’entrée est remplacée par cet update dans la source. |
+| Suzanne 1 · Scene3D C++ | Deux anneaux parmi quinze terminent le niveau. Demi-tour puis arrivée comptent les tours et révèlent le tracé jaune du dernier tour. Time, Score, Lap et le tiret du champ Speed. | Position fixe au centre de la carte à hauteur10 native, regard vers la bille. Conversion centrée ×2,4 de la composition déjà portée. |
+| Suzanne 2 · Scene3D C++ | Même seuil de deux anneaux et même tracé du dernier tour. Le bouton de niveau suivant retrouve la boucle des deux niveaux. | Même caméra de l’update actif. La pose d’entrée est remplacée par cet update dans la source. |
 | Level 1 · ArduinoGUI C# | Session continue, demi-tour/arrivée, score de tour et meilleur score de session. Expression source : `ringScore / time * 100000000`. | Pose d’entrée `[0,10,-10]` vers `[10,5,10]`, convertie dans le repère du niveau. `Cam_alignWith` n’est pas établi ; aucun suivi supposé. |
 | Level 2 · ArduinoGUI C# | Deuxième composition du LevelList, même session continue et score. | Même limite sur les helpers et l’alignement. |
 | Level 3 · ArduinoGUI C# | Troisième composition ; les marqueurs minuscules r restent ceux de la reprise précédente. | Le couplage exact RingSys/LChecker reste opaque ; la composition v2 n’est pas une exécution de leurs binaires. |
 | BallZ18 · Unity Level01 | Départ3/2/1 aux instants0,5/1,5/2,5s, GO à3,5s et sons sources. Demi-tour avant arrivée ; temps du tour et dernier tour, sans arrêt après trois tours. L’arrivée reprend sa pose Unity complète, distincte de la correction du défi moderne. | Pose sérialisée et champ60°. `CameraFollow.cs` existe, mais sa GUID n’est pas attachée à Main Camera dans Level01. |
 | Math Game · C++ | Démonstration sans victoire : 100×100 cubes, x entier −50…49, z de0 à148,5, y brut `ax²+bx+c` ou `mx+b`. A/B/C/M commencent à0. X est lu mais inutilisé par les équations. | Caméra `[0,0,-200]` vers `[0,50,100]`, ciel NightSky déjà récupéré. Éclairage actuel. |
 | Math · C# | Même domaine, A/B/C issus du formulaire (A÷100, B÷10, C brut). M reste1 car FormMath n’expose pas M. X reste sans effet. | Caméra `[50,100,-250]` vers `[0,50,100]`. Constructeur MoleculeNET opaque : taille0,9 et gradient sont une adaptation explicitement informée par C++. |
+
+## Le tracé du dernier tour dans Suzanne
+
+`GamePlayScreen.cpp` transmet la position de la bille à `LapChecker` à chaque mise à
+jour du jeu. `LapChecker.h` ajoute un point tous les 100 appels à un tracé invisible.
+Après le passage de la moitié du parcours puis de l’arrivée, il transfère les points
+au tracé visible. Les deux versions de `Spline3D.cpp` relient les points par des
+segments jaunes. Le tour en cours reste invisible, et le prochain tour terminé remplace
+le précédent, même si sa durée n’a permis d’enregistrer qu’un point.
+
+Le port compte les mises à jour de simulation et conserve la cadence entre les tours.
+Le compteur redémarre par partie pour isoler les mondes, alors que la variable statique
+C++ était partagée entre instances. Le temps entre deux points dépend de la fréquence
+de mise à jour. Les pas explicites de simulation sont comptés et les images rendues
+pendant une pause ne le sont pas. Le port garde les 2 048 premiers points de chaque
+tour pour borner la mémoire. L’affichage suit le mode jeu.
+Un contour sombre fin améliore le contraste des segments jaunes sur le sol clair
+de Suzanne 2. Le rendu Web conserve les positions de chaque échantillon.
+
+Dans le Studio complet, **Jeu · règles et caméra → Trace du dernier tour** permet de
+changer le réglage. Les scènes Suzanne enregistrées avant cet ajout l’activent par
+défaut à la lecture. **Tester le jeu** enregistre un nouveau tour dans la scène
+rouverte. La sauvegarde conserve le réglage, et la ligne relève de la session.
 
 ## Ce que les sources ne prouvent pas
 
@@ -31,8 +54,6 @@ moteurs, ni la parité de tous leurs helpers ou de leurs objets de test.
   Le meilleur score est celui de la session, sans écrire dans les XML d’archive.
 - Le C# délègue le sauvetage sous y<−5 à `goCatch/isCatched`. Ce helper et les extras
   du host (avion, humains temporaires, objets de test) restent à rapprocher séparément.
-- Le ghost C++ échantillonné tous les100 frames n’est pas reproduit à l’identique.
-  La reprise utilise les fonctions courantes sans certifier leur timing natif.
 - Les projectiles et les autres interactions spécifiques des anciens hosts restent
   un lot distinct : ce lot qualifie leurs règles, leurs compteurs et leurs caméras.
 - World1, Map1, Great Slide et les maquettes de pistes gardent leurs défis/visites
@@ -88,6 +109,9 @@ Les champs sont validés par le même validateur que le stockage et le runtime. 
 restent facultatifs ; les défis existants conservent leurs conditions de fin et la
 forme de leurs états. La configuration se sauvegarde ; le chronomètre et le meilleur
 score de la session sont des états de jeu transitoires.
+`rules.presentation.lastLapTrace` accepte un booléen. L’activation utilise un sujet
+unique et un déclencheur d’arrivée. Le détail du tour tracé est exposé dans
+`rules.status().lastLapTrace` pendant la session.
 
 `formula.layout: "native-grid"` restaure le domaine et les hauteurs natives. La limite
 de sécurité masque les valeurs non finies ou au-delà de±10000. Le mode board conserve
@@ -99,7 +123,7 @@ Les contrôles de coefficients préservent la configuration complète : le bloc 
 ## Sources, conservation et contrôles
 
 [`native-gameplay-v1.json`](../public/assets/ports/native-gameplay-v1.json) publie les
-31 chemins/tailles/SHA-256, huit profils, la caméra Unity et les recherches restantes.
+33 chemins/tailles/SHA-256, huit profils, la caméra Unity et les recherches restantes.
 Les fixtures de code sont copiées octet pour octet ; aucun binaire natif n’est exécuté.
 L’archive et les anciens worktrees restent intacts. Ce lot n’autorise aucune suppression.
 
@@ -113,11 +137,14 @@ npm run verify -- --wait
 ```
 
 Le test Node vérifie notamment objectifs indépendants, tours continus, score/unité,
-contrats invalides, HUD et grille native. Les parcours navigateur exercent vrais
+contrats invalides, HUD, grille native et cadence du tracé à la limite du tour.
+Les parcours navigateur exercent vrais
 contrôles clavier, caméra libre, passages dans les triggers Rapier, huit compositions,
 édition Studio, sauvegarde puis nouveau processus navigateur, quatre tailles d’écran
 et les clôtures de chargement. Les passages par téléportation de test sont des sondes
 fonctionnelles de triggers ; ils ne certifient pas un tour entièrement piloté au clavier.
+Les captures du tracé mesurent aussi les pixels jaunes à l’écran après un tour, dans
+les deux profils et dans une scène rouverte depuis le Studio.
 
 Les résultats réels et la révision publiée sont consignés dans la PR et les reçus de
 livraison. Un script présent dans le dépôt ne constitue pas à lui seul une réussite.

@@ -88,7 +88,7 @@
       },
       "disposition": "mapped-current",
       "current": "Deux profils Scene3D ajoutent le seuil actif de deux anneaux, les tours indépendants, le HUD source et sa caméra dans un document v2 éditable.",
-      "remaining": "Modes du commentaire TODO non implémentés dans la source ; extras du host, ghost natif et parité solveur restent distincts.",
+      "remaining": "Modes du commentaire TODO non implémentés dans la source. Extras du host et parité du solveur restent distincts.",
       "implementation": [
         "src/ballz-level-scene.ts",
         "src/race-definitions.ts",
@@ -1024,8 +1024,8 @@
         "datedFinding": "Correct 40×40 arena is live with 208 walls, 45 chain assemblies, 15 checkpoints, three pistons, two effects, exact 0.3-radius BallZ/start/gates and three laps; CubX actors, Airplane integration, legacy HUD/camera and exact old bindings remain"
       },
       "disposition": "mapped-current",
-      "current": "La composition Suzanne1 reçoit un profil Scene3D : deux anneaux parmi quinze terminent le niveau, tours indépendants, HUD et caméra source sauvegardés.",
-      "remaining": "Acteurs CubX/Airplane du host, ghost natif, ancien solveur et bindings non établis restent séparés.",
+      "current": "Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra et le tracé jaune du dernier tour. Le Studio sauvegarde le réglage du tracé.",
+      "remaining": "Acteurs CubX/Airplane du host, ancien solveur et bindings non établis restent séparés.",
       "implementation": [
         "src/archive-suzanne1-scene.ts",
         "src/native-games-scene.ts",
@@ -1067,7 +1067,7 @@
         "datedFinding": "Dedicated visit preserves the exact 40×40 composition, 315 collision cubes, 15 rings, chains, pistons, gates, effects, SuperCage player, Airplane, BonedGate and billboard; it exposes the shipped two-pickup/no-lap-target rule conflict without inventing corrected play"
       },
       "disposition": "mapped-current",
-      "current": "Un profil Scene3D distinct rend le conflit explicite : le code actif termine après deux anneaux, sans cible de tours ; le défi moderne reste disponible séparément.",
+      "current": "Le profil Scene3D de Suzanne 2 termine après deux anneaux et montre le tracé jaune du dernier tour. Le défi moderne reste disponible séparément.",
       "remaining": "Modes TODO non actifs, extras du host et parité historique du moteur ne sont pas annoncés comme terminés.",
       "implementation": [
         "src/archive-suzanne2-scene.ts",
