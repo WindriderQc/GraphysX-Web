@@ -113,6 +113,8 @@ export type AgentWorldRulesDefinition = {
   /** Saved presentation, used by the same host when reopened from the Studio. */
   presentation?: {
     sourceId?: string;
+    /** Render the immediately preceding lap as the Scene3D sampled yellow line. */
+    lastLapTrace?: boolean;
     countdown?: { delaySeconds: number; intervalSeconds: number; audioEntityId?: string };
     hud?: { fields: ("time" | "score" | "lap" | "speed" | "last-lap")[]; speed?: "velocity" | "placeholder"; score?: "collectibles" | "lap-score"; clock?: "elapsed" | "lap" };
     camera?: { mode: "fixed" | "follow" | "free"; position: AgentWorldVector3; target?: AgentWorldVector3; fov?: number; smoothing?: number };
@@ -172,6 +174,15 @@ export type AgentWorldRulesDefinition = {
   hunt?: HuntRules;
 };
 
+/** Earlier Suzanne saves already identify their source. Preserve their authored fields. */
+export function lastLapTraceOption(rules: AgentWorldRulesDefinition): boolean | undefined {
+  const presentation = rules.presentation;
+  if (!presentation || !rules.subjectId || !rules.finish || rules.subjects?.length || rules.hunt) return undefined;
+  if (presentation.lastLapTrace !== undefined) return presentation.lastLapTrace;
+  if (presentation.sourceId === "scene3d-suzanne1" || presentation.sourceId === "scene3d-suzanne2") return true;
+  return undefined;
+}
+
 /** One racer's run plus its identity, as `standings()` reports it. */
 export type AgentWorldSubjectRun = {
   subjectId: string;
@@ -220,6 +231,8 @@ export type AgentWorldRunStatus = {
   resyncs: number;
   /** Only present for opted-in lap scoring; other run snapshots retain their shape. */
   lastLap?: { elapsedSeconds: number; seconds: number; score?: number };
+  /** Runtime readout. Saved scenes carry only the presentation option. */
+  lastLapTrace?: { lap: number; samples: number; visible: boolean };
   bestLapScore?: number;
   hunt?: ReturnType<typeof huntCounts>;
 };

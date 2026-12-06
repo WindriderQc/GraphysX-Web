@@ -327,16 +327,17 @@
       "evidence": "public/assets/ports/native-gameplay-v1.json",
       "implementation": "src/native-games-scene.ts",
       "sourceFamily": "Scene3D C++ / ArduinoGUI C# / Unity BallZ18 Level01",
-      "sourceFilesHashed": 31,
+      "sourceFilesHashed": 33,
       "profiles": 8,
       "discovered": [
         "Scene3D ends either Suzanne at any two rings; lap counts are independent. Header variants are TODOs without callback transfer.",
+        "LapChecker samples every 100 updates and copies the latest completed lap into the yellow polyline drawn by both retained Spline3D sources. Sampling and the trace are per run in the Web port.",
         "Unity Level01 Main Camera is fixed at its serialized pose/FOV; CameraFollow.cs is not attached.",
         "Native molecule fields use raw integer-domain equations; X is read but unused. C# form scales A/B and has no M control."
       ],
       "remaining": [
         "C# LChecker/RingSys clock units and Cam_alignWith remain opaque; seconds, pickups and entry-camera are explicit adapters.",
-        "C# rescuer/host extras, frame-sampled C++ ghosts, old solver/handling/render parity remain separate.",
+        "C# rescuer helpers, native host projectiles/actors and old solver/handling/render parity remain separate.",
         "Unhosted model studies do not gain invented native modes. ZombieKiller hunt remains a web reconstruction."
       ],
       "verification": [

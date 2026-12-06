@@ -16,6 +16,7 @@ const shot=async name=>{await page.evaluate(()=>{window.__GRAPHYSX_HOST__.setFra
   const pixels=await page.evaluate(async data=>{const im=new Image();im.src='data:image/png;base64,'+data;await im.decode();const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0);const rgba=ctx.getImageData(0,0,c.width,c.height).data,panel=document.querySelector('.gx-ng-card').getBoundingClientRect(),compact=innerWidth<740,left=compact?12:Math.ceil(panel.right)+8,right=innerWidth-16,top=80,bottom=compact?Math.floor(panel.top)-8:innerHeight-20;let red=0,blue=0;for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){const i=(y*c.width+x)*4,r=rgba[i],g=rgba[i+1],b=rgba[i+2];if(r>g+25&&r>b+25)red++;if(b>r+25&&b>g+25)blue++;}return{red,blue,width:innerWidth,height:innerHeight,region:{left,right,top,bottom}};},png.toString('base64'));
   assert.ok(pixels.red>20&&pixels.blue>20,'The actual screenshot must render both ends of the molecule gradient: '+JSON.stringify(pixels));renderedPixelProbes.push({name,...pixels});
  }
+ return png;
 };
 const play=async()=>{await page.click('[data-ng-play]');await page.evaluate(()=>window.__GRAPHYSX__.pause(true));await drawStudio(page);assert.equal((await state()).phase,'playing');};
 const reach=async selectors=>{assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);for(const s of selectors){const el=page.locator(s);await el.scrollIntoViewIfNeeded();assert.ok(await el.evaluate(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.width>=24&&r.height>=44&&(hit===e||e.contains(hit));}),s+' reachable target');}};
@@ -25,6 +26,108 @@ const near=(actual,expected)=>actual.forEach((n,i)=>assert.ok(Math.abs(n-expecte
 // probe, not a claim that keyboard driving completed the whole course.
 const cross=async id=>page.evaluate(id=>{const a=window.__GRAPHYSX__,r=a.rules.get(),subject=r.subjectId,target=a.query({ids:[id]})[0];if(!target)throw Error('Missing trigger '+id);const p=target.position;for(const point of [[p[0]+200,p[1]+30,p[2]+200],p]){const x=a.update(subject,{transform:{position:point}});if(!x.ok)throw Error(x.error);a.step(.05);}return a.rules.status();},id);
 
+async function probeSuzanneTrace(name) {
+  const before = canonicalScene(await sceneDocument(page));
+  const probe = await page.evaluate(() => {
+    const api = window.__GRAPHYSX__;
+    const world = window.__GRAPHYSX_HOST__.world;
+    const rules = api.rules.get();
+    // Suzanne 2 places ring 4 against its finish. The original lap boxes are tall
+    // enough to test their order above pickup height, independently of collection.
+    const gatePosition = id => {
+      const [x, y, z] = api.query({ ids: [id] })[0].position;
+      return [x, y + 6, z];
+    };
+    const move = (position, updates) => {
+      if (world.applyHostPoses([{ id: rules.subjectId, position, quaternion: [0, 0, 0, 1] }]) !== 1) {
+        throw Error('The source ball must be live');
+      }
+      const result = api.step(updates / 60);
+      if (!result.ok) throw Error(result.error);
+    };
+    api.pause(true);
+    if (!api.rules.reset().ok) throw Error('The source run must reset');
+    const start = api.rules.status().lastLapTrace;
+    const finish = gatePosition(rules.finish.triggerId);
+    move(finish, 1);
+    const earlyFinish = api.rules.status().lap;
+    const samples = [[-8, 6, -24], [24, 6, -22], [24, 6, 18], [-7, 6, 28]];
+    const ball = world.getEntityObject(rules.subjectId);
+    const positions = [];
+    for (const [index, sample] of samples.entries()) {
+      move([180, 70, 180], index === 0 ? 98 : 99);
+      move(sample, 1);
+      positions.push(ball.position.toArray());
+    }
+    const pending = api.rules.status().lastLapTrace;
+    const hadLineBeforeFinish = Boolean(world.group.getObjectByName('LastLapTrace'));
+    move(gatePosition(rules.checkpoints[0].triggerId), 1);
+    move(finish, 1);
+    const run = api.rules.status();
+    const line = world.group.getObjectByName('LastLapTrace');
+    const arrowId = api.exportDocument().entities.find(e => e.id === rules.subjectId)?.steering?.arrowId;
+    return {
+      start, earlyFinish, pending, hadLineBeforeFinish, positions,
+      segments: line ? Array.from(line.geometry.getAttribute('instanceStart').data.array) : null,
+      color: line?.material.color.getHexString(),
+      trace: run.lastLapTrace, lap: run.lap, phase: run.phase, collected: run.collected,
+      arrowId, arrowPosition: arrowId ? world.getEntityObject(arrowId).position.toArray() : null,
+    };
+  });
+  assert.deepEqual(probe.start, { lap: 0, samples: 0, visible: false });
+  assert.equal(probe.earlyFinish, 0);
+  assert.deepEqual(probe.pending, probe.start);
+  assert.equal(probe.hadLineBeforeFinish, false);
+  assert.deepEqual(probe.trace, { lap: 1, samples: 4, visible: true });
+  assert.equal(probe.lap, 1);
+  assert.equal(probe.phase, 'running');
+  assert.deepEqual(probe.collected, []);
+  assert.equal(probe.color, 'ffff00');
+  const expectedSegments = probe.positions.slice(1)
+    .flatMap((position, index) => [...probe.positions[index], ...position]).map(Math.fround);
+  assert.deepEqual(probe.segments, expectedSegments);
+  // The source steering marker stores its live anchored position in the scene. Match
+  // that one position to the visible marker, and check every other field exactly.
+  if (probe.arrowId) before.entities.find(e => e.id === probe.arrowId).transform.position = probe.arrowPosition;
+  assert.deepEqual(canonicalScene(await sceneDocument(page)), before, 'Lap samples are not authored scene data');
+
+  await page.keyboard.press('KeyC');
+  await page.evaluate(() => {
+    const host = window.__GRAPHYSX_HOST__;
+    host.frameView([66, 95, 97], [0, 0, 0], 0);
+    host.world.setLapTraceVisible(false);
+    host.requestRender();
+  });
+  await drawStudio(page);
+  const withoutLine = await page.screenshot();
+  await page.evaluate(() => window.__GRAPHYSX_HOST__.world.setLapTraceVisible(true));
+  const png = await shot(name);
+  const { yellowPixels, outlinePixels } = await page.evaluate(async images => {
+    const readPixels = async data => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + data;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(image, 0, 0);
+      return ctx.getImageData(0, 150, canvas.width, canvas.height - 200).data;
+    };
+    const [hidden, visible] = await Promise.all(images.map(readPixels));
+    let yellowPixels = 0, outlinePixels = 0;
+    for (let i = 0; i < visible.length; i += 4) {
+      const r = visible[i], g = visible[i + 1], b = visible[i + 2];
+      const yellowGain = (r + g - 2 * b) - (hidden[i] + hidden[i + 1] - 2 * hidden[i + 2]);
+      if (r > 190 && g > 180 && yellowGain > 56) yellowPixels++;
+      if (r < 120 && g < 110 && hidden[i] + hidden[i + 1] + hidden[i + 2] - r - g - b > 85) outlinePixels++;
+    }
+    return { yellowPixels, outlinePixels };
+  }, [withoutLine.toString('base64'), png.toString('base64')]);
+  assert.ok(yellowPixels > 20 && outlinePixels > 20, 'The rendered trace needs a visible yellow core and contrasting outline: ' + JSON.stringify({ yellowPixels, outlinePixels }));
+  receipts.push({ lastLapTrace: name, orderedGates: true, nonAuthored: true, samples: probe.trace.samples, yellowPixels, outlinePixels });
+}
+
 try{
  context=await launchPersistentSmokeContext(profile,{viewport:{width:1440,height:960},reducedMotion:'reduce'});await attach();await open('scene3d-suzanne1');
  assert.equal(await page.locator('[data-ng-profile] option').count(),8);
@@ -32,7 +135,7 @@ try{
  for(const id of ['scene3d-suzanne1','scene3d-suzanne2','arduino-level1','arduino-level2','arduino-level3','unity-ballz18','math-cpp','math-csharp']){
   if((await state()).selected!==id)await choose(id);const d=await sceneDocument(page);assert.equal(d.rules.presentation.sourceId,id);assert.equal(d.rules.timer,undefined);assert.equal(d.rules.laps,undefined);
   assert.equal(d.rules.completion,id.startsWith('scene3d')?'collectibles':'manual');
-  if(id.startsWith('scene3d')){assert.equal(d.rules.collectibles.targetCount,2);assert.equal(d.rules.collectibles.requiredToFinish,false);assert.equal(d.rules.checkpoints.length,1);}
+  if(id.startsWith('scene3d')){assert.equal(d.rules.collectibles.targetCount,2);assert.equal(d.rules.collectibles.requiredToFinish,false);assert.equal(d.rules.checkpoints.length,1);assert.equal(d.rules.presentation.lastLapTrace,true);}
   if(id.startsWith('math')){const f=d.entities.find(e=>e.id==='native-molecules').formula;assert.equal(f.layout,'native-grid');assert.equal(f.lanes*f.perLane,10000);assert.equal(f.a,0);assert.equal(f.b,0);assert.equal(f.c,0);assert.equal(f.m,id==='math-cpp'?0:1);}
   await shot(id+'-overview');
   if(['arduino-level1','arduino-level2'].includes(id)){
@@ -51,7 +154,9 @@ try{
    receipts.push({actualKeyboardMove:true,blurReleased:true,savedCameraAndFreeToggle:true,pauseRestartUsesSourceComposer:true});
   }
   if(id.startsWith('math')){assert.equal(await page.locator('.gx-bz-source-hud').count(),1);assert.equal((await state()).run.phase,'running');await page.evaluate(()=>window.__GRAPHYSX__.step(1));assert.equal((await state()).run.phase,'running');}
+  if (id.startsWith('scene3d')) await probeSuzanneTrace(id + '-last-lap-trace');
   await page.click('[data-ng-menu]');await drawStudio(page);assert.equal((await state()).phase,'menu');
+  if (id.startsWith('scene3d')) assert.deepEqual((await state()).run.lastLapTrace, { lap: 1, samples: 4, visible: false });
   receipts.push({profile:id,completion:d.rules.completion,camera:p.actual,sourceFov:p.fov});
  }
  assert.equal(await page.evaluate(()=>localStorage.getItem('graphysx-agent-level-library-v1')),originalLibrary,'Choosing native profiles must never overwrite personal levels');
@@ -74,10 +179,21 @@ try{
  // Named edit, ordinary Studio controls, exact committed browser data, new Chromium process.
  await page.click('[data-ng-studio]');await enterCompleteStudio(page);
  const inspector=page.locator('[data-gx-game-rules]');await inspector.waitFor();await inspector.getByLabel('Anneaux à collecter',{exact:true}).fill('3');await inspector.getByLabel('Champ de vision du jeu',{exact:true}).fill('72');await inspector.getByRole('button',{name:'Appliquer règles et caméra',exact:true}).click();
- const edited=await sceneDocument(page);await fs.writeFile(path.join(output,'native-gameplay-edited-scene.json'),JSON.stringify(edited));assert.equal(edited.rules.collectibles.targetCount,3);assert.equal(edited.rules.presentation.camera.fov,72);
+ const traceOption = inspector.getByRole('checkbox', { name: 'Trace du dernier tour', exact: true });
+ assert.equal(await traceOption.isChecked(), true);
+ await traceOption.uncheck();
+ await inspector.getByRole('button', { name: 'Appliquer règles et caméra', exact: true }).click();
+ assert.equal((await sceneDocument(page)).rules.presentation.lastLapTrace, false);
+ await traceOption.check();
+ await inspector.getByRole('button', { name: 'Appliquer règles et caméra', exact: true }).click();
+ const edited=await sceneDocument(page);await fs.writeFile(path.join(output,'native-gameplay-edited-scene.json'),JSON.stringify(edited));assert.equal(edited.rules.collectibles.targetCount,3);assert.equal(edited.rules.presentation.camera.fov,72);assert.equal(edited.rules.presentation.lastLapTrace,true);
  await page.locator('.gx-ed-toolbar').getByRole('button',{name:'Mode simple',exact:true}).click();await namedSave(page,'Mes règles Suzanne');assert.deepEqual(canonicalScene(JSON.parse(await readStoredScene(page,'Mes règles Suzanne'))),canonicalScene(edited));await shot('studio-saved');const savedUrl=page.url();
  await context.close();context=await launchPersistentSmokeContext(profile,{viewport:{width:1280,height:900},reducedMotion:'reduce'});await attach();await page.goto(savedUrl);await page.locator('.gx-studio-simple:not([hidden])').waitFor();await page.waitForFunction(()=>window.__GRAPHYSX__?.exportDocument().id==='native-gameplay-scene3d-suzanne2');await page.evaluate(()=>{window.__GRAPHYSX__.pause(true);window.__GRAPHYSX_HOST__.setRenderOnDemand(true);});const cold=await sceneDocument(page);await fs.writeFile(path.join(output,'native-gameplay-cold-scene.json'),JSON.stringify(cold));assert.deepEqual(canonicalScene(cold),canonicalScene(edited));
- await page.click('[data-studio-action=test]');await page.locator('.gx-bz-source-hud').waitFor();await page.evaluate(()=>window.__GRAPHYSX__.pause(true));await drawStudio(page);assert.equal(await page.evaluate(()=>window.__GRAPHYSX_HOST__.camera.fov),72);assert.match(await page.locator('.gx-bz-hint').innerText(),/3 anneaux/);await shot('studio-cold-test');await page.locator('[data-gx-source-studio]').click();await page.locator('.gx-studio-simple:not([hidden])').waitFor();receipts.push({exactAuthoredSave:true,newBrowserProcess:true,sourceHudAndCameraFromSavedDocument:true});
+ await page.click('[data-studio-action=test]');await page.locator('.gx-bz-source-hud').waitFor();await page.evaluate(()=>window.__GRAPHYSX__.pause(true));await drawStudio(page);assert.equal(await page.evaluate(()=>window.__GRAPHYSX_HOST__.camera.fov),72);assert.match(await page.locator('.gx-bz-hint').innerText(),/3 anneaux/);await shot('studio-cold-test');
+ await probeSuzanneTrace('studio-cold-last-lap-trace');
+ await page.locator('[data-gx-source-studio]').click();await page.locator('.gx-studio-simple:not([hidden])').waitFor();
+ assert.equal(await page.evaluate(() => window.__GRAPHYSX__.rules.status().lastLapTrace.visible), false);
+ receipts.push({exactAuthoredSave:true,newBrowserProcess:true,sourceHudAndCameraFromSavedDocument:true,lastLapTraceStudioOption:true});
  await open('math-csharp');await page.getByLabel('Paramètre source c',{exact:true}).fill('10');await page.getByLabel('Paramètre source c',{exact:true}).press('Tab');assert.equal((await sceneDocument(page)).entities.find(e=>e.id==='native-molecules').formula.c,10);await page.click('[data-ng-studio]');await enterCompleteStudio(page);await page.locator('.gx-ed-row').filter({has:page.locator('.gx-ed-row-id',{hasText:/^native-molecules$/})}).click();await page.getByLabel('Studio formule a',{exact:true}).fill('.01');await page.getByLabel('Studio formule a',{exact:true}).press('Tab');assert.equal((await sceneDocument(page)).entities.find(e=>e.id==='native-molecules').formula.a,.01);await shot('formula-studio');
  const mathDocument=await sceneDocument(page);await page.locator('.gx-ed-toolbar').getByRole('button',{name:'Mode simple',exact:true}).click();await namedSave(page,'Mes molécules sources');assert.deepEqual(canonicalScene(JSON.parse(await readStoredScene(page,'Mes molécules sources'))),canonicalScene(mathDocument));const mathUrl=page.url();await context.close();context=await launchPersistentSmokeContext(profile,{viewport:{width:1280,height:900},reducedMotion:'reduce'});await attach();await page.goto(mathUrl);await page.locator('.gx-studio-simple:not([hidden])').waitFor();await page.waitForFunction(()=>window.__GRAPHYSX__?.exportDocument().id==='native-gameplay-math-csharp');await page.evaluate(()=>{window.__GRAPHYSX__.pause(true);window.__GRAPHYSX_HOST__.setRenderOnDemand(true);});assert.deepEqual(canonicalScene(await sceneDocument(page)),canonicalScene(mathDocument));await page.click('[data-studio-action=test]');await page.locator('[data-gx-source-studio]').waitFor();await drawStudio(page);near((await probe()).actual,mathDocument.rules.presentation.camera.position);await shot('math-cold-test');await page.locator('[data-gx-source-studio]').click();await page.locator('.gx-studio-simple:not([hidden])').waitFor();receipts.push({nativeFormulaExactSave:true,newBrowserProcess:true,nonPlayerStudioTest:true});
  for(const [width,height]of [[1280,900],[390,844],[320,760],[844,390]]){await page.setViewportSize({width,height});await open('math-cpp');await reach(['[data-ng-home]','[data-ng-studio]','[data-ng-profile]','[data-ng-play]','[data-ng-frame]']);await page.locator('.gx-ng-card').evaluate(e=>e.scrollTop=0);await shot('responsive-'+width);await play();await reach(['[data-ng-menu]','[data-gx-source-studio]']);await shot('responsive-play-'+width);receipts.push({viewport:[width,height],reachable:true});}

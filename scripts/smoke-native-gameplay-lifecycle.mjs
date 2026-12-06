@@ -25,7 +25,14 @@ try{
    const response=await route.fetch({url:store.url+suffix});await route.fulfill({response});
   });
   const url=new URL('?intro=0',base);url.searchParams.set('store',fixture.href);
-  await page.goto(url.href);await page.locator('.gx-welcome--center').waitFor();
+  await page.goto(url.href);
+  const welcome = page.locator('.gx-welcome--center');
+  const startupError = page.locator('[aria-labelledby="gx-startup-error-title"]');
+  await welcome.or(startupError).waitFor();
+  if (await startupError.isVisible()) {
+   throw Error('Home startup failed: ' + await startupError.locator('details p').textContent());
+  }
+  await welcome.waitFor();
   if(timing==='before'){await page.waitForFunction(()=>Boolean(window.__GRAPHYSX_SCENE_BROWSER__));assert.equal(await page.locator('.gx-sb').isVisible(),true,'fixture store is mounted before the game');}
   await page.click('.gx-go-games');await page.locator('.gx-shelf-collections').getByRole('button',{name:/^Archives/}).click();await page.fill('.gx-shelf-search','Petits jeux');await page.locator('[data-course-id="archive-native-games"]').click();
   await page.waitForFunction(()=>{const a=JSON.parse(window.render_game_to_text()).application;return a?.id==='native-games'&&a.ready;});

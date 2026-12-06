@@ -33,7 +33,11 @@ export function assertRulesDefinition(rules, knownIds) {
   }
   if (rules.presentation !== undefined) {
     const p = rules.presentation;
-    if (!object(p) || Object.keys(p).some(k => !["sourceId", "hud", "camera", "countdown"].includes(k))) throw new Error("Invalid rules presentation");
+    if (!object(p) || Object.keys(p).some(k => !["sourceId", "hud", "camera", "countdown", "lastLapTrace"].includes(k))) throw new Error("Invalid rules presentation");
+    if (p.lastLapTrace !== undefined && typeof p.lastLapTrace !== "boolean") throw new Error("Invalid last lap trace option");
+    if (p.lastLapTrace && (!rules.finish || !rules.subjectId || rules.subjects?.length || rules.hunt)) {
+      throw new Error("A last lap trace needs one racing subject and a finish trigger");
+    }
     if (p.countdown !== undefined) {
       const c = p.countdown;
       if (!object(c) || Object.keys(c).some(k => !["delaySeconds", "intervalSeconds", "audioEntityId"].includes(k)) || !Number.isFinite(c.delaySeconds) || c.delaySeconds < 0 || c.delaySeconds > 10 || !Number.isFinite(c.intervalSeconds) || c.intervalSeconds < .1 || c.intervalSeconds > 10 || (c.audioEntityId !== undefined && (typeof c.audioEntityId !== "string" || !knownIds.has(c.audioEntityId)))) throw new Error("Invalid presentation countdown");

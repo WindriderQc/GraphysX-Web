@@ -54,6 +54,7 @@ export function composeNativeGame(api: GraphysXAgentWorldApi, source: NativeGame
     authored.completion = "collectibles";
     authored.collectibles = { tag: "collectible", targetCount: 2, requiredToFinish: false };
     authored.checkpoints = [{ triggerId: half.id!, label: "Demi-tour source" }]; authored.finish = { triggerId: finish.id! };
+    presentation.lastLapTrace = true;
   } else if (profile.kind === "lap-score") {
     // This mesh counter belongs to the current three-lap challenge. Its finite
     // glyph set cannot represent a source session with indefinitely recurring laps.

@@ -25,7 +25,7 @@ import type {
   GraphysXAgentWorldApi,
 } from "./agent-world-runtime";
 import { modelMaterialPresetsFor } from "./agent-world-model-materials";
-import type { AgentWorldRulesDefinition } from "./agent-world-rules";
+import { lastLapTraceOption, type AgentWorldRulesDefinition } from "./agent-world-rules";
 import type { AgentLevelState, GraphysXAgentLevelApi } from "./agent-level-library";
 import type { AgentMediaFileEntry, AgentMediaListing, AgentWorldMediaDescriptor } from "./agent-world-media";
 import type { MapEditorTile } from "./map-editor-tiles";
@@ -1221,6 +1221,14 @@ export class PlatformEditor {
     const controls = [this.field("Fin de partie", completion)];
     if (rules.collectibles) controls.push(this.field("Anneaux cible", target));
     if (rules.finish) controls.push(this.field("Tours cible", laps));
+    const lapTrace = lastLapTraceOption(rules);
+    const traceCheckbox = lapTrace === undefined ? null : document.createElement("input");
+    if (traceCheckbox) {
+      traceCheckbox.type = "checkbox";
+      traceCheckbox.setAttribute("aria-label", "Trace du dernier tour");
+      traceCheckbox.checked = lapTrace === true;
+      controls.push(this.field("Trace du dernier tour", traceCheckbox));
+    }
     const camera = rules.presentation.camera;
     const mode = this.selectInput(["fixed", "follow", "free"], camera?.mode ?? "free"); mode.setAttribute("aria-label", "Mode caméra du jeu");
     const position = this.vectorRow("Caméra · position", camera?.position ?? [0, 10, 20], .1, () => {});
@@ -1236,7 +1244,21 @@ export class PlatformEditor {
     note.textContent = "manual : les tours continuent. collectibles : la cible d’anneaux termine la partie. goals : les objectifs et les tours du document. Ces modifications seront sauvegardées avec ta scène.";
     controls.push(note, this.chip("Appliquer règles et caméra", () => {
       const current = this.deps.api.rules.get(); if (!current?.presentation) return;
-      const next: AgentWorldRulesDefinition = { ...current, completion: completion.value as AgentWorldRulesDefinition["completion"], presentation: { ...current.presentation, camera: { ...camera, mode: mode.value as "fixed" | "follow" | "free", position: readVector(position), fov: Number(fov.value), ...((camera?.target || !rules.subjectId) ? { target: readVector(look) } : {}) } } };
+      const next: AgentWorldRulesDefinition = {
+        ...current,
+        completion: completion.value as AgentWorldRulesDefinition["completion"],
+        presentation: {
+          ...current.presentation,
+          ...(traceCheckbox ? { lastLapTrace: traceCheckbox.checked } : {}),
+          camera: {
+            ...camera,
+            mode: mode.value as "fixed" | "follow" | "free",
+            position: readVector(position),
+            fov: Number(fov.value),
+            ...((camera?.target || !rules.subjectId) ? { target: readVector(look) } : {}),
+          },
+        },
+      };
       if (next.collectibles && target.value !== "") next.collectibles = { ...next.collectibles, targetCount: Number(target.value) };
       if (next.finish && laps.value !== "") next.laps = Number(laps.value); else delete next.laps;
       const result = this.deps.api.rules.set(next);
