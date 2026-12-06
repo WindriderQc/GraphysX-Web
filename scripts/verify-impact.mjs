@@ -17,9 +17,8 @@ function family(...prefixes) {
 // Narrow rules precede family rules. Unknown executable/shared files select the full
 // suite. This is an explicit coverage map, not a guess based on import reachability.
 const RULES = [
-  // This source inventory is documentation, read by Node audit contracts only;
-  // it is not imported by the application or included in the production asset set.
-  { match: /^docs\/revival-status\.json$/, checks: [], label: "documented revival inventory (Node audit contracts)", deploy: false },
+  // The revival records are documentation read by Node audit contracts.
+  { match: /^docs\/revival-(?:census|status)\.json$/, checks: [], label: "documented revival inventory (Node audit contracts)", deploy: false },
   { match: /^(?:(?!(?:src|public)\/).+\.md|test\/.*\.test\.mjs|\.gitignore|\.gitattributes)$/, checks: [], label: "documentation or Node tests", deploy: false },
   { match: /^scripts\/(?:verify(?:-[\w-]+)?|with-verify-lock|plan-verification|counts)\.(?:mjs|json)$/, checks: [], label: "verification tooling", deploy: false },
   // The headless world service is a Node program built by its own Vite config; it is not part
@@ -57,6 +56,9 @@ const RULES = [
   // runtime, host and motion sampler retain the full-suite fallback below.
   { match: /^src\/cubz-menu(?:-(?:app|scene|buttons))?\.(?:ts|css)$/, checks: ["cubz-menu", "cubz-buttons", "cubz-studio-framing", "cubx-atmel", "studio-simple", "my-creations", "roundtrip"], label: "CubZ authored mechanical menu and Studio handoff", deploy: true },
   { match: /^scripts\/audit-cubz-buttons\.mjs$/, checks: [], label: "read-only CubZ archive audit", deploy: false },
+  // These apps compose ordinary saved entities and use the existing host and motion runtime.
+  // Shared physics, editor, camera and asset-packaging changes retain the full fallback.
+  { match: /^(?:src\/(?:native-games-(?:app|scene)|suzanne-airplane-scene)\.ts|src\/native-games\.css|src\/content\/suzanne-airplane\.json|scripts\/vendor-suzanne-airplane\.mjs|scripts\/fixtures\/suzanne-airplane\/[^/]+)$/, checks: [...family("native-gameplay"), "studio-simple", "my-creations", "roundtrip"], label: "native game compositions, airplane evidence and Studio handoff", deploy: true },
   // Device Lab owns only its authored documents, provenance data and application UI.
   // Shared input, runtime, camera host, assets pipeline and main retain the full fallback.
   { match: /^(?:src\/device-lab-(?:app|scene|unity-(?:app|scene|bindings))\.ts|src\/device-lab\.css|public\/assets\/ports\/(?:unity-device-scenes|device-lab(?:-v2)?)\.json|scripts\/vendor-(?:unity-devices|device-lab)\.mjs|scripts\/fixtures\/unity-devices\/[^/]+)$/, checks: [...family("device-lab"), "studio-simple", "my-creations", "roundtrip"], label: "Device Lab compositions, native evidence and Studio handoff", deploy: true },

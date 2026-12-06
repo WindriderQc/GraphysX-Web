@@ -43,6 +43,39 @@ changer le réglage. Les scènes Suzanne enregistrées avant cet ajout l’activ
 défaut à la lecture. **Tester le jeu** enregistre un nouveau tour dans la scène
 rouverte. La sauvegarde conserve le réglage, et la ligne relève de la session.
 
+## Le vol d’AirplaneLP dans Suzanne
+
+Le chargement de `Scene3D/GamePlayScreen.cpp` ajoute **AirplaneLP.TVM** avec
+une vitesse paramétrée à 5, une échelle de 1 et une masse de 2. Il demande
+`StockRoom/Spline.xml`, active la boucle et affiche le tracé. Les deux
+`MeshPrimitive.cpp` configurent le type spline et passent `true` à
+`SetPathSpeed`, le paramètre de vitesse constante de l’API TV3D.
+
+Les deux profils utilisent la géométrie TVM déjà décodée, avec ses 5 367
+sommets, 9 202 triangles et textures. Les sept points proviennent de
+`Archive/bckup/BallZ2015.bckup/Media/Spline.xml`. Le lien exact avec le
+fichier demandé dans `StockRoom` reste à confirmer. Le lecteur Scene3D
+transmet les trois coordonnées directement. Le port applique le même
+centrage et le même facteur 2,4 que les plateaux Suzanne, avec les hauteurs
+d’origine, y compris les points bas situés hors du plateau.
+
+Le moteur Web démarre au premier point et suit une Catmull–Rom fermée à
+12 unités Web par seconde, en interprétant le 5 natif comme une vitesse
+en unités source par seconde. Le débattement, la tangente et la fermeture
+dépendent de cette interpolation actuelle. Le modèle pivote de 180° sur
+son support pour orienter le nez dans le sens du déplacement. Le tracé
+source est représenté par six segments jaunes éditables. Le vol est
+décoratif dans cette reprise. Le relevé conserve la masse et la position
+initiale C++ pour une éventuelle reprise physique.
+
+**Vue du trajet** cadre le plateau et le vol avant de jouer. La caméra
+native reprend la main au lancement. Les scènes fraîchement ouvertes à
+partir des deux profils sauvegardent le modèle, ses segments, la spline
+et son comportement dans le Studio. La simulation d’une scène sauvegardée
+repart du début du trajet. Le relevé intégré et son audit exposent sept
+empreintes, dont celles du XML candidat et du modèle TVM.
+[Relevé du vol](../src/content/suzanne-airplane.json).
+
 ## Ce que les sources ne prouvent pas
 
 - `GamePlayScreen.h` décrit « tous les anneaux », «5/10 tours» et «2/5 minutes» dans
@@ -53,7 +86,7 @@ rouverte. La sauvegarde conserve le réglage, et la ligne relève de la session.
   des secondes de simulation et des pickups v2 ; **Score adapté** le signale dans le HUD.
   Le meilleur score est celui de la session, sans écrire dans les XML d’archive.
 - Le C# délègue le sauvetage sous y<−5 à `goCatch/isCatched`. Ce helper et les extras
-  du host (avion, humains temporaires, objets de test) restent à rapprocher séparément.
+  du host comme les humains temporaires et les objets de test restent à rapprocher.
 - Les projectiles et les autres interactions spécifiques des anciens hosts restent
   un lot distinct : ce lot qualifie leurs règles, leurs compteurs et leurs caméras.
 - World1, Map1, Great Slide et les maquettes de pistes gardent leurs défis/visites
@@ -132,6 +165,7 @@ L’archive et les anciens worktrees restent intacts. Ce lot n’autorise aucune
 ```powershell
 node scripts/vendor-native-gameplay.mjs --check
 node scripts/vendor-native-gameplay.mjs --check --audit-source
+node scripts/vendor-suzanne-airplane.mjs --check --audit-source
 node --test test/native-gameplay.test.mjs
 node scripts/audit-revival-census.mjs
 node scripts/verify.mjs --checks=native-gameplay,native-gameplay-lifecycle --wait

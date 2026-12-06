@@ -8,6 +8,7 @@ import { parseLevelAscii } from "./agent-level-library";
 import { composeBallzLevel } from "./ballz-level-scene";
 import { composeArchiveLevel3 } from "./archive-level3-scene";
 import { buildBallz18, type Ballz18Source } from "./ballz18-scene";
+import { suzanneAirplaneEntities } from "./suzanne-airplane-scene";
 import suzanne1 from "./content/suzanne1-ascii-scene.json";
 import suzanne2 from "./content/suzanne2-ascii-scene.json";
 
@@ -50,7 +51,7 @@ export function composeNativeGame(api: GraphysXAgentWorldApi, source: NativeGame
   if (profile.kind === "collection") {
     const data = profile.base === "suzanne1" ? suzanne1.sceneDefaults : suzanne2.sceneDefaults, gates = data.gates;
     const half = nativeLapBox("native-half-zone", gates.halfStart, gates.halfEnd), finish = nativeLapBox("native-finish-zone", gates.finishStart, gates.finishEnd);
-    entities = [...entities, half, finish];
+    entities = [...entities, half, finish, ...suzanneAirplaneEntities()];
     authored.completion = "collectibles";
     authored.collectibles = { tag: "collectible", targetCount: 2, requiredToFinish: false };
     authored.checkpoints = [{ triggerId: half.id!, label: "Demi-tour source" }]; authored.finish = { triggerId: finish.id! };

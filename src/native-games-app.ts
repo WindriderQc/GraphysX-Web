@@ -5,16 +5,18 @@ import { keepPresentationPoses } from "./game-presentation";
 import { visibleSceneBounds } from "./visible-scene-bounds";
 import { composeNativeGame, NATIVE_GAMES_SOURCE, type NativeGameProfile, type NativeGamesSource } from "./native-games-scene";
 import { BALLZ18_SOURCE, type Ballz18Source } from "./ballz18-scene";
+import { SUZANNE_AIRPLANE_ID, SUZANNE_FLIGHT_TAG, suzanneAirplaneEvidence } from "./suzanne-airplane-scene";
 import "./native-games.css";
 
 export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: () => void, onStudio: () => void) {
   const api = host.api, abort = new AbortController(), initialRevision = host.world.getClock().revision;
   let source: NativeGamesSource | null = null, unity: Ballz18Source | undefined, selected = new URLSearchParams(location.search).get("profile") ?? "scene3d-suzanne1", creating = false, foreign = false, authored = false, disposed = false, busy = true, generation = 0, notice = "Chargement des sources…", created = false, ready = false, wasPlaying = false, nextProfile: string | null = null, lastPhase: string | undefined;
   const previous = { title: document.title, orbit: host.orbitEnabled };
+  let flightView = false;
   const surface = document.createElement("section"); surface.className = "gx-native-games"; surface.setAttribute("aria-label", "Petits jeux d’origine");
   surface.innerHTML = `<header class="gx-ng-header"><button data-ng-home>← Accueil</button><span>Archives / Jeux d’origine</span><button data-ng-studio>Ouvrir dans le Studio ↗</button></header>
     <article class="gx-ng-card"><p class="gx-ng-kicker">LES COMPORTEMENTS RETROUVÉS</p><h1>Rejoue les sources.</h1><p>Choisis une version, explore ses règles et sa caméra, puis conserve ta scène dans le Studio.</p>
-    <label>Version retrouvée<select data-ng-profile aria-label="Version d’origine"></select></label><p data-ng-summary></p><button class="gx-ng-primary" data-ng-play>Jouer la source</button><button data-ng-frame>Vue d’ensemble</button><button data-ng-retry hidden>Réessayer le chargement</button>
+    <label>Version retrouvée<select data-ng-profile aria-label="Version d’origine"></select></label><p data-ng-summary></p><button class="gx-ng-primary" data-ng-play>Jouer la source</button><button data-ng-frame>Vue d’ensemble</button><button data-ng-flight hidden>Vue du trajet</button><button data-ng-retry hidden>Réessayer le chargement</button>
     <div data-ng-math hidden><label>Formule<select data-ng-formula aria-label="Formule source"><option value="parabola">Parabole · ax² + bx + c</option><option value="slope">Pente · mx + b</option></select></label><div class="gx-ng-parameters"></div><p>X reste sans effet, comme dans les équations retrouvées.</p></div>
     <p data-ng-notice role="status"></p><details><summary>Origine et adaptations</summary><p data-ng-camera></p><p>Les règles et la configuration caméra sont enregistrées dans le document. Le solveur, les commandes sûres et l’interface responsive utilisent le moteur actuel.</p><p>Les modes « tous les anneaux », « 5/10 tours » et « 2/5 minutes » de l’ancien en-tête étaient des TODO sans branchement retrouvé ; ils ne sont pas annoncés comme des modes natifs terminés.</p><a href="${NATIVE_GAMES_SOURCE}" target="_blank" rel="noopener">Voir les sources et leurs empreintes ↗</a><pre data-ng-evidence></pre></details></article>
     <div class="gx-ng-playbar" hidden><button data-ng-menu>Sources</button><button data-ng-next hidden>Niveau suivant</button></div>`;
@@ -26,8 +28,8 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
   const json = async <T,>(url: string): Promise<T> => { const response = await fetch(url, { signal: abort.signal }); if (!response.ok) throw Error("Référence indisponible : " + response.status); return response.json() as Promise<T>; };
   const frame = () => {
     if (!owned()) return;
-    // The surrounding modern terrain is scenery, not the recovered board to frame.
-    const objects = api.query({}).filter(e => e.parentId === null && e.type !== "terrain").map(e => host.world.getEntityObject(e.id)).filter((o): o is NonNullable<typeof o> => Boolean(o));
+    // Keep the board large beside the card. Include the outlying flight on request.
+    const objects = api.query({}).filter(e => e.parentId === null && e.type !== "terrain" && (flightView || !e.tags.includes(SUZANNE_FLIGHT_TAG))).map(e => host.world.getEntityObject(e.id)).filter((o): o is NonNullable<typeof o> => Boolean(o));
     const bounds = visibleSceneBounds(objects); if (bounds.isEmpty()) return;
     const center = bounds.getCenter(new Vector3()), compact = innerWidth < 740, panel = el(".gx-ng-card").getBoundingClientRect(), header = el(".gx-ng-header").getBoundingClientRect();
     const left = compact ? 16 : panel.right + 16, rightEdge = innerWidth - 24, top = header.bottom + 16, bottom = compact ? panel.top - 16 : innerHeight - 24;
@@ -51,11 +53,18 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     el<HTMLSelectElement>("[data-ng-profile]").disabled = busy || foreign || authored;
     el("[data-ng-summary]").textContent = p?.summary ?? "Les sources sont en cours de lecture.";
     el("[data-ng-camera]").textContent = p?.cameraNote ?? "";
-    el("[data-ng-evidence]").textContent = p ? JSON.stringify({ sources: p.sources, rules: api.rules.get(), remaining: source?.findings.filter(f => f.state !== "implemented") }, null, 2) : "";
+    el("[data-ng-evidence]").textContent = p ? JSON.stringify({
+      sources: p.sources, rules: api.rules.get(), archiveFindings: source?.findings,
+      ...(p.kind === "collection" ? { airplane: suzanneAirplaneEvidence } : {}),
+    }, null, 2) : "";
     el("[data-ng-notice]").textContent = foreign ? "Une autre scène est ouverte. Le Studio la conservera." : notice || (authored ? "Scène modifiée. Garde tes changements dans le Studio avant de choisir une autre source." : "Les paramètres, objets masqués et modifications restent éditables et sauvegardables.");
     el<HTMLButtonElement>("[data-ng-play]").disabled = !ready || !owned();
     el("[data-ng-play]").textContent = p?.kind === "formula" ? "Explorer la formule" : "Jouer la source";
     el<HTMLButtonElement>("[data-ng-frame]").disabled = !owned();
+    const flightButton = el<HTMLButtonElement>("[data-ng-flight]");
+    flightButton.hidden = p?.kind !== "collection" || !owned();
+    flightButton.disabled = !ready;
+    flightButton.setAttribute("aria-pressed", String(flightView));
     el("[data-ng-math]").hidden = p?.kind !== "formula" || !owned();
     nextProfile = owned() && api.rules.status()?.phase === "complete" && !authored ? p?.next ?? null : null;
     el("[data-ng-next]").hidden = !nextProfile;
@@ -70,13 +79,15 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
       if (foreign || authored || host.world.getClock().revision !== revision) { foreign = true; busy = false; return render(); }
       creating = true;
       try { composeNativeGame(api, source, p, unity); } finally { creating = false; }
-      selected = id; created = true; authored = false; busy = false; notice = ""; el("[data-ng-retry]").hidden = true;
+      selected = id; flightView = false; created = true; authored = false; busy = false; notice = ""; el("[data-ng-retry]").hidden = true;
       host.setMode("scene"); host.setOrbitEnabled(true); api.pause(true);
       const url = new URL(location.href); url.searchParams.set("profile", id); history.replaceState(null, "", url.pathname + url.search);
       frame(); render();
     } catch (error) { creating = false; if (disposed) return; busy = false; notice = String(error); el("[data-ng-retry]").hidden = false; render(); }
   };
-  for (const [selector, callback] of [["[data-ng-home]", onHome], ["[data-ng-studio]", studio], ["[data-ng-frame]", frame]] as const) el(selector).onclick = callback;
+  for (const [selector, callback] of [["[data-ng-home]", onHome], ["[data-ng-studio]", studio]] as const) el(selector).onclick = callback;
+  el("[data-ng-frame]").onclick = () => { flightView = false; frame(); render(); };
+  el("[data-ng-flight]").onclick = () => { flightView = true; frame(); render(); };
   el("[data-ng-play]").onclick = () => { if (owned() && ready) { host.setMode("play"); api.pause(false); render(); } };
   el("[data-ng-menu]").onclick = () => { if (owned()) { host.setMode("scene"); api.pause(true); frame(); render(); } };
   el("[data-ng-next]").onclick = () => { if (nextProfile) void choose(nextProfile); };
@@ -119,5 +130,14 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     if (!s.profiles.some(p => p.id === selected)) selected = s.profiles[0].id;
     void choose(selected);
   }).catch(error => { if (!disposed) { busy = false; notice = String(error); el("[data-ng-retry]").hidden = false; render(); } }); void loadSource(); render();
-  return { state: () => ({ id: "native-games", ready: ready && owned(), selected, phase: foreign ? "foreign" : busy ? "loading" : host.mode === "play" ? "playing" : "menu", authored, run: owned() ? api.rules.status() : null, sourceProfiles: source?.profiles.length ?? 0 }), advanceTime: (ms: number) => { if (!Number.isFinite(ms) || ms < 0) throw Error("Non-negative milliseconds required"); if (owned()) { api.step(Math.min(30, ms / 1000)); render(); } }, dispose: () => { if (disposed) return; disposed = true; generation++; abort.abort(); unbindRestart(); unbindStudio(); frames(); unsubscribe(); window.removeEventListener("resize", resize); host.setOrbitEnabled(previous.orbit); surface.remove(); document.title = previous.title; } };
+  const state = () => {
+    const active = owned();
+    const plane = active ? host.world.getEntityObject(SUZANNE_AIRPLANE_ID) : null;
+    return {
+      id: "native-games", ready: ready && active, selected, phase: foreign ? "foreign" : busy ? "loading" : host.mode === "play" ? "playing" : "menu",
+      authored, run: active ? api.rules.status() : null, sourceProfiles: source?.profiles.length ?? 0,
+      ...(plane ? { airplane: { position: plane.getWorldPosition(new Vector3()).toArray(), flightView } } : {}),
+    };
+  };
+  return { state, advanceTime: (ms: number) => { if (!Number.isFinite(ms) || ms < 0) throw Error("Non-negative milliseconds required"); if (owned()) { api.step(Math.min(30, ms / 1000)); render(); } }, dispose: () => { if (disposed) return; disposed = true; generation++; abort.abort(); unbindRestart(); unbindStudio(); frames(); unsubscribe(); window.removeEventListener("resize", resize); host.setOrbitEnabled(previous.orbit); surface.remove(); document.title = previous.title; } };
 }

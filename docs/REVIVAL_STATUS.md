@@ -26,7 +26,10 @@ visites sources et leur accès au Studio, avec adaptations et recherches restant
 Les codes/données restent conservés. Le [rapprochement des petits jeux](NATIVE_GAMEPLAY_REVIVAL.md)
 ajoute huit profils C++/C#/Unity : règles, HUD et caméras sauvegardées, avec leurs limites
 source par source. Suzanne 1 et 2 reprennent aussi la ligne jaune du dernier tour, avec
-le réglage sauvegardable et 33 sources vérifiées par empreinte.
+le réglage sauvegardable et 33 sources vérifiées par empreinte. Le vol d’AirplaneLP
+est branché dans les deux profils avec sa géométrie TVM et les sept points du
+XML BallZ2015. Le fichier exact de StockRoom et le comportement physique TV3D
+restent à établir. La scène s’inspecte via **Vue du trajet** et s’édite dans le Studio.
 « Sans accès actuel » ne veut pas dire « perdu » ; les helpers opaques,
 extras des hosts, modes TODO et liaisons des maquettes restent distingués du contenu porté.
 

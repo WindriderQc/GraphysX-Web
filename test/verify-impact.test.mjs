@@ -11,6 +11,26 @@ import { findDeploymentBase } from "../scripts/plan-verification.mjs";
 const names = (plan) => plan.smokes.map((smoke) => smoke.name);
 
 describe("verification by changed area", () => {
+  it("covers native game compositions and keeps shared flight runtime and packaging on the full gate", () => {
+    assert.equal(selectVerification(["docs/revival-census.json"]).mode, "static");
+    assert.equal(selectVerification(["docs/revival-census.json"]).deploy, false);
+    const scoped = [
+      "src/native-games-app.ts", "src/native-games-scene.ts", "src/suzanne-airplane-scene.ts",
+      "src/content/suzanne-airplane.json", "scripts/vendor-suzanne-airplane.mjs", "scripts/fixtures/suzanne-airplane/spline.txt",
+    ];
+    for (const file of scoped) {
+      const plan = selectVerification([file]);
+      assert.equal(plan.mode, "targeted", file);
+      assert.equal(plan.deploy, true, file);
+      assert.deepEqual(new Set(names(plan)), new Set([
+        "native-gameplay", "native-gameplay-lifecycle", "studio-simple", "my-creations", "roundtrip",
+        "standalone", "product-assets", "asset-guard",
+      ]));
+    }
+    for (const file of ["src/agent-world-runtime.ts", "src/platform-host.ts", "src/platform-editor.ts", "scripts/product-assets.mjs"]) {
+      assert.equal(selectVerification([...scoped, file]).mode, "full", file);
+    }
+  });
   it("covers every Device Lab composition and keeps shared runtime, input and deployment outside its isolated rule", () => {
     assert.equal(selectVerification(["public/assets/ports/device-lab-v2.json"]).mode, "targeted");
     assert.equal(selectVerification(["public/assets/ports/device-lab-v3.json"]).mode, "full");

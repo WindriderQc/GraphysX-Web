@@ -1024,11 +1024,12 @@
         "datedFinding": "Correct 40×40 arena is live with 208 walls, 45 chain assemblies, 15 checkpoints, three pistons, two effects, exact 0.3-radius BallZ/start/gates and three laps; CubX actors, Airplane integration, legacy HUD/camera and exact old bindings remain"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra et le tracé jaune du dernier tour. Le Studio sauvegarde le réglage du tracé.",
-      "remaining": "Acteurs CubX/Airplane du host, ancien solveur et bindings non établis restent séparés.",
+      "current": "Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet BallZ2015. Le Studio sauvegarde ces objets et comportements.",
+      "remaining": "Les acteurs CubX, le fichier StockRoom exact et les comportements spécifiques de l’ancien solveur restent à établir.",
       "implementation": [
         "src/archive-suzanne1-scene.ts",
         "src/native-games-scene.ts",
+        "src/suzanne-airplane-scene.ts",
         "public/assets/ports/native-gameplay-v2.json"
       ],
       "destinations": [
@@ -1067,11 +1068,12 @@
         "datedFinding": "Dedicated visit preserves the exact 40×40 composition, 315 collision cubes, 15 rings, chains, pistons, gates, effects, SuperCage player, Airplane, BonedGate and billboard; it exposes the shipped two-pickup/no-lap-target rule conflict without inventing corrected play"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Scene3D de Suzanne 2 termine après deux anneaux et montre le tracé jaune du dernier tour. Le défi moderne reste disponible séparément.",
-      "remaining": "Modes TODO non actifs, extras du host et parité historique du moteur ne sont pas annoncés comme terminés.",
+      "current": "Le profil Scene3D de Suzanne 2 termine après deux anneaux et montre le tracé du dernier tour. AirplaneLP vole sur la spline BallZ2015 en plus de l’avion du XML Suzanne 2. Son trajet est éditable dans le Studio.",
+      "remaining": "Le fichier StockRoom exact, les extras du host et le fonctionnement physique natif de l’avion restent à établir. Les modes TODO demeurent documentés.",
       "implementation": [
         "src/archive-suzanne2-scene.ts",
         "src/native-games-scene.ts",
+        "src/suzanne-airplane-scene.ts",
         "public/assets/ports/native-gameplay-v2.json"
       ],
       "destinations": [

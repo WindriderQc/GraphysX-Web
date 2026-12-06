@@ -15,3 +15,4 @@ scripts/fixtures/unity-devices/* -text -whitespace
 scripts/fixtures/native-particles/* -text -whitespace
 scripts/fixtures/emitter-animation/* -text -whitespace
 scripts/fixtures/native-gameplay/*.txt -text -whitespace
+scripts/fixtures/suzanne-airplane/*.txt -text -whitespace
