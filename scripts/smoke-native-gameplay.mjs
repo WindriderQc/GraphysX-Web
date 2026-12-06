@@ -61,16 +61,19 @@ async function probeAirplaneFlight(name) {
   const sample = () => page.evaluate(() => {
     const host = window.__GRAPHYSX_HOST__, api = window.__GRAPHYSX__;
     const plane = host.world.getEntityObject('native-suzanne-airplane');
-    let vertices = 0;
-    plane.traverse(object => { if (object.isMesh) vertices += object.geometry.getAttribute('position')?.count ?? 0; });
+    let triangles = 0;
+    plane.traverse(object => {
+      if (object.isMesh) triangles += (object.geometry.index?.count ?? object.geometry.getAttribute('position').count) / 3;
+    });
     return {
       position: plane.getWorldPosition(plane.position.clone()).toArray(),
-      vertices,
+      triangles,
       entities: api.exportDocument().entities.filter(entity => entity.tags.includes('suzanne-source-flight')),
     };
   });
   const start = await sample();
-  assert.equal(start.vertices, 5367, 'The rendered airplane uses the recovered TVM mesh');
+  // The loader expands every source triangle to preserve its per-group material boundaries.
+  assert.equal(start.triangles, 9202, 'The rendered airplane uses the recovered TVM triangles');
   assert.equal(start.entities.length, 10);
   await drawStudio(page);
   near((await sample()).position, start.position);
@@ -89,7 +92,7 @@ async function probeAirplaneFlight(name) {
   await shot(name + '-moving');
   await page.keyboard.press('KeyC');
   await drawStudio(page);
-  receipts.push({ airplaneFlight: name, meshVertices: moved.vertices, displacement, authoredPathPreserved: true });
+  receipts.push({ airplaneFlight: name, meshTriangles: moved.triangles, displacement, authoredPathPreserved: true });
 }
 
 async function probeSuzanneTrace(name) {

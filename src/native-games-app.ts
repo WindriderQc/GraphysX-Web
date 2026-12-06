@@ -16,7 +16,8 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
   const surface = document.createElement("section"); surface.className = "gx-native-games"; surface.setAttribute("aria-label", "Petits jeux d’origine");
   surface.innerHTML = `<header class="gx-ng-header"><button data-ng-home>← Accueil</button><span>Archives / Jeux d’origine</span><button data-ng-studio>Ouvrir dans le Studio ↗</button></header>
     <article class="gx-ng-card"><p class="gx-ng-kicker">LES COMPORTEMENTS RETROUVÉS</p><h1>Rejoue les sources.</h1><p>Choisis une version, explore ses règles et sa caméra, puis conserve ta scène dans le Studio.</p>
-    <label>Version retrouvée<select data-ng-profile aria-label="Version d’origine"></select></label><p data-ng-summary></p><button class="gx-ng-primary" data-ng-play>Jouer la source</button><button data-ng-frame>Vue d’ensemble</button><button data-ng-flight hidden>Vue du trajet</button><button data-ng-retry hidden>Réessayer le chargement</button>
+    <label>Version retrouvée<select data-ng-profile aria-label="Version d’origine"></select></label><p data-ng-summary></p><button class="gx-ng-primary" data-ng-play>Jouer la source</button>
+    <div class="gx-ng-views"><button data-ng-frame>Vue d’ensemble</button><button data-ng-flight hidden>Vue du trajet</button></div><button data-ng-retry hidden>Réessayer le chargement</button>
     <div data-ng-math hidden><label>Formule<select data-ng-formula aria-label="Formule source"><option value="parabola">Parabole · ax² + bx + c</option><option value="slope">Pente · mx + b</option></select></label><div class="gx-ng-parameters"></div><p>X reste sans effet, comme dans les équations retrouvées.</p></div>
     <p data-ng-notice role="status"></p><details><summary>Origine et adaptations</summary><p data-ng-camera></p><p>Les règles et la configuration caméra sont enregistrées dans le document. Le solveur, les commandes sûres et l’interface responsive utilisent le moteur actuel.</p><p>Les modes « tous les anneaux », « 5/10 tours » et « 2/5 minutes » de l’ancien en-tête étaient des TODO sans branchement retrouvé ; ils ne sont pas annoncés comme des modes natifs terminés.</p><a href="${NATIVE_GAMES_SOURCE}" target="_blank" rel="noopener">Voir les sources et leurs empreintes ↗</a><pre data-ng-evidence></pre></details></article>
     <div class="gx-ng-playbar" hidden><button data-ng-menu>Sources</button><button data-ng-next hidden>Niveau suivant</button></div>`;
@@ -51,7 +52,12 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     el(".gx-ng-card").hidden = playing; el(".gx-ng-header").hidden = playing; el(".gx-ng-playbar").hidden = !playing;
     el<HTMLSelectElement>("[data-ng-profile]").value = selected;
     el<HTMLSelectElement>("[data-ng-profile]").disabled = busy || foreign || authored;
-    el("[data-ng-summary]").textContent = p?.summary ?? "Les sources sont en cours de lecture.";
+    let summary = p?.summary ?? "Les sources sont en cours de lecture.";
+    if (p?.kind === "collection") {
+      summary = flightView ? "Les sept points du trajet d’AirplaneLP sont reliés en jaune."
+        : "Deux anneaux terminent le niveau. Après un tour valide, le trajet de ta bille s’affiche.";
+    }
+    el("[data-ng-summary]").textContent = summary;
     el("[data-ng-camera]").textContent = p?.cameraNote ?? "";
     el("[data-ng-evidence]").textContent = p ? JSON.stringify({
       sources: p.sources, rules: api.rules.get(), archiveFindings: source?.findings,
@@ -61,6 +67,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     el<HTMLButtonElement>("[data-ng-play]").disabled = !ready || !owned();
     el("[data-ng-play]").textContent = p?.kind === "formula" ? "Explorer la formule" : "Jouer la source";
     el<HTMLButtonElement>("[data-ng-frame]").disabled = !owned();
+    el("[data-ng-frame]").setAttribute("aria-pressed", String(!flightView));
     const flightButton = el<HTMLButtonElement>("[data-ng-flight]");
     flightButton.hidden = p?.kind !== "collection" || !owned();
     flightButton.disabled = !ready;
