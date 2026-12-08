@@ -1,0 +1,291 @@
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { applySmokeTimeout, launchPersistentSmokeContext } from "./smoke-harness.mjs";
+import { drawStudio, namedSave, readStoredScene, sceneDocument } from "./studio-smoke-helpers.mjs";
+
+const base = process.env.SMOKE_BASE ?? "http://127.0.0.1:4274/";
+const output = path.resolve(process.env.SMOKE_ARTIFACTS ?? "output/playwright/arduino-effects");
+await mkdir(output, { recursive: true });
+const profile = await mkdtemp(path.join(output, "browser-"));
+const errors = [];
+const viewport = { width: 1120, height: 780 };
+const newContext = dir => launchPersistentSmokeContext(dir, { viewport, reducedMotion: "reduce" });
+const sourceUrl = id => new URL(`?app=native-games&profile=arduino-level${id}&intro=0`, base).href;
+const application = page => page.evaluate(() => JSON.parse(window.render_game_to_text()).application);
+const freeze = page => page.evaluate(() => {
+  window.__GRAPHYSX__.pause(true);
+  window.__GRAPHYSX_HOST__.setRenderOnDemand(true);
+});
+
+async function addPage(context) {
+  const page = applySmokeTimeout(await context.newPage());
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("response", response => { if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`); });
+  return page;
+}
+
+async function openLevel(page, level) {
+  await page.goto(sourceUrl(level));
+  await page.waitForFunction(() => JSON.parse(window.render_game_to_text?.() ?? "{}").application?.ready);
+  await freeze(page);
+}
+
+async function play(page) {
+  await page.click("[data-ng-play]");
+  await freeze(page);
+  await page.locator(".gx-bz-source-hud").waitFor();
+}
+
+async function step(page, seconds) {
+  assert.equal((await page.evaluate(seconds => window.__GRAPHYSX__.step(seconds), seconds)).ok, true);
+}
+
+async function cross(page, targets, options = {}) {
+  return page.evaluate(({ targets, options }) => {
+    const api = window.__GRAPHYSX__, { world } = window.__GRAPHYSX_HOST__, rules = api.rules.get();
+    const visitor = options.visitor ?? rules.subjectId;
+    const move = position => {
+      world.applyHostPoses([{ id: visitor, position, quaternion: [0, 0, 0, 1] }]);
+      api.step(.05);
+    };
+    if (options.wait) api.step(options.wait);
+    for (const target of targets) {
+      const id = target === "finish" ? rules.finish.triggerId
+        : target === "half" ? rules.checkpoints[0].triggerId : target;
+      move([250, 20, 250]);
+      move(api.query({ ids: [id] })[0].position);
+    }
+    return api.rules.status();
+  }, { targets, options });
+}
+
+const ring1 = "arduino-ring-01", ring2 = "arduino-ring-02", ring3 = "arduino-ring-03";
+const samples = page => page.evaluate(() => {
+  const { world } = window.__GRAPHYSX_HOST__;
+  const groups = world.group.children.filter(object => object.name.startsWith("ArduinoGUI "));
+  return groups.map(object => {
+    const mesh = object.children[0], geo = mesh.geometry;
+    return {
+      name: object.name, origin: object.position.toArray(), count: geo.instanceCount,
+      offsets: Array.from(geo.getAttribute("aOffset").array.slice(0, geo.instanceCount * 3)),
+      sizes: Array.from(geo.getAttribute("aSize").array.slice(0, geo.instanceCount)),
+      color: Array.from(geo.getAttribute("aColor").array.slice(0, 3)),
+      texture: mesh.material.uniforms.uMap.value.image?.width ?? 0,
+    };
+  });
+});
+const smoke = systems => systems.filter(system => system.name.includes("smoke"));
+const pickup = systems => systems.find(system => system.name.includes("pickup"));
+const waitRecord = (page, score) => page.waitForFunction(score => {
+  const record = JSON.parse(window.render_game_to_text?.() ?? "{}").application?.record;
+  return record?.status === "saved" && record.score === score;
+}, score);
+
+async function captureEffect(page, target, name, effect) {
+  await page.evaluate(({ target, effect }) => {
+    const host = window.__GRAPHYSX_HOST__;
+    const object = host.world.getEntityObject(target);
+    const [x, y, z] = object.getWorldPosition(object.position.clone()).toArray();
+    host.frameView([x + 5, y + 4.2, z + 7], [x + .5, y + (effect === "smoke" ? 1.8 : .2), z], 0);
+  }, { target, effect });
+  const shot = async visible => {
+    await page.evaluate(({ effect, visible }) => {
+      const host = window.__GRAPHYSX_HOST__;
+      for (const group of host.world.group.children) {
+        if (group.name.startsWith("ArduinoGUI " + effect)) group.visible = visible;
+      }
+      host.requestRender();
+    }, { effect, visible });
+    await drawStudio(page);
+    return page.screenshot(visible ? { path: path.join(output, name + ".png") } : {});
+  };
+  const without = await shot(false), withEffect = await shot(true);
+  const changed = await page.evaluate(async ({ without, withEffect, effect }) => {
+    const decode = async encoded => {
+      const image = new Image();
+      image.src = "data:image/png;base64," + encoded;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(image, 0, 0);
+      return ctx.getImageData(0, 0, image.width, image.height);
+    };
+    const [a, b] = await Promise.all([decode(without), decode(withEffect)]);
+    let pixels = 0;
+    for (let y = .22 * b.height | 0; y < .8 * b.height; y++) {
+      for (let x = .25 * b.width | 0; x < .75 * b.width; x++) {
+        const i = (y * b.width + x) * 4;
+        if (effect === "pickup") {
+          if (b.data[i] - b.data[i + 1] > a.data[i] - a.data[i + 1] + 8) pixels++;
+        } else if (Math.abs(b.data[i] - a.data[i]) + Math.abs(b.data[i + 1] - a.data[i + 1]) + Math.abs(b.data[i + 2] - a.data[i + 2]) > 18) pixels++;
+      }
+    }
+    return pixels;
+  }, { without: without.toString("base64"), withEffect: withEffect.toString("base64"), effect });
+  assert.ok(changed > 20, `The ${effect} changes actual pixels near ${target}, found ${changed}`);
+  return changed;
+}
+
+let context;
+try {
+  context = await newContext(profile);
+  let page = await addPage(context);
+  await openLevel(page, 2);
+  assert.equal((await application(page)).record.score, null);
+  assert.match(await page.locator("[data-ng-record]").innerText(), /Record local.*—/);
+  await play(page);
+  await step(page, .65);
+  await page.waitForFunction(() => window.__GRAPHYSX_HOST__.world.group.children.some(o =>
+    o.name.startsWith("ArduinoGUI smoke") && o.children[0].material.uniforms.uMap.value.image?.width === 108));
+  const initial = smoke(await samples(page));
+  assert.equal(initial.length, 10);
+  assert.ok(initial.every(system => system.count >= 4 && system.count <= 10 && system.color.every(c => c === 1)));
+  assert.equal(pickup(await samples(page)), undefined, "No red particles before collecting");
+  await page.keyboard.press("KeyC");
+  const smokePixels = await captureEffect(page, "arduino-human-1", "level2-smoke", "smoke");
+  assert.deepEqual(smoke(await samples(page)), initial, "Paused frames do not advance the plume");
+
+  const actor = await page.evaluate(() => {
+    const id = "arduino-human-1", api = window.__GRAPHYSX__, host = window.__GRAPHYSX_HOST__;
+    const current = api.query({ ids: [id] })[0], position = [...current.position];
+    position[0] += 2.4;
+    const body = host.world.getEntityObject(id);
+    const system = host.world.group.children.find(o => o.name === "ArduinoGUI smoke · " + body.name);
+    const geometry = system.children[0].geometry, count = geometry.instanceCount;
+    host.world.applyHostPoses([{ id, position, quaternion: [0, 0, 0, 1] }]);
+    for (let i = 0; i < 8 && geometry.instanceCount === count; i++) api.step(1 / 60);
+    return { current: api.query({ ids: [id] })[0].position, radius: current.geometry.radius, system: system.name };
+  });
+  const old = initial.find(system => system.name === actor.system);
+  const moved = smoke(await samples(page)).find(system => system.name === actor.system);
+  assert.ok(moved.count > old.count);
+  assert.ok(Math.abs(moved.offsets[0] - old.offsets[0]) < 1, "Previously born smoke stays in scene space");
+  assert.ok(Math.abs(moved.offsets.at(-3) - actor.current[0]) < .25, JSON.stringify({ newborn: moved.offsets.slice(-3), actor }));
+  assert.ok(Math.abs(moved.offsets.at(-2) - actor.current[1] - actor.radius * 4) < .25, JSON.stringify({ newborn: moved.offsets.slice(-3), actor }));
+
+  assert.equal((await cross(page, [ring1], { visitor: "arduino-coke-10" })).collected.length, 0);
+  assert.equal(pickup(await samples(page)), undefined);
+  assert.equal((await cross(page, [ring1])).collected.length, 1);
+  await step(page, .68);
+  const firstBurst = pickup(await samples(page));
+  assert.ok(firstBurst.count >= 5 && firstBurst.count <= 9);
+  assert.deepEqual(firstBurst.color, [1, 0, 0]);
+  const pickupPixels = await captureEffect(page, ring1, "level2-pickup", "pickup");
+  await cross(page, [ring1]);
+  assert.deepEqual(pickup(await samples(page)).origin, firstBurst.origin, "A hidden pickup cannot restart the burst");
+  assert.equal((await cross(page, [ring2])).collected.length, 2);
+  const secondRing = await page.evaluate(id => window.__GRAPHYSX__.query({ ids: [id] })[0].position, ring2);
+  let burst = pickup(await samples(page));
+  assert.equal(burst.count, 0, "Second pickup replaces the first emitter run");
+  burst.origin.forEach((value, axis) => assert.ok(Math.abs(value - secondRing[axis]) < .01));
+  await step(page, 1.75);
+  assert.equal(pickup(await samples(page)).count, 16);
+  await step(page, 2);
+  assert.equal(pickup(await samples(page)).count, 0, "One-shot particles die with no loop");
+  assert.equal((await cross(page, ["finish"])).lap, 0, "Finish without the halfway gate remains invalid");
+  assert.equal((await application(page)).record.score, null);
+  const lap = await cross(page, ["half", "finish"]);
+  assert.equal(lap.lap, 1);
+  const best = Math.fround(lap.lastLap.score);
+  await waitRecord(page, best);
+  await page.waitForFunction(score => document.querySelector(".gx-bz-status")?.textContent.includes("Record local : " + score), best.toFixed(2));
+  const slower = await cross(page, ["half", "finish"], { wait: 20 });
+  assert.ok(slower.lastLap.score < best);
+  await waitRecord(page, best);
+
+  const restartEvidence = await page.evaluate(() => ({
+    authored: JSON.parse(window.render_game_to_text()).application?.authored,
+    mutations: window.__GRAPHYSX__.events().events.filter(e => e.type === "entity.updated").slice(-8),
+  }));
+  assert.equal(restartEvidence.authored, false, JSON.stringify(restartEvidence));
+  await page.click(".gx-bz-pause-toggle");
+  await page.click('[data-gx-pause-action="restart"]');
+  await page.waitForFunction(() => {
+    const state = JSON.parse(window.render_game_to_text()).application;
+    return state?.phase === "menu" && state.ready;
+  });
+  const restarted = await application(page);
+  assert.equal(restarted.run.collected.length, 0, JSON.stringify(restarted));
+  assert.deepEqual(await samples(page), []);
+  assert.match(await page.locator("[data-ng-record]").innerText(), /Record local.*\d/);
+  await page.click("[data-ng-studio]");
+  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  await namedSave(page, "BallZ ArduinoGUI Level 2");
+  const savedUrl = page.url(), stored = await readStoredScene(page, "BallZ ArduinoGUI Level 2");
+
+  await context.close();
+  context = await newContext(profile);
+  page = await addPage(context);
+  await page.goto(savedUrl);
+  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  await page.waitForFunction(() => window.__GRAPHYSX__?.exportDocument().rules?.presentation?.sourceId === "arduino-level2");
+  assert.equal(await readStoredScene(page, "BallZ ArduinoGUI Level 2"), stored);
+  assert.equal((await sceneDocument(page)).entities.filter(e => e.billboardCycle === "tv3d-fire").length, 10);
+  await page.click("[data-studio-action=test]");
+  await page.locator(".gx-bz-source-hud").waitFor();
+  await freeze(page);
+  await step(page, .4);
+  assert.equal(smoke(await samples(page)).length, 10);
+  await cross(page, [ring3]);
+  await step(page, .35);
+  assert.ok(pickup(await samples(page)).count > 0);
+  await page.waitForFunction(score => document.querySelector(".gx-bz-status")?.textContent.includes("Record local : " + score), best.toFixed(2));
+
+  await openLevel(page, 1);
+  assert.equal((await application(page)).record.score, null);
+  await play(page);
+  const secondTab = await addPage(context);
+  await openLevel(secondTab, 1);
+  await play(secondTab);
+  const [a, b] = await Promise.all([
+    cross(page, [ring1, "half", "finish"], { wait: 2 }),
+    cross(secondTab, [ring1, "half", "finish"], { wait: 8 }),
+  ]);
+  assert.ok(a.lastLap.score > b.lastLap.score);
+  await waitRecord(page, Math.fround(a.lastLap.score));
+  await openLevel(secondTab, 1);
+  await waitRecord(secondTab, Math.fround(a.lastLap.score));
+  await secondTab.close();
+  await openLevel(page, 3);
+  assert.equal((await application(page)).record.score, null);
+  await play(page);
+  const thirdLap = await cross(page, [ring1, "half", "finish"], { wait: 4 });
+  const thirdBest = Math.fround(thirdLap.lastLap.score);
+  await waitRecord(page, thirdBest);
+  await page.reload();
+  await waitRecord(page, thirdBest);
+  await page.selectOption("[data-ng-profile]", "arduino-level2");
+  await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).application?.selected === "arduino-level2");
+  await waitRecord(page, best);
+
+  const unavailable = await addPage(context);
+  await unavailable.addInitScript(() => {
+    const open = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (name, ...args) {
+      if (name === "graphysx.arduino-records.v1") throw new DOMException("Test storage denial", "SecurityError");
+      return open.call(this, name, ...args);
+    };
+  });
+  await openLevel(unavailable, 3);
+  await play(unavailable);
+  const fallback = await cross(unavailable, [ring1, "half", "finish"], { wait: 5 });
+  assert.equal(fallback.lap, 1);
+  await unavailable.waitForFunction(() => document.querySelector(".gx-bz-status")?.textContent.includes("stockage indisponible"));
+  assert.equal((await application(unavailable)).record.status, "session");
+
+  assert.deepEqual(errors, []);
+  await writeFile(path.join(output, "arduino-effects.json"), JSON.stringify({
+    passed: true, base, smokePixels, pickupPixels, level2Best: best,
+    allLevels: [Math.fround(a.lastLap.score), best, thirdBest],
+    checks: ["pause", "world-space smoke", "player-only pickup", "one-shot reset and decay", "ordered lap",
+      "restart", "cold Studio", "two-tab transaction", "independent levels", "storage denial"],
+    errors,
+  }, null, 2));
+  console.log("PASS ArduinoGUI smoke and pickup pixels, Studio cold reopen, best-lap durability in all three profiles");
+} finally {
+  await context?.close();
+}

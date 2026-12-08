@@ -52,6 +52,8 @@ import {
   type AgentWorldSubjectRun,
 } from "./agent-world-rules";
 import { LastLapTrace } from "./last-lap-trace";
+import { ArduinoGameEffects } from "./arduino-game-effects";
+import { arduinoProfile } from "./arduino-profiles";
 // Re-exported so a consumer that already imports the runtime's vocabulary does not have to
 // know the rules layer lives in its own module — `AgentWorldDefinition` and the rules block
 // that hangs off it should arrive from the same place.
@@ -1167,6 +1169,7 @@ export type AgentWorldStreamEvent = {
 export type AgentWorldStreamEventType =
   | "hunt.defeated"
   | "hunt.infected"
+  | "rules.lap"
   | "trigger.enter"
   | "trigger.exit"
   | "crowd.converted"
@@ -1674,6 +1677,7 @@ export class AgentWorldRuntime {
   private rules: AgentWorldRulesDefinition | null = null;
   private run: AgentWorldRunStatus | null = null;
   private lastLapTrace: LastLapTrace | null = null;
+  private arduinoEffects: ArduinoGameEffects | null = null;
   private pathRescue: PathRescue | null = null;
   private showLapTrace = false;
   /**
@@ -2610,6 +2614,7 @@ export class AgentWorldRuntime {
 
   dispose(): void {
     this.clearLapTrace();
+    this.clearArduinoEffects();
     this.physicsWorld.dispose();
     this.groundBody = null;
     disposeObjectTree(this.worldRoot);
@@ -3268,6 +3273,7 @@ export class AgentWorldRuntime {
     validateWorldDefinition(source);
     assertAuthoredWorldEntityNamespaces(source);
     this.clearLapTrace();
+    this.clearArduinoEffects();
     // A wholesale world replacement owns the graph. Host presence controllers keep their
     // membership snapshot and reconcile after `world.loaded`; stale scope ownership must not
     // claim ids in the incoming authored document.
@@ -3377,6 +3383,7 @@ export class AgentWorldRuntime {
   private applyRules(rules: AgentWorldRulesDefinition | null): void {
     if (!rules) {
       this.clearLapTrace();
+      this.clearArduinoEffects();
       this.pathRescue = null;
       this.rules = null;
       this.run = null;
@@ -3409,6 +3416,12 @@ export class AgentWorldRuntime {
     this.definition.rules = deepClone(rules);
     this.pathRescue = this.rules.rescue ? new PathRescue(this.rules.rescue) : null;
     this.clearLapTrace();
+    this.clearArduinoEffects();
+    const profile = arduinoProfile(rules.presentation?.sourceId);
+    const pickupRadius = rules.collectibles?.proximityRadius;
+    if (profile && pickupRadius) {
+      this.arduinoEffects = new ArduinoGameEffects(this.group, pickupRadius / .6, profile === "arduino-level2");
+    }
     if (rules.subjectId && lastLapTraceOption(rules)) {
       this.lastLapTrace = new LastLapTrace(rules.subjectId, this.group, this.showLapTrace);
     }
@@ -3501,6 +3514,13 @@ export class AgentWorldRuntime {
     }
     const before = this.run;
     this.run = advanceRun(before, this.rules, page, snapshot);
+    const score = this.run.lastLap?.score;
+    if (!this.run.desynced && this.run.lap > before.lap && score !== undefined && score > 0
+      && this.rules.scoring?.mode === "collectible-percent-per-lap-time"
+      && this.rules.scoring.timeUnit === "milliseconds" && this.rules.scoring.scale === 1e8) {
+      const profile = arduinoProfile(this.rules.presentation?.sourceId);
+      if (profile) this.emit("rules.lap", this.rules.subjectId ? [this.rules.subjectId] : [], { profile, score });
+    }
     const trace = this.lastLapTrace;
     if (trace && before.phase === "running") {
       const subject = this.entities.get(trace.subjectId)?.object;
@@ -3542,6 +3562,11 @@ export class AgentWorldRuntime {
   private clearLapTrace(): void {
     this.lastLapTrace?.reset();
     this.lastLapTrace = null;
+  }
+
+  private clearArduinoEffects(): void {
+    this.arduinoEffects?.reset();
+    this.arduinoEffects = null;
   }
 
   /** The current run, or null when the scene declares no rules. */
@@ -3611,6 +3636,7 @@ export class AgentWorldRuntime {
    */
   resetRun(): AgentWorldResult<AgentWorldRunStatus | null> {
     if (!this.rules) return this.failure("This scene declares no rules");
+    this.arduinoEffects?.reset();
     const spawn = this.rules.spawn;
     if (spawn) this.returnToSpawn(spawn.entityId, spawn.position);
     this.pathRescue = this.rules.rescue ? new PathRescue(this.rules.rescue) : null;
@@ -3783,11 +3809,18 @@ export class AgentWorldRuntime {
     // Emitters, water and flocks tick inside updateSimulation, so they inherit pause/step for
     // free — `api.pause(true)` freezes the murmuration, and `api.step(dt)` advances it one
     // deterministic slice, exactly as it does a rigid body.
+    const burningActors = this.arduinoEffects?.hasSmoke ? new Map<Object3D, number>() : null;
     for (const runtime of this.entities.values()) {
       const particles = findParticleSystem(runtime.object);
       if (runtime.definition.billboardCycle) {
         const cycle = runtime.object.children[0] as ArchiveBillboardCycle;
         cycle.sample(this.elapsedSeconds);
+        if (burningActors && runtime.definition.billboardCycle === "tv3d-fire" && runtime.object.visible) {
+          const actor = runtime.definition.parentId && this.entities.get(runtime.definition.parentId);
+          if (actor && actor.definition.type === "sphere" && actor.object.visible) {
+            burningActors.set(actor.object, actor.definition.geometry.radius);
+          }
+        }
       }
       this.updateVisualEffects(runtime);
       findVoxelFace(runtime.object)?.update(deltaSeconds);
@@ -3832,6 +3865,7 @@ export class AgentWorldRuntime {
     // never open a second frame loop.
     this.drawSurfaces(deltaSeconds);
     // Last, so the rules see the crossings this slice produced rather than last slice's.
+    this.arduinoEffects?.step(deltaSeconds, burningActors);
     if (!synchronizeOnly) this.updateRules(deltaSeconds > 0);
   }
 
@@ -4406,6 +4440,9 @@ export class AgentWorldRuntime {
         if (allowedCollector && trigger.definition.interactions.length > 0 && trigger.definition.visible !== false) {
           try {
             this.interactInternal(triggerId);
+            if (isRulesCollectible && !trigger.definition.visible && trigger.definition.tags.includes("arduino-ring")) {
+              this.arduinoEffects?.collect(trigger.object);
+            }
           } catch (error) {
             // One malformed trigger must not stop the simulation for everything else.
             this.recordEvent("trigger.rejected", `${triggerId}: ${error instanceof Error ? error.message : String(error)}`);

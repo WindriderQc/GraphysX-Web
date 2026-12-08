@@ -23,6 +23,8 @@ import {
   type LevelFinishSummary,
 } from "./scoreboard";
 import arduinoMedia from "./content/arduino-native.json";
+import { arduinoProfile } from "./arduino-profiles";
+import { arduinoRecordLabel, refreshArduinoRecord } from "./arduino-records";
 
 /**
  * The thin play layer over a materialised level: arrow keys push the ball, a HUD that renders
@@ -81,6 +83,8 @@ export function mountBallzPlay(
 ): () => void {
   const exitLabel = options.exitLabel ?? "← Back";
   const rules = api.rules.get();
+  const recordProfile = arduinoProfile(rules?.presentation?.sourceId);
+  if (recordProfile) void refreshArduinoRecord(recordProfile);
   const hunt = rules?.hunt;
   const players = api.query({ tag: "player" });
   // Rules are the authority: composed courses deliberately use their own subject ids
@@ -308,7 +312,8 @@ export function mountBallzPlay(
       const dt = lastSpeedSample ? run.elapsedSeconds - lastSpeedSample.at : 0;
       const speed = position && lastSpeedSample && dt > 0 ? Math.hypot(...position.map((n, i) => n - lastSpeedSample!.position[i])) / dt : 0;
       if (position) lastSpeedSample = { at: run.elapsedSeconds, position };
-      status.textContent = presentationHud(rules.presentation, sourceCountdownActive ? { ...run, elapsedSeconds: 0 } : run, speed).join("  ·  ");
+      const record = recordProfile && arduinoRecordLabel(recordProfile);
+      status.textContent = presentationHud(rules.presentation, sourceCountdownActive ? { ...run, elapsedSeconds: 0 } : run, speed, record).join("  ·  ");
       if (run.rescue?.active) status.append("  ·  Avion de secours en approche");
       updateHint();
       return;

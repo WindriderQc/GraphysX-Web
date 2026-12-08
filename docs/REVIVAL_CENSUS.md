@@ -136,16 +136,16 @@ Contrôles liés : [smoke-math-lab.mjs](../scripts/smoke-math-lab.mjs), [native-
 
 Source : 2. ArduinoGUI screen flow, ligne 63 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les trois profils ArduinoGUI retrouvent les vingt anneaux et leurs jetons, le score en pourcentage par milliseconde, les tours et leur tracé, la caméra orbitale, la piste et le sauvetage par AirplaneLP. Le Level 2 retrouve ses dix humains et le cycle de flamme de StockRoom.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les trois profils ArduinoGUI retrouvent les vingt anneaux, leurs jetons et leur jet rouge au ramassage, le score par tour et son record local, le tracé du dernier tour, la caméra orbitale, la piste et le sauvetage AirplaneLP. Le Level 2 retrouve les flammes et la fumée de ses dix humains.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Fumée et particules au ramassage, meilleurs scores persistants, mouvements Newton, rendu TV3D et matériel restent à qualifier. Le port ajuste les angles de la caméra, borne la chute Web et utilise des parcours humains reproductibles.
+À poursuivre : Les mouvements Newton, la marche d’origine des humains, le rendu TV3D et le matériel restent à qualifier. Le port ajuste les angles de la caméra, borne la chute Web et utilise des parcours humains reproductibles et le moteur de particules Web.
 
-Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [public/assets/ports/native-gameplay-v3.json](../public/assets/ports/native-gameplay-v3.json).
+Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [src/arduino-game-effects.ts](../src/arduino-game-effects.ts), [src/arduino-records.ts](../src/arduino-records.ts), [public/assets/ports/native-gameplay-v4.json](../public/assets/ports/native-gameplay-v4.json).
 
-Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
+Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-native-gameplay-arduino-effects.mjs](../scripts/smoke-native-gameplay-arduino-effects.mjs).
 
 <a id="archive-census-10"></a>
 ## 10. Default Terrain / Atmosphere Scene

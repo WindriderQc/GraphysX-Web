@@ -23,7 +23,7 @@ describe("verification by changed area", () => {
       assert.equal(plan.mode, "targeted", file);
       assert.equal(plan.deploy, true, file);
       assert.deepEqual(new Set(names(plan)), new Set([
-        "native-gameplay", "native-gameplay-lifecycle", "studio-simple", "my-creations", "roundtrip",
+        "native-gameplay", "native-gameplay-lifecycle", "native-gameplay-arduino-effects", "studio-simple", "my-creations", "roundtrip",
         "standalone", "product-assets", "asset-guard",
       ]));
     }

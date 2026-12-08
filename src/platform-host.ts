@@ -49,6 +49,8 @@ import {
 import { createAgentWorldApi } from "./agent-world-api";
 import { AgentWorldAudioLayer } from "./agent-world-audio";
 import { mountBallzPlay } from "./ballz-play";
+import { arduinoProfile } from "./arduino-profiles";
+import { registerArduinoRecord } from "./arduino-records";
 import { createOverlaySketch, type AgentWorldOverlayId, type OverlaySketch } from "./agent-world-overlay";
 import { createGraphysXAgentToolBridge, type GraphysXAgentToolBridge } from "./agent-world-bridge";
 import { orientArchiveCubeTexture, retainNativeCubeTexture } from "./archive-skybox";
@@ -468,6 +470,10 @@ export class PlatformHost {
     // Subscribing to `world.loaded` fixes it for every caller at once rather than asking each
     // one to remember. Push-based, so it costs nothing per frame.
     this.unsubscribeEvents = this.world.subscribeEvents((event) => {
+      if (event.type === "rules.lap" && this.currentMode === "play") {
+        const profile = arduinoProfile(event.data.profile);
+        if (profile) void registerArduinoRecord(profile, event.data.score);
+      }
       if (event.type === "entity.spawned" || event.type === "entity.removed" || event.type === "world.loaded") {
         this.refreshWaterSurfaces();
       }

@@ -44,7 +44,10 @@ def run(archive, check):
     def output(relative, data):
         destination = ROOT / relative
         if check:
-            assert destination.read_bytes() == data, destination
+            existing = destination.read_bytes()
+            if destination.suffix == ".json":
+                existing = existing.replace(b"\r\n", b"\n")
+            assert existing == data, destination
         else:
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(data)
@@ -113,7 +116,51 @@ def run(archive, check):
         },
     }
     output("src/content/arduino-native.json", (json.dumps(payload, indent=2) + "\n").encode("utf-8"))
+
+    particle_path = "StockRoom/particle.dds"
+    particle = read(particle_path)
+    # This archived surface is already distributed unchanged with Suzanne 1.
+    assert particle == (ROOT / "public/assets/textures/suzanne1/particle.dds").read_bytes()
+    frame = Image.open(BytesIO(particle)).convert("RGBA")
+    packed = BytesIO()
+    frame.save(packed, format="PNG", compress_level=9)
+    particle_url = f"{ASSET_DIR}/particle-rgba-v1.png"
+    output("public" + particle_url, packed.getvalue())
+    effects = {
+        "schema": "graphysx.arduino-effects/v1",
+        "revision": REVISION,
+        "sources": [
+            {"path": file, **fingerprint(read(file))}
+            for file in ("GraphysX/Human.cpp", "GraphysX/ParticleEffect.cpp",
+                         "GraphysX/RingSys.cpp", "GfxNet/RingSys.cpp",
+                         "ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+                         "ArduinoGUI/ArduinoGUI/LevelList.cs", "StockRoom/levelList.xml", "Deps/TV3D65.dll")
+        ],
+        "texture": {
+            "path": particle_path, **fingerprint(particle), "size": list(frame.size),
+            "rgbaSha256": sha256(frame.tobytes()).hexdigest(),
+            "png": {"url": particle_url, **fingerprint(packed.getvalue())},
+        },
+        # Defaults checked by saving and stepping both C++ setups with the pinned TV3D DLL.
+        "generationSpeedMilliseconds": 100,
+        "gravity": [0, -.5, 0],
+        "direction": [1, 1, 0],
+        "blending": "source-alpha",
+        "particleChange": "alpha",
+        "smoke": {
+            "maxParticles": 64, "lifetimeSeconds": 1, "power": 2, "size": .5,
+            "randomDirectionFactor": [.25, .5, 0], "color": [1, 1, 1, 1],
+            "radiusOffset": 4, "looping": True,
+        },
+        "pickup": {
+            "maxParticles": 16, "lifetimeSeconds": 2, "power": .15, "size": 1,
+            "randomDirectionFactor": [.5, .5, 0], "color": [1, 0, 0, 1],
+            "looping": False,
+        },
+    }
+    output("src/content/arduino-effects.json", (json.dumps(effects, indent=2) + "\n").encode("utf-8"))
     print(f"PASS {len(sources)} sources, {len(media)} exact files and {len(flame_frames)} unresampled flame frames")
+    print(f"PASS {frame.width}×{frame.height} source particle RGBA and ArduinoGUI effects evidence")
 
 
 if __name__ == "__main__":

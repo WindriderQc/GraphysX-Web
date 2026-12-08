@@ -38,7 +38,11 @@ export function composeArduinoRules(
   const player = definition.entities.find(entity => entity.id === subject);
   const arrow = player?.steering?.arrowId;
   const radius = .3 * scale;
-  const entities = definition.entities.filter(entity => !entity.tags?.includes("collectible") && entity.id !== half && entity.id !== finish)
+  // The continuous ArduinoGUI sessions have no countdown. Leaving these
+  // generated race glyphs in place makes the play layer's teardown look like
+  // an authored visibility edit and prevents the source from restarting.
+  const entities = definition.entities.filter(entity =>
+    !entity.tags?.includes("collectible") && !entity.tags?.includes("countdown") && entity.id !== half && entity.id !== finish)
     .map(entity => {
       if (entity.id === "ballz-lap-display") return { ...entity, visible: false };
       if (entity.id === subject) return {

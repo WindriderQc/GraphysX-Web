@@ -13,7 +13,7 @@ const out=await fs.mkdtemp(path.join(tmpdir(),'graphysx-native-gameplay-contract
 await build({configFile:false,publicDir:false,logLevel:'silent',ssr:{noExternal:true},build:{ssr:true,outDir:out,minify:false,rollupOptions:{input:{contract:'test/fixtures/native-gameplay-contract-entry.ts'},output:{format:'es',entryFileNames:'[name].mjs'}}}});
 const {composeNativeGame,parseLevelAscii,AgentWorldRuntime,createAgentWorldApi,sampleRescuePath}=await import(pathToFileURL(path.join(out,'contract.mjs')).href);
 after(async()=>{const relative=path.relative(path.resolve(tmpdir()),path.resolve(out));assert.ok(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative)&&path.basename(out).startsWith('graphysx-native-gameplay-contract-'));await fs.rm(out,{recursive:true,force:true});});
-const source=JSON.parse(await fs.readFile('public/assets/ports/native-gameplay-v3.json')),unity=JSON.parse(await fs.readFile('public/assets/ports/archive-ballz18.json'));
+const source=JSON.parse(await fs.readFile('public/assets/ports/native-gameplay-v4.json')),unity=JSON.parse(await fs.readFile('public/assets/ports/archive-ballz18.json'));
 const tv3dFlight = JSON.parse(await fs.readFile('scripts/fixtures/suzanne-airplane/tv3d-motion.json', 'utf8'));
 function compose(id){const runtime=new AgentWorldRuntime({schema:'graphysx.agent-world/v2',id:'source-contract',label:'Source contract',entities:[]}),base=createAgentWorldApi(runtime),api=new Proxy(base,{get(target,key){if(key==='levels')throw Error('Native selection must not access personal level storage');return target[key];}});try{composeNativeGame(api,source,source.profiles.find(p=>p.id===id),unity);return api.exportDocument();}finally{runtime.dispose();}}
 test('every native composition passes the real persisted-scene validator without personal level storage',()=>{
@@ -306,7 +306,7 @@ test('Suzanne last-lap line takes every hundredth active update and replaces onl
   }
 });
 test('continuous C# profiles keep the finite modern lap counter as hidden editable evidence',()=>{
- for(const id of ['arduino-level1','arduino-level2']){const d=compose(id);assert.equal(d.rules.completion,'manual');assert.equal(d.entities.find(e=>e.id==='ballz-lap-display').visible,false);assert.ok(d.entities.some(e=>e.id==='ballz-lap-digit-1'));}
+ for(const id of ['arduino-level1','arduino-level2']){const d=compose(id);assert.equal(d.rules.completion,'manual');assert.equal(d.entities.find(e=>e.id==='ballz-lap-display').visible,false);assert.ok(d.entities.some(e=>e.id==='ballz-lap-digit-1'));assert.equal(d.entities.some(e=>e.tags?.includes('countdown')),false);}
 });
 test('Unity keeps its source finish scale and complete quaternion-derived rotation and countdown data',()=>{
  const d=compose('unity-ballz18'),f=d.entities.find(e=>e.id==='ballz18-finish');

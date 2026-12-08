@@ -742,10 +742,9 @@ function createSpriteTexture(sprite: AgentWorldEmitterSprite): Texture {
   return texture;
 }
 
-function getSpriteTexture(sprite: AgentWorldEmitterSprite): Texture {
+function getSpriteTexture({ sprite, native }: AgentWorldEmitterDescriptor): Texture {
   const cached = spriteCache.get(sprite);
   if (cached) return cached;
-  const native = sprite.startsWith("native:") && sprite !== "native:missing" ? GRAPHYSX_AGENT_WORLD_EMITTERS.find(d => d.sprite === sprite)?.native : undefined;
   const texture = native?.textureUrl && !isHeadless() ? new TextureLoader().load(import.meta.env.BASE_URL + native.textureUrl.slice(1)) : createSpriteTexture(sprite);
   texture.name = sprite;
   spriteCache.set(sprite, texture);
@@ -873,13 +872,13 @@ export class AgentWorldParticleSystem {
   private nativeBounds: Box3 | null = null;
   private random: () => number;
 
-  constructor(config: ResolvedAgentWorldEmitter) {
+  constructor(config: ResolvedAgentWorldEmitter, descriptor = findAgentWorldEmitterPreset(config.preset)) {
     this.config = config;
-    this.descriptor = findAgentWorldEmitterPreset(config.preset);
+    this.descriptor = descriptor;
     this.random = mulberry32(config.seed);
     this.geometry = new BufferGeometry();
     this.material = new ShaderMaterial({
-      uniforms: { uMap: { value: getSpriteTexture(this.descriptor.sprite) }, uPixelScale: { value: 400 }, uAlphaCutoff: { value: .004 } },
+      uniforms: { uMap: { value: getSpriteTexture(this.descriptor) }, uPixelScale: { value: 400 }, uAlphaCutoff: { value: .004 } },
       vertexShader: VERTEX_SHADER,
       fragmentShader: FRAGMENT_SHADER,
       transparent: true,
@@ -928,7 +927,7 @@ export class AgentWorldParticleSystem {
     this.config = config;
     if (presetChanged) {
       this.descriptor = findAgentWorldEmitterPreset(config.preset);
-      this.material.uniforms.uMap.value = getSpriteTexture(this.descriptor.sprite);
+      this.material.uniforms.uMap.value = getSpriteTexture(this.descriptor);
       this.material.blending = this.descriptor.blending === "additive" ? AdditiveBlending : NormalBlending;
       this.material.defines = this.descriptor.blending === "additive" ? { GX_ADDITIVE: "" } : {};
       this.material.needsUpdate = true;
@@ -938,9 +937,7 @@ export class AgentWorldParticleSystem {
     const nativeReset = Boolean(this.descriptor.native && seedChanged);
     if (capacityChanged || nativeReset || presetChanged && (wasNative || this.descriptor.native)) {
       this.allocate(config.maxParticles);
-      this.live = 0;
-      this.emissionCredit = 0;
-      this.spawnedTotal = 0; this.nativeAccumulator = 0; this.nativeTicks = 0; this.animationSample = null;
+      this.clearParticles();
     }
     this.ensureNativeBillboards();
     if (presetChanged || capacityChanged) this.prewarm();
@@ -951,12 +948,30 @@ export class AgentWorldParticleSystem {
    * Advance the simulation. Called from the runtime's `updateSimulation`, so an emitter honours
    * pause/step exactly like every other simulated thing in the scene.
    */
-  update(deltaSeconds: number): void {
+  update(deltaSeconds: number, emissionOrigin?: Vector3): void {
     if (this.descriptor.native) {
       this.nativeAccumulator += Math.max(0, deltaSeconds);
-      while (this.nativeAccumulator + 1e-10 >= 1 / 120) { this.nativeTicks += 1; this.simulate(1 / 120); this.nativeAccumulator -= 1 / 120; }
-    } else if (deltaSeconds > 0) this.simulate(deltaSeconds);
+      while (this.nativeAccumulator + 1e-10 >= 1 / 120) {
+        this.nativeTicks += 1;
+        this.simulate(1 / 120, emissionOrigin);
+        this.nativeAccumulator -= 1 / 120;
+      }
+    } else if (deltaSeconds > 0) this.simulate(deltaSeconds, emissionOrigin);
     this.writeBuffers();
+  }
+
+  restart(): void {
+    this.clearParticles();
+    this.writeBuffers();
+  }
+
+  private clearParticles(): void {
+    this.live = 0;
+    this.emissionCredit = 0;
+    this.spawnedTotal = 0;
+    this.nativeAccumulator = 0;
+    this.nativeTicks = 0;
+    this.animationSample = null;
   }
 
   dispose(): void {
@@ -977,7 +992,7 @@ export class AgentWorldParticleSystem {
 
   /** Instanced quads keep native large billboards independent of GPU point-size limits. */
   private ensureNativeBillboards(): void {
-    this.nativeBounds = this.descriptor.native ? nativeParticleTravelBounds(this.config) : null;
+    this.nativeBounds = this.descriptor.native ? computeNativeParticleBounds(this.config, this.descriptor) : null;
     if (!this.descriptor.native) { if (this.nativeMesh) this.nativeMesh.visible = false; return; }
     if (!this.nativeGeometry) {
       this.nativeGeometry = new InstancedBufferGeometry();
@@ -1039,7 +1054,7 @@ export class AgentWorldParticleSystem {
     this.geometry.boundingBox = null;
   }
 
-  private simulate(deltaSeconds: number): void {
+  private simulate(deltaSeconds: number, emissionOrigin?: Vector3): void {
     const { gravity, lifetimeSeconds, enabled } = this.config;
     const native = this.descriptor.native?.emitter;
     this.animationSample = native?.emitterKeyframes.length ? sampleNativeEmitterAnimation(native, this.config, this.nativeTicks / 120) : null;
@@ -1077,7 +1092,7 @@ export class AgentWorldParticleSystem {
     this.emissionCredit = Math.min(this.emissionCredit + rate * deltaSeconds, this.capacity);
     while (this.emissionCredit >= 1 && this.live < this.capacity && (!this.descriptor.native || this.descriptor.native.emitter.looping || this.spawnedTotal < this.capacity)) {
       this.emissionCredit -= 1;
-      this.spawn();
+      this.spawn(emissionOrigin);
       this.spawnedTotal += 1;
     }
     if (this.live >= this.capacity) this.emissionCredit = 0;
@@ -1102,7 +1117,7 @@ export class AgentWorldParticleSystem {
     this.live = last;
   }
 
-  private spawn(): void {
+  private spawn(emissionOrigin?: Vector3): void {
     const index = this.live;
     this.live += 1;
     const offset = index * 3;
@@ -1131,9 +1146,9 @@ export class AgentWorldParticleSystem {
     }
     if (this.descriptor.native?.emitter.shape === 4) { const axis = Math.floor(random() * 3), value = [ox, oy, oz]; value[axis] = (random() < .5 ? -1 : 1) * volume[axis] * volumeScale; [ox, oy, oz] = value; }
     const origin = this.animationSample?.positionOffset;
-    this.positions[offset] = ox + (origin?.[0] ?? 0);
-    this.positions[offset + 1] = oy + (origin?.[1] ?? 0);
-    this.positions[offset + 2] = oz + (origin?.[2] ?? 0);
+    this.positions[offset] = ox + (origin?.[0] ?? 0) + (emissionOrigin?.x ?? 0);
+    this.positions[offset + 1] = oy + (origin?.[1] ?? 0) + (emissionOrigin?.y ?? 0);
+    this.positions[offset + 2] = oz + (origin?.[2] ?? 0) + (emissionOrigin?.z ?? 0);
 
     // The archive's randomDirectionFactor is a per-axis jitter around the bias direction.
     const jitter = this.descriptor.provenance.archive.randomDirectionFactor;

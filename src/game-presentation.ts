@@ -15,7 +15,7 @@ export function arenaCameraPosition(orbit: ArenaCameraOrbit, subject: Vector3, o
 }
 
 /** HUD reads the authoritative run; it never counts an event or changes a rule. */
-export function presentationHud(presentation: GamePresentation, run: AgentWorldRunStatus, speed?: number): string[] {
+export function presentationHud(presentation: GamePresentation, run: AgentWorldRunStatus, speed?: number, recordLabel?: string): string[] {
   const hud = presentation.hud;
   const seconds = (value: number) => value.toFixed(2).replace(".", ",") + " s";
   return (hud?.fields ?? []).map(field => {
@@ -25,7 +25,8 @@ export function presentationHud(presentation: GamePresentation, run: AgentWorldR
       case "score": {
         if (hud?.score === "lap-score" || hud?.score === "source-lap-score") {
           const label = hud.score === "source-lap-score" ? "Score" : "Score adapté";
-          return `${label} : ${run.lastLap?.score?.toFixed(2) ?? "—"} · Meilleur : ${run.bestLapScore?.toFixed(2) ?? "—"}`;
+          const best = recordLabel ?? `Meilleur : ${run.bestLapScore?.toFixed(2) ?? "—"}`;
+          return `${label} : ${run.lastLap?.score?.toFixed(2) ?? "—"} · ${best}`;
         }
         return "Score : " + run.collected.length;
       }
