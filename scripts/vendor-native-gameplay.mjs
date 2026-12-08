@@ -63,6 +63,38 @@ export async function nativeGameplayEvidenceV3(options) {
   arduino,
  };
 }
+export async function nativeGameplayEvidenceV4(options) {
+ const previous = await nativeGameplayEvidenceV3(options);
+ const effects = JSON.parse(await fs.readFile(path.join(root, 'src/content/arduino-effects.json')));
+ const asset = effects.texture.png;
+ const bytes = await fs.readFile(path.join(root, 'public', asset.url));
+ assert.equal(bytes.length, asset.bytes, asset.url);
+ assert.equal(hash(bytes), asset.sha256, asset.url);
+ const dds = await fs.readFile(path.join(root, 'public/assets/textures/suzanne1/particle.dds'));
+ assert.equal(dds.length, effects.texture.bytes);
+ assert.equal(hash(dds), effects.texture.sha256);
+ assert.equal(effects.revision, previous.arduino.revision);
+ return {
+  ...previous,
+  profiles: previous.profiles.map(profile => profile.kind === 'lap-score' ? {
+   ...profile,
+   summary: profile.id === 'arduino-level2'
+    ? 'Vingt anneaux, humains en flammes avec leur fumée TV3D, avion de secours et record par niveau.'
+    : 'Vingt anneaux avec leur effet de ramassage TV3D, tours continus, avion de secours et record par niveau.',
+  } : profile),
+  findings: [
+   ...previous.findings.map(finding => finding.id === 'arduino-host-extras' ? {
+    ...finding,
+    detail: 'The runway, ten Coke cylinders, SuperCage and Level 2 flame humans are in the scene. Human wandering uses short deterministic editable paths. Native materials and Arduino input still differ. The archived ShootBullet launch line is commented out.',
+   } : finding),
+   { id: 'arduino-particles', state: 'recovered-with-current-integrator', sources: effects.sources.map(file => file.path),
+    detail: 'The two C++ point emitters use the same original particle.dds. Measured TV3D defaults include −0.5 native-unit vertical gravity, source-alpha blend and alpha change. Smoke is born 4 radii above a Level 2 actor. The single red pickup emitter restarts on the latest accepted ring. PNG retains the original decoded pixels. Current 120 Hz seeded motion, alpha fade and interval timing adapt the legacy renderer.' },
+   { id: 'arduino-records', state: 'recovered-with-browser-storage', sources: ['ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs', 'ArduinoGUI/ArduinoGUI/LevelList.cs', 'StockRoom/levelList.xml'],
+    detail: 'The personal best is a single-precision maximum per source profile. A valid lap commits its best in the browser, with transactional comparison across tabs. StockRoom scores remain separately labelled archive references.' },
+  ],
+  arduinoEffects: effects,
+ };
+}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  if(process.argv.includes('--capture'))await capture();
  const d=await nativeGameplayEvidence({audit:process.argv.includes('--audit-source')}),out=path.join(root,'public/assets/ports/native-gameplay-v2.json'),encoded=JSON.stringify(d,null,2)+'\n';
@@ -72,5 +104,10 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  const currentText = JSON.stringify(current, null, 2) + '\n';
  if (process.argv.includes('--check')) assert.equal((await fs.readFile(currentOut, 'utf8')).replace(/\r\n/g, '\n'), currentText);
  else await fs.writeFile(currentOut, currentText);
+ const effects = await nativeGameplayEvidenceV4();
+ const effectsOut = path.join(root, 'public/assets/ports/native-gameplay-v4.json');
+ const effectsText = JSON.stringify(effects, null, 2) + '\n';
+ if (process.argv.includes('--check')) assert.equal((await fs.readFile(effectsOut, 'utf8')).replace(/\r\n/g, '\n'), effectsText);
+ else await fs.writeFile(effectsOut, effectsText);
  console.log(JSON.stringify({passed:true,profiles:d.profiles.length,sources:d.sources.length,unityFollowAttached:d.unityCamera.followScriptAttached}));
 }

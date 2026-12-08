@@ -1,0 +1,111 @@
+{
+  "schema": "graphysx.arduino-effects/v1",
+  "revision": "e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d",
+  "sources": [
+    {
+      "path": "GraphysX/Human.cpp",
+      "bytes": 2709,
+      "sha256": "b280607f4207fc821f36c092ec2acd691a625407bf45f91e4afee928539bb952"
+    },
+    {
+      "path": "GraphysX/ParticleEffect.cpp",
+      "bytes": 2209,
+      "sha256": "9731894211bb2e99c68d8165277b71bcbf13fbe5b56c0e1ec348849bd16fd561"
+    },
+    {
+      "path": "GraphysX/RingSys.cpp",
+      "bytes": 6559,
+      "sha256": "0443fbc0873b42b04136adec27c2950195e203514c5544bd02c8b1cc959870ee"
+    },
+    {
+      "path": "GfxNet/RingSys.cpp",
+      "bytes": 819,
+      "sha256": "7c49e8fdeab3486fac83369b599da1256c22175f7589e031fe1159f0479d1a00"
+    },
+    {
+      "path": "ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+      "bytes": 8176,
+      "sha256": "5555bb6fa517885e92c8181525a8c2a4bac73b812c1703654fabe9b5248c96a5"
+    },
+    {
+      "path": "ArduinoGUI/ArduinoGUI/LevelList.cs",
+      "bytes": 2800,
+      "sha256": "c36308ee1bbf54d293360447ea89328cee2c58a600bf161b8647cc16bd298bfa"
+    },
+    {
+      "path": "StockRoom/levelList.xml",
+      "bytes": 1557,
+      "sha256": "93f5926f36d4105c12cf2775d28a0e7b9ac05a3b008e78ee0b6431f5031615b5"
+    },
+    {
+      "path": "Deps/TV3D65.dll",
+      "bytes": 3854336,
+      "sha256": "6ff85701fda2a3bda6ef7abd8e907368e846e99546847606833f3bcd7df69463"
+    }
+  ],
+  "texture": {
+    "path": "StockRoom/particle.dds",
+    "bytes": 62224,
+    "sha256": "c3360ec03465f328992c491a13fab8aa141b54ffcf129256ec9511ef53143bc2",
+    "size": [
+      108,
+      108
+    ],
+    "rgbaSha256": "b2e5be529f78c55b4b8176885d6b9c856d6cff29b830aea0e25c59e943daee71",
+    "png": {
+      "url": "/assets/ports/arduino-native/particle-rgba-v1.png",
+      "bytes": 8911,
+      "sha256": "8e7317449f793cf179b0d4643eba55514a2f5ada69e528ec7c43d6e13536f032"
+    }
+  },
+  "generationSpeedMilliseconds": 100,
+  "gravity": [
+    0,
+    -0.5,
+    0
+  ],
+  "direction": [
+    1,
+    1,
+    0
+  ],
+  "blending": "source-alpha",
+  "particleChange": "alpha",
+  "smoke": {
+    "maxParticles": 64,
+    "lifetimeSeconds": 1,
+    "power": 2,
+    "size": 0.5,
+    "randomDirectionFactor": [
+      0.25,
+      0.5,
+      0
+    ],
+    "color": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "radiusOffset": 4,
+    "looping": true
+  },
+  "pickup": {
+    "maxParticles": 16,
+    "lifetimeSeconds": 2,
+    "power": 0.15,
+    "size": 1,
+    "randomDirectionFactor": [
+      0.5,
+      0.5,
+      0
+    ],
+    "color": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "looping": false
+  }
+}

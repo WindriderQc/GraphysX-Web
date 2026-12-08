@@ -14,7 +14,7 @@ moteurs, ni la parité de tous leurs helpers ou de leurs objets de test.
 | Suzanne 1 · Scene3D C++ | Deux anneaux parmi quinze terminent le niveau. Demi-tour puis arrivée comptent les tours et révèlent le tracé jaune du dernier tour. Time, Score, Lap et le tiret du champ Speed. | Position fixe au centre de la carte à hauteur10 native, regard vers la bille. Conversion centrée ×2,4 de la composition déjà portée. |
 | Suzanne 2 · Scene3D C++ | Même seuil de deux anneaux et même tracé du dernier tour. Le bouton de niveau suivant retrouve la boucle des deux niveaux. | Même caméra de l’update actif. La pose d’entrée est remplacée par cet update dans la source. |
 | Level 1 · ArduinoGUI C# | Vingt anneaux, compteur de jetons d’origine, tours continus, score par pourcentage et tracé du dernier tour. L’avion récupère la bille qui sort du plateau. | Orbite autour du plateau et regard vers la bille. Inclinaison convertie en radians et mouvement lissé. |
-| Level 2 · ArduinoGUI C# | Mêmes règles. Les dix sphères Human du LevelList retrouvent leur flamme d’origine. | Même orbite. Les déplacements des humains suivent de courtes boucles éditables. |
+| Level 2 · ArduinoGUI C# | Mêmes règles. Les dix sphères Human du LevelList retrouvent leur flamme et leur fumée d’origine. | Même orbite. Les déplacements des humains suivent de courtes boucles éditables. |
 | Level 3 · ArduinoGUI C# | Même session. Les vingt marqueurs `r` produisent les anneaux surélevés de la source. | Même orbite, rapportée aux dimensions 20 × 19 du plateau. |
 | BallZ18 · Unity Level01 | Départ3/2/1 aux instants0,5/1,5/2,5s, GO à3,5s et sons sources. Demi-tour avant arrivée ; temps du tour et dernier tour, sans arrêt après trois tours. L’arrivée reprend sa pose Unity complète, distincte de la correction du défi moderne. | Pose sérialisée et champ60°. `CameraFollow.cs` existe, mais sa GUID n’est pas attachée à Main Camera dans Level01. |
 | Math Game · C++ | Démonstration sans victoire : 100×100 cubes, x entier −50…49, z de0 à148,5, y brut `ax²+bx+c` ou `mx+b`. A/B/C/M commencent à0. X est lu mais inutilisé par les équations. | Caméra `[0,0,-200]` vers `[0,50,100]`, ciel NightSky déjà récupéré. Éclairage actuel. |
@@ -146,17 +146,44 @@ préexistant de nom de police dans la copie de travail de `RingSys.cpp` est cons
   regroupées sans rééchantillonnage et lues à 15 i/s. Les humains utilisent des
   parcours reproductibles. La visée utilise le modèle BallFire avec FireArrow800.
 
-Les données d’origine et les empreintes sont publiées dans
-[`native-gameplay-v3.json`](../public/assets/ports/native-gameplay-v3.json).
+### Fumée, ramassage et records
+
+- `Human.cpp` et `ParticleEffect.cpp` posent un émetteur blanc à quatre rayons
+  au-dessus de chaque sphère enflammée. Les nouvelles bouffées suivent la
+  position du personnage et les particules déjà émises continuent dans l’espace
+  de la scène. La source fixe une taille de 0,5 unité, une durée de vie de 1 s
+  et une réserve de 64 particules par humain du Level 2.
+- `RingSys.cpp` déplace et réinitialise son unique émetteur rouge sur l’anneau
+  ramassé. Les trois profils reproduisent ce départ uniquement quand la bille
+  prend un anneau. L’appel C# donne des billboards de 1 unité, 16 particules au
+  maximum et une durée de vie de 2 s. Un nouveau ramassage remplace le jet précédent.
+- Les deux émetteurs utilisent les pixels RGBA de `StockRoom/particle.dds` et un
+  intervalle de génération de 100 ms. Un essai de sauvegarde et de simulation des
+  émetteurs dans la DLL TV3D archivée confirme l’alpha et la gravité verticale
+  par défaut de −0,5 unité/s². Le port utilise un pas de 120 Hz, un aléa
+  déterministe et une décroissance linéaire de l’alpha. Le moteur TV3D mesuré
+  décale certaines naissances avec sa cadence de mise à jour.
+- Le C# compare le score du tour au meilleur du niveau et réécrit `levelList.xml`
+  en quittant. Le Web enregistre le maximum en simple précision dès le tour
+  valide, par niveau, dans IndexedDB. Deux onglets comparent leur score dans une
+  transaction. Le record est visible avant le départ et à la reprise dans le
+  Studio. Les chiffres fournis par l’archive restent dans les détails de la
+  source. Le record personnel appartient à ce navigateur et les sauvegardes de
+  scènes restent portables.
+- Relancer un profil ArduinoGUI recrée ses anneaux et ses tours. Les chiffres
+  du compte à rebours du défi Web sont retirés de ces sessions libres, ce qui
+  permet de relancer le niveau après un tour.
+
+Les empreintes de la texture, des extraits C++ et des contrôleurs C# sont publiées
+avec les paramètres des effets. [Relevé des jeux d’origine](../public/assets/ports/native-gameplay-v4.json).
 
 ## Comportements encore à vérifier ou à porter
 
 - `GamePlayScreen.h` décrit « tous les anneaux », «5/10 tours» et «2/5 minutes» dans
   un commentaire TODO. Le callback Start de SelectRace ne transfère pas ces options.
   Ces choix ne sont pas annoncés comme des modes natifs achevés.
-- Restent la fumée des humains, le jet de particules au ramassage, les matériaux TV3D,
-  la sélection PC/Arduino et la persistance des meilleurs scores ArduinoGUI.
-  Le HUD affiche actuellement le meilleur score de la session Web.
+- Les matériaux TV3D, la marche d’origine des humains et la sélection PC/Arduino
+  restent à porter dans ArduinoGUI.
 - Les projectiles et les autres interactions spécifiques des anciens hosts restent
   un lot distinct : ce lot qualifie leurs règles, leurs compteurs et leurs caméras.
 - World1, Map1, Great Slide et les maquettes de pistes gardent leurs défis/visites
@@ -239,7 +266,7 @@ python scripts/vendor-arduino-native.py "E:/Media/Datalake/Tech/Repos/GraphysX" 
 node scripts/vendor-suzanne-airplane.mjs --check --audit-source
 node --test test/native-gameplay.test.mjs
 node scripts/audit-revival-census.mjs
-node scripts/verify.mjs --checks=native-gameplay,native-gameplay-lifecycle --wait
+node scripts/verify.mjs --checks=native-gameplay,native-gameplay-lifecycle,native-gameplay-arduino-effects --wait
 npm run verify -- --wait
 ```
 
@@ -252,6 +279,9 @@ et les clôtures de chargement. Les passages par téléportation de test sont de
 fonctionnelles de triggers ; ils ne certifient pas un tour entièrement piloté au clavier.
 Les captures du tracé mesurent aussi les pixels jaunes à l’écran après un tour, dans
 les deux profils et dans une scène rouverte depuis le Studio.
+Le parcours ArduinoGUI mesure les pixels de fumée et du jet rouge, puis contrôle
+la reprise dans le Studio et la conservation des records après redémarrage,
+depuis deux onglets et en cas d’accès au stockage refusé.
 
 Les résultats réels et la révision publiée sont consignés dans la PR et les reçus de
 livraison. Un script présent dans le dépôt ne constitue pas à lui seul une réussite.

@@ -5992,3 +5992,9 @@ User request: "Lets go!! Retrouve le StockRoom/Spline.xml d’origine et compare
 - The five identical TV3D 6.5 archive copies have version 6.5.20091111.1. The spline evaluator uses DirectX uniform Catmull–Rom with wrapped neighbors. The mesh divides its nominal speed by the length of the chord to the point 0.1 nodes ahead times 10, then advances using frame milliseconds multiplied by 0.001. It aims using the same lookahead at its new position.
 - A private x86 probe drove the recovered StockRoom route with `SetPathSpeed(5, true)`. A position-only getter isolated rendering from `GetMatrix`, which also advances the mesh. The probe completed the first loop at 40.28 seconds. Its recorded positions and headings provide the runtime regression oracle.
 - The Web spline follower accepts the measured forward lookahead as an optional authored value. The distance clock integrates that chord estimate and recomputes after a path edit. StockRoom uses 12 nominal Web units per second and retains its ordinary editable Studio spline.
+
+## ArduinoGUI smoke, pickup and records
+
+- The historical `particle.dds` matches the DDS versioned alongside Suzanne 1. Its 108×108 decoded RGBA pixels feed the Level 2 smoke and the red ring effect. The archived DLL confirms both code-defined emitters inherit alpha blending and −0.5 vertical gravity.
+- The modern particle integrator applies the source size, rate, lifetime, direction, power and capacity. Smoke is born above the moving actor. The single pickup emitter restarts on the latest collected ring. Particle state lives in the simulation and Studio saves retain the authored scene.
+- A valid source lap updates the best score for its level in a browser transaction. The menu and play HUD use the same record, and the archived XML values are listed as historical references. The ArduinoGUI browser journey covers the effects' rendered pixels, the cold Studio path, retries and concurrent storage.
