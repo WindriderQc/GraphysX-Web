@@ -136,14 +136,14 @@ Contrôles liés : [smoke-math-lab.mjs](../scripts/smoke-math-lab.mjs), [native-
 
 Source : 2. ArduinoGUI screen flow, ligne 63 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Trois profils ArduinoGUI retrouvent les compositions du LevelList, session continue, expression de score et pose caméra d’entrée, avec accès au Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les trois profils ArduinoGUI retrouvent les vingt anneaux et leurs jetons, le score en pourcentage par milliseconde, les tours et leur tracé, la caméra orbitale, la piste et le sauvetage par AirplaneLP. Le Level 2 retrouve ses dix humains et le cycle de flamme de StockRoom.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Unités LChecker, RingSys, Cam_alignWith et rescuer restent opaques ; score en secondes, pickups et caméra fixe sont des adaptations. Matériel non réceptionné.
+À poursuivre : Fumée et particules au ramassage, meilleurs scores persistants, mouvements Newton, rendu TV3D et matériel restent à qualifier. Le port ajuste les angles de la caméra, borne la chute Web et utilise des parcours humains reproductibles.
 
-Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json).
+Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [public/assets/ports/native-gameplay-v3.json](../public/assets/ports/native-gameplay-v3.json).
 
 Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 
@@ -804,14 +804,14 @@ Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs).
 
 Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 168 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** ZombieKiller est accessible depuis Jeux et Archives, avec la cage/textures C++, les sphères Human et la chasse/infection de la première reprise web, dans un document v2 éditable. Les règles, rôles et éliminations survivent au Studio et aux sauvegardes. Zombie.cpp natif est un squelette : la chasse ne lui est pas faussement attribuée.
+**Aujourd’hui : destination actuelle, avec limites explicites.** ZombieKiller reprend la cage, les textures, les sphères Human et les 50 images de flammes natives à 15 i/s. La chasse et l’infection viennent de la première reprise web. Les acteurs et leurs flammes restent éditables et sauvegardables dans le Studio.
 
 - Archives → ZombieKiller — [?app=zombiekiller](https://graphysx.specialblend.ca/?app=zombiekiller) ; [branchement](../src/main.ts).
 - Jeux → Tous → ZombieKiller — `archive-zombiekiller` ; [branchement](../src/main.ts).
 
-À poursuivre : Localiser le cycle natif de 50 PNG de flamme ; poursuivre la fidélité Newton/TV3D. Aucun modèle Human/Zombie détaillé ni arène native autonome achevée ne sont établis dans les sources inspectées. Les sphères natives, la reconstruction web et les adaptations actuelles sont distinguées.
+À poursuivre : Poursuivre la fidélité Newton/TV3D. Les sources inspectées attestent des sphères Human et d’un squelette Zombie.cpp. Les modèles détaillés et l’arène native autonome restent sans source confirmée.
 
-Implémentation / données : [src/zombiekiller-scene.ts](../src/zombiekiller-scene.ts), [src/zombiekiller-app.ts](../src/zombiekiller-app.ts), [src/agent-world-hunt.ts](../src/agent-world-hunt.ts), [src/agent-world-runtime.ts](../src/agent-world-runtime.ts), [public/assets/ports/archive-zombiekiller.json](../public/assets/ports/archive-zombiekiller.json), [docs/ZOMBIEKILLER_REVIVAL.md](../docs/ZOMBIEKILLER_REVIVAL.md).
+Implémentation / données : [src/zombiekiller-scene.ts](../src/zombiekiller-scene.ts), [src/zombiekiller-app.ts](../src/zombiekiller-app.ts), [src/agent-world-hunt.ts](../src/agent-world-hunt.ts), [src/agent-world-runtime.ts](../src/agent-world-runtime.ts), [public/assets/ports/archive-zombiekiller-v2.json](../public/assets/ports/archive-zombiekiller-v2.json), [docs/ZOMBIEKILLER_REVIVAL.md](../docs/ZOMBIEKILLER_REVIVAL.md).
 
 Contrôles liés : [hunt.test.mjs](../test/hunt.test.mjs), [hunt-runtime.test.mjs](../test/hunt-runtime.test.mjs), [smoke-zombiekiller.mjs](../scripts/smoke-zombiekiller.mjs), [smoke-zombiekiller-lifecycle.mjs](../scripts/smoke-zombiekiller-lifecycle.mjs).
 

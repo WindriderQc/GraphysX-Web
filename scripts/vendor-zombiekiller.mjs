@@ -47,4 +47,20 @@ const output = path.join(root, "public/assets/ports/archive-zombiekiller.json"),
 if (process.argv.includes("--check")) {
   if ((await fs.readFile(output, "utf8")).replace(/\r\n/g, "\n") !== text) throw Error("ZombieKiller manifest is stale; run node scripts/vendor-zombiekiller.mjs");
 } else await fs.writeFile(output, text);
+const recovery = JSON.parse(await fs.readFile(path.join(root, "src/content/arduino-native.json"), "utf8"));
+const flame = recovery.flame;
+const atlas = await fs.readFile(path.join(root, "public", flame.atlas.url));
+if (atlas.length !== flame.atlas.bytes || hash(atlas) !== flame.atlas.sha256) throw Error("Recovered flame atlas drift");
+const current = {
+  ...payload,
+  assets: [...payload.assets, flame.atlas],
+  flame: { revision: recovery.revision, ...flame },
+  adapted: { ...payload.adapted, fire: "Lossless 256x256 frames from the native 50-image cycle are packed into one atlas, played at the source 15 fps on a facing billboard. The standalone Web hunt shares the recovered flame across roles and keeps its own indicator rings and scale." },
+  remaining: payload.remaining.filter(item => !item.startsWith("Locate the exact Flames")),
+};
+const currentPath = path.join(root, "public/assets/ports/archive-zombiekiller-v2.json");
+const currentText = JSON.stringify(current, null, 2) + "\n";
+if (process.argv.includes("--check")) {
+  if ((await fs.readFile(currentPath, "utf8")).replace(/\r\n/g, "\n") !== currentText) throw Error("ZombieKiller v2 manifest is stale");
+} else await fs.writeFile(currentPath, currentText);
 console.log(`PASS ZombieKiller provenance: ${evidence.sourceFiles.length} source pins, ${evidence.assets.length} exact assets${process.argv.includes("--audit-source") ? ", native archive rechecked read-only" : ""}`);

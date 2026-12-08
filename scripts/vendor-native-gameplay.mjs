@@ -36,9 +36,41 @@ export async function nativeGameplayEvidence({audit=false}={}){
   {id:'unhosted-studies',state:'remaining',sources:['Yanik C++ BCKUP/BallZ 2011/3DScenes.cpp'],detail:'World1/Map1 and other unhosted slides keep their current disclosed challenges; no completed native rules/HUD/camera binding is invented from a model name.'}
  ],adapters:['Rapier/current rendering and current safe input/pause replace the native engine.','Native GUI font/coordinates are translated into responsive HTML; elapsed clocks use simulation time.','Source trigger proximity and helper internals are not native solver parity. Unity trigger pose is retained in the original profile; the existing modern challenge keeps its finish repair.','A source profile is ordinary saved rules/presentation/formula data, not a second scene/player runtime.']};
 }
+export async function nativeGameplayEvidenceV3(options) {
+ const previous = await nativeGameplayEvidence(options);
+ const arduino = JSON.parse(await fs.readFile(path.join(root, 'src/content/arduino-native.json')));
+ for (const asset of [...Object.values(arduino.media), arduino.flame.atlas]) {
+  const bytes = await fs.readFile(path.join(root, 'public', asset.url));
+  assert.equal(bytes.length, asset.bytes, asset.url);
+  assert.equal(hash(bytes), asset.sha256, asset.url);
+ }
+ const arduinoFindings = [
+  { id: 'arduino-scoring', state: 'recovered', sources: ['GraphysX/RingSys.cpp', 'GraphysX/Clock.cpp', 'GraphysX/LapChecker.cpp', 'ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs'], detail: 'RingSys returns single-precision 100 * picked / original count. LapChecker subtracts integer millisecond clock timestamps, tests the ball center inside the halfway and finish bounds, and retains the previous trace sampled every 100 updates. Score is percent / milliseconds * 1e8. A ring is collected within 0.6 native units, at most one per update.' },
+  { id: 'arduino-camera', state: 'recovered-with-angle-conversion', sources: ['GfxNet/scEditor.cpp', 'GraphysX/Camera.cpp', 'Deps/TV3D65.dll'], detail: 'Radius is the board half-diagonal plus 4, yaw follows the ball sector, and elevation is 15 + 40 * radial distance / radius. TV3D expects radians; its literal raw pitch often put the camera under the board. The Web version converts the intended degrees and smooths the moving pose.' },
+  { id: 'arduino-rescue', state: 'recovered-with-bounded-web-fall', sources: ['GfxNet/Airplane.cpp', 'GraphysX/Airplane.cpp', 'GraphysX/Airplane.h', 'GraphysX/Mesh.cpp', 'GraphysX/PhysGeom.cpp'], detail: 'AirplaneLP departs the four stored nodes when the ball drops below -5. The second SetPathSpeed call selects 1.5 nodes/s, target samples are appended every 26 active updates, and a catch within 5 returns the ball to (5,2,5). The Web fall stops at -7 and duplicate target samples are elided.' },
+  { id: 'arduino-host-extras', state: 'partially-recovered', sources: ['ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs', 'StockRoom/levelList.xml', 'GraphysX/Human.cpp', 'GraphysX/ZombieKiller.cpp'], detail: 'The runway, ten Coke cylinders, SuperCage, and Level 2 ten flame humans are in the scene. Human wandering uses short deterministic editable paths. The archived ShootBullet body delegates no shot because its launch line is commented out. Native smoke, ring burst, exact materials and persistent local bests remain separate work.' },
+ ];
+ return {
+  ...previous,
+  profiles: previous.profiles.map(profile => profile.kind === 'lap-score' ? {
+   ...profile,
+   summary: 'Vingt anneaux, tours continus, score par pourcentage et avion de secours.',
+   cameraNote: 'La caméra tourne avec la bille autour du plateau. L’inclinaison d’origine est convertie en radians et le mouvement est lissé.',
+   sources: [...profile.sources, 'GraphysX/LapChecker.cpp', 'GraphysX/RingSys.cpp', 'GraphysX/Camera.cpp', 'GraphysX/Airplane.cpp'],
+  } : profile),
+  findings: [...previous.findings.filter(finding => !['arduino-scoring', 'native-host-extras'].includes(finding.id)), ...arduinoFindings],
+  adapters: [...previous.adapters, 'The ArduinoGUI ports use source-proven lap math, stable Web rescue depth and a corrected camera angle. The current solver and input layer are still used.'],
+  arduino,
+ };
+}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  if(process.argv.includes('--capture'))await capture();
  const d=await nativeGameplayEvidence({audit:process.argv.includes('--audit-source')}),out=path.join(root,'public/assets/ports/native-gameplay-v2.json'),encoded=JSON.stringify(d,null,2)+'\n';
  if(process.argv.includes('--check'))assert.equal((await fs.readFile(out,'utf8')).replace(/\r\n/g,'\n'),encoded);else await fs.writeFile(out,encoded);
+ const current = await nativeGameplayEvidenceV3();
+ const currentOut = path.join(root, 'public/assets/ports/native-gameplay-v3.json');
+ const currentText = JSON.stringify(current, null, 2) + '\n';
+ if (process.argv.includes('--check')) assert.equal((await fs.readFile(currentOut, 'utf8')).replace(/\r\n/g, '\n'), currentText);
+ else await fs.writeFile(currentOut, currentText);
  console.log(JSON.stringify({passed:true,profiles:d.profiles.length,sources:d.sources.length,unityFollowAttached:d.unityCamera.followScriptAttached}));
 }

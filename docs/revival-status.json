@@ -143,18 +143,17 @@
       "phase": "ported",
       "fidelity": "native-controller-models-with-prior-web-hunt-and-explicit-adapters",
       "route": "?app=zombiekiller",
-      "evidence": "public/assets/ports/archive-zombiekiller.json",
+      "evidence": "public/assets/ports/archive-zombiekiller-v2.json",
       "implementation": "src/zombiekiller-scene.ts",
       "sourceFamily": "GraphysX_1, GraphysX (2016), Scene3D and the first web-prototype revival",
       "sourceFilesHashed": 12,
-      "pinnedRuntimeAssets": 4,
+      "pinnedRuntimeAssets": 5,
       "discovered": [
         "Both inspected native Zombie.cpp files are empty 124-byte stubs; chase/infection are traced to the previous web reconstruction, not a completed native AI.",
         "Native Human actors are spheres. The prior-web humanoids were procedural; no native detailed Human/Zombie model is established.",
-        "Native flame cycle references 50 PNGs at 15 fps. Exact bundle is unlocated in the scanned archive roots; current flame is an explicit TVPJ adaptation."
+        "The historical StockRoom contains all 50 named 256x256 flame PNGs. The original RGBA pixels play at 15 fps in the Web hunt and ArduinoGUI Level 2."
       ],
       "remaining": [
-        "Locate the original 50-frame flame pixels.",
         "Native Newton/TV3D physics/render equivalence is not certified."
       ],
       "verification": [
@@ -324,10 +323,10 @@
       "phase": "ported",
       "fidelity": "source-with-explicit-adapters",
       "route": "?app=native-games",
-      "evidence": "public/assets/ports/native-gameplay-v2.json",
+      "evidence": "public/assets/ports/native-gameplay-v3.json",
       "implementation": "src/native-games-scene.ts",
       "sourceFamily": "Scene3D C++ / ArduinoGUI C# / Unity BallZ18 Level01",
-      "sourceFilesHashed": 33,
+      "sourceFilesHashed": 59,
       "profiles": 8,
       "discovered": [
         "Scene3D ends either Suzanne at any two rings; lap counts are independent. Header variants are TODOs without callback transfer.",
@@ -335,11 +334,12 @@
         "Both Suzanne hosts bind AirplaneLP to a looping constant-speed spline at native parameter 5. The tracked StockRoom XML and two matching copies establish the seven authored points. Its last point (30, 10, 0) differs from BallZ2015 (5, 10, 0). Both scenes use the StockRoom path and its editable yellow guide.",
         "A TV3D 6.5 mesh rendered on the StockRoom route confirms a uniform Catmull-Rom loop, nominal five source units per second and a forward chord of 0.1 node for pacing and heading. The Web follower integrates the recovered chord estimate and retains the editable path.",
         "Unity Level01 Main Camera is fixed at its serialized pose/FOV; CameraFollow.cs is not attached.",
+        "The historical ArduinoGUI checkout contains the previously opaque GfxNet and C++ helpers. All three levels now use the source ring percentage, millisecond lap score, center-based zones, orbital camera and AirplaneLP rescue. Original runway, Coke cylinders, token art and Level 2 flame humans are Studio entities or saved presentation.",
         "Native molecule fields use raw integer-domain equations; X is read but unused. C# form scales A/B and has no M control."
       ],
       "remaining": [
-        "C# LChecker/RingSys clock units and Cam_alignWith remain opaque; seconds, pickups and entry-camera are explicit adapters.",
-        "C# rescuer helpers, native host projectiles/actors and old solver/handling/render parity remain separate.",
+        "ArduinoGUI flame-human smoke, ring burst, original wandering, local persistent best scores and hardware remain. Camera smoothing, degree conversion, finite rescue depth and current solver are documented adaptations.",
+        "Scene3D host extras and native solver/handling/render parity remain separate.",
         "The native render uses per-frame integration and the Web port derives the pose from its simulation clock. The Newton body coupling remains open.",
         "Unhosted model studies do not gain invented native modes. ZombieKiller hunt remains a web reconstruction."
       ],
@@ -348,6 +348,7 @@
         "scripts/smoke-native-gameplay.mjs",
         "scripts/smoke-native-gameplay-lifecycle.mjs",
         "scripts/vendor-native-gameplay.mjs",
+        "scripts/vendor-arduino-native.py",
         "scripts/vendor-suzanne-airplane.mjs",
         "test/native-gameplay-composition.test.mjs"
       ],

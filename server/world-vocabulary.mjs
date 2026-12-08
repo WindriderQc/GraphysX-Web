@@ -65,6 +65,7 @@ const describe = {
   pixelEdits: { materialIndex: "Optional existing mesh.materials slot owning its inline texture; omit for entity material.texture. No simultaneous material-layout replacement.", x: "Nonnegative pixel column of a rectangle in the existing entity-owned inline texture.", y: "Nonnegative row, bottom row first.", width: "Positive rectangle width, fitting the original texture.", height: "Positive rectangle height, fitting the original texture.", rgba: "Unsigned RGBA bytes, width*height*4. Disjoint rectangles; preserves texture size and UV transforms. No simultaneous replacement texture." },
   entity: {
     appearance: "Agent entities only: avatar look, or null for the default avatar.",
+    billboardCycle: "Group entities only. tv3d-fire plays the original TV3D flame at 15 fps, facing the camera. X and Y scale set its width and height.",
     id: "Stable id, unique in the scene. Pattern in `idPattern`. Choose short kebab-case names.",
     label: "Human name shown in the outliner.",
     type: "One of `entityTypes`. Decides which config block (`flock`, `water`, …) is accepted.",

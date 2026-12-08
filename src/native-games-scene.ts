@@ -9,10 +9,11 @@ import { composeBallzLevel } from "./ballz-level-scene";
 import { composeArchiveLevel3 } from "./archive-level3-scene";
 import { buildBallz18, type Ballz18Source } from "./ballz18-scene";
 import { suzanneAirplaneEntities } from "./suzanne-airplane-scene";
+import { composeArduinoRules } from "./arduino-native-scene";
 import suzanne1 from "./content/suzanne1-ascii-scene.json";
 import suzanne2 from "./content/suzanne2-ascii-scene.json";
 
-export const NATIVE_GAMES_SOURCE = "/assets/ports/native-gameplay-v2.json";
+export const NATIVE_GAMES_SOURCE = "/assets/ports/native-gameplay-v3.json";
 export type NativeGameProfile = { id: string; label: string; base: "suzanne1" | "suzanne2" | "archive1" | "archive2" | "level3" | "ballz18" | "math"; kind: "collection" | "lap-score" | "laps" | "formula"; summary: string; cameraNote: string; sources: string[]; next?: string };
 export type NativeGamesSource = { schema: string; sources: { family: string; path: string; bytes: number; sha256: string }[]; profiles: NativeGameProfile[]; unityCamera: { position: AgentWorldVector3; target: AgentWorldVector3; fov: number; followScriptAttached: boolean }; findings: { id: string; state: string; sources: string[]; detail: string }[]; adapters: string[] };
 
@@ -57,16 +58,8 @@ export function composeNativeGame(api: GraphysXAgentWorldApi, source: NativeGame
     authored.checkpoints = [{ triggerId: half.id!, label: "Demi-tour source" }]; authored.finish = { triggerId: finish.id! };
     presentation.lastLapTrace = true;
   } else if (profile.kind === "lap-score") {
-    // This mesh counter belongs to the current three-lap challenge. Its finite
-    // glyph set cannot represent a source session with indefinitely recurring laps.
-    entities = entities.map(e => e.id === "ballz-lap-display" ? { ...e, visible: false } : e);
-    authored.collectibles = { tag: "collectible", requiredToFinish: false };
-    if (authored.finish) authored.scoring = { mode: "collectibles-per-lap-time", timeUnit: "seconds", scale: 1e8 };
-    presentation.hud = { fields: ["time", "score", "lap", "last-lap"], score: "lap-score" };
-    const original = profile.base === "level3" ? null : ARCHIVE_BALLZ_LEVELS[profile.base === "archive1" ? 0 : 1], scale = original?.cellSize ?? 1, width = original?.provenance.nativeBounds.width ?? 20, height = original?.provenance.nativeBounds.height ?? 19;
-    const native = (p: number[]) => v([(p[0] - width / 2) * scale, p[1] * scale, (p[2] - height / 2) * scale]);
-    presentation.camera = { mode: "fixed", position: native([0, 10, -10]), target: native([10, 5, 10]), fov: 60 };
-    authored.checkpoints = authored.checkpoints?.filter(c => /half/i.test(c.triggerId));
+    const index = profile.base === "archive1" ? 0 : profile.base === "archive2" ? 1 : 2;
+    entities = composeArduinoRules(definition, authored, index, ARCHIVE_BALLZ_LEVELS[index]?.cellSize ?? 1);
   } else if (profile.kind === "laps") {
     presentation.countdown = { delaySeconds: .5, intervalSeconds: 1, audioEntityId: "ballz18-audio" };
     presentation.hud = { fields: ["time", "last-lap"], clock: "lap" };

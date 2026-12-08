@@ -22,6 +22,7 @@ import {
   formatTimeDelta,
   type LevelFinishSummary,
 } from "./scoreboard";
+import arduinoMedia from "./content/arduino-native.json";
 
 /**
  * The thin play layer over a materialised level: arrow keys push the ball, a HUD that renders
@@ -153,6 +154,13 @@ export function mountBallzPlay(
   course.textContent = api.state()?.world.label ?? "GraphysX Run";
   const status = document.createElement("div");
   status.className = "gx-bz-status";
+  const ringTokens = rules?.presentation?.hud?.ringTokens ? document.createElement("div") : null;
+  let displayedTokens = "";
+  if (ringTokens) {
+    ringTokens.className = "gx-bz-ring-tokens";
+    ringTokens.dataset.gxRingTokens = "";
+    ringTokens.setAttribute("role", "img");
+  }
   const hint = document.createElement("div");
   hint.className = "gx-bz-hint";
   const hasGhost = getPersonalGhostState()?.available ?? false;
@@ -261,6 +269,7 @@ export function mountBallzPlay(
     actions.append(agentButton);
   }
   hud.append(course, status, hint, actions);
+  if (ringTokens) hud.insertBefore(ringTokens, hint);
   // Play is a place you can leave. Without this the only way out of a game is a page reload,
   // which is the sort of dead end that makes a mode feel like a trap rather than a surface.
   if (onExit) {
@@ -281,11 +290,26 @@ export function mountBallzPlay(
       return;
     }
     if (rules?.presentation?.hud) {
+      const tokenSummary = `${run.collected.length} / ${run.collectibleCount} anneaux`;
+      if (ringTokens && displayedTokens !== tokenSummary) {
+        displayedTokens = tokenSummary;
+        ringTokens.setAttribute("aria-label", tokenSummary);
+        const visibleCount = Math.min(run.collectibleCount, 32);
+        const picked = Math.min(run.collected.length, visibleCount);
+        ringTokens.replaceChildren(...Array.from({ length: visibleCount }, (_, index) => {
+          const image = document.createElement("img");
+          image.alt = "";
+          const key = index < picked ? "ZTokenPicked.png" : "ZTokenFree.png";
+          image.src = import.meta.env.BASE_URL + arduinoMedia.media[key].url.slice(1);
+          return image;
+        }));
+      }
       const position = api.query({ ids: [ballId] })[0]?.position;
       const dt = lastSpeedSample ? run.elapsedSeconds - lastSpeedSample.at : 0;
       const speed = position && lastSpeedSample && dt > 0 ? Math.hypot(...position.map((n, i) => n - lastSpeedSample!.position[i])) / dt : 0;
       if (position) lastSpeedSample = { at: run.elapsedSeconds, position };
       status.textContent = presentationHud(rules.presentation, sourceCountdownActive ? { ...run, elapsedSeconds: 0 } : run, speed).join("  ·  ");
+      if (run.rescue?.active) status.append("  ·  Avion de secours en approche");
       updateHint();
       return;
     }
@@ -1220,6 +1244,8 @@ const BALLZ_PLAY_CSS = `
 .gx-bz-source-hud{box-sizing:border-box;min-width:0;width:max-content;max-width:calc(100% - 16px)}
 .gx-bz-source-hud .gx-bz-hud-actions{flex-wrap:wrap;max-width:100%}
 .gx-bz-source-hud :is(.gx-bz-status,.gx-bz-hint){white-space:normal;text-align:center;overflow-wrap:anywhere}
+.gx-bz-ring-tokens{display:flex;justify-content:center;flex-wrap:wrap;gap:2px;max-width:100%}
+.gx-bz-ring-tokens img{width:clamp(11px,2.65vw,22px);height:auto;aspect-ratio:1;object-fit:contain}
 .gx-bz-source-hud :is(button,select){min-height:44px}
 .gx-bz-source-hud>strong{color:var(--gx-ink);font-size:12px;text-align:center}
 .gx-bz-control-mode{max-width:145px;padding:4px 6px;border:1px solid var(--gx-accent-ring);border-radius:5px;background:rgba(10,22,30,.8);color:var(--gx-ink-soft);font:10px/1 var(--gx-font)}

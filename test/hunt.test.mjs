@@ -44,10 +44,11 @@ it("role and defeat counts rebuild from persisted tags rather than a lossy event
   const actors = [actor("human", "zombie", [0, 0, 0]), actor("zombie", "zombie", [0, 0, 0])]; actors[1].tags.push("hunt-defeated");
   assert.deepEqual(huntCounts(JSON.parse(JSON.stringify(actors)), rules), { humans: 0, zombies: 1, defeated: 1, total: 2 });
 });
-const manifest = JSON.parse(await readFile(new URL("../public/assets/ports/archive-zombiekiller.json", import.meta.url), "utf8"));
+const manifest = JSON.parse(await readFile(new URL("../public/assets/ports/archive-zombiekiller-v2.json", import.meta.url), "utf8"));
 const document = () => buildZombieKiller(manifest);
 it("the revived arena is an ordinary valid stored document and keeps hunt rules after authoring", () => {
   const scene = document(); validateStoredSceneDefinition(scene);
+  assert.equal(scene.entities.filter(entity => entity.billboardCycle === "tv3d-fire").length, 24);
   const next = applyCommands(scene, [{ op: "update", id: "zk-crypt-a", patch: { transform: { position: [0, 1, 0] } } }]);
   assert.deepEqual(next.definition.rules, scene.rules);
   assert.throws(() => applyCommands(scene, [{ op: "remove", id: "zk-zombie-0" }]), /hunt actor.*unknown|unknown entity/i);
@@ -70,7 +71,9 @@ it("hunt input refuses unknown, duplicate, reserved, nonfinite and unbounded act
 it("provenance distinguishes empty native Zombie stubs from the earlier web reconstruction", () => {
   assert.equal(manifest.sourceFiles.filter(s => /Zombie\.cpp$/.test(s.path)).every(s => s.bytes === 124), true);
   assert.match(manifest.adapted.composition, /No standalone native zombie arena/);
-  assert.match(manifest.remaining.join(" "), /50|fire1_/);
+  assert.equal(manifest.flame.frames.length, 50);
+  assert.equal(manifest.flame.fps, 15);
+  assert.match(manifest.adapted.fire, /facing billboard/);
 });
 it("the published manifest reproduces from pinned provenance and media on either Git line ending", () => {
   assert.match(execFileSync(process.execPath, ["scripts/vendor-zombiekiller.mjs", "--check"], { cwd: new URL("..", import.meta.url), encoding: "utf8" }), /PASS ZombieKiller provenance/);

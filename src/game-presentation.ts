@@ -1,7 +1,18 @@
-import type { AgentWorldRulesDefinition, AgentWorldRunStatus } from "./agent-world-rules";
+import type { Vector3 } from "three";
+import type { AgentWorldRulesDefinition, AgentWorldRunStatus, ArenaCameraOrbit } from "./agent-world-rules";
 import type { GraphysXAgentWorldApi } from "./agent-world-runtime";
 
 export type GamePresentation = NonNullable<AgentWorldRulesDefinition["presentation"]>;
+
+export function arenaCameraPosition(orbit: ArenaCameraOrbit, subject: Vector3, out: Vector3): Vector3 {
+  const [x, y, z] = orbit.center;
+  const dx = subject.x - x, dz = subject.z - z;
+  const distance = Math.hypot(dx, dz);
+  const yaw = Math.atan2(dx, dz);
+  const elevation = Math.min(89, orbit.elevationDegrees + orbit.radialElevationDegrees * distance / orbit.radius) * Math.PI / 180;
+  const horizontal = orbit.radius * Math.cos(elevation);
+  return out.set(x + horizontal * Math.sin(yaw), y + orbit.radius * Math.sin(elevation), z + horizontal * Math.cos(yaw));
+}
 
 /** HUD reads the authoritative run; it never counts an event or changes a rule. */
 export function presentationHud(presentation: GamePresentation, run: AgentWorldRunStatus, speed?: number): string[] {
@@ -11,7 +22,13 @@ export function presentationHud(presentation: GamePresentation, run: AgentWorldR
     switch (field) {
       case "time": return "Time : " + seconds(hud?.clock === "lap" ? Math.max(0, run.elapsedSeconds - (run.lastLap?.elapsedSeconds ?? 0)) : run.elapsedSeconds);
       case "lap": return "Lap : " + run.lap;
-      case "score": return hud?.score === "lap-score" ? `Score adapté : ${run.lastLap?.score?.toFixed(2) ?? "—"} · Meilleur : ${run.bestLapScore?.toFixed(2) ?? "—"}` : "Score : " + run.collected.length;
+      case "score": {
+        if (hud?.score === "lap-score" || hud?.score === "source-lap-score") {
+          const label = hud.score === "source-lap-score" ? "Score" : "Score adapté";
+          return `${label} : ${run.lastLap?.score?.toFixed(2) ?? "—"} · Meilleur : ${run.bestLapScore?.toFixed(2) ?? "—"}`;
+        }
+        return "Score : " + run.collected.length;
+      }
       case "speed": return "Speed : " + (hud?.speed === "velocity" && speed !== undefined && Number.isFinite(speed) ? speed.toFixed(2) + " u/s" : "—");
       case "last-lap": return "Dernier tour : " + (run.lastLap ? seconds(run.lastLap.seconds) : "—");
     }
