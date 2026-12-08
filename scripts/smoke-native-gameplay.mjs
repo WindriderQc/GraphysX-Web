@@ -25,7 +25,8 @@ const probe=async()=>page.evaluate(()=>{const h=window.__GRAPHYSX_HOST__,a=windo
 const near=(actual,expected)=>actual.forEach((n,i)=>assert.ok(Math.abs(n-expected[i])<1e-5,`${actual} != ${expected}`));
 const probeArduino = () => page.evaluate(() => {
  const a = window.__GRAPHYSX__, h = window.__GRAPHYSX_HOST__, rules = a.rules.get();
- const ball = a.query({ ids: [rules.subjectId] })[0].position;
+ const subject = h.world.getEntityObject(rules.subjectId);
+ const ball = subject.getWorldPosition(subject.position.clone()).toArray();
  const {center, radius} = rules.presentation.camera.orbit;
  return { ball, target: h.orbitTarget.toArray(), camera: h.camera.position.toArray(), center, radius };
 });
