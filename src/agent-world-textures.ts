@@ -16,6 +16,10 @@ export type AgentWorldTextureDescriptor = {
  * documents readable while the browser-facing URLs remain an implementation detail.
  */
 export const GRAPHYSX_AGENT_WORLD_TEXTURES = [
+  { id: "arduino-ring", label: "BallZ · Zorro", url: "/assets/ports/arduino-native/Zorro.png", category: "surface", description: "Original CLRing diffuse texture.", defaultRepeat: [1, 1], source: "StockRoom/Zorro.png" },
+  { id: "arduino-ring-normal", label: "BallZ · normale Zorro", url: "/assets/ports/arduino-native/ball_Normal.png", category: "surface", description: "Original CLRing bump texture.", defaultRepeat: [1, 1], source: "StockRoom/ball_Normal.png" },
+  { id: "arduino-runway", label: "ArduinoGUI · piste", url: "/assets/ports/arduino-native/airportRunway.jpg", category: "surface", description: "Original LandingStrip texture.", defaultRepeat: [1, 1], source: "StockRoom/airportRunway.jpg" },
+  { id: "arduino-coke", label: "ArduinoGUI · Coke", url: "/assets/ports/arduino-native/COKE.jpg", category: "surface", description: "Original BallZScreen cylinders texture.", defaultRepeat: [1, 1], source: "StockRoom/COKE.jpg" },
   { id: "selector-ground", label: "Garage C++ · sol d’origine", url: "/assets/selectors/car/ground.jpg", category: "nature", description: "Original CLCarSelectScene ground.jpg; the source repeats it ten by ten.", defaultRepeat: [10, 10], source: "Yanik C++ BCKUP/Media/Models/Ground.jpg" },
   { id: "selector-water-dudv", label: "Garage C++ · texture de distorsion", url: "/assets/selectors/car/distortiontexture.dds", category: "surface", description: "Original uncompressed DDS retained for source-water inspection. Diffuse comparison is distinct from native TV3D DUDV/refraction.", defaultRepeat: [16, 16], source: "Yanik C++ BCKUP/Media/Models/distortiontexture.dds" },
   { id: "zombiekiller-metal13", label: "ZombieKiller · projectile", url: "/assets/textures/metal13.jpg", category: "surface", description: "Original metal13.jpg requested by GamePlayScreen::shotBullet.", defaultRepeat: [1, 1], source: "Archive/bckup/BallZ2015.bckup/Media/metal13.jpg" },

@@ -13,9 +13,9 @@ moteurs, ni la parité de tous leurs helpers ou de leurs objets de test.
 | --- | --- | --- |
 | Suzanne 1 · Scene3D C++ | Deux anneaux parmi quinze terminent le niveau. Demi-tour puis arrivée comptent les tours et révèlent le tracé jaune du dernier tour. Time, Score, Lap et le tiret du champ Speed. | Position fixe au centre de la carte à hauteur10 native, regard vers la bille. Conversion centrée ×2,4 de la composition déjà portée. |
 | Suzanne 2 · Scene3D C++ | Même seuil de deux anneaux et même tracé du dernier tour. Le bouton de niveau suivant retrouve la boucle des deux niveaux. | Même caméra de l’update actif. La pose d’entrée est remplacée par cet update dans la source. |
-| Level 1 · ArduinoGUI C# | Session continue, demi-tour/arrivée, score de tour et meilleur score de session. Expression source : `ringScore / time * 100000000`. | Pose d’entrée `[0,10,-10]` vers `[10,5,10]`, convertie dans le repère du niveau. `Cam_alignWith` n’est pas établi ; aucun suivi supposé. |
-| Level 2 · ArduinoGUI C# | Deuxième composition du LevelList, même session continue et score. | Même limite sur les helpers et l’alignement. |
-| Level 3 · ArduinoGUI C# | Troisième composition ; les marqueurs minuscules r restent ceux de la reprise précédente. | Le couplage exact RingSys/LChecker reste opaque ; la composition v2 n’est pas une exécution de leurs binaires. |
+| Level 1 · ArduinoGUI C# | Vingt anneaux, compteur de jetons d’origine, tours continus, score par pourcentage et tracé du dernier tour. L’avion récupère la bille qui sort du plateau. | Orbite autour du plateau et regard vers la bille. Inclinaison convertie en radians et mouvement lissé. |
+| Level 2 · ArduinoGUI C# | Mêmes règles. Les dix sphères Human du LevelList retrouvent leur flamme d’origine. | Même orbite. Les déplacements des humains suivent de courtes boucles éditables. |
+| Level 3 · ArduinoGUI C# | Même session. Les vingt marqueurs `r` produisent les anneaux surélevés de la source. | Même orbite, rapportée aux dimensions 20 × 19 du plateau. |
 | BallZ18 · Unity Level01 | Départ3/2/1 aux instants0,5/1,5/2,5s, GO à3,5s et sons sources. Demi-tour avant arrivée ; temps du tour et dernier tour, sans arrêt après trois tours. L’arrivée reprend sa pose Unity complète, distincte de la correction du défi moderne. | Pose sérialisée et champ60°. `CameraFollow.cs` existe, mais sa GUID n’est pas attachée à Main Camera dans Level01. |
 | Math Game · C++ | Démonstration sans victoire : 100×100 cubes, x entier −50…49, z de0 à148,5, y brut `ax²+bx+c` ou `mx+b`. A/B/C/M commencent à0. X est lu mais inutilisé par les équations. | Caméra `[0,0,-200]` vers `[0,50,100]`, ciel NightSky déjà récupéré. Éclairage actuel. |
 | Math · C# | Même domaine, A/B/C issus du formulaire (A÷100, B÷10, C brut). M reste1 car FormMath n’expose pas M. X reste sans effet. | Caméra `[50,100,-250]` vers `[0,50,100]`. Constructeur MoleculeNET opaque : taille0,9 et gradient sont une adaptation explicitement informée par C++. |
@@ -110,17 +110,47 @@ s’exécute avec `node scripts/vendor-suzanne-airplane.mjs --check --audit-sour
 L’option `--stockroom=<répertoire>` permet d’indiquer une copie du StockRoom.
 [Relevé du vol](../src/content/suzanne-airplane.json).
 
-## Ce que les sources ne prouvent pas
+## Les helpers d’ArduinoGUI retrouvés
+
+Le dépôt historique du Datalake, à la révision `e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d`,
+contient les appels GfxNet et les méthodes C++ correspondantes. Le contrôleur
+`BallZScreen.cs` de la copie de travail historique est identique à celui de l’archive
+de revival. La compilation du relevé utilise les blobs Git de 2017. Le changement
+préexistant de nom de police dans la copie de travail de `RingSys.cpp` est conservé.
+
+- `RingSys` calcule 100 × anneaux pris ÷ inventaire initial. La bille de rayon 0,3
+  ramasse un anneau au maximum par mise à jour si leurs centres sont à moins de
+  0,6 unité. Les 20 positions et la hauteur des marqueurs `R` et `r` viennent
+  des trois ASCII. Les jetons libre/pris et la texture Zorro viennent de StockRoom.
+- `LapChecker` compare le centre de la bille aux limites strictes des deux boîtes et
+  attend le demi-tour avant l’arrivée. `Clock` fournit des millisecondes entières.
+  Le score est le pourcentage divisé par ce temps et multiplié par 100 000 000.
+  Le tracé du dernier tour est repris à 100 mises à jour par échantillon.
+- `CLCamera::AlignPos` vise la bille, avec un rayon égal à la demi-diagonale plus 4
+  et une inclinaison qui part de 15° et varie avec la distance au centre. Dans la DLL
+  TV3D de l’archive, le pitch brut de −17,205 donnait y = −18,093 au voisinage du centre.
+  Le port applique la conversion degrés–radians et un lissage court.
+- Sous y = −5, `CLAirplane` lance AirplaneLP sur les quatre nœuds de décollage.
+  Le second appel `SetPathSpeed` impose 1,5 nœud/s. Le spline actif reprend une cible
+  tous les 26 appels et le rayon de capture est de 5 unités. La bille revient à
+  `[5,2,5]` en coordonnées source. La chute Web est bornée à y = −7 pour que
+  l’avion puisse l’intercepter. Le chrono, les anneaux et l’état du tour continuent.
+- La piste, les dix cylindres Coke et les dix humains du Level 2 sont des objets
+  du document. Les 50 images RGBA de `StockRoom/Flames/256x256/50 frames` sont
+  regroupées sans rééchantillonnage et lues à 15 i/s. Les humains utilisent des
+  parcours reproductibles. La visée utilise le modèle BallFire avec FireArrow800.
+
+Les données d’origine et les empreintes sont publiées dans
+[`native-gameplay-v3.json`](../public/assets/ports/native-gameplay-v3.json).
+
+## Comportements encore à vérifier ou à porter
 
 - `GamePlayScreen.h` décrit « tous les anneaux », «5/10 tours» et «2/5 minutes» dans
   un commentaire TODO. Le callback Start de SelectRace ne transfère pas ces options.
   Ces choix ne sont pas annoncés comme des modes natifs achevés.
-- Le C# appelle `LChecker.getLapTime()`, `RingSys` et `Cam_alignWith`. Leurs unités et
-  leur implémentation ne sont pas établies dans ce jeu de sources. Le profil utilise
-  des secondes de simulation et des pickups v2 ; **Score adapté** le signale dans le HUD.
-  Le meilleur score est celui de la session, sans écrire dans les XML d’archive.
-- Le C# délègue le sauvetage sous y<−5 à `goCatch/isCatched`. Ce helper et les extras
-  du host comme les humains temporaires et les objets de test restent à rapprocher.
+- Restent la fumée des humains, le jet de particules au ramassage, les matériaux TV3D,
+  la sélection PC/Arduino et la persistance des meilleurs scores ArduinoGUI.
+  Le HUD affiche actuellement le meilleur score de la session Web.
 - Les projectiles et les autres interactions spécifiques des anciens hosts restent
   un lot distinct : ce lot qualifie leurs règles, leurs compteurs et leurs caméras.
 - World1, Map1, Great Slide et les maquettes de pistes gardent leurs défis/visites
@@ -189,16 +219,17 @@ Les contrôles de coefficients préservent la configuration complète : le bloc 
 
 ## Sources, conservation et contrôles
 
-[`native-gameplay-v2.json`](../public/assets/ports/native-gameplay-v2.json) publie les
-33 chemins/tailles/SHA-256, huit profils, la caméra Unity et les recherches restantes.
-L’URL v1 publie le relevé initial de 31 sources. La v2 reprend le même schéma de
-lecture et ajoute les deux implémentations du tracé.
-Les fixtures de code sont copiées octet pour octet ; aucun binaire natif n’est exécuté.
+[La version courante](../public/assets/ports/native-gameplay-v3.json) publie les
+33 sources du relevé précédent et 26 sources du dépôt historique, la caméra Unity,
+les médias et les recherches restantes. Les URLs v1 et v2 servent leurs relevés
+d’origine. Les fixtures de code conservent leurs octets. Les mesures TV3D utilisent
+une copie de la DLL dans un dossier de travail et un programme de test dédié.
 L’archive et les anciens worktrees restent intacts. Ce lot n’autorise aucune suppression.
 
 ```powershell
 node scripts/vendor-native-gameplay.mjs --check
 node scripts/vendor-native-gameplay.mjs --check --audit-source
+python scripts/vendor-arduino-native.py "E:/Media/Datalake/Tech/Repos/GraphysX" --check
 node scripts/vendor-suzanne-airplane.mjs --check --audit-source
 node --test test/native-gameplay.test.mjs
 node scripts/audit-revival-census.mjs

@@ -1,0 +1,124 @@
+"""Pack the pinned original TV3D flame cells and copy the ArduinoGUI media."""
+from argparse import ArgumentParser
+from hashlib import sha256
+from io import BytesIO
+import json
+from pathlib import Path
+from subprocess import check_output
+from xml.etree import ElementTree
+
+from PIL import Image
+
+
+ROOT = Path(__file__).resolve().parent.parent
+REVISION = "e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d"
+ASSET_DIR = "/assets/ports/arduino-native"
+SOURCE_PATHS = (
+    "ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+    "ArduinoGUI/ArduinoGUI/LevelList.cs",
+    "GfxNet/Airplane.cpp", "GfxNet/LChecker.cpp", "GfxNet/RingSys.cpp",
+    "GfxNet/scEditor.cpp", "GfxNet/Zk.cpp",
+    "GraphysX/Airplane.cpp", "GraphysX/Airplane.h", "GraphysX/Camera.cpp",
+    "GraphysX/Clock.cpp", "GraphysX/Human.cpp", "GraphysX/LapChecker.cpp",
+    "GraphysX/Mesh.cpp", "GraphysX/MeshBillboard.cpp", "GraphysX/PhysGeom.cpp",
+    "GraphysX/Ring.cpp", "GraphysX/RingSys.cpp", "GraphysX/SceneEditor.cpp",
+    "GraphysX/Tools.cpp", "Deps/TV3D65.dll", "StockRoom/levelList.xml",
+    "StockRoom/Airplane/AirplaneLP.TVM",
+    *(f"StockRoom/Level{i}_base.ASCII" for i in range(1, 4)),
+)
+
+
+def fingerprint(data):
+    return {"bytes": len(data), "sha256": sha256(data).hexdigest()}
+
+
+def run(archive, check):
+    assert archive != ROOT and archive not in ROOT.parents
+
+    def git(*args):
+        return check_output(["git", "--no-optional-locks", "-C", str(archive), *args])
+
+    def read(file):
+        return git("show", f"{REVISION}:{file}")
+
+    def output(relative, data):
+        destination = ROOT / relative
+        if check:
+            assert destination.read_bytes() == data, destination
+        else:
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(data)
+
+    sources = [{"path": file, **fingerprint(read(file))} for file in SOURCE_PATHS]
+    levels = []
+    settings_list = ElementTree.fromstring(read("StockRoom/levelList.xml")).findall("./levels/Level")
+    for index, settings in enumerate(settings_list, 1):
+        path = f"StockRoom/Level{index}_base.ASCII"
+        rows = read(path).decode("ascii").splitlines()
+        width = len(rows[0])
+        assert all(len(row) == width for row in rows)
+        markers, rings = {}, []
+        for z, row in enumerate(rows):
+            for x, tile in enumerate(row):
+                if tile in "FfHh":
+                    markers[tile] = [x + .5, .5, z + .5]
+                if tile in "Rr":
+                    rings.append([x + .5, .7 if tile == "R" else 1.65, z + .5])
+        levels.append({
+            "size": [width, len(rows)],
+            "rings": rings,
+            "gates": {key: markers[key] for key in "FfHh"},
+            "humanCount": int(settings.findtext("iNumHuman")),
+            "archivedBest": float(settings.findtext("ScoreBest")),
+        })
+    assert len(levels) == 3
+
+    media = {}
+    for filename in ("ZTokenFree.png", "ZTokenPicked.png", "COKE.jpg", "airportRunway.jpg", "Zorro.png", "ball_Normal.png"):
+        file = f"StockRoom/{filename}"
+        data = read(file)
+        url = f"{ASSET_DIR}/{filename}"
+        output("public" + url, data)
+        media[filename] = {"path": file, "url": url, **fingerprint(data)}
+
+    columns, rows, size = 8, 7, 256
+    atlas = Image.new("RGBA", (columns * size, rows * size))
+    flame_frames = []
+    for i in range(50):
+        file = f"StockRoom/Flames/256x256/50 frames/fire1_ {i + 1:02d}.png"
+        data = read(file)
+        frame = Image.open(BytesIO(data)).convert("RGBA")
+        assert frame.size == (size, size)
+        atlas.paste(frame, ((i % columns) * size, (i // columns) * size))
+        flame_frames.append({"path": file, **fingerprint(data), "rgbaSha256": sha256(frame.tobytes()).hexdigest()})
+    packed = BytesIO()
+    atlas.save(packed, format="PNG", compress_level=9)
+    atlas_bytes = packed.getvalue()
+    atlas_url = f"{ASSET_DIR}/flame-50.png"
+    output("public" + atlas_url, atlas_bytes)
+    payload = {
+        "schema": "graphysx.arduino-native/v1",
+        "revision": REVISION,
+        "tree": git("rev-parse", REVISION + "^{tree}").decode().strip(),
+        "sources": sources,
+        "levels": levels,
+        "media": media,
+        "flame": {
+            "atlas": {"url": atlas_url, **fingerprint(atlas_bytes)},
+            "columns": columns,
+            "rows": rows,
+            "size": size,
+            "fps": 15,
+            "frames": flame_frames,
+        },
+    }
+    output("src/content/arduino-native.json", (json.dumps(payload, indent=2) + "\n").encode("utf-8"))
+    print(f"PASS {len(sources)} sources, {len(media)} exact files and {len(flame_frames)} unresampled flame frames")
+
+
+if __name__ == "__main__":
+    parser = ArgumentParser()
+    parser.add_argument("archive", type=Path, help="Read-only historical GraphysX Git checkout")
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    run(args.archive.resolve(strict=True), args.check)

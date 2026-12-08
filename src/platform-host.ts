@@ -28,6 +28,7 @@ import {
   WebGLRenderTarget,
   WebGLRenderer,
 } from "three";
+import { arenaCameraPosition } from "./game-presentation";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
@@ -1454,7 +1455,8 @@ export class PlatformHost {
   }
 
   private updatePresentationCamera(delta: number): boolean {
-    const config = this.api.rules.get()?.presentation?.camera;
+    const rules = this.api.rules.get();
+    const config = rules?.presentation?.camera;
     if (this.currentMode !== "play" || !config) { this.restorePresentationFov(); return false; }
     if (config.fov === undefined) this.restorePresentationFov();
     else if (this.camera.fov !== config.fov) {
@@ -1469,17 +1471,23 @@ export class PlatformHost {
       this.presentationCameraInitialized = true;
     }
     if (this.presentationCameraFree || config.mode === "free") { this.controls.update(); return true; }
-    const subjectId = this.api.rules.get()?.subjectId;
+    const subjectId = rules?.subjectId;
     const subject = subjectId ? this.world.getEntityObject(subjectId) : null;
     const scratch = this.chaseScratch;
-    if (config.target) scratch.look.fromArray(config.target);
-    else if (subject) subject.getWorldPosition(scratch.look);
-    else return false;
-    scratch.desired.fromArray(config.position);
-    if (config.mode === "follow" && subject) scratch.desired.add(subject.getWorldPosition(scratch.velocity));
+    if (config.mode === "arena-orbit" && config.orbit && subject) {
+      subject.getWorldPosition(scratch.look);
+      arenaCameraPosition(config.orbit, scratch.look, scratch.desired);
+    } else {
+      if (config.target) scratch.look.fromArray(config.target);
+      else if (subject) subject.getWorldPosition(scratch.look);
+      else return false;
+      scratch.desired.fromArray(config.position);
+      if (config.mode === "follow" && subject) scratch.desired.add(subject.getWorldPosition(scratch.velocity));
+    }
     this.focusMove = null;
-    if (config.smoothing) this.camera.position.lerp(scratch.desired, 1 - Math.exp(-config.smoothing * delta));
+    if (config.smoothing && (config.mode !== "arena-orbit" || this.presentationCameraInitialized)) this.camera.position.lerp(scratch.desired, 1 - Math.exp(-config.smoothing * delta));
     else this.camera.position.copy(scratch.desired);
+    if (config.mode === "arena-orbit") this.presentationCameraInitialized = true;
     this.controls.target.copy(scratch.look);
     this.camera.lookAt(scratch.look);
     return true;

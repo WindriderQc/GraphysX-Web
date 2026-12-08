@@ -15,6 +15,13 @@ export function assertWorldDefinition(definition) {
   if (definition.joints !== undefined && !Array.isArray(definition.joints)) throw new Error("World joints must be an array");
   for (const entity of definition.entities) {
     if (!entity || !WORLD_ENTITY_TYPES.includes(entity.type)) throw new Error(`Unsupported entity type: ${String(entity?.type)}`);
+    assertBillboardCycle(entity);
+  }
+}
+
+export function assertBillboardCycle(entity) {
+  if (entity.billboardCycle !== undefined && (entity.type !== "group" || entity.billboardCycle !== "tv3d-fire")) {
+    throw new Error("A TV3D billboard cycle needs a group entity");
   }
 }
 
@@ -28,7 +35,7 @@ export function assertRulesDefinition(rules, knownIds) {
   if (rules.completion === "collectibles" && !rules.collectibles) throw new Error("Collectibles completion needs collectibles");
   if (rules.scoring !== undefined) {
     const s = rules.scoring;
-    if (!object(s) || s.mode !== "collectibles-per-lap-time" || !["seconds", "milliseconds"].includes(s.timeUnit) || !Number.isFinite(s.scale) || s.scale <= 0 || s.scale > 1e9 || !rules.finish) throw new Error("Invalid lap scoring");
+    if (!object(s) || !["collectibles-per-lap-time", "collectible-percent-per-lap-time"].includes(s.mode) || !["seconds", "milliseconds"].includes(s.timeUnit) || !Number.isFinite(s.scale) || s.scale <= 0 || s.scale > 1e9 || !rules.finish) throw new Error("Invalid lap scoring");
     if (Object.keys(s).some(k => !["mode", "timeUnit", "scale"].includes(k))) throw new Error("Unknown scoring field");
   }
   if (rules.presentation !== undefined) {
@@ -45,15 +52,21 @@ export function assertRulesDefinition(rules, knownIds) {
     if (p.sourceId !== undefined && (typeof p.sourceId !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,79}$/.test(p.sourceId))) throw new Error("Invalid presentation sourceId");
     if (p.hud !== undefined) {
       const h = p.hud;
-      if (!object(h) || Object.keys(h).some(k => !["fields", "speed", "score", "clock"].includes(k)) || !Array.isArray(h.fields) || h.fields.length > 5 || new Set(h.fields).size !== h.fields.length || h.fields.some(f => !["time", "score", "lap", "speed", "last-lap"].includes(f))) throw new Error("Invalid HUD fields");
+      if (!object(h) || Object.keys(h).some(k => !["fields", "speed", "score", "clock", "ringTokens"].includes(k)) || !Array.isArray(h.fields) || h.fields.length > 5 || new Set(h.fields).size !== h.fields.length || h.fields.some(f => !["time", "score", "lap", "speed", "last-lap"].includes(f))) throw new Error("Invalid HUD fields");
       if (h.clock !== undefined && !["elapsed", "lap"].includes(h.clock)) throw new Error("Invalid HUD clock");
       if (h.speed !== undefined && !["velocity", "placeholder"].includes(h.speed)) throw new Error("Invalid HUD speed mode");
-      if (h.score !== undefined && !["collectibles", "lap-score"].includes(h.score)) throw new Error("Invalid HUD score mode");
+      if (h.score !== undefined && !["collectibles", "lap-score", "source-lap-score"].includes(h.score)) throw new Error("Invalid HUD score mode");
+      if (h.ringTokens !== undefined && (typeof h.ringTokens !== "boolean" || (h.ringTokens && !rules.collectibles))) throw new Error("Ring tokens need collectibles");
     }
     if (p.camera !== undefined) {
       const c = p.camera;
-      if (!object(c) || Object.keys(c).some(k => !["mode", "position", "target", "fov", "smoothing"].includes(k)) || !["fixed", "follow", "free"].includes(c.mode) || !vector(c.position) || (c.target !== undefined && !vector(c.target)) || (c.fov !== undefined && (!Number.isFinite(c.fov) || c.fov < 10 || c.fov > 120)) || (c.smoothing !== undefined && (!Number.isFinite(c.smoothing) || c.smoothing < 0 || c.smoothing > 30))) throw new Error("Invalid presentation camera");
+      if (!object(c) || Object.keys(c).some(k => !["mode", "position", "target", "fov", "smoothing", "orbit"].includes(k)) || !["fixed", "follow", "free", "arena-orbit"].includes(c.mode) || !vector(c.position) || (c.target !== undefined && !vector(c.target)) || (c.fov !== undefined && (!Number.isFinite(c.fov) || c.fov < 10 || c.fov > 120)) || (c.smoothing !== undefined && (!Number.isFinite(c.smoothing) || c.smoothing < 0 || c.smoothing > 30))) throw new Error("Invalid presentation camera");
       if (!rules.subjectId && c.mode !== "free" && !c.target) throw new Error("Presentation camera needs a target or subject");
+      const o = c.orbit;
+      if (c.mode === "arena-orbit" && (!o || !rules.subjectId)) throw new Error("Arena orbit needs a subject and orbit parameters");
+      if (o !== undefined && (!object(o) || Object.keys(o).some(k => !["center", "radius", "elevationDegrees", "radialElevationDegrees"].includes(k))
+        || !vector(o.center) || !Number.isFinite(o.radius) || o.radius <= 0 || o.radius > 10000
+        || ![o.elevationDegrees, o.radialElevationDegrees].every(n => Number.isFinite(n) && n >= 0 && n <= 89))) throw new Error("Invalid arena orbit");
     }
   }
   for (const key of ["checkpoints", "subjects"]) {
@@ -73,6 +86,24 @@ export function assertRulesDefinition(rules, knownIds) {
   if (rules.finish) require(rules.finish.triggerId, "finish");
   for (const checkpoint of rules.checkpoints ?? []) require(checkpoint.triggerId, "checkpoint");
   for (const id of rules.collectibles?.triggerIds ?? []) require(id, "collectible");
+  for (const gate of [...(rules.checkpoints ?? []), ...(rules.finish ? [rules.finish] : [])]) {
+    if (gate.centerOnly !== undefined && typeof gate.centerOnly !== "boolean") throw new Error("Invalid gate center option");
+  }
+  const proximity = rules.collectibles?.proximityRadius;
+  if (proximity !== undefined && (!rules.subjectId || rules.subjects?.length || !Number.isFinite(proximity) || proximity <= 0 || proximity > 1000)) {
+    throw new Error("Collectible proximity needs one subject and a positive radius");
+  }
+  if (rules.rescue !== undefined) {
+    const r = rules.rescue;
+    if (!object(r) || Object.keys(r).some(k => !["planeId", "belowY", "minimumY", "takeoff", "nodesPerSecond", "retargetUpdates", "catchRadius"].includes(k))
+      || !rules.subjectId || rules.spawn?.entityId !== rules.subjectId || rules.subjects?.length
+      || r.planeId === rules.subjectId || !knownIds.has(r.planeId)
+      || ![r.minimumY, r.belowY].every(n => Number.isFinite(n) && Math.abs(n) <= 10000) || r.minimumY >= r.belowY
+      || !Array.isArray(r.takeoff) || r.takeoff.length < 2 || r.takeoff.length > 16 || !r.takeoff.every(vector)
+      || !Number.isFinite(r.nodesPerSecond) || r.nodesPerSecond < .1 || r.nodesPerSecond > 30
+      || !Number.isInteger(r.retargetUpdates) || r.retargetUpdates < 1 || r.retargetUpdates > 120
+      || !Number.isFinite(r.catchRadius) || r.catchRadius <= 0 || r.catchRadius > 1000) throw new Error("Invalid airplane rescue");
+  }
 
   const seen = new Set();
   for (const checkpoint of rules.checkpoints ?? []) {

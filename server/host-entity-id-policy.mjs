@@ -104,6 +104,7 @@ function rulesViolation(rules, path) {
   }
   const direct = violation(rules.subjectId, `${path}.subjectId`)
     ?? violation(rules.spawn?.entityId, `${path}.spawn.entityId`)
+    ?? violation(rules.rescue?.planeId, `${path}.rescue.planeId`)
     ?? violation(rules.finish?.triggerId, `${path}.finish.triggerId`);
   if (direct) return direct;
   for (let index = 0; index < (rules.checkpoints?.length ?? 0); index += 1) {

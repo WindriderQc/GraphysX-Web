@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { Matrix4, Vector3 } from 'three';
 import { importBrowserModule } from './support/import-browser-module.mjs';
 import { assertRulesDefinition } from '../server/scene-document.mjs';
-import { nativeGameplayEvidence } from '../scripts/vendor-native-gameplay.mjs';
+import { nativeGameplayEvidence, nativeGameplayEvidenceV3 } from '../scripts/vendor-native-gameplay.mjs';
 import { productAssetManifest } from '../scripts/product-assets.mjs';
 
 const { armRun, advanceRun } = await importBrowserModule(new URL('../src/agent-world-rules.ts', import.meta.url));
@@ -51,6 +51,17 @@ test('lap scoring preserves explicit units, current score and best score without
     s=step(s,r,[enter('half',12),enter('finish',30)],30); assert.equal(s.bestLapScore,best); assert.equal(s.lastLap.score,best/2);
     s=step(s,r,[enter('half',30),enter('finish',30)],30); assert.equal(s.lastLap.score,0); assert.ok(Number.isFinite(s.bestLapScore));
   }
+});
+
+test('ArduinoGUI scores cumulative ring percentage over integer engine milliseconds', () => {
+  const r = { ...rules(), completion: 'manual', scoring: { mode: 'collectible-percent-per-lap-time', timeUnit: 'milliseconds', scale: 1e8 } };
+  let status = armRun(r, snapshot(.0008), 0);
+  const percent = Math.fround(Math.fround(1 / 3) * 100);
+  status = step(status, r, [enter('ring1', .2), enter('half', 1), enter('finish', 3.9099)], 3.9099);
+  assert.equal(status.lastLap.score, percent / 3909 * 1e8);
+  status = step(status, r, [enter('half', 4), enter('finish', 9.7831)], 9.7831);
+  assert.equal(status.lastLap.score, percent / (9783 - 3909) * 1e8);
+  assert.equal(status.bestLapScore, Math.fround(percent / 3909 * 1e8));
 });
 
 test('default challenges keep their original goal semantics and run shape', () => {
@@ -126,4 +137,9 @@ test('the release publishes the original evidence bytes and claims both manifest
   const { files } = await productAssetManifest();
   assert.ok(files.includes('/assets/ports/native-gameplay-v1.json'));
   assert.ok(files.includes('/assets/ports/native-gameplay-v2.json'));
+  const current = await nativeGameplayEvidenceV3();
+  assert.deepEqual(JSON.parse(await fs.readFile(new URL('../public/assets/ports/native-gameplay-v3.json', import.meta.url))), current);
+  assert.equal(current.arduino.flame.frames.length, 50);
+  assert.ok(files.includes('/assets/ports/native-gameplay-v3.json'));
+  assert.ok(files.includes(current.arduino.flame.atlas.url));
 });

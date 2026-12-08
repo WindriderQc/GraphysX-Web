@@ -72,7 +72,9 @@ import {
   assertAuthoredSceneCommandNamespaces,
   assertAuthoredWorldEntityNamespaces,
 } from "../server/host-entity-id-policy.mjs";
-import { assertWorldDefinition, WORLD_ENTITY_TYPES } from "../server/scene-document.mjs";
+import { assertBillboardCycle, assertWorldDefinition, WORLD_ENTITY_TYPES } from "../server/scene-document.mjs";
+import { ArchiveBillboardCycle } from "./archive-billboard-cycle";
+import { PathRescue } from "./path-rescue";
 import { isHeadless } from "./headless";
 import { validateVehicleDefinition } from "../server/vehicle-definition.mjs";
 import type { PhysicsVehicleDefinition, PhysicsVehicleReadout } from "./physics/physics-engine";
@@ -693,6 +695,8 @@ export type AgentWorldEntityDefinition = {
   label?: string;
   type: AgentWorldEntityType;
   parentId?: string;
+  /** A camera-facing texture cycle, carried by a regular scene group. */
+  billboardCycle?: "tv3d-fire";
   transform?: Partial<AgentWorldTransform>;
   material?: Partial<AgentWorldMaterial>;
   /**
@@ -983,6 +987,7 @@ export type AgentWorldEntityState = {
   id: string;
   label: string;
   type: AgentWorldEntityType;
+  billboardCycle?: "tv3d-fire";
   parentId: string | null;
   position: AgentWorldVector3;
   rotationDegrees: AgentWorldVector3;
@@ -1346,6 +1351,7 @@ type ResolvedEntity = {
   label: string;
   type: AgentWorldEntityType;
   parentId: string | null;
+  billboardCycle?: "tv3d-fire";
   transform: AgentWorldTransform;
   material: AgentWorldMaterial;
   modelMaterialOverrides: AgentWorldModelMaterialOverrides;
@@ -1668,6 +1674,7 @@ export class AgentWorldRuntime {
   private rules: AgentWorldRulesDefinition | null = null;
   private run: AgentWorldRunStatus | null = null;
   private lastLapTrace: LastLapTrace | null = null;
+  private pathRescue: PathRescue | null = null;
   private showLapTrace = false;
   /**
    * Multiplayer: one run per race subject (`rules.subjects`), advanced from the same event
@@ -3370,6 +3377,7 @@ export class AgentWorldRuntime {
   private applyRules(rules: AgentWorldRulesDefinition | null): void {
     if (!rules) {
       this.clearLapTrace();
+      this.pathRescue = null;
       this.rules = null;
       this.run = null;
       this.subjectRuns = null;
@@ -3379,6 +3387,17 @@ export class AgentWorldRuntime {
       return;
     }
     validateRules(rules, new Set(this.entities.keys()));
+    if (rules.rescue) {
+      assertAuthoredWorldEntityNamespaces({ rules });
+      const plane = this.entities.get(rules.rescue.planeId)!;
+      const subject = this.entities.get(rules.subjectId!)!;
+      this.assertNotScopedTransient(plane.definition.id, "use as a rescue airplane");
+      this.assertNotScopedTransient(subject.definition.id, "use as a rescue subject");
+      if (plane.definition.ephemeral || plane.definition.parentId || plane.definition.physics
+        || subject.definition.ephemeral || subject.definition.physics?.mode !== "dynamic") {
+        throw new Error("Rescue needs an authored visual airplane at the scene root and a dynamic subject");
+      }
+    }
     if (rules.hunt) {
       assertAuthoredWorldEntityNamespaces({ rules });
       for (const id of [rules.subjectId!, ...rules.hunt.actors.map(actor => actor.id)]) {
@@ -3388,6 +3407,7 @@ export class AgentWorldRuntime {
     }
     this.rules = deepClone(rules);
     this.definition.rules = deepClone(rules);
+    this.pathRescue = this.rules.rescue ? new PathRescue(this.rules.rescue) : null;
     this.clearLapTrace();
     if (rules.subjectId && lastLapTraceOption(rules)) {
       this.lastLapTrace = new LastLapTrace(rules.subjectId, this.group, this.showLapTrace);
@@ -3529,7 +3549,56 @@ export class AgentWorldRuntime {
     if (!this.run) return null;
     const status = deepClone(this.run);
     if (this.lastLapTrace) status.lastLapTrace = this.lastLapTrace.status();
+    if (this.pathRescue) status.rescue = { active: this.pathRescue.active, completed: this.pathRescue.completed };
     return status;
+  }
+
+  private returnToSpawn(entityId: string, position?: AgentWorldVector3): void {
+    const subject = this.entities.get(entityId);
+    if (!subject) return;
+    subject.slowdownFactor = 1;
+    subject.waypointReadyAt = 0;
+    if (subject.definition.steering?.waypoints) subject.definition.steering.waypoints.index = 0;
+    subject.object.position.set(...(position ?? subject.definition.transform.position));
+    this.synchronizeStoppedBody(subject);
+  }
+
+  private synchronizeStoppedBody(runtime: RuntimeEntity): void {
+    if (!runtime.body) return;
+    const { transform } = this.physicsScratch;
+    transform.position.copy(runtime.object.position);
+    transform.rotation.copy(runtime.object.quaternion);
+    this.physicsWorld.writeTransform(runtime.body, transform);
+    this.physicsWorld.writeLinearVelocity(runtime.body, ZERO_PHYSICS_VECTOR);
+    this.physicsWorld.writeAngularVelocity(runtime.body, ZERO_PHYSICS_VECTOR);
+    this.physicsWorld.wakeBody(runtime.body);
+  }
+
+  private updatePathRescue(deltaSeconds: number): void {
+    const rescue = this.pathRescue, spawn = this.rules?.spawn;
+    if (!rescue || !spawn) return;
+    const subject = this.entities.get(spawn.entityId);
+    const plane = this.entities.get(rescue.rule.planeId)?.object;
+    if (!subject?.body || !plane) return;
+    const ball = subject.object.position;
+    if (ball.y < rescue.rule.minimumY) {
+      // The Web solver keeps integrating gravity past the board. Keep the ball where
+      // the finite rescue spline can intercept it, without rolling back the run.
+      ball.y = rescue.rule.minimumY;
+      this.synchronizeStoppedBody(subject);
+    }
+    const caught = rescue.step(ball, deltaSeconds);
+    if (rescue.active || rescue.completed > 0) {
+      plane.position.copy(rescue.position);
+      if (rescue.direction.lengthSq() > 0) {
+        const aim = this.physicsScratch.transform.position.copy(plane.position).add(rescue.direction);
+        plane.lookAt(aim);
+      }
+    }
+    if (caught) {
+      this.returnToSpawn(spawn.entityId, spawn.position);
+      this.recordEvent("rules.rescue", `${rescue.rule.planeId} caught ${spawn.entityId}`);
+    }
   }
 
   /**
@@ -3542,29 +3611,20 @@ export class AgentWorldRuntime {
    */
   resetRun(): AgentWorldResult<AgentWorldRunStatus | null> {
     if (!this.rules) return this.failure("This scene declares no rules");
-    const returnToSpawn = (entityId: string, position?: AgentWorldVector3): void => {
-      const subject = this.entities.get(entityId);
-      if (!subject) return;
-      subject.slowdownFactor = 1;
-      subject.waypointReadyAt = 0;
-      if (subject.definition.steering?.waypoints) subject.definition.steering.waypoints.index = 0;
-      const target = position ?? subject.definition.transform.position;
-      subject.object.position.set(...target);
-      if (subject.body) {
-        this.physicsScratch.transform.position.set(...target);
-        this.physicsScratch.transform.rotation.copy(subject.object.quaternion);
-        this.physicsWorld.writeTransform(subject.body, this.physicsScratch.transform);
-        this.physicsWorld.writeLinearVelocity(subject.body, ZERO_PHYSICS_VECTOR);
-        this.physicsWorld.writeAngularVelocity(subject.body, ZERO_PHYSICS_VECTOR);
-        this.physicsWorld.wakeBody(subject.body);
-      }
-    };
     const spawn = this.rules.spawn;
-    if (spawn) returnToSpawn(spawn.entityId, spawn.position);
+    if (spawn) this.returnToSpawn(spawn.entityId, spawn.position);
+    this.pathRescue = this.rules.rescue ? new PathRescue(this.rules.rescue) : null;
+    const plane = this.rules.rescue && this.entities.get(this.rules.rescue.planeId);
+    if (plane) {
+      const { position, rotationDegrees: [x, y, z] } = plane.definition.transform;
+      const radians = Math.PI / 180;
+      plane.object.position.fromArray(position);
+      plane.object.rotation.set(x * radians, y * radians, z * radians);
+    }
     // Every racer goes back to its mark, not just the primary — a race reset that left the
     // rivals mid-course would hand them the first lap.
     for (const subject of this.rules.subjects ?? []) {
-      if (subject.id !== spawn?.entityId) returnToSpawn(subject.id, subject.spawn?.position);
+      if (subject.id !== spawn?.entityId) this.returnToSpawn(subject.id, subject.spawn?.position);
     }
     for (const actor of this.rules.hunt?.actors ?? []) {
       const entity = this.entities.get(actor.id);
@@ -3573,7 +3633,7 @@ export class AgentWorldRuntime {
       entity.definition.tags.push(actor.role === "zombie" ? HUNT_ZOMBIE : HUNT_HUMAN);
       entity.definition.visible = true; entity.object.visible = true;
       if (!entity.body) this.rebuildPhysicsBody(entity);
-      returnToSpawn(actor.id, actor.spawn);
+      this.returnToSpawn(actor.id, actor.spawn);
     }
     if (this.rules.hunt) {
       for (const entity of [...this.entities.values()]) if (this.isHuntShot(entity)) this.removeInternal(entity.definition.id);
@@ -3715,6 +3775,7 @@ export class AgentWorldRuntime {
     }
     // Arrows anchor AFTER the read-back so the aim indicator stands on the ball's fresh
     // position — anchoring before the step would trail it by one frame at speed.
+    if (deltaSeconds > 0) this.updatePathRescue(deltaSeconds);
     this.placeSteeringArrows();
     this.placeVehicleWheels();
     if (!synchronizeOnly) this.updateTriggers();
@@ -3724,6 +3785,10 @@ export class AgentWorldRuntime {
     // deterministic slice, exactly as it does a rigid body.
     for (const runtime of this.entities.values()) {
       const particles = findParticleSystem(runtime.object);
+      if (runtime.definition.billboardCycle) {
+        const cycle = runtime.object.children[0] as ArchiveBillboardCycle;
+        cycle.sample(this.elapsedSeconds);
+      }
       this.updateVisualEffects(runtime);
       findVoxelFace(runtime.object)?.update(deltaSeconds);
       findAgentRobot(runtime.object)?.update(deltaSeconds);
@@ -4284,16 +4349,40 @@ export class AgentWorldRuntime {
       return runtime.body && (mode === "dynamic" || mode === "kinematic");
     });
 
+    const rules = this.rules;
+    const subjectId = rules?.subjectId;
+    const proximity = rules?.collectibles?.proximityRadius;
+    const pickupIds = this.run?.collectibleIds ?? [];
+    if (proximity !== undefined) {
+      // RingSys samples before LapChecker. Keep that order even when a saved
+      // document sorts its entities differently from the original composition.
+      triggers.sort((a, b) => Number(pickupIds.includes(b.definition.id)) - Number(pickupIds.includes(a.definition.id))
+        || a.definition.id.localeCompare(b.definition.id));
+    }
+    let sampledPickup = false;
     for (const trigger of triggers) {
       const triggerId = trigger.definition.id;
-      this.physicsWorld.readAabb(trigger.body!, this.physicsScratch.triggerAabb);
+      const bounds = this.physicsScratch.triggerAabb;
+      this.physicsWorld.readAabb(trigger.body!, bounds);
       const previous = this.triggerOccupants.get(triggerId) ?? new Set<string>();
       const current = new Set<string>();
+      const isRulesCollectible = pickupIds.includes(triggerId);
+      const centerOnly = (rules?.finish?.centerOnly && rules.finish.triggerId === triggerId)
+        || rules?.checkpoints?.some(gate => gate.centerOnly && gate.triggerId === triggerId);
 
       for (const mover of movers) {
-        this.physicsWorld.readAabb(mover.body!, this.physicsScratch.moverAabb);
-        if (!physicsAabbsOverlap(this.physicsScratch.triggerAabb, this.physicsScratch.moverAabb)) continue;
         const moverId = mover.definition.id;
+        if (proximity !== undefined && isRulesCollectible) {
+          if (sampledPickup || moverId !== subjectId || !trigger.definition.visible
+            || mover.object.position.distanceToSquared(trigger.object.position) >= proximity ** 2) continue;
+          sampledPickup = true;
+        } else if (centerOnly) {
+          const { x, y, z } = mover.object.position;
+          if (x <= bounds.min.x || x >= bounds.max.x || y <= bounds.min.y || y >= bounds.max.y || z <= bounds.min.z || z >= bounds.max.z) continue;
+        } else {
+          this.physicsWorld.readAabb(mover.body!, this.physicsScratch.moverAabb);
+          if (!physicsAabbsOverlap(bounds, this.physicsScratch.moverAabb)) continue;
+        }
         current.add(moverId);
         if (previous.has(moverId)) continue;
         this.recordEvent("trigger.enter", `${triggerId} <- ${moverId}`);
@@ -4311,7 +4400,6 @@ export class AgentWorldRuntime {
         // body in the world. Pushable archive walls can legitimately overlap ring triggers;
         // they still emit occupancy evidence, but must never consume the pickup. Generic
         // interaction triggers keep their original any-mover behaviour.
-        const isRulesCollectible = this.run?.collectibleIds.includes(triggerId) ?? false;
         const allowedCollector = !isRulesCollectible
           || (this.rules?.subjects?.some((subject) => subject.id === moverId)
             ?? (!this.rules?.subjectId || this.rules.subjectId === moverId));
@@ -4625,6 +4713,7 @@ export class AgentWorldRuntime {
   }
 
   private resolveEntity(source: AgentWorldEntityDefinition, allowUnresolvedLookAt = false): ResolvedEntity {
+    assertBillboardCycle(source);
     if (source.type === "mesh") {
       validateInlineMeshDefinition(source.mesh);
       assertInlineMesh(source.mesh);
@@ -4714,6 +4803,7 @@ export class AgentWorldRuntime {
       label: source.label?.trim() || id,
       type: source.type,
       parentId: source.parentId ?? null,
+      billboardCycle: source.billboardCycle,
       transform: mergeTransform(DEFAULT_TRANSFORM, source.transform ?? {}),
       material: resolveMaterial(source.material),
       modelMaterialOverrides,
@@ -4839,6 +4929,7 @@ export class AgentWorldRuntime {
     const emitterSystem = runtime.definition.emitter ? findParticleSystem(runtime.object) : undefined;
     const emitterAnimation = emitterSystem?.animation;
     return {
+      ...(runtime.definition.billboardCycle ? { billboardCycle: runtime.definition.billboardCycle } : {}),
       formula: formulaState,
       appearance: deepClone(runtime.definition.appearance),
       dna: dnaState,
@@ -5003,7 +5094,11 @@ function createInlineMeshObject(definition: ResolvedEntity): Mesh {
 
 function createEntityObject(definition: ResolvedEntity): Object3D {
   if (definition.type === "mesh") return createInlineMeshObject(definition);
-  if (definition.type === "group") return new Group();
+  if (definition.type === "group") {
+    const group = new Group();
+    if (definition.billboardCycle) group.add(new ArchiveBillboardCycle());
+    return group;
+  }
   if (definition.type === "agent") return createAgentAvatar(definition);
   if (definition.type === "model") return new Group();
   if (definition.type === "emitter") {
@@ -6248,6 +6343,7 @@ function serializeSteering(steering: ResolvedAgentWorldSteering): AgentWorldStee
 
 function serializeEntity(definition: ResolvedEntity): AgentWorldEntityDefinition {
   return {
+    ...(definition.billboardCycle ? { billboardCycle: definition.billboardCycle } : {}),
     ...(definition.appearance ? { appearance: deepClone(definition.appearance) } : {}),
     // Carried explicitly: a formula field that does not serialise would round-trip into an
     // empty plot, which is the failure the write-only-state sweep exists to catch.
@@ -6420,6 +6516,10 @@ function disposeObjectTree(root: Object3D): void {
     sourceAgentWorldModelMaterials(child).forEach(disposeMaterial);
   });
   root.traverse((child) => {
+    if (child instanceof ArchiveBillboardCycle) {
+      child.dispose();
+      return;
+    }
     const face = findVoxelFace(child);
     if (face) {
       face.dispose();

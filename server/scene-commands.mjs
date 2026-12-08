@@ -16,7 +16,7 @@ import {
   assertAuthoredSceneCommandNamespaces,
   assertAuthoredWorldEntityNamespaces,
 } from "./host-entity-id-policy.mjs";
-import { WORLD_SCHEMA, WORLD_ENTITY_TYPES, assertWorldDefinition, assertRulesDefinition } from "./scene-document.mjs";
+import { WORLD_SCHEMA, WORLD_ENTITY_TYPES, assertBillboardCycle, assertWorldDefinition, assertRulesDefinition } from "./scene-document.mjs";
 import nativeParticles from "./native-particles-v2.json" with { type: "json" };
 
 export const ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,79}$/;
@@ -38,7 +38,7 @@ const MOTION_BEHAVIORS = new Set(["spin", "bob", "orbit", "pulse", "look-at", "f
  */
 export const FIELDS = Object.freeze({
   entity: Object.freeze([
-    "appearance",
+    "appearance", "billboardCycle",
     "id", "label", "type", "parentId", "transform", "material", "modelMaterialOverrides", "geometry",
     "path", "mesh", "asset", "emitter", "sound", "terrain", "water", "flock", "crowd", "formula", "surface",
     "steering", "dna", "forceField", "agent", "physics", "intensity", "distance", "marker", "visible",
@@ -840,6 +840,7 @@ function validateTypedConfig(entity, key, value, label, { merged = false } = {})
 
 function validateEntityFields(entity, label, allowImportedMedia = false, previousEntity) {
   allowedKeys(entity, ENTITY_KEYS, label);
+  try { assertBillboardCycle(entity); } catch (error) { reject(error.message); }
   validateAppearance(entity.appearance, entity.type);
   requireStableId(entity.id, `${label}.id`);
   if (!ENTITY_TYPES.has(entity.type)) reject(`Unsupported entity type: ${String(entity.type)}`);
@@ -1150,6 +1151,12 @@ function validateGraph(definition) {
   if (definition.rules !== undefined && definition.rules !== null) {
     const rules = requireRecord(definition.rules, "scene rules");
     assertRulesDefinition(rules, new Set(map.keys()));
+    if (rules.rescue) {
+      const plane = map.get(rules.rescue.planeId), body = map.get(rules.subjectId);
+      if (plane.parentId || plane.physics || body.physics?.mode !== "dynamic") {
+        reject("Rescue needs a visual airplane at the scene root and a dynamic subject");
+      }
+    }
     const collectibleIds = new Set(rules.collectibles?.triggerIds ?? []);
     if (rules.collectibles?.tag) {
       for (const entity of map.values()) if (entity.tags?.includes(rules.collectibles.tag)) collectibleIds.add(entity.id);

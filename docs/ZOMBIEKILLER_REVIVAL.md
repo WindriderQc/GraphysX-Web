@@ -6,7 +6,7 @@ L’archive est lue uniquement ; cette livraison n’autorise aucune suppression
 
 ## Ce qui vient des sources
 
-Le [manifeste publié](../public/assets/ports/archive-zombiekiller.json) et la
+Le [manifeste publié](../public/assets/ports/archive-zombiekiller-v2.json) et la
 [fixture d’empreintes](../scripts/fixtures/zombiekiller-sources.json) identifient
 12 fichiers de l’archive et quatre médias déjà décodés/publiés.
 Les deux JSON de géométrie sont contrôlés après normalisation LF de Git ; les JPEG
@@ -18,8 +18,9 @@ sont contrôlés octet par octet. La publication vérifie séparément les octet
   `metal13.jpg`, rayon de projectile 0,15 et masse 1 ; dix sphères Human bleues.
 - `Human.cpp` : marche aléatoire, changement de direction tous les 20 appels,
   angle aléatoire de ±40°, billboard de flamme optionnel.
-- `Scene.cpp` : cycle de 50 PNG de flamme, 15 images/s. Les références sont retrouvées ;
-  le lot exact de pixels n’est pas localisé dans les racines d’archives inspectées.
+- Le cycle de `Scene.cpp` et de `GraphysX/SceneEditor.cpp` charge les mêmes 50 PNG
+  à 15 images/s. Le dossier exact `StockRoom/Flames/256x256/50 frames` est conservé
+  dans le dépôt du Datalake. La v2 publie l’empreinte de chaque PNG et de ses pixels RGBA.
 - `web-prototype/src/race-definitions.ts` et `race-scene.ts` : arène de 28 × 28,
   quatre murs, trois obstacles, 14 humains et 10 zombies, poursuite du plus proche,
   infection après trois secondes, squash, tirs et expiration.
@@ -36,8 +37,10 @@ elle ne prétend pas retrouver des modèles Human/Zombie détaillés qui ne sont
 La cage décodée conserve sa géométrie source. La bille/physique est agrandie pour lire
 la scène ; la visée TVM BallFire utilise la texture native FireArrow800. Les sphères,
 forces et limites de vitesse sont adaptées à Rapier. Les repères verts distinguent les
-infectés, les repères chauds les humains. Les flammes utilisent le preset TVPJ actuel,
-pas les 50 PNG natifs non localisés. Départs déterministes, lumière et caméra sont adaptés.
+infectés, les repères chauds les humains. Un billboard suit chaque sphère et rejoue
+les 50 images d’origine à 15 i/s, avec une échelle adaptée à l’arène web.
+Les flammes restent attachées aux acteurs quand la scène est sauvegardée dans le Studio.
+Départs déterministes, lumière et caméra sont adaptés.
 
 Le joueur élimine les infectés au contact ou avec B / **Tirer**. Les humains ne sont pas
 des cibles. Le contact tient compte de la hauteur ; survoler un infecté ne l’élimine pas.

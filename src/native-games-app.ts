@@ -6,6 +6,7 @@ import { visibleSceneBounds } from "./visible-scene-bounds";
 import { composeNativeGame, NATIVE_GAMES_SOURCE, type NativeGameProfile, type NativeGamesSource } from "./native-games-scene";
 import { BALLZ18_SOURCE, type Ballz18Source } from "./ballz18-scene";
 import { SUZANNE_AIRPLANE_ID, SUZANNE_FLIGHT_TAG, suzanneAirplaneEvidence } from "./suzanne-airplane-scene";
+import arduinoEvidence from "./content/arduino-native.json";
 import "./native-games.css";
 
 export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: () => void, onStudio: () => void) {
@@ -30,7 +31,8 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
   const frame = () => {
     if (!owned()) return;
     // Keep the board large beside the card. Include the outlying flight on request.
-    const objects = api.query({}).filter(e => e.parentId === null && e.type !== "terrain" && (flightView || !e.tags.includes(SUZANNE_FLIGHT_TAG))).map(e => host.world.getEntityObject(e.id)).filter((o): o is NonNullable<typeof o> => Boolean(o));
+    const objects = api.query({}).filter(e => e.parentId === null && e.type !== "terrain"
+      && (flightView || !e.tags.some(tag => tag === SUZANNE_FLIGHT_TAG || tag === "arduino-airfield"))).map(e => host.world.getEntityObject(e.id)).filter((o): o is NonNullable<typeof o> => Boolean(o));
     const bounds = visibleSceneBounds(objects); if (bounds.isEmpty()) return;
     const center = bounds.getCenter(new Vector3()), compact = innerWidth < 740, panel = el(".gx-ng-card").getBoundingClientRect(), header = el(".gx-ng-header").getBoundingClientRect();
     const left = compact ? 16 : panel.right + 16, rightEdge = innerWidth - 24, top = header.bottom + 16, bottom = compact ? panel.top - 16 : innerHeight - 24;
@@ -62,6 +64,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     el("[data-ng-evidence]").textContent = p ? JSON.stringify({
       sources: p.sources, rules: api.rules.get(), archiveFindings: source?.findings,
       ...(p.kind === "collection" ? { airplane: suzanneAirplaneEvidence } : {}),
+      ...(p.kind === "lap-score" ? { revision: arduinoEvidence.revision, files: arduinoEvidence.sources } : {}),
     }, null, 2) : "";
     el("[data-ng-notice]").textContent = foreign ? "Une autre scène est ouverte. Le Studio la conservera." : notice || (authored ? "Scène modifiée. Garde tes changements dans le Studio avant de choisir une autre source." : "Les paramètres, objets masqués et modifications restent éditables et sauvegardables.");
     el<HTMLButtonElement>("[data-ng-play]").disabled = !ready || !owned();

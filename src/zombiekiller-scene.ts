@@ -1,6 +1,6 @@
 import type { AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 export const ZOMBIE_ID = "archive-zombiekiller", ZOMBIE_PLAYER = "zombiekiller-player";
-export const ZOMBIE_SOURCE = "/assets/ports/archive-zombiekiller.json";
+export const ZOMBIE_SOURCE = "/assets/ports/archive-zombiekiller-v2.json";
 export type ZombieSource = { schema: string; sourceFiles: { path: string; sha256: string; bytes: number }[]; counts: { humans: number; zombies: number }; assets: { url: string; sha256: string }[] };
 
 export function buildZombieKiller(source: ZombieSource): AgentWorldDefinition {
@@ -33,9 +33,11 @@ export function buildZombieKiller(source: ZombieSource): AgentWorldDefinition {
       material: { color: "#728fc4", roughness: .55, metalness: .16 }, physics: { mode: "dynamic", mass: .55, friction: .65, restitution: 0, linearDamping: .82, angularDamping: .95 },
       steering: { force: 4.6, speedCap: 3.4, headingDegrees: (i * 137.5) % 360 }, tags: ["zombiekiller", "hunt-actor", `hunt-${role}`, "cpp-sphere-web-hunt-adaptation"], castShadow: true });
     entities.push({ id: `${id}-infection-shell`, parentId: id, label: "Teinte d’infection actuelle", type: "sphere", geometry: { radius: .352, radialSegments: 16 }, material: { color: "#3c943c", emissive: "#124818", emissiveIntensity: .25, roughness: .65 }, visible: zombie, tags: ["zombiekiller", "hunt-zombie-visual", "adapted-guidance"], castShadow: true });
+    entities.push({
+      id: `${id}-flame`, parentId: id, label: "Flamme TV3D · 15 i/s", type: "group", billboardCycle: "tv3d-fire",
+      transform: { scale: [1.45, 1.45, 1.45] }, tags: ["zombiekiller", "native-flame-cycle"],
+    });
     for (const [visual, color] of [["human", "#ffce8e"], ["zombie", "#7ce982"]] as const) {
-      entities.push({ id: `${id}-${visual}-marker`, parentId: id, label: visual === "human" ? "Flamme · humain" : "Flamme · infection", type: "emitter", transform: { position: [0, .1, 0] },
-        emitter: { preset: "campfire", color, rate: 16, maxParticles: 18, lifetimeSeconds: .65, speed: .5, sizeScale: .16, volumeScale: .13, seed: 50 + i }, visible: visual === role, tags: ["zombiekiller", `hunt-${visual}-visual`, "adapted-flame-not-native-cycle"] });
       entities.push({ id: `${id}-${visual}-ring`, parentId: id, type: "torus", label: visual === "human" ? "Repère humain" : "Repère infecté", geometry: { radius: .43, tube: .035, radialSegments: 16 }, transform: { rotationDegrees: [90, 0, 0] },
         material: { color, emissive: color, emissiveIntensity: .65 }, visible: visual === role, tags: ["zombiekiller", `hunt-${visual}-visual`, "adapted-guidance"] });
     }

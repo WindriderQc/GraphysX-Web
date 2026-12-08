@@ -1,0 +1,119 @@
+import type { AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
+import type { AgentWorldRulesDefinition } from "./agent-world-rules";
+import evidence from "./content/arduino-native.json";
+import airplane from "./content/suzanne-airplane.json";
+
+export const ARDUINO_RESCUE_PLANE = "arduino-airplane";
+
+export function composeArduinoRules(
+  definition: AgentWorldDefinition,
+  rules: AgentWorldRulesDefinition,
+  levelIndex: number,
+  scale: number,
+): AgentWorldEntityDefinition[] {
+  const data = evidence.levels[levelIndex];
+  const [width, depth] = data.size;
+  const native = ([x, y, z]: number[]): AgentWorldVector3 => [(x - width / 2) * scale, y * scale, (z - depth / 2) * scale];
+  const subject = rules.subjectId;
+  const presentation = rules.presentation;
+  const finish = rules.finish?.triggerId;
+  const half = rules.checkpoints?.find(gate => /half/i.test(gate.triggerId))?.triggerId;
+  if (!subject || !presentation || !finish || !half) throw Error("ArduinoGUI expects a ball, halfway gate and finish gate");
+
+  const spawn = native([5, 2, 5]);
+  const takeoff = [[30, .5, 5], [30, .5, 10], [32, 2, 20], [36, 4, 30]].map(native);
+  rules.spawn = { entityId: subject, position: spawn };
+  rules.rescue = { planeId: ARDUINO_RESCUE_PLANE, belowY: -5 * scale, minimumY: -7 * scale, takeoff, nodesPerSecond: 1.5, retargetUpdates: 26, catchRadius: 5 * scale };
+  rules.scoring = { mode: "collectible-percent-per-lap-time", timeUnit: "milliseconds", scale: 1e8 };
+  rules.collectibles = { tag: "collectible", requiredToFinish: false, proximityRadius: .6 * scale };
+  rules.checkpoints = [{ triggerId: half, label: "Demi-tour source", centerOnly: true }];
+  rules.finish = { triggerId: finish, centerOnly: true };
+  presentation.hud = { fields: ["time", "score", "lap", "last-lap"], score: "source-lap-score", clock: "lap", ringTokens: true };
+  presentation.lastLapTrace = true;
+  presentation.camera = {
+    mode: "arena-orbit", position: native([0, 10, -10]), target: native([10, 5, 10]), fov: 60, smoothing: 12,
+    orbit: { center: native([width / 2, 0, depth / 2]), radius: (Math.hypot(width / 2, depth / 2) + 4) * scale, elevationDegrees: 15, radialElevationDegrees: 40 },
+  };
+
+  const player = definition.entities.find(entity => entity.id === subject);
+  const arrow = player?.steering?.arrowId;
+  const radius = .3 * scale;
+  const entities = definition.entities.filter(entity => !entity.tags?.includes("collectible") && entity.id !== half && entity.id !== finish)
+    .map(entity => {
+      if (entity.id === "ballz-lap-display") return { ...entity, visible: false };
+      if (entity.id === subject) return {
+        ...entity, transform: { ...entity.transform, position: spawn },
+        geometry: { radius, radialSegments: 32 }, physics: { ...entity.physics, mode: "dynamic" as const, mass: 1 },
+      };
+      if (entity.parentId === subject && entity.type === "model") return { ...entity, asset: { id: "archive-suzanne2-super-cage", fitSize: 2 * radius } };
+      if (entity.id === arrow) return { ...entity, asset: { id: "archive-ballfire", fitSize: 1.8 * radius }, transform: { ...entity.transform, position: spawn } };
+      return entity;
+    });
+
+  for (const [index, point] of data.rings.entries()) {
+    const id = `arduino-ring-${String(index + 1).padStart(2, "0")}`;
+    entities.push({
+      id, label: `Anneau ${index + 1} · Zorro`, type: "sphere", transform: { position: native(point) },
+      geometry: { radius: .45 * scale, radialSegments: 32 },
+      material: { color: "#ffffff", roughness: .32, texture: { id: "arduino-ring" }, normalTexture: { id: "arduino-ring-normal" } },
+      physics: { mode: "trigger" }, castShadow: false, tags: ["collectible", "arduino-ring"],
+      behaviors: [{ type: "spin", axis: "y", speedDegrees: 50 }],
+      interactions: [{ id: "collect", type: "toggle-visibility", targetIds: [id] }],
+    });
+  }
+  for (const [id, a, b] of [[half, data.gates.H, data.gates.h], [finish, data.gates.F, data.gates.f]] as const) {
+    const dx = b[0] - a[0], dz = b[2] - a[2], length = Math.hypot(dx, dz);
+    entities.push({
+      id, type: "box", label: id === half ? "Volume natif · demi-tour" : "Volume natif · arrivée",
+      transform: { position: native([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]) },
+      geometry: { width: (Math.abs(dx) + .1 * Math.abs(dz) / length) * scale, height: 10 * scale, depth: (Math.abs(dz) + .1 * Math.abs(dx) / length) * scale },
+      material: { opacity: 0 }, castShadow: false, physics: { mode: "trigger" }, tags: ["native-lap-zone"],
+    });
+  }
+
+  entities.push(
+    { id: ARDUINO_RESCUE_PLANE, label: "Avion de secours", type: "group", transform: { position: takeoff[0] }, tags: ["arduino-airfield"] },
+    {
+      id: "arduino-airplane-model", parentId: ARDUINO_RESCUE_PLANE, label: "AirplaneLP · TVM", type: "model",
+      asset: { ...airplane.model, format: "graphysx-mesh-json" }, transform: { scale: [scale, scale, scale], rotationDegrees: [0, 180, 0] }, castShadow: false,
+    },
+    {
+      id: "arduino-runway", label: "Piste de décollage · ArduinoGUI", type: "box",
+      transform: { position: native([30, 0, 15]), rotationDegrees: [0, 90, 0] },
+      geometry: { width: 24 * scale, height: .1 * scale, depth: 4 * scale },
+      material: { color: "#ffffff", texture: { id: "arduino-runway" } }, physics: { mode: "static", material: "ground" },
+      tags: ["arduino-airfield"],
+    },
+  );
+  for (let i = 0; i < 10; i++) {
+    entities.push({
+      id: `arduino-coke-${i + 1}`, label: `Cylindre Coke ${i + 1}`, type: "cylinder",
+      transform: { position: native([5, .5 + i, 7.5]) },
+      geometry: { radius: .2 * scale, height: .5 * scale, radialSegments: 16 },
+      material: { color: "#ffffff", texture: { id: "arduino-coke" } }, physics: { mode: "dynamic", mass: .01 },
+    });
+  }
+  for (let i = 0; i < data.humanCount; i++) {
+    const id = `arduino-human-${i + 1}`, pathId = `${id}-route`;
+    const x = i < 5 ? 2.5 : 17.5, z = 2.5 + 3.5 * (i % 5);
+    // The 2017 game draws random positions and directions. The Web scene uses
+    // reproducible starts and short, editable paths in the unobstructed side lanes.
+    entities.push(
+      {
+        id, label: `Humain en flammes ${i + 1}`, type: "sphere", transform: { position: native([x, 2.5, z]) },
+        geometry: { radius, radialSegments: 24 }, material: { color: "#1645da", roughness: .6 },
+        physics: { mode: "dynamic", mass: .2, linearDamping: .9, angularDamping: .9 },
+        steering: { force: .2 * scale, speedCap: .7 * scale, waypoints: { pathId, reachRadius: .25 * scale, cruiseSpeed: .55 * scale } },
+      },
+      {
+        id: pathId, type: "spline", label: `Déplacement · humain ${i + 1}`, visible: false,
+        path: { closed: true, points: [[x, .3, z], [x + .8, .3, z], [x + .8, .3, z + 1], [x, .3, z + 1]].map(native) },
+      },
+      {
+        id: `${id}-flame`, parentId: id, type: "group", label: "Flamme TV3D · 15 i/s",
+        billboardCycle: "tv3d-fire", transform: { scale: [2 * scale, 2 * scale, 2 * scale] },
+      },
+    );
+  }
+  return entities;
+}

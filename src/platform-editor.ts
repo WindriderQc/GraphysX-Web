@@ -1230,7 +1230,8 @@ export class PlatformEditor {
       controls.push(this.field("Trace du dernier tour", traceCheckbox));
     }
     const camera = rules.presentation.camera;
-    const mode = this.selectInput(["fixed", "follow", "free"], camera?.mode ?? "free"); mode.setAttribute("aria-label", "Mode caméra du jeu");
+    const mode = this.selectInput(camera?.orbit ? ["arena-orbit", "fixed", "follow", "free"] : ["fixed", "follow", "free"], camera?.mode ?? "free");
+    mode.setAttribute("aria-label", "Mode caméra du jeu");
     const position = this.vectorRow("Caméra · position", camera?.position ?? [0, 10, 20], .1, () => {});
     const look = this.vectorRow("Caméra · cible", camera?.target ?? [0, 0, 0], .1, () => {});
     // Changing a FOV must not quantize a serialized Unity camera's untouched pose.
@@ -1252,7 +1253,7 @@ export class PlatformEditor {
           ...(traceCheckbox ? { lastLapTrace: traceCheckbox.checked } : {}),
           camera: {
             ...camera,
-            mode: mode.value as "fixed" | "follow" | "free",
+            mode: mode.value as NonNullable<typeof camera>["mode"],
             position: readVector(position),
             fov: Number(fov.value),
             ...((camera?.target || !rules.subjectId) ? { target: readVector(look) } : {}),
