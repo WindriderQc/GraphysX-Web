@@ -124,7 +124,7 @@ export const FIELDS = Object.freeze({
     pulse: Object.freeze(["id", "type", "minimumScale", "maximumScale", "frequencyHz", "phaseDegrees"]),
     modulate: MODULATE_FIELDS,
     "look-at": Object.freeze(["id", "type", "targetId"]),
-    "follow-spline": Object.freeze(["id", "type", "splineId", "speed", "phase", "loop", "orientToPath"]),
+    "follow-spline": Object.freeze(["id", "type", "splineId", "speed", "phase", "loop", "orientToPath", "lookAheadNodes"]),
     keyframes: MOTION_FIELDS.keyframes,
     flight: MOTION_FIELDS.flight,
   }),
@@ -775,6 +775,7 @@ function validateBehaviors(value, label) {
       requireStableId(behavior.splineId, `${itemLabel}.splineId`);
       if (behavior.speed !== undefined) requireFinite(behavior.speed, `${itemLabel}.speed`);
       if (behavior.phase !== undefined) requireFinite(behavior.phase, `${itemLabel}.phase`);
+      if (behavior.lookAheadNodes !== undefined) requireFinite(behavior.lookAheadNodes, `${itemLabel}.lookAheadNodes`, 0.0001, 1);
       for (const key of ["loop", "orientToPath"]) if (behavior[key] !== undefined) requireBoolean(behavior[key], `${itemLabel}.${key}`);
     } else if (behavior.type === "keyframes" || behavior.type === "flight") {
       allowedKeys(behavior, setOf(FIELDS.behaviors[behavior.type]), itemLabel);

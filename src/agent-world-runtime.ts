@@ -10,6 +10,7 @@ import { validateInlineMeshDefinition } from "../server/scene-commands.mjs";
 import { materializeMeshCommands, type MeshEdits, type PixelEdit } from "../server/mesh-authoring.mjs";
 import type { MeshConstruction } from "../server/mesh-construction.mjs";
 import { sampleKeyframeTrack, stepFlight, validateMotionBehavior, validatedFlightInput, type KeyframeTrackBehavior, type FlightBehavior, type FlightInput, type FlightPose } from "./agent-world-motion";
+import { createSplineChordClock } from "./agent-world-spline-clock";
 import {
   AgentWorldFormulaField,
   GRAPHYSX_AGENT_WORLD_FORMULAS,
@@ -490,6 +491,8 @@ export type AgentWorldFollowSplineBehavior = {
   phase?: number;
   loop?: boolean;
   orientToPath?: boolean;
+  /** Estimate speed and heading from a forward chord in control-point intervals. */
+  lookAheadNodes?: number;
 };
 
 export type AgentWorldBehavior =
@@ -1635,6 +1638,11 @@ export class AgentWorldRuntime {
   private transientEntityScopes = new Map<string, Set<string>>();
   private joints = new Map<string, RuntimeJoint>();
   private readonly savedWorlds = new Map<string, AgentWorldDefinition>();
+  private readonly splineChordClocks = new WeakMap<AgentWorldFollowSplineBehavior, {
+    path: Required<AgentWorldSplinePath>;
+    lookAhead: number;
+    clock: ReturnType<typeof createSplineChordClock>;
+  }>();
   private readonly history: AgentWorldDefinition[] = [];
   private readonly redoHistory: AgentWorldDefinition[] = [];
   private readonly events: AgentWorldEvent[] = [];
@@ -4219,19 +4227,33 @@ export class AgentWorldRuntime {
   private applyFollowSpline(runtime: RuntimeEntity, behavior: AgentWorldFollowSplineBehavior): void {
     const spline = this.entities.get(behavior.splineId);
     if (!spline?.definition.path) return;
-    const curve = createSplineCurve(spline.definition.path);
-    const length = Math.max(0.0001, curve.getLength());
+    const path = spline.definition.path;
+    const lookAhead = behavior.lookAheadNodes;
+    let chord: ReturnType<typeof createSplineChordClock> | undefined;
+    if (lookAhead !== undefined) {
+      let cached = this.splineChordClocks.get(behavior);
+      if (!cached || cached.path !== path || cached.lookAhead !== lookAhead) {
+        cached = { path, lookAhead, clock: createSplineChordClock(createSplineCurve(path), lookAhead) };
+        this.splineChordClocks.set(behavior, cached);
+      }
+      chord = cached.clock;
+    }
+    const curve = chord?.curve ?? createSplineCurve(path);
+    const length = Math.max(0.0001, chord?.length ?? curve.getLength());
     const distance = clamp(behavior.phase ?? 0, 0, 1) * length + this.elapsedSeconds * clamp(behavior.speed ?? 2, -1000, 1000);
     const progress = behavior.loop === false
       ? clamp(distance / length, 0, 1)
       : ((distance % length) + length) % length / length;
-    const worldPoint = spline.object.localToWorld(curve.getPointAt(progress));
+    const parameter = chord?.parameterAtDistance(progress * length) ?? progress;
+    const point = chord ? curve.getPoint(parameter) : curve.getPointAt(progress);
+    const worldPoint = spline.object.localToWorld(point);
     const parent = runtime.object.parent;
     runtime.object.position.copy(parent ? parent.worldToLocal(worldPoint.clone()) : worldPoint);
     if (behavior.orientToPath) {
       const nextProgress = behavior.loop === false ? Math.min(1, progress + 0.002) : (progress + 0.002) % 1;
-      const nextWorldPoint = spline.object.localToWorld(curve.getPointAt(nextProgress));
-      runtime.object.lookAt(nextWorldPoint);
+      const nextPoint = chord ? chord.pointAhead(parameter) : curve.getPointAt(nextProgress);
+      const nextWorldPoint = spline.object.localToWorld(nextPoint);
+      if (!chord || !nextWorldPoint.equals(worldPoint)) runtime.object.lookAt(nextWorldPoint);
     }
   }
 
@@ -6083,6 +6105,10 @@ function validateBehavior(behavior: AgentWorldBehavior, entities: Map<string, Ru
   if (behavior.type === "look-at" && !allowUnresolvedLookAt && !entities.has(behavior.targetId)) throw new Error(`Unknown look-at target: ${behavior.targetId}`);
   if (behavior.type === "follow-spline") {
     validateStableId(behavior.splineId, "spline id");
+    if (behavior.lookAheadNodes !== undefined
+      && (!Number.isFinite(behavior.lookAheadNodes) || behavior.lookAheadNodes < 0.0001 || behavior.lookAheadNodes > 1)) {
+      throw new Error("follow-spline lookAheadNodes must be within 0.0001 to 1");
+    }
     const spline = entities.get(behavior.splineId);
     if (!allowUnresolvedLookAt && !spline) throw new Error(`Unknown spline: ${behavior.splineId}`);
     if (spline && spline.definition.type !== "spline") throw new Error(`follow-spline target is not a spline: ${behavior.splineId}`);

@@ -441,12 +441,12 @@ Contrôles liés : [ballz18.test.mjs](../test/ballz18.test.mjs), [torque-waypoin
 
 Source : 4. Authored BallZ arenas, ligne 109 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom d’origine. Le Studio sauvegarde ces objets et comportements.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. Le Studio sauvegarde ces objets et comportements.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Les acteurs CubX, l’interpolation TV3D et les comportements spécifiques de l’ancien solveur restent à établir.
+À poursuivre : Les acteurs CubX et les comportements spécifiques de l’ancien solveur Newton restent à établir.
 
 Implémentation / données : [src/archive-suzanne1-scene.ts](../src/archive-suzanne1-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/suzanne-airplane-scene.ts](../src/suzanne-airplane-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json).
 
@@ -457,12 +457,12 @@ Contrôles liés : [smoke-suzanne1.mjs](../scripts/smoke-suzanne1.mjs), [native-
 
 Source : 4. Authored BallZ arenas, ligne 110 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 2 termine après deux anneaux et montre le tracé du dernier tour. AirplaneLP vole sur la spline StockRoom d’origine en plus de l’avion du XML Suzanne 2. Son trajet est éditable dans le Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 2 termine après deux anneaux et montre le tracé du dernier tour. AirplaneLP reproduit le vol TV3D sur la spline StockRoom, en plus de l’avion du XML Suzanne 2. Son trajet est éditable dans le Studio.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne2` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Les extras du host, l’interpolation TV3D et le fonctionnement physique natif de l’avion restent à établir. Les modes TODO demeurent documentés.
+À poursuivre : Les extras du host et le couplage Newton de l’avion restent à établir. Les modes TODO demeurent documentés.
 
 Implémentation / données : [src/archive-suzanne2-scene.ts](../src/archive-suzanne2-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/suzanne-airplane-scene.ts](../src/suzanne-airplane-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json).
 

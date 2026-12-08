@@ -65,22 +65,47 @@ Scene3D transmet les trois coordonnées directement. Le Web applique le
 centrage et le facteur 2,4 des plateaux Suzanne, ce qui place le dernier
 point à `(24, 24, −48)` dans les deux scènes.
 
-Le moteur Web démarre au premier point et suit une Catmull–Rom fermée à
-12 unités Web par seconde, en interprétant le 5 natif comme une vitesse
-en unités source par seconde. Le débattement, la tangente et la fermeture
-dépendent de cette interpolation actuelle. Le modèle pivote de 180° sur
-son support pour orienter le nez dans le sens du déplacement. Le tracé
-source est représenté par six segments jaunes éditables. Le vol est
-décoratif dans cette reprise. Le relevé conserve la masse et la position
-initiale C++ pour une éventuelle reprise physique.
+### Mouvement mesuré dans TV3D 6.5
+
+La DLL conservée `TV3D65.dll` (6.5.20091111.1) appelle
+`D3DXVec3CatmullRom` avec les quatre nœuds voisins de la boucle. Sa spline est
+une Catmull–Rom uniforme à tension 0,5. Un paramètre entier tombe sur le nœud
+correspondant et le septième intervalle revient au premier point.
+[Référence DirectX](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3dxvec3catmullrom).
+
+Pour une position `P(u)`, TV3D mesure la distance jusqu’à `P(u + 0,1)`. Il
+multiplie cette distance par 10 pour estimer les unités parcourues par
+intervalle de la spline. Il avance le paramètre de `5 × Δt / estimation`,
+où `Δt` est le temps de la dernière image converti des millisecondes en
+secondes. La vitesse `5` est nominale et l’avance réelle varie dans les
+virages. Le mesh vise `P(u + 0,1)` après avoir avancé.
+
+Une sonde x86 utilisant une copie de la DLL et du XML a suivi 2 779 poses
+sur 44 secondes. Elle rend un mesh avec `RenderAll(true, true)` et relève
+sa position par `GetPosition`. Une passe distincte relève l’orientation
+avec `GetMatrix`, qui déclenche elle-même une mise à jour du mesh. La boucle
+a franchi sa première fermeture à 40,28 s dans la sonde. Le relevé épingle
+la version, les empreintes, les positions et les directions mesurées.
+[Relevé TV3D](../scripts/fixtures/suzanne-airplane/tv3d-motion.json).
+
+Les deux Suzanne utilisent ce calcul d’avance et cette visée avec une
+vitesse nominale de 12 unités Web/s après conversion par 2,4. Le Web
+intègre la distance estimée le long de la spline pour retrouver le
+paramètre à partir de son horloge, quelle que soit la cadence de rendu.
+Le modèle pivote de 180° sur son support pour mettre le nez dans le sens
+du déplacement. Six segments jaunes représentent le tracé de référence.
+Le vol est visuel. La masse et la position initiale C++ restent documentées
+pour une reprise du couplage Newton.
 
 **Vue du trajet** cadre le plateau et le vol avant de jouer. La caméra
 native reprend la main au lancement. Les scènes fraîchement ouvertes à
 partir des deux profils sauvegardent le modèle, ses segments, la spline
 et son comportement dans le Studio. La simulation d’une scène sauvegardée
-repart du début du trajet avec les points enregistrés dans la scène. Le
-relevé intégré et son audit exposent huit empreintes, dont celles des deux
-XML et du modèle TVM. La vérification par rapport aux fichiers conservés
+repart du début du trajet avec les points enregistrés et utilise
+`lookAheadNodes` pour calculer l’avance et la visée. Une modification des
+nœuds recalcule le vol. Le relevé intégré et son audit exposent neuf
+empreintes, dont celles des deux XML, du modèle TVM et de la DLL TV3D.
+La vérification par rapport aux fichiers conservés
 s’exécute avec `node scripts/vendor-suzanne-airplane.mjs --check --audit-source`.
 L’option `--stockroom=<répertoire>` permet d’indiquer une copie du StockRoom.
 [Relevé du vol](../src/content/suzanne-airplane.json).

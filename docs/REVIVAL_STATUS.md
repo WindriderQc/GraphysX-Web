@@ -29,8 +29,10 @@ source par source. Suzanne 1 et 2 reprennent aussi la ligne jaune du dernier tou
 le réglage sauvegardable et 33 sources vérifiées par empreinte. Le vol d’AirplaneLP
 est branché dans les deux profils avec sa géométrie TVM et les sept points du
 XML StockRoom retrouvé. Son septième point diffère de la variante BallZ2015.
-Le comportement physique TV3D reste à établir. La scène s’inspecte via
-**Vue du trajet** et s’édite dans le Studio.
+Les mesures de la DLL TV3D 6.5 établissent l’avance et la visée du vol. Les
+deux scènes utilisent la corde à 0,1 intervalle et une vitesse nominale de
+5 unités source/s. Le couplage physique Newton reste à étudier. La scène
+s’inspecte via **Vue du trajet** et s’édite dans le Studio.
 « Sans accès actuel » ne veut pas dire « perdu » ; les helpers opaques,
 extras des hosts, modes TODO et liaisons des maquettes restent distingués du contenu porté.
 

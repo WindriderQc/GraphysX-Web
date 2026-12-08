@@ -21,7 +21,7 @@ export function suzanneAirplaneEntities(): AgentWorldEntityDefinition[] {
   const entities: AgentWorldEntityDefinition[] = [
     {
       id: pathId, type: "spline", label: "Avion · boucle de vol",
-      visible: false, path: { points, closed: true, tension: .5 }, tags: [SUZANNE_FLIGHT_TAG],
+      visible: false, path: { points, closed: true, tension: source.native.tension }, tags: [SUZANNE_FLIGHT_TAG],
     },
     {
       id: carrierId, type: "group", label: "Avion · mouvement sur la spline",
@@ -29,6 +29,7 @@ export function suzanneAirplaneEntities(): AgentWorldEntityDefinition[] {
       behaviors: [{
         id: "native-suzanne-airplane-flight", type: "follow-spline", splineId: pathId,
         speed: source.native.speed * scale, loop: source.native.loop, orientToPath: true,
+        lookAheadNodes: source.native.lookAheadNodes,
       }],
       tags: [SUZANNE_FLIGHT_TAG],
     },

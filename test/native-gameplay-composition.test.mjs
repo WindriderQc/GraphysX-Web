@@ -14,6 +14,7 @@ await build({configFile:false,publicDir:false,logLevel:'silent',ssr:{noExternal:
 const {composeNativeGame,parseLevelAscii,AgentWorldRuntime,createAgentWorldApi}=await import(pathToFileURL(path.join(out,'contract.mjs')).href);
 after(async()=>{const relative=path.relative(path.resolve(tmpdir()),path.resolve(out));assert.ok(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative)&&path.basename(out).startsWith('graphysx-native-gameplay-contract-'));await fs.rm(out,{recursive:true,force:true});});
 const source=JSON.parse(await fs.readFile('public/assets/ports/native-gameplay-v2.json')),unity=JSON.parse(await fs.readFile('public/assets/ports/archive-ballz18.json'));
+const tv3dFlight = JSON.parse(await fs.readFile('scripts/fixtures/suzanne-airplane/tv3d-motion.json', 'utf8'));
 function compose(id){const runtime=new AgentWorldRuntime({schema:'graphysx.agent-world/v2',id:'source-contract',label:'Source contract',entities:[]}),base=createAgentWorldApi(runtime),api=new Proxy(base,{get(target,key){if(key==='levels')throw Error('Native selection must not access personal level storage');return target[key];}});try{composeNativeGame(api,source,source.profiles.find(p=>p.id===id),unity);return api.exportDocument();}finally{runtime.dispose();}}
 test('every native composition passes the real persisted-scene validator without personal level storage',()=>{
  for(const p of source.profiles){const d=compose(p.id);assert.equal(d.id,'native-gameplay-'+p.id);assert.equal(d.rules.presentation.sourceId,p.id);assert.equal(d.rules.laps,undefined);assert.equal(d.rules.timer,undefined);assert.doesNotThrow(()=>validateStoredSceneDefinition(d));}
@@ -56,7 +57,7 @@ test('both Suzanne games compose the recovered StockRoom flight as editable enti
     assert.deepEqual(carrier.transform.position, points[0]);
     assert.deepEqual(carrier.behaviors[0], {
       id: 'native-suzanne-airplane-flight', type: 'follow-spline', splineId: path.id,
-      speed: 12, loop: true, orientToPath: true,
+      speed: 12, loop: true, orientToPath: true, lookAheadNodes: .1,
     });
     const segments = entities.filter(entity => entity.parentId === byId('guide').id);
     assert.equal(segments.length, points.length - 1);
@@ -75,15 +76,17 @@ test('both Suzanne games compose the recovered StockRoom flight as editable enti
   }
 });
 
-test('the source plane follows its path across the loop seam and survives a fresh world load', () => {
+test('saved followers without chord pacing keep the arc-length loop across a fresh load', () => {
   const scene = compose('scene3d-suzanne1');
   const spline = scene.entities.find(entity => entity.id === 'native-suzanne-airplane-path');
   const carrier = scene.entities.find(entity => entity.id === 'native-suzanne-airplane-carrier');
   const phase = .99;
   const known = new CatmullRomCurve3(spline.path.points.map(point => new Vector3(...point)), true, 'catmullrom', .5);
+  const { lookAheadNodes, ...legacyBehavior } = carrier.behaviors[0];
+  assert.equal(lookAheadNodes, .1);
   const flight = {
     schema: 'graphysx.agent-world/v2', id: 'flight-contract', label: 'Flight contract',
-    entities: [spline, { ...carrier, behaviors: [{ ...carrier.behaviors[0], phase }] }],
+    entities: [spline, { ...carrier, behaviors: [{ ...legacyBehavior, phase }] }],
   };
   const runtime = new AgentWorldRuntime(flight);
   const api = createAgentWorldApi(runtime);
@@ -105,6 +108,56 @@ test('the source plane follows its path across the loop seam and survives a fres
     assert.doesNotThrow(() => validateStoredSceneDefinition(saved));
     assert.ok(api.load(saved).ok);
     verifyAt(phase);
+  } finally {
+    runtime.dispose();
+  }
+});
+
+test('the StockRoom follower matches TV3D positions and heading through the loop and uses edited nodes', () => {
+  const scene = compose('scene3d-suzanne2');
+  const spline = scene.entities.find(entity => entity.id === 'native-suzanne-airplane-path');
+  const carrier = scene.entities.find(entity => entity.id === 'native-suzanne-airplane-carrier');
+  const document = { schema: 'graphysx.agent-world/v2', id: 'tv3d-flight-contract', label: 'TV3D flight contract', entities: [spline, carrier] };
+  const runtime = new AgentWorldRuntime(document);
+  const api = createAgentWorldApi(runtime);
+  const object = () => runtime.getEntityObject(carrier.id);
+  const location = () => object().getWorldPosition(new Vector3());
+  const scenePoint = ([x, y, z]) => new Vector3((x - 20) * 2.4, y * 2.4, (z - 20) * 2.4);
+  const curve = new CatmullRomCurve3(spline.path.points.map(point => new Vector3(...point)), true, 'catmullrom', .5);
+  for (const sample of tv3dFlight.splineSamples) {
+    assert.ok(curve.getPoint(sample.node / spline.path.points.length).distanceTo(scenePoint(sample.position)) < .00002);
+  }
+  const verifySamples = samples => {
+    for (const sample of samples) {
+      const step = api.step(sample.seconds - runtime.getElapsedSeconds());
+      assert.equal(step.ok, true);
+      assert.ok(Math.abs(step.value - sample.seconds) < 1e-8);
+      assert.ok(location().distanceTo(scenePoint(sample.position)) < .15, `Native position at ${sample.seconds}s`);
+    }
+  };
+  try {
+    api.pause(true);
+    assert.ok(object().getWorldDirection(new Vector3()).dot(new Vector3(...tv3dFlight.orientation.initialForward)) > .99999);
+    const samples = [...tv3dFlight.render.positionSamples, tv3dFlight.render.seventhPoint]
+      .sort((a, b) => a.seconds - b.seconds);
+    verifySamples(samples);
+    const saved = api.exportDocument();
+    assert.doesNotThrow(() => validateStoredSceneDefinition(saved));
+    const invalid = structuredClone(saved);
+    invalid.entities.find(entity => entity.id === carrier.id).behaviors[0].lookAheadNodes = 0;
+    assert.throws(() => validateStoredSceneDefinition(invalid), /lookAheadNodes/);
+    assert.ok(api.load(saved).ok);
+    api.pause(true);
+    for (const sample of tv3dFlight.orientation.samples) {
+      verifySamples([sample]);
+      assert.ok(object().getWorldDirection(new Vector3()).dot(new Vector3(...sample.forward)) > .9999);
+    }
+    const beforeEdit = location();
+    const translated = spline.path.points.map(([x, y, z]) => [x + 10, y, z]);
+    assert.ok(api.update(spline.id, { path: { ...spline.path, points: translated } }).ok);
+    api.pause(false);
+    runtime.update(0);
+    assert.ok(location().distanceTo(beforeEdit.add(new Vector3(10, 0, 0))) < 1e-6);
   } finally {
     runtime.dispose();
   }

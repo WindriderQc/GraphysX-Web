@@ -55,7 +55,9 @@
       1
     ],
     "loop": true,
-    "constantSpeed": true
+    "constantSpeed": true,
+    "tension": 0.5,
+    "lookAheadNodes": 0.1
   },
   "sources": [
     {
@@ -97,6 +99,11 @@
       "path": "StockRoom/Spline.xml",
       "bytes": 296,
       "sha256": "96498143b98192308b8c1b464e532693d4d1b9515df564079731d918f2e34c89"
+    },
+    {
+      "path": "common/TV3D65.dll",
+      "bytes": 3854336,
+      "sha256": "6ff85701fda2a3bda6ef7abd8e907368e846e99546847606833f3bcd7df69463"
     }
   ],
   "pathBinding": {

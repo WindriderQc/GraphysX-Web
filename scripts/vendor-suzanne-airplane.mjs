@@ -101,6 +101,15 @@ assert.deepEqual(points.slice(0, -1), ballZ2015Points.slice(0, -1));
 assert.notDeepEqual(points.at(-1), ballZ2015Points.at(-1));
 const changedPoint = { number: points.length, ballZ2015: ballZ2015Points.at(-1), stockRoom: points.at(-1) };
 
+const tv3d = await json(fixtures + '/tv3d-motion.json');
+assert.equal(tv3d.schema, 'graphysx.tv3d-stockroom-flight-probe/v1');
+assert.equal(tv3d.splineSha256, stockRoomProof.sha256);
+assert.equal(tv3d.clock.nominalUnitsPerSecond, nativeSpeed);
+assert.equal(tv3d.clock.millisecondsPerSecond, 1000);
+assert.deepEqual(tv3d.path, { basis: 'uniform-catmull-rom', tension: 0.5, nodeLookAhead: 0.1 });
+const { path: libraryPath, bytes: libraryBytes, sha256: librarySha256 } = tv3d.library;
+pins.push({ path: libraryPath, bytes: libraryBytes, sha256: librarySha256 });
+
 const prototype = await json('public/assets/ports/archive-prototypes.json');
 const model = prototype.models.plane;
 const mesh = await json('public' + model.url);
@@ -118,7 +127,10 @@ const result = {
   schema: 'graphysx.suzanne-airplane/v1',
   model,
   points,
-  native: { speed: nativeSpeed, mass: nativeMass, spawn: tuple('pos'), scale: tuple('scale'), loop: true, constantSpeed: true },
+  native: {
+    speed: nativeSpeed, mass: nativeMass, spawn: tuple('pos'), scale: tuple('scale'), loop: true, constantSpeed: true,
+    tension: tv3d.path.tension, lookAheadNodes: tv3d.path.nodeLookAhead,
+  },
   sources: pins,
   pathBinding: {
     referenced: '../StockRoom/Spline.xml',

@@ -5986,3 +5986,9 @@ User request: "Lets go!! Retrouve le StockRoom/Spline.xml d’origine et compare
 - Start from the public `9d3a9f2` tree. The Datalake's historical GraphysX checkout tracks `StockRoom/Spline.xml` from `797e7c6`. The on-disk copy agrees with Git after line-ending normalization and matches both standalone StockRoom copies byte for byte.
 - BallZ2015 and StockRoom share their first six points. The seventh moves from `(5, 10, 0)` to `(30, 10, 0)`. Pin the exact 296 StockRoom bytes beside the existing BallZ2015 fixture and generate both Suzanne flights from the recovered route.
 - The composition contract pins all seven points, orientation, speed and guide endpoints. The browser journey advances the actual aircraft through the corrected waypoint in both games and the cold Studio replay. The retained Catmull–Rom interpolation and unit conversion are Web adapters.
+
+## Suzanne TV3D flight timing and heading
+
+- The five identical TV3D 6.5 archive copies have version 6.5.20091111.1. The spline evaluator uses DirectX uniform Catmull–Rom with wrapped neighbors. The mesh divides its nominal speed by the length of the chord to the point 0.1 nodes ahead times 10, then advances using frame milliseconds multiplied by 0.001. It aims using the same lookahead at its new position.
+- A private x86 probe drove the recovered StockRoom route with `SetPathSpeed(5, true)`. A position-only getter isolated rendering from `GetMatrix`, which also advances the mesh. The probe completed the first loop at 40.28 seconds. Its recorded positions and headings provide the runtime regression oracle.
+- The Web spline follower accepts the measured forward lookahead as an optional authored value. The distance clock integrates that chord estimate and recomputes after a path edit. StockRoom uses 12 nominal Web units per second and retains its ordinary editable Studio spline.
