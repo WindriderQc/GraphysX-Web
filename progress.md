@@ -5978,3 +5978,11 @@ User request: "lets go!!  all the way to the end!"
 - Reuse the TVM model and its published textures. The flight uses the same scene-space conversion as the two boards. Editable yellow segments, a hidden spline and the ordinary follow-spline behavior keep the recovered composition in the saved Studio document. A separate trajectory view uses the existing camera fitting without altering the saved native play camera.
 - Keep the published v1/v2 evidence bytes. The flight proof is audited in the compiled game module and linked from the revival census. The impact map exercises the two native game journeys, Studio and the release inventory while retaining full coverage for changes to shared runtime.
 - The first real overview shows the plane and all seven points beside the menu. Distinguish the aircraft guide and the ball's lap trace in the two overview descriptions. The first mesh assertion counted the loader's expanded vertices (27,606), so the browser now checks the exact 9,202 rendered triangles. The 5,367 authored vertices remain pinned in the source check.
+
+## Suzanne original StockRoom spline
+
+User request: "Lets go!! Retrouve le StockRoom/Spline.xml d’origine et compare-le au trajet BallZ2015. S’il diffère, corrige le vol dans les deux Suzanne, teste et déploie. Garde l’archive safe! :D"
+
+- Start from the public `9d3a9f2` tree. The Datalake's historical GraphysX checkout tracks `StockRoom/Spline.xml` from `797e7c6`. The on-disk copy agrees with Git after line-ending normalization and matches both standalone StockRoom copies byte for byte.
+- BallZ2015 and StockRoom share their first six points. The seventh moves from `(5, 10, 0)` to `(30, 10, 0)`. Pin the exact 296 StockRoom bytes beside the existing BallZ2015 fixture and generate both Suzanne flights from the recovered route.
+- The composition contract pins all seven points, orientation, speed and guide endpoints. The browser journey advances the actual aircraft through the corrected waypoint in both games and the cold Studio replay. The retained Catmull–Rom interpolation and unit conversion are Web adapters.

@@ -332,14 +332,14 @@
       "discovered": [
         "Scene3D ends either Suzanne at any two rings; lap counts are independent. Header variants are TODOs without callback transfer.",
         "LapChecker samples every 100 updates and copies the latest completed lap into the yellow polyline drawn by both retained Spline3D sources. Sampling and the trace are per run in the Web port.",
-        "Both Suzanne hosts actively bind AirplaneLP to a looping constant-speed spline at native parameter 5. The source profiles now use the recovered model and seven-point BallZ2015 candidate, with the flight and open yellow segments editable in Studio.",
+        "Both Suzanne hosts bind AirplaneLP to a looping constant-speed spline at native parameter 5. The tracked StockRoom XML and two matching copies establish the seven authored points. Its last point (30, 10, 0) differs from BallZ2015 (5, 10, 0). Both scenes use the StockRoom path and its editable yellow guide.",
         "Unity Level01 Main Camera is fixed at its serialized pose/FOV; CameraFollow.cs is not attached.",
         "Native molecule fields use raw integer-domain equations; X is read but unused. C# form scales A/B and has no M control."
       ],
       "remaining": [
         "C# LChecker/RingSys clock units and Cam_alignWith remain opaque; seconds, pickups and entry-camera are explicit adapters.",
         "C# rescuer helpers, native host projectiles/actors and old solver/handling/render parity remain separate.",
-        "The requested StockRoom spline file and exact TV3D interpolation, speed units and physics are unestablished. The port preserves the XML points and discloses its visual flight adaptation.",
+        "Exact TV3D interpolation, speed units and physics are unestablished. The port uses the recovered StockRoom waypoints with the Web visual flight adapter.",
         "Unhosted model studies do not gain invented native modes. ZombieKiller hunt remains a web reconstruction."
       ],
       "verification": [

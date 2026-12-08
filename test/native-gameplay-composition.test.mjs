@@ -29,11 +29,12 @@ test('source lap zones use the original rotated-box AABB, not thin oriented gate
  }
 });
 
-test('the audited AirplaneLP path is an editable Suzanne-only scene composition', () => {
+test('both Suzanne games compose the recovered StockRoom flight as editable entities', () => {
   const audit = JSON.parse(execFileSync(process.execPath, ['scripts/vendor-suzanne-airplane.mjs', '--check'], { encoding: 'utf8' }));
   assert.equal(audit.points, 7);
   assert.equal(audit.nativeSpeed, 5);
-  const points = [[40, 15, 70], [45, -5, 60], [60, -5, 50], [60, 0, 40], [40, 5, 20], [20, 10, 10], [5, 10, 0]]
+  assert.deepEqual(audit.changedPoint, { number: 7, ballZ2015: [5, 10, 0], stockRoom: [30, 10, 0] });
+  const points = [[40, 15, 70], [45, -5, 60], [60, -5, 50], [60, 0, 40], [40, 5, 20], [20, 10, 10], [30, 10, 0]]
     .map(([x, y, z]) => [(x - 20) * 2.4, y * 2.4, (z - 20) * 2.4]);
   for (const profile of source.profiles) {
     const entities = compose(profile.id).entities.filter(entity => entity.tags.includes('suzanne-source-flight'));

@@ -36,7 +36,7 @@
       10
     ],
     [
-      5,
+      30,
       10,
       0
     ]
@@ -92,11 +92,30 @@
       "path": "Archive/GNet/Deps/Include/TV3D65/CTVMesh.h",
       "bytes": 12176,
       "sha256": "36f5d2b35ebf79953f9bd53f23d6eaba87363279431a9c20bd111b5086a4c31f"
+    },
+    {
+      "path": "StockRoom/Spline.xml",
+      "bytes": 296,
+      "sha256": "96498143b98192308b8c1b464e532693d4d1b9515df564079731d918f2e34c89"
     }
   ],
   "pathBinding": {
     "referenced": "../StockRoom/Spline.xml",
-    "candidate": "Archive/bckup/BallZ2015.bckup/Media/Spline.xml",
-    "exactRuntimeFileEstablished": false
+    "resolved": "StockRoom/Spline.xml",
+    "ballZ2015": "Archive/bckup/BallZ2015.bckup/Media/Spline.xml",
+    "changedPoint": {
+      "number": 7,
+      "ballZ2015": [
+        5,
+        10,
+        0
+      ],
+      "stockRoom": [
+        30,
+        10,
+        0
+      ]
+    },
+    "exactRuntimeFileEstablished": true
   }
 }

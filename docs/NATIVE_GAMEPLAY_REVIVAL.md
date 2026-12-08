@@ -52,12 +52,18 @@ une vitesse paramétrée à 5, une échelle de 1 et une masse de 2. Il demande
 `SetPathSpeed`, le paramètre de vitesse constante de l’API TV3D.
 
 Les deux profils utilisent la géométrie TVM déjà décodée, avec ses 5 367
-sommets, 9 202 triangles et textures. Les sept points proviennent de
-`Archive/bckup/BallZ2015.bckup/Media/Spline.xml`. Le lien exact avec le
-fichier demandé dans `StockRoom` reste à confirmer. Le lecteur Scene3D
-transmet les trois coordonnées directement. Le port applique le même
-centrage et le même facteur 2,4 que les plateaux Suzanne, avec les hauteurs
-d’origine, y compris les points bas situés hors du plateau.
+sommets, 9 202 triangles et textures. Les points proviennent du fichier
+`StockRoom/Spline.xml` suivi dans la copie historique `Tech/Repos/GraphysX`
+du Datalake depuis le commit `797e7c6404871f65b3fc933521546952c952dfb9`.
+Les fichiers dans `Tech/StockRoom` et `StockRoom` ont les mêmes octets.
+[Copie octet pour octet](../scripts/fixtures/suzanne-airplane/stockroom-spline.txt)
+et [variante BallZ2015](../scripts/fixtures/suzanne-airplane/spline.txt).
+
+Les six premiers points coïncident avec BallZ2015. Le septième est
+`(30, 10, 0)` dans StockRoom et `(5, 10, 0)` dans BallZ2015. Le lecteur
+Scene3D transmet les trois coordonnées directement. Le Web applique le
+centrage et le facteur 2,4 des plateaux Suzanne, ce qui place le dernier
+point à `(24, 24, −48)` dans les deux scènes.
 
 Le moteur Web démarre au premier point et suit une Catmull–Rom fermée à
 12 unités Web par seconde, en interprétant le 5 natif comme une vitesse
@@ -72,8 +78,11 @@ initiale C++ pour une éventuelle reprise physique.
 native reprend la main au lancement. Les scènes fraîchement ouvertes à
 partir des deux profils sauvegardent le modèle, ses segments, la spline
 et son comportement dans le Studio. La simulation d’une scène sauvegardée
-repart du début du trajet. Le relevé intégré et son audit exposent sept
-empreintes, dont celles du XML candidat et du modèle TVM.
+repart du début du trajet avec les points enregistrés dans la scène. Le
+relevé intégré et son audit exposent huit empreintes, dont celles des deux
+XML et du modèle TVM. La vérification par rapport aux fichiers conservés
+s’exécute avec `node scripts/vendor-suzanne-airplane.mjs --check --audit-source`.
+L’option `--stockroom=<répertoire>` permet d’indiquer une copie du StockRoom.
 [Relevé du vol](../src/content/suzanne-airplane.json).
 
 ## Ce que les sources ne prouvent pas
