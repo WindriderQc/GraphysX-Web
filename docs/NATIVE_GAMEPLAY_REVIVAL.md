@@ -18,7 +18,13 @@ moteurs, ni la parité de tous leurs helpers ou de leurs objets de test.
 | Level 3 · ArduinoGUI C# | Même session. Les vingt marqueurs `r` produisent les anneaux surélevés de la source. | Même orbite, rapportée aux dimensions 20 × 19 du plateau. |
 | BallZ18 · Unity Level01 | Départ3/2/1 aux instants0,5/1,5/2,5s, GO à3,5s et sons sources. Demi-tour avant arrivée ; temps du tour et dernier tour, sans arrêt après trois tours. L’arrivée reprend sa pose Unity complète, distincte de la correction du défi moderne. | Pose sérialisée et champ60°. `CameraFollow.cs` existe, mais sa GUID n’est pas attachée à Main Camera dans Level01. |
 | Math Game · C++ | Démonstration sans victoire : 100×100 cubes, x entier −50…49, z de0 à148,5, y brut `ax²+bx+c` ou `mx+b`. A/B/C/M commencent à0. X est lu mais inutilisé par les équations. | Caméra `[0,0,-200]` vers `[0,50,100]`, ciel NightSky déjà récupéré. Éclairage actuel. |
-| Math · C# | Même domaine, A/B/C issus du formulaire (A÷100, B÷10, C brut). M reste1 car FormMath n’expose pas M. X reste sans effet. | Caméra `[50,100,-250]` vers `[0,50,100]`. Constructeur MoleculeNET opaque : taille0,9 et gradient sont une adaptation explicitement informée par C++. |
+| Math · C# | Même domaine, A/B/C issus du formulaire (A÷100, B÷10, C brut). M reste1 car FormMath n’expose pas M. X reste sans effet. Les cubes de 0,9 unité et le dégradé par rangée sont confirmés par le constructeur retrouvé. | Caméra `[50,100,-250]` vers `[0,50,100]`. Le rendu Web applique son éclairage et ses matériaux au dégradé. |
+
+Dans le dépôt historique du Datalake à la révision `e113a1a`,
+`ArduinoGUI/ArduinoGUI/ScreenSys/MathScreen.cs` transmet la couleur de rangée à
+`GfxNet/MoleculeNET.cpp`, qui la convertit en entier. `GraphysX/Molecule.cpp`
+crée un cube de 0,9 unité sur chaque axe et applique `RGBA256(c, 0, 255 - c, 255)`.
+Les rangées 0 et 99 portent les couleurs RGB `[0,0,255]` et `[252,0,3]` dans la source.
 
 ## Le tracé du dernier tour dans Suzanne
 

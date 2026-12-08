@@ -87,7 +87,8 @@ la protection des projections temporaires dans le vrai moteur sans affichage.
 `scripts/smoke-zombiekiller-lifecycle.mjs` garde les frontières de chargement/Studio.
 Les parcours WebGL passent sous le verrou machine ; une modification du runtime partagé
 requiert le contrôle local complet, puis CI et réception de la révision publique exacte.
-Les reçus de cette livraison restent dans la PR et `output/zombiekiller-revival/`.
-
-Les PNG natifs de flamme restent à chercher. L’équivalence Newton/TV3D image par image
-et la réception tactile sur appareil physique ne sont pas certifiées par ces tests logiciels.
+Les reçus de la chasse initiale sont dans `output/zombiekiller-revival/`. La provenance
+des 50 images de flamme et les tests de leur réintégration sont consignés dans la
+[PR #198](https://github.com/WindriderQc/GraphysX-Web/pull/198).
+La comparaison image par image avec Newton/TV3D et la réception tactile sur appareil
+physique restent à faire.
