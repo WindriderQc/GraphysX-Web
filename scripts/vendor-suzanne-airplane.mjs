@@ -10,6 +10,18 @@ const read = file => fs.readFile(path.join(root, file));
 const json = async file => JSON.parse(await read(file));
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const archive = process.argv.find(arg => arg.startsWith('--archive='))?.slice(10) ?? 'C:/Users/Yanik/codes/GraphysX';
+const stockRoom = process.argv.find(arg => arg.startsWith('--stockroom='))?.slice(12) ?? 'E:/Media/Datalake/Tech/Repos/GraphysX/StockRoom';
+const stockRoomFixture = fixtures + '/stockroom-spline.txt';
+const stockRoomProof = {
+  path: 'StockRoom/Spline.xml',
+  bytes: 296,
+  sha256: '96498143b98192308b8c1b464e532693d4d1b9515df564079731d918f2e34c89',
+};
+const readStockRoomSpline = () => fs.readFile(path.join(stockRoom, 'Spline.xml'));
+const verifyBytes = (bytes, proof) => {
+  assert.equal(bytes.length, proof.bytes, proof.path);
+  assert.equal(sha256(bytes), proof.sha256, proof.path);
+};
 
 const flightFiles = {
   'spline.txt': 'Archive/bckup/BallZ2015.bckup/Media/Spline.xml',
@@ -22,10 +34,13 @@ const sourcePath = 'Scene3D/GamePlayScreen.cpp';
 const planePath = 'Archive/bckup/BallZ2015.bckup/Media/Airplane/AirplaneLP.TVM';
 
 if (process.argv.includes('--capture')) {
+  const stockRoomBytes = await readStockRoomSpline();
+  verifyBytes(stockRoomBytes, stockRoomProof);
   await fs.mkdir(path.join(root, fixtures), { recursive: true });
   for (const [name, file] of Object.entries(flightFiles)) {
     await fs.writeFile(path.join(root, fixtures, name), await fs.readFile(path.join(archive, file)));
   }
+  await fs.writeFile(path.join(root, stockRoomFixture), stockRoomBytes);
 }
 
 const oldEvidence = await json('scripts/fixtures/native-gameplay/sources.json');
@@ -72,10 +87,19 @@ assert.match(contents['path-api.txt'], /SetPathSpeed\(float fSpeed, bool bConsta
 const loader = contents['xml-loader.txt'].match(/XmlSplineRead\(std::string filename\)([\s\S]+?)void XmlSplineAddNode/)?.[1];
 assert.ok(loader);
 for (const axis of 'xyz') assert.ok(loader.includes('vec.' + axis + ' = (float)atof(elem->Attribute("' + axis + '"));'));
-const points = [...contents['spline.txt'].matchAll(/<point x="(-?\d+)"\s+y="(-?\d+)"\s+z="(-?\d+)"\s*\/>/g)]
+const readPoints = xml => [...xml.matchAll(/<point x="(-?\d+)"\s+y="(-?\d+)"\s+z="(-?\d+)"\s*\/>/g)]
   .map(match => match.slice(1).map(Number));
+const ballZ2015Points = readPoints(contents['spline.txt']);
+assert.deepEqual(ballZ2015Points, evidence.points);
+const stockRoomBytes = await read(stockRoomFixture);
+verifyBytes(stockRoomBytes, stockRoomProof);
+pins.push(stockRoomProof);
+const points = readPoints(stockRoomBytes.toString('utf8'));
 assert.equal(points.length, 7);
-assert.deepEqual(points, evidence.points);
+assert.equal(points.length, ballZ2015Points.length);
+assert.deepEqual(points.slice(0, -1), ballZ2015Points.slice(0, -1));
+assert.notDeepEqual(points.at(-1), ballZ2015Points.at(-1));
+const changedPoint = { number: points.length, ballZ2015: ballZ2015Points.at(-1), stockRoom: points.at(-1) };
 
 const prototype = await json('public/assets/ports/archive-prototypes.json');
 const model = prototype.models.plane;
@@ -86,9 +110,8 @@ assert.equal(mesh.triangleCount, 9202);
 
 if (process.argv.includes('--audit-source')) {
   for (const proof of pins) {
-    const bytes = await fs.readFile(path.join(archive, proof.path));
-    assert.equal(bytes.length, proof.bytes, proof.path);
-    assert.equal(sha256(bytes), proof.sha256, proof.path);
+    const bytes = proof === stockRoomProof ? await readStockRoomSpline() : await fs.readFile(path.join(archive, proof.path));
+    verifyBytes(bytes, proof);
   }
 }
 const result = {
@@ -99,8 +122,10 @@ const result = {
   sources: pins,
   pathBinding: {
     referenced: '../StockRoom/Spline.xml',
-    candidate: flightFiles['spline.txt'],
-    exactRuntimeFileEstablished: false,
+    resolved: stockRoomProof.path,
+    ballZ2015: flightFiles['spline.txt'],
+    changedPoint,
+    exactRuntimeFileEstablished: true,
   },
 };
 const encoded = JSON.stringify(result, null, 2) + '\n';
@@ -109,4 +134,4 @@ if (process.argv.includes('--check')) {
 } else {
   await fs.writeFile(path.join(root, output), encoded);
 }
-console.log(JSON.stringify({ passed: true, files: pins.length, points: points.length, nativeSpeed, modelSha256: mesh.sourceSha256 }));
+console.log(JSON.stringify({ passed: true, files: pins.length, points: points.length, changedPoint, nativeSpeed, modelSha256: mesh.sourceSha256 }));

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { CatmullRomCurve3, Vector3 } from 'three';
 import {launchPersistentSmokeContext,applySmokeTimeout} from './smoke-harness.mjs';
 import {namedSave,sceneDocument,canonicalScene,drawStudio,readStoredScene,enterCompleteStudio} from './studio-smoke-helpers.mjs';
 
@@ -75,6 +76,9 @@ async function probeAirplaneFlight(name) {
   // The loader expands every source triangle to preserve its per-group material boundaries.
   assert.equal(start.triangles, 9202, 'The rendered airplane uses the recovered TVM triangles');
   assert.equal(start.entities.length, 10);
+  const { points, closed, tension } = start.entities.find(entity => entity.type === 'spline').path;
+  const stockRoomWaypoint = [24, 24, -48];
+  near(points.at(-1), stockRoomWaypoint);
   await drawStudio(page);
   near((await sample()).position, start.position);
   await page.keyboard.press('KeyC');
@@ -90,9 +94,28 @@ async function probeAirplaneFlight(name) {
   assert.ok(displacement > 4 && displacement < 6.2, 'Airplane advances about six world units per half second: ' + displacement);
   assert.deepEqual(moved.entities, start.entities, 'Flight preserves authored path, mesh and controller');
   await shot(name + '-moving');
+
+  const curve = new CatmullRomCurve3(points.map(point => new Vector3(...point)), closed, 'catmullrom', tension);
+  const lengths = curve.getLengths();
+  // The last authored node of a closed curve precedes the final return to the first node.
+  const sampleIndex = (lengths.length - 1) * (points.length - 1) / points.length;
+  const index = Math.floor(sampleIndex);
+  const waypointDistance = lengths[index] + (lengths[index + 1] - lengths[index]) * (sampleIndex - index);
+  const waypointSeconds = waypointDistance / 12;
+  const passage = await page.evaluate(({ waypointSeconds, stockRoomWaypoint }) => {
+    const host = window.__GRAPHYSX_HOST__, api = window.__GRAPHYSX__;
+    const step = api.step(waypointSeconds - host.world.getElapsedSeconds());
+    if (!step.ok) throw Error(step.error);
+    const plane = host.world.getEntityObject('native-suzanne-airplane');
+    const [x, y, z] = stockRoomWaypoint;
+    host.frameView([x + 15, y + 10, z + 22], stockRoomWaypoint, 0);
+    return { position: plane.getWorldPosition(plane.position.clone()).toArray(), seconds: step.value };
+  }, { waypointSeconds, stockRoomWaypoint });
+  near(passage.position, stockRoomWaypoint);
+  await shot(name + '-stockroom-waypoint');
   await page.keyboard.press('KeyC');
   await drawStudio(page);
-  receipts.push({ airplaneFlight: name, meshTriangles: moved.triangles, displacement, authoredPathPreserved: true });
+  receipts.push({ airplaneFlight: name, meshTriangles: moved.triangles, displacement, authoredPathPreserved: true, stockRoomPassage: passage });
 }
 
 async function probeSuzanneTrace(name) {
