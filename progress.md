@@ -5995,6 +5995,6 @@ User request: "Lets go!! Retrouve le StockRoom/Spline.xml d’origine et compare
 
 ## ArduinoGUI smoke, pickup and records
 
-- The historical `particle.dds` matches the DDS already shipped with Suzanne 1. Its 108×108 decoded RGBA pixels feed the Level 2 smoke and the red ring effect. The archived DLL confirms both code-defined emitters inherit alpha blending and −0.5 vertical gravity.
+- The historical `particle.dds` matches the DDS versioned alongside Suzanne 1. Its 108×108 decoded RGBA pixels feed the Level 2 smoke and the red ring effect. The archived DLL confirms both code-defined emitters inherit alpha blending and −0.5 vertical gravity.
 - The modern particle integrator applies the source size, rate, lifetime, direction, power and capacity. Smoke is born above the moving actor. The single pickup emitter restarts on the latest collected ring. Particle state lives in the simulation and Studio saves retain the authored scene.
 - A valid source lap updates the best score for its level in a browser transaction. The menu and play HUD use the same record, and the archived XML values are listed as historical references. The ArduinoGUI browser journey covers the effects' rendered pixels, the cold Studio path, retries and concurrent storage.

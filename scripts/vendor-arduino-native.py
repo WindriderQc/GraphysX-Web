@@ -119,7 +119,7 @@ def run(archive, check):
 
     particle_path = "StockRoom/particle.dds"
     particle = read(particle_path)
-    # This archived surface is already distributed unchanged with Suzanne 1.
+    # Compare with the identical DDS versioned alongside Suzanne 1.
     assert particle == (ROOT / "public/assets/textures/suzanne1/particle.dds").read_bytes()
     frame = Image.open(BytesIO(particle)).convert("RGBA")
     packed = BytesIO()
