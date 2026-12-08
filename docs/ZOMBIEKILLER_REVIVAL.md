@@ -38,7 +38,8 @@ La cage décodée conserve sa géométrie source. La bille/physique est agrandie
 la scène ; la visée TVM BallFire utilise la texture native FireArrow800. Les sphères,
 forces et limites de vitesse sont adaptées à Rapier. Les repères verts distinguent les
 infectés, les repères chauds les humains. Un billboard suit chaque sphère et rejoue
-les 50 images d’origine à 15 i/s, avec une échelle adaptée à l’arène web.
+les 50 images d’origine à 15 i/s. Sa base est ancrée sur la sphère et la flamme
+dépasse le corps pour rester visible dans l’arène web.
 Les flammes restent attachées aux acteurs quand la scène est sauvegardée dans le Studio.
 Départs déterministes, lumière et caméra sont adaptés.
 

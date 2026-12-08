@@ -17,6 +17,8 @@ export class ArchiveBillboardCycle extends Sprite {
     map.repeat.set((size - 1) / (columns * size), (size - 1) / (rows * size));
     super(new SpriteMaterial({ map, alphaTest: .015, transparent: true, depthWrite: false, toneMapped: false }));
     this.name = "TV3D flame · 50 frames";
+    // Keep the bright base inside the actor so the flame rises above its opaque sphere.
+    this.center.set(.5, .18);
     this.sample(0);
   }
 
