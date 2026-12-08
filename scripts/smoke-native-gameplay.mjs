@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { CatmullRomCurve3, Vector3 } from 'three';
 import {launchPersistentSmokeContext,applySmokeTimeout} from './smoke-harness.mjs';
 import {namedSave,sceneDocument,canonicalScene,drawStudio,readStoredScene,enterCompleteStudio} from './studio-smoke-helpers.mjs';
 
 const base=process.env.SMOKE_BASE??'http://127.0.0.1:4274/',output=path.resolve(process.env.SMOKE_ARTIFACTS??'output/playwright/native-gameplay');await fs.mkdir(output,{recursive:true});
+const tv3dFlight = JSON.parse(await fs.readFile(new URL('./fixtures/suzanne-airplane/tv3d-motion.json', import.meta.url), 'utf8'));
 const profile=await fs.mkdtemp(path.join(output,'native-games-profile-')),errors=[],receipts=[],captures=[],renderedPixelProbes=[];let context,page;
 const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()).application);
 const attach=async()=>{page=applySmokeTimeout(await context.newPage());page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});};
@@ -69,6 +69,7 @@ async function probeAirplaneFlight(name) {
     return {
       position: plane.getWorldPosition(plane.position.clone()).toArray(),
       triangles,
+      seconds: host.world.getElapsedSeconds(),
       entities: api.exportDocument().entities.filter(entity => entity.tags.includes('suzanne-source-flight')),
     };
   });
@@ -76,7 +77,7 @@ async function probeAirplaneFlight(name) {
   // The loader expands every source triangle to preserve its per-group material boundaries.
   assert.equal(start.triangles, 9202, 'The rendered airplane uses the recovered TVM triangles');
   assert.equal(start.entities.length, 10);
-  const { points, closed, tension } = start.entities.find(entity => entity.type === 'spline').path;
+  const { points } = start.entities.find(entity => entity.type === 'spline').path;
   const stockRoomWaypoint = [24, 24, -48];
   near(points.at(-1), stockRoomWaypoint);
   await drawStudio(page);
@@ -87,35 +88,38 @@ async function probeAirplaneFlight(name) {
     host.frameView([position[0] + 15, position[1] + 10, position[2] + 22], position, 0);
   }, start.position);
   await shot(name + '-start');
-  const result = await page.evaluate(() => window.__GRAPHYSX__.step(.5));
-  assert.equal(result.ok, true);
-  const moved = await sample();
-  const displacement = Math.hypot(...moved.position.map((n, i) => n - start.position[i]));
-  assert.ok(displacement > 4 && displacement < 6.2, 'Airplane advances about six world units per half second: ' + displacement);
-  assert.deepEqual(moved.entities, start.entities, 'Flight preserves authored path, mesh and controller');
+  const stepToNativeSample = async reference => {
+    const step = await page.evaluate(seconds => {
+      const { world, api } = window.__GRAPHYSX_HOST__;
+      const duration = seconds - world.getElapsedSeconds();
+      if (duration < 1 / 60 || duration > 30) throw Error('The StockRoom probe must advance the live clock');
+      return api.step(duration);
+    }, reference.seconds);
+    assert.equal(step.ok, true);
+    const actual = await sample();
+    const [x, y, z] = reference.position;
+    const expected = [(x - 20) * 2.4, y * 2.4, (z - 20) * 2.4];
+    const error = Math.hypot(...actual.position.map((value, axis) => value - expected[axis]));
+    assert.ok(error < .15, 'Airplane position differs from the measured TV3D pose: ' + error);
+    assert.deepEqual(actual.entities, start.entities, 'Flight preserves authored path, mesh and controller');
+    return { position: actual.position, seconds: actual.seconds, nativePoseError: error };
+  };
+  const opening = tv3dFlight.render.positionSamples.find(reference => reference.seconds - start.seconds > .4);
+  assert.ok(opening && opening.seconds < 3);
+  const moved = await stepToNativeSample(opening);
   await shot(name + '-moving');
-
-  const curve = new CatmullRomCurve3(points.map(point => new Vector3(...point)), closed, 'catmullrom', tension);
-  const lengths = curve.getLengths();
-  // The last authored node of a closed curve precedes the final return to the first node.
-  const sampleIndex = (lengths.length - 1) * (points.length - 1) / points.length;
-  const index = Math.floor(sampleIndex);
-  const waypointDistance = lengths[index] + (lengths[index + 1] - lengths[index]) * (sampleIndex - index);
-  const waypointSeconds = waypointDistance / 12;
-  const passage = await page.evaluate(({ waypointSeconds, stockRoomWaypoint }) => {
-    const host = window.__GRAPHYSX_HOST__, api = window.__GRAPHYSX__;
-    const step = api.step(waypointSeconds - host.world.getElapsedSeconds());
-    if (!step.ok) throw Error(step.error);
-    const plane = host.world.getEntityObject('native-suzanne-airplane');
+  const displacement = Math.hypot(...moved.position.map((n, i) => n - start.position[i]));
+  assert.ok(displacement > 4, 'The rendered airplane advances during the opening probe');
+  const passage = await stepToNativeSample(tv3dFlight.render.seventhPoint);
+  await page.evaluate(stockRoomWaypoint => {
+    const host = window.__GRAPHYSX_HOST__;
     const [x, y, z] = stockRoomWaypoint;
     host.frameView([x + 15, y + 10, z + 22], stockRoomWaypoint, 0);
-    return { position: plane.getWorldPosition(plane.position.clone()).toArray(), seconds: step.value };
-  }, { waypointSeconds, stockRoomWaypoint });
-  near(passage.position, stockRoomWaypoint);
+  }, stockRoomWaypoint);
   await shot(name + '-stockroom-waypoint');
   await page.keyboard.press('KeyC');
   await drawStudio(page);
-  receipts.push({ airplaneFlight: name, meshTriangles: moved.triangles, displacement, authoredPathPreserved: true, stockRoomPassage: passage });
+  receipts.push({ airplaneFlight: name, meshTriangles: start.triangles, displacement, authoredPathPreserved: true, stockRoomPassage: passage });
 }
 
 async function probeSuzanneTrace(name) {

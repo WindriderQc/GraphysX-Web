@@ -1024,8 +1024,8 @@
         "datedFinding": "Correct 40×40 arena is live with 208 walls, 45 chain assemblies, 15 checkpoints, three pistons, two effects, exact 0.3-radius BallZ/start/gates and three laps; CubX actors, Airplane integration, legacy HUD/camera and exact old bindings remain"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom d’origine. Le Studio sauvegarde ces objets et comportements.",
-      "remaining": "Les acteurs CubX, l’interpolation TV3D et les comportements spécifiques de l’ancien solveur restent à établir.",
+      "current": "Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. Le Studio sauvegarde ces objets et comportements.",
+      "remaining": "Les acteurs CubX et les comportements spécifiques de l’ancien solveur Newton restent à établir.",
       "implementation": [
         "src/archive-suzanne1-scene.ts",
         "src/native-games-scene.ts",
@@ -1068,8 +1068,8 @@
         "datedFinding": "Dedicated visit preserves the exact 40×40 composition, 315 collision cubes, 15 rings, chains, pistons, gates, effects, SuperCage player, Airplane, BonedGate and billboard; it exposes the shipped two-pickup/no-lap-target rule conflict without inventing corrected play"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Scene3D de Suzanne 2 termine après deux anneaux et montre le tracé du dernier tour. AirplaneLP vole sur la spline StockRoom d’origine en plus de l’avion du XML Suzanne 2. Son trajet est éditable dans le Studio.",
-      "remaining": "Les extras du host, l’interpolation TV3D et le fonctionnement physique natif de l’avion restent à établir. Les modes TODO demeurent documentés.",
+      "current": "Le profil Scene3D de Suzanne 2 termine après deux anneaux et montre le tracé du dernier tour. AirplaneLP reproduit le vol TV3D sur la spline StockRoom, en plus de l’avion du XML Suzanne 2. Son trajet est éditable dans le Studio.",
+      "remaining": "Les extras du host et le couplage Newton de l’avion restent à établir. Les modes TODO demeurent documentés.",
       "implementation": [
         "src/archive-suzanne2-scene.ts",
         "src/native-games-scene.ts",

@@ -333,13 +333,14 @@
         "Scene3D ends either Suzanne at any two rings; lap counts are independent. Header variants are TODOs without callback transfer.",
         "LapChecker samples every 100 updates and copies the latest completed lap into the yellow polyline drawn by both retained Spline3D sources. Sampling and the trace are per run in the Web port.",
         "Both Suzanne hosts bind AirplaneLP to a looping constant-speed spline at native parameter 5. The tracked StockRoom XML and two matching copies establish the seven authored points. Its last point (30, 10, 0) differs from BallZ2015 (5, 10, 0). Both scenes use the StockRoom path and its editable yellow guide.",
+        "A TV3D 6.5 mesh rendered on the StockRoom route confirms a uniform Catmull-Rom loop, nominal five source units per second and a forward chord of 0.1 node for pacing and heading. The Web follower integrates the recovered chord estimate and retains the editable path.",
         "Unity Level01 Main Camera is fixed at its serialized pose/FOV; CameraFollow.cs is not attached.",
         "Native molecule fields use raw integer-domain equations; X is read but unused. C# form scales A/B and has no M control."
       ],
       "remaining": [
         "C# LChecker/RingSys clock units and Cam_alignWith remain opaque; seconds, pickups and entry-camera are explicit adapters.",
         "C# rescuer helpers, native host projectiles/actors and old solver/handling/render parity remain separate.",
-        "Exact TV3D interpolation, speed units and physics are unestablished. The port uses the recovered StockRoom waypoints with the Web visual flight adapter.",
+        "The native render uses per-frame integration and the Web port derives the pose from its simulation clock. The Newton body coupling remains open.",
         "Unhosted model studies do not gain invented native modes. ZombieKiller hunt remains a web reconstruction."
       ],
       "verification": [
