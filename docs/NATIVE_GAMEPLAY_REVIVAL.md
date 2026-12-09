@@ -196,12 +196,35 @@ préexistant de nom de police dans la copie de travail de `RingSys.cpp` est cons
 Le relevé publie les empreintes des sources C++, C# et DLL, les paramètres des
 effets et les mesures de déplacement. [Relevé des jeux d’origine](../public/assets/ports/native-gameplay-v5.json).
 
+### Matériaux des trois plateaux
+
+- `BallZScreen.cs` transmet six répétitions à `addFloor`, que `Mesh.cpp` utilise
+  sur les deux axes. Les sols des trois profils ArduinoGUI retrouvent ce
+  réglage et les textures exactes du XML. Les sols Alien des Levels 1 et 3
+  gardent leurs cartes de normales. Le damier du Level 2 reprend le coefficient
+  diffus 0,15 de `MaterialCache.cpp` comme teinte dans le rendu Web.
+- Les murs `T` du Level 1 gardent les flèches `twoway.jpg`. Les murs `Z`
+  du Level 2 retrouvent `Wood03_normal.bmp`, copiée à l’octet près. Dans le
+  Level 3, les blocs `M` et `r` continuent dans la branche `T` du switch C++.
+  Les flèches couvrent maintenant les blocs plutôt que les seules plaques
+  du dessus. Le chemin exact `Metal03_normal.bmp` manque dans le Git historique
+  et le checkout consulté. Les variantes A, B et C ont d’autres noms.
+- Les deux tours d’arrivée sont rouges et les deux tours de demi-tour bleues.
+  Les humains en flammes reprennent le même bleu que les tours H/h. Les
+  volumes de passage restent invisibles. Les trois plateaux et leurs cartes
+  se rouvrent dans le Studio, où les matériaux restent éditables.
+- Le rendu PBR conserve les volumes Web. Un éclairage directionnel rend les
+  flèches du Level 3 lisibles sous le ciel de nuit, comme sur la capture
+  d’origine. TV3D appliquait aussi un décalage de hauteur sur les surfaces à
+  relief. [Relevé des matériaux et empreintes](../public/assets/ports/arduino-native/materials-v1.json).
+
 ## Comportements encore à vérifier ou à porter
 
 - `GamePlayScreen.h` décrit « tous les anneaux », «5/10 tours» et «2/5 minutes» dans
   un commentaire TODO. Le callback Start de SelectRace ne transfère pas ces options.
   Ces choix ne sont pas annoncés comme des modes natifs achevés.
-- Les matériaux TV3D et la sélection PC/Arduino restent à porter dans ArduinoGUI.
+- Le décalage de hauteur et l’équation d’éclairage TV3D restent à qualifier,
+  ainsi que la sélection PC/Arduino.
 - Les projectiles et les autres interactions spécifiques des anciens hosts restent
   un lot distinct : ce lot qualifie leurs règles, leurs compteurs et leurs caméras.
 - World1, Map1, Great Slide et les maquettes de pistes gardent leurs défis/visites

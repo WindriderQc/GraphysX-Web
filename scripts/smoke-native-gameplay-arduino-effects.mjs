@@ -39,6 +39,56 @@ async function openLevel(page, level) {
   await freeze(page);
 }
 
+async function inspectMaterials(page, level, capture = true) {
+  const floorIds = ["ballz-floor", "ballz-floor", "archive-level3-floor"];
+  const floorNormals = ["Alien01_B_normal.bmp", null, "Alien02_normal.bmp"];
+  const wallDiffuse = ["twoway.jpg", "Wood03_diff.bmp", "twoway.jpg"];
+  const expect = {
+    floorId: floorIds[level - 1], floorNormal: floorNormals[level - 1],
+    wallTag: level === 3 ? "platform" : "wall", diffuse: wallDiffuse[level - 1],
+    woodNormal: level === 2 ? "Wood03_normal.bmp" : null,
+  };
+  await page.waitForFunction(({ floorId, floorNormal, wallTag, woodNormal }) => {
+    const { world } = window.__GRAPHYSX_HOST__;
+    const floor = world.getEntityObject(floorId)?.material;
+    const walls = window.__GRAPHYSX__.query({}).filter(entity => entity.tags.includes(wallTag));
+    return floor?.map?.image?.width > 0 && (!floorNormal || floor.normalMap?.image?.width > 0)
+      && walls.length > 0 && walls.every(({ id }) => {
+        const material = world.getEntityObject(id)?.material;
+        return material?.map?.image?.width > 0 && (!woodNormal || material.normalMap?.image?.width > 0);
+      });
+  }, expect);
+  const actual = await page.evaluate(({ floorId, wallTag }) => {
+    const { world } = window.__GRAPHYSX_HOST__;
+    const entities = window.__GRAPHYSX__.query({});
+    const material = id => world.getEntityObject(id).material;
+    const filename = map => map?.image?.src?.split("/").pop() ?? null;
+    const floor = material(floorId);
+    const walls = entities.filter(entity => entity.tags.includes(wallTag));
+    return {
+      floorRepeat: floor.map.repeat.toArray(), floorNormal: filename(floor.normalMap),
+      floorNormalRepeat: floor.normalMap?.repeat.toArray() ?? null,
+      wallDiffuse: [...new Set(walls.map(({ id }) => filename(material(id).map)))],
+      wallNormal: [...new Set(walls.map(({ id }) => filename(material(id).normalMap)))],
+      walls: walls.length,
+      posts: entities.filter(entity => entity.tags.includes("post") || entity.tags.includes("gate-post"))
+        .map(({ id }) => material(id).color.getHexString()).sort(),
+    };
+  }, expect);
+  assert.deepEqual(actual.floorRepeat, [6, 6]);
+  assert.equal(actual.floorNormal, expect.floorNormal);
+  assert.deepEqual(actual.floorNormalRepeat, expect.floorNormal ? [6, 6] : null);
+  assert.deepEqual(actual.wallDiffuse, [expect.diffuse]);
+  assert.deepEqual(actual.wallNormal, [expect.woodNormal]);
+  assert.deepEqual(actual.posts, ["0000ff", "0000ff", "ff0000", "ff0000"]);
+  if (capture) {
+    await page.evaluate(() => window.__GRAPHYSX_HOST__.requestRender());
+    await drawStudio(page);
+    await page.screenshot({ path: path.join(output, `level${level}-materials.png`) });
+  }
+  return actual;
+}
+
 async function play(page) {
   await page.click("[data-ng-play]");
   await freeze(page);
@@ -142,6 +192,7 @@ try {
   context = await newContext(profile);
   let page = await addPage(context);
   await openLevel(page, 2);
+  const level2Materials = await inspectMaterials(page, 2);
   assert.equal((await application(page)).record.score, null);
   assert.match(await page.locator("[data-ng-record]").innerText(), /Record local.*—/);
   const initialAuthored = authoredHumans(await sceneDocument(page));
@@ -253,6 +304,7 @@ try {
   assert.equal(await readStoredScene(page, "BallZ ArduinoGUI Level 2"), stored);
   assert.equal((await sceneDocument(page)).entities.filter(e => e.billboardCycle === "tv3d-fire").length, 10);
   assert.deepEqual(authoredHumans(await sceneDocument(page)), authoredHumans(JSON.parse(stored)));
+  assert.deepEqual(await inspectMaterials(page, 2, false), level2Materials);
   await page.click("[data-studio-action=test]");
   await page.locator(".gx-bz-source-hud").waitFor();
   await freeze(page);
@@ -268,6 +320,7 @@ try {
   await page.waitForFunction(score => document.querySelector(".gx-bz-status")?.textContent.includes("Record local : " + score), best.toFixed(2));
 
   await openLevel(page, 1);
+  const level1Materials = await inspectMaterials(page, 1);
   assert.equal((await application(page)).record.score, null);
   await play(page);
   const secondTab = await addPage(context);
@@ -283,6 +336,7 @@ try {
   await waitRecord(secondTab, Math.fround(a.lastLap.score));
   await secondTab.close();
   await openLevel(page, 3);
+  const level3Materials = await inspectMaterials(page, 3);
   assert.equal((await application(page)).record.score, null);
   await play(page);
   const thirdLap = await cross(page, [ring1, "half", "finish"], { wait: 4 });
@@ -313,12 +367,13 @@ try {
   await writeFile(path.join(output, "arduino-effects.json"), JSON.stringify({
     passed: true, base, smokePixels, pickupPixels, level2Best: best,
     allLevels: [Math.fround(a.lastLap.score), best, thirdBest],
+    materials: [level1Materials, level2Materials, level3Materials],
     movement: { actors: inMotion.length, movedHumans, changedHeadings, savedWanderControllers: true },
-    checks: ["random respawn", "dynamic wander", "pause", "world-space smoke", "player-only pickup", "one-shot reset and decay", "ordered lap",
+    checks: ["source materials in play and cold Studio", "random respawn", "dynamic wander", "pause", "world-space smoke", "player-only pickup", "one-shot reset and decay", "ordered lap",
       "restart", "cold Studio", "two-tab transaction", "independent levels", "storage denial"],
     errors,
   }, null, 2));
-  console.log("PASS Level 2 physics-driven wandering, ArduinoGUI effects and Studio cold reopen, durable records in all three profiles");
+  console.log("PASS ArduinoGUI source materials, wandering, effects, durable records and cold Studio reopen");
 } finally {
   await context?.close();
 }
