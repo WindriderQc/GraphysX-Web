@@ -95,6 +95,31 @@ export async function nativeGameplayEvidenceV4(options) {
   arduinoEffects: effects,
  };
 }
+export async function nativeGameplayEvidenceV5(options) {
+ const previous = await nativeGameplayEvidenceV4(options);
+ const motion = JSON.parse(await fs.readFile(path.join(root, 'src/content/arduino-human-motion.json')));
+ assert.equal(motion.schema, 'graphysx.arduino-human-motion/v1');
+ assert.equal(motion.revision, previous.arduino.revision);
+ return {
+  ...previous,
+  profiles: previous.profiles.map(profile => profile.id === 'arduino-level2' ? {
+   ...profile,
+   summary: 'Vingt anneaux, dix humains en flammes qui roulent et changent de direction, avion de secours et record local.',
+   sources: [...profile.sources, 'GraphysX/Human.cpp', 'GraphysX/Human.h'],
+  } : profile),
+  findings: [
+   ...previous.findings.map(finding => finding.id === 'arduino-host-extras' ? {
+    ...finding,
+    detail: 'The runway, ten Coke cylinders, SuperCage and Level 2 flame humans are in the scene. Native materials and Arduino input still differ. The archived ShootBullet launch line is commented out.',
+   } : finding),
+   {
+    id: 'arduino-human-wander', state: 'recovered-with-current-solver', sources: motion.sources.map(file => file.path),
+    detail: 'Level 2 spawns ten dynamic Humans at height 2.5 with X and Z sampled from [2, board width − 2]. Human normalizes two independent uniform components, rotates its current direction by up to ±40° every 21 updates and applies a horizontal force of 0.2 native units. The archived TV3D DLL confirms degree-mode yaw. Newton 3.14 probe confirms the default damping and measures pre-contact motion. The Web uses Rapier contact, a 60 Hz simulation clock and a stored seed per actor.',
+   },
+  ],
+  arduinoHumanMotion: motion,
+ };
+}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  if(process.argv.includes('--capture'))await capture();
  const d=await nativeGameplayEvidence({audit:process.argv.includes('--audit-source')}),out=path.join(root,'public/assets/ports/native-gameplay-v2.json'),encoded=JSON.stringify(d,null,2)+'\n';
@@ -109,5 +134,10 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  const effectsText = JSON.stringify(effects, null, 2) + '\n';
  if (process.argv.includes('--check')) assert.equal((await fs.readFile(effectsOut, 'utf8')).replace(/\r\n/g, '\n'), effectsText);
  else await fs.writeFile(effectsOut, effectsText);
+ const motion = await nativeGameplayEvidenceV5();
+ const motionOut = path.join(root, 'public/assets/ports/native-gameplay-v5.json');
+ const motionText = JSON.stringify(motion, null, 2) + '\n';
+ if (process.argv.includes('--check')) assert.equal((await fs.readFile(motionOut, 'utf8')).replace(/\r\n/g, '\n'), motionText);
+ else await fs.writeFile(motionOut, motionText);
  console.log(JSON.stringify({passed:true,profiles:d.profiles.length,sources:d.sources.length,unityFollowAttached:d.unityCamera.followScriptAttached}));
 }

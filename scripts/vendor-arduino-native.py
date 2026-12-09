@@ -159,8 +159,38 @@ def run(archive, check):
         },
     }
     output("src/content/arduino-effects.json", (json.dumps(effects, indent=2) + "\n").encode("utf-8"))
+
+    motion = {
+        "schema": "graphysx.arduino-human-motion/v1",
+        "revision": REVISION,
+        "sources": [
+            {"path": file, **fingerprint(read(file))}
+            for file in (
+                "ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs", "ArduinoGUI/ArduinoGUI/ScreenSys/FormTv.cs",
+                "GfxNet/EntityNET.cpp", "GraphysX/SceneEditor.cpp", "GraphysX/TV3DMoteur.cpp",
+                "GraphysX/Human.cpp", "GraphysX/Human.h", "GraphysX/Tools.cpp", "GraphysX/DynamicMesh.cpp",
+                "GraphysX/PhysGeom.cpp", "GraphysX/PhysMatCache.cpp", "GraphysX/PhysMatCache.h",
+                "GraphysX/GraphysXdef.h", "Deps/TV3D65.dll", "Deps/Lib/newton_d.dll",
+                "Deps/Include/Newton/newton/Newton.h", "StockRoom/Level2_base.ASCII", "StockRoom/levelList.xml",
+            )
+        ],
+        "actor": {"spawnInset": 2, "spawnY": 2.5, "radius": .3, "mass": .2, "force": .2},
+        "turn": {"turnEveryTicks": 21, "maxTurnDegrees": 40, "physicsHz": 60},
+        "nativeProbe": {
+            "newtonVersion": 314,
+            "linearDamping": .1045,
+            "angularDamping": .1045,
+            "rotatePositive40FromX": [.766044438, 0, -.6427875],
+            "beforeFirstTurn": {
+                "tick": 20, "direction": [.9486832, 0, -.316227734],
+                "displacementXZ": [.0546131, -.018207], "velocityXZ": [.310027122, -.103342384],
+            },
+        },
+    }
+    output("src/content/arduino-human-motion.json", (json.dumps(motion, indent=2) + "\n").encode("utf-8"))
     print(f"PASS {len(sources)} sources, {len(media)} exact files and {len(flame_frames)} unresampled flame frames")
     print(f"PASS {frame.width}×{frame.height} source particle RGBA and ArduinoGUI effects evidence")
+    print(f"PASS {len(motion['sources'])} pinned ArduinoGUI human movement sources")
 
 
 if __name__ == "__main__":

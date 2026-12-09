@@ -5998,3 +5998,9 @@ User request: "Lets go!! Retrouve le StockRoom/Spline.xml d’origine et compare
 - The historical `particle.dds` matches the DDS versioned alongside Suzanne 1. Its 108×108 decoded RGBA pixels feed the Level 2 smoke and the red ring effect. The archived DLL confirms both code-defined emitters inherit alpha blending and −0.5 vertical gravity.
 - The modern particle integrator applies the source size, rate, lifetime, direction, power and capacity. Smoke is born above the moving actor. The single pickup emitter restarts on the latest collected ring. Particle state lives in the simulation and Studio saves retain the authored scene.
 - A valid source lap updates the best score for its level in a browser transaction. The menu and play HUD use the same record, and the archived XML values are listed as historical references. The ArduinoGUI browser journey covers the effects' rendered pixels, the cold Studio path, retries and concurrent storage.
+
+## ArduinoGUI Level 2 human movement
+
+- The C# host spawns ten dynamic spheres from the original inset and height. Seeded horizontal forces replace the invented patrol splines. Each new game redraws its spawn points and a Studio save retains each actor's seed.
+- The archived TV3D DLL verifies the degree-mode yaw and its sign. The Newton 3.14 probe provides the damping and horizontal displacement and velocity before contact. The port applies the first yaw on tick 21 and integrates at the Web simulation cadence.
+- The browser exercises independent human movement, fresh starts and cold Studio replay together with the existing effects and records.

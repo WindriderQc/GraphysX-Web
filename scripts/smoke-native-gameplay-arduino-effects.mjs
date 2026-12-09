@@ -13,6 +13,13 @@ const viewport = { width: 1120, height: 780 };
 const newContext = dir => launchPersistentSmokeContext(dir, { viewport, reducedMotion: "reduce" });
 const sourceUrl = id => new URL(`?app=native-games&profile=arduino-level${id}&intro=0`, base).href;
 const application = page => page.evaluate(() => JSON.parse(window.render_game_to_text()).application);
+const authoredHumans = document => document.entities.filter(entity => /^arduino-human-\d+$/.test(entity.id))
+  .map(entity => ({ id: entity.id, position: entity.transform.position, wander: entity.steering?.wander }))
+  .sort((a, b) => a.id.localeCompare(b.id));
+const liveHumans = page => page.evaluate(() => window.__GRAPHYSX__.query({}).filter(entity => /^arduino-human-\d+$/.test(entity.id))
+  .map(entity => ({ id: entity.id, position: entity.position, heading: entity.steering?.headingDegrees }))
+  .sort((a, b) => a.id.localeCompare(b.id)));
+const horizontalDistance = (a, b) => Math.hypot(a.position[0] - b.position[0], a.position[2] - b.position[2]);
 const freeze = page => page.evaluate(() => {
   window.__GRAPHYSX__.pause(true);
   window.__GRAPHYSX_HOST__.setRenderOnDemand(true);
@@ -137,8 +144,17 @@ try {
   await openLevel(page, 2);
   assert.equal((await application(page)).record.score, null);
   assert.match(await page.locator("[data-ng-record]").innerText(), /Record local.*—/);
+  const initialAuthored = authoredHumans(await sceneDocument(page));
+  assert.equal(initialAuthored.length, 10);
+  assert.ok(initialAuthored.every(actor => actor.wander?.turnEveryTicks === 21 && actor.wander.maxTurnDegrees === 40));
   await play(page);
+  const atStart = await liveHumans(page);
   await step(page, .65);
+  const inMotion = await liveHumans(page);
+  const movedHumans = inMotion.filter((actor, index) => horizontalDistance(actor, atStart[index]) > .1).length;
+  const changedHeadings = inMotion.filter((actor, index) => actor.heading !== atStart[index].heading).length;
+  assert.ok(movedHumans >= 8, `At least eight unconstrained humans should travel during the opening: ${movedHumans}`);
+  assert.equal(changedHeadings, 10, "Autonomous headings should turn while the ball waits");
   await page.waitForFunction(() => window.__GRAPHYSX_HOST__.world.group.children.some(o =>
     o.name.startsWith("ArduinoGUI smoke") && o.children[0].material.uniforms.uMap.value.image?.width === 108));
   const initial = smoke(await samples(page));
@@ -146,8 +162,16 @@ try {
   assert.ok(initial.every(system => system.count >= 4 && system.count <= 10 && system.color.every(c => c === 1)));
   assert.equal(pickup(await samples(page)), undefined, "No red particles before collecting");
   await page.keyboard.press("KeyC");
+  await page.evaluate(() => {
+    const host = window.__GRAPHYSX_HOST__;
+    host.frameView([28, 38, 30], [0, 0, 0], 0);
+    host.requestRender();
+  });
+  await drawStudio(page);
+  await page.screenshot({ path: path.join(output, "level2-wander.png") });
   const smokePixels = await captureEffect(page, "arduino-human-1", "level2-smoke", "smoke");
   assert.deepEqual(smoke(await samples(page)), initial, "Paused frames do not advance the plume");
+  assert.deepEqual(await liveHumans(page), inMotion, "Paused render frames keep the actors in place");
 
   const actor = await page.evaluate(() => {
     const id = "arduino-human-1", api = window.__GRAPHYSX__, host = window.__GRAPHYSX_HOST__;
@@ -211,6 +235,9 @@ try {
   const restarted = await application(page);
   assert.equal(restarted.run.collected.length, 0, JSON.stringify(restarted));
   assert.deepEqual(await samples(page), []);
+  const newHumans = authoredHumans(await sceneDocument(page));
+  assert.notDeepEqual(newHumans.map(actor => actor.position), initialAuthored.map(actor => actor.position));
+  assert.notDeepEqual(newHumans.map(actor => actor.wander.seed), initialAuthored.map(actor => actor.wander.seed));
   assert.match(await page.locator("[data-ng-record]").innerText(), /Record local.*\d/);
   await page.click("[data-ng-studio]");
   await page.locator(".gx-studio-simple:not([hidden])").waitFor();
@@ -225,11 +252,16 @@ try {
   await page.waitForFunction(() => window.__GRAPHYSX__?.exportDocument().rules?.presentation?.sourceId === "arduino-level2");
   assert.equal(await readStoredScene(page, "BallZ ArduinoGUI Level 2"), stored);
   assert.equal((await sceneDocument(page)).entities.filter(e => e.billboardCycle === "tv3d-fire").length, 10);
+  assert.deepEqual(authoredHumans(await sceneDocument(page)), authoredHumans(JSON.parse(stored)));
   await page.click("[data-studio-action=test]");
   await page.locator(".gx-bz-source-hud").waitFor();
   await freeze(page);
+  const coldStart = await liveHumans(page);
   await step(page, .4);
   assert.equal(smoke(await samples(page)).length, 10);
+  const coldMotion = await liveHumans(page);
+  assert.ok(coldMotion.filter((actor, index) => horizontalDistance(actor, coldStart[index]) > .06).length >= 8);
+  assert.ok(coldMotion.some((actor, index) => actor.heading !== coldStart[index].heading));
   await cross(page, [ring3]);
   await step(page, .35);
   assert.ok(pickup(await samples(page)).count > 0);
@@ -281,11 +313,12 @@ try {
   await writeFile(path.join(output, "arduino-effects.json"), JSON.stringify({
     passed: true, base, smokePixels, pickupPixels, level2Best: best,
     allLevels: [Math.fround(a.lastLap.score), best, thirdBest],
-    checks: ["pause", "world-space smoke", "player-only pickup", "one-shot reset and decay", "ordered lap",
+    movement: { actors: inMotion.length, movedHumans, changedHeadings, savedWanderControllers: true },
+    checks: ["random respawn", "dynamic wander", "pause", "world-space smoke", "player-only pickup", "one-shot reset and decay", "ordered lap",
       "restart", "cold Studio", "two-tab transaction", "independent levels", "storage denial"],
     errors,
   }, null, 2));
-  console.log("PASS ArduinoGUI smoke and pickup pixels, Studio cold reopen, best-lap durability in all three profiles");
+  console.log("PASS Level 2 physics-driven wandering, ArduinoGUI effects and Studio cold reopen, durable records in all three profiles");
 } finally {
   await context?.close();
 }

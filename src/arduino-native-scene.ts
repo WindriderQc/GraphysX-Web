@@ -1,5 +1,6 @@
 import type { AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 import type { AgentWorldRulesDefinition } from "./agent-world-rules";
+import motion from "./content/arduino-human-motion.json";
 import evidence from "./content/arduino-native.json";
 import airplane from "./content/suzanne-airplane.json";
 
@@ -97,21 +98,21 @@ export function composeArduinoRules(
       material: { color: "#ffffff", texture: { id: "arduino-coke" } }, physics: { mode: "dynamic", mass: .01 },
     });
   }
+  const { spawnInset, spawnY, radius: humanRadius, mass, force } = motion.actor;
+  // The archived Level 2 draws both horizontal coordinates from the board's X extent.
+  const spawnCoordinate = () => spawnInset + Math.random() * (width - 2 * spawnInset);
   for (let i = 0; i < data.humanCount; i++) {
-    const id = `arduino-human-${i + 1}`, pathId = `${id}-route`;
-    const x = i < 5 ? 2.5 : 17.5, z = 2.5 + 3.5 * (i % 5);
-    // The 2017 game draws random positions and directions. The Web scene uses
-    // reproducible starts and short, editable paths in the unobstructed side lanes.
+    const id = `arduino-human-${i + 1}`;
     entities.push(
       {
-        id, label: `Humain en flammes ${i + 1}`, type: "sphere", transform: { position: native([x, 2.5, z]) },
-        geometry: { radius, radialSegments: 24 }, material: { color: "#1645da", roughness: .6 },
-        physics: { mode: "dynamic", mass: .2, linearDamping: .9, angularDamping: .9 },
-        steering: { force: .2 * scale, speedCap: .7 * scale, waypoints: { pathId, reachRadius: .25 * scale, cruiseSpeed: .55 * scale } },
-      },
-      {
-        id: pathId, type: "spline", label: `Déplacement · humain ${i + 1}`, visible: false,
-        path: { closed: true, points: [[x, .3, z], [x + .8, .3, z], [x + .8, .3, z + 1], [x, .3, z + 1]].map(native) },
+        id, label: `Humain en flammes ${i + 1}`, type: "sphere",
+        transform: { position: native([spawnCoordinate(), spawnY, spawnCoordinate()]) },
+        geometry: { radius: humanRadius * scale, radialSegments: 24 }, material: { color: "#1645da", roughness: .6 },
+        physics: { mode: "dynamic", material: "human", mass, linearDamping: motion.nativeProbe.linearDamping, angularDamping: motion.nativeProbe.angularDamping },
+        steering: {
+          force: force * scale,
+          wander: { seed: Math.floor(Math.random() * 2 ** 32), turnEveryTicks: motion.turn.turnEveryTicks, maxTurnDegrees: motion.turn.maxTurnDegrees },
+        },
       },
       {
         id: `${id}-flame`, parentId: id, type: "group", label: "Flamme TV3D · 15 i/s",

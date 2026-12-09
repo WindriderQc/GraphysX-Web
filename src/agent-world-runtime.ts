@@ -79,6 +79,8 @@ import { ArchiveBillboardCycle } from "./archive-billboard-cycle";
 import { PathRescue } from "./path-rescue";
 import { isHeadless } from "./headless";
 import { validateVehicleDefinition } from "../server/vehicle-definition.mjs";
+import { validateWanderDefinition, type WanderDefinition } from "../server/steering-wander.mjs";
+import { WanderSteering } from "./agent-world-wander";
 import type { PhysicsVehicleDefinition, PhysicsVehicleReadout } from "./physics/physics-engine";
 
 import {
@@ -591,6 +593,8 @@ export type AgentWorldSteering = {
   angularSpeedCap?: number;
   /** Autonomous pursuit of an ordinary spline's control points, in their authored order. */
   waypoints?: { pathId: string; markerId?: string; index?: number; reachRadius?: number; cooldownSeconds?: number; cruiseSpeed?: number } | null;
+  /** Autonomous horizontal force with a seeded direction and yaw changes on the 60 Hz simulation clock. */
+  wander?: WanderDefinition | null;
   /** Raycast chassis/wheel rig. Uses the same shared physics substeps and steer inputs. */
   vehicle?: PhysicsVehicleDefinition | null;
   /** Aim heading in degrees. 0 points -Z, 90 points +X; normalised into [0, 360). */
@@ -678,6 +682,7 @@ type ResolvedAgentWorldSteering = {
   driveMode: "force" | "torque";
   angularSpeedCap: number;
   waypoints: (Required<Omit<NonNullable<AgentWorldSteering["waypoints"]>, "markerId" | "cruiseSpeed">> & {markerId?:string;cruiseSpeed?:number}) | null;
+  wander: WanderDefinition | null;
   vehicle: PhysicsVehicleDefinition | null;
   brake: number;
   headingDegrees: number;
@@ -1021,6 +1026,7 @@ export type AgentWorldEntityState = {
     driveMode?: "force" | "torque";
     angularSpeedCap?: number;
     waypoints?: NonNullable<AgentWorldSteering["waypoints"]>;
+    wander?: WanderDefinition;
     vehicle?: PhysicsVehicleReadout;
     brake?: number;
     headingDegrees: number;
@@ -1392,6 +1398,7 @@ const VALIDATED_BODY = Object.freeze({}) as PhysicsBodyHandle;
 
 type RuntimeEntity = {
   waypointReadyAt?: number;
+  wander?: WanderSteering;
   visualMaterials: Array<{ material: MeshStandardMaterial; emissiveIntensity: number }>;
   energyMaterials: MeshStandardMaterial[];
   playgroundMaterials: MeshStandardMaterial[];
@@ -2146,8 +2153,8 @@ export class AgentWorldRuntime {
    * no state clone. Null when the entity does not exist or carries no steering block.
    */
   steeringHeadingOf(id: string): number | null {
-    const steering = this.entities.get(id)?.definition.steering;
-    return steering ? steering.headingDegrees : null;
+    const runtime = this.entities.get(id);
+    return runtime?.wander?.headingDegrees ?? runtime?.definition.steering?.headingDegrees ?? null;
   }
 
   /** Read the body's actual motion without cloning scene state in the camera's frame loop. */
@@ -2855,6 +2862,7 @@ export class AgentWorldRuntime {
       lightModulated: false,
       slowdownFactor: 1,
       definition,
+      wander: definition.steering?.wander ? new WanderSteering(definition.steering.wander) : undefined,
       object,
       body: null,
       assetState: definition.asset ? { ...definition.asset, status: "loading" } : null,
@@ -3028,6 +3036,9 @@ export class AgentWorldRuntime {
       definition.steering = patch.steering === null
         ? null
         : resolveAgentWorldSteering(patch.steering, definition.steering ?? undefined);
+      if (patch.steering === null || patch.steering.wander !== undefined) {
+        runtime.wander = definition.steering?.wander ? new WanderSteering(definition.steering.wander) : undefined;
+      }
     }
     if (patch.interactions) definition.interactions = this.resolveInteractions(patch.interactions);
     this.applyResolvedEntity(runtime);
@@ -3241,7 +3252,7 @@ export class AgentWorldRuntime {
     else this.physicsScratch.linearVelocity.set(0, 0, 0);
     return {
       entityId: id,
-      headingDegrees: Number(steering.headingDegrees.toFixed(2)),
+      headingDegrees: Number((runtime.wander?.headingDegrees ?? steering.headingDegrees).toFixed(2)),
       thrust: steering.thrust,
       turn: steering.turn,
       ...(steering.vehicle ? { brake: steering.brake } : {}),
@@ -3970,6 +3981,15 @@ export class AgentWorldRuntime {
         if (runtime.body && runtime.definition.physics?.mode === "dynamic") this.physicsWorld.driveVehicle(runtime.body, { thrust: steering.thrust, turn: steering.turn, brake: steering.brake });
         continue;
       }
+      if (runtime.wander) {
+        if (runtime.body && runtime.definition.physics?.mode === "dynamic") {
+          // Integrate force through the update so render frames with multiple physics
+          // substeps neither double the push nor lose part of it.
+          const impulse = runtime.wander.advance(deltaSeconds, this.steeringScratch).multiplyScalar(steering.force);
+          this.physicsWorld.applyImpulse(runtime.body, impulse);
+        }
+        continue;
+      }
       if (steering.turn !== 0) {
         steering.headingDegrees = normalizeHeadingDegrees(steering.headingDegrees + steering.turn * steering.turnRateDegrees * deltaSeconds);
       }
@@ -4082,9 +4102,10 @@ export class AgentWorldRuntime {
       position[1] = runtime.object.position.y + steering.arrowLift;
       position[2] = runtime.object.position.z;
       // Heading 0 must point the arrow's authored -Z toward world -Z: object yaw = -heading.
-      arrow.definition.transform.rotationDegrees[1] = -steering.headingDegrees;
+      const heading = runtime.wander?.headingDegrees ?? steering.headingDegrees;
+      arrow.definition.transform.rotationDegrees[1] = -heading;
       arrow.object.position.set(position[0], position[1], position[2]);
-      arrow.object.rotation.y = -steering.headingDegrees * (Math.PI / 180);
+      arrow.object.rotation.y = -heading * (Math.PI / 180);
     }
   }
 
@@ -5017,8 +5038,9 @@ export class AgentWorldRuntime {
           ...(runtime.definition.steering.driveMode === "torque" ? { driveMode: "torque" as const } : {}),
           ...(runtime.definition.steering.driveMode === "torque" || runtime.definition.steering.angularSpeedCap !== 25 ? { angularSpeedCap: runtime.definition.steering.angularSpeedCap } : {}),
           ...(runtime.definition.steering.waypoints ? { waypoints: deepClone(runtime.definition.steering.waypoints) } : {}),
+          ...(runtime.definition.steering.wander ? { wander: deepClone(runtime.definition.steering.wander) } : {}),
           ...(runtime.definition.steering.vehicle && runtime.body && !this.validatingCommands ? { vehicle: this.physicsWorld.readVehicle(runtime.body) ?? undefined, brake: runtime.definition.steering.brake } : {}),
-          headingDegrees: Number(runtime.definition.steering.headingDegrees.toFixed(2)),
+          headingDegrees: Number((runtime.wander?.headingDegrees ?? runtime.definition.steering.headingDegrees).toFixed(2)),
           thrust: runtime.definition.steering.thrust,
           turn: runtime.definition.steering.turn,
           force: runtime.definition.steering.force,
@@ -6335,12 +6357,18 @@ function resolveAgentWorldSteering(source: AgentWorldSteering, current?: Resolve
   if (driveMode !== "force" && driveMode !== "torque") throw new Error("Unsupported steering.driveMode");
   const waypointSource = source.waypoints !== undefined ? source.waypoints : current?.waypoints ?? null;
   const waypoints = waypointSource ? { pathId: waypointSource.pathId, ...(waypointSource.markerId?{markerId:waypointSource.markerId}:{}), ...(waypointSource.cruiseSpeed!==undefined?{cruiseSpeed:waypointSource.cruiseSpeed}:{}), index: waypointSource.index ?? 0, reachRadius: waypointSource.reachRadius ?? 1, cooldownSeconds: waypointSource.cooldownSeconds ?? 0 } : null;
+  const wander = source.wander !== undefined ? source.wander : current?.wander ?? null;
+  if (wander !== null) {
+    validateWanderDefinition(wander);
+    if (driveMode === "torque" || waypoints || vehicle) throw new Error("steering.wander requires force steering without waypoints or a vehicle");
+  }
   if (vehicle) validateVehicleDefinition(vehicle);
   if (vehicle && (driveMode === "torque" || waypoints)) throw new Error("Vehicle steering cannot combine torque or waypoint drive");
   return {
     driveMode,
     angularSpeedCap: clamp(source.angularSpeedCap ?? current?.angularSpeedCap ?? 25, 0.01, 10000),
     waypoints: waypoints ? deepClone(waypoints) : null,
+    wander: wander ? deepClone(wander) : null,
     vehicle: vehicle ? deepClone(vehicle) : null,
     brake: current?.brake ?? 0,
     headingDegrees: normalizeHeadingDegrees(heading),
@@ -6366,6 +6394,7 @@ function serializeSteering(steering: ResolvedAgentWorldSteering): AgentWorldStee
     ...(steering.driveMode === "torque" ? { driveMode: steering.driveMode } : {}),
     ...(steering.driveMode === "torque" || steering.angularSpeedCap !== 25 ? { angularSpeedCap: steering.angularSpeedCap } : {}),
     ...(steering.waypoints ? { waypoints: deepClone(steering.waypoints) } : {}),
+    ...(steering.wander ? { wander: deepClone(steering.wander) } : {}),
     ...(steering.vehicle ? { vehicle: deepClone(steering.vehicle) } : {}),
     headingDegrees: Number(steering.headingDegrees.toFixed(2)),
     force: steering.force,

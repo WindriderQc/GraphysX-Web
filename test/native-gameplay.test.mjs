@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { Matrix4, Vector3 } from 'three';
 import { importBrowserModule } from './support/import-browser-module.mjs';
 import { assertRulesDefinition } from '../server/scene-document.mjs';
-import { nativeGameplayEvidence, nativeGameplayEvidenceV3, nativeGameplayEvidenceV4 } from '../scripts/vendor-native-gameplay.mjs';
+import { nativeGameplayEvidence, nativeGameplayEvidenceV3, nativeGameplayEvidenceV4, nativeGameplayEvidenceV5 } from '../scripts/vendor-native-gameplay.mjs';
 import { productAssetManifest } from '../scripts/product-assets.mjs';
 
 const { armRun, advanceRun } = await importBrowserModule(new URL('../src/agent-world-rules.ts', import.meta.url));
@@ -148,4 +148,8 @@ test('the release publishes the original evidence bytes and claims both manifest
   assert.deepEqual(effects.arduinoEffects.gravity, [0, -.5, 0]);
   assert.ok(files.includes('/assets/ports/native-gameplay-v4.json'));
   assert.ok(files.includes(effects.arduinoEffects.texture.png.url));
+  const movement = await nativeGameplayEvidenceV5();
+  assert.deepEqual(JSON.parse(await fs.readFile(new URL('../public/assets/ports/native-gameplay-v5.json', import.meta.url))), movement);
+  assert.deepEqual(movement.arduinoHumanMotion.turn, {turnEveryTicks:21,maxTurnDegrees:40,physicsHz:60});
+  assert.ok(files.includes('/assets/ports/native-gameplay-v5.json'));
 });

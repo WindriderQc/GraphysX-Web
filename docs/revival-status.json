@@ -323,10 +323,10 @@
       "phase": "ported",
       "fidelity": "source-with-explicit-adapters",
       "route": "?app=native-games",
-      "evidence": "public/assets/ports/native-gameplay-v4.json",
+      "evidence": "public/assets/ports/native-gameplay-v5.json",
       "implementation": "src/native-games-scene.ts",
       "sourceFamily": "Scene3D C++ / ArduinoGUI C# / Unity BallZ18 Level01",
-      "sourceFilesHashed": 61,
+      "sourceFilesHashed": 71,
       "profiles": 8,
       "discovered": [
         "Scene3D ends either Suzanne at any two rings; lap counts are independent. Header variants are TODOs without callback transfer.",
@@ -336,11 +336,12 @@
         "Unity Level01 Main Camera is fixed at its serialized pose/FOV; CameraFollow.cs is not attached.",
         "The historical ArduinoGUI checkout contains the previously opaque GfxNet and C++ helpers. All three levels now use the source ring percentage, millisecond lap score, center-based zones, orbital camera and AirplaneLP rescue. Original runway, Coke cylinders, token art and Level 2 flame humans are Studio entities or saved presentation.",
         "The Level 2 humans emit the shared StockRoom particle.dds as white smoke. All three profiles restart the original red ring effect at the accepted pickup. A TV3D DLL probe verified the default gravity and alpha settings.",
+        "The Level 2 humans spawn at random points and wander under the original horizontal force. TV3D degree-mode yaw is bounded at 40 degrees every 21 updates. The local Studio scene stores the seed for each actor and the Web integrates the drive on its 60 Hz simulation clock.",
         "Valid completed laps update a single-precision personal best per ArduinoGUI level. IndexedDB keeps the record across retries, browser restarts and concurrent tabs. The StockRoom scores are separate references.",
         "Native molecule fields use raw integer-domain equations; X is read but unused. C# form scales A/B and has no M control."
       ],
       "remaining": [
-        "ArduinoGUI original wandering, exact materials and hardware remain. Camera smoothing, degree conversion, finite rescue depth and current physics and particle integrators are documented adaptations.",
+        "ArduinoGUI exact materials and hardware remain. Camera smoothing, degree conversion, finite rescue depth, gravity scale and Rapier contacts are documented adaptations.",
         "Scene3D host extras and native solver/handling/render parity remain separate.",
         "The native render uses per-frame integration and the Web port derives the pose from its simulation clock. The Newton body coupling remains open.",
         "Unhosted model studies do not gain invented native modes. ZombieKiller hunt remains a web reconstruction."

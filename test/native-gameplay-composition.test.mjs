@@ -13,7 +13,7 @@ const out=await fs.mkdtemp(path.join(tmpdir(),'graphysx-native-gameplay-contract
 await build({configFile:false,publicDir:false,logLevel:'silent',ssr:{noExternal:true},build:{ssr:true,outDir:out,minify:false,rollupOptions:{input:{contract:'test/fixtures/native-gameplay-contract-entry.ts'},output:{format:'es',entryFileNames:'[name].mjs'}}}});
 const {composeNativeGame,parseLevelAscii,AgentWorldRuntime,createAgentWorldApi,sampleRescuePath}=await import(pathToFileURL(path.join(out,'contract.mjs')).href);
 after(async()=>{const relative=path.relative(path.resolve(tmpdir()),path.resolve(out));assert.ok(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative)&&path.basename(out).startsWith('graphysx-native-gameplay-contract-'));await fs.rm(out,{recursive:true,force:true});});
-const source=JSON.parse(await fs.readFile('public/assets/ports/native-gameplay-v4.json')),unity=JSON.parse(await fs.readFile('public/assets/ports/archive-ballz18.json'));
+const source=JSON.parse(await fs.readFile('public/assets/ports/native-gameplay-v5.json')),unity=JSON.parse(await fs.readFile('public/assets/ports/archive-ballz18.json'));
 const tv3dFlight = JSON.parse(await fs.readFile('scripts/fixtures/suzanne-airplane/tv3d-motion.json', 'utf8'));
 function compose(id){const runtime=new AgentWorldRuntime({schema:'graphysx.agent-world/v2',id:'source-contract',label:'Source contract',entities:[]}),base=createAgentWorldApi(runtime),api=new Proxy(base,{get(target,key){if(key==='levels')throw Error('Native selection must not access personal level storage');return target[key];}});try{composeNativeGame(api,source,source.profiles.find(p=>p.id===id),unity);return api.exportDocument();}finally{runtime.dispose();}}
 test('every native composition passes the real persisted-scene validator without personal level storage',()=>{
@@ -70,6 +70,59 @@ test('Level 2 flames round-trip as groups and advance exactly one cell per fifte
   const ordered = entities => entities.filter(entity=>entity.billboardCycle).sort((a,b)=>a.id.localeCompare(b.id));
   assert.deepEqual(ordered(api.exportDocument().entities),ordered(flames));
  } finally { world.dispose(); }
+});
+
+test('Level 2 composes ten dynamic wandering humans and preserves their authored seeds', () => {
+ const definition = compose('arduino-level2');
+ const humans = definition.entities.filter(entity => /^arduino-human-\d+$/.test(entity.id));
+ const {actor, turn, nativeProbe} = source.arduinoHumanMotion;
+ const scale = definition.rules.collectibles.proximityRadius / .6;
+ assert.equal(humans.length, 10);
+ assert.ok(!definition.entities.some(entity => /^arduino-human-\d+-route$/.test(entity.id)));
+ for (const human of humans) {
+  const [x,y,z] = human.transform.position;
+  assert.ok([x,z].every(value => Math.abs(value) <= (10 - actor.spawnInset) * scale));
+  assert.equal(y, actor.spawnY * scale);
+  assert.equal(human.physics.mode, 'dynamic');
+  assert.equal(human.physics.mass, actor.mass);
+  assert.equal(human.physics.material, 'human');
+  assert.equal(human.physics.linearDamping, nativeProbe.linearDamping);
+  assert.equal(human.steering.force, actor.force * scale);
+  assert.equal(human.steering.wander.turnEveryTicks, turn.turnEveryTicks);
+  assert.equal(human.steering.wander.maxTurnDegrees, turn.maxTurnDegrees);
+  assert.ok(Number.isInteger(human.steering.wander.seed));
+  assert.ok(!human.steering.waypoints);
+ }
+ const moving = structuredClone(humans[0]);
+ moving.transform.position = [0,20,0];
+ moving.steering.wander.seed = 0xdeca4;
+ moving.steering.speedCap = .1;
+ const fixture = {schema:'graphysx.agent-world/v2',id:'arduino-wander-proof',label:'Arduino wander proof',entities:[moving]};
+ const world = new AgentWorldRuntime(fixture), other = new AgentWorldRuntime(fixture);
+ const api = createAgentWorldApi(world);
+ const read = () => api.query({ids:[moving.id]})[0];
+ try {
+  const initial = read().steering.headingDegrees;
+  const probe = nativeProbe.beforeFirstTurn;
+  assert.ok(api.step(probe.tick / turn.physicsHz).ok);
+  const beforeTurn = read(), horizontal = vector => Math.hypot(vector[0],vector[2]) / scale;
+  assert.equal(beforeTurn.steering.headingDegrees, initial);
+  assert.ok(Math.abs(horizontal(beforeTurn.position) - Math.hypot(...probe.displacementXZ)) < .002);
+  assert.ok(Math.abs(horizontal(beforeTurn.physics.linearVelocity) - Math.hypot(...probe.velocityXZ)) < .006);
+  assert.ok(api.step(1 / turn.physicsHz).ok);
+  const changed = (read().steering.headingDegrees - initial + 540) % 360 - 180;
+  assert.ok(Math.abs(changed) > .01 && Math.abs(changed) <= turn.maxTurnDegrees);
+
+  // Different render frequencies still advance the turn clock by simulation time.
+  for (let tick = 0; tick < 11; tick++) other.update(1 / 30);
+  assert.ok(api.step(1 / turn.physicsHz).ok);
+  assert.equal(world.steeringHeadingOf(moving.id), other.steeringHeadingOf(moving.id));
+  const saved = api.exportDocument();
+  assert.deepEqual(saved.entities[0].steering.wander, moving.steering.wander);
+  assert.doesNotThrow(() => validateStoredSceneDefinition(saved));
+  saved.entities[0].steering.wander.seed = -1;
+  assert.throws(() => validateStoredSceneDefinition(saved), /seed/);
+ } finally { world.dispose(); other.dispose(); }
 });
 test('source lap zones use the original rotated-box AABB, not thin oriented gates',async()=>{
  for(const id of ['scene3d-suzanne1','scene3d-suzanne2']){const d=compose(id),original=JSON.parse(await fs.readFile('src/content/'+(id.endsWith('1')?'suzanne1':'suzanne2')+'-ascii-scene.json')),g=original.sceneDefaults.gates;
