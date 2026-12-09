@@ -110,7 +110,7 @@ export const FIELDS = Object.freeze({
   surface: Object.freeze(["sketch", "resolution", "fps", "emissive", "tint"]),
   // thrust/turn are live inputs and are intentionally not document-authoring fields.
   steering: Object.freeze([
-    "driveMode", "angularSpeedCap", "waypoints",
+    "driveMode", "angularSpeedCap", "waypoints", "wander",
     "headingDegrees", "force", "speedCap", "turnRateDegrees", "kickImpulse", "jumpImpulse", "arrowId", "arrowLift", "vehicle",
   ]),
   physics: Object.freeze([
@@ -704,6 +704,13 @@ function validateSteering(value, label) {
     if (path.reachRadius !== undefined) requireFinite(path.reachRadius, `${label}.waypoints.reachRadius`, 0.001, 100);
     if (path.cooldownSeconds !== undefined) requireFinite(path.cooldownSeconds, `${label}.waypoints.cooldownSeconds`, 0, 60);
     if (path.cruiseSpeed !== undefined) requireFinite(path.cruiseSpeed, `${label}.waypoints.cruiseSpeed`, 0.1, 10000);
+  }
+  if (value.wander !== undefined && value.wander !== null) {
+    try { validateWanderDefinition(value.wander, `${label}.wander`); }
+    catch (error) { reject(error.message); }
+    if (value.driveMode === "torque" || value.waypoints || value.vehicle) {
+      reject(`${label}.wander requires force steering without waypoints or a vehicle`);
+    }
   }
   if (value.vehicle && (value.driveMode === "torque" || value.waypoints)) reject(`${label}.vehicle cannot combine torque or waypoint drive`);
   for (const key of ["headingDegrees", "force", "speedCap", "turnRateDegrees", "kickImpulse", "jumpImpulse", "arrowLift"]) {
@@ -1334,3 +1341,4 @@ export function describeCommands(commands, outputs) {
   return `applied ${commands.length} changes`;
 }
 import { validateVehicleDefinition } from "./vehicle-definition.mjs";
+import { validateWanderDefinition } from "./steering-wander.mjs";

@@ -14,7 +14,7 @@ moteurs, ni la parité de tous leurs helpers ou de leurs objets de test.
 | Suzanne 1 · Scene3D C++ | Deux anneaux parmi quinze terminent le niveau. Demi-tour puis arrivée comptent les tours et révèlent le tracé jaune du dernier tour. Time, Score, Lap et le tiret du champ Speed. | Position fixe au centre de la carte à hauteur10 native, regard vers la bille. Conversion centrée ×2,4 de la composition déjà portée. |
 | Suzanne 2 · Scene3D C++ | Même seuil de deux anneaux et même tracé du dernier tour. Le bouton de niveau suivant retrouve la boucle des deux niveaux. | Même caméra de l’update actif. La pose d’entrée est remplacée par cet update dans la source. |
 | Level 1 · ArduinoGUI C# | Vingt anneaux, compteur de jetons d’origine, tours continus, score par pourcentage et tracé du dernier tour. L’avion récupère la bille qui sort du plateau. | Orbite autour du plateau et regard vers la bille. Inclinaison convertie en radians et mouvement lissé. |
-| Level 2 · ArduinoGUI C# | Mêmes règles. Les dix sphères Human du LevelList retrouvent leur flamme et leur fumée d’origine. | Même orbite. Les déplacements des humains suivent de courtes boucles éditables. |
+| Level 2 · ArduinoGUI C# | Mêmes règles. Les dix personnages retrouvent leurs flammes, leur fumée et leur déplacement à la poussée. | Même orbite. Rapier simule le roulement et les contacts. |
 | Level 3 · ArduinoGUI C# | Même session. Les vingt marqueurs `r` produisent les anneaux surélevés de la source. | Même orbite, rapportée aux dimensions 20 × 19 du plateau. |
 | BallZ18 · Unity Level01 | Départ3/2/1 aux instants0,5/1,5/2,5s, GO à3,5s et sons sources. Demi-tour avant arrivée ; temps du tour et dernier tour, sans arrêt après trois tours. L’arrivée reprend sa pose Unity complète, distincte de la correction du défi moderne. | Pose sérialisée et champ60°. `CameraFollow.cs` existe, mais sa GUID n’est pas attachée à Main Camera dans Level01. |
 | Math Game · C++ | Démonstration sans victoire : 100×100 cubes, x entier −50…49, z de0 à148,5, y brut `ax²+bx+c` ou `mx+b`. A/B/C/M commencent à0. X est lu mais inutilisé par les équations. | Caméra `[0,0,-200]` vers `[0,50,100]`, ciel NightSky déjà récupéré. Éclairage actuel. |
@@ -143,8 +143,27 @@ préexistant de nom de police dans la copie de travail de `RingSys.cpp` est cons
   l’avion puisse l’intercepter. Le chrono, les anneaux et l’état du tour continuent.
 - La piste, les dix cylindres Coke et les dix humains du Level 2 sont des objets
   du document. Les 50 images RGBA de `StockRoom/Flames/256x256/50 frames` sont
-  regroupées sans rééchantillonnage et lues à 15 i/s. Les humains utilisent des
-  parcours reproductibles. La visée utilise le modèle BallFire avec FireArrow800.
+  regroupées sans rééchantillonnage et lues à 15 i/s. La visée utilise le modèle
+  BallFire avec FireArrow800.
+
+### Déplacements des dix personnages du Level 2
+
+- `BallZScreen.cs` crée dix sphères de rayon 0,3 et de masse 0,2. `SceneEditor.cpp`
+  tire leurs deux coordonnées horizontales à au moins deux unités des bords du carré
+  et les place à 2,5 unités de hauteur. Une nouvelle partie refait le tirage.
+- `Human.cpp` démarre avec deux composantes uniformes entre −1 et 1, puis
+  normalise le cap dans le plan horizontal. À chaque 21ᵉ appel, le cap pivote
+  d’un angle tiré entre −40° et +40°. Le réglage degrés de TV3D et le sens de
+  rotation ont été confirmés avec la DLL archivée.
+- La poussée horizontale vaut 0,2 unité de force, quelle que soit la vitesse
+  du personnage. Newton 3.14 donne un amortissement linéaire et angulaire
+  de 0,1045 à la création du corps. Le test du port compare le déplacement
+  et la vitesse horizontaux avant contact au relevé Newton.
+- Le port répartit les 21 mises à jour sur l’horloge de simulation à 60 Hz.
+  Le jeu d’origine comptait les appels de la boucle de rendu, dont la cadence
+  dépendait de la machine. Rapier assure le roulement, les contacts et la
+  gravité du plateau Web. Le Studio enregistre les positions et une graine
+  par personnage pour reproduire sa suite de changements de cap.
 
 ### Fumée, ramassage et records
 
@@ -174,16 +193,15 @@ préexistant de nom de police dans la copie de travail de `RingSys.cpp` est cons
   du compte à rebours du défi Web sont retirés de ces sessions libres, ce qui
   permet de relancer le niveau après un tour.
 
-Les empreintes de la texture, des extraits C++ et des contrôleurs C# sont publiées
-avec les paramètres des effets. [Relevé des jeux d’origine](../public/assets/ports/native-gameplay-v4.json).
+Le relevé publie les empreintes des sources C++, C# et DLL, les paramètres des
+effets et les mesures de déplacement. [Relevé des jeux d’origine](../public/assets/ports/native-gameplay-v5.json).
 
 ## Comportements encore à vérifier ou à porter
 
 - `GamePlayScreen.h` décrit « tous les anneaux », «5/10 tours» et «2/5 minutes» dans
   un commentaire TODO. Le callback Start de SelectRace ne transfère pas ces options.
   Ces choix ne sont pas annoncés comme des modes natifs achevés.
-- Les matériaux TV3D, la marche d’origine des humains et la sélection PC/Arduino
-  restent à porter dans ArduinoGUI.
+- Les matériaux TV3D et la sélection PC/Arduino restent à porter dans ArduinoGUI.
 - Les projectiles et les autres interactions spécifiques des anciens hosts restent
   un lot distinct : ce lot qualifie leurs règles, leurs compteurs et leurs caméras.
 - World1, Map1, Great Slide et les maquettes de pistes gardent leurs défis/visites
@@ -279,9 +297,10 @@ et les clôtures de chargement. Les passages par téléportation de test sont de
 fonctionnelles de triggers ; ils ne certifient pas un tour entièrement piloté au clavier.
 Les captures du tracé mesurent aussi les pixels jaunes à l’écran après un tour, dans
 les deux profils et dans une scène rouverte depuis le Studio.
-Le parcours ArduinoGUI mesure les pixels de fumée et du jet rouge, puis contrôle
-la reprise dans le Studio et la conservation des records après redémarrage,
-depuis deux onglets et en cas d’accès au stockage refusé.
+Le parcours ArduinoGUI contrôle la marche des personnages pendant une partie
+et après réouverture dans le Studio. Il mesure aussi les pixels de fumée et du
+jet rouge, puis vérifie les records après redémarrage, depuis deux onglets et
+en cas d’accès au stockage refusé.
 
 Les résultats réels et la révision publiée sont consignés dans la PR et les reçus de
 livraison. Un script présent dans le dépôt ne constitue pas à lui seul une réussite.

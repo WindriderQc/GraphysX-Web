@@ -1,0 +1,134 @@
+{
+  "schema": "graphysx.arduino-human-motion/v1",
+  "revision": "e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d",
+  "sources": [
+    {
+      "path": "ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+      "bytes": 8176,
+      "sha256": "5555bb6fa517885e92c8181525a8c2a4bac73b812c1703654fabe9b5248c96a5"
+    },
+    {
+      "path": "ArduinoGUI/ArduinoGUI/ScreenSys/FormTv.cs",
+      "bytes": 4678,
+      "sha256": "878be742d513a2febce67a8355b174fd20ab947f16661140bea7c0a0df490528"
+    },
+    {
+      "path": "GfxNet/EntityNET.cpp",
+      "bytes": 2701,
+      "sha256": "ffcd99a5c0d6c66b0f29c91f7f5387932ca83c18d0d40c67b73bd0ff4d90f2e9"
+    },
+    {
+      "path": "GraphysX/SceneEditor.cpp",
+      "bytes": 28700,
+      "sha256": "a0aea4e5e5190bebde465904676fc7e47149f4f2d5b9816cda03c00eeaed83f9"
+    },
+    {
+      "path": "GraphysX/TV3DMoteur.cpp",
+      "bytes": 11046,
+      "sha256": "88f96bfe6a5f0126ff0396e66bf70137c91dc1968d1fbc694e60afccf0712539"
+    },
+    {
+      "path": "GraphysX/Human.cpp",
+      "bytes": 2709,
+      "sha256": "b280607f4207fc821f36c092ec2acd691a625407bf45f91e4afee928539bb952"
+    },
+    {
+      "path": "GraphysX/Human.h",
+      "bytes": 559,
+      "sha256": "dbe824d1583271166724115dff8cd941e0aaf36b3bf04ee022bdc41a666a5aab"
+    },
+    {
+      "path": "GraphysX/Tools.cpp",
+      "bytes": 13319,
+      "sha256": "6e287fa2e5bdd3a2e89e47351dc1485c241fbf604772300a980190a063b2f420"
+    },
+    {
+      "path": "GraphysX/DynamicMesh.cpp",
+      "bytes": 636,
+      "sha256": "41a8c609579c3d834c50a7035d9e27ac8b73dd654e7cc405c9e94330606511d4"
+    },
+    {
+      "path": "GraphysX/PhysGeom.cpp",
+      "bytes": 13812,
+      "sha256": "7a52ad88ab02fc61f0b8154508d2f8f662e8e11ab672889ec2d8836e19c204c7"
+    },
+    {
+      "path": "GraphysX/PhysMatCache.cpp",
+      "bytes": 1839,
+      "sha256": "7c7897615d1efa41d374c4bcfe6ea612cc4363bcc1d9e32d4d6e338944a17bb0"
+    },
+    {
+      "path": "GraphysX/PhysMatCache.h",
+      "bytes": 645,
+      "sha256": "c10a96ad6e3b44b63e47be6f9d0758ba11600fe72bdd7974a9437a5afa0ef1fe"
+    },
+    {
+      "path": "GraphysX/GraphysXdef.h",
+      "bytes": 1739,
+      "sha256": "7ce6fbd4a0ef46316541baf54e739198f887e3432186f3c715b312453200418b"
+    },
+    {
+      "path": "Deps/TV3D65.dll",
+      "bytes": 3854336,
+      "sha256": "6ff85701fda2a3bda6ef7abd8e907368e846e99546847606833f3bcd7df69463"
+    },
+    {
+      "path": "Deps/Lib/newton_d.dll",
+      "bytes": 3205120,
+      "sha256": "49fdf2624411d06bd76beff4684987b918ec683e3cc50f7702bf488c4421e7dd"
+    },
+    {
+      "path": "Deps/Include/Newton/newton/Newton.h",
+      "bytes": 88580,
+      "sha256": "bde34c2407132ea365fb9dd52109a4e28e8ebf84ec1d12fab88ece338dc42a63"
+    },
+    {
+      "path": "StockRoom/Level2_base.ASCII",
+      "bytes": 419,
+      "sha256": "bb9d35dc92e90a7dd0ff496a2c90f9cf8603e15a83e5c39f4bcd3195c02f5f44"
+    },
+    {
+      "path": "StockRoom/levelList.xml",
+      "bytes": 1557,
+      "sha256": "93f5926f36d4105c12cf2775d28a0e7b9ac05a3b008e78ee0b6431f5031615b5"
+    }
+  ],
+  "actor": {
+    "spawnInset": 2,
+    "spawnY": 2.5,
+    "radius": 0.3,
+    "mass": 0.2,
+    "force": 0.2
+  },
+  "turn": {
+    "turnEveryTicks": 21,
+    "maxTurnDegrees": 40,
+    "physicsHz": 60
+  },
+  "nativeProbe": {
+    "newtonVersion": 314,
+    "linearDamping": 0.1045,
+    "angularDamping": 0.1045,
+    "rotatePositive40FromX": [
+      0.766044438,
+      0,
+      -0.6427875
+    ],
+    "beforeFirstTurn": {
+      "tick": 20,
+      "direction": [
+        0.9486832,
+        0,
+        -0.316227734
+      ],
+      "displacementXZ": [
+        0.0546131,
+        -0.018207
+      ],
+      "velocityXZ": [
+        0.310027122,
+        -0.103342384
+      ]
+    }
+  }
+}

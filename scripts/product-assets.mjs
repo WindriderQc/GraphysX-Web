@@ -97,6 +97,7 @@ export async function productAssetManifest() {
   wanted.add("/assets/ports/native-gameplay-v2.json");
   wanted.add("/assets/ports/native-gameplay-v3.json");
   wanted.add("/assets/ports/native-gameplay-v4.json");
+  wanted.add("/assets/ports/native-gameplay-v5.json");
   wanted.add("/assets/ports/archive-zombiekiller.json");
   for (const url of await filesUnder("/assets/ports/arduino-native")) wanted.add(url);
   for (const texture of nativeParticles.textures) wanted.add(texture.url);
