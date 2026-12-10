@@ -7,7 +7,6 @@ export function createLlmXRoute({ householdUrl = process.env.LLMX_HOUSEHOLD_URL,
   const origin = householdUrl ? new URL(householdUrl) : null;
   if (origin && (!['http:', 'https:'].includes(origin.protocol) || origin.username || origin.password
       || origin.pathname !== '/' || origin.search || origin.hash)) throw new Error('LLMX_HOUSEHOLD_URL must be a Household origin');
-  const assets = new Set(['browser-conversation.js', 'speech-language.js', 'voice-capture-worklet.js', 'voice-audio.js']);
   const json = (res, status, data) => {
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify(data));
@@ -16,8 +15,7 @@ export function createLlmXRoute({ householdUrl = process.env.LLMX_HOUSEHOLD_URL,
     const url = new URL(req.url, 'http://localhost');
     const family = url.pathname.startsWith('/llmx-api/family/');
     const pathname = family ? url.pathname.replace('/llmx-api/family/', '/llmx-api/') : url.pathname;
-    const asset = /^\/(?:assets\/household|llmx-api\/assets)\/([^/]+)$/.exec(url.pathname);
-    if (!url.pathname.startsWith('/llmx-api/') && !(asset && assets.has(asset[1]))) return false;
+    if (!url.pathname.startsWith('/llmx-api/') && !llmxTarget('GET', url.pathname)) return false;
     if (!origin) {
       json(res, pathname === '/llmx-api/config' ? 200 : 503,
         { enabled: false, message: 'La conversation AgentX n’est pas configurée sur ce serveur.' });

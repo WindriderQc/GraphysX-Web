@@ -26,7 +26,7 @@ const config = { enabled: true, schemaVersion: 1, openingVersion: 1,
   capabilities: { openingTurn: true, sceneContext: true, sceneProposals: false, interrupt: true, playbackSignals: true } };
 const session = (sessionId, opening = null) => ({ sessionId, packId: 'personal_operator', scopeId: 'personal',
   turnCount: opening ? 1 : 0, llmx: { schemaVersion: 1, opening }, voice: { language: 'fr' } });
-const speech = { provider: 'voxcpm2', voice: 'smoke-voice-a', language: 'fr' };
+const speech = { provider: 'voxcpm', voice: 'smoke-voice-a', language: 'fr' };
 const reply = text => ({ text, language: 'fr', speech });
 const envelope = data => JSON.stringify({ ok: true, status: 'success', data });
 
@@ -397,7 +397,7 @@ try {
     const requests = h.matching('/synthesize/stream');
     assert.equal(requests.length, 4);
     for (const request of requests) assert.deepEqual(request.body,
-      { text: 'Hello, accueil sauvegardé.', language: 'fr', provider: 'voxcpm2', voice: 'smoke-voice-a' });
+      { text: 'Hello, accueil sauvegardé.', language: 'fr', tts_provider: 'voxcpm', voice: 'smoke-voice-a' });
     const interruptions = h.matching('/interrupt');
     assert.equal(interruptions.length, 4);
     assert.ok(interruptions.every(request => request.body.turnId === savedTurn),

@@ -9,13 +9,18 @@ export function llmxFacePresentation(input: {
   speech: Readonly<LlmXSpeechSample>;
 }): LlmXFacePresentation {
   const speaking = input.speech.playing;
+  const amplitude = speaking ? unit(input.speech.amplitude) : 0;
+  const brightness = unit(input.speech.brightness);
   return {
     build: unit(input.assembly),
-    speak: speaking ? unit(input.speech.amplitude) : 0,
-    speakTone: speaking && Number.isFinite(input.speech.brightness) ? unit(input.speech.brightness) : 0.5,
+    speak: amplitude,
+    speakTone: speaking && Number.isFinite(input.speech.brightness) ? brightness : 0.5,
     gazeX: 0,
     gazeY: 0,
     attention: input.phase === "listening" ? 1 : 0.25,
+    curiosity: input.phase === "listening" && !speaking ? 0.5 : 0,
+    // Give bright, audible syllables a subtle brow and eyelid lift. The rig smooths the accent.
+    surprise: 0.45 * amplitude * brightness,
     think: !speaking && (input.phase === "waiting" || input.phase === "generating") ? 1 : 0,
     // A discreet smile while talking or being talked to; the application adds more when the
     // visitor points at the mask.

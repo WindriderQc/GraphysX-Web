@@ -10,7 +10,7 @@ export type LlmXDetail = "high" | "balanced" | "mobile";
 
 /** Presentation inputs match the existing Claude pose model; blink/breath belong to the rig. */
 export type LlmXFacePresentation = Pick<FaceDrivers,
-  "build" | "speak" | "speakTone" | "gazeX" | "gazeY" | "attention" | "think" | "warmth"
+  "build" | "speak" | "speakTone" | "gazeX" | "gazeY" | "attention" | "think" | "warmth" | "curiosity" | "surprise"
 >;
 
 /** A renderer has no session, transport, or independent animation loop. */
