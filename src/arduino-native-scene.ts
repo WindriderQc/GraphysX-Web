@@ -5,6 +5,37 @@ import evidence from "./content/arduino-native.json";
 import airplane from "./content/suzanne-airplane.json";
 
 export const ARDUINO_RESCUE_PLANE = "arduino-airplane";
+export const ARDUINO_MATERIALS_SOURCE = "/assets/ports/arduino-native/materials-v1.json";
+
+const FINISH_RED = "#ff0000";
+const HALFWAY_BLUE = "#0000ff";
+const FLOOR_REPEAT: [number, number] = [6, 6];
+
+function withArduinoMaterial(entity: AgentWorldEntityDefinition, levelIndex: number): AgentWorldEntityDefinition {
+  const { id, material, tags } = entity;
+  if ((id === "ballz-floor" || id === "archive-level3-floor") && material?.texture) {
+    // TV3D passes six repeats on both axes. Its unbumped checker uses the
+    // default diffuse multiplier (0.15 in linear color, approximately #6c6c6c).
+    return { ...entity, material: {
+      ...material,
+      color: levelIndex === 1 ? "#6c6c6c" : material.color,
+      texture: { ...material.texture, repeat: FLOOR_REPEAT },
+      ...(material.normalTexture && { normalTexture: { ...material.normalTexture, repeat: FLOOR_REPEAT } }),
+    } };
+  }
+  if (levelIndex === 1 && tags?.includes("wall")) {
+    return { ...entity, material: { ...material, normalTexture: { id: "arduino-wood03-normal" } } };
+  }
+  if (levelIndex === 2 && tags?.includes("platform")) {
+    // M and r assign the shared Two Way diffuse map via the T branch.
+    // Their Metal03 normal filename does not resolve in the archive.
+    return { ...entity, material: { color: "#ffffff", roughness: .54, metalness: .02, texture: { id: "two-way" } } };
+  }
+  if (tags?.includes("gate-post") || (levelIndex === 2 && tags?.includes("post"))) {
+    return { ...entity, material: { color: tags.includes("finish") ? FINISH_RED : HALFWAY_BLUE, roughness: .48 } };
+  }
+  return entity;
+}
 
 export function composeArduinoRules(
   definition: AgentWorldDefinition,
@@ -43,7 +74,8 @@ export function composeArduinoRules(
   // generated race glyphs in place makes the play layer's teardown look like
   // an authored visibility edit and prevents the source from restarting.
   const entities = definition.entities.filter(entity =>
-    !entity.tags?.includes("collectible") && !entity.tags?.includes("countdown") && entity.id !== half && entity.id !== finish)
+    !entity.tags?.some(tag => tag === "collectible" || tag === "countdown" || tag === "platform-top")
+    && entity.id !== half && entity.id !== finish && entity.id !== `${half}-glow` && entity.id !== `${finish}-glow`)
     .map(entity => {
       if (entity.id === "ballz-lap-display") return { ...entity, visible: false };
       if (entity.id === subject) return {
@@ -52,8 +84,19 @@ export function composeArduinoRules(
       };
       if (entity.parentId === subject && entity.type === "model") return { ...entity, asset: { id: "archive-suzanne2-super-cage", fitSize: 2 * radius } };
       if (entity.id === arrow) return { ...entity, asset: { id: "archive-ballfire", fitSize: 1.8 * radius }, transform: { ...entity.transform, position: spawn } };
-      return entity;
+      return withArduinoMaterial(entity, levelIndex);
     });
+
+  if (levelIndex === 2) {
+    // The NightSky probe and distance-attenuated point lamps leave the
+    // arrow surfaces too dark in PBR. The archived screenshot has a bright
+    // overhead key across the board while the background stays near-black.
+    entities.push({
+      id: "arduino-level3-key", type: "directional-light", label: "Éclairage du plateau",
+      transform: { position: [-4, 24, 8] },
+      material: { color: "#fff5e0" }, intensity: 2.6, castShadow: true,
+    });
+  }
 
   for (const [index, point] of data.rings.entries()) {
     const id = `arduino-ring-${String(index + 1).padStart(2, "0")}`;
@@ -74,6 +117,19 @@ export function composeArduinoRules(
       geometry: { width: (Math.abs(dx) + .1 * Math.abs(dz) / length) * scale, height: 10 * scale, depth: (Math.abs(dz) + .1 * Math.abs(dx) / length) * scale },
       material: { opacity: 0 }, castShadow: false, physics: { mode: "trigger" }, tags: ["native-lap-zone"],
     });
+    // Level 3 already supplies both endpoint towers. The other base boards
+    // have a tower at the lowercase cell and use the gate itself at F/H.
+    if (levelIndex < 2) {
+      const isFinish = id === finish;
+      const [x, , z] = a;
+      entities.push({
+        id: `${id}-post`, type: "cylinder", label: isFinish ? "Tour d’arrivée" : "Tour de demi-tour",
+        transform: { position: native([x, 1, z]) },
+        geometry: { radius: .2 * scale, height: 2 * scale, radialSegments: 8 },
+        material: { color: isFinish ? FINISH_RED : HALFWAY_BLUE, roughness: .48 },
+        tags: ["gate-post", isFinish ? "finish" : "half"],
+      });
+    }
   }
 
   entities.push(
@@ -107,7 +163,7 @@ export function composeArduinoRules(
       {
         id, label: `Humain en flammes ${i + 1}`, type: "sphere",
         transform: { position: native([spawnCoordinate(), spawnY, spawnCoordinate()]) },
-        geometry: { radius: humanRadius * scale, radialSegments: 24 }, material: { color: "#1645da", roughness: .6 },
+        geometry: { radius: humanRadius * scale, radialSegments: 24 }, material: { color: HALFWAY_BLUE, roughness: .6 },
         physics: { mode: "dynamic", material: "human", mass, linearDamping: motion.nativeProbe.linearDamping, angularDamping: motion.nativeProbe.angularDamping },
         steering: {
           force: force * scale,

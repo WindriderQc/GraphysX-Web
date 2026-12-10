@@ -312,8 +312,8 @@
         "datedFinding": "Covered by the modern BallZ loop, not reconstructed as this exact screen version"
       },
       "disposition": "mapped-current",
-      "current": "Les trois profils ArduinoGUI retrouvent les vingt anneaux, leurs jetons et leur jet rouge au ramassage, le score par tour et son record local, le tracé du dernier tour, la caméra orbitale, la piste et le sauvetage AirplaneLP. Le Level 2 retrouve les flammes, la fumée et le déplacement par poussée et virages aléatoires des dix humains.",
-      "remaining": "Les contacts et l’inertie Newton, les matériaux TV3D et le matériel Arduino restent à qualifier. Le port ajuste les angles de la caméra, borne la chute Web et cadence les virages aléatoires sur la simulation Rapier.",
+      "current": "Les trois profils ArduinoGUI retrouvent les vingt anneaux, leurs jetons, leur jet rouge, le score et le record par niveau, le tracé du dernier tour, la caméra orbitale, la piste et le sauvetage AirplaneLP. Les matériaux restaurent les sols à 6 × 6, les tours rouges et bleues, le relief Wood03 et les flèches sur les blocs du Level 3. Les dix humains du Level 2 reprennent leur couleur bleue, leurs flammes, leur fumée et leur déplacement par poussée et virages aléatoires.",
+      "remaining": "Les contacts et l’inertie Newton, le décalage de hauteur et l’éclairage TV3D ainsi que le matériel Arduino restent à qualifier. Le chemin exact de la normale Metal03 du Level 3 est introuvable dans l’archive inspectée. Le port ajuste les angles de la caméra, borne la chute Web et cadence les virages sur la simulation Rapier.",
       "implementation": [
         "src/ballz-level-scene.ts",
         "src/native-games-scene.ts",
@@ -321,6 +321,7 @@
         "src/arduino-game-effects.ts",
         "src/arduino-records.ts",
         "src/agent-world-wander.ts",
+        "public/assets/ports/arduino-native/materials-v1.json",
         "public/assets/ports/native-gameplay-v5.json"
       ],
       "destinations": [

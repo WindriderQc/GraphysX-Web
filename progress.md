@@ -6004,3 +6004,9 @@ User request: "Lets go!! Retrouve le StockRoom/Spline.xml d’origine et compare
 - The C# host spawns ten dynamic spheres from the original inset and height. Seeded horizontal forces replace the invented patrol splines. Each new game redraws its spawn points and a Studio save retains each actor's seed.
 - The archived TV3D DLL verifies the degree-mode yaw and its sign. The Newton 3.14 probe provides the damping and horizontal displacement and velocity before contact. The port applies the first yaw on tick 21 and integrates at the Web simulation cadence.
 - The browser exercises independent human movement, fresh starts and cold Studio replay together with the existing effects and records.
+
+## ArduinoGUI source materials
+
+- The three source profiles use the original six repeats per floor axis. The Level 2 Wood03 normal map is byte-identical to StockRoom. Level 3 applies the archived Two Way binding to entire blocks. The port restores red finish towers, blue halfway towers and blue flame humans.
+- The material evidence records eight exact texture maps and the unresolved Level 3 normal filename. The Web uses tangent-space normals and adds an overhead key to keep the third board readable under the night sky.
+- The browser smoke reads the maps from rendered meshes, checks the three boards and exercises cold Studio reopen alongside the effects and records.

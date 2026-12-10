@@ -153,3 +153,18 @@ test('the release publishes the original evidence bytes and claims both manifest
   assert.deepEqual(movement.arduinoHumanMotion.turn, {turnEveryTicks:21,maxTurnDegrees:40,physicsHz:60});
   assert.ok(files.includes('/assets/ports/native-gameplay-v5.json'));
 });
+
+test('the release claims each byte-identical ArduinoGUI material map', async () => {
+  const url = '/assets/ports/arduino-native/materials-v1.json';
+  const materials = JSON.parse(await fs.readFile(new URL('../public' + url, import.meta.url)));
+  const { files } = await productAssetManifest();
+  assert.equal(materials.revision, 'e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d');
+  assert.equal(materials.media.length, 8);
+  assert.ok(files.includes(url));
+  for (const map of materials.media) {
+    assert.ok(files.includes(map.url), map.url);
+    const bytes = await fs.readFile(new URL('../public' + map.url, import.meta.url));
+    assert.equal(bytes.length, map.bytes, map.path);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), map.sha256, map.path);
+  }
+});

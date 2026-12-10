@@ -136,14 +136,14 @@ Contrôles liés : [smoke-math-lab.mjs](../scripts/smoke-math-lab.mjs), [native-
 
 Source : 2. ArduinoGUI screen flow, ligne 63 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les trois profils ArduinoGUI retrouvent les vingt anneaux, leurs jetons et leur jet rouge au ramassage, le score par tour et son record local, le tracé du dernier tour, la caméra orbitale, la piste et le sauvetage AirplaneLP. Le Level 2 retrouve les flammes, la fumée et le déplacement par poussée et virages aléatoires des dix humains.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les trois profils ArduinoGUI retrouvent les vingt anneaux, leurs jetons, leur jet rouge, le score et le record par niveau, le tracé du dernier tour, la caméra orbitale, la piste et le sauvetage AirplaneLP. Les matériaux restaurent les sols à 6 × 6, les tours rouges et bleues, le relief Wood03 et les flèches sur les blocs du Level 3. Les dix humains du Level 2 reprennent leur couleur bleue, leurs flammes, leur fumée et leur déplacement par poussée et virages aléatoires.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Les contacts et l’inertie Newton, les matériaux TV3D et le matériel Arduino restent à qualifier. Le port ajuste les angles de la caméra, borne la chute Web et cadence les virages aléatoires sur la simulation Rapier.
+À poursuivre : Les contacts et l’inertie Newton, le décalage de hauteur et l’éclairage TV3D ainsi que le matériel Arduino restent à qualifier. Le chemin exact de la normale Metal03 du Level 3 est introuvable dans l’archive inspectée. Le port ajuste les angles de la caméra, borne la chute Web et cadence les virages sur la simulation Rapier.
 
-Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [src/arduino-game-effects.ts](../src/arduino-game-effects.ts), [src/arduino-records.ts](../src/arduino-records.ts), [src/agent-world-wander.ts](../src/agent-world-wander.ts), [public/assets/ports/native-gameplay-v5.json](../public/assets/ports/native-gameplay-v5.json).
+Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [src/arduino-game-effects.ts](../src/arduino-game-effects.ts), [src/arduino-records.ts](../src/arduino-records.ts), [src/agent-world-wander.ts](../src/agent-world-wander.ts), [public/assets/ports/arduino-native/materials-v1.json](../public/assets/ports/arduino-native/materials-v1.json), [public/assets/ports/native-gameplay-v5.json](../public/assets/ports/native-gameplay-v5.json).
 
 Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-native-gameplay-arduino-effects.mjs](../scripts/smoke-native-gameplay-arduino-effects.mjs).
 

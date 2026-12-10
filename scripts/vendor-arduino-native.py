@@ -188,9 +188,67 @@ def run(archive, check):
         },
     }
     output("src/content/arduino-human-motion.json", (json.dumps(motion, indent=2) + "\n").encode("utf-8"))
+
+    # BallZScreen's floor surfaces and BuildASCIIScene's active wall bindings.
+    classic_url = "/assets/textures/classic"
+    wood_normal = "StockRoom/Texture/Wood/Wood03_normal.bmp"
+    materials_media = {
+        "StockRoom/twoway.jpg": "/assets/threejs-playground/textures/twoway.jpg",
+        "StockRoom/Texture/Wood/Wood03_diff.bmp": f"{classic_url}/Wood03_diff.bmp",
+        wood_normal: f"{ASSET_DIR}/Wood03_normal.bmp",
+    }
+    floor_bindings = []
+    for settings in settings_list:
+        floor = {
+            kind: "StockRoom/" + settings.findtext(element).strip("\\").replace("\\", "/")
+            for kind, element in (("diffuse", "FloorTex"), ("normal", "FloorNormals"))
+            if settings.findtext(element)
+        }
+        floor_bindings.append(floor)
+        for file in floor.values():
+            materials_media[file] = f"{classic_url}/{Path(file).name}"
+
+    output("public" + materials_media[wood_normal], read(wood_normal))
+    material_media_receipts = []
+    for file, url in materials_media.items():
+        data = read(file)
+        assert (ROOT / "public" / url[1:]).read_bytes() == data, url
+        material_media_receipts.append({"path": file, "url": url, **fingerprint(data)})
+
+    materials = {
+        "schema": "graphysx.arduino-materials/v1",
+        "revision": REVISION,
+        "sources": [
+            {"path": file, **fingerprint(read(file))}
+            for file in (
+                "ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs", "GraphysX/SceneEditor.cpp",
+                "GraphysX/Mesh.cpp", "GraphysX/MaterialCache.cpp", "GraphysX/GraphysXdef.h",
+                "GraphysX/TextureCache.cpp", "StockRoom/levelList.xml",
+                *(f"StockRoom/Level{i}_base.ASCII" for i in range(1, 4)),
+                *(f"StockRoom/screenShotLevel{i}.png" for i in range(1, 4)),
+            )
+        ],
+        "floorRepeat": [6, 6],
+        "levelFloors": floor_bindings,
+        "wallBindings": [
+            {"symbols": "T", "diffuse": "StockRoom/twoway.jpg"},
+            {"symbols": "Z", "diffuse": "StockRoom/Texture/Wood/Wood03_diff.bmp", "normal": wood_normal},
+            {"symbols": "Mr", "diffuse": "StockRoom/twoway.jpg", "unresolvedNormal": "StockRoom/Texture/Metal/Metal03_normal.bmp"},
+        ],
+        "vertexColors": {"finish": "#ff0000", "halfway": "#0000ff", "human": "#0000ff"},
+        "defaultMaterial": {"ambient": [.1, .1, .1], "diffuse": [.15, .15, .15], "specular": [.15, .15, .15], "power": 100},
+        "adaptations": [
+            "Tangent-space normal maps use the web PBR renderer. TV3D's additional height offset and lighting equation are not reproduced.",
+            "The checkerboard tint uses the default TV3D diffuse multiplier. A directional key keeps Level 3's arrows legible under the night sky. The port retains its board and collision geometry.",
+        ],
+        "media": material_media_receipts,
+    }
+    output(f"public{ASSET_DIR}/materials-v1.json", (json.dumps(materials, indent=2) + "\n").encode("utf-8"))
+
     print(f"PASS {len(sources)} sources, {len(media)} exact files and {len(flame_frames)} unresampled flame frames")
     print(f"PASS {frame.width}×{frame.height} source particle RGBA and ArduinoGUI effects evidence")
     print(f"PASS {len(motion['sources'])} pinned ArduinoGUI human movement sources")
+    print(f"PASS {len(materials_media)} byte-identical TV3D material maps and source evidence")
 
 
 if __name__ == "__main__":

@@ -20,6 +20,36 @@ test('every native composition passes the real persisted-scene validator without
  for(const p of source.profiles){const d=compose(p.id);assert.equal(d.id,'native-gameplay-'+p.id);assert.equal(d.rules.presentation.sourceId,p.id);assert.equal(d.rules.laps,undefined);assert.equal(d.rules.timer,undefined);assert.doesNotThrow(()=>validateStoredSceneDefinition(d));}
 });
 
+test('ArduinoGUI composes and serializes the source floor, walls and gate colors on all three boards', () => {
+ const boards = [
+  { floor: 'classic-alien01', normal: 'classic-alien01-normal', wall: 'two-way' },
+  { floor: 'classic-checkerboard', wall: 'classic-wood03', wallNormal: 'arduino-wood03-normal' },
+  { floor: 'classic-alien02', normal: 'classic-alien02-normal', wall: 'two-way' },
+ ];
+ for (const [index, board] of boards.entries()) {
+  const { entities, rules } = compose(`arduino-level${index + 1}`);
+  const floor = entities.find(entity => /^ballz-floor$|^archive-level3-floor$/.test(entity.id));
+  assert.equal(floor.material.texture.id, board.floor);
+  assert.deepEqual(floor.material.texture.repeat, [6, 6]);
+  assert.equal(floor.material.normalTexture?.id, board.normal);
+  if (board.normal) assert.deepEqual(floor.material.normalTexture.repeat, [6, 6]);
+  const walls = entities.filter(entity => entity.tags?.includes(index === 2 ? 'platform' : 'wall'));
+  assert.ok(walls.length >= [106, 140, 177][index]);
+  for (const wall of walls) {
+   assert.equal(wall.material.texture.id, board.wall);
+   assert.equal(wall.material.normalTexture?.id, board.wallNormal);
+  }
+  assert.ok(!entities.some(entity => entity.tags?.includes('platform-top')));
+  const towers = entities.filter(entity => entity.tags?.includes('post') || entity.tags?.includes('gate-post'));
+  assert.deepEqual(towers.map(tower => tower.material.color).sort(), ['#0000ff', '#0000ff', '#ff0000', '#ff0000']);
+  for (const id of [rules.finish.triggerId, rules.checkpoints[0].triggerId]) {
+   const gate = entities.find(entity => entity.id === id);
+   assert.equal(gate.material.opacity, 0);
+   assert.equal(gate.physics.mode, 'trigger');
+  }
+ }
+});
+
 test('the open rescue spline matches TV3D samples and the catch preserves the current run', () => {
  const nodes = [[30,.5,5],[30,.5,10],[32,2,20],[36,4,30],[10,-6,9]].map(point => new Vector3(...point));
  const out = new Vector3();
