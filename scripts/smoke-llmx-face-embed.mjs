@@ -84,6 +84,8 @@ try {
   const restored = await environmentGain();
   assert.ok(restored.on - restored.off >= 10, `the environment survives a context restore (${restored.off} without, ${restored.on} with)`);
 
+  await page.evaluate(() => { document.getElementById("face").presence = { phase: "listening" }; });
+  await page.waitForFunction(() => document.getElementById("face").face.current.curiosity > 0.15);
   const presence = await page.evaluate(() => {
     const face = document.getElementById("face");
     face.presence = { phase: "speaking", level: 0.06, brightness: 0.1, toolPulses: 1, bogus: true };
@@ -91,16 +93,16 @@ try {
     return face.presence;
   });
   assert.deepEqual(presence, { phase: "speaking", level: 0.06, brightness: 0.1, tokenRate: 12, toolPulses: 1 });
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => document.getElementById("face").face.current.surprise > 0.04);
   await page.locator("#face").screenshot({ path: path.join(artifacts, "llmx-face-embed-speaking.png") });
 
   const interrupted = await page.evaluate(() => {
     const face = document.getElementById("face");
     const wasSpeaking = face.face.describe().speaking;
     face.presence = { phase: "interrupted", level: 0 };
-    return { wasSpeaking, stillSpeaking: face.face.describe().speaking };
+    return { wasSpeaking, stillSpeaking: face.face.describe().speaking, accent: face.face.current.surprise };
   });
-  assert.deepEqual(interrupted, { wasSpeaking: true, stillSpeaking: false }, "an interruption releases the mouth before another frame");
+  assert.deepEqual(interrupted, { wasSpeaking: true, stillSpeaking: false, accent: 0 }, "an interruption releases the mouth before another frame");
 
   await page.evaluate(() => { document.getElementById("face").presence = { phase: "sleeping" }; });
   await page.waitForTimeout(600);

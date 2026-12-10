@@ -1,6 +1,6 @@
 # Nestor voxel face and future facial asset
 
-Nestor uses the original Forge voxel sculpt, graphite with copper-orange accents. The uplift reshapes the upper/lower lips, brow arches and eyelid caps without increasing voxel density. The smile moves the commissures and cheeks with coordinated lids while keeping pupils visible. Explicit curiosity and surprise poses use bounded fields and the existing interpolation clock; these are authored presentation, not emotion detection.
+Nestor uses the original Forge voxel sculpt, graphite with copper-orange accents. The uplift reshapes the upper/lower lips, brow arches and eyelid caps without increasing voxel density. The smile moves the commissures and cheeks with coordinated lids while keeping pupils visible. During conversation in the Forge and the Core embed, listening raises one brow. Bright, audible syllables in the reply lightly lift the brows and upper lids. Both accents ease back to rest on the existing rig clock. Explicit curiosity and surprise poses remain available for inspection.
 
 The asset retains its format, identity, three quality profiles and six instanced meshes. Appearance/save contracts, audio playback and conversation transport are unchanged. `speak` follows the amplitude of audio actually played, `speakTone` its spectral brightness, and `think` the current conversation's waiting/generating state. These signals do not identify phonemes or GPU activity. The deep-mouth ember is restrained so lips and the cavity carry the opening.
 

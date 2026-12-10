@@ -68,6 +68,27 @@ test("LLMx mouth follows playing speech even after generation ends, and closes d
   assert.equal(concurrent.think, 0);
 });
 
+test("the Forge listens with a raised brow and accents the sound of a reply", () => {
+  const quiet = { playing: false, amplitude: 0, brightness: 0 };
+  const pose = (phase, speech = quiet) => llmxFacePresentation({ assembly: 1, phase, speech });
+  const listening = pose("listening");
+  assert.ok(listening.curiosity > 0 && listening.curiosity < 1);
+  assert.equal(listening.speak, 0);
+  const bright = { playing: true, amplitude: 0.7, brightness: 0.9 };
+  const accent = pose("listening", bright);
+  assert.equal(accent.curiosity, 0, "audible playback takes precedence over an open microphone");
+  assert.ok(accent.surprise > 0 && accent.surprise < 0.5);
+  assert.ok(pose("idle", { ...bright, brightness: 0.1 }).surprise < accent.surprise);
+  assert.ok(pose("idle", { ...bright, amplitude: 0.1 }).surprise < accent.surprise);
+  assert.equal(pose("idle", { ...bright, amplitude: 0 }).surprise, 0);
+  for (const phase of ["waiting", "generating", "idle", "interrupted", "error"]) {
+    const resting = pose(phase, { ...bright, playing: false });
+    assert.equal(resting.curiosity, 0);
+    assert.equal(resting.surprise, 0);
+    assert.equal(resting.speak, 0);
+  }
+});
+
 test("LLMx silent playback and untrusted numeric samples cannot open or explode the face", () => {
   const silent = llmxFacePresentation({ assembly: 1, phase: "idle", speech: { playing: true, amplitude: 0, brightness: 0.5 } });
   assert.equal(silent.speak, 0);

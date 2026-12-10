@@ -112,7 +112,7 @@ export class LlmXFaceElement extends HTMLElement {
     this.sparks = Math.min(3, this.sparks + newToolPulses(this.current, next));
     if (this.current.phase === "speaking" && next.phase !== "speaking") {
       // An ended or cancelled reply releases its mouth before the next eased frame.
-      this.face?.snapDrivers({ speak: 0, speakTone: 0.5 });
+      this.face?.snapDrivers({ speak: 0, speakTone: 0.5, surprise: 0 });
       this.reactions.speech(false, performance.now() / 1000);
     }
     this.current = next;
@@ -336,9 +336,13 @@ export class LlmXFaceElement extends HTMLElement {
     this.elapsed += delta;
     const intro = forgeIntroAt(this.elapsed, reduced);
     const expression = faceExpression(this.getAttribute("expression"));
-    const drivers = { ...embedFaceDrivers(this.current, intro.assembly), ...(expression ? {
-      warmth: expression.warmth, curiosity: expression.curiosity, surprise: expression.surprise, attention: expression.attention,
-    } : { curiosity: 0, surprise: 0 }) };
+    const drivers = embedFaceDrivers(this.current, intro.assembly);
+    if (expression) {
+      drivers.warmth = expression.warmth;
+      drivers.curiosity = expression.curiosity;
+      drivers.surprise = expression.surprise;
+      drivers.attention = expression.attention;
+    }
     const speaking = (drivers.speak ?? 0) > 0;
     if (this.reactions.speech(speaking, now / 1000) && intro.done && !reduced) this.face.nod(0.8);
     // Reduced motion shows the finished picture at once instead of building it cube by cube.
