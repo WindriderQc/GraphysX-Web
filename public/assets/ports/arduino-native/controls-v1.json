@@ -1,0 +1,86 @@
+{
+  "schema": "graphysx.arduino-controls/v1",
+  "revision": "e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d",
+  "sources": [
+    {
+      "path": "ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+      "bytes": 8176,
+      "sha256": "5555bb6fa517885e92c8181525a8c2a4bac73b812c1703654fabe9b5248c96a5"
+    },
+    {
+      "path": "ArduinoGUI/ArduinoGUI/ScreenSys/FormTv.cs",
+      "bytes": 4678,
+      "sha256": "878be742d513a2febce67a8355b174fd20ab947f16661140bea7c0a0df490528"
+    },
+    {
+      "path": "ArduinoGUI/ArduinoGUI/FormLevels.Designer.cs",
+      "bytes": 8584,
+      "sha256": "747b766b29e251a2abc3105bb95fb80df45efe9a2a22f605700cfcb89192d558"
+    },
+    {
+      "path": "GfxNet/Zk.cpp",
+      "bytes": 920,
+      "sha256": "3bedba9882af274d95c4085bfc50409fe94596b5e6b740bdb87fe03143af5fab"
+    },
+    {
+      "path": "GraphysX/SceneEditor.cpp",
+      "bytes": 28700,
+      "sha256": "a0aea4e5e5190bebde465904676fc7e47149f4f2d5b9816cda03c00eeaed83f9"
+    },
+    {
+      "path": "GraphysX/ZombieKiller.cpp",
+      "bytes": 5915,
+      "sha256": "c10382da1202410a676d0b4a58a5871f3a465e1a5410e9d4e249abd5befab4db"
+    },
+    {
+      "path": "GraphysX/ZombieKiller.h",
+      "bytes": 944,
+      "sha256": "f16395ac52d029a1fb0fcbfa84a693ff8115c98ce1b00f7806c0e754b48bf729"
+    },
+    {
+      "path": "ArduinoGUI/ArduinoGUI/ArduinoGUI.cs",
+      "bytes": 9046,
+      "sha256": "dd113c0e1b623a28839756b22a44ae7345d13ecacacb66d16c33447ac077091b"
+    },
+    {
+      "path": "ArduinoGUI/ArduinoGUI/ArduinoGUI.Designer.cs",
+      "bytes": 9928,
+      "sha256": "03998e326537606c1a545ca8fcb9afc96b72de3facefaa9545a4019bf6f93c45"
+    },
+    {
+      "path": "ArduinoGUI/ArduinoCode/PhysXRobot/PhysXRobot.ino",
+      "bytes": 3346,
+      "sha256": "ffc7527ec2a02211a755ba17b71b0cff378e57b71c372483d07327a58ccf6a13"
+    }
+  ],
+  "game": {
+    "target": "Mouse pick on the flat landscape at Y=0",
+    "throttle": {
+      "initialTorque": 0,
+      "stepPerUpdate": 0.05,
+      "maxTorque": 0.5
+    },
+    "axes": [
+      "direction.z",
+      "0",
+      "-direction.x"
+    ],
+    "jump": "Space flags a grounded vertical jump"
+  },
+  "robot": {
+    "target": "PhysXRobot firmware through the separate ArduinoGUI serial form",
+    "portSettings": {
+      "baudRate": 9600
+    },
+    "webSimulation": "?app=device-lab"
+  },
+  "web": {
+    "referenceUpdatesPerSecond": 60,
+    "torqueScale": "Squared world units per source unit at the same player mass",
+    "adaptations": [
+      "Rapier contact and angular speed limits",
+      "Web keyboard, touch and gamepad controls",
+      "Immediate cancellation on pause, blur and pointer cancellation"
+    ]
+  }
+}

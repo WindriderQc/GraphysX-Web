@@ -1397,8 +1397,10 @@ export class PlatformHost {
           exitLabel: this.modeBeforePlay === "editor" ? "← Scene Editor" : this.onExitPlay
             ? this.playExitLabel?.() ?? "← Back"
             : "← Scene",
-          screenToGround: (clientX, clientY) => this.screenToGround(clientX, clientY),
+          screenToGround: (clientX, clientY, groundY) => this.screenToGround(clientX, clientY, groundY),
+          subscribeInputFrame: (listener) => this.subscribeFrame(delta => listener(delta, this.world.getClock().paused)),
           onCameraToggle: () => { this.presentationCameraFree = !this.presentationCameraFree; },
+          isFreeCamera: () => this.presentationCameraFree,
           onRestart: () => { if (!this.presentationRestart || !this.api.rules.get()?.presentation) return false; this.presentationRestart(); return true; },
           onStudio: () => { if (this.presentationStudio && this.api.rules.get()?.presentation) this.presentationStudio(); else void this.enterEditor(); },
         })
@@ -1432,14 +1434,14 @@ export class PlatformHost {
    * for mouse aiming. The host owns this because it owns the camera; what the play layer
    * does with the point is an ordinary `api.steer`.
    */
-  private screenToGround(clientX: number, clientY: number): [number, number, number] | null {
+  private screenToGround(clientX: number, clientY: number, groundY?: number): [number, number, number] | null {
     const rect = this.renderer.domElement.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
     const scratch = this.chaseScratch;
     scratch.ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     scratch.raycaster.setFromCamera(scratch.ndc, this.camera);
     const subject = this.chaseTargetId ? this.world.getEntityObject(this.chaseTargetId) : null;
-    const planeY = subject ? subject.position.y - this.chaseRadius : 0;
+    const planeY = groundY ?? (subject ? subject.position.y - this.chaseRadius : 0);
     scratch.plane.constant = -planeY;
     const hit = scratch.raycaster.ray.intersectPlane(scratch.plane, scratch.hit);
     return hit ? [hit.x, hit.y, hit.z] : null;

@@ -28,6 +28,10 @@ test('ArduinoGUI composes and serializes the source floor, walls and gate colors
  ];
  for (const [index, board] of boards.entries()) {
   const { entities, rules } = compose(`arduino-level${index + 1}`);
+  const ball = entities.find(entity => entity.id === rules.subjectId);
+  const nativeScale = ball.geometry.radius / .3;
+  assert.equal(ball.steering.driveMode, 'torque');
+  assert.ok(Math.abs(ball.steering.force - .5 * nativeScale ** 2) < 1e-12);
   const floor = entities.find(entity => /^ballz-floor$|^archive-level3-floor$/.test(entity.id));
   assert.equal(floor.material.texture.id, board.floor);
   assert.deepEqual(floor.material.texture.repeat, [6, 6]);

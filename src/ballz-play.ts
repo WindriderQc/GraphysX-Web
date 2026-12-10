@@ -25,6 +25,7 @@ import {
 import arduinoMedia from "./content/arduino-native.json";
 import { arduinoProfile } from "./arduino-profiles";
 import { arduinoRecordLabel, refreshArduinoRecord } from "./arduino-records";
+import { mountArduinoMouseDrive } from "./arduino-mouse-drive";
 
 /**
  * The thin play layer over a materialised level: arrow keys push the ball, a HUD that renders
@@ -48,6 +49,7 @@ import { arduinoRecordLabel, refreshArduinoRecord } from "./arduino-records";
 export type BallzPlayOptions = {
   onRestart?: () => boolean;
   onCameraToggle?: () => void;
+  isFreeCamera?: () => boolean;
   onStudio?: () => void;
   /** Visible destination, supplied by the host for HUD, pause and results exits. */
   exitLabel?: string;
@@ -57,7 +59,8 @@ export type BallzPlayOptions = {
    * with the result is an ordinary `api.steer` call. Returns null when the pointer misses
    * the plane (grazing angles at the horizon).
    */
-  screenToGround?: (clientX: number, clientY: number) => [number, number, number] | null;
+  screenToGround?: (clientX: number, clientY: number, groundY?: number) => [number, number, number] | null;
+  subscribeInputFrame?: (listener: (delta: number, paused: boolean) => void) => () => void;
 };
 
 type PlayControlMode = "auto" | "keyboard" | "touch" | "gamepad";
@@ -101,6 +104,7 @@ export function mountBallzPlay(
   }
   const ballId = subjectId;
   const steerable = Boolean(ball.steering);
+  const arduinoMouse = Boolean(recordProfile && ball.steering?.driveMode === "torque");
   let sourceCountdownActive = Boolean(rules?.presentation?.countdown);
   const worldId = api.state()?.world.id ?? "";
   const recordId = raceRecordIdForWorld(worldId);
@@ -195,9 +199,13 @@ export function mountBallzPlay(
       ? "left stick aim/roll · A jump"
       : controlMode === "touch"
         ? "touch arrows to aim/roll · jump button"
-        : steerable
-          ? "← → aim · ↑ roll · ↓ brake · space jump"
-          : "arrow keys to roll";
+        : arduinoMouse
+          ? options.isFreeCamera?.()
+            ? "Caméra libre · flèches pour rouler · espace pour sauter"
+            : "Vise à la souris · clic maintenu pour rouler · flèches et espace"
+          : steerable
+            ? "← → aim · ↑ roll · ↓ brake · space jump"
+            : "arrow keys to roll";
     const run = rules?.presentation ? api.rules.status() : null;
     const goal = rules?.presentation ? rules.completion === "manual" ? "Session libre · tours continus" : rules.completion === "collectibles" ? `Prends ${run?.collectibleTarget ?? 0} anneaux · tours séparés` : "Objectif du document" : "";
     hint.textContent = `${goal ? goal + " · " : ""}${modeHint}${hunt ? " · B / Tirer : éliminer les infectés" : ""}${rules?.presentation?.camera ? " · C caméra" : ""}${suffix}`;
@@ -225,6 +233,11 @@ export function mountBallzPlay(
   document.addEventListener("fullscreenchange", syncFullscreen);
   actions.append(controlSelect, pauseButton, fullscreenButton);
   const shoot = (): void => { if (!won && !menuPaused) fireHuntShot(api); };
+  let resetMouseDrive = () => {};
+  const toggleCamera = () => {
+    options.onCameraToggle?.();
+    if (arduinoMouse) { resetMouseDrive(); updateHint(); }
+  };
   const onShootKey = (event: KeyboardEvent): void => {
     if (hunt && event.code === "KeyB" && !event.repeat && !isFormField(event.target)) { event.preventDefault(); shoot(); }
   };
@@ -244,11 +257,11 @@ export function mountBallzPlay(
     }
     if (options.onCameraToggle && rules.presentation.camera) {
       const camera = document.createElement("button"); camera.type = "button"; camera.className = "gx-bz-action"; camera.textContent = "Caméra · C"; camera.dataset.gxSourceCamera = "";
-      camera.onclick = options.onCameraToggle; actions.append(camera);
+      camera.onclick = toggleCamera; actions.append(camera);
     }
   }
   const onCameraKey = (event: KeyboardEvent): void => {
-    if (rules?.presentation?.camera && event.code === "KeyC" && !event.repeat && !isFormField(event.target)) { event.preventDefault(); options.onCameraToggle?.(); }
+    if (rules?.presentation?.camera && event.code === "KeyC" && !event.repeat && !isFormField(event.target)) { event.preventDefault(); toggleCamera(); }
   };
   window.addEventListener("keydown", onCameraKey);
 
@@ -349,7 +362,10 @@ export function mountBallzPlay(
     if (won || menuPaused === paused) return;
     menuPaused = paused;
     api.pause(paused);
-    if (paused && steerable) api.steer(ballId, { thrust: 0, turn: 0 });
+    if (paused && steerable) {
+      resetMouseDrive();
+      api.steer(ballId, { thrust: 0, turn: 0 });
+    }
     const playChrome = [hud, ...container.querySelectorAll<HTMLElement>(".gx-bz-touch")];
     for (const element of playChrome) element.inert = paused;
     pauseOverlay.hidden = !paused;
@@ -440,9 +456,11 @@ export function mountBallzPlay(
       sourceCountdownActive = false;
     }, rules?.presentation?.countdown);
   }
-  const teardownControls = steerable
-    ? mountSteerControls(api, ballId, container, () => won || menuPaused || (!raceStarted && !(api.state()?.paused ?? false)), options)
-    : mountLegacyPushControls(api, ballId, container, () => won || menuPaused);
+  const steerControls = steerable
+    ? mountSteerControls(api, ballId, container, () => won || menuPaused || (!raceStarted && !(api.state()?.paused ?? false)), options, arduinoMouse)
+    : null;
+  if (steerControls) resetMouseDrive = steerControls.resetMouseDrive;
+  const teardownControls = steerControls?.dispose ?? mountLegacyPushControls(api, ballId, container, () => won || menuPaused);
 
   // Poll the *run*, not the stream. 200 ms is a HUD refresh rate, and the run it reads is
   // advanced inside the simulation tick — so unlike the old cursor-into-`events()` version,
@@ -702,9 +720,11 @@ function mountSteerControls(
   container: HTMLElement,
   isWon: () => boolean,
   options: BallzPlayOptions,
-): () => void {
+  arduinoMouse: boolean,
+) {
   const keyboardHeld = new Set<string>();
   const touchHeld = new Set<string>();
+  let sourceMouse: ReturnType<typeof mountArduinoMouseDrive> | undefined;
   let gamepadThrust = 0;
   let gamepadTurn = 0;
   const axisInputs = (): { thrust: number; turn: number } => ({
@@ -720,6 +740,7 @@ function mountSteerControls(
         : gamepadTurn,
   });
   const sendAxes = (): void => {
+    if (sourceMouse?.active()) return;
     api.steer(ballId, isWon() ? { thrust: 0, turn: 0 } : axisInputs());
   };
 
@@ -767,6 +788,14 @@ function mountSteerControls(
     if (dx * dx + dz * dz < 0.04) return null; // pointing at the ball itself is no direction
     return (Math.atan2(dx, -dz) * 180) / Math.PI;
   };
+  const { screenToGround, subscribeInputFrame } = options;
+  if (arduinoMouse && screenToGround && subscribeInputFrame) {
+    sourceMouse = mountArduinoMouseDrive(api, ballId, container, {
+      groundAt: (x, y) => screenToGround(x, y, 0),
+      headingToward,
+      axes: axisInputs, blocked: () => isWon() || Boolean(options.isFreeCamera?.()), subscribeFrame: subscribeInputFrame,
+    });
+  }
   // Only the WebGL canvas counts: the HUD's buttons and the win panel live in the same
   // container, and a click on "Exit play" must not double as a launch.
   const onSceneCanvas = (event: Event): boolean => event.target instanceof HTMLCanvasElement;
@@ -803,9 +832,11 @@ function mountSteerControls(
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("blur", onBlur);
-  container.addEventListener("pointermove", onPointerMove);
-  container.addEventListener("pointerdown", onPointerDown);
-  container.addEventListener("pointerup", onPointerUp);
+  if (!sourceMouse) {
+    container.addEventListener("pointermove", onPointerMove);
+    container.addEventListener("pointerdown", onPointerDown);
+    container.addEventListener("pointerup", onPointerUp);
+  }
   const teardownTouch = mountTouchControls(container, {
     jump: () => { if (!isWon()) api.steer(ballId, { jump: 1 }); },
     setKey: (key, pressed) => {
@@ -830,7 +861,8 @@ function mountSteerControls(
     if (jump && !gamepadJumpHeld && !isWon()) api.steer(ballId, { jump: 1 });
     gamepadJumpHeld = jump;
   }, 50);
-  return () => {
+  const dispose = () => {
+    sourceMouse?.dispose();
     window.clearInterval(gamepadPoll);
     teardownTouch();
     window.removeEventListener("keydown", onKeyDown);
@@ -842,6 +874,7 @@ function mountSteerControls(
     // Leave nothing thrusting after the layer is gone — the entity outlives the HUD.
     if (keyboardHeld.size > 0 || touchHeld.size > 0 || gamepadActive || mouseDriving) api.steer(ballId, { thrust: 0, turn: 0 });
   };
+  return { dispose, resetMouseDrive: () => sourceMouse?.reset() };
 }
 
 /**
