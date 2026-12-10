@@ -1,11 +1,17 @@
+// Classic Core scripts capture earlier globals as they evaluate. The capture worklet loads separately.
+export const llmxAudioScripts = Object.freeze([
+  'spoken-time.js', 'speech-language.js', 'spoken-presentation.js', 'voice-audio.js',
+  'playback-hold.js', 'voice-settings.js', 'voice-capture.js', 'browser-conversation.js',
+]);
+
 /** Shared routing for the local relay and the public page's private LAN connection. */
 export function llmxTarget(method, pathname) {
   const family = pathname.startsWith('/llmx-api/family/');
   const route = family ? pathname.replace('/llmx-api/family/', '/llmx-api/') : pathname;
   const consumer = '/api/consumers/nestor/v1/llmx' + (family ? '/family' : '');
   const asset = /^\/(?:assets\/household|llmx-api\/assets)\/([^/]+)$/.exec(pathname);
-  if (method === 'GET' && asset && ['browser-conversation.js', 'speech-language.js', 'voice-capture-worklet.js', 'voice-audio.js'].includes(asset[1])) {
-    return asset[1] === 'voice-audio.js' ? '/api/voix/player.js' : '/assets/household/' + asset[1];
+  if (method === 'GET' && asset && (llmxAudioScripts.includes(asset[1]) || asset[1] === 'voice-capture-worklet.js')) {
+    return asset[1] === 'voice-audio.js' ? '/api/voix/player.js' : '/js/voice/' + asset[1];
   }
   if (method === 'GET' && route === '/llmx-api/config') return consumer + '/config';
   if (method === 'GET' && route === '/llmx-api/sessions/recent') return consumer + '/sessions/recent';

@@ -166,7 +166,7 @@ export function mountLlmXConversation(root: HTMLElement, sceneContext: (request?
   function synthesize(reply: LlmXReply, signal: AbortSignal) {
     return request('synthesize/stream', { method: 'POST', signal,
       body: JSON.stringify({ text: reply.text, language: reply.speech?.language || reply.language || 'fr',
-        ...(reply.speech?.provider ? { provider: reply.speech.provider } : {}),
+        ...(reply.speech?.provider ? { tts_provider: reply.speech.provider } : {}),
         ...(reply.speech?.voice ? { voice: reply.speech.voice } : {}) }) });
   }
   async function speak(reply: LlmXReply, before: number, turnId: string | null = client.latestTurnId) {
@@ -254,7 +254,7 @@ export function mountLlmXConversation(root: HTMLElement, sceneContext: (request?
       if (disposed || before !== epoch) return;
       let currentReply: LlmXReply | null = null;
       const conversation = new runtime.conversation.Conversation({
-        openAudio: (signal, onError) => runtime.conversation.openAudio(signal, onError, { observeSpeech: true }),
+        openAudio: (signal, onError) => runtime.conversation.openAudio(signal, onError, { observeSpeech: true, captureScope: options.profile ?? 'personal' }),
         async createSession(_selection, signal) {
           signal.throwIfAborted();
           if (!client.session) throw new Error('La conversation n’est plus disponible.');

@@ -122,8 +122,10 @@ test("shared audio assets use their exact upstream destinations through both pub
   });
   const base = await relay(t, { householdUrl: upstream });
   for (const prefix of ["/llmx-api/assets", "/assets/household"]) {
-    for (const asset of ["browser-conversation.js", "speech-language.js", "voice-capture-worklet.js", "voice-audio.js"]) {
-      const target = asset === "voice-audio.js" ? "/api/voix/player.js" : `/assets/household/${asset}`;
+    for (const asset of ["spoken-time.js", "speech-language.js", "spoken-presentation.js", "voice-audio.js",
+      "playback-hold.js", "voice-settings.js", "voice-capture.js",
+      "browser-conversation.js", "voice-capture-worklet.js"]) {
+      const target = asset === "voice-audio.js" ? "/api/voix/player.js" : `/js/voice/${asset}`;
       const response = await fetch(`${base}${prefix}/${asset}`);
       assert.equal(response.status, 200);
       assert.equal(response.headers.get("content-type"), "text/javascript; charset=utf-8");

@@ -64,6 +64,7 @@ test('Parler and text/replay drive the face equally for identical output RMS', a
     }
   }
   let observedSpeech = false;
+  const scripts = [];
   class Conversation {
     audio = null;
     constructor(io, changed) { this.io = io; this.changed = changed; }
@@ -83,6 +84,7 @@ test('Parler and text/replay drive the face equally for identical output RMS', a
     NestorConversation: {
       Conversation,
       async openAudio(_signal, _onError, options) {
+        assert.equal(options.captureScope, 'personal');
         observedSpeech = options.observeSpeech;
         return { quiet() {}, close() {}, readSpeechSample: () =>
           ({ playing: rms > 0.00001, amplitude: rms, brightness: rawBrightness }) };
@@ -92,7 +94,10 @@ test('Parler and text/replay drive the face equally for identical output RMS', a
   globalThis.AudioContext = TestAudioContext;
   globalThis.document = Object.assign(new EventTarget(), {
     createElement() { return new ElementFixture(); },
-    head: { append(script) { queueMicrotask(() => script.onload()); } },
+    head: { append(script) {
+      scripts.push(script.src.split('/').at(-1));
+      queueMicrotask(() => script.onload());
+    } },
   });
   const requests = [];
   globalThis.fetch = async url => {
@@ -122,6 +127,9 @@ test('Parler and text/replay drive the face equally for identical output RMS', a
   assert.deepEqual(output.sample(), quiet, 'an enabled but idle player must remain silent');
   const playback = output.play(new Response('audio fixture'), controller.signal);
   await playing;
+  // Classic Core scripts capture their dependencies when evaluated; the worklet runs in its own scope.
+  assert.deepEqual(scripts, ['spoken-time.js', 'speech-language.js', 'spoken-presentation.js', 'voice-audio.js',
+    'playback-hold.js', 'voice-settings.js', 'voice-capture.js', 'browser-conversation.js']);
   const root = new ElementFixture();
   mounted = mountLlmXConversation(root, () => ({ schemaVersion: 1,
     environment: { id: 'audio-fixture', name: 'Audio fixture' } }), { deferInitialization: true });

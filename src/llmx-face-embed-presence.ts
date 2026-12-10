@@ -48,7 +48,7 @@ export function readEmbedPresence(value: unknown, previous: LlmXEmbedPresence = 
  */
 export function embedFaceDrivers(presence: LlmXEmbedPresence, assembly: number): Partial<FaceDrivers> {
   if (presence.phase === "sleeping") {
-    return { build: assembly, speak: 0, think: 0, attention: 0.25, warmth: 0, blink: 0 };
+    return { build: assembly, speak: 0, think: 0, attention: 0.25, warmth: 0, curiosity: 0, surprise: 0, blink: 0 };
   }
   const speaking = presence.phase === "speaking" && presence.level >= 0.001;
   // The shared presentation has no speaking phase: played audio supplies speech. Between
