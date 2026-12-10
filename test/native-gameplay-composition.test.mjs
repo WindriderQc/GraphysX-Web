@@ -44,6 +44,9 @@ test('both Suzanne scenes retain the Scene3D actors, native Finish mesh and sour
   }
   assert.equal(entities.filter(entity => entity.tags?.includes('scene3d-planets')).length, 5);
   assert.equal(byId('scene3d-earth').transform.rotationDegrees[2], 23);
+  assert.equal(byId('scene3d-earth').material.texture.id, 'scene3d-earth');
+  assert.ok(manifest.files.includes('/assets/textures/scene3d/earth-clouds.jpg'));
+  assert.ok(manifest.files.includes('/assets/archives/milky-way/earth-clouds.jpg'));
   assert.deepEqual(byId('scene3d-campfire').transform.position, [-36, .24, -36]);
   assert.equal(byId('scene3d-testcone').material.texture.id, 'two-way');
   const boardTexture = byId('scene3d-finish-board').material.texture;

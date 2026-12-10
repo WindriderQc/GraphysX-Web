@@ -74,9 +74,10 @@ Les deux scènes retrouvent les dix sphères bleues et leurs flammes TV3D
 à 15 images/s, avec des départs tirés dans le rectangle source et une poussée
 de 0,1. Le port conserve les graines dans le document. Le feu fixe et le
 cône dynamique Two Way reprennent leurs poses de chargement. Les cinq
-sphères de `CreateVoieLactee` réutilisent leurs cartes originales et leurs
-positions source. La couche de nuages conserve le traitement de transparence
-Web de la visite planétaire.
+sphères de `CreateVoieLactee` reprennent leurs positions source. Trois cartes
+utilisent des copies de 2 048 pixels pour accélérer l’ouverture des niveaux.
+La visite Voie lactée conserve les fichiers pleine résolution. La couche de
+nuages utilise sa transparence Web. [Empreintes des cartes](../scripts/fixtures/prototypes/scene3d-planet-maps.json).
 
 Le damier d’arrivée reprend `Checkerboard.png`, ses dimensions et son orientation calculées sur
 les deux extrémités. Le mesh **Finish** de 1 244 triangles vient d’un export

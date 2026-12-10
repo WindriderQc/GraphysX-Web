@@ -19,6 +19,12 @@ const audio = [
   { filename: "intro.mp3", bytes: 293407, sha256: "e8cf28eb990dd21fd2e792ffb7cc7c5f07540f89af778357040dedff503c3189", loop: false },
   { filename: "Piano.mp3", bytes: 3546282, sha256: "f40b805c068b7c30e833800893f0148c064973f05c76076ce1e72afb1e5f3d1a", loop: true },
 ];
+const planetMaps = JSON.parse(await read("scripts/fixtures/prototypes/scene3d-planet-maps.json"));
+for (const map of planetMaps.maps) {
+  assert.equal(hash(await read("public" + map.source)), map.originalSha256);
+  assert.equal(hash(await read("public" + map.url)), map.sha256);
+  assert.deepEqual(map.size, [2048, 1024]);
+}
 const stockroom = process.argv.find(arg => arg.startsWith("--stockroom="))?.slice(12);
 const checkerboard = await read("public/assets/textures/classic/Checkerboard.png");
 const checkerboardSha256 = "1657f7ba153147740ba4f5e470162aee30498de256586368d29d910323babbc3";
@@ -44,6 +50,7 @@ const model = {
     tvmSha256: geometry.sha256, nativeBounds: geometry.bounds,
     colors: "RGBA_BLUE from the Scene3D callsite, applied here to the exported glyph mesh.",
     boardTexture: { source: "StockRoom/Checkerboard.png", sha256: checkerboardSha256 },
+    backdropMaps: planetMaps,
     soundtrack: audio.map(file => ({ ...file, source: "StockRoom/Sounds/" + file.filename })),
   },
   meshes: [{ ...body, name: "Finish", materials: [{ name: "RGBA_BLUE", color: [0, 0, 1, 1], specularPower: 0 }] }],

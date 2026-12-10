@@ -1,0 +1,47 @@
+{
+  "method": "Lanczos resize to 2048x1024 and JPEG quality 90",
+  "maps": [
+    {
+      "source": "/assets/archives/milky-way/earthgood.jpg",
+      "originalSha256": "6b189a5fff6b403628da1d726dc469a378396860467652cd8e150b6a5042d6af",
+      "originalSize": [
+        4096,
+        2048
+      ],
+      "url": "/assets/textures/scene3d/earthgood.jpg",
+      "sha256": "7614629e2d3813c49a2b90bf720677eecd5813eadb70458ced4992007531353f",
+      "size": [
+        2048,
+        1024
+      ]
+    },
+    {
+      "source": "/assets/archives/milky-way/earth-clouds.jpg",
+      "originalSha256": "d1744c4bceb14e70b2cd662118b83d4b81d970a5580b313b699be2545b30d97a",
+      "originalSize": [
+        8192,
+        4096
+      ],
+      "url": "/assets/textures/scene3d/earth-clouds.jpg",
+      "sha256": "1eba7885ade1700b40aa651b2e859c278808134616b2dd4cf75339e1fea4fe5a",
+      "size": [
+        2048,
+        1024
+      ]
+    },
+    {
+      "source": "/assets/archives/milky-way/mars.jpg",
+      "originalSha256": "36991f3fd72e79611a09b835ae137394e06a8bfbbf7111e60ae5632fb263bc86",
+      "originalSize": [
+        2500,
+        1250
+      ],
+      "url": "/assets/textures/scene3d/mars.jpg",
+      "sha256": "d07c51249d69922fcece844819f7d52a3c0bcd8224e60a765dee8c23fbb0707e",
+      "size": [
+        2048,
+        1024
+      ]
+    }
+  ]
+}
