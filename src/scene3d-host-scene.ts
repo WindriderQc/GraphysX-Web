@@ -44,7 +44,7 @@ export function scene3dHostEntities(start: AgentWorldVector3, end: AgentWorldVec
       id: "scene3d-finish-board", label: "Finish board", type: "box",
       transform: { position: suzanneWorldPosition(middle), rotationDegrees: boardRotation },
       geometry: { width: .25 * scale, height: .75 * scale, depth: Math.hypot(dx, dy, dz) * scale },
-      material: { color: "#ffffff", texture: { id: "checker" } }, tags: [sourceTag],
+      material: { color: "#ffffff", texture: { id: "classic-checkerboard", repeat: [1, 1] } }, tags: [sourceTag],
     },
     {
       id: "scene3d-finish-text", label: "Finish · TV3D", type: "model",

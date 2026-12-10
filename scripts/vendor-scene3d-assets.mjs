@@ -20,6 +20,10 @@ const audio = [
   { filename: "Piano.mp3", bytes: 3546282, sha256: "f40b805c068b7c30e833800893f0148c064973f05c76076ce1e72afb1e5f3d1a", loop: true },
 ];
 const stockroom = process.argv.find(arg => arg.startsWith("--stockroom="))?.slice(12);
+const checkerboard = await read("public/assets/textures/classic/Checkerboard.png");
+const checkerboardSha256 = "1657f7ba153147740ba4f5e470162aee30498de256586368d29d910323babbc3";
+assert.equal(hash(checkerboard), checkerboardSha256);
+if (stockroom) assert.ok(checkerboard.equals(await fs.readFile(path.join(stockroom, "Checkerboard.png"))));
 for (const file of audio) {
   const bytes = await read("public/assets/audio/scene3d/" + file.filename);
   assert.equal(bytes.length, file.bytes);
@@ -39,6 +43,7 @@ const model = {
     parameters: { text: "Finish", font: "Arial", points: 42, extrusion: .2 },
     tvmSha256: geometry.sha256, nativeBounds: geometry.bounds,
     colors: "RGBA_BLUE from the Scene3D callsite, applied here to the exported glyph mesh.",
+    boardTexture: { source: "StockRoom/Checkerboard.png", sha256: checkerboardSha256 },
     soundtrack: audio.map(file => ({ ...file, source: "StockRoom/Sounds/" + file.filename })),
   },
   meshes: [{ ...body, name: "Finish", materials: [{ name: "RGBA_BLUE", color: [0, 0, 1, 1], specularPower: 0 }] }],

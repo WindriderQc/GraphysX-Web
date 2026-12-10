@@ -78,7 +78,7 @@ sphères de `CreateVoieLactee` réutilisent leurs cartes originales et leurs
 positions source. La couche de nuages conserve le traitement de transparence
 Web de la visite planétaire.
 
-Le damier d’arrivée reprend ses dimensions et son orientation calculées sur
+Le damier d’arrivée reprend `Checkerboard.png`, ses dimensions et son orientation calculées sur
 les deux extrémités. Le mesh **Finish** de 1 244 triangles vient d’un export
 `Create3DText("Finish", "Arial", 42, 0.2)` avec la DLL TV3D conservée.
 La position et le bleu suivent l’appel C++. La création et le décodage du

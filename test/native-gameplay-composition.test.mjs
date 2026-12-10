@@ -46,6 +46,9 @@ test('both Suzanne scenes retain the Scene3D actors, native Finish mesh and sour
   assert.equal(byId('scene3d-earth').transform.rotationDegrees[2], 23);
   assert.deepEqual(byId('scene3d-campfire').transform.position, [-36, .24, -36]);
   assert.equal(byId('scene3d-testcone').material.texture.id, 'two-way');
+  const boardTexture = byId('scene3d-finish-board').material.texture;
+  assert.equal(boardTexture.id, 'classic-checkerboard');
+  assert.deepEqual(boardTexture.repeat, [1, 1]);
   assert.equal(byId('scene3d-finish-text').asset.id, 'archive-scene3d-finish');
   assert.equal(byId('scene3d-intro').sound.loop, false);
   assert.equal(byId('scene3d-piano').sound.loop, true);
