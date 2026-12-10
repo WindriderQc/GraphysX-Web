@@ -3,7 +3,7 @@ import type { AgentWorldDefinition, AgentWorldEntityDefinition, GraphysXAgentWor
 export const CUISINE_PROVENANCE = {
   source: "blenderModel/Maison/Cuisine.blend → cuisine-best.fbx",
   sourceSha256: "24846d8ec083477f87e91f46ed31da952a575b7f7cd3b234b6d11a4603b5b14e",
-  faithful: ["76 complete named mesh parts, source transforms, UVs, normals and material groups", "Blender centimetres converted by 0.01"],
+  faithful: ["76 complete named mesh parts, source transforms, UVs, normals and material groups", "Blender centimetres converted by 0.01", "Original Blender viewport reference photo in the Cuisine visit"],
   adapted: ["Object hierarchy baked into one editable model", "Modern ambient/fill lighting; source camera direction with host field of view"],
   absent: [],
 } as const;
