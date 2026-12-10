@@ -1,3 +1,4 @@
+import { enterCompleteStudio } from "./studio-smoke-helpers.mjs";
 // Live Sessions, through the product.
 //
 // The protocol smoke proves the server. This proves the thing the product actually claims:
@@ -19,6 +20,7 @@ import { createSceneStoreServer, startSceneStore } from "../server/scene-store.m
 import { startStaticServer } from "./static-server.mjs";
 import { applySmokeTimeout, launchSmokeBrowser, SMOKE_TIMEOUT } from "./smoke-harness.mjs";
 import { check, createActor, report, requestText, seedDefinition, sleep, waitForStore } from "./live-session-harness.mjs";
+import { sampleMainRenderFrames } from "./render-budget-sampler.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ARTIFACTS = process.env.SMOKE_ARTIFACTS || path.join(ROOT, "output", "smoke");
@@ -357,19 +359,33 @@ const primeRendererResources = (page, label, timeout = SMOKE_TIMEOUT) => page.ev
   });
   const startFrame = host.frameCount;
   try {
-    await new Promise((resolve, reject) => {
+    const resources = await new Promise((resolve, reject) => {
       const startedAt = performance.now();
+      let lastFrame = startFrame;
+      let previousResources = null;
       const poll = () => {
-        if (host.frameCount > startFrame) resolve();
-        else if (performance.now() - startedAt >= timeoutMs) reject(new Error(`${sampleLabel}: host frame did not advance`));
-        else window.setTimeout(poll, 50);
+        if (host.frameCount > lastFrame) {
+          const current = {
+            geometries: host.renderer.info.memory.geometries,
+            textures: host.renderer.info.memory.textures,
+          };
+          // A plain world reload reproduced 28 -> 29 -> 29 textures over its first
+          // completed frames, without a mission. Prime shared GPU allocations before
+          // taking the baseline; the lifecycle comparisons below remain exact.
+          if (previousResources && current.geometries === previousResources.geometries
+            && current.textures === previousResources.textures) { resolve(current); return; }
+          lastFrame = host.frameCount;
+          previousResources = current;
+        }
+        if (performance.now() - startedAt >= timeoutMs) {
+          reject(new Error(`${sampleLabel}: renderer resources did not settle across completed frames`)); return;
+        }
+        host.requestRender();
+        window.setTimeout(poll, 50);
       };
       poll();
     });
-    return {
-      geometries: host.renderer.info.memory.geometries,
-      textures: host.renderer.info.memory.textures,
-    };
+    return resources;
   } finally {
     for (const [object, frustumCulled] of previous) object.frustumCulled = frustumCulled;
   }
@@ -435,45 +451,19 @@ const settleRenderProfile = async (page, viewport, expectedProfile) => {
 
 const sampleRendererBudget = async (page, label, viewport, expectedProfile) => {
   await settleRenderProfile(page, viewport, expectedProfile);
-  return page.evaluate(async ({ sampleLabel, profileName, timeoutMs }) => {
+  const sample = await page.evaluate(sampleMainRenderFrames, { sampleFrames: 24, timeoutMs: SMOKE_TIMEOUT });
+  return page.evaluate(({ sampleLabel, profileName, sample }) => {
     const host = window.__GRAPHYSX_HOST__;
-    const renderer = host.renderer;
-    const previousAutoReset = renderer.info.autoReset;
-    let reading = null;
-    try {
-      renderer.info.autoReset = false;
-      renderer.info.reset();
-      const startFrame = host.frameCount;
-      const startedAt = performance.now();
-      let timedOut = false;
-      await new Promise((resolve) => {
-        const poll = () => {
-          if (host.frameCount - startFrame >= 24) resolve();
-          else if (performance.now() - startedAt >= timeoutMs) {
-            timedOut = true;
-            resolve();
-          } else window.setTimeout(poll, 16);
-        };
-        poll();
-      });
-      const elapsedMs = performance.now() - startedAt;
-      const frames = host.frameCount - startFrame;
-      const render = { ...renderer.info.render };
       const runtime = window.__GRAPHYSX_LIVE_MISSION__?.state() ?? null;
       const evidenceCount = runtime?.mission?.stages.reduce((count, stage) => count + stage.evidence.length, 0) ?? 0;
       const artifactCap = profileName === "mobile" ? 2 : 4;
-      reading = {
+      return {
         label: sampleLabel,
         expectedProfile: profileName,
         profile: { ...host.qualityProfile },
         rootProfile: document.documentElement.dataset.gxRenderProfile ?? null,
         viewport: { width: innerWidth, height: innerHeight },
-        timedOut,
-        elapsedMs: Number(elapsedMs.toFixed(1)),
-        frames,
-        totals: { calls: render.calls, triangles: render.triangles },
-        callsPerFrame: frames ? Number((render.calls / frames).toFixed(2)) : null,
-        trianglesPerFrame: frames ? Number((render.triangles / frames).toFixed(1)) : null,
+        ...sample,
         actorId: window.__GRAPHYSX_LIVE_SESSION__.status.actorId,
         agentCount: window.__GRAPHYSX_LIVE_PRESENCE__?.state().agents.length ?? -1,
         reactionRootCount: window.__GRAPHYSX__.query({ tag: "nestor-live-activity" }).length,
@@ -485,12 +475,7 @@ const sampleRendererBudget = async (page, label, viewport, expectedProfile) => {
         artifactCap,
         expectedArtifactCount: Math.min(evidenceCount, artifactCap),
       };
-    } finally {
-      renderer.info.reset();
-      renderer.info.autoReset = previousAutoReset;
-    }
-    return reading;
-  }, { sampleLabel: label, profileName: expectedProfile, timeoutMs: SMOKE_TIMEOUT });
+  }, { sampleLabel: label, profileName: expectedProfile, sample });
 };
 
 const api = async (base, method, path_, body, credential) => {
@@ -3089,6 +3074,7 @@ try {
     JSON.stringify(detachedPresence.presence));
   await first.page.waitForSelector(".gx-welcome:not(.gx-welcome--live-observer) .gx-go-editor");
   await first.page.click(".gx-welcome:not(.gx-welcome--live-observer) .gx-go-editor");
+  await enterCompleteStudio(first.page);
   await first.page.waitForFunction(() => {
     const column = document.querySelector(".gx-ed-panel--right");
     return window.__GRAPHYSX_HOST__?.mode === "editor" && Boolean(column) && column.style.display !== "none";
@@ -3199,6 +3185,7 @@ try {
   await first.page.evaluate(async () => window.__GRAPHYSX_LIVE_SESSION__.leave());
   await first.page.waitForSelector(".gx-welcome:not(.gx-welcome--live-observer) .gx-go-editor");
   await first.page.click(".gx-welcome:not(.gx-welcome--live-observer) .gx-go-editor");
+  await enterCompleteStudio(first.page);
   await first.page.waitForFunction(() => window.__GRAPHYSX_HOST__.mode === "editor");
   const postLeaveDraft = await first.page.evaluate(() => {
     window.__GRAPHYSX__.spawn({
@@ -3245,6 +3232,19 @@ try {
       && afterStaleJoin.connection === "offline" && afterStaleJoin.error === null
       && afterStaleJoin.mode === "editor" && afterStaleJoin.postLeaveDraft,
     JSON.stringify({ staleJoin, afterStaleJoin }));
+
+  // Human Studio entry now pauses local editing. Request Play explicitly before the
+  // running-scene capture below; live attachment preserves this local clock choice.
+  const localEditingClock = await first.page.evaluate(() => window.__GRAPHYSX_HOST__.world.getClock());
+  check(results, "local Studio editing stays paused until Play is requested",
+    localEditingClock.paused === true, JSON.stringify(localEditingClock));
+  await first.page.locator(".gx-ed-toolbar").getByRole("button", { name: "Play", exact: true }).click();
+  await first.page.waitForFunction(elapsed => window.__GRAPHYSX__.state()?.paused === false
+    && window.__GRAPHYSX__.state().elapsedSeconds > elapsed, localEditingClock.elapsedSeconds);
+  const playingClock = await first.page.evaluate(() => window.__GRAPHYSX_HOST__.world.getClock());
+  check(results, "explicit Play advances the real local clock before reattaching",
+    playingClock.paused === false && playingClock.elapsedSeconds > localEditingClock.elapsedSeconds,
+    JSON.stringify({ before: localEditingClock, after: playingClock }));
 
   // A second generation, with a second one-use invitation and no held response, is the real
   // successful reattach. It must replace both local drafts with the authoritative document.

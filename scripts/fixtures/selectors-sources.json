@@ -1,0 +1,570 @@
+{
+  "schema": "graphysx.selector-evidence/v1",
+  "sourceFiles": [
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/3DScenes.cpp",
+      "bytes": 8049,
+      "sha256": "5e0031bd59ba795546cca891471693cba1170a6f50d0bdbde375fd092009cf07"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/3DScenes.h",
+      "bytes": 5372,
+      "sha256": "81c42e5cd1330c8ac242b239d887331effc5a4078a322d5bbabf4040bfde1fbe"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/CLSkybox.cpp",
+      "bytes": 3322,
+      "sha256": "1c4e22534af2bb52fbcca956e9a6a59b94451b3f173ed2dff906d27c70fff58d"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/CLSkybox.h",
+      "bytes": 756,
+      "sha256": "29c9724688b46c406aca46bbb7b3248f460e80fc9a17ee3c883d4d4605aa655e"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/Land.cpp",
+      "bytes": 1399,
+      "sha256": "653b29795eed1493db500dca29dc5296f641d753a0ed3f036249fe2fd4da59c2"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/Land.h",
+      "bytes": 507,
+      "sha256": "c1d171bc033056199bb27c59a465d2d276551532f1432191eda7958d043cf9f8"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/Water.cpp",
+      "bytes": 1694,
+      "sha256": "2b2cf2fb72b3a889655086570fd8bd52f7d2b7dc8ce10a4accd093fb9724a3f6"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/Water.h",
+      "bytes": 534,
+      "sha256": "46c025b8bcdadcf0889b5c03a9f489aca845143dd56999c7823b0e7f6061fbb4"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/Vehicule.cpp",
+      "bytes": 13747,
+      "sha256": "0b19f99239571d53512248036a9f5c1fda3f9a17c87adb530d64eacb231f41ba"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/Vehicule.h",
+      "bytes": 1620,
+      "sha256": "6cd2cf734af8108c90ca17e555a3f62fbe7c6d2300043d8c5e2d951a6ff0ddd1"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/Scene.cpp",
+      "bytes": 2505,
+      "sha256": "ee37b2abd7f1ab8ee2e3606537cfbe65a4ec9568eb7e9ce08ca3b61b2f9dc95c"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/Area.cpp",
+      "bytes": 5924,
+      "sha256": "2e2ce7180d64a2b41bcff4a54066880e81b328f1cf949f46c413ab30d40525e9"
+    },
+    {
+      "path": "Yanik C++ BCKUP/CubXSolution/SetupGUI.cpp",
+      "bytes": 2680,
+      "sha256": "b885fc1031b5c67e946e5827b955f4af5c10371c08c858160db70105f7cec179"
+    },
+    {
+      "path": "AtmelCubx/AtmelCubx/Atmosphere.cpp",
+      "bytes": 8790,
+      "sha256": "b179c1ec400a3df1cd2d97c9145a1dc7fe4a44555dd4dfa9d61ea9ec8a3d8dfb"
+    },
+    {
+      "path": "RECUPERATION_LEDGER.md",
+      "bytes": 15092,
+      "sha256": "1693245bbb3956e08520215b0caa3ccbf6c747dc2bc08b8b63aad5be5aeed1ab"
+    },
+    {
+      "path": "web-prototype/src/archive-selector-environments.ts",
+      "bytes": 36708,
+      "sha256": "79a03c6ec42066d0f60accdc4fe08da9465fade814ec8b4476f02f35d507881b"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Left.jpg",
+      "bytes": 152464,
+      "sha256": "f684c299e111894468c0d32b63e5a9d48e052110181dc8475233cdaa1003b711"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Right.jpg",
+      "bytes": 162712,
+      "sha256": "4823f3ceaca3f31464c507e1b6c576fd8d0f10da157459dc71e74ef1947a1640"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Up.jpg",
+      "bytes": 72704,
+      "sha256": "f28bf9daea7652709846796acd4f3facf41612475f294e632a111ea00f70328e"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Down.jpg",
+      "bytes": 186860,
+      "sha256": "eca4805da9503552dccdae012f7095fea1a8aa27c5fe7298bf9f67e8abf2115a"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Front.jpg",
+      "bytes": 154417,
+      "sha256": "859ec5d4521d1c2db986dda50e054585a601c19ba614eb43a1cf1ec998a344b3"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Back.jpg",
+      "bytes": 155325,
+      "sha256": "66c71fa70f33685973c9d2589125a4413af22ebf852df56c93f719664dd6fe80"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Left.JPG",
+      "bytes": 29565,
+      "sha256": "4f64830991a97c1814aa5f2cc981a3dec7adcd58545199a6d3bcaf996a8f3c96"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Right.JPG",
+      "bytes": 28179,
+      "sha256": "937e475ba971d8226026b96e18809ad37e603c810a4b21c4fac1b238900798d5"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Up.JPG",
+      "bytes": 12572,
+      "sha256": "b40d160d9953536a96bc133d6d928a890f6e16f2e64064f44759f84f5fbe6762"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Down.JPG",
+      "bytes": 39019,
+      "sha256": "90e360676b13853e8d9ecd3938c36c1c8879d3f31711b04c32821b3781433b8e"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Front.JPG",
+      "bytes": 28678,
+      "sha256": "b90d604b09b1988af61fedaff9718a150bed1827d0f0b1e82e1acfe2ef1ff3a0"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Back.JPG",
+      "bytes": 24756,
+      "sha256": "8e7bc20278e9a620196a1a4ca7a67d566129bd4753d38e1b9c5d0620ee7ebf6d"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Left.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Right.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Up.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Down.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Front.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Back.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1"
+    },
+    {
+      "path": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_north.bmp",
+      "bytes": 3145782,
+      "sha256": "19e6be0b2d013d3df93f85c0cae8ed6ceffc3b45afe934e200c54b575869faf2"
+    },
+    {
+      "path": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_south.bmp",
+      "bytes": 3145782,
+      "sha256": "04e9c9edfc3030e7eb6e580fe076b42b0e73e75e673054d4cc07e5a6ef033afb"
+    },
+    {
+      "path": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_up.bmp",
+      "bytes": 3145782,
+      "sha256": "6841c5c4263b261ab8ae3b73f2d2c92ed06d3332ea16fd372b8912b332019f6c"
+    },
+    {
+      "path": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_down.bmp",
+      "bytes": 3145782,
+      "sha256": "92790f1cafafa940a557cf15317468322c651f7f978c982c07489195597a5d84"
+    },
+    {
+      "path": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_west.bmp",
+      "bytes": 3145782,
+      "sha256": "d1e3eace9064b1e5a0f97ed811036fbb65d800d6caed76ca3b8cbadf576ab10f"
+    },
+    {
+      "path": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_east.bmp",
+      "bytes": 3145782,
+      "sha256": "249af7c334f6d532b89b5e6be34ec44e594657f9711a1b0f007139e4de5ecf87"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Left.jpg",
+      "bytes": 9289,
+      "sha256": "a3221d634c063d014e602d784a0b91b63427e111126c9e5527e12174c585f2ad"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Right.jpg",
+      "bytes": 7543,
+      "sha256": "23b5a9dc18f724d8ab0c6b21345ca4ac3fb0ba4ae9fcbb713d0493b9693394bd"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Up.jpg",
+      "bytes": 6267,
+      "sha256": "0d8c3b1a7031b8ec5914f3264d7a759f3f48b8537511c74a9d86df138f376bf8"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Down.jpg",
+      "bytes": 10408,
+      "sha256": "c5af512523b5280a18fc0716c2d51d40b203f853b17aeebdbf6cb10e416f87e3"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Front.jpg",
+      "bytes": 10474,
+      "sha256": "7ed61e429e98cd8cfd8015f505d36ba729058f23fe97395293df7a9d700a1b15"
+    },
+    {
+      "path": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Back.jpg",
+      "bytes": 10548,
+      "sha256": "b20d992631b8e5c9114d8836b1885e031a799b729c593ba8ce7c5dd59ab0f87b"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/textures n else/Heightmaps/HEIGHT.JPG",
+      "bytes": 23004,
+      "sha256": "45f76437cca7945f89eaed4a806fe8ab26bb569b7e7edd49082eb4694b0820d2"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/Models/Ground.jpg",
+      "bytes": 186860,
+      "sha256": "eca4805da9503552dccdae012f7095fea1a8aa27c5fe7298bf9f67e8abf2115a"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/Models/distortiontexture.dds",
+      "bytes": 349652,
+      "sha256": "05deaec71cbf27313102c6a2f0cf389b65b4e9d10219991a7a47410a6eb292df"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/Models/cars/chassis.TVM",
+      "bytes": 85284,
+      "sha256": "991061c6199e20ba5d3ee797dd6919c630e9ffb1704ccbd39deaf9e153410bc1"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/Models/cars/wheel_l.TVM",
+      "bytes": 28832,
+      "sha256": "13f5f0737a2683d8b78a70ab4d3b323eba7144d92484c9bcacdcd0c5985fd2d8"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/Models/cars/wheel_r.TVM",
+      "bytes": 28832,
+      "sha256": "f17d62d548ab59f65f5a4728980eed52d9b7f55886eaed4750f911b693f75449"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/Models/cars/ChassisSTi.bmp",
+      "bytes": 786486,
+      "sha256": "6ead313512a67b3a55b71b34f215f17ff85529e404dffcbb6cdf8e403132b0a5"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/Models/cars/Windows.bmp",
+      "bytes": 786486,
+      "sha256": "afa6a733340c7517a048545d49b777ae8008859ffab83159f14bd025a743f6c2"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/Models/cars/Undercarriage.bmp",
+      "bytes": 98358,
+      "sha256": "5ead6001574d370f4854b827e6f22a1356f6b8871d7aa7478dce612352ea6d65"
+    },
+    {
+      "path": "Yanik C++ BCKUP/Media/Models/cars/Wheel.bmp",
+      "bytes": 196662,
+      "sha256": "a4af4f90e249365728074402aaeac9326d7a3043bfd81dd43648add4e018910b"
+    }
+  ],
+  "assets": [
+    {
+      "url": "/assets/sky/clearblue/left.jpg",
+      "bytes": 152464,
+      "sha256": "f684c299e111894468c0d32b63e5a9d48e052110181dc8475233cdaa1003b711",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Left.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearblue/right.jpg",
+      "bytes": 162712,
+      "sha256": "4823f3ceaca3f31464c507e1b6c576fd8d0f10da157459dc71e74ef1947a1640",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Right.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearblue/up.jpg",
+      "bytes": 72704,
+      "sha256": "f28bf9daea7652709846796acd4f3facf41612475f294e632a111ea00f70328e",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Up.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearblue/down.jpg",
+      "bytes": 186860,
+      "sha256": "eca4805da9503552dccdae012f7095fea1a8aa27c5fe7298bf9f67e8abf2115a",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Down.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearblue/front.jpg",
+      "bytes": 154417,
+      "sha256": "859ec5d4521d1c2db986dda50e054585a601c19ba614eb43a1cf1ec998a344b3",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Front.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearblue/back.jpg",
+      "bytes": 155325,
+      "sha256": "66c71fa70f33685973c9d2589125a4413af22ebf852df56c93f719664dd6fe80",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearBlue/Back.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/skyx/left.jpg",
+      "bytes": 29565,
+      "sha256": "4f64830991a97c1814aa5f2cc981a3dec7adcd58545199a6d3bcaf996a8f3c96",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Left.JPG",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/skyx/right.jpg",
+      "bytes": 28179,
+      "sha256": "937e475ba971d8226026b96e18809ad37e603c810a4b21c4fac1b238900798d5",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Right.JPG",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/skyx/up.jpg",
+      "bytes": 12572,
+      "sha256": "b40d160d9953536a96bc133d6d928a890f6e16f2e64064f44759f84f5fbe6762",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Up.JPG",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/skyx/down.jpg",
+      "bytes": 39019,
+      "sha256": "90e360676b13853e8d9ecd3938c36c1c8879d3f31711b04c32821b3781433b8e",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Down.JPG",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/skyx/front.jpg",
+      "bytes": 28678,
+      "sha256": "b90d604b09b1988af61fedaff9718a150bed1827d0f0b1e82e1acfe2ef1ff3a0",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Front.JPG",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/skyx/back.jpg",
+      "bytes": 24756,
+      "sha256": "8e7bc20278e9a620196a1a4ca7a67d566129bd4753d38e1b9c5d0620ee7ebf6d",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/SkyX/Back.JPG",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearnight/left.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Left.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearnight/right.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Right.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearnight/up.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Up.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearnight/down.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Down.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearnight/front.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Front.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/clearnight/back.jpg",
+      "bytes": 78506,
+      "sha256": "1ae71cdf42ad0a84dfea385ae1a34b0b2e65f3da57c69b41ce639f0e018f87f1",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/ClearNight/Back.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/lostvalley/left.jpg",
+      "bytes": 129988,
+      "sha256": "5a84f0cc22efbf0f8c00497d182f7171f648dba2ab2d9735d0fbb5cc80837dd0",
+      "source": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_north.bmp",
+      "fidelity": "prior-web JPEG, compass-corrected against Atmel Atmosphere.cpp"
+    },
+    {
+      "url": "/assets/sky/lostvalley/right.jpg",
+      "bytes": 185645,
+      "sha256": "8956ed5c5d08db6a81b4407368b1430983689d3b2347aa7b518166927cb5b14d",
+      "source": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_south.bmp",
+      "fidelity": "prior-web JPEG, compass-corrected against Atmel Atmosphere.cpp"
+    },
+    {
+      "url": "/assets/sky/lostvalley/up.jpg",
+      "bytes": 40080,
+      "sha256": "39a8e13a8e3ec0299ff7e46d68a95524e00dd0c0c467c172315a846a61a4288e",
+      "source": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_up.bmp",
+      "fidelity": "prior-web JPEG, compass-corrected against Atmel Atmosphere.cpp"
+    },
+    {
+      "url": "/assets/sky/lostvalley/down.jpg",
+      "bytes": 396636,
+      "sha256": "4fc5fb4464d9aaa99519e8c3386d86d6dbb37d40e61d3dfddadd0a014630bd6c",
+      "source": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_down.bmp",
+      "fidelity": "prior-web JPEG, compass-corrected against Atmel Atmosphere.cpp"
+    },
+    {
+      "url": "/assets/sky/lostvalley/front.jpg",
+      "bytes": 144146,
+      "sha256": "f8c6e220e051135beeb9da6f2c1bfd12bdbf1a7690473038c1fd63363baf80a2",
+      "source": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_west.bmp",
+      "fidelity": "prior-web JPEG, compass-corrected against Atmel Atmosphere.cpp"
+    },
+    {
+      "url": "/assets/sky/lostvalley/back.jpg",
+      "bytes": 278847,
+      "sha256": "0048621631735f437420b2cf3bbd886a9184c4bf83d12444a2150321d2147feb",
+      "source": "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/LostValley/lostvalley_east.bmp",
+      "fidelity": "prior-web JPEG, compass-corrected against Atmel Atmosphere.cpp"
+    },
+    {
+      "url": "/assets/sky/winter/left.jpg",
+      "bytes": 9289,
+      "sha256": "a3221d634c063d014e602d784a0b91b63427e111126c9e5527e12174c585f2ad",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Left.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/winter/right.jpg",
+      "bytes": 7543,
+      "sha256": "23b5a9dc18f724d8ab0c6b21345ca4ac3fb0ba4ae9fcbb713d0493b9693394bd",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Right.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/winter/up.jpg",
+      "bytes": 6267,
+      "sha256": "0d8c3b1a7031b8ec5914f3264d7a759f3f48b8537511c74a9d86df138f376bf8",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Up.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/winter/down.jpg",
+      "bytes": 10408,
+      "sha256": "c5af512523b5280a18fc0716c2d51d40b203f853b17aeebdbf6cb10e416f87e3",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Down.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/winter/front.jpg",
+      "bytes": 10474,
+      "sha256": "7ed61e429e98cd8cfd8015f505d36ba729058f23fe97395293df7a9d700a1b15",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Front.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/sky/winter/back.jpg",
+      "bytes": 10548,
+      "sha256": "b20d992631b8e5c9114d8836b1885e031a799b729c593ba8ce7c5dd59ab0f87b",
+      "source": "Yanik C++ BCKUP/cpp/Release/Media/Sky/Winter/Back.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/selectors/car/height.jpg",
+      "bytes": 23004,
+      "sha256": "45f76437cca7945f89eaed4a806fe8ab26bb569b7e7edd49082eb4694b0820d2",
+      "source": "Yanik C++ BCKUP/Media/textures n else/Heightmaps/HEIGHT.JPG",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/selectors/car/ground.jpg",
+      "bytes": 186860,
+      "sha256": "eca4805da9503552dccdae012f7095fea1a8aa27c5fe7298bf9f67e8abf2115a",
+      "source": "Yanik C++ BCKUP/Media/Models/Ground.jpg",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/selectors/car/distortiontexture.dds",
+      "bytes": 349652,
+      "sha256": "05deaec71cbf27313102c6a2f0cf389b65b4e9d10219991a7a47410a6eb292df",
+      "source": "Yanik C++ BCKUP/Media/Models/distortiontexture.dds",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/ports/impreza/models/chassis.json",
+      "bytes": 327106,
+      "sha256": "1e935fbb812e419c48860f947c572e077840ca525687f78ee540e3399c7db43c",
+      "hashEncoding": "git-lf",
+      "source": "Yanik C++ BCKUP/Media/Models/cars/chassis.TVM",
+      "fidelity": "already decoded TVM; native positions/normals/UVs/material groups"
+    },
+    {
+      "url": "/assets/ports/impreza/models/leftWheel.json",
+      "bytes": 115654,
+      "sha256": "c90295105708f3927fd5da2d8d7653d4afd2857a574d8da5712fb9dfd147ea99",
+      "hashEncoding": "git-lf",
+      "source": "Yanik C++ BCKUP/Media/Models/cars/wheel_l.TVM",
+      "fidelity": "already decoded TVM; native positions/normals/UVs/material groups"
+    },
+    {
+      "url": "/assets/ports/impreza/models/rightWheel.json",
+      "bytes": 110814,
+      "sha256": "40c475297535fee94e3c002c797115db4df935240334d0daac515e01d173fda4",
+      "hashEncoding": "git-lf",
+      "source": "Yanik C++ BCKUP/Media/Models/cars/wheel_r.TVM",
+      "fidelity": "already decoded TVM; native positions/normals/UVs/material groups"
+    },
+    {
+      "url": "/assets/ports/impreza/textures/ChassisSTi.bmp",
+      "bytes": 786486,
+      "sha256": "6ead313512a67b3a55b71b34f215f17ff85529e404dffcbb6cdf8e403132b0a5",
+      "source": "Yanik C++ BCKUP/Media/Models/cars/ChassisSTi.bmp",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/ports/impreza/textures/Windows.bmp",
+      "bytes": 786486,
+      "sha256": "afa6a733340c7517a048545d49b777ae8008859ffab83159f14bd025a743f6c2",
+      "source": "Yanik C++ BCKUP/Media/Models/cars/Windows.bmp",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/ports/impreza/textures/Undercarriage.bmp",
+      "bytes": 98358,
+      "sha256": "5ead6001574d370f4854b827e6f22a1356f6b8871d7aa7478dce612352ea6d65",
+      "source": "Yanik C++ BCKUP/Media/Models/cars/Undercarriage.bmp",
+      "fidelity": "native-byte-identical"
+    },
+    {
+      "url": "/assets/ports/impreza/textures/Wheel.bmp",
+      "bytes": 196662,
+      "sha256": "a4af4f90e249365728074402aaeac9326d7a3043bfd81dd43648add4e018910b",
+      "source": "Yanik C++ BCKUP/Media/Models/cars/Wheel.bmp",
+      "fidelity": "native-byte-identical"
+    }
+  ]
+}

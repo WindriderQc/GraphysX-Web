@@ -21,10 +21,16 @@ const audioState=page=>page.evaluate(()=>{
     }))};
 });
 try {
-  const page=applySmokeTimeout(await browser.newPage({viewport:{width:1440,height:960},hasTouch:true}));
+  const context=await browser.newContext({viewport:{width:1440,height:960},hasTouch:true});
+  const openPage=async()=>{
+    const tab=applySmokeTimeout(await context.newPage());
+    tab.on('pageerror',e=>errors.push(String(e)));
+    tab.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+    return tab;
+  };
+  let page=await openPage();
   const legacyPlanetRequests=[];
   page.on('request',request=>{if(/\/assets\/quest3\/planet\.(?:glb|ktx2)(?:\?|$)/.test(request.url()))legacyPlanetRequests.push(request.url());});
-  page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.goto(new URL('?app=quest3',base).href);
   await page.waitForFunction(()=>{
     const app=window.__GRAPHYSX_QUEST3__;if(!app)return false;
@@ -79,7 +85,31 @@ try {
   const socketScreen=await page.evaluate(()=>JSON.parse(window.render_game_to_text()).socket.screen);
   await page.mouse.click(socketScreen.x,socketScreen.y);await phase(page,'docked');
   assert.deepEqual(await page.evaluate(()=>window.__GRAPHYSX_QUEST3__.host.world.getEntityObject('nacre-cell').position.toArray()),[1,1.18,-8.15]);
-  await page.click('.nacre-primary');await phase(page,'charging');await advance(page,2400);
+  await page.click('.nacre-primary');await phase(page,'charging');
+  await page.evaluate(()=>{
+    const {host,mission}=window.__GRAPHYSX_QUEST3__,transaction=host.api.transaction;
+    const remaining={charge:1,opening:1,ready:2},refused=[];
+    host.api.transaction=commands=>{
+      const phaseTag=commands.find(command=>command.id==='nacre-mission')?.patch?.tags?.find(tag=>tag.startsWith('phase:'));
+      const intensity=commands.find(command=>command.id==='nacre-reactor-light')?.patch?.intensity;
+      const step=phaseTag?.slice(6) ?? (intensity>=1&&intensity<2?'charge':null);
+      if(step&&remaining[step]>0){
+        remaining[step]--;
+        refused.push({step,phase:mission.phase,notice:mission.notice});
+        return {ok:false,error:'Injected NACRE transaction refusal'};
+      }
+      return transaction(commands);
+    };
+    window.__nacreRecovery={refused,restore(){host.api.transaction=transaction;}};
+  });
+  await advance(page,1350);
+  const recoveredCharge=await page.evaluate(()=>({
+    refused:window.__nacreRecovery.refused.map(({step,phase})=>({step,phase})),
+    intensity:window.__GRAPHYSX__.query({ids:['nacre-reactor-light']})[0].intensity,
+  }));
+  assert.deepEqual(recoveredCharge.refused,[{step:'charge',phase:'charging'}]);
+  assert.ok(recoveredCharge.intensity>=1&&recoveredCharge.intensity<2,'the refused quarter-charge stage retries before half-charge');
+  await advance(page,1050);
   await page.waitForFunction(()=>window.__GRAPHYSX_QUEST3__.host.audio.playingCount>0);
   await page.screenshot({path:path.join(out,'nacre-reactor.png')});
   console.log('NACRE charge probe:',JSON.stringify(await page.evaluate(()=>{
@@ -102,7 +132,33 @@ try {
   assert.ok(particles.live>0&&particles.live<=64);assert.ok(particles.outside>0,'powered particles escape the opaque reactor core');
   receipt.particles=particles;
   await page.screenshot({path:path.join(out,'nacre-opening.png')});
-  await advance(page,1900);await phase(page,'ready');
+  await advance(page,1900);
+  const retryStep=page.getByRole('button',{name:'Réessayer l’étape'});
+  await retryStep.waitFor();
+  const refusedOpening=await page.evaluate(()=>({
+    refused:window.__nacreRecovery.refused,
+    phase:window.__GRAPHYSX_QUEST3__.mission.phase,
+    status:document.querySelector('.nacre-status [role=status]').textContent,
+  }));
+  assert.deepEqual(refusedOpening.refused.map(({step,phase})=>[step,phase]),[
+    ['charge','charging'],['opening','charging'],['ready','opening'],['ready','opening'],
+  ]);
+  assert.equal(refusedOpening.phase,'opening');
+  assert.doesNotMatch(refusedOpening.status,/Belvédère ouvert/);
+  assert.ok(refusedOpening.refused.every(({notice})=>!notice.includes('Belvédère ouvert')));
+  assert.equal(await page.locator('[data-view="2"]').isDisabled(),true);
+  const loopsPlaying=async()=> (await audioState(page)).sources.filter(source=>source.playing).map(source=>source.id).sort();
+  const blockedLoops=await loopsPlaying();
+  assert.deepEqual(blockedLoops,['nacre-door-sound','nacre-reactor-sound']);
+  await page.screenshot({path:path.join(out,'nacre-opening-refused.png')});
+  await retryStep.click();await phase(page,'ready');
+  await page.getByText('Belvédère ouvert. Approchez de la Terre.',{exact:true}).waitFor();
+  const openDoors=await page.evaluate(()=>JSON.parse(window.render_game_to_text()).doors);
+  assert.deepEqual(openDoors,[[-9.5,3,-21.5],[9.5,3,-21.5]]);
+  const readyLoops=await loopsPlaying();
+  assert.deepEqual(readyLoops,['nacre-reactor-sound']);
+  await page.evaluate(()=>window.__nacreRecovery.restore());
+  receipt.transactionRecovery={recoveredCharge,refusedOpening,blockedLoops,openDoors,readyLoops};
   // Sample actual native transforms at non-symmetric phases, not behavior metadata.
   const animation=await page.evaluate(async()=>{
     const {host}=window.__GRAPHYSX_QUEST3__,read=()=>['nacre-planet','nacre-clouds','nacre-reactor-core','nacre-gyro-0'].map(id=>{
@@ -114,6 +170,35 @@ try {
   assert.ok(rotationDelta(0)>0&&rotationDelta(1)>rotationDelta(0)*3,'clouds drift independently above the rotating Earth');
   assert.ok(Math.max(...animation.map(s=>s[2].scale[0]))-Math.min(...animation.map(s=>s[2].scale[0]))>.025,'the reactor visibly breathes');
   assert.ok(Math.abs(rotationDelta(3))>.1,'the powered gyroscope moves');
+  const reactorModulation=await page.evaluate(async()=>{
+    const {host}=window.__GRAPHYSX_QUEST3__;
+    const coreId='nacre-reactor-core',lightId='nacre-reactor-light';
+    const rings=Array.from({length:4},(_,index)=>'nacre-reactor-ring-'+index);
+    const ids=[coreId,lightId,...rings];
+    const authored=()=>ids.map(id=>{
+      const entity=host.api.query({ids:[id]})[0];
+      return id===lightId?entity.intensity:entity.material.emissiveIntensity;
+    });
+    const bases=authored(),samples=[];
+    for(let frame=0;frame<6;frame++){
+      await window.advanceTime(125);
+      samples.push(ids.map(id=>{
+        const object=host.world.getEntityObject(id);
+        if(id===lightId)return object.children.find(child=>child.isPointLight).intensity;
+        const material=Array.isArray(object.material)?object.material[0]:object.material;
+        return material.emissiveIntensity;
+      }));
+    }
+    return {bases,samples,after:authored()};
+  });
+  assert.deepEqual(reactorModulation.after,reactorModulation.bases,'modulation preserves the authored reactor values');
+  reactorModulation.bases.forEach((base,index)=>{
+    const samples=reactorModulation.samples.map(frame=>frame[index]);
+    assert.ok(base>0&&Math.min(...samples)<base*.9&&Math.max(...samples)>base*1.1,
+      'the powered core, point light and rings modulate their rendered intensities: '+JSON.stringify({index,base,samples}));
+  });
+  receipt.reactorModulation=reactorModulation;
+  await page.screenshot({path:path.join(out,'nacre-reactor-modulation.png')});
   const audio=await audioState(page);
   assert.equal(audio.context,'running');assert.equal(audio.listener,true);assert.ok(audio.oneShots>=2);
   assert.equal(audio.sources.length,3);assert.ok(audio.sources.every(s=>s.spatial&&s.panning==='HRTF'));
@@ -126,9 +211,21 @@ try {
   await page.screenshot({path:path.join(out,'nacre-observation.png')});
   await page.click('.nacre-save');
   assert.ok(await page.evaluate(()=>window.__GRAPHYSX__.state().savedWorlds.includes('NACRE · Ma station')));
-  await page.click('.nacre-reset');await phase(page,'cell');await page.click('.nacre-load');await ready(page);await phase(page,'complete');
+  const firstTab=page;
+  await firstTab.close();
+  assert.equal(firstTab.isClosed(),true);
+  page=await openPage();
+  await page.goto(new URL('?app=quest3',base).href);await ready(page);await phase(page,'standby');
+  assert.deepEqual(await page.evaluate(()=>window.__GRAPHYSX__.state().savedWorlds),[],'the new runtime has no in-memory slots');
+  assert.equal(await page.locator('.nacre-load').isEnabled(),true,'the saved station is discoverable on the new tab');
+  await page.click('.nacre-load');await ready(page);await phase(page,'complete');
+  await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).view===2);
+  await advance(page,0);
+  await page.getByRole('button',{name:'Rejouer la mission'}).waitFor();
+  await page.screenshot({path:path.join(out,'nacre-reopened.png')});
   assert.deepEqual(await page.evaluate(()=>['nacre-door-left','nacre-door-right'].map(id=>window.__GRAPHYSX_QUEST3__.host.world.getEntityObject(id).position.x)),[-9.5,9.5]);
   assert.equal(await page.evaluate(()=>window.__GRAPHYSX_QUEST3__.holding),false);
+  receipt.closedAndReopened=true;
   receipt.desktopMission={completed:true,doorMidpoint:doorX,animation,audio,saveCheckpoint:true};
   await page.evaluate(()=>{
     const api=window.__GRAPHYSX__,saved=api.export(),planet=saved.entities.find(e=>e.id==='nacre-planet');
@@ -150,7 +247,7 @@ try {
   await page.evaluate(document=>window.__GRAPHYSX__.create(document),document);await ready(page);
   // Three's actual LOD evaluation, rather than a metadata-only assertion.
   await page.evaluate(()=>{const {host}=window.__GRAPHYSX_QUEST3__;host.camera.position.set(0,2,38);host.controls.target.set(0,1,-10);});
-  await page.waitForFunction(()=>window.__GRAPHYSX_QUEST3__.host.world.getEntityObject('nacre-equipment').children[0].levels[1].object.visible);
+  await page.waitForFunction(()=>window.__GRAPHYSX_QUEST3__.host.world.getEntityObject('nacre-equipment').children[0]?.levels[1].object.visible);
   await page.evaluate(()=>window.__GRAPHYSX_QUEST3__.view(1));
   await page.waitForFunction(()=>window.__GRAPHYSX_QUEST3__.host.world.getEntityObject('nacre-equipment').children[0].levels[0].object.visible);
   receipt.lod=true;
@@ -287,7 +384,66 @@ try {
   await page.tap('.nacre-menu summary');await page.tap('.nacre-reset');await advance(page,0);await phase(page,'cell');
   assert.deepEqual(await page.evaluate(()=>['nacre-door-left','nacre-door-right'].map(id=>window.__GRAPHYSX_QUEST3__.host.world.getEntityObject(id).position.x)),[-3.25,3.25]);
   receipt.mobileMission=true;
-  await page.close();
+  await context.close();
+
+  // Fail a dedicated asset request at the browser boundary and leave the real scene loader,
+  // storage, renderer and retry UI in charge of the outcome.
+  const recovery=applySmokeTimeout(await browser.newPage({viewport:{width:1000,height:720}}));
+  recovery.on('pageerror',e=>errors.push(String(e)));
+  const failAsset=route=>route.fulfill({status:503,body:'Intentional asset outage'});
+  const station='**/assets/quest3/station.glb';
+  const stars='**/assets/quest3/star.glb';
+  await recovery.route(station,failAsset);
+  await recovery.route(stars,failAsset);
+  await recovery.goto(new URL('?app=quest3',base).href);
+  const retry=recovery.locator('.nacre-retry');
+  const status=recovery.locator('.nacre-status [role=status]');
+  await retry.waitFor({state:'visible'});
+  assert.match(await status.innerText(),/élément essentiel/);
+  assert.equal(await recovery.getByRole('button',{name:'Chargement interrompu'}).isDisabled(),true);
+  await recovery.screenshot({path:path.join(out,'nacre-loading-error.png')});
+  await recovery.unroute(station,failAsset);
+  await retry.click();
+  await ready(recovery);
+  await recovery.waitForFunction(()=>document.querySelector('.nacre-status [role=status]').textContent.includes('décor est indisponible'));
+  assert.equal(await recovery.locator('.nacre-primary').isEnabled(),true);
+  assert.equal(await retry.isVisible(),false);
+  await recovery.unroute(stars,failAsset);
+  // The next world contains only primitives. Fail its first warm-up, then retry that exact scene.
+  const primitive={...document,label:'NACRE primitive fallback',entities:document.entities.filter(e=>['nacre-socket-base','nacre-ambient','nacre-sun'].includes(e.id)).map(e=>{const {parentId,...entity}=e;return entity;})};
+  await recovery.evaluate(scene=>{
+    const {host}=window.__GRAPHYSX_QUEST3__;
+    const compile=host.renderer.compileAsync.bind(host.renderer);
+    host.renderer.compileAsync=()=>{
+      host.renderer.compileAsync=compile;
+      return Promise.reject(new Error('Intentional renderer warm-up refusal'));
+    };
+    const result=host.api.create(scene);
+    if(!result.ok)throw Error(result.error);
+  },primitive);
+  await retry.waitFor({state:'visible'});
+  assert.match(await status.innerText(),/rendu a échoué/);
+  await retry.click();
+  await ready(recovery);
+  await recovery.waitForFunction(()=>!document.querySelector('.nacre-primary').disabled);
+  assert.equal(await recovery.evaluate(()=>window.__GRAPHYSX__.export().label),primitive.label);
+  assert.equal(await recovery.locator('.nacre-primary').isEnabled(),true);
+  await recovery.evaluate(()=>{
+    const gl=window.__GRAPHYSX_QUEST3__.host.renderer.getContext();
+    window.nacreTestContext=gl.getExtension('WEBGL_lose_context');
+    if(!window.nacreTestContext)throw Error('WEBGL_lose_context is required to exercise graphics recovery');
+    window.nacreTestContext.loseContext();
+  });
+  await recovery.getByRole('button',{name:'Recharger la page'}).waitFor({state:'visible'});
+  assert.match(await status.innerText(),/contexte graphique a été perdu/);
+  assert.equal(await recovery.locator('.nacre-primary').isDisabled(),true);
+  await recovery.evaluate(()=>window.nacreTestContext.restoreContext());
+  await ready(recovery);
+  await recovery.waitForFunction(()=>!document.querySelector('.nacre-primary').disabled);
+  assert.equal(await retry.isVisible(),false);
+  assert.equal(await recovery.evaluate(()=>window.__GRAPHYSX__.export().label),primitive.label);
+  receipt.loadingRecovery={requiredAssetRetried:true,optionalDecorDegraded:true,compileRetried:true,primitiveSceneReady:true,webglContextRestored:true};
+  await recovery.close();
 
   const xr=applySmokeTimeout(await browser.newPage({viewport:{width:1280,height:800}}));
   xr.on('pageerror',e=>errors.push(String(e)));
@@ -328,12 +484,12 @@ try {
       const slot=vr.input.slots[index];slot.grip.position.fromArray(world);vr.rig.worldToLocal(slot.grip.position);
       slot.grip.quaternion.identity();slot.grip.updateMatrix();vr.input.update(1/60);host.scene.updateMatrixWorld(true);
     };
-    window.__questSelect=name=>{
+    window.__questSelect=(name,controllerX=0)=>{
       const slot=vr.input.slots[0],target=host.scene.getObjectByName(name)||host.world.getEntityObject(name);
       if(!target)throw Error('Missing in-world target: '+name);
       host.scene.updateMatrixWorld(true);
       if(window.__GRAPHYSX_QUEST3__.holding)slot.ray.position.copy(slot.grip.position);
-      else slot.ray.position.set(0,1.4,-.1);
+      else slot.ray.position.set(controllerX,1.4,-.1);
       slot.ray.updateMatrix();slot.ray.updateMatrixWorld(true);
       const origin=slot.ray.getWorldPosition(slot.ray.position.clone()),direction=target.getWorldPosition(origin.clone()).sub(origin).normalize();
       slot.ray.quaternion.setFromUnitVectors(direction.clone().set(0,0,-1),direction);
@@ -360,7 +516,8 @@ try {
   await xr.evaluate(()=>{window.__questSession.visibilityState='visible';window.__questSession.dispatchEvent(new Event('visibilitychange'));});
   await advance(xr,0);
   assert.equal((await audioState(xr)).playing,1);
-  await xr.evaluate(()=>window.__questSelect('nacre-ui:BELVÉDÈRE'));await phase(xr,'complete');
+  // Aim from the right hand, clear of the docked cell in the center of the rig's view.
+  await xr.evaluate(()=>window.__questSelect('nacre-ui:BELVÉDÈRE',.25));await phase(xr,'complete');
   await xr.waitForFunction(()=>window.__GRAPHYSX_QUEST3__.host.world.getEntityObject('nacre-equipment').children[0].levels[1].object.visible);
   receipt.syntheticXrLod=true;
   // Replay, reject another controller stealing/releasing the cell, then cancel

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { waitForStoredScene } from "./studio-smoke-helpers.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { applySmokeTimeout, launchSmokeBrowser } from "./smoke-harness.mjs";
@@ -45,7 +46,7 @@ const projectedModel = (page, id) => page.evaluate(id => {
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, reducedMotion: "reduce" });
   const page = applySmokeTimeout(await context.newPage()), errors = errorsFor(page);
-  await page.goto(new URL("?app=flightx&intro=0", base).href); await ready(page);
+  await page.goto(new URL("?app=flightx&view=source&intro=0", base).href); await ready(page);
   await page.evaluate(() => window.__GRAPHYSX__.pause(true));
   const loaded = await page.evaluate(() => {
     const host = window.__GRAPHYSX_HOST__, api = host.api;
@@ -114,7 +115,7 @@ try {
   await draw(page); await capture(page, "flightx-pilot");
   page.once("dialog", dialog => dialog.accept("FlightX native variant"));
   await page.locator(".gx-ed-toolbar").getByRole("button", { name: "Save", exact: true }).click();
-  await page.waitForFunction(() => Boolean(localStorage.getItem("graphysx.agent-world.v2.FlightX native variant")));
+  await waitForStoredScene(page, "FlightX native variant");
   const downloadEvent = page.waitForEvent("download"); await page.locator(".gx-ed-toolbar").getByRole("button", { name: "Export", exact: true }).click();
   const download = await downloadEvent; await download.saveAs(path.join(artifacts, "flightx-variant.json"));
   const exported = JSON.parse(await readFile(path.join(artifacts, "flightx-variant.json"), "utf8"));
@@ -131,7 +132,7 @@ try {
   for (const [width, height] of [[390, 844], [320, 740]]) {
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
     const page = applySmokeTimeout(await context.newPage()), errors = errorsFor(page);
-    await page.goto(new URL("?app=flightx&intro=0", base).href); await ready(page);
+    await page.goto(new URL("?app=flightx&view=source&intro=0", base).href); await ready(page);
     await page.locator('.gx-ed-mobile-nav[data-panel="viewport"]').waitFor();
     await page.locator(".gx-ed-mobile-nav").getByRole("button", { name: "Inspect", exact: true }).tap();
     await page.locator('.gx-ed-mobile-nav[data-panel="inspector"]').waitFor();

@@ -47,6 +47,10 @@ or the replay server, for example `http://localhost:5173/?app=island&source=http
   Optional `runId` binds the preparation to one request: repeating it on the current world
   returns the existing identity. Operator callers reconcile lost replies by that identity.
 
+- `GET /readyz` is the Docker and monitoring probe. It returns the same status document as
+  `/healthz`, with HTTP 503 when checkpointing or recording is impaired and HTTP 200 after
+  recovery. Viewers use `/healthz` and `/spectate` to stay live during a persistence failure.
+
 - `GET /snapshot` with `X-Operator-Token: $WORLD_OPERATOR_TOKEN`: the whole state, including
   Rapier's serialised solver. `--resume <file>` (or `WORLD_RESUME_PATH`) continues it bit for
   bit; the same `X-Session` tokens keep working. A snapshot of another world or rules version
@@ -110,9 +114,12 @@ or the replay server, for example `http://localhost:5173/?app=island&source=http
   read-only like `clawblox replay`: `/healthz`, `/spectate` (same events; a fresh `hello` after
   every seek), `/replay/info`, `/replay/actions`, and the shared transport `POST /replay/play`,
   `/pause`, `/seek?tick=`, `/speed?value=`, `/skip-idle?enabled=`. A resumed world appends a new
-  hello to the same file; the replay follows the resumed timeline. A torn final line is
-  retained as skipped data before the resume hello. Old recordings without new fields
-  remain supported by `replay.mjs`.
+  hello at the start of a new segment. Legacy files with multiple hellos follow the
+  resumed timeline. A hello replaces earlier poses and entity changes at its tick,
+  and changes that follow it at the same tick still apply. Each stream (frames, entity
+  changes, actions) skips decreasing ticks independently, and the replay reports invalid
+  or out-of-order lines as `skipped_lines` in `/replay/info` when there are any.
+  A missing, blank or invalid seek tick returns 400 and leaves playback where it was.
 - `GET /recordings/<recordingId>/healthz`, `/spectate`, `/replay/*` serve the selected
   recording through the existing replay protocol. Only opaque UUIDs under the configured
   recording root are accepted; there is no HTTP file-path parameter and no agent routes.

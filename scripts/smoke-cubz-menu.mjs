@@ -1,3 +1,4 @@
+import { enterCompleteStudio, waitForStoredScene } from "./studio-smoke-helpers.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -195,7 +196,7 @@ try {
     const world = window.__GRAPHYSX_HOST__.world;
     return window.__GRAPHYSX__.query({ tag: "cubz-source-mesh" }).map(entity => { const object = world.getEntityObject(entity.id); object.updateWorldMatrix(true, false); return [entity.id, object.matrixWorld.toArray()]; });
   });
-  await page.click("[data-cubz-studio]");
+  await page.click("[data-cubz-studio]"); await enterCompleteStudio(page);
   await page.waitForFunction(() => window.__GRAPHYSX_HOST__.mode === "editor");
   await page.waitForSelector(".gx-ed-toolbar"); await draw(page);
   assert.equal(await page.locator(".gx-cubz").count(), 0);
@@ -224,8 +225,7 @@ try {
   await capture(page, "cubz-studio-pose");
   page.once("dialog", dialog => dialog.accept("CubZ smoke pose"));
   await page.locator(".gx-ed-toolbar").getByRole("button", { name: "Save", exact: true }).click();
-  await page.waitForFunction(() => Boolean(localStorage.getItem("graphysx.agent-world.v2.CubZ smoke pose")));
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("graphysx.agent-world.v2.CubZ smoke pose")));
+  const saved = JSON.parse(await waitForStoredScene(page, "CubZ smoke pose"));
   assert.equal(saved.entities.filter(entity => entity.tags?.includes("cubz-source-mesh")).length, 132);
   const downloadEvent = page.waitForEvent("download"); await page.locator(".gx-ed-toolbar").getByRole("button", { name: "Export", exact: true }).click();
   const download = await downloadEvent; await download.saveAs(path.join(artifacts, "cubz-studio-pose.json"));
@@ -246,7 +246,7 @@ try {
   });
   await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).application?.phase === "unavailable");
   const foreign = await page.evaluate(() => window.__GRAPHYSX__.exportDocument());
-  await page.click("[data-cubz-studio]"); await page.waitForSelector(".gx-ed-toolbar");
+  await page.click("[data-cubz-studio]"); await enterCompleteStudio(page); await page.waitForSelector(".gx-ed-toolbar");
   assert.deepEqual(await page.evaluate(() => window.__GRAPHYSX__.exportDocument()), foreign, "replacing the scene keeps its identity and authored fields when entering Studio");
   assert.deepEqual(errors, [], "desktop: no browser, shader, HTTP or transport errors");
   receipts.push({ device: "desktop", choices: 8, mechanics: mechanicalErrors, studioMaxMatrixError: Math.max(...differences), studioHoverContrast: studioContrast, errors });
@@ -291,8 +291,8 @@ try {
     await choice.tap();
     await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).application?.phase === "opened");
     assert.equal((await read(page)).choice, 6);
-    await page.locator('[data-cubz-action="colors"]').tap();
-    assert.equal((await read(page)).diagnostic, true);
+    await page.locator('[data-cubz-action="cylinders"]').tap();
+    assert.equal((await snapshot(page)).selected.length, 12, "compact internal-menu action selects all twelve source cylinder meshes");
     await capture(page, `cubz-${device}-open`);
     await page.locator("[data-cubz-close]").tap();
     await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).application?.phase === "idle");
@@ -302,7 +302,7 @@ try {
     assert.equal(await page.locator(".gx-cubz").count(), 0);
     assert.deepEqual(errors, [], device + ": no browser, shader, HTTP or transport errors");
     receipts.push({ device, touch: true, width, height, errors });
-    await context.close(); console.log("PASS CubZ: " + device + " touch choice/open/diagnostic/return/Studio, usable 44px controls and reduced motion.");
+    await context.close(); console.log("PASS CubZ: " + device + " touch choice/open/internal selection/return/Studio, usable 44px controls and reduced motion.");
   }
   if (["127.0.0.1", "localhost", "[::1]"].includes(new URL(base).hostname)) {
     const temporaryBase = path.resolve(tmpdir());
@@ -317,7 +317,7 @@ try {
       await page.locator('[data-cubz-choice="0"]').waitFor();
       await page.waitForFunction(() => Boolean(window.__GRAPHYSX_SCENE_BROWSER__));
       assert.equal(await page.evaluate(() => window.__GRAPHYSX_SCENE_BROWSER__.element.hidden), true, "store chrome is ceded to the menu");
-      await page.click("[data-cubz-studio]"); await page.waitForSelector(".gx-ed-toolbar");
+      await page.click("[data-cubz-studio]"); await enterCompleteStudio(page); await page.waitForSelector(".gx-ed-toolbar");
       assert.equal(await page.evaluate(() => window.__GRAPHYSX_SCENE_BROWSER__.element.hidden), false, "Studio restores an already-mounted store browser");
       assert.equal(new URL(page.url()).searchParams.get("store"), store.url, "explicit store address survives the Studio route");
       await capture(page, "cubz-studio-with-store");

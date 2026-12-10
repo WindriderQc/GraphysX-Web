@@ -8,14 +8,16 @@
 import { resolveAgentAppearance } from "./agent-appearance.mjs";
 import { resolveModelPresentation } from "./model-presentation.mjs";
 import { materializeMeshCommand } from "./mesh-authoring.mjs";
+import { entitySubtreeIds } from "./entity-subtree.mjs";
 import { MOTION_FIELDS, validateMotionBehavior } from "./motion-behaviors.mjs";
-import { ENERGY_FIELDS, MODULATE_FIELDS, VISUAL_LIMITS, validateEnergyShader, validateModulateBehavior } from "./visual-effects.mjs";
+import { ENERGY_FIELDS, PLAYGROUND_SHADER_FIELDS, MODULATE_FIELDS, VISUAL_LIMITS, findModulateTargetError, modulateTargetError, validateEnergyShader, validatePlaygroundShader, validateModulateBehavior } from "./visual-effects.mjs";
 import { assertInlineMesh, assertInlinePixels, assertMeshSceneBudget, assertMeshTextureCoordinates, MESH_FIELDS, MESH_GROUP_FIELDS, MESH_LIMITS, PIXEL_FIELDS, PIXEL_LIMITS } from "./inline-mesh.mjs";
 import {
   assertAuthoredSceneCommandNamespaces,
   assertAuthoredWorldEntityNamespaces,
 } from "./host-entity-id-policy.mjs";
-import { WORLD_SCHEMA, WORLD_ENTITY_TYPES, assertWorldDefinition, assertRulesDefinition } from "./scene-document.mjs";
+import { WORLD_SCHEMA, WORLD_ENTITY_TYPES, assertBillboardCycle, assertWorldDefinition, assertRulesDefinition } from "./scene-document.mjs";
+import nativeParticles from "./native-particles-v2.json" with { type: "json" };
 
 export const ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,79}$/;
 const MAX_AUTHORED_ENTITIES = 1_024;
@@ -36,7 +38,7 @@ const MOTION_BEHAVIORS = new Set(["spin", "bob", "orbit", "pulse", "look-at", "f
  */
 export const FIELDS = Object.freeze({
   entity: Object.freeze([
-    "appearance",
+    "appearance", "billboardCycle",
     "id", "label", "type", "parentId", "transform", "material", "modelMaterialOverrides", "geometry",
     "path", "mesh", "asset", "emitter", "sound", "terrain", "water", "flock", "crowd", "formula", "surface",
     "steering", "dna", "forceField", "agent", "physics", "intensity", "distance", "marker", "visible",
@@ -62,6 +64,7 @@ export const FIELDS = Object.freeze({
     "normalTexture", "normalScale", "shader", "side",
   ]),
   energyShader: ENERGY_FIELDS,
+  playgroundShader: PLAYGROUND_SHADER_FIELDS,
   geometry: Object.freeze(["width", "height", "depth", "radius", "tube", "radialSegments"]),
   path: Object.freeze(["points", "closed", "tension"]),
   asset: Object.freeze(["id", "url", "format", "fitSize", "alphaTest", "colorKey", "colorKeyTolerance", "instances", "lods", "lightmap"]),
@@ -90,7 +93,7 @@ export const FIELDS = Object.freeze({
   ]),
   crowdConversion: Object.freeze(["from", "to", "radius", "afterSeconds"]),
   formula: Object.freeze([
-    "preset", "kind", "a", "b", "c", "m", "xOffset", "lanes", "perLane", "spacing", "moleculeSize", "nearColor", "farColor",
+    "preset", "kind", "layout", "expression", "a", "b", "c", "m", "xOffset", "lanes", "perLane", "spacing", "moleculeSize", "nearColor", "farColor",
   ]),
   dna: Object.freeze([
     "preset", "seed", "generation", "mutationRate", "trees", "columns", "spacing", "layoutJitter", "genome", "growSeconds",
@@ -107,9 +110,11 @@ export const FIELDS = Object.freeze({
   surface: Object.freeze(["sketch", "resolution", "fps", "emissive", "tint"]),
   // thrust/turn are live inputs and are intentionally not document-authoring fields.
   steering: Object.freeze([
+    "driveMode", "angularSpeedCap", "waypoints", "wander",
     "headingDegrees", "force", "speedCap", "turnRateDegrees", "kickImpulse", "jumpImpulse", "arrowId", "arrowLift", "vehicle",
   ]),
   physics: Object.freeze([
+    "linearDamping", "angularDamping",
     "mode", "mass", "material", "friction", "restitution", "linearVelocity", "angularVelocity", "collider",
   ]),
   behaviors: Object.freeze({
@@ -119,7 +124,7 @@ export const FIELDS = Object.freeze({
     pulse: Object.freeze(["id", "type", "minimumScale", "maximumScale", "frequencyHz", "phaseDegrees"]),
     modulate: MODULATE_FIELDS,
     "look-at": Object.freeze(["id", "type", "targetId"]),
-    "follow-spline": Object.freeze(["id", "type", "splineId", "speed", "phase", "loop", "orientToPath"]),
+    "follow-spline": Object.freeze(["id", "type", "splineId", "speed", "phase", "loop", "orientToPath", "lookAheadNodes"]),
     keyframes: MOTION_FIELDS.keyframes,
     flight: MOTION_FIELDS.flight,
   }),
@@ -154,7 +159,7 @@ export const ENUMS = Object.freeze({
   forceFieldKinds: Object.freeze(["attractor", "flow", "drag", "vortex"]),
   forceFieldShapes: Object.freeze(["sphere", "box", "infinite"]),
   surfaceSketches: Object.freeze(["waveform", "grid-pulse", "plasma"]),
-  shaderIds: Object.freeze(["archive-ppl", "archive-meshlight", "energy"]),
+  shaderIds: Object.freeze(["archive-ppl", "archive-meshlight", "energy", "archive-playground"]),
   assetFormats: Object.freeze(["graphysx-mesh-json", "gltf"]),
 });
 
@@ -198,10 +203,11 @@ const PATCH_KEYS = new Set(FIELDS.patch);
 const ENVIRONMENT_KEYS = new Set(FIELDS.environment);
 const setOf = (keys) => new Set(keys);
 
-const SKY_IDS = new Set(["clearblue", "ballz18-clear-sky", "lostvalley", "skyx", "winter", "clearnight", "nightsky"]);
+const SKY_IDS = new Set(["clearblue", "ballz18-clear-sky", "lostvalley", "skyx", "winter", "clearnight", "nightsky", "playground-asteroids"]);
 const OVERLAY_IDS = new Set(["vignette", "starfield", "scanlines"]);
 const HDRI_IDS = new Set(["studio-small-08", "studio-garden", "overcast-soil", "lilienstein", "vignaioli-night"]);
 const TEXTURE_IDS = new Set([
+  "playground-two-way", "playground-earth",
   "checker", "green-grid", "abstract-cubes", "two-way", "eroded-metal", "rusted-metal", "marble", "notes-marble10",
   "wood-floor", "classic-alien01", "classic-alien01-normal", "classic-checkerboard", "classic-alien02",
   "classic-alien02-normal", "classic-wood03", "worn-wood", "earth", "moon", "mars", "venus",
@@ -212,6 +218,7 @@ const TEXTURE_IDS = new Set([
 // remain authorable when they carry their HTTPS URL; an id alone is only safe when every
 // released client is guaranteed to know it.
 const MODEL_ASSET_IDS = new Set([
+  "archive-playground-airplane", "archive-dominus-port-crateshed", "archive-dominus-renzokscale",
   "archive-cuisine", "archive-maison", "archive-unity-arena",
   "bush-01", "bush-02", "bush-03", "bush-04", "camp1-post", "camp1-tent1", "camp1-tent2", "camp1-tent3",
   "doman-m", "grass-flower01", "grass-flower02", "grass-reed01", "grass-reed02", "grass-reed03", "ishad-f",
@@ -240,6 +247,7 @@ const MODEL_ASSET_IDS = new Set([
 ]);
 const EMITTER_PRESETS = new Set([
   "campfire", "fireball", "ember-smoke", "spark-burst", "plasma-trail", "energy-orb", "firetrail", "shockwave",
+  ...nativeParticles.readable.flatMap(p => p.emitters.flatMap(e => [`tv3d-${p.id}-${e.id}`, ...(nativeParticles.reconstructedTextures.some(t => t.sourceTextureFile.toLowerCase() === e.textureFile.toLowerCase()) ? [`tv3d-${p.id}-${e.id}-reconstructed-v1`] : [])])),
 ]);
 const HEIGHTMAP_IDS = new Set(["canyon", "highlands", "basin", "carx", "rolling"]);
 const FLOCK_PRESETS = new Set(["starlings", "koi", "orbital-swarm"]);
@@ -404,6 +412,11 @@ function validateTexture(value, label, allowImportedMedia = false) {
 function validateShader(value, label, allowImportedMedia = false) {
   if (value === null) return;
   requireRecord(value, label);
+  if (value.id === "archive-playground") {
+    try { validatePlaygroundShader(value); }
+    catch (error) { reject(error instanceof Error ? error.message : String(error)); }
+    return;
+  }
   if (value.id === "energy") {
     try { validateEnergyShader(value); }
     catch (error) { reject(error instanceof Error ? error.message : String(error)); }
@@ -618,8 +631,12 @@ function validateCrowd(value, label) {
 
 function validateFormula(value, label) {
   allowedKeys(value, setOf(FIELDS.formula), label);
+  // Canonical parabola/slope exports explicitly carry expression:null. General
+  // expression persistence is outside this two-equation storage vocabulary.
+  if (value.expression !== undefined && value.expression !== null) reject(`${label}.expression must be null for stored parabola/slope fields`);
   if (value.preset !== undefined && value.preset !== null && !FORMULA_PRESETS.has(value.preset)) reject(`Unknown ${label}.preset: ${String(value.preset)}`);
   if (value.kind !== undefined && !ENUMS.formulaKinds.includes(value.kind)) reject(`${label}.kind must be parabola or slope`);
+  if (value.layout !== undefined && !["board", "native-grid"].includes(value.layout)) reject(`${label}.layout must be board or native-grid`);
   for (const key of ["a", "b", "c", "m", "xOffset", "lanes", "perLane", "spacing", "moleculeSize"]) {
     if (value[key] !== undefined) requireFinite(value[key], `${label}.${key}`);
   }
@@ -676,6 +693,26 @@ function validateSurface(value, label) {
 function validateSteering(value, label) {
   if (value === null) return;
   allowedKeys(value, setOf(FIELDS.steering), label);
+  if (value.driveMode !== undefined && !["force", "torque"].includes(value.driveMode)) reject(`${label}.driveMode must be force or torque`);
+  if (value.angularSpeedCap !== undefined) requireFinite(value.angularSpeedCap, `${label}.angularSpeedCap`, 0.01, 10000);
+  if (value.waypoints !== undefined && value.waypoints !== null) {
+    const path = value.waypoints;
+    allowedKeys(path, setOf(["pathId", "markerId", "index", "reachRadius", "cooldownSeconds", "cruiseSpeed"]), `${label}.waypoints`);
+    requireStableId(path.pathId, `${label}.waypoints.pathId`);
+    if (path.markerId !== undefined) requireStableId(path.markerId, `${label}.waypoints.markerId`);
+    if (path.index !== undefined) { requireFinite(path.index, `${label}.waypoints.index`, 0, 511); if (!Number.isInteger(path.index)) reject(`${label}.waypoints.index must be an integer`); }
+    if (path.reachRadius !== undefined) requireFinite(path.reachRadius, `${label}.waypoints.reachRadius`, 0.001, 100);
+    if (path.cooldownSeconds !== undefined) requireFinite(path.cooldownSeconds, `${label}.waypoints.cooldownSeconds`, 0, 60);
+    if (path.cruiseSpeed !== undefined) requireFinite(path.cruiseSpeed, `${label}.waypoints.cruiseSpeed`, 0.1, 10000);
+  }
+  if (value.wander !== undefined && value.wander !== null) {
+    try { validateWanderDefinition(value.wander, `${label}.wander`); }
+    catch (error) { reject(error.message); }
+    if (value.driveMode === "torque" || value.waypoints || value.vehicle) {
+      reject(`${label}.wander requires force steering without waypoints or a vehicle`);
+    }
+  }
+  if (value.vehicle && (value.driveMode === "torque" || value.waypoints)) reject(`${label}.vehicle cannot combine torque or waypoint drive`);
   for (const key of ["headingDegrees", "force", "speedCap", "turnRateDegrees", "kickImpulse", "jumpImpulse", "arrowLift"]) {
     if (value[key] !== undefined) requireFinite(value[key], `${label}.${key}`);
   }
@@ -694,6 +731,7 @@ function validatePhysics(value, label, entity) {
   if (entity.type === "plane" && value.mode === "dynamic") reject("Plane physics can only be static or kinematic");
   if (entity.parentId) reject("Physics entities must remain at the world root");
   if (value.mass !== undefined) requireFinite(value.mass, `${label}.mass`, ...LIMITS.physics.mass);
+  for (const key of ["linearDamping", "angularDamping"]) if (value[key] !== undefined) requireFinite(value[key], `${label}.${key}`, 0, 100);
   if (value.material !== undefined && !ENUMS.physicsMaterials.includes(value.material)) {
     reject(`Unsupported ${label}.material: ${String(value.material)}`);
   }
@@ -744,6 +782,7 @@ function validateBehaviors(value, label) {
       requireStableId(behavior.splineId, `${itemLabel}.splineId`);
       if (behavior.speed !== undefined) requireFinite(behavior.speed, `${itemLabel}.speed`);
       if (behavior.phase !== undefined) requireFinite(behavior.phase, `${itemLabel}.phase`);
+      if (behavior.lookAheadNodes !== undefined) requireFinite(behavior.lookAheadNodes, `${itemLabel}.lookAheadNodes`, 0.0001, 1);
       for (const key of ["loop", "orientToPath"]) if (behavior[key] !== undefined) requireBoolean(behavior[key], `${itemLabel}.${key}`);
     } else if (behavior.type === "keyframes" || behavior.type === "flight") {
       allowedKeys(behavior, setOf(FIELDS.behaviors[behavior.type]), itemLabel);
@@ -806,8 +845,9 @@ function validateTypedConfig(entity, key, value, label, { merged = false } = {})
   else if (key === "forceField") validateForceField(value, label);
 }
 
-function validateEntityFields(entity, label, allowImportedMedia = false) {
+function validateEntityFields(entity, label, allowImportedMedia = false, previousEntity) {
   allowedKeys(entity, ENTITY_KEYS, label);
+  try { assertBillboardCycle(entity); } catch (error) { reject(error.message); }
   validateAppearance(entity.appearance, entity.type);
   requireStableId(entity.id, `${label}.id`);
   if (!ENTITY_TYPES.has(entity.type)) reject(`Unsupported entity type: ${String(entity.type)}`);
@@ -848,6 +888,8 @@ function validateEntityFields(entity, label, allowImportedMedia = false) {
   if (entity.ephemeral === true) reject("Cannot store a session-only entity: the scene store holds authored content, not session state");
   if (entity.tags !== undefined) requireStringArray(entity.tags, `${label}.tags`, 128);
   if (entity.behaviors !== undefined) validateBehaviors(entity.behaviors, `${label}.behaviors`);
+  const modulationError = findModulateTargetError(entity, previousEntity);
+  if (modulationError) reject(modulationError);
   if (entity.interactions !== undefined) validateInteractions(entity.interactions, `${label}.interactions`);
   if (entity.physics && !["kinematic", "trigger"].includes(entity.physics.mode) && (entity.behaviors ?? []).some((behavior) => MOTION_BEHAVIORS.has(behavior.type))) {
     reject("Transform behaviors require kinematic physics");
@@ -1116,6 +1158,12 @@ function validateGraph(definition) {
   if (definition.rules !== undefined && definition.rules !== null) {
     const rules = requireRecord(definition.rules, "scene rules");
     assertRulesDefinition(rules, new Set(map.keys()));
+    if (rules.rescue) {
+      const plane = map.get(rules.rescue.planeId), body = map.get(rules.subjectId);
+      if (plane.parentId || plane.physics || body.physics?.mode !== "dynamic") {
+        reject("Rescue needs a visual airplane at the scene root and a dynamic subject");
+      }
+    }
     const collectibleIds = new Set(rules.collectibles?.triggerIds ?? []);
     if (rules.collectibles?.tag) {
       for (const entity of map.values()) if (entity.tags?.includes(rules.collectibles.tag)) collectibleIds.add(entity.id);
@@ -1147,7 +1195,6 @@ function validateUpdateReferences(entity, entities) {
 }
 
 function applyCommand(definition, command) {
-  command = materializeMeshCommand(command, definition.entities);
   requireRecord(command, "command");
   const entities = definition.entities;
 
@@ -1179,18 +1226,12 @@ function applyCommand(definition, command) {
     allowedKeys(command, new Set(["op", "id"]), "remove command");
     requireStableId(command.id, "remove entity id");
     if (!entities.some((entity) => entity.id === command.id)) reject(`Unknown entity: ${command.id}`);
-    const removed = [command.id];
-    for (let pass = 0; pass < entities.length; pass += 1) {
-      for (const entity of entities) {
-        if (entity.parentId && removed.includes(entity.parentId) && !removed.includes(entity.id)) removed.push(entity.id);
-      }
-    }
-    const removedSet = new Set(removed);
+    const removedSet = entitySubtreeIds(entities, command.id);
     definition.entities = entities.filter((entity) => !removedSet.has(entity.id));
     if (Array.isArray(definition.joints)) {
       definition.joints = definition.joints.filter((joint) => !removedSet.has(joint.bodyA) && !removedSet.has(joint.bodyB));
     }
-    return { op: "remove", ids: removed };
+    return { op: "remove", ids: [...removedSet] };
   }
 
   if (command.op === "set-environment") {
@@ -1208,6 +1249,8 @@ function applyCommand(definition, command) {
     entity.behaviors ??= [];
     if (command.op === "attach-behavior") {
       validateBehaviors([command.behavior], "behavior");
+      const modulationError = modulateTargetError(command.behavior, entity);
+      if (modulationError) reject(modulationError);
       if (entity.behaviors.some(entry => entry.id === command.behavior.id)) reject(`Duplicate behavior: ${command.behavior.id}`);
       entity.behaviors.push(structuredClone(command.behavior));
     } else {
@@ -1242,13 +1285,14 @@ function applyCommand(definition, command) {
 }
 
 /** Full writes use the same authored-field and graph checks as incremental writes. */
-export function validateStoredSceneDefinition(definition) {
+export function validateStoredSceneDefinition(definition, previousDefinition) {
   assertWorldDefinition(definition);
   validateJsonValue(definition, "scene");
   // A complete authored document may refer to imported media registered by its store. The
   // browser resolves those resources; the curated-only live-command policy stays separate.
   if (definition.environment !== undefined) validateEnvironmentBlock(definition.environment, "scene.environment", true);
-  for (const entity of definition.entities) validateEntityFields(entity, `entity ${entity.id}`, true);
+  const previous = new Map((previousDefinition?.entities ?? []).map(entity => [entity.id, entity]));
+  for (const entity of definition.entities) validateEntityFields(entity, `entity ${entity.id}`, true, previous.get(entity.id));
   assertMeshSceneBudget(definition.entities);
   validateGraph(definition);
 }
@@ -1267,8 +1311,11 @@ export function applyCommands(definition, commands) {
   }
   const next = structuredClone(definition);
   entityMap(next.entities);
+  const resolvedCommands = [];
   const outputs = commands.map((command) => {
-    const output = applyCommand(next, command);
+    const resolved = materializeMeshCommand(command, next.entities);
+    const output = applyCommand(next, resolved);
+    resolvedCommands.push(resolved);
     // Match the runtime's pre-allocation budget at each step, including temporary peaks
     // in a batch. A whole-mesh update avoids a spawn-before-remove peak entirely.
     assertMeshSceneBudget(next.entities);
@@ -1279,7 +1326,7 @@ export function applyCommands(definition, commands) {
   if (serializedBytes > MAX_DEFINITION_BYTES) {
     reject(`A live-authored scene supports at most ${MAX_DEFINITION_BYTES} serialized bytes`);
   }
-  return { definition: next, outputs };
+  return { definition: next, outputs, resolvedCommands };
 }
 
 /** A short human sentence for a change, used when the caller supplies no intent. */
@@ -1294,3 +1341,4 @@ export function describeCommands(commands, outputs) {
   return `applied ${commands.length} changes`;
 }
 import { validateVehicleDefinition } from "./vehicle-definition.mjs";
+import { validateWanderDefinition } from "./steering-wander.mjs";

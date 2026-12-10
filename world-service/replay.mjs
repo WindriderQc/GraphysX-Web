@@ -16,6 +16,7 @@
 //   node world-service/replay.mjs <recording dir or .ndjson> --port 18131 [--host 127.0.0.1] [--play]
 
 import { existsSync, readFileSync, statSync } from "node:fs";
+import { once } from "node:events";
 import { createServer } from "node:http";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -115,25 +116,22 @@ export async function startReplayServer(options) {
     flush();
   };
 
-  let timer = null;
-  let heartbeat = null;
-  if (options.realtime !== false) {
-    let last = performance.now();
-    timer = setInterval(() => {
-      const now = performance.now();
-      advance((now - last) / 1000);
-      last = now;
-    }, LOOP_MS);
-    heartbeat = setInterval(() => broadcast(": ping\n\n"), HEARTBEAT_MS);
-    heartbeat.unref?.();
-  }
-
   const info = () => ({
     current_tick: Math.floor(clock.tick), total_ticks: lastTick, first_tick: firstTick, tick_rate: tickHz,
     speed: clock.speed, paused: clock.paused, skip_idle: clock.skipIdle,
+    ...(recording.skipped > 0 ? { skipped_lines: recording.skipped } : {}),
   });
 
+  let closing = false;
+  let shutdown = null;
   const server = createServer((request, response) => {
+    // A keep-alive socket can already contain a second parsed request when close()
+    // stops listening. Do not let that queued request reopen an endless SSE stream.
+    response.once("finish", () => { if (closing) server.closeIdleConnections(); });
+    if (closing) {
+      response.setHeader("connection", "close");
+      return send(response, 503, { error: "Replay server is closing" });
+    }
     const url = new URL(request.url ?? "/", "http://replay.local");
     const route = `${request.method} ${url.pathname}`;
     if (request.method === "OPTIONS") { response.writeHead(204, CORS); response.end(); return; }
@@ -149,7 +147,8 @@ export async function startReplayServer(options) {
         clock.paused = true;
         return send(response, 200, info());
       case "POST /replay/seek": {
-        const tick = Number(url.searchParams.get("tick"));
+        const rawTick = url.searchParams.get("tick");
+        const tick = rawTick?.trim() ? Number(rawTick) : NaN;
         if (!Number.isFinite(tick)) return send(response, 400, { error: "seek needs ?tick=<number>" });
         seek(tick);
         return send(response, 200, info());
@@ -180,7 +179,19 @@ export async function startReplayServer(options) {
     }
   });
 
-  await new Promise((done) => server.listen(options.port ?? 0, options.host ?? "127.0.0.1", done));
+  await once(server.listen(options.port ?? 0, options.host ?? "127.0.0.1"), "listening");
+  let timer = null;
+  let heartbeat = null;
+  if (options.realtime !== false) {
+    let last = performance.now();
+    timer = setInterval(() => {
+      const now = performance.now();
+      advance((now - last) / 1000);
+      last = now;
+    }, LOOP_MS);
+    heartbeat = setInterval(() => broadcast(": ping\n\n"), HEARTBEAT_MS);
+    heartbeat.unref?.();
+  }
   const address = server.address();
   const port = typeof address === "object" && address ? address.port : options.port;
   return {
@@ -189,13 +200,15 @@ export async function startReplayServer(options) {
     server,
     get spectatorCount() { return spectators.size; },
     advance,
-    close: async () => {
+    close: () => shutdown ??= (async () => {
+      closing = true;
+      const closed = new Promise((done) => server.close(() => done()));
       if (timer) clearInterval(timer);
       if (heartbeat) clearInterval(heartbeat);
       for (const response of spectators) response.end();
       spectators.clear();
-      await new Promise((done) => server.close(() => done()));
-    },
+      await closed;
+    })(),
   };
 }
 
@@ -210,6 +223,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   const recording = loadRecording(positionals[0]);
   const running = await startReplayServer({ recording, host: values.host ?? "127.0.0.1", port: Number(values.port ?? 18131), play: values.play });
-  console.log(`graphysx world replay on ${running.url} (ticks ${recording.firstTick}–${recording.lastTick}, ${recording.frames.length} frames, ${recording.actions.length} actions${recording.skipped ? `, ${recording.skipped} unreadable lines skipped` : ""})`);
+  console.log(`graphysx world replay on ${running.url} (ticks ${recording.firstTick}–${recording.lastTick}, ${recording.frames.length} frames, ${recording.actions.length} actions${recording.skipped ? `, ${recording.skipped} invalid or out-of-order lines skipped` : ""})`);
   for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, async () => { await running.close(); process.exit(0); });
 }

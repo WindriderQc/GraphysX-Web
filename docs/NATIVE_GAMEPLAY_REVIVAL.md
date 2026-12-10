@@ -1,0 +1,331 @@
+# Petits jeux : règles, HUD et caméras par source
+
+Entrée : **Jeux ou Archives → Petits jeux · les versions d’origine**, route
+[`?app=native-games`](https://graphysx.specialblend.ca/?app=native-games).
+Le sélecteur présente huit profils indépendants des défis modernes. Ils utilisent le
+même monde v2, Rapier, les commandes de jeu et le Studio. Les règles, la présentation
+et les paramètres de formule font partie du document sauvegardé.
+
+Ce lot rapproche des comportements attestés. Il ne certifie ni l’exécution des anciens
+moteurs, ni la parité de tous leurs helpers ou de leurs objets de test.
+
+| Profil | Règle et HUD retrouvés | Caméra et limites |
+| --- | --- | --- |
+| Suzanne 1 · Scene3D C++ | Deux anneaux parmi quinze terminent le niveau. Demi-tour puis arrivée comptent les tours et révèlent le tracé jaune du dernier tour. Time, Score, Lap et le tiret du champ Speed. | Position fixe au centre de la carte à hauteur10 native, regard vers la bille. Conversion centrée ×2,4 de la composition déjà portée. |
+| Suzanne 2 · Scene3D C++ | Même seuil de deux anneaux et même tracé du dernier tour. Le bouton de niveau suivant retrouve la boucle des deux niveaux. | Même caméra de l’update actif. La pose d’entrée est remplacée par cet update dans la source. |
+| Level 1 · ArduinoGUI C# | Vingt anneaux, compteur de jetons d’origine, tours continus, score par pourcentage et tracé du dernier tour. L’avion récupère la bille qui sort du plateau. | Orbite autour du plateau et regard vers la bille. Inclinaison convertie en radians et mouvement lissé. |
+| Level 2 · ArduinoGUI C# | Mêmes règles. Les dix personnages retrouvent leurs flammes, leur fumée et leur déplacement à la poussée. | Même orbite. Rapier simule le roulement et les contacts. |
+| Level 3 · ArduinoGUI C# | Même session. Les vingt marqueurs `r` produisent les anneaux surélevés de la source. | Même orbite, rapportée aux dimensions 20 × 19 du plateau. |
+| BallZ18 · Unity Level01 | Départ3/2/1 aux instants0,5/1,5/2,5s, GO à3,5s et sons sources. Demi-tour avant arrivée ; temps du tour et dernier tour, sans arrêt après trois tours. L’arrivée reprend sa pose Unity complète, distincte de la correction du défi moderne. | Pose sérialisée et champ60°. `CameraFollow.cs` existe, mais sa GUID n’est pas attachée à Main Camera dans Level01. |
+| Math Game · C++ | Démonstration sans victoire : 100×100 cubes, x entier −50…49, z de0 à148,5, y brut `ax²+bx+c` ou `mx+b`. A/B/C/M commencent à0. X est lu mais inutilisé par les équations. | Caméra `[0,0,-200]` vers `[0,50,100]`, ciel NightSky déjà récupéré. Éclairage actuel. |
+| Math · C# | Même domaine, A/B/C issus du formulaire (A÷100, B÷10, C brut). M reste1 car FormMath n’expose pas M. X reste sans effet. Les cubes de 0,9 unité et le dégradé par rangée sont confirmés par le constructeur retrouvé. | Caméra `[50,100,-250]` vers `[0,50,100]`. Le rendu Web applique son éclairage et ses matériaux au dégradé. |
+
+Dans le dépôt historique du Datalake à la révision `e113a1a`,
+`ArduinoGUI/ArduinoGUI/ScreenSys/MathScreen.cs` transmet la couleur de rangée à
+`GfxNet/MoleculeNET.cpp`, qui la convertit en entier. `GraphysX/Molecule.cpp`
+crée un cube de 0,9 unité sur chaque axe et applique `RGBA256(c, 0, 255 - c, 255)`.
+Les rangées 0 et 99 portent les couleurs RGB `[0,0,255]` et `[252,0,3]` dans la source.
+
+## Le tracé du dernier tour dans Suzanne
+
+`GamePlayScreen.cpp` transmet la position de la bille à `LapChecker` à chaque mise à
+jour du jeu. `LapChecker.h` ajoute un point tous les 100 appels à un tracé invisible.
+Après le passage de la moitié du parcours puis de l’arrivée, il transfère les points
+au tracé visible. Les deux versions de `Spline3D.cpp` relient les points par des
+segments jaunes. Le tour en cours reste invisible, et le prochain tour terminé remplace
+le précédent, même si sa durée n’a permis d’enregistrer qu’un point.
+
+Le port compte les mises à jour de simulation et conserve la cadence entre les tours.
+Le compteur redémarre par partie pour isoler les mondes, alors que la variable statique
+C++ était partagée entre instances. Le temps entre deux points dépend de la fréquence
+de mise à jour. Les pas explicites de simulation sont comptés et les images rendues
+pendant une pause ne le sont pas. Le port garde les 2 048 premiers points de chaque
+tour pour borner la mémoire. L’affichage suit le mode jeu.
+Un contour sombre fin améliore le contraste des segments jaunes sur le sol clair
+de Suzanne 2. Le rendu Web conserve les positions de chaque échantillon.
+
+Dans le Studio complet, **Jeu · règles et caméra → Trace du dernier tour** permet de
+changer le réglage. Les scènes Suzanne enregistrées avant cet ajout l’activent par
+défaut à la lecture. **Tester le jeu** enregistre un nouveau tour dans la scène
+rouverte. La sauvegarde conserve le réglage, et la ligne relève de la session.
+
+## Le vol d’AirplaneLP dans Suzanne
+
+Le chargement de `Scene3D/GamePlayScreen.cpp` ajoute **AirplaneLP.TVM** avec
+une vitesse paramétrée à 5, une échelle de 1 et une masse de 2. Il demande
+`StockRoom/Spline.xml`, active la boucle et affiche le tracé. Les deux
+`MeshPrimitive.cpp` configurent le type spline et passent `true` à
+`SetPathSpeed`, le paramètre de vitesse constante de l’API TV3D.
+
+Les deux profils utilisent la géométrie TVM déjà décodée, avec ses 5 367
+sommets, 9 202 triangles et textures. Les points proviennent du fichier
+`StockRoom/Spline.xml` suivi dans la copie historique `Tech/Repos/GraphysX`
+du Datalake depuis le commit `797e7c6404871f65b3fc933521546952c952dfb9`.
+Les fichiers dans `Tech/StockRoom` et `StockRoom` ont les mêmes octets.
+[Copie octet pour octet](../scripts/fixtures/suzanne-airplane/stockroom-spline.txt)
+et [variante BallZ2015](../scripts/fixtures/suzanne-airplane/spline.txt).
+
+Les six premiers points coïncident avec BallZ2015. Le septième est
+`(30, 10, 0)` dans StockRoom et `(5, 10, 0)` dans BallZ2015. Le lecteur
+Scene3D transmet les trois coordonnées directement. Le Web applique le
+centrage et le facteur 2,4 des plateaux Suzanne, ce qui place le dernier
+point à `(24, 24, −48)` dans les deux scènes.
+
+### Mouvement mesuré dans TV3D 6.5
+
+La DLL conservée `TV3D65.dll` (6.5.20091111.1) appelle
+`D3DXVec3CatmullRom` avec les quatre nœuds voisins de la boucle. Sa spline est
+une Catmull–Rom uniforme à tension 0,5. Un paramètre entier tombe sur le nœud
+correspondant et le septième intervalle revient au premier point.
+[Référence DirectX](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3dxvec3catmullrom).
+
+Pour une position `P(u)`, TV3D mesure la distance jusqu’à `P(u + 0,1)`. Il
+multiplie cette distance par 10 pour estimer les unités parcourues par
+intervalle de la spline. Il avance le paramètre de `5 × Δt / estimation`,
+où `Δt` est le temps de la dernière image converti des millisecondes en
+secondes. La vitesse `5` est nominale et l’avance réelle varie dans les
+virages. Le mesh vise `P(u + 0,1)` après avoir avancé.
+
+Une sonde x86 utilisant une copie de la DLL et du XML a suivi 2 779 poses
+sur 44 secondes. Elle rend un mesh avec `RenderAll(true, true)` et relève
+sa position par `GetPosition`. Une passe distincte relève l’orientation
+avec `GetMatrix`, qui déclenche elle-même une mise à jour du mesh. La boucle
+a franchi sa première fermeture à 40,28 s dans la sonde. Le relevé épingle
+la version, les empreintes, les positions et les directions mesurées.
+[Relevé TV3D](../scripts/fixtures/suzanne-airplane/tv3d-motion.json).
+
+Les deux Suzanne utilisent ce calcul d’avance et cette visée avec une
+vitesse nominale de 12 unités Web/s après conversion par 2,4. Le Web
+intègre la distance estimée le long de la spline pour retrouver le
+paramètre à partir de son horloge, quelle que soit la cadence de rendu.
+Le modèle pivote de 180° sur son support pour mettre le nez dans le sens
+du déplacement. Six segments jaunes représentent le tracé de référence.
+Le vol est visuel. La masse et la position initiale C++ restent documentées
+pour une reprise du couplage Newton.
+
+**Vue du trajet** cadre le plateau et le vol avant de jouer. La caméra
+native reprend la main au lancement. Les scènes fraîchement ouvertes à
+partir des deux profils sauvegardent le modèle, ses segments, la spline
+et son comportement dans le Studio. La simulation d’une scène sauvegardée
+repart du début du trajet avec les points enregistrés et utilise
+`lookAheadNodes` pour calculer l’avance et la visée. Une modification des
+nœuds recalcule le vol. Le relevé intégré et son audit exposent neuf
+empreintes, dont celles des deux XML, du modèle TVM et de la DLL TV3D.
+La vérification par rapport aux fichiers conservés
+s’exécute avec `node scripts/vendor-suzanne-airplane.mjs --check --audit-source`.
+L’option `--stockroom=<répertoire>` permet d’indiquer une copie du StockRoom.
+[Relevé du vol](../src/content/suzanne-airplane.json).
+
+## Les helpers d’ArduinoGUI retrouvés
+
+Le dépôt historique du Datalake, à la révision `e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d`,
+contient les appels GfxNet et les méthodes C++ correspondantes. Le contrôleur
+`BallZScreen.cs` de la copie de travail historique est identique à celui de l’archive
+de revival. La compilation du relevé utilise les blobs Git de 2017. Le changement
+préexistant de nom de police dans la copie de travail de `RingSys.cpp` est conservé.
+
+- `RingSys` calcule 100 × anneaux pris ÷ inventaire initial. La bille de rayon 0,3
+  ramasse un anneau au maximum par mise à jour si leurs centres sont à moins de
+  0,6 unité. Les 20 positions et la hauteur des marqueurs `R` et `r` viennent
+  des trois ASCII. Les jetons libre/pris et la texture Zorro viennent de StockRoom.
+- `LapChecker` compare le centre de la bille aux limites strictes des deux boîtes et
+  attend le demi-tour avant l’arrivée. `Clock` fournit des millisecondes entières.
+  Le score est le pourcentage divisé par ce temps et multiplié par 100 000 000.
+  Le tracé du dernier tour est repris à 100 mises à jour par échantillon.
+- `CLCamera::AlignPos` vise la bille, avec un rayon égal à la demi-diagonale plus 4
+  et une inclinaison qui part de 15° et varie avec la distance au centre. Dans la DLL
+  TV3D de l’archive, le pitch brut de −17,205 donnait y = −18,093 au voisinage du centre.
+  Le port applique la conversion degrés–radians et un lissage court.
+- Sous y = −5, `CLAirplane` lance AirplaneLP sur les quatre nœuds de décollage.
+  Le second appel `SetPathSpeed` impose 1,5 nœud/s. Le spline actif reprend une cible
+  tous les 26 appels et le rayon de capture est de 5 unités. La bille revient à
+  `[5,2,5]` en coordonnées source. La chute Web est bornée à y = −7 pour que
+  l’avion puisse l’intercepter. Le chrono, les anneaux et l’état du tour continuent.
+- La piste, les dix cylindres Coke et les dix humains du Level 2 sont des objets
+  du document. Les 50 images RGBA de `StockRoom/Flames/256x256/50 frames` sont
+  regroupées sans rééchantillonnage et lues à 15 i/s. La visée utilise le modèle
+  BallFire avec FireArrow800.
+
+### Déplacements des dix personnages du Level 2
+
+- `BallZScreen.cs` crée dix sphères de rayon 0,3 et de masse 0,2. `SceneEditor.cpp`
+  tire leurs deux coordonnées horizontales à au moins deux unités des bords du carré
+  et les place à 2,5 unités de hauteur. Une nouvelle partie refait le tirage.
+- `Human.cpp` démarre avec deux composantes uniformes entre −1 et 1, puis
+  normalise le cap dans le plan horizontal. À chaque 21ᵉ appel, le cap pivote
+  d’un angle tiré entre −40° et +40°. Le réglage degrés de TV3D et le sens de
+  rotation ont été confirmés avec la DLL archivée.
+- La poussée horizontale vaut 0,2 unité de force, quelle que soit la vitesse
+  du personnage. Newton 3.14 donne un amortissement linéaire et angulaire
+  de 0,1045 à la création du corps. Le test du port compare le déplacement
+  et la vitesse horizontaux avant contact au relevé Newton.
+- Le port répartit les 21 mises à jour sur l’horloge de simulation à 60 Hz.
+  Le jeu d’origine comptait les appels de la boucle de rendu, dont la cadence
+  dépendait de la machine. Rapier assure le roulement, les contacts et la
+  gravité du plateau Web. Le Studio enregistre les positions et une graine
+  par personnage pour reproduire sa suite de changements de cap.
+
+### Fumée, ramassage et records
+
+- `Human.cpp` et `ParticleEffect.cpp` posent un émetteur blanc à quatre rayons
+  au-dessus de chaque sphère enflammée. Les nouvelles bouffées suivent la
+  position du personnage et les particules déjà émises continuent dans l’espace
+  de la scène. La source fixe une taille de 0,5 unité, une durée de vie de 1 s
+  et une réserve de 64 particules par humain du Level 2.
+- `RingSys.cpp` déplace et réinitialise son unique émetteur rouge sur l’anneau
+  ramassé. Les trois profils reproduisent ce départ uniquement quand la bille
+  prend un anneau. L’appel C# donne des billboards de 1 unité, 16 particules au
+  maximum et une durée de vie de 2 s. Un nouveau ramassage remplace le jet précédent.
+- Les deux émetteurs utilisent les pixels RGBA de `StockRoom/particle.dds` et un
+  intervalle de génération de 100 ms. Un essai de sauvegarde et de simulation des
+  émetteurs dans la DLL TV3D archivée confirme l’alpha et la gravité verticale
+  par défaut de −0,5 unité/s². Le port utilise un pas de 120 Hz, un aléa
+  déterministe et une décroissance linéaire de l’alpha. Le moteur TV3D mesuré
+  décale certaines naissances avec sa cadence de mise à jour.
+- Le C# compare le score du tour au meilleur du niveau et réécrit `levelList.xml`
+  en quittant. Le Web enregistre le maximum en simple précision dès le tour
+  valide, par niveau, dans IndexedDB. Deux onglets comparent leur score dans une
+  transaction. Le record est visible avant le départ et à la reprise dans le
+  Studio. Les chiffres fournis par l’archive restent dans les détails de la
+  source. Le record personnel appartient à ce navigateur et les sauvegardes de
+  scènes restent portables.
+- Relancer un profil ArduinoGUI recrée ses anneaux et ses tours. Les chiffres
+  du compte à rebours du défi Web sont retirés de ces sessions libres, ce qui
+  permet de relancer le niveau après un tour.
+
+Le relevé publie les empreintes des sources C++, C# et DLL, les paramètres des
+effets et les mesures de déplacement. [Relevé des jeux d’origine](../public/assets/ports/native-gameplay-v5.json).
+
+### Matériaux des trois plateaux
+
+- `BallZScreen.cs` transmet six répétitions à `addFloor`, que `Mesh.cpp` utilise
+  sur les deux axes. Les sols des trois profils ArduinoGUI retrouvent ce
+  réglage et les textures exactes du XML. Les sols Alien des Levels 1 et 3
+  gardent leurs cartes de normales. Le damier du Level 2 reprend le coefficient
+  diffus 0,15 de `MaterialCache.cpp` comme teinte dans le rendu Web.
+- Les murs `T` du Level 1 gardent les flèches `twoway.jpg`. Les murs `Z`
+  du Level 2 retrouvent `Wood03_normal.bmp`, copiée à l’octet près. Dans le
+  Level 3, les blocs `M` et `r` continuent dans la branche `T` du switch C++.
+  Les flèches couvrent maintenant les blocs plutôt que les seules plaques
+  du dessus. Le chemin exact `Metal03_normal.bmp` manque dans le Git historique
+  et le checkout consulté. Les variantes A, B et C ont d’autres noms.
+- Les deux tours d’arrivée sont rouges et les deux tours de demi-tour bleues.
+  Les humains en flammes reprennent le même bleu que les tours H/h. Les
+  volumes de passage restent invisibles. Les trois plateaux et leurs cartes
+  se rouvrent dans le Studio, où les matériaux restent éditables.
+- Le rendu PBR conserve les volumes Web. Un éclairage directionnel rend les
+  flèches du Level 3 lisibles sous le ciel de nuit, comme sur la capture
+  d’origine. TV3D appliquait aussi un décalage de hauteur sur les surfaces à
+  relief. [Relevé des matériaux et empreintes](../public/assets/ports/arduino-native/materials-v1.json).
+
+## Comportements encore à vérifier ou à porter
+
+- `GamePlayScreen.h` décrit « tous les anneaux », «5/10 tours» et «2/5 minutes» dans
+  un commentaire TODO. Le callback Start de SelectRace ne transfère pas ces options.
+  Ces choix ne sont pas annoncés comme des modes natifs achevés.
+- Le décalage de hauteur et l’équation d’éclairage TV3D restent à qualifier,
+  ainsi que la sélection PC/Arduino.
+- Les projectiles et les autres interactions spécifiques des anciens hosts restent
+  un lot distinct : ce lot qualifie leurs règles, leurs compteurs et leurs caméras.
+- World1, Map1, Great Slide et les maquettes de pistes gardent leurs défis/visites
+  déjà documentés. Un modèle ou une caméra générique ne suffit pas à prouver un
+  branchement natif de règles, HUD et caméra pour chaque composition.
+- ZombieKiller conserve sa chasse web reconstruite. Les squelettes d’IA natifs ne
+  deviennent pas une IA achevée à la faveur de ce lot.
+
+Le solveur physique, les commandes sûres, la pause et le HTML responsive sont actuels.
+Le compteur 3D du défi moderne de trois tours reste masqué et éditable dans les profils
+C# continus ; leur HUD source affiche les tours réels sans plafond.
+Les collisions reposent sur les volumes v2 ; les zones C++ reproduisent l’AABB mondiale
+des boîtes tournées de LapChecker, pas une ligne orientée inventée.
+
+## Jouer, modifier et retrouver sa scène
+
+1. Choisir une source, puis **Jouer la source**. La vue d’ensemble facilite la visite ;
+   la caméra native prend la main pendant le jeu. **C** bascule en caméra libre.
+2. **Sources** revient au sélecteur sans recréer le document. **Studio** conserve
+   objets masqués, modifications et poses physiques courantes.
+3. Dans le Studio complet, **Jeu · règles et caméra** modifie la fin de partie, la
+   cible d’anneaux ou de tours et la caméra. Un objet formula-field expose aussi ses
+   coefficients. Le Studio simple garde son bouton **Tester**, y compris sans bille.
+4. Enregistrer sous un nom, puis retrouver la scène dans **Mes créations**. La scène
+   enregistrée conserve son HUD et sa caméra quand on la teste après réouverture.
+
+Une modification d’objet empêche le sélecteur de l’écraser silencieusement.
+Un chargement retardé ne remplace ni un monde étranger portant le même identifiant,
+ni un transfert au Studio. Un échec de chargement garde un bouton de réessai.
+Le choix d’une source ne réécrit pas la bibliothèque personnelle de niveaux.
+
+Le panneau des scènes serveur cède son interface et sa session aux petits jeux,
+y compris quand il était déjà chargé sur l’accueil avant le passage par Jeux.
+Il redevient disponible au transfert vers le Studio. La réception couvre un serveur
+prêt avant ou après l’ouverture, sur ordinateur et mobile, avec un vrai clic Studio
+et une sauvegarde personnelle ; le serveur de ces tests utilise un dossier jetable.
+L’arrivée utilise le cadrage du Studio pour garder le plateau dégagé de ses panneaux.
+Cette vue d’édition ne modifie pas la caméra source enregistrée dans les règles.
+Le brouillard du port est reculé dans ces profils pour laisser les plateaux visibles
+aux distances de la vue d’ensemble et de l’éditeur en portrait. Il s’agit d’une
+adaptation du rendu actuel, distincte des poses et champs de vision retrouvés.
+
+## Contrat enregistré et compatibilité
+
+`rules.completion` vaut `goals` (défaut historique), `collectibles` (seuil indépendant
+des tours) ou `manual` (session continue). `rules.scoring` déclare la formule de score,
+son unité explicite et son échelle. `rules.presentation` contient `sourceId`, les champs
+HUD et une caméra `fixed`, `follow` ou `free`, sa position, cible facultative, FOV et
+lissage facultatifs. Le countdown facultatif enregistre délai, intervalle et groupe audio
+avec ses interactions ready/go. Les profils natifs de ce lot n’inventent pas de suivi actif.
+
+Les champs sont validés par le même validateur que le stockage et le runtime. Ils
+restent facultatifs ; les défis existants conservent leurs conditions de fin et la
+forme de leurs états. La configuration se sauvegarde ; le chronomètre et le meilleur
+score de la session sont des états de jeu transitoires.
+`rules.presentation.lastLapTrace` accepte un booléen. L’activation utilise un sujet
+unique et un déclencheur d’arrivée. Le détail du tour tracé est exposé dans
+`rules.status().lastLapTrace` pendant la session.
+
+`formula.layout: "native-grid"` restaure le domaine et les hauteurs natives. La limite
+de sécurité masque les valeurs non finies ou au-delà de±10000. Le mode board conserve
+la reprise web précédente (espacement0,13, décalage X, hauteur bornée sur le plateau).
+Ces choix de plateau ne sont plus décrits comme la géométrie originale.
+Les contrôles de coefficients préservent la configuration complète : le bloc public
+`patch.formula` remplace sa configuration, ce n’est pas un patch de sous-champs implicite.
+
+## Sources, conservation et contrôles
+
+[La version courante](../public/assets/ports/native-gameplay-v3.json) publie les
+33 sources du relevé précédent et 26 sources du dépôt historique, la caméra Unity,
+les médias et les recherches restantes. Les URLs v1 et v2 servent leurs relevés
+d’origine. Les fixtures de code conservent leurs octets. Les mesures TV3D utilisent
+une copie de la DLL dans un dossier de travail et un programme de test dédié.
+L’archive et les anciens worktrees restent intacts. Ce lot n’autorise aucune suppression.
+
+```powershell
+node scripts/vendor-native-gameplay.mjs --check
+node scripts/vendor-native-gameplay.mjs --check --audit-source
+python scripts/vendor-arduino-native.py "E:/Media/Datalake/Tech/Repos/GraphysX" --check
+node scripts/vendor-suzanne-airplane.mjs --check --audit-source
+node --test test/native-gameplay.test.mjs
+node scripts/audit-revival-census.mjs
+node scripts/verify.mjs --checks=native-gameplay,native-gameplay-lifecycle,native-gameplay-arduino-effects --wait
+npm run verify -- --wait
+```
+
+Le test Node vérifie notamment objectifs indépendants, tours continus, score/unité,
+contrats invalides, HUD, grille native et cadence du tracé à la limite du tour.
+Les parcours navigateur exercent vrais
+contrôles clavier, caméra libre, passages dans les triggers Rapier, huit compositions,
+édition Studio, sauvegarde puis nouveau processus navigateur, quatre tailles d’écran
+et les clôtures de chargement. Les passages par téléportation de test sont des sondes
+fonctionnelles de triggers ; ils ne certifient pas un tour entièrement piloté au clavier.
+Les captures du tracé mesurent aussi les pixels jaunes à l’écran après un tour, dans
+les deux profils et dans une scène rouverte depuis le Studio.
+Le parcours ArduinoGUI contrôle la marche des personnages pendant une partie
+et après réouverture dans le Studio. Il mesure aussi les pixels de fumée et du
+jet rouge, puis vérifie les records après redémarrage, depuis deux onglets et
+en cas d’accès au stockage refusé.
+
+Les résultats réels et la révision publiée sont consignés dans la PR et les reçus de
+livraison. Un script présent dans le dépôt ne constitue pas à lui seul une réussite.
+La validation matérielle, le confort de pilotage et la fidélité pixel par pixel ne
+sont pas impliqués par les réceptions automatisées.

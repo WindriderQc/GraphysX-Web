@@ -33,6 +33,9 @@ import type { FirstCreationApplication } from "./first-creation-app";
 import type { DnaCreationApplication } from "./dna-creation-app";
 import type { CubzMenuApplication } from "./cubz-menu-app";
 import type { ImprezaApplication } from "./impreza-app";
+import type { FlightxApplication } from "./flightx-app";
+import type { MaisonApplication } from "./maison-app";
+import type { ArchiveRevivalApplication } from "./archive-revival-app";
 import type { SceneBrowser } from "./scene-browser";
 import type { LiveAgentPresenceController, LiveAgentPresenceState } from "./live-agent-presence";
 import type { LiveMissionRuntimeController, LiveMissionRuntimeState } from "./live-mission-runtime";
@@ -139,6 +142,8 @@ const hostOriginAllowList = parseHostOriginAllowList(import.meta.env.VITE_GRAPHY
 // case for EV3 — hence a value, not a boolean.
 const appParam = document.documentElement.dataset.mathLabLevel === "numbers" ? "make-ten" : (params.get("app") ?? "").trim();
 const localScene = params.get("localScene")?.trim() || null;
+const localDraft = params.get("localDraft")?.trim() || null;
+const localVersion = params.get("localVersion")?.trim() || null;
 
 const sessionParam = params.get("session");
 const liveSessionRequested = Boolean(
@@ -220,6 +225,7 @@ if (appParam === "quest3") {
     // Editors entered from Browse hold a different world. Their Showroom exit must rebuild
     // the GraphysX welcome scene instead of mounting Nestor's controls over unrelated scene targets.
     let restoreShowroomOnEditorExit = false;
+    let editorReturnClock: { worldId: string | null; paused: boolean } | null = null;
     // DOM topics and physical consoles share this guard. A live client owns its operation
     // path and role checks, so Nestor cannot make an unbroadcast local commit while attached.
     let nestorBlockedByLiveSession = (): boolean => false;
@@ -254,9 +260,15 @@ if (appParam === "quest3") {
         syncFrontDoor();
         return;
       }
+      if (host.mode !== "editor") {
+        const clock = host.world.getClock(); editorReturnClock = { worldId: clock.worldId, paused: clock.paused };
+      }
       restoreShowroomOnEditorExit = false;
       requestShowroomInteraction(false);
-      void host.enterEditor();
+      void host.enterEditor().then(() => {
+        if (host.mode !== "editor" || nestorBlockedByLiveSession()) return;
+        host.api.pause(true); host.editor?.showStudio();
+      });
     };
     const enterBrowsedEditor = (): void => {
       if (nestorBlockedByLiveSession()) {
@@ -268,7 +280,83 @@ if (appParam === "quest3") {
       }
       restoreShowroomOnEditorExit = true;
       requestShowroomInteraction(false);
-      void host.enterEditor();
+      void host.enterEditor().then(() => {
+        if (host.mode !== "editor" || nestorBlockedByLiveSession()) return;
+        host.api.pause(true);
+        const destination = new URLSearchParams(window.location.search);
+        if (destination.get("view") === "source" && !destination.has("studio")) host.editor?.setExperience("complete");
+        else host.editor?.showStudio();
+      });
+    };
+    const frameLoadedStudio = (): void => {
+      const initial = host.api.state();
+      if (!initial) return;
+      void host.editorReady().then(editor => {
+        const current = host.api.state();
+        if (!editor || host.mode !== "editor" || nestorBlockedByLiveSession() || current?.world.id !== initial.world.id || current.revision !== initial.revision) return;
+        editor.showViewport(); host.frameLoadedStudio();
+      });
+    };
+    const personalSceneLocation = (name: string | null, draftKey: string | null = null, versionKey: string | null = null): void => {
+      if (nestorBlockedByLiveSession()) return;
+      const target = new URL(import.meta.env.BASE_URL, window.location.href);
+      target.searchParams.set("host", "editor"); target.searchParams.set("studio", host.editor?.uiState().experience ?? "simple"); target.searchParams.set("paused", "1");
+      if (name) target.searchParams.set("localScene", name);
+      if (draftKey) target.searchParams.set("localDraft", draftKey);
+      if (versionKey) target.searchParams.set("localVersion", versionKey);
+      const explicitStore = new URLSearchParams(window.location.search).get("store");
+      if (explicitStore) target.searchParams.set("store", explicitStore);
+      window.history.replaceState(null, "", target); document.title = (name || (versionKey ? "Autre version" : "Brouillon")) + " · GraphysX";
+      returnFromApplicationStudio = true;
+    };
+    const openPersonalLibrary = (): void => {
+      if (nestorBlockedByLiveSession()) { syncFrontDoor(); return; }
+      stopNestorTour();
+      const fromEditor = host.mode === "editor";
+      requestShowroomInteraction(false);
+      if (!fromEditor) { welcome?.dispose(); welcome = null; }
+      let cancelled = false, opened = false;
+      personalLibraryOpen = true; activeShelf = () => { cancelled = true; personalLibraryOpen = false; };
+      void import("./personal-scenes-view").then(({ mountPersonalScenes }) => {
+        if (cancelled) return;
+        const close = mountPersonalScenes(root, {
+          onOpen: async (entry, isCurrent) => {
+            const initial = host.api.state(), mode = host.mode;
+            const ownsOpening = (): boolean => {
+              const current = host.api.state();
+              return isCurrent() && host.mode === mode && !nestorBlockedByLiveSession() && !sceneBrowser?.session() && current?.world.id === initial?.world.id && current?.revision === initial?.revision;
+            };
+            const editor = await host.editorReady();
+            if (!isCurrent() || !editor) return "L’ouverture a été interrompue.";
+            if (nestorBlockedByLiveSession()) return "Quitte la session partagée avant de changer de scène.";
+            if (sceneBrowser?.session()) return "Une scène du serveur est ouverte. Ferme-la dans le panneau du serveur avant d’ouvrir une scène locale.";
+            if (!ownsOpening()) return "Le monde a changé pendant l’ouverture. Ton travail actuel est conservé.";
+            const error = await editor.openPersonalScene(entry, ownsOpening);
+            if (error) return error;
+            opened = true; personalWorld = true; sceneBrowser?.setEnabled(false);
+            welcome?.dispose(); welcome = null; showroomEnvironment?.(); showroomEnvironment = null;
+            host.applyEnvironment(); restoreShowroomOnEditorExit = true;
+            const loaded = host.api.state();
+            await host.enterEditor();
+            if (host.mode !== "editor" || nestorBlockedByLiveSession() || host.api.state()?.world.id !== loaded?.world.id || host.api.state()?.revision !== loaded?.revision) return null;
+            editor.showStudio(); editor.showViewport(); host.frameLoadedStudio();
+            const versionKey = entry.key.startsWith("graphysx.legacy-scene.v1.") ? entry.key : null;
+            personalSceneLocation(entry.kind === "scene" && !versionKey ? entry.name : null, entry.kind === "draft" ? entry.key : null, versionKey);
+            requestShowroomInteraction(false);
+            return null;
+          },
+          onClose: () => {
+            personalLibraryOpen = false; activeShelf = null;
+            if (!opened && !fromEditor) remountFrontDoor(".gx-go-personal");
+          },
+          server: sceneBrowser ? { label: new URL(storeUrl, window.location.href).host, onOpen: () => {
+            host.editor?.setExperience("complete"); sceneBrowser?.setEnabled(true);
+            const toggle = sceneBrowser?.element.querySelector<HTMLButtonElement>("[data-action=collapse]");
+            if (toggle?.getAttribute("aria-expanded") === "false") toggle.click();
+          } } : undefined,
+        });
+        activeShelf = () => { cancelled = true; close(); };
+      }).catch((error: unknown) => { personalLibraryOpen = false; if (!cancelled) showStartupError(root, error); });
     };
     /**
      * Asking Nestor for a capability now composes a proposal instead of committing.
@@ -484,18 +572,218 @@ if (appParam === "quest3") {
      * Keyed by id rather than a boolean because this is the seam a second application uses, not
      * a special case for EV3.
      */
-    let appSurface: TenWorkshopApplication | KidxApplication | LlmXApplication | DiskxApplication | EcosystemApplication | NetxApplication | IslandApplication | FirstCreationApplication | DnaCreationApplication | CubzMenuApplication | ImprezaApplication | null = null;
+    let appSurface: TenWorkshopApplication | KidxApplication | LlmXApplication | DiskxApplication | EcosystemApplication | NetxApplication | IslandApplication | FirstCreationApplication | DnaCreationApplication | CubzMenuApplication | ImprezaApplication | FlightxApplication | MaisonApplication | ArchiveRevivalApplication | null = null;
     // Application surfaces own the whole play viewport. Keep this separate from the lazy
     // surface module so later host chrome (notably the asynchronously mounted scene browser)
     // can respect the route before the application's import has finished.
     let applicationOpen = false;
+    let personalWorld = false;
+    let personalLibraryOpen = false;
     let returnFromApplicationStudio = false;
     let sceneBrowser: SceneBrowser | null = null;
     const openApplication = (id: string): boolean => {
-      if (id !== "make-ten" && id !== "ev3-lab" && id !== "llmx" && id !== "diskx" && id !== "ecosystem" && id !== "netx" && id !== "island" && id !== "creation" && id !== "dna" && id !== "cubx" && id !== "impreza" && id !== "flightx") return false;
+      if (id !== "make-ten" && id !== "ev3-lab" && id !== "llmx" && id !== "diskx" && id !== "ecosystem" && id !== "netx" && id !== "island" && id !== "creation" && id !== "dna" && id !== "cubx" && id !== "impreza" && id !== "flightx" && id !== "maison" && id !== "playground" && id !== "dominus" && id !== "tracks" && id !== "xml-worlds" && id !== "ballz18" && id !== "zombiekiller" && id !== "sky-selector" && id !== "car-selector" && id !== "blender-level1" && id !== "spline-flight" && id !== "device-lab" && id !== "native-particles" && id !== "native-games") return false;
       if (applicationOpen) return true;
       applicationOpen = true;
       requestShowroomInteraction(false);
+      if (id === "device-lab") {
+        showroomEnvironment?.(); showroomEnvironment = null;
+        const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", id);
+        if (explicitStore) destination.searchParams.set("store", explicitStore);
+        history.replaceState(null, "", destination.pathname + destination.search);
+        void import("./device-lab-app").then(({ mountDeviceLab }) => {
+          if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
+          appSurface = mountDeviceLab(root, host, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
+          }, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
+            const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("host", "editor");
+            if (explicitStore) destination.searchParams.set("store", explicitStore);
+            history.replaceState(null, "", destination.pathname + destination.search);
+            sceneBrowser?.setEnabled(!nestorBlockedByLiveSession()); host.applyEnvironment(); enterBrowsedEditor();
+            void host.editorReady().then(editor => { if (host.mode === "editor" && matchMedia("(max-width:700px)").matches) editor?.showViewport(); });
+          });
+        }).catch((error: unknown) => showStartupError(root, error));
+        return true;
+      }
+      if (id === "native-games") {
+        // Games can open after the store browser has already mounted on Home.
+        // Cede both its chrome and session authority before the app loads its world.
+        sceneBrowser?.setEnabled(false);
+        showroomEnvironment?.(); showroomEnvironment = null;
+        const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", id);
+        const profile = new URLSearchParams(location.search).get("profile"); if (profile) destination.searchParams.set("profile", profile);
+        if (explicitStore) destination.searchParams.set("store", explicitStore);
+        history.replaceState(null, "", destination.pathname + destination.search);
+        void import("./native-games-app").then(({ mountNativeGames }) => {
+          if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
+          appSurface = mountNativeGames(root, host, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
+          }, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
+            const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("host", "editor");
+            if (explicitStore) destination.searchParams.set("store", explicitStore);
+            history.replaceState(null, "", destination.pathname + destination.search);
+            sceneBrowser?.setEnabled(!nestorBlockedByLiveSession()); host.applyEnvironment(); enterBrowsedEditor();
+            frameLoadedStudio();
+          });
+        }).catch((error: unknown) => showStartupError(root, error));
+        return true;
+      }
+      if (id === "native-particles") {
+        showroomEnvironment?.(); showroomEnvironment = null;
+        const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", id);
+        const effect = new URLSearchParams(location.search).get("effect"); if (effect) destination.searchParams.set("effect", effect);
+        if (explicitStore) destination.searchParams.set("store", explicitStore);
+        history.replaceState(null, "", destination.pathname + destination.search);
+        void import("./native-particles-app").then(({ mountNativeParticles }) => {
+          if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
+          appSurface = mountNativeParticles(root, host, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
+          }, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
+            const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("host", "editor");
+            if (explicitStore) destination.searchParams.set("store", explicitStore);
+            history.replaceState(null, "", destination.pathname + destination.search);
+            sceneBrowser?.setEnabled(!nestorBlockedByLiveSession()); host.applyEnvironment(); enterBrowsedEditor();
+            void host.editorReady().then(editor => { if (host.mode === "editor" && matchMedia("(max-width:700px)").matches) editor?.showViewport(); });
+          });
+        }).catch((error: unknown) => showStartupError(root, error));
+        return true;
+      }
+      if (id === "blender-level1" || id === "spline-flight") {
+        showroomEnvironment?.(); showroomEnvironment = null;
+        const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", id);
+        if (explicitStore) destination.searchParams.set("store", explicitStore);
+        history.replaceState(null, "", destination.pathname + destination.search);
+        void import("./archive-prototypes-app").then(({ mountArchivePrototypes }) => {
+          if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
+          appSurface = mountArchivePrototypes(root, host, id, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
+          }, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
+            const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("host", "editor");
+            if (explicitStore) destination.searchParams.set("store", explicitStore);
+            history.replaceState(null, "", destination.pathname + destination.search);
+            sceneBrowser?.setEnabled(!nestorBlockedByLiveSession()); host.applyEnvironment(); enterBrowsedEditor();
+            void host.editorReady().then(editor => { if (host.mode === "editor" && matchMedia("(max-width:700px)").matches) editor?.showViewport(); });
+          });
+        }).catch((error: unknown) => showStartupError(root, error));
+        return true;
+      }
+      if (id === "sky-selector" || id === "car-selector") {
+        showroomEnvironment?.(); showroomEnvironment = null;
+        const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", id);
+        const sky = params.get("sky"); if (sky) destination.searchParams.set("sky", sky);
+        if (explicitStore) destination.searchParams.set("store", explicitStore);
+        history.replaceState(null, "", destination.pathname + destination.search);
+        void import("./archive-selectors-app").then(({ mountArchiveSelectors }) => {
+          if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
+          appSurface = mountArchiveSelectors(root, host, id, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
+          }, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
+            const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("host", "editor");
+            if (explicitStore) destination.searchParams.set("store", explicitStore);
+            history.replaceState(null, "", destination.pathname + destination.search);
+            sceneBrowser?.setEnabled(!nestorBlockedByLiveSession()); host.applyEnvironment(); enterBrowsedEditor();
+            void host.editorReady().then(editor => { if (host.mode === "editor" && matchMedia("(max-width:700px)").matches) editor?.showViewport(); });
+          });
+        }).catch((error: unknown) => showStartupError(root, error));
+        return true;
+      }
+      if (id === "zombiekiller") {
+        showroomEnvironment?.(); showroomEnvironment = null;
+        const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", "zombiekiller");
+        if (explicitStore) destination.searchParams.set("store", explicitStore);
+        history.replaceState(null, "", destination.pathname + destination.search);
+        void import("./zombiekiller-app").then(({ mountZombieKiller }) => {
+          if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
+          appSurface = mountZombieKiller(root, host, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
+          }, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
+            const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("host", "editor");
+            if (explicitStore) destination.searchParams.set("store", explicitStore);
+            history.replaceState(null, "", destination.pathname + destination.search);
+            sceneBrowser?.setEnabled(!nestorBlockedByLiveSession()); host.applyEnvironment(); enterBrowsedEditor();
+            void host.editorReady().then(editor => { if (host.mode === "editor" && matchMedia("(max-width:700px)").matches) editor?.showViewport(); });
+          });
+        }).catch((error: unknown) => showStartupError(root, error));
+        return true;
+      }
+      if (id === "ballz18") {
+        showroomEnvironment?.(); showroomEnvironment = null;
+        const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", "ballz18");
+        if (explicitStore) destination.searchParams.set("store", explicitStore);
+        history.replaceState(null, "", destination.pathname + destination.search);
+        void import("./ballz18-app").then(({ mountBallz18 }) => {
+          if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
+          appSurface = mountBallz18(root, host, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
+          }, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
+            const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("host", "editor");
+            if (explicitStore) destination.searchParams.set("store", explicitStore);
+            history.replaceState(null, "", destination.pathname + destination.search);
+            sceneBrowser?.setEnabled(!nestorBlockedByLiveSession()); host.applyEnvironment(); enterBrowsedEditor();
+            void host.editorReady().then(editor => { if (host.mode === "editor" && matchMedia("(max-width:700px)").matches) editor?.showViewport(); });
+          });
+        }).catch((error: unknown) => showStartupError(root, error));
+        return true;
+      }
+      if (id === "xml-worlds") {
+        showroomEnvironment?.(); showroomEnvironment = null;
+        void import("./archive-xml-worlds-app").then(({ mountXmlWorlds }) => {
+          if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
+          appSurface = mountXmlWorlds(root, host, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
+          }, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
+            const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("host", "editor");
+            if (explicitStore) destination.searchParams.set("store", explicitStore);
+            history.replaceState(null, "", destination.pathname + destination.search);
+            sceneBrowser?.setEnabled(!nestorBlockedByLiveSession()); host.applyEnvironment(); enterBrowsedEditor();
+            void host.editorReady().then(editor => { if (host.mode === "editor" && matchMedia("(max-width:700px)").matches) editor?.showViewport(); });
+          });
+        }).catch((error: unknown) => showStartupError(root, error));
+        return true;
+      }
+      if (id === "tracks") {
+        showroomEnvironment?.(); showroomEnvironment = null;
+        void import("./archive-tracks-app").then(({ mountArchiveTracks }) => {
+          if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
+          appSurface = mountArchiveTracks(root, host, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
+          }, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
+            const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("host", "editor");
+            if (explicitStore) destination.searchParams.set("store", explicitStore);
+            history.replaceState(null, "", destination.pathname + destination.search);
+            sceneBrowser?.setEnabled(!nestorBlockedByLiveSession()); host.applyEnvironment(); enterBrowsedEditor();
+            void host.editorReady().then(editor => { if (host.mode === "editor" && matchMedia("(max-width:700px)").matches) editor?.showViewport(); });
+          });
+        }).catch((error: unknown) => showStartupError(root, error));
+        return true;
+      }
+      if (id === "playground" || id === "dominus") {
+        showroomEnvironment?.(); showroomEnvironment = null;
+        void import("./archive-revival-app").then(({ mountArchiveRevival }) => {
+          if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
+          appSurface = mountArchiveRevival(root, host, id, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false;
+            window.location.assign(import.meta.env.BASE_URL);
+          }, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
+            const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("host", "editor");
+            if (explicitStore) destination.searchParams.set("store", explicitStore);
+            history.replaceState(null, "", destination.pathname + destination.search);
+            sceneBrowser?.setEnabled(!nestorBlockedByLiveSession()); host.applyEnvironment(); enterBrowsedEditor();
+            void host.editorReady().then(editor => { if (host.mode === "editor" && matchMedia("(max-width: 700px)").matches) editor?.showViewport(); });
+          });
+        }).catch((error: unknown) => showStartupError(root, error));
+        return true;
+      }
       if (id === "make-ten") {
         showroomEnvironment?.();
         showroomEnvironment = null;
@@ -511,11 +799,13 @@ if (appParam === "quest3") {
       }
       if (id === "cubx") {
         showroomEnvironment?.(); showroomEnvironment = null;
-        void import("./cubz-menu-app").then(async ({ mountCubzMenu }) => {
-          appSurface = await mountCubzMenu(root, host, () => {
+        const sourceAtmel = new URLSearchParams(location.search).get("view") === "atmel";
+        const launchRevision = host.api.state()?.revision;
+        const exitCubx = () => {
             appSurface?.dispose(); appSurface = null;
             window.location.assign(import.meta.env.BASE_URL);
-          }, () => {
+        };
+        const studioCubx = () => {
             appSurface?.dispose(); appSurface = null; applicationOpen = false;
             returnFromApplicationStudio = true;
             const studioLocation = new URL(import.meta.env.BASE_URL, window.location.href);
@@ -525,6 +815,73 @@ if (appParam === "quest3") {
             sceneBrowser?.setEnabled(!nestorBlockedByLiveSession());
             host.applyEnvironment();
             enterBrowsedEditor();
+            if (sourceAtmel && host.api.state()?.world.id === "archive-cubx-atmel-pose") frameLoadedStudio();
+        };
+        const mounted = sourceAtmel
+          ? import("./cubx-atmel-app").then(({ mountCubxAtmel }) => {
+              if (nestorBlockedByLiveSession() || !applicationOpen || host.api.state()?.revision !== launchRevision) throw new DOMException("World changed before archive loading", "AbortError");
+              return mountCubxAtmel(root, host, exitCubx, studioCubx, () => !nestorBlockedByLiveSession() && applicationOpen);
+            })
+          : import("./cubz-menu-app").then(({ mountCubzMenu }) => mountCubzMenu(root, host, exitCubx, studioCubx));
+        void mounted.then(surface => { appSurface = surface; }).catch((error: unknown) => {
+          if (error instanceof DOMException && error.name === "AbortError") { applicationOpen = false; syncFrontDoor(); return; }
+          showStartupError(root, error);
+        });
+        return true;
+      }
+      if (id === "maison") {
+        showroomEnvironment?.(); showroomEnvironment = null;
+        if (new URLSearchParams(location.search).get("view") === "source") {
+          void Promise.all([import("./archive-worlds"), import("./archive-workbench")]).then(([{ buildArchiveWorld }, { mountArchiveWorkbench }]) => {
+            if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
+            const result = host.api.create(buildArchiveWorld("maison"));
+            if (!result.ok) throw new Error(result.error ?? "Impossible d’ouvrir la composition source.");
+            applicationOpen = false; returnFromApplicationStudio = true; host.applyEnvironment(); enterBrowsedEditor();
+            mountArchiveWorkbench(root, host, "maison");
+            void host.editorReady().then(editor => { if (host.mode === "editor" && matchMedia("(max-width: 700px)").matches) editor?.showViewport(); });
+          }).catch((error: unknown) => showStartupError(root, error));
+        } else {
+          void import("./maison-app").then(({ mountMaison }) => {
+            if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
+            appSurface = mountMaison(root, host, () => {
+              appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
+            }, () => {
+              const selectedModel = host.api.query({ ids: ["maison-kitchen"] })[0]?.visible ? "cuisine-model" : "maison-source-model";
+              appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
+              const studioLocation = new URL(import.meta.env.BASE_URL, window.location.href); studioLocation.searchParams.set("host", "editor");
+              if (explicitStore) studioLocation.searchParams.set("store", explicitStore);
+              history.replaceState(null, "", studioLocation.pathname + studioLocation.search);
+              sceneBrowser?.setEnabled(!nestorBlockedByLiveSession()); host.applyEnvironment(); enterBrowsedEditor();
+              void host.editorReady().then(editor => { if (host.mode !== "editor") return; if (matchMedia("(max-width: 700px)").matches) editor?.showViewport(); else editor?.selectEntity(selectedModel); });
+            });
+          }).catch((error: unknown) => showStartupError(root, error));
+        }
+        return true;
+      }
+      if (id === "flightx" && new URLSearchParams(location.search).get("view") !== "source") {
+        showroomEnvironment?.(); showroomEnvironment = null;
+        void import("./flightx-app").then(({ mountFlightx }) => {
+          appSurface = mountFlightx(root, host, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false;
+            window.location.assign(import.meta.env.BASE_URL);
+          }, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false;
+            returnFromApplicationStudio = true;
+            const studioLocation = new URL(import.meta.env.BASE_URL, window.location.href);
+            studioLocation.searchParams.set("host", "editor");
+            if (explicitStore) studioLocation.searchParams.set("store", explicitStore);
+            history.replaceState(null, "", studioLocation.pathname + studioLocation.search);
+            sceneBrowser?.setEnabled(!nestorBlockedByLiveSession());
+            host.applyEnvironment(); enterBrowsedEditor();
+            if (host.world.getClock().worldId === "archive-flightx") void import("./archive-workbench").then(({ mountArchiveWorkbench }) => {
+              if (host.mode === "editor" && host.world.getClock().worldId === "archive-flightx") mountArchiveWorkbench(root, host, "flightx");
+            });
+            void host.editorReady().then(editor => {
+              if (host.mode === "editor" && host.api.query({ ids: ["flight-plane-model"] }).length) {
+                if (matchMedia("(max-width: 700px)").matches) editor?.showViewport();
+                else editor?.selectEntity("flight-plane-model");
+              }
+            });
           });
         }).catch((error: unknown) => showStartupError(root, error));
         return true;
@@ -572,24 +929,26 @@ if (appParam === "quest3") {
       if (id === "dna") {
         showroomEnvironment?.();
         showroomEnvironment = null;
-        void import("./dna-creation-app").then(({ mountDnaCreation }) => {
-          appSurface = mountDnaCreation(root, host, () => {
+        const launchRevision = host.api.state()?.revision;
+        void import("./dna-creation-app").then(async ({ mountDnaCreation }) => {
+          appSurface = await mountDnaCreation(root, host, () => {
             appSurface?.dispose();
             appSurface = null;
             window.location.assign(import.meta.env.BASE_URL);
-          }, params.get("resume") === "1");
+          }, params.get("resume") === "1", () => applicationOpen && !nestorBlockedByLiveSession() && host.api.state()?.revision === launchRevision);
         }).catch((error: unknown) => showStartupError(root, error));
         return true;
       }
       if (id === "creation") {
         showroomEnvironment?.();
         showroomEnvironment = null;
-        void import("./first-creation-app").then(({ mountFirstCreation }) => {
-          appSurface = mountFirstCreation(root, host, () => {
+        const launchRevision = host.api.state()?.revision;
+        void import("./first-creation-app").then(async ({ mountFirstCreation }) => {
+          appSurface = await mountFirstCreation(root, host, () => {
             appSurface?.dispose();
             appSurface = null;
             window.location.assign(import.meta.env.BASE_URL);
-          }, params.get("resume") === "1");
+          }, params.get("resume") === "1", () => applicationOpen && !nestorBlockedByLiveSession() && host.api.state()?.revision === launchRevision);
         }).catch((error: unknown) => showStartupError(root, error));
         return true;
       }
@@ -694,6 +1053,7 @@ if (appParam === "quest3") {
             onOpenNetX: () => { window.location.search = "?app=netx"; },
             onOpenIsland: () => { window.location.search = "?app=island"; },
             onOpenArchive: () => openBrowse("archive"),
+            onOpenPersonalScenes: openPersonalLibrary,
             onNextGeneration: () => {
               if (nestorBlockedByLiveSession()) return;
               const grove = host.api.query({ ids: ["showroom-dna-grove"] })[0];
@@ -745,8 +1105,8 @@ if (appParam === "quest3") {
       // kind of thing that moves the revision out from under it.
       if (nestorState?.proposal) welcome.showProposal(nestorState.proposal, nestorState.proposalStale);
     };
-    const focusFrontDoor = (): void => {
-      queueMicrotask(() => document.querySelector<HTMLButtonElement>(".gx-go-editor")?.focus());
+    const focusFrontDoor = (selector = ".gx-go-editor"): void => {
+      queueMicrotask(() => document.querySelector<HTMLButtonElement>(selector)?.focus());
     };
     let observedProposalView = "";
     const syncFrontDoor = (): void => {
@@ -773,9 +1133,11 @@ if (appParam === "quest3") {
       // Callers can reach here with a welcome card already up (exitEditor mounts one);
       // recomposing must not stack a second card on top of it.
       restoreShowroomOnEditorExit = false;
+      personalWorld = false;
       welcome?.dispose();
       welcome = null;
       composeShowroom(host.api);
+      host.api.pause(false);
       nestor?.reset();
       host.applyEnvironment();
       showroomEnvironment?.();
@@ -813,11 +1175,11 @@ if (appParam === "quest3") {
     // Chrome only — for backing out of an overlay that never touched the world. The welcome
     // card disposes itself the moment a destination is clicked, so whoever dismisses that
     // destination must put it back or the front door is a dead end.
-    const remountFrontDoor = (): void => {
+    const remountFrontDoor = (focusSelector = ".gx-go-editor"): void => {
       activeShelf = null;
       requestShowroomInteraction(true);
       mountFrontDoor();
-      focusFrontDoor();
+      focusFrontDoor(focusSelector);
     };
     const openGamesShelf = (showArchiveCup = false): void => {
       stopNestorTour();
@@ -833,6 +1195,9 @@ if (appParam === "quest3") {
           return;
         }
         const composed = [
+          { id: "archive-native-games", label: "Petits jeux · les versions d’origine", meta: "8 profils C++/C#/Unity · objectifs, HUD et caméras · accès au Studio", play: (): Promise<void> => { openApplication("native-games"); return Promise.resolve(); } },
+          { id: "archive-zombiekiller", label: "ZombieKiller · La chasse retrouvée", meta: "Cage et textures C++ · chasse / infection de la reprise web · accès au Studio", play: (): Promise<void> => { openApplication("zombiekiller"); return Promise.resolve(); } },
+          { id: "archive-ballz18-ai", label: "BallZ18 · Le circuit IA", meta: "Circuit Blender et cage FBX d’origine · trois tours avec BallAI · accès au Studio", play: (): Promise<void> => { openApplication("ballz18"); return Promise.resolve(); } },
           {
             id: "ballsy-slime",
             label: "Ballsy : la course du volcan",
@@ -1031,7 +1396,7 @@ if (appParam === "quest3") {
             showroomEnvironment?.();
             showroomEnvironment = null;
           },
-          onClose: () => remountFrontDoor(),
+          onClose: () => remountFrontDoor(".gx-go-games"),
         });
       });
     };
@@ -1051,12 +1416,13 @@ if (appParam === "quest3") {
         }
         activeShelf = mountBrowseShelf(root, {
           api: host.api,
+          onOpenPersonalScenes: openPersonalLibrary,
           initialCollection,
           canNavigate: () => !nestorBlockedByLiveSession(),
-          featuredStarter: {
-            id: "glow-garden",
-            eyebrow: "COMMENCER ICI",
-            badges: ["Monde lumineux", "Tout est modifiable", "Sans connexion"],
+          featuredComposed: {
+            id: "nacre-quest3",
+            eyebrow: "UNE EXPÉDITION À VIVRE",
+            badges: ["Station 3D", "Écran, mobile et VR", "Mission guidée"],
           },
           // The recovered vehicle garage is composed, not a starter definition, so it comes in
           // as a composed row. main.ts supplies it because framing needs the host, which the
@@ -1064,6 +1430,7 @@ if (appParam === "quest3") {
           composed: [
             {
               id: "nacre-quest3", label: "NACRE · Observatoire orbital",
+              openLabel: "Explorer la station",
               summary: "Une station sci-fi à explorer sur écran ou dans votre Quest. Galerie vitrée, réacteur et belvédère planétaire.",
               meta: "Création originale · WebXR · Quest 3",
               open: () => { window.location.assign(import.meta.env.BASE_URL + "?app=quest3"); },
@@ -1138,11 +1505,31 @@ if (appParam === "quest3") {
             // scene, so their simulation vocabulary is selectable and editable.
             // The recovered Voie Lactee vignette. Same shape as the playgrounds: it opens in the
             // editor like any browsed scene.
-            // The recovered Maison massing model.
+            // Complete source-backed archive applications share the Studio world.
+            ...([
+              { app: "sky-selector", id: "archive-sky-selector", label: "Les cinq ciels · le sélecteur retrouvé", openLabel: "Choisir un ciel", summary: "Cinq cubes tournants et leurs panoramas d’origine. Entre dans un ciel, retrouve le garage sous cette ambiance puis conserve ta scène dans le Studio.", meta: "Clear Blue · SkyX · Clear Night · Lost Valley · Winter" },
+              { app: "car-selector", id: "archive-car-selector", label: "Garage Impreza · le sélecteur retrouvé", openLabel: "Inspecter le garage", summary: "Une Impreza, ses quatre roues, son terrain et l’eau du sélecteur C++. Inspecte les modèles, rejoue la chute d’origine puis ouvre ta version dans le Studio.", meta: "Géométrie TVM · relief et médias d’origine · physique et reflets adaptés" },
+              { app: "blender-level1", id: "archive-blender-level1", label: "Level1 · le prototype Blender", openLabel: "Explorer Level1", summary: "La surface complète du fichier Blender, sa lampe et sa caméra d’origine. Visite cette maquette puis conserve ta version dans le Studio.", meta: "11 328 triangles évalués · maquette distincte des jeux Level1" },
+              { app: "spline-flight", id: "archive-spline-flight", label: "Spline · le trajet retrouvé", openLabel: "Suivre l’avion", summary: "L’avion TVM suit les sept points du trajet historique. Compare la ligne d’origine et la boucle actuelle, puis modifie la scène dans le Studio.", meta: "7 points XML · AirplaneLP d’origine · contrôleur et caméra adaptés" },
+              { app: "device-lab", id: "archive-device-lab", label: "Laboratoire · entrées et appareils", openLabel: "Explorer les commandes", summary: "Cinq profils historiques, le moniteur d’entrées et les trames d’origine. Explore les sorties et les servos en simulation, puis conserve le banc dans le Studio.", meta: "PhysX Robot · BallZ18 · Scene3D · MeArm · AtmelCubx · simulation" },
+              { app: "native-games", id: "archive-native-games", label: "Petits jeux · règles et caméras d’origine", openLabel: "Rejouer les sources", summary: "Retrouve les versions C++, C# et Unity : objectifs, compteurs, caméras et formules. Compare les comportements attestés, puis garde ta scène dans le Studio.", meta: "8 profils sources · règles et caméra sauvegardées · adaptations signalées" },
+              { app: "native-particles", id: "archive-native-particles", label: "Effets TV3D · la bibliothèque retrouvée", openLabel: "Explorer les effets", summary: "Explosions, traces et animation des émetteurs : compare les sources et les reconstructions, puis conserve tes effets dans le Studio.", meta: "34 variantes · 64 émetteurs · 14 images d’origine · 3 reconstructions explicites" },
+              { app: "zombiekiller", id: "archive-zombiekiller", label: "ZombieKiller · La chasse retrouvée", openLabel: "Jouer à ZombieKiller", summary: "La cage C++, les sphères et les textures retrouvent la chasse de la première reprise web. Protège les humains, puis conserve ton arène dans le Studio.", meta: "14 humains · 10 infectés · tir, contact, infection · règles sauvegardées" },
+              { app: "ballz18", id: "archive-ballz18-ai", label: "BallZ18 · Le circuit IA", openLabel: "Rejouer avec BallAI", summary: "Le circuit Blender, la vraie cage de bille et le rival retrouvent le moteur actuel. Boucle trois tours, puis garde ton circuit dans le Studio.", meta: "8 objets d’origine · 7 points Raceline · défi actuel de 3 tours" },
+              { app: "xml-worlds", id: "archive-xml-worlds", label: "MyWorld · MyWorld Copy · TestWorld", openLabel: "Explorer les mondes XML", summary: "Trois compositions XML, les deux avions, les primitives et Level2 d’origine. Examine les pièces, distingue les références réparées puis garde ta version dans le Studio.", meta: "19 enregistrements conservés · placements natifs · références non résolues signalées" },
+              { app: "tracks", id: "archive-ballz-tracks", label: "BallZ · pistes et maquettes retrouvées", openLabel: "Explorer les pistes", summary: "Sept maquettes, leurs vrais matériaux et les deux révisions de Slide 1. Explore, compare, essaie une chute physique puis garde ta version dans le Studio.", meta: "TVM d’origine · poses natives conservées · essai physique actuel distinct" },
+              { app: "playground", id: "archive-threejs-playground", label: "Three.js Playground · la scène retrouvée", openLabel: "Explorer le Playground", summary: "L’avion GLB, trois planètes, les sphères déformées et le terrain du projet d’origine. Ajuste les réglages puis ouvre ta version dans le Studio.", meta: "9 fichiers d’origine · 16 réglages · animations et sauvegarde dans le même moteur" },
+              { app: "dominus", id: "archive-dominus", label: "Dominus · les modèles retrouvés", openLabel: "Explorer Dominus", summary: "Retrouve les 28 placements du catalogue et les 65 modèles d’origine : bâtiments, arbres, personnages et accessoires. Chaque modèle est éditable dans le Studio.", meta: "65 modèles · 2 fichiers binaires nouvellement décodés · placements sources et galerie distincts" },
+            ] as const).map(entry => ({ ...entry, open: () => {
+              const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", entry.app);
+              if (explicitStore) destination.searchParams.set("store", explicitStore);
+              window.location.assign(destination.href); return new Promise<void>(() => {});
+            } })),
             {
               id: "archive-cubz-menu", label: "CubZ · le menu retrouvé",
-              summary: "Choisis un des huit blocs : les acteurs complets pivotent, s’ouvrent, révèlent quatre actions et reviennent en place. Emporte une pose dans le Studio.",
-              meta: "3 acteurs TVA · 44 maillages chacun · géométrie et pivots sources · boutons internes adaptés",
+              openLabel: "Ouvrir le menu 3D",
+              summary: "Choisis un des huit blocs du menu CubZ, ou explore aussi l’accueil Atmel retrouvé : Terre, panneau et afficheurs. Emporte une scène dans le Studio.",
+              meta: "CubZ : 3 acteurs TVA · accueil CubX Atmel accessible depuis le menu · géométrie et pivots sources · navigation adaptée",
               open: () => {
                 window.location.assign(import.meta.env.BASE_URL + "?app=cubx");
                 return new Promise<void>(() => {});
@@ -1150,6 +1537,7 @@ if (appParam === "quest3") {
             },
             {
               id: "archive-impreza-worlds", label: "Impreza · les mondes retrouvés",
+              openLabel: "Prendre le volant",
               summary: "Retrouve le châssis TVM et ses quatre roues : conduis sur le terrain Atmel ou dans RacinX, puis ouvre une copie dans le Studio.",
               meta: "2 CarScene C++ · modèles et textures d’origine · conduite Rapier adaptée · 100 anneaux RacinX",
               open: () => {
@@ -1161,15 +1549,25 @@ if (appParam === "quest3") {
               },
             },
             ...([
-              { world: "maison", id: "archive-maison", label: "Maison & Cuisine", summary: "Les deux compositions Blender complètes, leurs caméras sources et l’ancienne étude de volumes réunies dans un seul explorateur.", meta: "24 + 76 maillages sources · photo de cuisine absente · éclairage adapté" },
+              { world: "maison", id: "archive-maison", label: "Maison & Cuisine", openLabel: "Visiter les deux scènes", summary: "Les volumes Blender retrouvés : deux compositions à visiter, une balade caméra et deux ambiances. La composition brute reste accessible à côté du Studio.", meta: "100 pièces d’origine · deux scènes indépendantes · visite et éclairage actuels" },
               { world: "arena", id: "archive-unity-arena", label: "Unity Arena", summary: "L’arène octogonale et son atlas peint à la main. La scène d’origine ne contenait aucun jeu ni script.", meta: "OBJ + atlas d’origine · caméra source · aucun gameplay inventé" },
               { world: "common-room", id: "archive-common-room", label: "Common Room", summary: "La coque détaillée de room.tvm et ses textures DDS diffuse et normale. Une visite adaptée au moteur actuel.", meta: "180 sommets · 250 triangles · textures sources · caméra de visite adaptée" },
               { world: "notes", id: "archive-notes", label: "Notes 3D · CubX", summary: "Le bloc spatial de 50 plaques et son ajout séquentiel. Le gestionnaire de texte n’a jamais été retrouvé.", meta: "Composition native · 50 emplacements · ajout, annulation et reprise dans le Studio" },
               { world: "cubz", id: "archive-cubz-tracks", label: "CubZ · étude des pistes TVA", summary: "L’ancienne étude : sept rotations et trois charnières sur des volumes de remplacement. Le menu complet est dans Archives.", meta: "Étude de laboratoire · clés sources · géométrie et pivots adaptés" },
-              { world: "flightx", id: "archive-flightx", label: "FlightX · l’avion retrouvé", summary: "L’avion TVM original, ses 48 groupes et le pipe à sa place C++. Compare la pose source, prends les commandes, puis sauvegarde dans le Studio.", meta: "11 168 triangles · six textures BMP · pose C++ et vol de visite · commandes adaptées" },
+              { world: "flightx", id: "archive-flightx", label: "FlightX · l’avion retrouvé", openLabel: "Choisir un vol", summary: "Le biplan TVM original : vol libre, portes, chrono ou trois tours. Les parcours actuels restent distincts de la composition C++ et tout s’ouvre dans le Studio.", meta: "Quatre modes actuels · modèles et textures d’origine · source C++ accessible" },
             ] as const).map((entry) => ({
               ...entry,
               open: async () => {
+                if (entry.world === "maison" || entry.world === "flightx") {
+                  if (nestorBlockedByLiveSession()) return;
+                  // Enter through the app route so refresh and the initial camera policy
+                  // match a direct visit, rather than retaining the showroom host/options.
+                  const destination = new URL(import.meta.env.BASE_URL, window.location.href);
+                  destination.searchParams.set("app", entry.world);
+                  if (explicitStore) destination.searchParams.set("store", explicitStore);
+                  window.location.assign(destination.href);
+                  return new Promise<void>(() => {});
+                }
                 const [{ buildArchiveWorld }, { mountArchiveWorkbench }] = await Promise.all([import("./archive-worlds"), import("./archive-workbench")]);
                 if (nestorBlockedByLiveSession()) return;
                 const result = host.api.create(buildArchiveWorld(entry.world));
@@ -1185,6 +1583,7 @@ if (appParam === "quest3") {
             // A separate page, so its row is a link.
             {
               id: "math-lab",
+              openLabel: "Ouvrir l’atelier 3D",
               label: "Math Lab",
               summary: "Écris tes formules, de la droite à la surface, et vois-les en 3D avec des curseurs. Sans IA.",
               meta: "lines, tangents, areas, curves c(t), surfaces z = f(x, y)  ·  opens its own page",
@@ -1263,28 +1662,31 @@ if (appParam === "quest3") {
             host.frameWorld();
             enterBrowsedEditor();
           },
-          onClose: () => remountFrontDoor(),
+          onClose: () => remountFrontDoor(initialCollection === "archive" ? ".gx-go-archive" : ".gx-go-browse"),
         });
       });
     };
     // These applications own their scene from the first frame. Avoid booting the showroom
     // and its cubemap only to discard them when the app mounts.
-    const directSceneApp = (appParam === "make-ten" || appParam === "ev3-lab" || appParam === "creation" || appParam === "dna" || appParam === "cubx" || appParam === "impreza" || appParam === "flightx") && !editorFirst && !storeScene && !liveSessionRequested;
+    const directSceneApp = (appParam === "make-ten" || appParam === "ev3-lab" || appParam === "creation" || appParam === "dna" || appParam === "cubx" || appParam === "impreza" || appParam === "flightx" || appParam === "maison" || appParam === "sky-selector" || appParam === "car-selector" || appParam === "blender-level1" || appParam === "spline-flight" || appParam === "device-lab" || appParam === "native-particles" || appParam === "native-games") && !editorFirst && !storeScene && !liveSessionRequested;
     const host = new PlatformHost(root, {
       world: directSceneApp ? {
-        schema: "graphysx.agent-world/v2", id: appParam + "-startup", label: appParam === "creation" || appParam === "dna" || appParam === "cubx" ? "GraphysX" : "KidX",
+        schema: "graphysx.agent-world/v2", id: appParam + "-startup", label: appParam === "make-ten" || appParam === "ev3-lab" ? "KidX" : "GraphysX",
         environment: { background: "#142d38", sky: null }, entities: [],
       } : undefined,
-      autoOrbit: appParam !== "flightx" && appParam !== "impreza" && appParam !== "cubx" && appParam !== "make-ten" && !motionIsReduced() && !editorFirst && appParam !== "creation" && appParam !== "dna" && appParam !== "ev3-lab" && appParam !== "llmx" && appParam !== "diskx" && appParam !== "ecosystem" && appParam !== "netx",
+      autoOrbit: appParam !== "maison" && appParam !== "flightx" && appParam !== "impreza" && appParam !== "cubx" && appParam !== "make-ten" && !motionIsReduced() && !editorFirst && appParam !== "creation" && appParam !== "dna" && appParam !== "ev3-lab" && appParam !== "llmx" && appParam !== "diskx" && appParam !== "ecosystem" && appParam !== "netx",
       autoOrbitSpeed: 0.2,
       editorVisible: editorFirst,
+      editorExperience: editorFirst && params.get("studio") !== "simple" ? "complete" : "simple",
+      onOpenPersonalScenes: openPersonalLibrary,
+      onLocalSceneSaved: name => personalSceneLocation(name),
       // CubX and its living shell are the focal point; the shore and physics stay below.
       framing: editorFirst ? undefined : { position: [9, 8, 21], target: [0, 4.6, -6.2] },
       // The entry move belongs to the front door only: arriving in the editor or via a
       // screenshot harness should put you where you asked to be, immediately. `?intro=0`
       // opts out. The default welcome approaches slowly; application entry keeps its
       // existing short move. Both use the host's interruptible focus mechanism.
-      intro: appParam !== "flightx" && appParam !== "impreza" && appParam !== "cubx" && appParam !== "make-ten" && !motionIsReduced() && !editorFirst && appParam !== "creation" && appParam !== "dna" && appParam !== "llmx" && appParam !== "diskx" && appParam !== "ecosystem" && appParam !== "netx" && new URLSearchParams(window.location.search).get("intro") !== "0"
+      intro: appParam !== "maison" && appParam !== "flightx" && appParam !== "impreza" && appParam !== "cubx" && appParam !== "make-ten" && !motionIsReduced() && !editorFirst && appParam !== "creation" && appParam !== "dna" && appParam !== "llmx" && appParam !== "diskx" && appParam !== "ecosystem" && appParam !== "netx" && new URLSearchParams(window.location.search).get("intro") !== "0"
         ? appParam ? true : { durationSeconds: 10, distanceScale: 2.15, azimuthDegrees: 18 }
         : false,
       // `?post=bloom` turns the demo post stack on for any route (bloom + SMAA through the
@@ -1294,8 +1696,9 @@ if (appParam === "quest3") {
       // Leaving the editor restores the welcome overlay and hands the pointer back to the
       // showroom, so it is a place you can come back to rather than a one-way door.
       onExitEditor: editorFirst
-        ? (localScene ? () => window.location.assign(import.meta.env.BASE_URL) : undefined)
+        ? (localScene || localDraft || localVersion ? () => window.location.assign(import.meta.env.BASE_URL) : undefined)
         : () => {
+            const returnClock = editorReturnClock; editorReturnClock = null;
             // A same-page app-to-Studio copy must not replay the captured startup
             // ?app route when the editor's Home action rebuilds the front door.
             if (returnFromApplicationStudio) {
@@ -1307,6 +1710,7 @@ if (appParam === "quest3") {
               focusFrontDoor();
               return;
             }
+            if (returnClock?.worldId === host.world.getClock().worldId && !nestorBlockedByLiveSession()) host.api.pause(returnClock.paused);
             requestShowroomInteraction(true);
             // Door selection is authoritative: center, live observer, or preserved scene.
             mountFrontDoor();
@@ -1420,6 +1824,7 @@ if (appParam === "quest3") {
       render_game_to_text: () => JSON.stringify({
         coordinateSystem: "right-handed; +x east, +y up, -z north",
         mode: host.mode,
+        studio: host.mode === "editor" ? host.editor?.uiState() ?? null : null,
         world: host.api.state()?.world ?? null,
         paused: host.api.state()?.paused ?? false,
         joints: host.api.state()?.joints ?? [],
@@ -1545,12 +1950,39 @@ if (appParam === "quest3") {
         seed: seedArchiveBallzLevels,
       },
     });
-    if (editorFirst && localScene && !liveSessionRequested && !storeScene) {
-      const opened = host.api.load(localScene);
-      if (!opened.ok) throw new Error(opened.error ?? "Local scene could not be opened");
-      document.title = localScene + " · GraphysX";
-      if (params.get("paused") === "1") host.api.pause(true);
-      host.frameView([9, 6.8, 15], [0, 1.4, 0], 0);
+    if (editorFirst && params.get("studio") === "simple" && params.get("paused") !== "0" && !liveSessionRequested && !storeScene) host.api.pause(true);
+    if (editorFirst && (localDraft || localVersion) && !liveSessionRequested && !storeScene) {
+      personalWorld = true;
+      const initial = host.api.state();
+      const ownsOpening = (): boolean => host.mode === "editor" && !nestorBlockedByLiveSession() && host.api.state()?.world.id === initial?.world.id && host.api.state()?.revision === initial?.revision;
+      void host.editorReady().then(async editor => {
+        if (host.mode !== "editor" || nestorBlockedByLiveSession()) return;
+        if (!editor || !ownsOpening()) return;
+        const error = await editor.openPersonalScene((localDraft || localVersion)!, ownsOpening);
+        if (error) { if (!ownsOpening()) return; throw new Error(error); }
+        const loaded = host.api.state();
+        await host.enterEditor();
+        if (host.mode !== "editor" || nestorBlockedByLiveSession() || host.api.state()?.world.id !== loaded?.world.id || host.api.state()?.revision !== loaded?.revision) return;
+        editor.showStudio(); editor.showViewport(); host.frameLoadedStudio();
+      }).catch((error: unknown) => showStartupError(root, error));
+    } else if (editorFirst && localScene && !liveSessionRequested && !storeScene) {
+      personalWorld = true;
+      const initial = host.api.state();
+      const ownsOpening = (): boolean => host.mode === "editor" && !nestorBlockedByLiveSession() && host.api.state()?.world.id === initial?.world.id && host.api.state()?.revision === initial?.revision;
+      void host.editorReady().then(async editor => {
+        if (!editor || !ownsOpening()) return;
+        const error = await editor.openPersonalScene("graphysx.agent-world.v2." + localScene, ownsOpening);
+        if (error) { if (!ownsOpening()) return; throw new Error(error); }
+        // Loading a player-tagged document activates the shared Play surface. A
+        // personal Studio URL explicitly owns the opening surface, just as the
+        // Mes créations callback does after loading the same saved document.
+        const loaded = host.api.state();
+        await host.enterEditor();
+        if (host.mode !== "editor" || nestorBlockedByLiveSession() || host.api.state()?.world.id !== loaded?.world.id || host.api.state()?.revision !== loaded?.revision) return;
+        document.title = localScene + " · GraphysX";
+        host.api.pause(params.get("paused") === "1" ? true : params.get("paused") === "0" ? false : initial?.paused ?? true);
+        editor.showStudio(); editor.showViewport(); host.frameLoadedStudio();
+      }).catch((error: unknown) => showStartupError(root, error));
     } else if (directSceneApp) {
       openApplication(appParam);
     } else if (!editorFirst) {
@@ -1578,6 +2010,7 @@ if (appParam === "quest3") {
       // from its own empty world; a rejected lazy import uses the accessible startup recovery.
       if (!appParam || !openApplication(appParam)) mountFrontDoor();
     }
+    if (!editorFirst && !appParam && !liveSessionRequested && params.get("library") === "local") openPersonalLibrary();
 
     // Mounted after the showroom composes so there is always something on screen, and only
     // when a store actually answers: the production deploy is static with no store behind
@@ -1622,7 +2055,7 @@ if (appParam === "quest3") {
         const browser = mountSceneBrowser(root, {
           api: host.api,
           client,
-          initialScene: liveSessionRequested ? null : storeScene,
+          initialScene: liveSessionRequested || personalWorld ? null : storeScene,
           startCollapsed: !editorFirst && !storeScene,
           actor: "browser",
           resetUndoHistory: () => host.world.resetUndoHistory(),
@@ -1655,7 +2088,7 @@ if (appParam === "quest3") {
         // layered over it. The store can answer after the application is already open, so the
         // browser must cede its chrome here at mount time as well as live-session authority.
         sceneBrowser = browser;
-        if (liveSessionRequested || applicationOpen) browser.setEnabled(false);
+        if (liveSessionRequested || applicationOpen || personalWorld || personalLibraryOpen) browser.setEnabled(false);
         Object.assign(window, { __GRAPHYSX_SCENE_BROWSER__: browser, __GRAPHYSX_SCENE_STORE__: { client, browser } });
 
         // Live sessions: identity, roles, presence and incremental operations on top of the

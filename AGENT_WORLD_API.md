@@ -528,6 +528,30 @@ Entities can expose a labeled `toggle-visibility`, `apply-impulse` or `play-soun
 
 A dynamic entity can carry a `steering` block — the two-body player model rebuilt from the original BallZ: a fire-arrow aim heading plus continuous thrust integrated inside the deterministic simulation step. `steer(id, { headingDegrees?, thrust?, turn?, kick? })` sets the absolute aim, the live inputs (-1..1; `turn` rotates the heading at `turnRateDegrees`/s, `thrust` applies `force` newtons along it), and/or fires a one-shot `kick` (0..1 of `kickImpulse`) along the heading — the golf-style launch. The speed limit is enforced per direction, so negative thrust always brakes and a turned heading always steers, even at the cap. `steering.arrowId` names an ordinary entity the runtime anchors at the subject and yaws to the heading, so what an agent aims is literally what a human sees. Read the live pose and tuning back from `query()`/`state()` (`entity.steering`); the document serialises pose and tuning but never the transient inputs. A human's arrow keys and mouse go through this same call — `pause(true)` + `step(dt)` + `steer()` is a complete, deterministic way for an agent to play BallZ.
 
+### Opt-in rolling torque and waypoint steering
+
+`steering.driveMode: "torque"` changes continuous thrust to a pure torque couple
+`(direction.z,0,-direction.x) * force` in Nm. It produces no linear impulse in free
+space; contact with the floor rolls the body. `angularSpeedCap` defaults to25rad/s
+and limits torque-driven spin before and after each solver step. Existing force
+steering remains the default with its previous integration and export shape.
+
+`steering.waypoints: {pathId, markerId?, index?, reachRadius?, cooldownSeconds?, cruiseSpeed?}`
+opts into a scene-native pilot using an ordinary spline's transformed control points.
+It loops closed paths and stops at the last point of open paths; a missing path
+halts automatic thrust. The cursor `index` (0..511) is saved and reset to zero by
+`rules.reset()`. Arrival radius defaults to1 (range0.001..100); cooldown defaults
+to0 (range0..60s). An optional non-dynamic marker follows the active target, including
+through parent transforms. Path and marker references obey the existing namespace
+and transient protections. Vehicle steering cannot combine with torque or waypoints.
+Optional `cruiseSpeed` (0.1..10000m/s) adds velocity feedback toward that desired
+speed, braking lateral momentum through ordinary steering. Omit it for the source
+constant-thrust pursuit. Clear the pilot with `waypoints: null` to restore manual control.
+
+Physics also accepts optional `linearDamping` and `angularDamping` (0..100).
+Omitted fields retain the existing0.08 defaults. These opt-in fields, the path and
+controller survive ordinary scene export/storage; live thrust/turn never do.
+
 ### Continuous controls (`steerLive()` and `setSlowdownLive()`)
 
 The public API and agent bridge also expose non-transactional live controls:

@@ -5,6 +5,12 @@ export class RenderDiagnostics {
   private scope = "desktop";
   private frames = 0;
   private last = { calls: 0, triangles: 0, geometries: 0, textures: 0 };
+  private readonly frameListeners = new Set<(scope: string, intervalMs: number, cpuMs: number) => void>();
+
+  subscribeFrames(listener: (scope: string, intervalMs: number, cpuMs: number) => void): () => void {
+    this.frameListeners.add(listener);
+    return () => this.frameListeners.delete(listener);
+  }
 
   record(scope: string, intervalMs: number, cpuMs: number, counts: typeof this.last): void {
     if (scope !== this.scope) { this.scope = scope; this.intervals = []; this.submissions = []; this.frames = 0; }
@@ -15,6 +21,7 @@ export class RenderDiagnostics {
       this.intervals.push(intervalMs); this.submissions.push(cpuMs);
       if (this.intervals.length > 240) { this.intervals.shift(); this.submissions.shift(); }
     }
+    if (this.frameListeners.size) for (const listener of this.frameListeners) listener(scope, intervalMs, cpuMs);
   }
 
   snapshot() {

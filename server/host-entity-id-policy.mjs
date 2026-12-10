@@ -50,7 +50,9 @@ function entityViolation(entity, path) {
   if (!isRecord(entity)) return null;
   const direct = violation(entity.id, `${path}.id`)
     ?? violation(entity.parentId, `${path}.parentId`)
-    ?? violation(entity.steering?.arrowId, `${path}.steering.arrowId`);
+    ?? violation(entity.steering?.arrowId, `${path}.steering.arrowId`)
+    ?? violation(entity.steering?.waypoints?.pathId, `${path}.steering.waypoints.pathId`)
+    ?? violation(entity.steering?.waypoints?.markerId, `${path}.steering.waypoints.markerId`);
   if (direct) return direct;
   const vehicle = vehicleViolation(entity.steering?.vehicle, `${path}.steering.vehicle`);
   if (vehicle) return vehicle;
@@ -68,7 +70,9 @@ function entityViolation(entity, path) {
 function patchViolation(patch, path) {
   if (!isRecord(patch)) return null;
   const direct = violation(patch.parentId, `${path}.parentId`)
-    ?? violation(patch.steering?.arrowId, `${path}.steering.arrowId`);
+    ?? violation(patch.steering?.arrowId, `${path}.steering.arrowId`)
+    ?? violation(patch.steering?.waypoints?.pathId, `${path}.steering.waypoints.pathId`)
+    ?? violation(patch.steering?.waypoints?.markerId, `${path}.steering.waypoints.markerId`);
   if (direct) return direct;
   const vehicle = vehicleViolation(patch.steering?.vehicle, `${path}.steering.vehicle`);
   if (vehicle) return vehicle;
@@ -94,8 +98,13 @@ function vehicleViolation(vehicle, path) {
 
 function rulesViolation(rules, path) {
   if (!isRecord(rules)) return null;
+  for (let index = 0; index < (rules.hunt?.actors?.length ?? 0); index += 1) {
+    const found = violation(rules.hunt.actors[index]?.id, `${path}.hunt.actors[${index}].id`);
+    if (found) return found;
+  }
   const direct = violation(rules.subjectId, `${path}.subjectId`)
     ?? violation(rules.spawn?.entityId, `${path}.spawn.entityId`)
+    ?? violation(rules.rescue?.planeId, `${path}.rescue.planeId`)
     ?? violation(rules.finish?.triggerId, `${path}.finish.triggerId`);
   if (direct) return direct;
   for (let index = 0; index < (rules.checkpoints?.length ?? 0); index += 1) {

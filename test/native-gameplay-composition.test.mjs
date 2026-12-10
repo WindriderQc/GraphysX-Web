@@ -1,0 +1,412 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {tmpdir} from 'node:os';
+import {pathToFileURL} from 'node:url';
+import {after} from 'node:test';
+import { execFileSync } from 'node:child_process';
+import { CatmullRomCurve3, Euler, Vector3 } from 'three';
+import {build} from 'vite';
+import {validateStoredSceneDefinition} from '../server/scene-commands.mjs';
+const out=await fs.mkdtemp(path.join(tmpdir(),'graphysx-native-gameplay-contract-'));
+await build({configFile:false,publicDir:false,logLevel:'silent',ssr:{noExternal:true},build:{ssr:true,outDir:out,minify:false,rollupOptions:{input:{contract:'test/fixtures/native-gameplay-contract-entry.ts'},output:{format:'es',entryFileNames:'[name].mjs'}}}});
+const {composeNativeGame,parseLevelAscii,AgentWorldRuntime,createAgentWorldApi,sampleRescuePath}=await import(pathToFileURL(path.join(out,'contract.mjs')).href);
+after(async()=>{const relative=path.relative(path.resolve(tmpdir()),path.resolve(out));assert.ok(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative)&&path.basename(out).startsWith('graphysx-native-gameplay-contract-'));await fs.rm(out,{recursive:true,force:true});});
+const source=JSON.parse(await fs.readFile('public/assets/ports/native-gameplay-v5.json')),unity=JSON.parse(await fs.readFile('public/assets/ports/archive-ballz18.json'));
+const tv3dFlight = JSON.parse(await fs.readFile('scripts/fixtures/suzanne-airplane/tv3d-motion.json', 'utf8'));
+function compose(id){const runtime=new AgentWorldRuntime({schema:'graphysx.agent-world/v2',id:'source-contract',label:'Source contract',entities:[]}),base=createAgentWorldApi(runtime),api=new Proxy(base,{get(target,key){if(key==='levels')throw Error('Native selection must not access personal level storage');return target[key];}});try{composeNativeGame(api,source,source.profiles.find(p=>p.id===id),unity);return api.exportDocument();}finally{runtime.dispose();}}
+test('every native composition passes the real persisted-scene validator without personal level storage',()=>{
+ for(const p of source.profiles){const d=compose(p.id);assert.equal(d.id,'native-gameplay-'+p.id);assert.equal(d.rules.presentation.sourceId,p.id);assert.equal(d.rules.laps,undefined);assert.equal(d.rules.timer,undefined);assert.doesNotThrow(()=>validateStoredSceneDefinition(d));}
+});
+
+test('ArduinoGUI composes and serializes the source floor, walls and gate colors on all three boards', () => {
+ const boards = [
+  { floor: 'classic-alien01', normal: 'classic-alien01-normal', wall: 'two-way' },
+  { floor: 'classic-checkerboard', wall: 'classic-wood03', wallNormal: 'arduino-wood03-normal' },
+  { floor: 'classic-alien02', normal: 'classic-alien02-normal', wall: 'two-way' },
+ ];
+ for (const [index, board] of boards.entries()) {
+  const { entities, rules } = compose(`arduino-level${index + 1}`);
+  const floor = entities.find(entity => /^ballz-floor$|^archive-level3-floor$/.test(entity.id));
+  assert.equal(floor.material.texture.id, board.floor);
+  assert.deepEqual(floor.material.texture.repeat, [6, 6]);
+  assert.equal(floor.material.normalTexture?.id, board.normal);
+  if (board.normal) assert.deepEqual(floor.material.normalTexture.repeat, [6, 6]);
+  const walls = entities.filter(entity => entity.tags?.includes(index === 2 ? 'platform' : 'wall'));
+  assert.ok(walls.length >= [106, 140, 177][index]);
+  for (const wall of walls) {
+   assert.equal(wall.material.texture.id, board.wall);
+   assert.equal(wall.material.normalTexture?.id, board.wallNormal);
+  }
+  assert.ok(!entities.some(entity => entity.tags?.includes('platform-top')));
+  const towers = entities.filter(entity => entity.tags?.includes('post') || entity.tags?.includes('gate-post'));
+  assert.deepEqual(towers.map(tower => tower.material.color).sort(), ['#0000ff', '#0000ff', '#ff0000', '#ff0000']);
+  for (const id of [rules.finish.triggerId, rules.checkpoints[0].triggerId]) {
+   const gate = entities.find(entity => entity.id === id);
+   assert.equal(gate.material.opacity, 0);
+   assert.equal(gate.physics.mode, 'trigger');
+  }
+ }
+});
+
+test('the open rescue spline matches TV3D samples and the catch preserves the current run', () => {
+ const nodes = [[30,.5,5],[30,.5,10],[32,2,20],[36,4,30],[10,-6,9]].map(point => new Vector3(...point));
+ const out = new Vector3();
+ for (const [phase, expected] of [[.25,[29.953125,.46484375,5.78125]],[1.5,[30.75,1.125,14.6875]],[3.75,[15.375,-3.921875,13.5]]]) {
+  assert.deepEqual(sampleRescuePath(nodes,phase,out).toArray(),expected);
+ }
+ for (const level of ['arduino-level1','arduino-level2','arduino-level3']) {
+  const d = compose(level), {rules} = d, rescue = rules.rescue;
+  const world = new AgentWorldRuntime(d), api = createAgentWorldApi(world);
+  const pose = (id, position) => world.applyHostPoses([{id,position,quaternion:[0,0,0,1]}]);
+  try {
+   const half = d.entities.find(entity => entity.id === rules.checkpoints[0].triggerId);
+   const ring = d.entities.find(entity => entity.id === 'arduino-ring-01');
+   pose(rules.subjectId, ring.transform.position); api.step(1/60);
+   assert.equal(api.rules.status().collected.length,1);
+   pose(rules.subjectId, half.transform.position); api.step(1/60);
+   assert.equal(api.rules.status().checkpointIndex,1);
+   pose(rules.subjectId, [80,rescue.belowY-.1,6]); api.step(.3);
+   assert.deepEqual(api.rules.status().rescue,{active:true,completed:0});
+   assert.notDeepEqual(api.query({ids:[rescue.planeId]})[0].position,rescue.takeoff[0]);
+   const liveTime = api.rules.status().elapsedSeconds;
+   for (let i=0;i<240 && api.rules.status().rescue.active;i++) api.step(1/60);
+   assert.deepEqual(api.rules.status().rescue,{active:false,completed:1});
+   assert.deepEqual(api.query({ids:[rules.subjectId]})[0].position,rules.spawn.position);
+   assert.equal(api.rules.status().checkpointIndex,1);
+   assert.equal(api.rules.status().collected.length,1);
+   assert.ok(api.rules.status().elapsedSeconds>liveTime);
+   assert.equal(api.exportDocument().entities.find(entity=>entity.id===rescue.planeId).transform.position[1],rescue.takeoff[0][1]);
+   assert.ok(api.rules.reset().ok);
+   assert.deepEqual(api.rules.status().rescue,{active:false,completed:0});
+   assert.deepEqual(api.query({ids:[rescue.planeId]})[0].position,rescue.takeoff[0]);
+  } finally { world.dispose(); }
+ }
+});
+
+test('Level 2 flames round-trip as groups and advance exactly one cell per fifteenth second', () => {
+ const definition = compose('arduino-level2');
+ const flames = definition.entities.filter(entity => entity.billboardCycle);
+ assert.equal(flames.length,10);
+ const world = new AgentWorldRuntime(definition), api = createAgentWorldApi(world);
+ try {
+  const flame = world.getEntityObject(flames[0].id).children[0];
+  const initial = flame.material.map.offset.toArray();
+  api.step(1/15);
+  assert.ok(Math.abs(flame.material.map.offset.x-initial[0]-1/8)<1e-10);
+  api.step(49/15);
+  assert.deepEqual(flame.material.map.offset.toArray(),initial);
+  const ordered = entities => entities.filter(entity=>entity.billboardCycle).sort((a,b)=>a.id.localeCompare(b.id));
+  assert.deepEqual(ordered(api.exportDocument().entities),ordered(flames));
+ } finally { world.dispose(); }
+});
+
+test('Level 2 composes ten dynamic wandering humans and preserves their authored seeds', () => {
+ const definition = compose('arduino-level2');
+ const humans = definition.entities.filter(entity => /^arduino-human-\d+$/.test(entity.id));
+ const {actor, turn, nativeProbe} = source.arduinoHumanMotion;
+ const scale = definition.rules.collectibles.proximityRadius / .6;
+ assert.equal(humans.length, 10);
+ assert.ok(!definition.entities.some(entity => /^arduino-human-\d+-route$/.test(entity.id)));
+ for (const human of humans) {
+  const [x,y,z] = human.transform.position;
+  assert.ok([x,z].every(value => Math.abs(value) <= (10 - actor.spawnInset) * scale));
+  assert.equal(y, actor.spawnY * scale);
+  assert.equal(human.physics.mode, 'dynamic');
+  assert.equal(human.physics.mass, actor.mass);
+  assert.equal(human.physics.material, 'human');
+  assert.equal(human.physics.linearDamping, nativeProbe.linearDamping);
+  assert.equal(human.steering.force, actor.force * scale);
+  assert.equal(human.steering.wander.turnEveryTicks, turn.turnEveryTicks);
+  assert.equal(human.steering.wander.maxTurnDegrees, turn.maxTurnDegrees);
+  assert.ok(Number.isInteger(human.steering.wander.seed));
+  assert.ok(!human.steering.waypoints);
+ }
+ const moving = structuredClone(humans[0]);
+ moving.transform.position = [0,20,0];
+ moving.steering.wander.seed = 0xdeca4;
+ moving.steering.speedCap = .1;
+ const fixture = {schema:'graphysx.agent-world/v2',id:'arduino-wander-proof',label:'Arduino wander proof',entities:[moving]};
+ const world = new AgentWorldRuntime(fixture), other = new AgentWorldRuntime(fixture);
+ const api = createAgentWorldApi(world);
+ const read = () => api.query({ids:[moving.id]})[0];
+ try {
+  const initial = read().steering.headingDegrees;
+  const probe = nativeProbe.beforeFirstTurn;
+  assert.ok(api.step(probe.tick / turn.physicsHz).ok);
+  const beforeTurn = read(), horizontal = vector => Math.hypot(vector[0],vector[2]) / scale;
+  assert.equal(beforeTurn.steering.headingDegrees, initial);
+  assert.ok(Math.abs(horizontal(beforeTurn.position) - Math.hypot(...probe.displacementXZ)) < .002);
+  assert.ok(Math.abs(horizontal(beforeTurn.physics.linearVelocity) - Math.hypot(...probe.velocityXZ)) < .006);
+  assert.ok(api.step(1 / turn.physicsHz).ok);
+  const changed = (read().steering.headingDegrees - initial + 540) % 360 - 180;
+  assert.ok(Math.abs(changed) > .01 && Math.abs(changed) <= turn.maxTurnDegrees);
+
+  // Different render frequencies still advance the turn clock by simulation time.
+  for (let tick = 0; tick < 11; tick++) other.update(1 / 30);
+  assert.ok(api.step(1 / turn.physicsHz).ok);
+  assert.equal(world.steeringHeadingOf(moving.id), other.steeringHeadingOf(moving.id));
+  const saved = api.exportDocument();
+  assert.deepEqual(saved.entities[0].steering.wander, moving.steering.wander);
+  assert.doesNotThrow(() => validateStoredSceneDefinition(saved));
+  saved.entities[0].steering.wander.seed = -1;
+  assert.throws(() => validateStoredSceneDefinition(saved), /seed/);
+ } finally { world.dispose(); other.dispose(); }
+});
+test('source lap zones use the original rotated-box AABB, not thin oriented gates',async()=>{
+ for(const id of ['scene3d-suzanne1','scene3d-suzanne2']){const d=compose(id),original=JSON.parse(await fs.readFile('src/content/'+(id.endsWith('1')?'suzanne1':'suzanne2')+'-ascii-scene.json')),g=original.sceneDefaults.gates;
+  assert.equal(d.rules.presentation.lastLapTrace, true);
+  for(const [name,a,b]of [['half',g.halfStart,g.halfEnd],['finish',g.finishStart,g.finishEnd]]){
+   const e=d.entities.find(e=>e.id==='native-'+name+'-zone'),dx=b[0]-a[0],dz=b[2]-a[2],length=Math.hypot(dx,dz);
+   assert.ok(Math.abs(e.geometry.width-(Math.abs(dx)+.1*Math.abs(dz/length))*2.4)<1e-10);
+   assert.ok(Math.abs(e.geometry.depth-(Math.abs(dz)+.1*Math.abs(dx/length))*2.4)<1e-10);assert.equal(e.geometry.height,24);
+  }
+ }
+});
+
+test('both Suzanne games compose the recovered StockRoom flight as editable entities', () => {
+  const audit = JSON.parse(execFileSync(process.execPath, ['scripts/vendor-suzanne-airplane.mjs', '--check'], { encoding: 'utf8' }));
+  assert.equal(audit.points, 7);
+  assert.equal(audit.nativeSpeed, 5);
+  assert.deepEqual(audit.changedPoint, { number: 7, ballZ2015: [5, 10, 0], stockRoom: [30, 10, 0] });
+  const points = [[40, 15, 70], [45, -5, 60], [60, -5, 50], [60, 0, 40], [40, 5, 20], [20, 10, 10], [30, 10, 0]]
+    .map(([x, y, z]) => [(x - 20) * 2.4, y * 2.4, (z - 20) * 2.4]);
+  for (const profile of source.profiles) {
+    const entities = compose(profile.id).entities.filter(entity => entity.tags.includes('suzanne-source-flight'));
+    if (profile.kind !== 'collection') {
+      assert.deepEqual(entities, []);
+      continue;
+    }
+    const byId = id => entities.find(entity => entity.id === 'native-suzanne-airplane-' + id);
+    const carrier = byId('carrier');
+    const path = byId('path');
+    const plane = entities.find(entity => entity.id === 'native-suzanne-airplane');
+    assert.equal(plane.asset.id, 'archive-xml-airplane-lp');
+    assert.equal(plane.parentId, carrier.id);
+    assert.equal(plane.physics?.mode ?? 'none', 'none');
+    assert.deepEqual(plane.transform.scale, [2.4, 2.4, 2.4]);
+    assert.deepEqual(plane.transform.rotationDegrees, [0, 180, 0]);
+    assert.deepEqual(path.path, { points, closed: true, tension: .5 });
+    assert.equal(path.visible, false);
+    assert.deepEqual(carrier.transform.position, points[0]);
+    assert.deepEqual(carrier.behaviors[0], {
+      id: 'native-suzanne-airplane-flight', type: 'follow-spline', splineId: path.id,
+      speed: 12, loop: true, orientToPath: true, lookAheadNodes: .1,
+    });
+    const segments = entities.filter(entity => entity.parentId === byId('guide').id);
+    assert.equal(segments.length, points.length - 1);
+    for (let i = 0; i < segments.length; i++) {
+      const segment = byId('guide-' + (i + 1));
+      const rotation = new Euler(...segment.transform.rotationDegrees.map(deg => deg * Math.PI / 180));
+      const half = new Vector3(0, segment.geometry.height / 2, 0).applyEuler(rotation);
+      const center = new Vector3(...segment.transform.position);
+      const start = center.clone().sub(half);
+      const end = center.clone().add(half);
+      assert.ok(start.distanceTo(new Vector3(...points[i])) < 1e-8, JSON.stringify({ start, goal: points[i], transform: segment.transform }));
+      assert.ok(end.distanceTo(new Vector3(...points[i + 1])) < 1e-8, JSON.stringify({ end, goal: points[i + 1], transform: segment.transform }));
+      assert.equal(segment.material.color, '#ffff00');
+      assert.equal(segment.physics?.mode ?? 'none', 'none');
+    }
+  }
+});
+
+test('saved followers without chord pacing keep the arc-length loop across a fresh load', () => {
+  const scene = compose('scene3d-suzanne1');
+  const spline = scene.entities.find(entity => entity.id === 'native-suzanne-airplane-path');
+  const carrier = scene.entities.find(entity => entity.id === 'native-suzanne-airplane-carrier');
+  const phase = .99;
+  const known = new CatmullRomCurve3(spline.path.points.map(point => new Vector3(...point)), true, 'catmullrom', .5);
+  const { lookAheadNodes, ...legacyBehavior } = carrier.behaviors[0];
+  assert.equal(lookAheadNodes, .1);
+  const flight = {
+    schema: 'graphysx.agent-world/v2', id: 'flight-contract', label: 'Flight contract',
+    entities: [spline, { ...carrier, behaviors: [{ ...legacyBehavior, phase }] }],
+  };
+  const runtime = new AgentWorldRuntime(flight);
+  const api = createAgentWorldApi(runtime);
+  const length = known.getLength();
+  const duration = 2 * (1 - phase) * length / carrier.behaviors[0].speed;
+  const position = () => runtime.getEntityObject(carrier.id).getWorldPosition(new Vector3());
+  const verifyAt = fraction => assert.ok(position().distanceTo(known.getPointAt(fraction)) < 1e-6);
+  try {
+    api.pause(true);
+    verifyAt(phase);
+    runtime.update(1 / 20);
+    verifyAt(phase);
+    assert.ok(api.step(duration).ok);
+    verifyAt(1 - phase);
+    const carrierObject = runtime.getEntityObject(carrier.id);
+    const tangent = known.getPointAt(1 - phase + .002).sub(position()).normalize();
+    assert.ok(carrierObject.getWorldDirection(new Vector3()).dot(tangent) > .99999);
+    const saved = api.exportDocument();
+    assert.doesNotThrow(() => validateStoredSceneDefinition(saved));
+    assert.ok(api.load(saved).ok);
+    verifyAt(phase);
+  } finally {
+    runtime.dispose();
+  }
+});
+
+test('the StockRoom follower matches TV3D positions and heading through the loop and uses edited nodes', () => {
+  const scene = compose('scene3d-suzanne2');
+  const spline = scene.entities.find(entity => entity.id === 'native-suzanne-airplane-path');
+  const carrier = scene.entities.find(entity => entity.id === 'native-suzanne-airplane-carrier');
+  const document = { schema: 'graphysx.agent-world/v2', id: 'tv3d-flight-contract', label: 'TV3D flight contract', entities: [spline, carrier] };
+  const runtime = new AgentWorldRuntime(document);
+  const api = createAgentWorldApi(runtime);
+  const object = () => runtime.getEntityObject(carrier.id);
+  const location = () => object().getWorldPosition(new Vector3());
+  const scenePoint = ([x, y, z]) => new Vector3((x - 20) * 2.4, y * 2.4, (z - 20) * 2.4);
+  const curve = new CatmullRomCurve3(spline.path.points.map(point => new Vector3(...point)), true, 'catmullrom', .5);
+  for (const sample of tv3dFlight.splineSamples) {
+    assert.ok(curve.getPoint(sample.node / spline.path.points.length).distanceTo(scenePoint(sample.position)) < .00002);
+  }
+  const verifySamples = samples => {
+    for (const sample of samples) {
+      const step = api.step(sample.seconds - runtime.getElapsedSeconds());
+      assert.equal(step.ok, true);
+      assert.ok(Math.abs(step.value - sample.seconds) < 1e-8);
+      assert.ok(location().distanceTo(scenePoint(sample.position)) < .15, `Native position at ${sample.seconds}s`);
+    }
+  };
+  try {
+    api.pause(true);
+    assert.ok(object().getWorldDirection(new Vector3()).dot(new Vector3(...tv3dFlight.orientation.initialForward)) > .99999);
+    const samples = [...tv3dFlight.render.positionSamples, tv3dFlight.render.seventhPoint]
+      .sort((a, b) => a.seconds - b.seconds);
+    verifySamples(samples);
+    const saved = api.exportDocument();
+    assert.doesNotThrow(() => validateStoredSceneDefinition(saved));
+    const invalid = structuredClone(saved);
+    invalid.entities.find(entity => entity.id === carrier.id).behaviors[0].lookAheadNodes = 0;
+    assert.throws(() => validateStoredSceneDefinition(invalid), /lookAheadNodes/);
+    assert.ok(api.load(saved).ok);
+    api.pause(true);
+    for (const sample of tv3dFlight.orientation.samples) {
+      verifySamples([sample]);
+      assert.ok(object().getWorldDirection(new Vector3()).dot(new Vector3(...sample.forward)) > .9999);
+    }
+    const beforeEdit = location();
+    const translated = spline.path.points.map(([x, y, z]) => [x + 10, y, z]);
+    assert.ok(api.update(spline.id, { path: { ...spline.path, points: translated } }).ok);
+    api.pause(false);
+    runtime.update(0);
+    assert.ok(location().distanceTo(beforeEdit.add(new Vector3(10, 0, 0))) < 1e-6);
+  } finally {
+    runtime.dispose();
+  }
+});
+
+test('Suzanne last-lap line takes every hundredth active update and replaces only on a valid lap', () => {
+  const document = {
+    schema: 'graphysx.agent-world/v2',
+    id: 'trace-contract',
+    label: 'Trace contract',
+    environment: { physics: { gravity: [0, 0, 0] } },
+    entities: [
+      { id: 'ball', type: 'sphere', physics: { mode: 'dynamic' }, transform: { position: [10, 3, 0] } },
+      { id: 'half', type: 'box', physics: { mode: 'trigger' }, transform: { position: [-4, 3, 0] } },
+      { id: 'finish', type: 'box', physics: { mode: 'trigger' }, transform: { position: [4, 3, 0] } },
+    ],
+    rules: {
+      schema: 'graphysx.agent-rules/v1',
+      subjectId: 'ball',
+      checkpoints: [{ triggerId: 'half' }],
+      finish: { triggerId: 'finish' },
+      completion: 'manual',
+      // Save from before the port, without the optional setting.
+      presentation: { sourceId: 'scene3d-suzanne1' },
+    },
+  };
+  const runtime = new AgentWorldRuntime(document);
+  const api = createAgentWorldApi(runtime);
+  const line = () => runtime.group.getObjectByName('LastLapTrace');
+  const endpoints = stroke => Array.from(stroke.geometry.getAttribute('instanceStart').data.array);
+  const status = () => api.rules.status().lastLapTrace;
+  const at = (position, updates) => {
+    assert.equal(runtime.applyHostPoses([{ id: 'ball', position, quaternion: [0, 0, 0, 1] }]), 1);
+    for (let i = 0; i < updates; i++) assert.ok(api.step().ok);
+  };
+  const finish = [4, 3, 0], halfway = [-4, 3, 0], a = [20, 3, 0], b = [0, 3, 20], c = [-20, 3, 0];
+
+  try {
+    api.pause(true);
+    runtime.setLapTraceVisible(true);
+    const authored = api.exportDocument();
+    assert.equal(authored.rules.presentation.lastLapTrace, undefined);
+    assert.deepEqual(status(), { lap: 0, samples: 0, visible: false });
+    at(finish, 1);
+    assert.equal(api.rules.status().lap, 0);
+    at(a, 99); // first sample at update 100
+    for (let i = 0; i < 100; i++) runtime.update(1 / 60); // ordinary paused frames
+    at(halfway, 1);
+    at(b, 98);
+    assert.equal(line(), undefined);
+    at(finish, 1); // the 200th sample is included in the completed lap
+    const first = line();
+    assert.deepEqual(status(), { lap: 1, samples: 2, visible: true });
+    assert.equal(first.material.color.getHex(), 0xffff00);
+    assert.deepEqual(endpoints(first), [...a, ...finish]);
+    assert.deepEqual(api.exportDocument(), authored);
+
+    let disposedGeometry = false, disposedMaterial = false, disposedOutline = false;
+    first.geometry.addEventListener('dispose', () => { disposedGeometry = true; });
+    first.material.addEventListener('dispose', () => { disposedMaterial = true; });
+    first.children[0].material.addEventListener('dispose', () => { disposedOutline = true; });
+    runtime.setLapTraceVisible(false);
+    assert.equal(first.visible, false);
+    runtime.setLapTraceVisible(true);
+    at(a, 100);
+    at(halfway, 1);
+    at(b, 50);
+    assert.equal(line(), first, 'An in-progress lap keeps the previous one visible');
+    at(finish, 1);
+    assert.deepEqual(status(), { lap: 2, samples: 1, visible: false });
+    assert.equal(line(), undefined, 'A short last lap replaces the earlier trace too');
+    assert.ok(disposedGeometry && disposedMaterial && disposedOutline);
+
+    at(c, 48); // the cadence continues through the preceding lap boundary
+    at(halfway, 1);
+    at(b, 98);
+    at(finish, 1);
+    assert.deepEqual(status(), { lap: 3, samples: 2, visible: true });
+    assert.deepEqual(endpoints(line()), [...c, ...finish]);
+    assert.ok(api.rules.reset().ok);
+    assert.deepEqual(status(), { lap: 0, samples: 0, visible: false });
+    assert.equal(line(), undefined);
+
+    const disabled = structuredClone(authored);
+    disabled.rules.presentation.lastLapTrace = false;
+    assert.ok(api.load(disabled).ok);
+    assert.equal(status(), undefined, 'An explicit choice wins over the old-save default');
+    at(halfway, 1);
+    at(finish, 1);
+    assert.equal(api.rules.status().lap, 1);
+    assert.equal(line(), undefined);
+  } finally {
+    runtime.dispose();
+  }
+});
+test('continuous C# profiles keep the finite modern lap counter as hidden editable evidence',()=>{
+ for(const id of ['arduino-level1','arduino-level2']){const d=compose(id);assert.equal(d.rules.completion,'manual');assert.equal(d.entities.find(e=>e.id==='ballz-lap-display').visible,false);assert.ok(d.entities.some(e=>e.id==='ballz-lap-digit-1'));assert.equal(d.entities.some(e=>e.tags?.includes('countdown')),false);}
+});
+test('Unity keeps its source finish scale and complete quaternion-derived rotation and countdown data',()=>{
+ const d=compose('unity-ballz18'),f=d.entities.find(e=>e.id==='ballz18-finish');
+ assert.deepEqual(f.transform.position,unity.source.finish.position);assert.deepEqual(f.transform.scale,unity.source.finish.scale);assert.equal(f.transform.rotationDegrees.length,3);
+ assert.deepEqual(d.rules.presentation.camera.position,source.unityCamera.position);assert.deepEqual(d.rules.presentation.countdown,{delaySeconds:.5,intervalSeconds:1,audioEntityId:'ballz18-audio'});
+});
+test('pure ASCII parsing retains unknown-symbol rejection without constructing a persistent library',()=>{
+ const level=parseLevelAscii({id:'isolated-source',label:'Isolated',rows:['#####','#SoF#','#####'],cellSize:2.4});assert.equal(level.id,'isolated-source');
+ assert.throws(()=>parseLevelAscii({id:'bad',label:'Bad',rows:['?S']}));
+});
+
+test('cold loading overlapping scenery preserves pickups until the declared player actually crosses',()=>{
+ const d={schema:'graphysx.agent-world/v2',id:'cold-overlap',label:'Cold overlap',environment:{physics:{gravity:[0,0,0]}},entities:[
+  {id:'ball',type:'sphere',transform:{position:[-10,0,0]},physics:{mode:'dynamic'}},
+  {id:'crate',type:'box',physics:{mode:'dynamic'}},
+  {id:'ring',type:'sphere',physics:{mode:'trigger'},interactions:[{id:'take',type:'toggle-visibility',targetIds:['ring']}]}
+ ],rules:{schema:'graphysx.agent-rules/v1',subjectId:'ball',completion:'collectibles',collectibles:{triggerIds:['ring'],targetCount:1}}};
+ const runtime=new AgentWorldRuntime(d),api=createAgentWorldApi(runtime);
+ try{assert.equal(api.query({ids:['ring']})[0].visible,true);api.pause(true);assert.deepEqual(api.exportDocument().entities.find(e=>e.id==='ring').visible,true);api.step(.01);assert.equal(api.query({ids:['ring']})[0].visible,true);assert.equal(api.rules.status().collected.length,0);assert.ok(api.update('ball',{transform:{position:[0,0,0]}}).ok);api.step(.01);assert.equal(api.query({ids:['ring']})[0].visible,false);assert.equal(api.rules.status().phase,'complete');}finally{runtime.dispose();}
+});

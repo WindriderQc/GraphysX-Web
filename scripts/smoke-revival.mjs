@@ -84,12 +84,16 @@ try {
   await page.click('[data-collection="lab"]');
   await page.fill(".gx-browse .gx-shelf-search", "physics");
   check("search is scoped to the selected laboratory", (await visible()).length > 0 && (await visible()).every((collection) => collection === "lab"));
-  await page.click(".gx-browse-close");
+  await page.getByRole("button", { name: "Fermer les mondes et revenir à GraphysX", exact: true }).click();
   await page.click(".gx-go-archive");
   await page.waitForSelector('.gx-browse [data-collection="archive"][aria-pressed="true"]');
   check("archive entry opens its own collection", (await visible()).every((collection) => collection === "archive") && (await visible()).length > 0);
   await page.screenshot({ path: path.join(artifacts, "archives-desktop.png") });
   await page.click('[data-scene-id="archive-maison"]');
+  await page.waitForFunction(() => JSON.parse(window.render_game_to_text?.() ?? "{}").application?.ready);
+  check("Maison archive opens its visitor before the advanced source editor", await page.locator(".gx-maison").isVisible() && !(await page.locator(".gx-ed-toolbar").isVisible()));
+  const maisonSource = await page.locator("[data-maison-source]").getAttribute("href");
+  await page.goto(maisonSource, { waitUntil: "domcontentloaded" });
   await page.click('[data-archive-action="kitchen"]');
   await page.waitForFunction(() => window.__GRAPHYSX__.query({ ids: ["cuisine-model"] })[0]?.asset?.status === "ready");
   const kitchenMeshes = await page.evaluate(() => {
@@ -137,7 +141,7 @@ try {
   await page.click(".gx-go-archive");
   await page.screenshot({ path: path.join(artifacts, "archives-mobile.png") });
   check("mobile catalogue fits the viewport", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await page.click(".gx-browse-close");
+  await page.getByRole("button", { name: "Fermer les mondes et revenir à GraphysX", exact: true }).click();
   await page.click(".gx-go-games");
   await page.waitForSelector(".gx-shelf .gx-shelf-collections");
   check("new games are visible before archive courses", await page.locator('[data-course-id="ballsy-slime"]').isVisible()

@@ -4,6 +4,7 @@ import type {
   AgentWorldVector3,
 } from "./agent-world-runtime";
 import { assertRulesDefinition } from "../server/scene-document.mjs";
+import { huntCounts, type HuntRules } from "./agent-world-hunt";
 
 /**
  * The rules layer: what a crossing *means*.
@@ -84,6 +85,7 @@ export const GRAPHYSX_AGENT_RULES_CAPABILITIES = [
   "rules.collectibles",
   "rules.resync",
   "rules.subjects",
+  "rules.hunt",
 ] as const;
 
 /**
@@ -101,10 +103,40 @@ export type AgentWorldRaceSubject = {
 export type AgentWorldCheckpointRule = {
   triggerId: string;
   label?: string;
+  centerOnly?: boolean;
+};
+
+export type ArenaCameraOrbit = {
+  center: AgentWorldVector3;
+  radius: number;
+  elevationDegrees: number;
+  radialElevationDegrees: number;
+};
+
+export type PathRescueRule = {
+  planeId: string;
+  belowY: number;
+  minimumY: number;
+  takeoff: AgentWorldVector3[];
+  nodesPerSecond: number;
+  retargetUpdates: number;
+  catchRadius: number;
 };
 
 export type AgentWorldRulesDefinition = {
   schema: typeof GRAPHYSX_AGENT_RULES_SCHEMA;
+  /** Manual counts recurring laps; collectibles completes independently of lap gates. */
+  completion?: "goals" | "collectibles" | "manual";
+  scoring?: { mode: "collectibles-per-lap-time" | "collectible-percent-per-lap-time"; timeUnit: "seconds" | "milliseconds"; scale: number };
+  /** Saved presentation, used by the same host when reopened from the Studio. */
+  presentation?: {
+    sourceId?: string;
+    /** Render the immediately preceding lap as the Scene3D sampled yellow line. */
+    lastLapTrace?: boolean;
+    countdown?: { delaySeconds: number; intervalSeconds: number; audioEntityId?: string };
+    hud?: { fields: ("time" | "score" | "lap" | "speed" | "last-lap")[]; speed?: "velocity" | "placeholder"; score?: "collectibles" | "lap-score" | "source-lap-score"; clock?: "elapsed" | "lap"; ringTokens?: boolean };
+    camera?: { mode: "fixed" | "follow" | "free" | "arena-orbit"; position: AgentWorldVector3; target?: AgentWorldVector3; fov?: number; smoothing?: number; orbit?: ArenaCameraOrbit };
+  };
   /**
    * Whose crossings count. Absent means any mover, which is right for a co-op collection
    * scene and wrong for a race — so a course sets it to the ball/car.
@@ -115,6 +147,8 @@ export type AgentWorldRulesDefinition = {
    * entity's authored transform (a course whose start line is not where the model sits).
    */
   spawn?: { entityId: string; position?: AgentWorldVector3 };
+  /** A fall launches an authored airplane. Catching returns the subject to spawn. */
+  rescue?: PathRescueRule;
   /**
    * Ordered gates for one lap. Out-of-order crossings are ignored rather than rejected —
    * reversing into gate 2 after gate 3 is a thing players do, and it should be a no-op, not
@@ -131,6 +165,8 @@ export type AgentWorldRulesDefinition = {
     triggerIds?: string[];
     tag?: string;
     requiredToFinish?: boolean;
+    /** Center-to-center radius. Process one pickup per simulation update. */
+    proximityRadius?: number;
     /**
      * Number of pickups needed when the authored rule is a threshold rather than "all".
      * Omit to require the whole resolved inventory. A collectible-only rule completes as
@@ -139,7 +175,7 @@ export type AgentWorldRulesDefinition = {
     targetCount?: number;
   };
   /** The lap line. Crossing it with the lap's requirements met banks the lap. */
-  finish?: { triggerId: string };
+  finish?: { triggerId: string; centerOnly?: boolean };
   /** Laps required to complete. Defaults to 1, which is the plain "reach the end" case. */
   laps?: number;
   /** `limitSeconds` expires the run; absent means the clock only measures. */
@@ -156,7 +192,18 @@ export type AgentWorldRulesDefinition = {
    * but one unwinnable. Rings are co-op world state; the race is the laps.
    */
   subjects?: AgentWorldRaceSubject[];
+  /** Pursuit/contact challenge, persisted with the editable actors rather than its HUD. */
+  hunt?: HuntRules;
 };
+
+/** Earlier Suzanne saves already identify their source. Preserve their authored fields. */
+export function lastLapTraceOption(rules: AgentWorldRulesDefinition): boolean | undefined {
+  const presentation = rules.presentation;
+  if (!presentation || !rules.subjectId || !rules.finish || rules.subjects?.length || rules.hunt) return undefined;
+  if (presentation.lastLapTrace !== undefined) return presentation.lastLapTrace;
+  if (presentation.sourceId === "scene3d-suzanne1" || presentation.sourceId === "scene3d-suzanne2") return true;
+  return undefined;
+}
 
 /** One racer's run plus its identity, as `standings()` reports it. */
 export type AgentWorldSubjectRun = {
@@ -204,6 +251,13 @@ export type AgentWorldRunStatus = {
    */
   desynced: boolean;
   resyncs: number;
+  /** Only present for opted-in lap scoring; other run snapshots retain their shape. */
+  lastLap?: { elapsedSeconds: number; seconds: number; score?: number };
+  /** Runtime readout. Saved scenes carry only the presentation option. */
+  lastLapTrace?: { lap: number; samples: number; visible: boolean };
+  bestLapScore?: number;
+  rescue?: { active: boolean; completed: number };
+  hunt?: ReturnType<typeof huntCounts>;
 };
 
 /**
@@ -285,6 +339,7 @@ export function armRun(
     sequence,
     desynced: false,
     resyncs: 0,
+    ...(rules.hunt ? { hunt: huntCounts(snapshot.entities, rules.hunt) } : {}),
   };
 }
 
@@ -325,6 +380,15 @@ export function advanceRun(
   if (next.phase === "running") {
     for (const event of page.events) next = applyEvent(next, rules, event, asSubject);
     next.elapsedSeconds = Math.max(0, snapshot.nowSeconds - next.startedAtSeconds);
+    if (rules.completion === "collectibles" && next.collectibleTarget > 0 && next.collected.length >= next.collectibleTarget) {
+      next.phase = "complete"; next.outcome = "complete";
+    }
+    if (rules.hunt) {
+      next.hunt = huntCounts(snapshot.entities, rules.hunt);
+      if (next.hunt.zombies === 0) {
+        next.phase = "complete"; next.outcome = "complete"; next.lap = next.laps;
+      }
+    }
 
     const limit = rules.timer?.limitSeconds;
     if (next.phase === "running" && limit !== undefined && next.elapsedSeconds >= limit) {
@@ -372,11 +436,11 @@ function applyEvent(
     // Keep that rule in data instead of fabricating a finish line or choosing privileged
     // collectibles. Suzanne 2 is the source-shaped example: any two of fifteen rings.
     if (
-      !rules.finish
-      && (rules.checkpoints?.length ?? 0) === 0
+      rules.completion !== "manual"
+      && (rules.completion === "collectibles" || (!rules.finish && (rules.checkpoints?.length ?? 0) === 0))
       && next.collected.length >= next.collectibleTarget
     ) {
-      next.lap = next.laps;
+      if (rules.completion !== "collectibles") next.lap = next.laps;
       next.phase = "complete";
       next.outcome = "complete";
     }
@@ -393,7 +457,31 @@ function applyEvent(
 
   if (rules.finish && rules.finish.triggerId === triggerId && lapIsReady(next, rules)) {
     next.lap += 1;
-    if (next.lap >= next.laps) {
+    if (rules.scoring || rules.presentation?.hud?.fields.includes("last-lap")) {
+      const elapsedSeconds = Math.max(0, event.atSeconds - next.startedAtSeconds);
+      const seconds = Math.max(0, elapsedSeconds - (next.lastLap?.elapsedSeconds ?? 0));
+      const scoring = rules.scoring;
+      if (scoring) {
+        const percent = scoring.mode === "collectible-percent-per-lap-time";
+        let numerator = next.collected.length;
+        let divisor = scoring.timeUnit === "milliseconds" ? seconds * 1000 : seconds;
+        if (percent) {
+          numerator = Math.fround(Math.fround(numerator / Math.max(1, next.collectibleCount)) * 100);
+          if (scoring.timeUnit === "milliseconds") {
+            const previousFinish = next.startedAtSeconds + (next.lastLap?.elapsedSeconds ?? 0);
+            const milliseconds = (timestamp: number) => Math.floor(timestamp * 1000 + 1e-7);
+            divisor = milliseconds(event.atSeconds) - milliseconds(previousFinish);
+          }
+        }
+        const score = divisor > 0 ? numerator / divisor * scoring.scale : 0;
+        next.lastLap = { elapsedSeconds, seconds, score: Number.isFinite(score) ? score : 0 };
+        const best = Math.max(next.bestLapScore ?? 0, next.lastLap.score ?? 0);
+        next.bestLapScore = percent ? Math.fround(best) : best;
+      } else {
+        next.lastLap = { elapsedSeconds, seconds };
+      }
+    }
+    if ((rules.completion ?? "goals") === "goals" && next.lap >= next.laps) {
       next.phase = "complete";
       next.outcome = "complete";
     } else {

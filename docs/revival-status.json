@@ -1,0 +1,554 @@
+{
+  "schema": "graphysx.revival-status/v1",
+  "updated": "2026-12-05",
+  "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
+  "historicalCensus": {
+    "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
+    "date": "2026-07-18",
+    "distinctRecords": 54,
+    "currentCompletionScore": false,
+    "reconciliation": "docs/revival-census.json"
+  },
+  "experiences": [
+    {
+      "id": "threejs-playground",
+      "phase": "ported",
+      "fidelity": "source-with-explicit-adapters",
+      "route": "?app=playground",
+      "evidence": "public/assets/ports/archive-playground.json",
+      "implementation": "src/archive-playground-scene.ts",
+      "sourceFamily": "SBQC/public/Projects/3D Playground",
+      "sourceFilesHashed": 12,
+      "exactRuntimeAssets": 9,
+      "discovered": [
+        "Original planet X updates were commented out; the new X controls are explicitly optional adaptations.",
+        "SceneSubject was imported but commented out of the source composition, so it is not added as a recovered object."
+      ],
+      "remaining": [
+        "Historical pixel-for-pixel rendering is not certified; modern lighting and colour management are disclosed."
+      ],
+      "verification": [
+        "test/archive-revivals.test.mjs",
+        "scripts/smoke-revival-playground.mjs",
+        "scripts/smoke-revival-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "dominus",
+      "phase": "ported",
+      "fidelity": "source-models-and-catalog-placements",
+      "route": "?app=dominus",
+      "evidence": "public/assets/ports/archive-dominus.json",
+      "implementation": "src/archive-dominus-scene.ts",
+      "sourceFamily": "Yanik C++ BCKUP/Media/Models/Dominus Art",
+      "modelCount": 65,
+      "sourcePortPlacements": 28,
+      "discovered": [
+        "port_crateshed.X: 274 vertices, 176 triangles and four original material bindings recovered from binary X.",
+        "renzokscale.X: 917 vertices, 1118 triangles and the original RENZOKDO.JPG recovered from binary X.",
+        "The previous 63 decoded / 2 unsupported snapshot is superseded for these two assets; its original evidence is retained."
+      ],
+      "remaining": [
+        "The 28 placements are an ObjectLibrary editor grid. A completed authored village/game was not established; the 65-model gallery is a current inspection layout."
+      ],
+      "verification": [
+        "test/archive-revivals.test.mjs",
+        "scripts/smoke-revival-dominus.mjs",
+        "scripts/smoke-revival-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "ballz-tracks",
+      "phase": "ported",
+      "fidelity": "native-geometry-and-poses-with-explicit-physics-adapter",
+      "route": "?app=tracks",
+      "evidence": "public/assets/ports/archive-ballz-tracks.json",
+      "implementation": "src/archive-ballz-tracks-scene.ts",
+      "sourceStudies": 7,
+      "modelReferences": 9,
+      "exactRuntimeTextures": 4,
+      "discovered": [
+        "Slide1 Atmel (566 vertices/552 triangles) differs from the StockRoom revision (282/556).",
+        "SlideBumpGridTex is a distinct UV/vertex export; SlideLong1 is an existing Level1 alias and Pipe1 belongs to FlightX.",
+        "Scaling down gravity allowed the solver to sleep in mid-air; the modern accelerated drop keeps native poses and tests an independent free-fall control."
+      ],
+      "remaining": [
+        "Native input is incomplete and the 100 rings are debug placeholders, not a recovered race.",
+        "Unhosted studies still have no proven native spawn/camera/objective. StockRoom uses its earlier compact adapted export."
+      ],
+      "verification": [
+        "test/ballz-tracks.test.mjs",
+        "scripts/smoke-ballz-tracks.mjs",
+        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "xml-worlds",
+      "phase": "ported",
+      "fidelity": "native-compositions-with-explicit-loader-interpretations",
+      "route": "?app=xml-worlds",
+      "evidence": "public/assets/ports/archive-xml-worlds.json",
+      "implementation": "src/archive-xml-worlds-scene.ts",
+      "sourceDocuments": 3,
+      "sourceRecords": 19,
+      "models": 5,
+      "exactRuntimeTextures": 9,
+      "discovered": [
+        "Each XML uses its own Actions table; TestWorld13 is DUPLICATE while MyWorld14 is DUPLICATE. The conserved compiled C++ enum maps14 to PHYSICXSTATIC and15 to DUPLICATE. Preserve both readings rather than claiming the original executable version is established.",
+        "The two Suzanne X files exist. MyWorld defaults to the C++ compatibility reading with explicitly rebased paths; its own XML table remains available.",
+        "AirplaneLP and Level2 are decoded from native Float32 TVM bytes and counted MGRP materials. Their normal buffers are zero/subnormal; inspection normals are derived. All native model pivots and document units remain intact.",
+        "Six alternate XML copies are byte-identical. Two relevant RAR directory listings contain neither missing exact model name."
+      ],
+      "remaining": [
+        "ArcheChinois.TVM and bush1.X are not located in the searched roots; two Bushx1 duplicates have empty targets. Four unresolved entries stay in the saved document, with no invented geometry or permanent-loss claim.",
+        "Exact authoring executable/physics context remains unestablished. The compositions are frozen; source masses and Newton metadata remain. Camera, lights and compact Suzanne X conversion are disclosed adapters."
+      ],
+      "verification": [
+        "test/archive-xml-worlds.test.mjs",
+        "scripts/smoke-xml-worlds.mjs",
+        "scripts/smoke-xml-worlds-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "ballz18-ai",
+      "phase": "ported",
+      "fidelity": "native-circuit-prefabs-and-pilot-with-explicit-adapters",
+      "route": "?app=ballz18",
+      "evidence": "public/assets/ports/archive-ballz18.json",
+      "implementation": "src/ballz18-scene.ts",
+      "sourceFamily": "Unity Projects/BallZ18",
+      "sourceFilesHashed": 29,
+      "nativeCircuitObjects": 8,
+      "nativeWaypoints": 7,
+      "discovered": [
+        "Fresh native Blender export recovers valid split normals, original pivots and Damier finish texture.",
+        "Zero scene overrides apply to empty prefab roots; the child rigid-body starts remain separated and valid.",
+        "The serialized lap trigger is on the opposite wall from the native FinishLine mesh.",
+        "Source player controller ignores isEnabled; its speed field in the AI only draws a debug ray. Scene override15rad/s is authoritative."
+      ],
+      "remaining": [
+        "Unity procedural Desert sky, wood parallax/specular shading and PhysX solver parity are not reproduced.",
+        "Three-lap challenge, rival standings, arrival radius,5m/s velocity-feedback pilot, countdown lock, corrected finish and current controls/camera are disclosed adaptations.",
+        "Stale imported-model override targets remain recorded; the seven path nodes come from the pinned Blender hierarchy."
+      ],
+      "verification": [
+        "test/ballz18.test.mjs",
+        "test/torque-waypoints.test.mjs",
+        "scripts/smoke-ballz18.mjs",
+        "scripts/smoke-ballz18-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "zombiekiller",
+      "phase": "ported",
+      "fidelity": "native-controller-models-with-prior-web-hunt-and-explicit-adapters",
+      "route": "?app=zombiekiller",
+      "evidence": "public/assets/ports/archive-zombiekiller-v2.json",
+      "implementation": "src/zombiekiller-scene.ts",
+      "sourceFamily": "GraphysX_1, GraphysX (2016), Scene3D and the first web-prototype revival",
+      "sourceFilesHashed": 12,
+      "pinnedRuntimeAssets": 5,
+      "discovered": [
+        "Both inspected native Zombie.cpp files are empty 124-byte stubs; chase/infection are traced to the previous web reconstruction, not a completed native AI.",
+        "Native Human actors are spheres. The prior-web humanoids were procedural; no native detailed Human/Zombie model is established.",
+        "The historical StockRoom contains all 50 named 256x256 flame PNGs. The original RGBA pixels play at 15 fps in the Web hunt and ArduinoGUI Level 2."
+      ],
+      "remaining": [
+        "Native Newton/TV3D physics/render equivalence is not certified."
+      ],
+      "verification": [
+        "test/hunt.test.mjs",
+        "test/hunt-runtime.test.mjs",
+        "scripts/smoke-zombiekiller.mjs",
+        "scripts/smoke-zombiekiller-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "archive-selectors",
+      "phase": "ported",
+      "fidelity": "native-skies-and-car-media-with-explicit-terrain-water-and-camera-adapters",
+      "route": "?app=sky-selector",
+      "additionalRoute": "?app=car-selector",
+      "evidence": "public/assets/ports/archive-selectors.json",
+      "implementation": "src/archive-selectors-scene.ts",
+      "sourceFilesHashed": 56,
+      "pinnedRuntimeAssets": 40,
+      "discovered": [
+        "Five source sky sets, exact ring/cube layout and local spin; LostValley prior web exports preserve the owner-reported compass correction.",
+        "The car selector contains one Impreza and an empty confirmation callback. Source free camera is restored through current time-based controls.",
+        "Original height/ground JPEG and uncompressed RGBA DDS are byte-identical. The precise native terrain sampling and DUDV shader remain unestablished."
+      ],
+      "remaining": [
+        "Native terrain/solver/tire and pixel rendering equivalence.",
+        "TV3D DUDV/refraction processing, distinct from the retained native plane and DDS comparison."
+      ],
+      "verification": [
+        "test/archive-selectors.test.mjs",
+        "scripts/smoke-archive-selectors.mjs",
+        "scripts/smoke-archive-selectors-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "blender-level1",
+      "phase": "ported",
+      "fidelity": "source-with-explicit-adapters",
+      "route": "?app=blender-level1",
+      "evidence": "public/assets/ports/archive-prototypes.json",
+      "implementation": "src/archive-prototypes-scene.ts",
+      "discovered": [
+        "Native .blend on local E: matches the archived Blender inspection hash.",
+        "356 authored vertices /354 polygons differ from the retained33984 evaluated FBX vertices /11328 triangles.",
+        "FBX camera orientation is not trusted; source Blender world forward/up establish the source pose."
+      ],
+      "remaining": [
+        "Native procedural Tex/Blender Internal rendering and host/game behavior remain unestablished."
+      ],
+      "verification": [
+        "test/archive-prototypes.test.mjs",
+        "scripts/smoke-archive-prototypes.mjs",
+        "scripts/smoke-archive-prototypes-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "spline-flight",
+      "phase": "ported",
+      "fidelity": "source-with-explicit-adapters",
+      "route": "?app=spline-flight",
+      "evidence": "public/assets/ports/archive-prototypes.json",
+      "implementation": "src/archive-prototypes-scene.ts",
+      "discovered": [
+        "Seven exact XML points and six straight unclosed Spline3D segments recovered.",
+        "CLBallZScene::AddInteractions requests loop, orientation and constant speed4; no invocation found in the inspected branch.",
+        "Current visit explicitly binds recovered AirplaneLP; original runtime binding by name remains uncertain."
+      ],
+      "remaining": [
+        "Exact TV3D interpolation and speed units, host activation and runtime model binding remain unverified."
+      ],
+      "verification": [
+        "test/archive-prototypes.test.mjs",
+        "scripts/smoke-archive-prototypes.mjs",
+        "scripts/smoke-archive-prototypes-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "device-lab",
+      "phase": "ported-simulation",
+      "fidelity": "native-unity-compositions-and-protocol-evidence-with-explicit-adapters",
+      "route": "?app=device-lab",
+      "evidence": "public/assets/ports/device-lab-v2.json",
+      "implementation": "src/device-lab-app.ts",
+      "sourceFamily": "ArduinoGUI, Scene3D, BallZ18, MeArmUnity and AtmelCubx63_2003.rar",
+      "sourceFilesHashed": 14,
+      "exactRuntimeAssets": 4,
+      "nativeCompositions": {
+        "evidence": "public/assets/ports/unity-device-scenes.json",
+        "implementation": "src/device-lab-unity-scene.ts",
+        "sourceFilesHashed": 23,
+        "views": [
+          {
+            "id": "serialcomm",
+            "source": "Assets/!Scenes/SerialComm.unity",
+            "gameObjects": 6,
+            "primitiveMeshes": 2
+          },
+          {
+            "id": "arduinoctrl",
+            "source": "Assets/Scenes/ArduinoCtrl.unity",
+            "gameObjects": 16,
+            "primitiveMeshes": 6
+          }
+        ]
+      },
+      "discovered": [
+        "Atmel MainCubx.cpp in the read-only RAR establishes D/E/S/C framing; AtmelCard is a stub.",
+        "MeArmUnity firmware confirms x/c/v stale assignments and A/a LED semantics.",
+        "The prior Web lab was a 2D dashboard; the editable 3D bench remains a disclosed current adaptation.",
+        "Two distinct native Unity compositions retain their source hierarchy, poses, primitive materials, cameras and simulated script bindings.",
+        "ArduinoCtrl serializes four servo overrides to -1; no servo command is invented and CommCheck has no native click action."
+      ],
+      "remaining": [
+        "Hardware, timing, mechanics and native pixel parity unverified; simulation never opens a transport.",
+        "PhysX pin8 UI differs from firmware pin11/A5 and HIGH255; synthetic ACKs and distances remain explicit.",
+        "Exact COMOK firmware, electronic alarm execution and legacy runtime wiring remain unestablished.",
+        "Native Canvas/font, skybox, ambient and shader parity are not established; responsive HTML and current lighting are disclosed adapters."
+      ],
+      "verification": [
+        "test/device-lab.test.mjs",
+        "scripts/smoke-device-lab.mjs",
+        "test/unity-devices.test.mjs",
+        "scripts/smoke-device-lab-unity.mjs",
+        "scripts/smoke-device-lab-unity-lifecycle.mjs"
+      ]
+    },
+    {
+      "id": "native-particles",
+      "phase": "ported",
+      "fidelity": "source-parameters-and-pixels-with-explicit-adapters",
+      "route": "?app=native-particles",
+      "evidence": "public/assets/ports/native-particles-v2.json",
+      "implementation": "src/native-particles-scene.ts",
+      "sourceFamily": "Yanik C++ BCKUP/Media/PartSys/resources and Media/textures n else/effects",
+      "sourceFilesHashed": 55,
+      "xmlDocuments": 17,
+      "compiledVariants": 17,
+      "emitterCount": 64,
+      "exactTextureDecodes": 13,
+      "discovered": [
+        "Three formerly opaque TVP files decode as separate variants. Same-name TVPJ/TVP settings can differ materially.",
+        "Compiled TVPA semantics remain unestablished and raw; the known XML attractor stays separate.",
+        "The extra test.TVPJ has emitter keys, not particle-age ramps; its original auto2.jpg is pinned. Current interpolation, looping and bounded zero-ms generation are explicit adapters.",
+        "The read-only texture audit indexes53311 container entries and26 PACK entries plus14635 best-effort local ZIP headers. No original texture match is established; CRC/index errors remain recorded.",
+        "Three optional procedural reconstructions use four distinct preset IDs. Original source preset IDs and diagnostic missing bindings remain unchanged."
+      ],
+      "remaining": [
+        "Original clumpy_blurry.dds, flash3.dds and e1impact.dds bytes remain unconfirmed. Optional reconstructions do not count as recovered DDS images; the bounded read-only audit and unindexed/error cases remain explicit.",
+        "Native RNG/integrator and supplemental rotation/mesh/path/compiled attractor semantics, COLOR/ADDALPHA parity, and the CLEffect/CLExplosion duration and attachment wrappers.",
+        "Exact native emitter-key timing/interpolation and zero-interval internals are unestablished; the current adapter and JPEG black-background coverage are documented."
+      ],
+      "verification": [
+        "test/native-particles.test.mjs",
+        "scripts/smoke-native-particles.mjs",
+        "scripts/smoke-native-particles-lifecycle.mjs",
+        "docs/NATIVE_PARTICLES_REVIVAL.md",
+        "test/emitter-animation.test.mjs",
+        "scripts/smoke-emitter-animation.mjs",
+        "docs/EMITTER_ANIMATION_REVIVAL.md"
+      ],
+      "previousEvidence": "public/assets/ports/native-particles-v1.json",
+      "sourceJpegImages": 1,
+      "reconstructedSpriteCount": 3
+    },
+    {
+      "id": "native-gameplay",
+      "phase": "ported",
+      "fidelity": "source-with-explicit-adapters",
+      "route": "?app=native-games",
+      "evidence": "public/assets/ports/native-gameplay-v5.json",
+      "implementation": "src/native-games-scene.ts",
+      "sourceFamily": "Scene3D C++ / ArduinoGUI C# / Unity BallZ18 Level01",
+      "sourceFilesHashed": 71,
+      "profiles": 8,
+      "discovered": [
+        "Scene3D ends either Suzanne at any two rings; lap counts are independent. Header variants are TODOs without callback transfer.",
+        "LapChecker samples every 100 updates and copies the latest completed lap into the yellow polyline drawn by both retained Spline3D sources. Sampling and the trace are per run in the Web port.",
+        "Both Suzanne hosts bind AirplaneLP to a looping constant-speed spline at native parameter 5. The tracked StockRoom XML and two matching copies establish the seven authored points. Its last point (30, 10, 0) differs from BallZ2015 (5, 10, 0). Both scenes use the StockRoom path and its editable yellow guide.",
+        "A TV3D 6.5 mesh rendered on the StockRoom route confirms a uniform Catmull-Rom loop, nominal five source units per second and a forward chord of 0.1 node for pacing and heading. The Web follower integrates the recovered chord estimate and retains the editable path.",
+        "Unity Level01 Main Camera is fixed at its serialized pose/FOV; CameraFollow.cs is not attached.",
+        "The historical ArduinoGUI checkout contains the previously opaque GfxNet and C++ helpers. All three levels now use the source ring percentage, millisecond lap score, center-based zones, orbital camera and AirplaneLP rescue. Original runway, Coke cylinders, token art and Level 2 flame humans are Studio entities or saved presentation.",
+        "The Level 2 humans emit the shared StockRoom particle.dds as white smoke. All three profiles restart the original red ring effect at the accepted pickup. A TV3D DLL probe verified the default gravity and alpha settings.",
+        "The Level 2 humans spawn at random points and wander under the original horizontal force. TV3D degree-mode yaw is bounded at 40 degrees every 21 updates. The local Studio scene stores the seed for each actor and the Web integrates the drive on its 60 Hz simulation clock.",
+        "The three ArduinoGUI profiles restore six repeats per floor axis, source red and blue marker colors, the Wood03 normal map and the Two Way diffuse on all Level 3 platform faces. Eight byte-identical texture maps are listed in public/assets/ports/arduino-native/materials-v1.json.",
+        "Valid completed laps update a single-precision personal best per ArduinoGUI level. IndexedDB keeps the record across retries, browser restarts and concurrent tabs. The StockRoom scores are separate references.",
+        "Native molecule fields use raw integer-domain equations; X is read but unused. C# form scales A/B and has no M control."
+      ],
+      "remaining": [
+        "ArduinoGUI TV3D height offset, lighting parity and hardware selection remain. The exact Level 3 Metal03 normal path is unresolved. Camera smoothing, degree conversion, finite rescue depth, gravity scale and Rapier contacts are documented adaptations.",
+        "Scene3D host extras and native solver/handling/render parity remain separate.",
+        "The native render uses per-frame integration and the Web port derives the pose from its simulation clock. The Newton body coupling remains open.",
+        "Unhosted model studies do not gain invented native modes. ZombieKiller hunt remains a web reconstruction."
+      ],
+      "verification": [
+        "test/native-gameplay.test.mjs",
+        "scripts/smoke-native-gameplay.mjs",
+        "scripts/smoke-native-gameplay-lifecycle.mjs",
+        "scripts/smoke-native-gameplay-arduino-effects.mjs",
+        "scripts/vendor-native-gameplay.mjs",
+        "scripts/vendor-arduino-native.py",
+        "scripts/vendor-suzanne-airplane.mjs",
+        "test/native-gameplay-composition.test.mjs"
+      ],
+      "documentation": "docs/NATIVE_GAMEPLAY_REVIVAL.md"
+    }
+  ],
+  "nativeParticleLibrary": {
+    "experience": "native-particles",
+    "sourceFilesHashed": 55,
+    "xmlDocuments": 17,
+    "compiledFiles": 19,
+    "distinctCompiledVariants": 17,
+    "emitters": 64,
+    "exactTextureDecodes": 13,
+    "historicalWorldCountContribution": 0,
+    "additionalInventory": {
+      "filesCompared": 85,
+      "distinctTvpAndTvpjHashes": 34,
+      "additionalUnportedXml": 0,
+      "scope": "Original GraphysX tree and E:/Media/Datalake; compressed container members are not exhaustively inventoried.",
+      "additionalPortedEmitterStudies": 1,
+      "textureAudit": "scripts/fixtures/emitter-animation/texture-search.json"
+    },
+    "sourceJpegImages": 1,
+    "reconstructedSpriteCount": 3,
+    "apiPresetCount": 76
+  },
+  "previewReconciliation": [
+    {
+      "id": "ballz-slide1",
+      "disposition": "graduated",
+      "note": "Native studies are current v2 worlds. Source controls, unhosted geometry and compact StockRoom fidelity remain explicit.",
+      "experience": "ballz-tracks"
+    },
+    {
+      "id": "ballz-track-gallery",
+      "disposition": "graduated",
+      "note": "Native studies are current v2 worlds. Source controls, unhosted geometry and compact StockRoom fidelity remain explicit.",
+      "experience": "ballz-tracks"
+    },
+    {
+      "id": "ballz-xml-worlds",
+      "disposition": "graduated",
+      "note": "All19 records of MyWorld, MyWorld Copy and TestWorld are editable v2 content. Four unresolved entries and differing source/C++ action tables remain explicit; this is not a claim that every legacy XML dialect is supported.",
+      "experience": "xml-worlds"
+    },
+    {
+      "id": "ballz2011-level1",
+      "disposition": "modern-counterpart",
+      "implementation": "src/archive-level1-2011-scene.ts"
+    },
+    {
+      "id": "common-archive",
+      "disposition": "modern-counterpart",
+      "implementation": "src/archive-worlds.ts"
+    },
+    {
+      "id": "cubx-actor-lineage",
+      "disposition": "partial-counterpart",
+      "implementation": "src/cubx-atmel-scene.ts",
+      "note": "The lineage inspector and Atmel/CubZ families are distinct evidence."
+    },
+    {
+      "id": "cubz-tva-animation",
+      "disposition": "modern-counterpart",
+      "implementation": "src/archive-world-motion.ts"
+    },
+    {
+      "id": "dominus-asset-gallery",
+      "disposition": "graduated",
+      "experience": "dominus"
+    },
+    {
+      "id": "dominus-port-evidence",
+      "disposition": "graduated",
+      "experience": "dominus"
+    },
+    {
+      "id": "notes-manager",
+      "disposition": "partial-counterpart",
+      "implementation": "src/archive-worlds.ts",
+      "note": "Source plates/addition are available. An original text editor/persistence implementation remains unestablished."
+    },
+    {
+      "id": "object-library-catalog",
+      "disposition": "partial-counterpart",
+      "experience": "dominus",
+      "note": "The 28 Dominus port records are covered. Reconcile the other ObjectLibrary records separately."
+    },
+    {
+      "id": "particle-effect",
+      "disposition": "partial-counterpart",
+      "experience": "native-particles",
+      "note": "All TVPJ and distinct TVP emission records are accessible beside the eight curated presets. Native CLEffect/CLExplosion attachment, duration wrappers and TV3D solver parity remain distinct work."
+    },
+    {
+      "id": "particle-preset-library",
+      "disposition": "graduated",
+      "experience": "native-particles",
+      "note": "34 XML/compiled variants,64 source emitters,13 exact DDS decodes and the study JPEG, source metadata, emitter-key animation and editable named Studio saves. Three optional procedural reconstructions have distinct IDs; originals and supplemental native semantics remain unresolved."
+    },
+    {
+      "id": "stockroom-xml-artifact",
+      "disposition": "needs-review",
+      "note": "Keep serializer evidence distinct from authored worlds."
+    },
+    {
+      "id": "suzanne2-ascii",
+      "disposition": "modern-counterpart",
+      "implementation": "src/archive-suzanne2-scene.ts"
+    },
+    {
+      "id": "threejs-playground",
+      "disposition": "graduated",
+      "experience": "threejs-playground"
+    },
+    {
+      "id": "xml-scene",
+      "disposition": "graduated",
+      "note": "All19 records of MyWorld, MyWorld Copy and TestWorld are editable v2 content. Four unresolved entries and differing source/C++ action tables remain explicit; this is not a claim that every legacy XML dialect is supported.",
+      "experience": "xml-worlds"
+    }
+  ],
+  "researchQueue": [
+    {
+      "id": "census-product-reconciliation",
+      "state": "mapped-with-explicit-remaining-work",
+      "evidence": "docs/revival-census.json",
+      "next": "54 records link to a current equivalent/subset. Continue explicit per-record fidelity and media research with separate acceptance receipts. This link count is not a restoration percentage or archive deletion clearance."
+    },
+    {
+      "id": "cubz-original-keys",
+      "state": "unestablished",
+      "evidence": "docs/CUBZ_BUTTONS.md",
+      "next": "Historical internal artwork/actions and old compressed payload versions. Current keys are explicit reconstructions, not proof of the original meanings."
+    },
+    {
+      "id": "xml-reference-resolution",
+      "state": "partially-resolved",
+      "evidence": "docs/XML_WORLDS_REVIVAL.md",
+      "next": "Three compositions and both Suzanne paths are integrated with explicit loader interpretations. Continue ArcheChinois.TVM, bush1.X, empty duplicate targets and compressed/offline version research; keep native host physics unestablished."
+    },
+    {
+      "id": "historical-games",
+      "state": "to-reconcile",
+      "evidence": "docs/BALLZ18_REVIVAL.md",
+      "next": "BallZ18 Level01 and ZombieKiller now have native v2 destinations, with explicit provenance/adapters. Continue source HUD/rules, authored tracks and per-game fidelity; do not treat historic partial statuses as current completion."
+    },
+    {
+      "id": "vehicles-flight",
+      "state": "partial",
+      "evidence": "docs/IMPREZA_REVIVAL.md",
+      "next": "Original audio, solver/tire semantics, orphan-car bindings, historical FlightX layouts and networking."
+    },
+    {
+      "id": "device-integration",
+      "state": "hardware-unverified",
+      "evidence": "docs/REVIVAL_DEVICE_LAB.md",
+      "next": "Five profiles and native command evidence are available in simulation. Hardware reception, firmware equivalence and mechanics need a separate authorized session."
+    },
+    {
+      "id": "native-rendering",
+      "state": "partial",
+      "evidence": "docs/REVIVAL_AND_UX.md",
+      "next": "Compare source water, materials, shader/sky bindings and lighting with the current adapters."
+    },
+    {
+      "id": "prototype-native-fidelity",
+      "state": "partial",
+      "evidence": "docs/PROTOTYPES_REVIVAL.md",
+      "next": "Blender Internal procedural material, native host/game evidence, TV3D path interpolation/speed semantics, original AddInteractions activation and runtime plane-name binding."
+    },
+    {
+      "id": "native-particle-fidelity",
+      "state": "partial",
+      "evidence": "docs/EMITTER_ANIMATION_REVIVAL.md",
+      "next": "Three original DDS bindings remain unconfirmed after the documented loose/container scan. Reconstructions are selectable and identified separately. Continue native solver/blends, supplemental compiled semantics and timed/attached effect wrappers with separate source evidence."
+    },
+    {
+      "id": "native-emitter-motion-study",
+      "state": "ported-with-explicit-adapters",
+      "evidence": "docs/EMITTER_ANIMATION_REVIVAL.md",
+      "sourcePath": "Yanik C++ BCKUP/Media/textures n else/effects/test.TVPJ",
+      "sourceSha256": "494ec7387861b9861ac30732e8375cc2c8cef78e8cd23dc60832cfbfaff43249",
+      "sourceBytes": 708,
+      "next": "Original study and auto2.jpg are integrated as ordinary Studio content, with initial-state/terminal-key interpolation, looping and bounded zero-ms generation. Native engine interpolation/timing and zero-interval equivalence remain unestablished; future native reception must remain distinct.",
+      "sourceTexturePath": "Yanik C++ BCKUP/Media/textures n else/effects/auto2.jpg",
+      "sourceTextureBytes": 1779,
+      "sourceTextureSha256": "9bcd44b426864498270a0d71df75497322d77b893605b7d54b9d0dc8d417ac5a"
+    }
+  ],
+  "acceptance": {
+    "rule": "Ported describes source integration, not passed tests or deployment. The corresponding commit/PR carries actual local gate, CI, production identity and browser receipts.",
+    "releaseIdentity": "release.json",
+    "softwareEvidence": "Commit/PR receipts; BallZ: output/ballz-revival/; Playground/Dominus: output/revival/; XML worlds: output/xml-revival/; BallZ18: output/ballz18-revival/; ZombieKiller: output/zombiekiller-revival/; Native selectors: output/selectors-revival/; Blender/spline prototypes: output/prototypes-revival/; Native particles: output/particle-library-revival/; Emitter animation: output/emitter-animation-revival/",
+    "physicalAcceptance": "separate"
+  }
+}

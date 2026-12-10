@@ -16,7 +16,39 @@ export const VERIFY_STATIC_CHECKS = {
 // reports it as not run unless `--gpu-receptions` is given on a machine with a GPU.
 // See "GPU receptions" in docs/CI_PERFORMANCE.md.
 export const VERIFY_SMOKES = [
+  { name: "native-gameplay", tier: "apps", script: "scripts/smoke-native-gameplay.mjs", covers: "Eight source-specific rules/HUD/cameras, real keyboard and trigger probes, rendered Suzanne last-lap traces, native molecule grid, Studio edits and exact cold personal save, four viewports" },
+  { name: "native-gameplay-lifecycle", tier: "apps", script: "scripts/smoke-native-gameplay-lifecycle.mjs", covers: "Answering store before/after Games entry, real Studio pointer, board framing and named save on desktop/mobile; delayed source/Unity ownership, disposal and retry fences" },
+  { name: "native-gameplay-arduino-effects", tier: "apps", script: "scripts/smoke-native-gameplay-arduino-effects.mjs", covers: "Original material maps on three boards, Level 2 physics-driven humans, rendered smoke and ring pickup, pause and restart, exact cold Studio save, durable records, concurrent tabs and storage denial" },
+  { name: "native-particles", tier: "apps", script: "scripts/smoke-native-particles.mjs", covers: "34 TVPJ/TVP variants, full-lifetime native billboards, 13 exact DDS decodes and original JPEG, one-shot/replay, responsive framing, authored restart/guard and exact Studio save across browser process restart" },
+  { name: "native-particles-lifecycle", tier: "apps", script: "scripts/smoke-native-particles-lifecycle.mjs", covers: "Delayed source preserves foreign same-ID worlds, prior edits and early Studio handoff; failed source and post-load ownership fences" },
+  { name: "emitter-animation", tier: "apps", script: "scripts/smoke-emitter-animation.mjs", covers: "Actual emitter-key seek/loop controls, birth properties, three optional reconstruction sprites, original diagnostics/provenance, four viewport fits, actual Studio preset inspector and exact edited save across browser process restart" },
+  { name: "device-lab-unity", tier: "apps", script: "scripts/smoke-device-lab-unity.mjs", covers: "Both native Unity compositions, actual mesh picking, held inputs on shared frames, native camera, edit ownership, responsive controls and exact Studio snapshots across process restart" },
+  { name: "device-lab-unity-lifecycle", tier: "apps", script: "scripts/smoke-device-lab-unity-lifecycle.mjs", covers: "Both Unity source loads fence foreign same-ID worlds, pre-source edits and Studio handoff; camera/input listeners detach and edited views cannot be replaced" },
+  { name: "device-lab", tier: "apps", script: "scripts/smoke-device-lab.mjs", covers: "Five simulation profiles, native protocol frames, input monitor, sonar sweep, eight IOs, alarms and servos, edited Studio snapshot across process restart, responsive controls and world ownership fences" },
+  { name: "archive-prototypes", tier: "apps", script: "scripts/smoke-archive-prototypes.mjs", covers: "Complete evaluated Blender Level1, seven native spline points and real TVM plane, per-render follow camera, isolated restart, exact edited Studio saves across process restart and 320/390/844 framing" },
+  { name: "archive-prototypes-lifecycle", tier: "apps", script: "scripts/smoke-archive-prototypes-lifecycle.mjs", covers: "Both prototype visits fence delayed source from foreign same-ID worlds and authored edits, cancel at Studio handoff and release native/follow camera ownership" },
+  { name: "archive-selectors", tier: "apps", script: "scripts/smoke-archive-selectors.mjs", covers: "Five native sky cubes, real click and per-render zoom, panorama and scoped garage sky, original Impreza/DDS/terrain and solver drop, free camera, exact edited Studio save after process restart, cold framing and 320/390/844 layouts" },
+  { name: "archive-selectors-lifecycle", tier: "apps", script: "scripts/smoke-archive-selectors-lifecycle.mjs", covers: "Both native selectors preserve foreign same-ID worlds and pre-source edits, cancel delayed source at Studio handoff and release camera ownership during transitions" },
+  { name: "zombiekiller", tier: "apps", script: "scripts/smoke-zombiekiller.mjs", covers: "Per-render physical camera follow/fixed overview, native cage/textures, movement/grounded jump/shots/occlusion, infection/height contact/finish/reset, exact edited Studio save with disk process restart, test return and 320/390/844 input release" },
+  { name: "zombiekiller-lifecycle", tier: "apps", script: "scripts/smoke-zombiekiller-lifecycle.mjs", covers: "Delayed ZombieKiller source cannot replace a foreign same-ID scene or a document handed to Studio; browser/HTTP/console errors collected" },
+  { name: "ballz18", tier: "apps", script: "scripts/smoke-ballz18.mjs", covers: "Eight native Blender meshes, original FBX cage, actual player and AI three-lap torque race, countdown/audio, pause/restart/input release, grounded jump, modified Studio/save/cold reopen, persistent AI and 320/390/844 layouts" },
+  { name: "ballz18-lifecycle", tier: "apps", script: "scripts/smoke-ballz18-lifecycle.mjs", covers: "Delayed BallZ18 source cannot replace a foreign same-ID scene or a document handed to Studio; browser/HTTP/console errors collected" },
+  { name: "xml-worlds", tier: "apps", script: "scripts/smoke-xml-worlds.mjs", covers: "All 19 original XML records, independent native bounds, two optional path repairs, tiny-object and undo framing, exact source download, authored model/material edits, full Studio/save/cold reopen and 320/390/844 layouts" },
+  { name: "xml-worlds-lifecycle", tier: "apps", script: "scripts/smoke-xml-worlds-lifecycle.mjs", covers: "Delayed XML source metadata cannot replace a foreign same-ID document or a world already handed to Studio; browser/HTTP/console errors collected" },
+  { name: "ballz-tracks", tier: "apps", script: "scripts/smoke-ballz-tracks.mjs", covers: "Eight distinct native track geometries, all source bounds/materials, Slide1 revision comparison, exact trimesh/convex drop, edit-preserving views, full Studio/save/cold reopen and 320/390/844 layouts" },
+  { name: "ballz-tracks-lifecycle", tier: "apps", script: "scripts/smoke-ballz-tracks-lifecycle.mjs", covers: "Delayed BallZ metadata cannot replace a foreign same-ID world or a document already handed to Studio" },
+  { name: "revival-playground", tier: "apps", script: "scripts/smoke-revival-playground.mjs", covers: "Original GLB/sky/terrain/morph composition, 16 effective controls, shader pause/step, full terrain range, user edits, Studio/save/cold reopen and reduced-motion 320/390 layouts" },
+  { name: "revival-dominus", tier: "apps", script: "scripts/smoke-revival-dominus.mjs", covers: "All 65 native models including two binary-X recoveries, measured bounds for all 28 source placements, view undo/redo, source material edits, Studio persistence and unobscured mobile models" },
+  { name: "revival-lifecycle", tier: "apps", script: "scripts/smoke-revival-lifecycle.mjs", covers: "Real delayed source responses cannot replace a foreign same-ID world or a document already handed to Studio" },
+  { name: "cubx-atmel", tier: "apps", script: "scripts/smoke-cubx-atmel.mjs", covers: "Native Atmel welcome: pinned constellation, eight source click meshes and complete cycles, rigid waiting, local glyph edits/undo, protected mobile framing, Studio save/reload and foreign-world loading fence" },
+  { name: "studio-return", tier: "core", script: "scripts/smoke-studio-return.mjs", covers: "Actual Home/Simple/Complete/catalogue return and real advancing clock, intentional pause and foreign document retained; behaviour with light renderer" },
+  { name: "studio-simple", tier: "core", script: "scripts/smoke-studio-simple.mjs", covers: "Human Simple Studio, 1440/390/320/844 layouts, real edits and blur clicks, unobscured framing, undo/redo, simulation, named save/open/reload, Complete mode, JSON import/export and native Maison material preservation" },
+  { name: "my-creations", tier: "core", script: "scripts/smoke-my-creations.mjs", covers: "Existing scene/DNA/guided saves and both draft generations, search/focus, collision-safe copies, unreadable export, stale-tab and quota guards, cold draft restore, real disk-profile browser restart, original-byte custody and blocked storage" },
   { name: "quest3", tier: "core", script: "scripts/smoke-quest3.mjs", covers: "NACRE: desktop and tracked-controller power-cell missions, animated Earth/clouds/reactor/doors, spatial audio/listener, cancellation, checkpoints, PBR/KTX2, lightmaps, batches/LOD, API round-trip, mobile and synthetic XR; not headset acceptance" },
+  { name: "quest3-controls", tier: "core", script: "scripts/smoke-quest3-controls.mjs", covers: "NACRE: denied and retried XR entry, reduced-motion camera, occluded touch targets, XR grab and console selection" },
+  { name: "quest3-diagnostics", tier: "core", script: "scripts/smoke-quest3-diagnostics.mjs", covers: "NACRE: matching moving missions in Economy and Balanced synthetic XR, rendered timings by zone and a downloaded session report" },
+  { name: "gltf-recovery", tier: "core", script: "scripts/smoke-gltf-recovery.mjs", covers: "Native GLB fallback after missing LOD and in-place repair of an ignored material override" },
+  { name: "audio-scene", tier: "core", script: "scripts/smoke-audio-scene.mjs", covers: "Web Audio decoding across scene replacement, positional source identity, overlapping cues and failed decode recovery" },
   { name: "ten-workshop", tier: "apps", script: "scripts/smoke-ten-workshop.mjs", covers: "Unified Math Lab: make-ten and subtraction practice, count/add exploration, shared links and history, local recovery and editor handoff" },
   { name: "vr-lab", tier: "core", script: "scripts/smoke-vr-lab.mjs", covers: "VR lab: desktop fallback and synthetic XR lifecycle/input, local controller models/button animation, hands, cancelled grabs, host post/inset restoration; not headset acceptance" },
   { name: "llmx-core-embed", tier: "apps", script: "scripts/smoke-llmx-core-embed.mjs", covers: "Core-hosted Forge module: native scoped routes, Family cookie, one text turn, graphical assets and mobile" },
@@ -55,9 +87,16 @@ export const VERIFY_SMOKES = [
   { name: "startup", tier: "core", script: "scripts/smoke-startup.mjs", covers: "renderer and lazy-import failures: accessible recovery page and working retry" },
   { name: "showroom", tier: "core", script: "scripts/smoke-showroom.mjs", covers: "default route: welcome showroom, gated editor, auto-orbit" },
   { name: "revival", tier: "core", script: "scripts/smoke-revival.mjs", covers: "curated/archive/lab separation, interruptible curved discovery, DNA mutation, complete Cuisine meshes, native C# physics composition and mobile navigation" },
+  { name: "ux-navigation", tier: "core", script: "scripts/smoke-ux-navigation.mjs", covers: "French collections and scoped counts, preference-preserving search recovery, truthful per-card actions, native NACRE thumbnail, grouped workshops and 44px touch, gallery Tab containment and return focus at 1440/390/320px" },
+  { name: "maison", tier: "core", script: "scripts/smoke-maison.mjs", covers: "Complete 24+76 native Phong parts, current day/night visit, three stops per composition, real camera tour/pause/blur/manual/reduced motion, portrait/landscape reachability, source comparison, edited Studio/save/export/reload, foreign world custody and asset-failure retry" },
   { name: "archive-worlds", tier: "core", script: "scripts/smoke-archive-worlds.mjs", covers: "complete Maison/Cuisine with edit-preserving views, Unity atlas, Common Room DDS/geometry, undoable notes, real CubZ TVA playback and reverse, FlightX keyboard/mobile/blur/exit without authored churn" },
   { name: "flightx", tier: "core", script: "scripts/smoke-flightx.mjs", covers: "Original FlightX TVM geometry and all 51 material groups, original BMP maps/canopy, measured native pipe placement, undoable source/flight poses with material preservation, live controls, local Save/Export/reload and 390/320px simultaneous touch" },
+  { name: "flightx-modes", tier: "apps", script: "scripts/smoke-flightx-modes.mjs", covers: "Four disclosed modern FlightX forms: free flight, ordered gates, timed looping and three laps; native assets, shared triggers/rules, local records, pause/replay/blur, edited Studio/save/export/reload and 390/320px simultaneous touch" },
   { name: "cubz-menu", tier: "core", script: "scripts/smoke-cubz-menu.mjs", covers: "Eight complete source-actor rotation/open/close/return cycles, source waiting animation, visible-ancestor picking in menu and Studio, diagnostics, exact editable pose copy, save/export/reload, keyboard and compact touch/reduced-motion layouts" },
+  { name: "cubz-buttons", tier: "core", script: "scripts/smoke-cubz-buttons.mjs", covers: "All 32 numbered internal keys clicked in the real renderer, actual destination applications, part selections, cameras, JSON pose export, Studio handoff and shared 3D exit in all eight menus" },
+  { name: "cubz-studio-framing", tier: "core", script: "scripts/smoke-cubz-studio-framing.mjs", covers: "Closed/opening/opened CubZ at four viewports: real library and cold saved-scene framing, useful subject size and clear margins, exact scene and saved-byte custody, environment decoration excluded and authored floors included" },
+  { name: "cubz-storage", tier: "core", script: "scripts/smoke-cubz-storage.mjs", covers: "Eight complete native CubZ variants in one browser, atomic document/catalogue commits, abort after request success, quota rescue, exact copy/update/export/import, legacy preservation and real disk-profile restart" },
+  { name: "scene-library-safety", tier: "core", script: "scripts/smoke-scene-library-safety.mjs", covers: "Delayed database reads and save receipts cannot replace or rename later worlds, edits during save stay dirty, duplicate submit guard, exact legacy promotion, recoverable old-tab variants and blocked database rescue" },
   { name: "impreza", tier: "core", script: "scripts/smoke-impreza.mjs", covers: "Native TVM dimensions/materials/hull and wheel alignment, distinct Atmel/RacinX heightfields and 100 rings, input-driven suspension/drive/turn/brake, source drop, blur/reset, Studio/save/export/reload and 390/320px simultaneous touch" },
   { name: "showroom-camera", tier: "core", script: "scripts/smoke-showroom-camera.mjs", covers: "visible wide-to-near arrival, constant-distance idle orbit, manual interruption and reduced motion" },
   { name: "nestor-request", tier: "core", script: "scripts/smoke-nestor-request.mjs", covers: "free-text Nestor request against a loopback provider: disabled field and zero requests without one, card from a provider reply, apply = one attributed commit, undo, explicit refusal shown, forged namespace refused, kinetic blocks stay clickable" },
@@ -159,6 +198,7 @@ export function resolveVerifyOptions(args, env = process.env) {
       base: { type: "string" },
       "no-build": { type: "boolean", default: false },
       wait: { type: "boolean", default: false },
+      resume: { type: "boolean", default: false },
       "force-lock": { type: "boolean", default: false },
       "gpu-receptions": { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
@@ -173,6 +213,9 @@ export function resolveVerifyOptions(args, env = process.env) {
   }
 
   const externalBase = values.base ?? (env.SMOKE_BASE || null);
+  if (values.resume && (externalBase || values["no-build"] || env.CI)) {
+    throw new Error("--resume is for local verification of its own build, without --base, SMOKE_BASE, --no-build or CI.");
+  }
   if (externalBase !== null) {
     let url;
     try { url = new URL(externalBase); } catch { /* Report the option, without echoing credentials. */ }
@@ -202,6 +245,7 @@ export function resolveVerifyOptions(args, env = process.env) {
     externalBase,
     noBuild: values["no-build"],
     wait: values.wait,
+    resume: values.resume,
     forceLock: values["force-lock"],
     gpuReceptions: values["gpu-receptions"],
     help: values.help,

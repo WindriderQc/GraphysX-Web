@@ -28,6 +28,7 @@ import {
   WebGLRenderTarget,
   WebGLRenderer,
 } from "three";
+import { arenaCameraPosition } from "./game-presentation";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
@@ -48,6 +49,8 @@ import {
 import { createAgentWorldApi } from "./agent-world-api";
 import { AgentWorldAudioLayer } from "./agent-world-audio";
 import { mountBallzPlay } from "./ballz-play";
+import { arduinoProfile } from "./arduino-profiles";
+import { registerArduinoRecord } from "./arduino-records";
 import { createOverlaySketch, type AgentWorldOverlayId, type OverlaySketch } from "./agent-world-overlay";
 import { createGraphysXAgentToolBridge, type GraphysXAgentToolBridge } from "./agent-world-bridge";
 import { orientArchiveCubeTexture, retainNativeCubeTexture } from "./archive-skybox";
@@ -85,6 +88,10 @@ export interface PlatformHostOptions {
   autoOrbitSpeed?: number;
   /** Called when the visitor leaves the editor, so the host page can restore the welcome. */
   onExitEditor?: () => void;
+  /** Page-owned personal library entry; world loading remains on the ordinary API. */
+  onOpenPersonalScenes?: () => void;
+  onLocalSceneSaved?: (name: string) => void;
+  editorExperience?: "simple" | "complete";
   /**
    * Called when the visitor leaves play. A level replaces the world, so "back" cannot simply
    * mean un-hiding chrome — the page has to decide what to show instead, usually the showroom.
@@ -259,6 +266,9 @@ export class PlatformHost {
   private readonly interactive: boolean;
   private readonly autoOrbit: boolean;
   private readonly onExitEditor?: () => void;
+  private readonly onOpenPersonalScenes?: () => void;
+  private readonly onLocalSceneSaved?: (name: string) => void;
+  private readonly editorExperience?: "simple" | "complete";
   private readonly onExitPlay?: () => void;
   private readonly playExitLabel?: () => string;
   private readonly controls: OrbitControls;
@@ -285,6 +295,7 @@ export class PlatformHost {
   private postOverride: AgentWorldPost | null = null;
   private frame = 0;
   private disposed = false;
+  private cancelLoadedStudioFrame: (() => void) | null = null;
   private framesSuspended = false;
   private rendersOnDemand = false;
   private renderRequested = false;
@@ -305,6 +316,11 @@ export class PlatformHost {
    * fixed play framing. Null outside play.
    */
   private chaseTargetId: string | null = null;
+  private presentationCameraFree = false;
+  private presentationCameraInitialized = false;
+  private presentationRestart: (() => void) | null = null;
+  private presentationStudio: (() => void) | null = null;
+  private presentationFov: number | null = null;
   /** The subject's world radius, for camera distances and the aim plane's height. */
   private chaseRadius = 0.5;
   /** Last horizontal travel heading in radians; held through rest and contact jitter. */
@@ -454,6 +470,10 @@ export class PlatformHost {
     // Subscribing to `world.loaded` fixes it for every caller at once rather than asking each
     // one to remember. Push-based, so it costs nothing per frame.
     this.unsubscribeEvents = this.world.subscribeEvents((event) => {
+      if (event.type === "rules.lap" && this.currentMode === "play") {
+        const profile = arduinoProfile(event.data.profile);
+        if (profile) void registerArduinoRecord(profile, event.data.score);
+      }
       if (event.type === "entity.spawned" || event.type === "entity.removed" || event.type === "world.loaded") {
         this.refreshWaterSurfaces();
       }
@@ -471,7 +491,6 @@ export class PlatformHost {
       // button, an agent's levels.play(), or a stored scene. Keying on content rather than on
       // the caller is what keeps those three identical.
       if (this.api.query({ tag: "player" }).length > 0) {
-        const alreadyPlaying = this.currentMode === "play";
         this.setMode("play");
         // A newly loaded world needs a FRESH play layer. setMode early-returns when the mode
         // has not changed, so replaying a level kept the previous HUD alive and its ring count
@@ -479,11 +498,9 @@ export class PlatformHost {
         // remount one microtask: world.loaded deliberately fires before load() installs the
         // incoming rules block, and mounting synchronously can therefore inherit the previous
         // completed run (`won=true`) forever even though the new world itself is pristine.
-        if (alreadyPlaying) {
-          queueMicrotask(() => {
-            if (!this.disposed && this.currentMode === "play") this.remountPlayLayer();
-          });
-        }
+        queueMicrotask(() => {
+          if (!this.disposed && this.currentMode === "play") this.remountPlayLayer();
+        });
       } else if (this.currentMode === "play") {
         // The world was replaced by something with nothing to play. Leaving the play surface up
         // over a scene with no ball would be a mode lying about what it contains.
@@ -501,6 +518,9 @@ export class PlatformHost {
     this.interactive = options.interactive !== false;
     this.autoOrbit = options.autoOrbit === true;
     this.onExitEditor = options.onExitEditor;
+    this.onOpenPersonalScenes = options.onOpenPersonalScenes;
+    this.onLocalSceneSaved = options.onLocalSceneSaved;
+    this.editorExperience = options.editorExperience;
     this.onExitPlay = options.onExitPlay;
     this.playExitLabel = options.playExitLabel;
     // The route decides the opening surface: the showroom opens on `scene`, the editor routes
@@ -632,8 +652,12 @@ export class PlatformHost {
         api: this.api,
         container: this.container,
         onEnvironmentChanged: () => this.applyEnvironment(),
+        onPlay: () => { this.setMode("play"); this.api.pause(false); },
         // Only offer a way out when there is a showroom to go back to.
         onExit: this.onExitEditor ? () => this.exitEditor() : undefined,
+        onOpenPersonalScenes: this.onOpenPersonalScenes,
+        onLocalSceneSaved: this.onLocalSceneSaved,
+        experience: this.editorExperience,
       });
       // The editor arrives via a dynamic import, so the mode can move on while it is in flight.
       // A level played before the chunk resolved would otherwise have the authoring chrome pop
@@ -667,6 +691,16 @@ export class PlatformHost {
   setOrbitEnabled(enabled: boolean): void {
     this.desktopControlsEnabled = enabled;
     this.controls.enabled = enabled && !this.immersiveCamera;
+  }
+
+  /** An owning application may handle replay through its normal source composer. */
+  bindPresentationRestart(action: () => void): () => void {
+    this.presentationRestart = action;
+    return () => { if (this.presentationRestart === action) this.presentationRestart = null; };
+  }
+  bindPresentationStudio(action: () => void): () => void {
+    this.presentationStudio = action;
+    return () => { if (this.presentationStudio === action) this.presentationStudio = null; };
   }
 
   /** True while a {@link focusOn} move is still easing. */
@@ -807,6 +841,29 @@ export class PlatformHost {
       duration,
     );
     return true;
+  }
+
+  /** Fit a personal scene after native model bounds arrive, without stealing a later edit. */
+  frameLoadedStudio(): void {
+    this.cancelLoadedStudioFrame?.();
+    const initial = this.api.state();
+    if (!initial || this.mode !== "editor" || !this.editor) return;
+    const canvas = this.renderer.domElement;
+    let unsubscribe = () => {}, cancelled = false;
+    const cancel = () => {
+      if (cancelled) return; cancelled = true; unsubscribe();
+      canvas.removeEventListener("pointerdown", cancel, true); canvas.removeEventListener("wheel", cancel, true);
+      if (this.cancelLoadedStudioFrame === cancel) this.cancelLoadedStudioFrame = null;
+    };
+    const fit = () => {
+      const current = this.api.state();
+      if (this.disposed || this.mode !== "editor" || !current || current.world.id !== initial.world.id || current.revision !== initial.revision) { cancel(); return; }
+      if (current.entities.some(entity => entity.type === "model" && entity.asset?.status === "loading")) return;
+      cancel(); this.cancelCameraMove(); this.editor?.frameVisibleWorld();
+    };
+    this.cancelLoadedStudioFrame = cancel;
+    canvas.addEventListener("pointerdown", cancel, true); canvas.addEventListener("wheel", cancel, { capture: true, passive: true });
+    unsubscribe = this.subscribeFrame(fit); fit();
   }
 
   /** True while the entry move is still playing. Goes false when it lands or is interrupted. */
@@ -1310,6 +1367,10 @@ export class PlatformHost {
     if (this.disposed || mode === this.currentMode) return;
     if (mode === "play") this.modeBeforePlay = this.currentMode;
     this.currentMode = mode;
+    this.world.setLapTraceVisible(mode === "play");
+    this.presentationCameraFree = false;
+    this.presentationCameraInitialized = false;
+    if (mode !== "play") this.restorePresentationFov();
     document.documentElement.dataset.gxMode = mode;
 
     // Idle orbit is a screensaver for an unattended scene; it fights both authoring and play.
@@ -1333,10 +1394,13 @@ export class PlatformHost {
     this.playLayer?.();
     this.playLayer = this.currentMode === "play"
       ? mountBallzPlay(this.api, this.container, () => this.exitPlay(), {
-          exitLabel: this.onExitPlay
+          exitLabel: this.modeBeforePlay === "editor" ? "← Scene Editor" : this.onExitPlay
             ? this.playExitLabel?.() ?? "← Back"
-            : this.modeBeforePlay === "editor" ? "← Scene Editor" : "← Scene",
+            : "← Scene",
           screenToGround: (clientX, clientY) => this.screenToGround(clientX, clientY),
+          onCameraToggle: () => { this.presentationCameraFree = !this.presentationCameraFree; },
+          onRestart: () => { if (!this.presentationRestart || !this.api.rules.get()?.presentation) return false; this.presentationRestart(); return true; },
+          onStudio: () => { if (this.presentationStudio && this.api.rules.get()?.presentation) this.presentationStudio(); else void this.enterEditor(); },
         })
       : null;
     // A steerable subject gets the chase camera (it eases in from wherever the camera is,
@@ -1389,6 +1453,52 @@ export class PlatformHost {
    * the orbit spherical state cannot fight the follow pose. The orbit target is kept synced
    * to the ball, which is what makes leaving play (or losing the subject) seamless.
    */
+  private restorePresentationFov(): void {
+    if (this.presentationFov === null) return;
+    this.camera.fov = this.presentationFov;
+    this.presentationFov = null;
+    this.camera.updateProjectionMatrix();
+  }
+
+  private updatePresentationCamera(delta: number): boolean {
+    const rules = this.api.rules.get();
+    const config = rules?.presentation?.camera;
+    if (this.currentMode !== "play" || !config) { this.restorePresentationFov(); return false; }
+    if (config.fov === undefined) this.restorePresentationFov();
+    else if (this.camera.fov !== config.fov) {
+      this.presentationFov ??= this.camera.fov;
+      this.camera.fov = config.fov;
+      this.camera.updateProjectionMatrix();
+    }
+    if (config.mode === "free" && !this.presentationCameraInitialized) {
+      this.camera.position.fromArray(config.position);
+      if (config.target) this.controls.target.fromArray(config.target);
+      this.camera.lookAt(this.controls.target);
+      this.presentationCameraInitialized = true;
+    }
+    if (this.presentationCameraFree || config.mode === "free") { this.controls.update(); return true; }
+    const subjectId = rules?.subjectId;
+    const subject = subjectId ? this.world.getEntityObject(subjectId) : null;
+    const scratch = this.chaseScratch;
+    if (config.mode === "arena-orbit" && config.orbit && subject) {
+      subject.getWorldPosition(scratch.look);
+      arenaCameraPosition(config.orbit, scratch.look, scratch.desired);
+    } else {
+      if (config.target) scratch.look.fromArray(config.target);
+      else if (subject) subject.getWorldPosition(scratch.look);
+      else return false;
+      scratch.desired.fromArray(config.position);
+      if (config.mode === "follow" && subject) scratch.desired.add(subject.getWorldPosition(scratch.velocity));
+    }
+    this.focusMove = null;
+    if (config.smoothing && (config.mode !== "arena-orbit" || this.presentationCameraInitialized)) this.camera.position.lerp(scratch.desired, 1 - Math.exp(-config.smoothing * delta));
+    else this.camera.position.copy(scratch.desired);
+    if (config.mode === "arena-orbit") this.presentationCameraInitialized = true;
+    this.controls.target.copy(scratch.look);
+    this.camera.lookAt(scratch.look);
+    return true;
+  }
+
   private updateChase(delta: number): void {
     const subject = this.chaseTargetId ? this.world.getEntityObject(this.chaseTargetId) : null;
     if (!subject) {
@@ -1476,8 +1586,9 @@ export class PlatformHost {
   /** Leave play and go back where you came from. */
   exitPlay(): void {
     if (this.currentMode !== "play") return;
+    const returnToEditor = this.modeBeforePlay === "editor";
     this.setMode(this.modeBeforePlay);
-    this.onExitPlay?.();
+    if (!returnToEditor) this.onExitPlay?.();
   }
 
   private tick(): void {
@@ -1502,7 +1613,8 @@ export class PlatformHost {
     // The chase camera replaces the orbit update for the frame while play has a steerable
     // subject; every other surface keeps OrbitControls exactly as before.
     if (!this.immersiveCamera) {
-      if (this.currentMode === "play" && this.chaseTargetId) this.updateChase(delta);
+      if (this.updatePresentationCamera(delta)) { /* saved camera owns this shared frame */ }
+      else if (this.currentMode === "play" && this.chaseTargetId) this.updateChase(delta);
       else this.controls.update();
     }
     const onDemand = this.rendersOnDemand && !this.immersiveCamera && !this.renderer.xr.isPresenting;
@@ -1683,6 +1795,7 @@ export class PlatformHost {
   }
 
   dispose(): void {
+    this.cancelLoadedStudioFrame?.();
     if (this.disposed) return;
     this.disposed = true;
     delete document.documentElement.dataset.gxMode;

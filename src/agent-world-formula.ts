@@ -21,16 +21,15 @@ import { evaluateMath, formatMath, parseMathExpression, type MathNode } from "./
  * drags its parameters in the inspector and an agent sets them with `api.update`, both landing
  * in the same revision.
  *
- * ## What is faithful
+ * ## Source and adapted layouts
  *
  * - **The formulas themselves**, verbatim from `Formulas::moleculesUpdate`:
- *   `PARABOLA: y = a·x² + b·x + c` and `SLOPE: y = m·x + b`, evaluated at `x + xOffset`.
- * - **The display mapping** `y = clamp(2.2 + value · 0.34, 0.1, 7.4)`, which is what keeps a
- *   steep parabola on the board instead of shooting off it.
- * - **The molecule field** from `Formulas::moleculesCreate`: a lane grid of small boxes at
- *   0.13 spacing carrying a blue→red gradient along z. The archive's field is 100×100 = 10,000
- *   molecules; that is the maximum here and the default is smaller (see the budget note).
- * - **The A/B/C/M/X parameter set and its −5..5 range**, from the recovered `MATH_CONTROLS`.
+ *   `PARABOLA: y = a·x² + b·x + c` and `SLOPE: y = m·x + b`.
+ * - `layout: "native-grid"` retains raw heights, integer x, z×1.5 and an unused X parameter.
+ *   The source field has 100×100 cubes, edge0.9, with blue→red along z.
+ * - The default board layout retains the earlier web adaptation: spacing0.13, edge0.1,
+ *   evaluation at x+xOffset and `clamp(2.2 + value*0.34, 0.1, 7.4)`.
+ *   Those display choices and the −5..5 controls are adaptations, not native geometry.
  *
  * ## Any formula (AgentX #1270, phase 2)
  *
@@ -61,6 +60,8 @@ export type AgentWorldFormulaKind = "parabola" | "slope" | "expression";
 export const AGENT_WORLD_FORMULA_NAMES = Object.freeze(["x", "a", "b", "c", "m"]);
 
 export type AgentWorldFormula = {
+  /** Raw source heights and uncentered integer grid; original X control is unused. */
+  layout?: "board" | "native-grid";
   preset?: AgentWorldFormulaPresetId | null;
   kind?: AgentWorldFormulaKind;
   /** Any Math Lab formula in x, a, b, c and m (`kind: "expression"`, implied when given alone). */
@@ -73,15 +74,15 @@ export type AgentWorldFormula = {
   c?: number;
   /** Slope coefficient (SLOPE only). */
   m?: number;
-  /** Horizontal shift applied before evaluation, the recovered `xOffset`. */
+  /** Board shift; saved but unused by the native source equations. */
   xOffset?: number;
   /** Molecule lanes along z. */
   lanes?: number;
   /** Molecules per lane along x. */
   perLane?: number;
-  /** Spacing between molecules; the archive uses 0.13. */
+  /** Board spacing; native-grid uses x integers and z*1.5. */
   spacing?: number;
-  /** Molecule cube edge; the archive uses 0.1. */
+  /** Molecule cube edge; the C++ source uses0.9. */
   moleculeSize?: number;
   /** Gradient ends, sampled along z. The archive runs blue → red. */
   nearColor?: string;
@@ -95,6 +96,7 @@ export type AgentWorldFormula = {
  * express that one exception.
  */
 export type ResolvedAgentWorldFormula = {
+  layout?: "native-grid";
   preset: AgentWorldFormulaPresetId | null;
   kind: AgentWorldFormulaKind;
   /** The canonical formula for `kind: "expression"`, null for the recovered formulas. */
@@ -193,6 +195,7 @@ export function findAgentWorldFormulaPreset(id: AgentWorldFormulaPresetId): Agen
 /** Validate + clamp a `formula` field into the fully-specified form the runtime and export use. */
 export function resolveAgentWorldFormula(input: AgentWorldFormula | undefined): ResolvedAgentWorldFormula {
   const source = input ?? {};
+  if (source.layout !== undefined && source.layout !== "board" && source.layout !== "native-grid") throw new Error("Invalid formula.layout");
   if (source.preset !== undefined && source.preset !== null && !GRAPHYSX_AGENT_WORLD_FORMULAS.some((f) => f.id === source.preset)) {
     throw new Error(
       `Unknown formula.preset: ${String(source.preset)}. Use one of ${GRAPHYSX_AGENT_WORLD_FORMULAS.map((f) => f.id).join(", ")}`,
@@ -223,15 +226,16 @@ export function resolveAgentWorldFormula(input: AgentWorldFormula | undefined): 
   }
   return {
     preset: source.preset ?? base.preset,
+    ...(source.layout === "native-grid" ? { layout: "native-grid" as const } : {}),
     kind,
     expression,
     // The recovered controls run −5..5; clamping here means a bad agent call is corrected
     // rather than throwing, matching how the other simulation configs behave.
-    a: clampNumber(source.a ?? base.a, -5, 5),
-    b: clampNumber(source.b ?? base.b, -5, 5),
-    c: clampNumber(source.c ?? base.c, -5, 5),
-    m: clampNumber(source.m ?? base.m, -5, 5),
-    xOffset: clampNumber(source.xOffset ?? base.xOffset, -5, 5),
+    a: clampNumber(source.a ?? base.a, source.layout === "native-grid" ? -10 : -5, source.layout === "native-grid" ? 10 : 5),
+    b: clampNumber(source.b ?? base.b, source.layout === "native-grid" ? -10 : -5, source.layout === "native-grid" ? 10 : 5),
+    c: clampNumber(source.c ?? base.c, source.layout === "native-grid" ? -10 : -5, source.layout === "native-grid" ? 10 : 5),
+    m: clampNumber(source.m ?? base.m, source.layout === "native-grid" ? -10 : -5, source.layout === "native-grid" ? 10 : 5),
+    xOffset: clampNumber(source.xOffset ?? base.xOffset, source.layout === "native-grid" ? -10 : -5, source.layout === "native-grid" ? 10 : 5),
     lanes,
     perLane,
     spacing: clampNumber(source.spacing ?? base.spacing, 0.02, 1),
@@ -246,14 +250,16 @@ export function resolveAgentWorldFormula(input: AgentWorldFormula | undefined): 
  * mapping that keeps a steep curve on the board.
  */
 export function evaluateFormulaHeight(config: ResolvedAgentWorldFormula, x: number): number {
-  const xv = x + config.xOffset;
+  const xv = x + (config.layout === "native-grid" ? 0 : config.xOffset);
   if (config.kind === "expression") {
     // Not clamped: NaN (the molecule is hidden) where undefined or off the board.
     const value = evaluateMath(compiledExpression(config.expression), { x: xv, a: config.a, b: config.b, c: config.c, m: config.m });
+    if (config.layout === "native-grid") return Number.isFinite(value) && Math.abs(value) <= 10000 ? value : Number.NaN;
     const height = 2.2 + value * 0.34;
     return Number.isFinite(height) && height >= 0.1 && height <= 7.4 ? height : Number.NaN;
   }
   const value = config.kind === "slope" ? config.m * xv + config.b : config.a * xv * xv + config.b * xv + config.c;
+  if (config.layout === "native-grid") return Number.isFinite(value) && Math.abs(value) <= 10000 ? value : Number.NaN;
   return clampNumber(2.2 + value * 0.34, 0.1, 7.4);
 }
 
@@ -325,11 +331,12 @@ export class AgentWorldFormulaField {
     let instance = 0;
     for (let lane = 0; lane < lanes; lane += 1) {
       // Gradient along z, exactly as `moleculesCreate` walks its lanes.
-      const zRatio = lanes > 1 ? lane / (lanes - 1) : 0;
+      const native = this.config.layout === "native-grid";
+      const zRatio = native ? lane / lanes : lanes > 1 ? lane / (lanes - 1) : 0;
       this.color.copy(this.near).lerp(this.far, zRatio);
-      const z = (lane - (lanes - 1) / 2) * spacing;
+      const z = native ? lane * 1.5 : (lane - (lanes - 1) / 2) * spacing;
       for (let column = 0; column < perLane; column += 1) {
-        const x = (column - (perLane - 1) / 2) * spacing;
+        const x = native ? column - perLane / 2 : (column - (perLane - 1) / 2) * spacing;
         const y = evaluateFormulaHeight(this.config, x);
         // A hidden molecule (undefined value) collapses to nothing at the floor.
         const scale = Number.isFinite(y) ? 1 : 0.0001;
@@ -351,7 +358,7 @@ export class AgentWorldFormulaField {
     let minHeight = Number.POSITIVE_INFINITY;
     let maxHeight = Number.NEGATIVE_INFINITY;
     for (let column = 0; column < perLane; column += 1) {
-      const x = (column - (perLane - 1) / 2) * spacing;
+      const x = this.config.layout === "native-grid" ? column - perLane / 2 : (column - (perLane - 1) / 2) * spacing;
       const y = evaluateFormulaHeight(this.config, x);
       if (!Number.isFinite(y)) continue;
       if (y < minHeight) minHeight = y;

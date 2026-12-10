@@ -1,6 +1,6 @@
 import type { NestorConsoleTopic, NestorPresentation } from "./showroom-nestor";
 import { summarizeProposal } from "./coauthor-proposal";
-import { readDnaCreationResume, readFirstCreationResume } from "./local-scenes";
+import { readLibraryResume, subscribeSceneLibrary } from "./scene-library";
 import "./showroom-center.css";
 import { describeTourPosition } from "./nestor-tour";
 import type { NestorTourState } from "./nestor-tour";
@@ -63,6 +63,7 @@ export function mountWelcome(
     onOpenNetX?: () => void;
     onOpenIsland?: () => void;
     onOpenArchive?: () => void;
+    onOpenPersonalScenes?: () => void;
     onNextGeneration?: () => void;
     coauthor?: {
       onAccept?: () => void;
@@ -432,6 +433,8 @@ export function mountWelcome(
     overlay.querySelector("[data-tour-start]")?.remove();
   }
   let updateResume: (() => void) | undefined;
+  let unsubscribeResume: (() => void) | undefined;
+  let resumeGeneration = 0;
   if (center) {
     overlay.classList.add("gx-welcome--center");
     const entry = document.createElement("div");
@@ -453,24 +456,37 @@ export function mountWelcome(
     resume.href = import.meta.env.BASE_URL + "?app=creation&resume=1";
     const name = document.createElement("span");
     resume.append("Reprendre · ", name);
+    resume.hidden = dnaResume.hidden = true;
     updateResume = () => {
-      const saved = readFirstCreationResume();
-      resume.hidden = !saved;
-      name.textContent = saved?.name ?? "";
-      const dnaSaved = readDnaCreationResume();
-      dnaResume.hidden = !dnaSaved;
-      dnaResume.textContent = dnaSaved ? "Reprendre l’ADN · " + dnaSaved.name : "";
+      const generation = ++resumeGeneration;
+      void Promise.all([readLibraryResume("creation"), readLibraryResume("dna")]).then(([saved, dnaSaved]) => {
+        if (generation !== resumeGeneration || !overlay.isConnected) return;
+        resume.hidden = !saved;
+        name.textContent = saved?.name ?? "";
+        dnaResume.hidden = !dnaSaved;
+        dnaResume.textContent = dnaSaved ? "Reprendre l’ADN · " + dnaSaved.name : "";
+      });
     };
     updateResume();
     window.addEventListener("pageshow", updateResume);
-    window.addEventListener("storage", updateResume);
+    unsubscribeResume = subscribeSceneLibrary(updateResume);
     entry.append(dna, dnaResume, create, resume);
+    if (hooks?.onOpenPersonalScenes) {
+      const personal = document.createElement("a"); personal.className = "gx-create-resume gx-go-personal";
+      personal.href = import.meta.env.BASE_URL + "?library=local"; personal.textContent = "Mes créations";
+      personal.title = "Retrouver mes scènes enregistrées dans ce navigateur";
+      personal.addEventListener("click", event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        event.preventDefault(); hooks.onOpenPersonalScenes?.(); dispose();
+      });
+      entry.append(personal);
+    }
     overlay.querySelector("[data-nestor-briefing]")?.after(entry);
   }
   const dispose = () => {
+    resumeGeneration += 1; unsubscribeResume?.();
     if (updateResume) {
       window.removeEventListener("pageshow", updateResume);
-      window.removeEventListener("storage", updateResume);
     }
     overlay.remove();
     style.remove();
@@ -959,7 +975,7 @@ export function mountWelcome(
       hint.textContent = subtitle;
       button?.replaceChildren(title, hint);
     };
-    label(".gx-go-editor", "Studio", "Éditeur complet");
+    label(".gx-go-editor", "Studio", "Modifier simplement");
     label(".gx-go-browse", "Créations", "Mondes à explorer");
     label(".gx-go-games", "Jouer", "Jeux et défis");
     const browse = dock.querySelector(".gx-go-browse");
@@ -971,25 +987,21 @@ export function mountWelcome(
     const dna = document.createElement("a");
     dna.href = import.meta.env.BASE_URL + "?app=dna";
     dna.textContent = "ADN × physique · Créer une variante";
-    Object.assign(dna.style, { color: "#98f1d6", padding: "12px", textDecoration: "none" });
     list.append(dna);
     const math = document.createElement("a");
     math.className = "gx-go-ten-workshop";
     math.href = import.meta.env.BASE_URL + "math-lab.html?level=numbers";
     math.textContent = "Math Lab · Nombres et calculs";
-    Object.assign(math.style, { color: "#98f1d6", padding: "12px", textDecoration: "none" });
     list.append(math);
     const vr = document.createElement("a");
     vr.className = "gx-go-vr";
     vr.href = import.meta.env.BASE_URL + "?app=vr-lab";
     vr.textContent = "Atelier VR · Mains et manettes";
-    Object.assign(vr.style, { color: "#98f1d6", padding: "12px", textDecoration: "none" });
     list.append(vr);
     const quest3 = document.createElement("a");
     quest3.className = "gx-go-quest3";
     quest3.href = import.meta.env.BASE_URL + "?app=quest3";
-    quest3.textContent = "NACRE · Observatoire orbital VR";
-    Object.assign(quest3.style, { color: "#98f1d6", padding: "12px", textDecoration: "none" });
+    quest3.textContent = "NACRE · Observatoire sur écran ou en VR";
     list.append(quest3);
     if (hooks?.onOpenIsland) {
       const island = document.createElement("button");
@@ -1000,6 +1012,19 @@ export function mountWelcome(
       list.append(island);
     }
     for (const button of dock.querySelectorAll(".gx-go-kidx,.gx-go-llmx,.gx-go-diskx,.gx-go-ecosystem,.gx-go-netx")) list.append(button);
+    const pick = (selector: string): HTMLElement | null => list.querySelector<HTMLElement>(selector);
+    const groups: [string, (HTMLElement | null)[]][] = [
+      ["Créer et apprendre", [dna, math, pick(".gx-go-kidx")]],
+      ["Explorer en 3D", [quest3, vr, pick(".gx-go-llmx"), pick(".gx-go-island")]],
+      ["Données AgentX", [pick(".gx-go-diskx"), pick(".gx-go-ecosystem"), pick(".gx-go-netx")]],
+    ];
+    list.replaceChildren();
+    for (const [name, entries] of groups) {
+      const actions = entries.filter((entry): entry is HTMLElement => entry !== null);
+      if (!actions.length) continue;
+      const heading = document.createElement("h3"); heading.textContent = name;
+      list.append(heading, ...actions);
+    }
     apps.addEventListener("keydown", (event) => {
       if (event.key !== "Escape" || !apps.open) return;
       event.stopPropagation();

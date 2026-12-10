@@ -47,6 +47,10 @@ export async function modelManifestAssets(publicDir, manifestUrl) {
   const urls = new Set([manifestUrl]);
   const readJson = async (url) => JSON.parse(await readFile(path.join(publicDir, url.replace(/^\//, "")), "utf8"));
   const manifest = await readJson(manifestUrl);
+  for (const asset of manifest.assets ?? []) {
+    if (typeof asset.url !== "string") throw new Error(`Invalid asset URL in ${manifestUrl}`);
+    urls.add(asset.url);
+  }
   for (const entry of Object.values(manifest.models ?? {})) {
     if (typeof entry?.url !== "string") throw new Error(`Invalid model URL in ${manifestUrl}`);
     urls.add(entry.url);
@@ -84,6 +88,20 @@ export async function xrAssetManifest() {
 
 export async function productAssetManifest() {
   const wanted = new Set();
+  // Native TV3D library textures are lossless decoded sprites, reachable in the
+  // preset player and in every saved native emitter, including Studio documents.
+  const nativeParticles = JSON.parse(await readFile(path.join(ROOT, "server/native-particles-v2.json"), "utf8"));
+  wanted.add("/assets/ports/native-particles-v1.json");
+  wanted.add("/assets/ports/native-particles-v2.json");
+  wanted.add("/assets/ports/native-gameplay-v1.json");
+  wanted.add("/assets/ports/native-gameplay-v2.json");
+  wanted.add("/assets/ports/native-gameplay-v3.json");
+  wanted.add("/assets/ports/native-gameplay-v4.json");
+  wanted.add("/assets/ports/native-gameplay-v5.json");
+  wanted.add("/assets/ports/archive-zombiekiller.json");
+  for (const url of await filesUnder("/assets/ports/arduino-native")) wanted.add(url);
+  for (const texture of nativeParticles.textures) wanted.add(texture.url);
+  for (const texture of nativeParticles.reconstructedTextures) wanted.add(texture.url);
   // The XR adapter uses same-origin generic input profiles, never a required model CDN.
   for (const url of await xrAssetManifest()) wanted.add(url);
   for (const source of ["src/quest3-scene.ts", "src/agent-world-gltf.ts"]) {
@@ -126,6 +144,7 @@ export async function productAssetManifest() {
   // The mesh JSON carries absolute `textureUrl`s, so this cannot drift from the meshes.
   for (const url of await assetLiterals("src/agent-world-asset-catalog.ts", "url")) {
     wanted.add(url);
+    if (!url.endsWith(".json")) continue; // Native GLB files are already self-contained.
     const payload = JSON.parse(await readFile(path.join(PUBLIC, url.replace(/^\//, "")), "utf8"));
     for (const mesh of payload.meshes ?? []) {
       for (const material of mesh.materials ?? []) {
@@ -140,6 +159,14 @@ export async function productAssetManifest() {
   for (const url of await anyAssetLiterals("src/archive-world1-manifest.ts")) wanted.add(url);
   // Complete TVA rigs load only on the CubZ route; their source data is not JS boot code.
   for (const url of await anyAssetLiterals("src/cubz-menu-scene.ts")) wanted.add(url);
+  for (const url of await anyAssetLiterals("src/cubx-atmel-scene.ts")) wanted.add(url);
+  for (const url of await anyAssetLiterals("src/device-lab-scene.ts")) wanted.add(url);
+  for (const source of ["src/archive-playground-scene.ts", "src/archive-dominus-scene.ts", "src/archive-ballz-tracks-scene.ts", "src/archive-xml-worlds-scene.ts", "src/ballz18-scene.ts", "src/zombiekiller-scene.ts", "src/archive-selectors-source.ts", "src/archive-prototypes-source.ts"]) {
+    for (const url of await anyAssetLiterals(source)) {
+      if (url.endsWith(".json")) for (const asset of await modelManifestAssets(PUBLIC, url)) wanted.add(asset);
+      else wanted.add(url);
+    }
+  }
   // Native Impreza model payloads, their original textures and both source heightfields.
   for (const url of await anyAssetLiterals("src/impreza-source.ts")) {
     for (const asset of await modelManifestAssets(PUBLIC, url)) wanted.add(asset);

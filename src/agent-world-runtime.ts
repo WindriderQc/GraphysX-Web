@@ -1,5 +1,7 @@
 import { resolveAgentAppearance, type AgentAppearance } from "../server/agent-appearance.mjs";
 import { LOCAL_SCENE_PREFIX } from "./local-scenes";
+import type { NativeEmitterAnimationState } from "./native-emitter-animation";
+import { huntSteering, huntContacts, huntShotHit, HUNT_HUMAN, HUNT_ZOMBIE, HUNT_DEFEATED, type HuntActor, type HuntVector } from "./agent-world-hunt";
 import type { RenderDiagnosticSnapshot } from "./render-diagnostics";
 import { AgentWorldVoxelFace, findVoxelFace, resolveAgentWorldFace } from "./agent-world-face";
 import { createAgentRobot, findAgentRobot } from "./agent-world-robot";
@@ -8,6 +10,7 @@ import { validateInlineMeshDefinition } from "../server/scene-commands.mjs";
 import { materializeMeshCommands, type MeshEdits, type PixelEdit } from "../server/mesh-authoring.mjs";
 import type { MeshConstruction } from "../server/mesh-construction.mjs";
 import { sampleKeyframeTrack, stepFlight, validateMotionBehavior, validatedFlightInput, type KeyframeTrackBehavior, type FlightBehavior, type FlightInput, type FlightPose } from "./agent-world-motion";
+import { createSplineChordClock } from "./agent-world-spline-clock";
 import {
   AgentWorldFormulaField,
   GRAPHYSX_AGENT_WORLD_FORMULAS,
@@ -39,6 +42,7 @@ import {
   GRAPHYSX_AGENT_RULES_CAPABILITIES,
   advanceRun,
   armRun,
+  lastLapTraceOption,
   rankSubjectRuns,
   validateRules,
   type AgentWorldRaceSubject,
@@ -47,6 +51,9 @@ import {
   type AgentWorldRunStatus,
   type AgentWorldSubjectRun,
 } from "./agent-world-rules";
+import { LastLapTrace } from "./last-lap-trace";
+import { ArduinoGameEffects } from "./arduino-game-effects";
+import { arduinoProfile } from "./arduino-profiles";
 // Re-exported so a consumer that already imports the runtime's vocabulary does not have to
 // know the rules layer lives in its own module — `AgentWorldDefinition` and the rules block
 // that hangs off it should arrive from the same place.
@@ -67,9 +74,13 @@ import {
   assertAuthoredSceneCommandNamespaces,
   assertAuthoredWorldEntityNamespaces,
 } from "../server/host-entity-id-policy.mjs";
-import { assertWorldDefinition, WORLD_ENTITY_TYPES } from "../server/scene-document.mjs";
+import { assertBillboardCycle, assertWorldDefinition, WORLD_ENTITY_TYPES } from "../server/scene-document.mjs";
+import { ArchiveBillboardCycle } from "./archive-billboard-cycle";
+import { PathRescue } from "./path-rescue";
 import { isHeadless } from "./headless";
 import { validateVehicleDefinition } from "../server/vehicle-definition.mjs";
+import { validateWanderDefinition, type WanderDefinition } from "../server/steering-wander.mjs";
+import { WanderSteering } from "./agent-world-wander";
 import type { PhysicsVehicleDefinition, PhysicsVehicleReadout } from "./physics/physics-engine";
 
 import {
@@ -141,6 +152,8 @@ import {
   patchAgentWorldModelMaterialOverrides,
   resolveAgentWorldModelMaterialOverrides,
   sourceAgentWorldModelMaterials,
+  validateAgentWorldModelMaterialOverridePatch,
+  type AgentWorldModelMaterialOverrideIssue,
   type AgentWorldModelMaterialOverridePatch,
   type AgentWorldModelMaterialOverrides,
   type AgentWorldModelMaterialSlot,
@@ -189,7 +202,8 @@ import {
   type ArchivePplSettings,
 } from "./archive-ppl-material";
 import { applyEnergyShader, updateEnergyShader, type EnergyShaderSettings } from "./energy-material";
-import { validateEnergyShader, validateModulateBehavior } from "../server/visual-effects.mjs";
+import { applyPlaygroundShader, updatePlaygroundShader, type PlaygroundShaderSettings } from "./playground-material";
+import { findModulateTargetError, modulateTargetError, validateEnergyShader, validatePlaygroundShader, validateModulateBehavior } from "../server/visual-effects.mjs";
 import {
   allAgentWorldSkies,
   resolveAgentWorldSky,
@@ -349,7 +363,7 @@ export type AgentWorldMaterial = {
   /** Strength applied uniformly to the normal map's X/Y channels. */
   normalScale: number;
   /** Optional shader extension; null keeps the platform PBR material. */
-  shader: ArchiveMeshlightSettings | ArchivePplSettings | EnergyShaderSettings | null;
+  shader: ArchiveMeshlightSettings | ArchivePplSettings | EnergyShaderSettings | PlaygroundShaderSettings | null;
 };
 
 export type AgentWorldSplinePath = {
@@ -385,6 +399,8 @@ export type AgentWorldPhysics = {
   restitution?: number;
   linearVelocity?: AgentWorldVector3;
   angularVelocity?: AgentWorldVector3;
+  linearDamping?: number;
+  angularDamping?: number;
   /** Model entities only. Trimeshes are static; moving models use a convex hull. */
   collider?: AgentWorldColliderKind;
 };
@@ -481,6 +497,8 @@ export type AgentWorldFollowSplineBehavior = {
   phase?: number;
   loop?: boolean;
   orientToPath?: boolean;
+  /** Estimate speed and heading from a forward chord in control-point intervals. */
+  lookAheadNodes?: number;
 };
 
 export type AgentWorldBehavior =
@@ -569,6 +587,14 @@ export type AgentWorldInteraction =
  * scene must not reload with a phantom key held down. The heading and the tuning do.
  */
 export type AgentWorldSteering = {
+  /** Force preserves the existing push controller; torque rolls through physical contact. */
+  driveMode?: "force" | "torque";
+  /** rad/s, applied only to torque drive. Default 25. */
+  angularSpeedCap?: number;
+  /** Autonomous pursuit of an ordinary spline's control points, in their authored order. */
+  waypoints?: { pathId: string; markerId?: string; index?: number; reachRadius?: number; cooldownSeconds?: number; cruiseSpeed?: number } | null;
+  /** Autonomous horizontal force with a seeded direction and yaw changes on the 60 Hz simulation clock. */
+  wander?: WanderDefinition | null;
   /** Raycast chassis/wheel rig. Uses the same shared physics substeps and steer inputs. */
   vehicle?: PhysicsVehicleDefinition | null;
   /** Aim heading in degrees. 0 points -Z, 90 points +X; normalised into [0, 360). */
@@ -653,6 +679,10 @@ export type AgentWorldSurface = {
 type ResolvedAgentWorldSurface = Required<AgentWorldSurface>;
 
 type ResolvedAgentWorldSteering = {
+  driveMode: "force" | "torque";
+  angularSpeedCap: number;
+  waypoints: (Required<Omit<NonNullable<AgentWorldSteering["waypoints"]>, "markerId" | "cruiseSpeed">> & {markerId?:string;cruiseSpeed?:number}) | null;
+  wander: WanderDefinition | null;
   vehicle: PhysicsVehicleDefinition | null;
   brake: number;
   headingDegrees: number;
@@ -672,6 +702,8 @@ export type AgentWorldEntityDefinition = {
   label?: string;
   type: AgentWorldEntityType;
   parentId?: string;
+  /** A camera-facing texture cycle, carried by a regular scene group. */
+  billboardCycle?: "tv3d-fire";
   transform?: Partial<AgentWorldTransform>;
   material?: Partial<AgentWorldMaterial>;
   /**
@@ -962,6 +994,7 @@ export type AgentWorldEntityState = {
   id: string;
   label: string;
   type: AgentWorldEntityType;
+  billboardCycle?: "tv3d-fire";
   parentId: string | null;
   position: AgentWorldVector3;
   rotationDegrees: AgentWorldVector3;
@@ -990,6 +1023,10 @@ export type AgentWorldEntityState = {
   interactions: Array<{ id: string; label: string; type: AgentWorldInteraction["type"]; targetIds: string[]; impulse?: AgentWorldVector3; relativePoint?: AgentWorldVector3; sound?: string; volume?: number; positional?: boolean; refDistance?: number }>;
   /** Live steering pose and tuning when the entity carries a `steering` block. */
   steering?: {
+    driveMode?: "force" | "torque";
+    angularSpeedCap?: number;
+    waypoints?: NonNullable<AgentWorldSteering["waypoints"]>;
+    wander?: WanderDefinition;
     vehicle?: PhysicsVehicleReadout;
     brake?: number;
     headingDegrees: number;
@@ -1020,10 +1057,15 @@ export type AgentWorldEntityState = {
     };
   } | null;
   path: { pointCount: number; closed: boolean } | null;
-  asset: ({ status: "loading" | "ready" | "error"; error?: string } & ResolvedAgentWorldModelAsset) | null;
+  asset: ({
+    status: "loading" | "ready" | "error";
+    error?: string;
+    lodWarning?: string;
+    materialOverrideIssues?: AgentWorldModelMaterialOverrideIssue[];
+  } & ResolvedAgentWorldModelAsset) | null;
   appearance: Required<AgentAppearance> | null;
   agent: ResolvedAgentWorldAgentProfile | null;
-  emitter: (ResolvedAgentWorldEmitter & { liveParticles: number }) | null;
+  emitter: (ResolvedAgentWorldEmitter & { liveParticles: number; emittedParticles?: number; completed?: boolean; animation?: NativeEmitterAnimationState }) | null;
   sound: ResolvedAgentWorldSound | null;
   /** Terrain configuration plus the derived collider facts an agent needs to place things. */
   terrain: (ResolvedAgentWorldTerrain & { minimumHeight: number; maximumHeight: number; colliderVertices: number }) | null;
@@ -1131,6 +1173,9 @@ export type AgentWorldStreamEvent = {
 };
 
 export type AgentWorldStreamEventType =
+  | "hunt.defeated"
+  | "hunt.infected"
+  | "rules.lap"
   | "trigger.enter"
   | "trigger.exit"
   | "crowd.converted"
@@ -1315,6 +1360,7 @@ type ResolvedEntity = {
   label: string;
   type: AgentWorldEntityType;
   parentId: string | null;
+  billboardCycle?: "tv3d-fire";
   transform: AgentWorldTransform;
   material: AgentWorldMaterial;
   modelMaterialOverrides: AgentWorldModelMaterialOverrides;
@@ -1351,7 +1397,11 @@ type ResolvedEntity = {
 const VALIDATED_BODY = Object.freeze({}) as PhysicsBodyHandle;
 
 type RuntimeEntity = {
+  waypointReadyAt?: number;
+  wander?: WanderSteering;
   visualMaterials: Array<{ material: MeshStandardMaterial; emissiveIntensity: number }>;
+  energyMaterials: MeshStandardMaterial[];
+  playgroundMaterials: MeshStandardMaterial[];
   visualLights: Array<{ light: AmbientLight | DirectionalLight | PointLight; intensity: number }>;
   emissionModulated: boolean;
   lightModulated: boolean;
@@ -1398,6 +1448,8 @@ type ResolvedAgentWorldPhysics = {
   restitution: number;
   linearVelocity: AgentWorldVector3;
   angularVelocity: AgentWorldVector3;
+  linearDamping?: number;
+  angularDamping?: number;
   collider: AgentWorldColliderKind;
 };
 
@@ -1465,6 +1517,7 @@ export const GRAPHYSX_AGENT_CAPABILITIES = [
   "material.texture",
   "material.shader.archive-meshlight",
   "material.shader.archive-ppl",
+  "material.shader.archive-playground",
   "model.material-slots",
   "texture.list",
   "environment.sky",
@@ -1601,6 +1654,11 @@ export class AgentWorldRuntime {
   private transientEntityScopes = new Map<string, Set<string>>();
   private joints = new Map<string, RuntimeJoint>();
   private readonly savedWorlds = new Map<string, AgentWorldDefinition>();
+  private readonly splineChordClocks = new WeakMap<AgentWorldFollowSplineBehavior, {
+    path: Required<AgentWorldSplinePath>;
+    lookAhead: number;
+    clock: ReturnType<typeof createSplineChordClock>;
+  }>();
   private readonly history: AgentWorldDefinition[] = [];
   private readonly redoHistory: AgentWorldDefinition[] = [];
   private readonly events: AgentWorldEvent[] = [];
@@ -1625,6 +1683,10 @@ export class AgentWorldRuntime {
    */
   private rules: AgentWorldRulesDefinition | null = null;
   private run: AgentWorldRunStatus | null = null;
+  private lastLapTrace: LastLapTrace | null = null;
+  private arduinoEffects: ArduinoGameEffects | null = null;
+  private pathRescue: PathRescue | null = null;
+  private showLapTrace = false;
   /**
    * Multiplayer: one run per race subject (`rules.subjects`), advanced from the same event
    * pages as `run`. `run` is always the PRIMARY subject's entry in here when this is
@@ -1632,6 +1694,8 @@ export class AgentWorldRuntime {
    */
   private subjectRuns: Map<string, { subject: AgentWorldRaceSubject; run: AgentWorldRunStatus }> | null = null;
   private rulesCursor = 0;
+  private huntTurn = -1;
+  private huntShots = new Map<string, { born: number; previous: HuntVector }>();
   private definition: AgentWorldDefinition = deepClone(GRAPHYSX_AGENT_DEMO_WORLD);
   private environment: AgentWorldEnvironment = deepClone(DEFAULT_ENVIRONMENT);
   private selectedIds: string[] = [];
@@ -1709,7 +1773,7 @@ export class AgentWorldRuntime {
     this.worldRoot.name = "AgentEntities";
     this.environmentRoot.name = "AgentEnvironment";
     this.group.add(this.environmentRoot, this.worldRoot);
-    this.loadDefinition(definition);
+    this.loadDefinition(definition, "initial");
     this.recordEvent("world.created", `Created ${this.definition.label}`);
   }
 
@@ -1826,11 +1890,21 @@ export class AgentWorldRuntime {
   }
 
   create(definition: AgentWorldDefinition): AgentWorldResult<AgentWorldState> {
+    try {
+      validateWorldDefinition(definition);
+      for (const entity of definition.entities) assertModulateTargets(entity);
+    } catch (error) {
+      this.recordEvent("world.rejected", error instanceof Error ? error.message : String(error));
+      return this.failure(error);
+    }
+    return this.replaceDefinition(definition);
+  }
+
+  private replaceDefinition(definition: AgentWorldDefinition): AgentWorldResult<AgentWorldState> {
     const before = this.exportHistoryDefinition();
     const beforeSelection = [...this.selectedIds];
     const beforeElapsedSeconds = this.elapsedSeconds;
     try {
-      validateWorldDefinition(definition);
       this.loadDefinition(definition);
       this.history.push(before);
       if (this.history.length > 40) this.history.shift();
@@ -1842,7 +1916,7 @@ export class AgentWorldRuntime {
       // Loading is intentionally strict and may discover a bad parent reference
       // after it has started rebuilding. Restore the prior world so create/load
       // remain atomic from an agent's point of view.
-      this.loadDefinition(before);
+      this.loadDefinition(before, "rollback");
       this.selectedIds = beforeSelection;
       this.elapsedSeconds = beforeElapsedSeconds;
       this.updateSimulation(0);
@@ -2079,8 +2153,8 @@ export class AgentWorldRuntime {
    * no state clone. Null when the entity does not exist or carries no steering block.
    */
   steeringHeadingOf(id: string): number | null {
-    const steering = this.entities.get(id)?.definition.steering;
-    return steering ? steering.headingDegrees : null;
+    const runtime = this.entities.get(id);
+    return runtime?.wander?.headingDegrees ?? runtime?.definition.steering?.headingDegrees ?? null;
   }
 
   /** Read the body's actual motion without cloning scene state in the camera's frame loop. */
@@ -2166,7 +2240,7 @@ export class AgentWorldRuntime {
     } catch (error) {
       // Validation already refused bad inputs without touching the live world. This is
       // a defensive rollback for an unexpected failure while installing a prepared edit.
-      this.loadDefinition(before);
+      this.loadDefinition(before, "rollback");
       this.selectedIds = beforeSelection;
       this.elapsedSeconds = beforeElapsedSeconds;
       this.recordEvent("transaction.rejected", error instanceof Error ? error.message : String(error));
@@ -2196,6 +2270,12 @@ export class AgentWorldRuntime {
     this.validatingCommands = new Set();
     try {
       for (const command of commands) this.applyCommand(command);
+      if (this.rules?.hunt) {
+        validateRules(this.rules, new Set(this.entities.keys()));
+        for (const id of [this.rules.subjectId!, ...this.rules.hunt.actors.map(actor => actor.id)]) {
+          if (this.entities.get(id)?.definition.ephemeral) throw new Error(`Hunt actors must be authored entities: ${id}`);
+        }
+      }
     } finally {
       this.validatingCommands = null;
       this.entities = entities;
@@ -2268,7 +2348,7 @@ export class AgentWorldRuntime {
     if (!previous) return this.failure("There is no transaction to undo");
     this.redoHistory.push(this.exportHistoryDefinition());
     if (this.redoHistory.length > 40) this.redoHistory.shift();
-    this.loadDefinition(previous);
+    this.loadDefinition(previous, "undo");
     this.revision += 1;
     this.recordEvent("transaction.undone", "Restored the previous world definition");
     return this.success(this.getState());
@@ -2279,7 +2359,7 @@ export class AgentWorldRuntime {
     if (!next) return this.failure("There is no transaction to redo");
     this.history.push(this.exportHistoryDefinition());
     if (this.history.length > 40) this.history.shift();
-    this.loadDefinition(next);
+    this.loadDefinition(next, "redo");
     this.revision += 1;
     this.recordEvent("transaction.redone", "Reapplied the next world definition");
     return this.success(this.getState());
@@ -2293,6 +2373,18 @@ export class AgentWorldRuntime {
 
   /** Cheap ephemeral selection read for host UI; does not build a whole scene state. */
   getSelectedIds(): string[] { return [...this.selectedIds]; }
+
+  /** Read-only tags for host systems that already know the entity ID. */
+  getEntityTags(id: string): readonly string[] | undefined {
+    return this.entities.get(id)?.definition.tags;
+  }
+
+  /** Host audio needs source settings and live visibility, without a world snapshot. */
+  *getSoundSources(): IterableIterator<{ id: string; sound: Readonly<ResolvedAgentWorldSound>; visible: boolean }> {
+    for (const { definition, object } of this.entities.values()) {
+      if (definition.sound) yield { id: definition.id, sound: definition.sound, visible: object.visible };
+    }
+  }
 
   /** Frame UI needs the clock, not a clone of every mesh/material/inline terrain sample. */
   getClock(): { worldId: string; paused: boolean; elapsedSeconds: number; revision: number } {
@@ -2441,7 +2533,8 @@ export class AgentWorldRuntime {
   }
 
   load(nameOrDefinition: string | AgentWorldDefinition): AgentWorldResult<AgentWorldState> {
-    if (typeof nameOrDefinition !== "string") return this.create(nameOrDefinition);
+    // Old snapshots can still be opened and repaired without changing their authored data.
+    if (typeof nameOrDefinition !== "string") return this.replaceDefinition(nameOrDefinition);
     let definition = this.savedWorlds.get(nameOrDefinition) ?? null;
     if (!definition) {
       try {
@@ -2452,7 +2545,7 @@ export class AgentWorldRuntime {
       }
     }
     if (!definition) return this.failure(`Unknown snapshot: ${nameOrDefinition}`);
-    const result = this.create(definition);
+    const result = this.replaceDefinition(definition);
     if (result.ok) this.recordEvent("snapshot.loaded", nameOrDefinition);
     return result;
   }
@@ -2527,6 +2620,8 @@ export class AgentWorldRuntime {
   }
 
   dispose(): void {
+    this.clearLapTrace();
+    this.clearArduinoEffects();
     this.physicsWorld.dispose();
     this.groundBody = null;
     disposeObjectTree(this.worldRoot);
@@ -2610,6 +2705,8 @@ export class AgentWorldRuntime {
   private assertEntityTransientBoundary(entity: AgentWorldEntityDefinition): void {
     if (entity.parentId) this.assertNotScopedTransient(entity.parentId, "parent authored content beneath");
     if (entity.steering?.arrowId) this.assertNotScopedTransient(entity.steering.arrowId, "reference as a steering arrow");
+    if (entity.steering?.waypoints?.pathId) this.assertNotScopedTransient(entity.steering.waypoints.pathId, "reference as a waypoint path");
+    if (entity.steering?.waypoints?.markerId) this.assertNotScopedTransient(entity.steering.waypoints.markerId, "reference as a waypoint marker");
     for (const wheel of entity.steering?.vehicle?.wheels ?? []) this.assertNotScopedTransient(wheel.entityId, "reference as a vehicle wheel");
     for (const behavior of entity.behaviors ?? []) this.assertBehaviorTransientBoundary(behavior);
     for (const interaction of entity.interactions ?? []) this.assertInteractionTransientBoundary(interaction);
@@ -2618,6 +2715,8 @@ export class AgentWorldRuntime {
   private assertPatchTransientBoundary(patch: AgentWorldEntityPatch): void {
     if (patch.parentId) this.assertNotScopedTransient(patch.parentId, "parent authored content beneath");
     if (patch.steering?.arrowId) this.assertNotScopedTransient(patch.steering.arrowId, "reference as a steering arrow");
+    if (patch.steering?.waypoints?.pathId) this.assertNotScopedTransient(patch.steering.waypoints.pathId, "reference as a waypoint path");
+    if (patch.steering?.waypoints?.markerId) this.assertNotScopedTransient(patch.steering.waypoints.markerId, "reference as a waypoint marker");
     for (const wheel of patch.steering?.vehicle?.wheels ?? []) this.assertNotScopedTransient(wheel.entityId, "reference as a vehicle wheel");
     for (const interaction of patch.interactions ?? []) this.assertInteractionTransientBoundary(interaction);
   }
@@ -2629,6 +2728,8 @@ export class AgentWorldRuntime {
       if (definition.steering?.arrowId && transientIds.has(definition.steering.arrowId)) {
         throw new Error(`Authored steering cannot reference host-owned transient entity: ${definition.steering.arrowId}`);
       }
+      if (definition.steering?.waypoints?.pathId && transientIds.has(definition.steering.waypoints.pathId)) throw new Error(`Authored waypoint driver cannot reference host-owned transient entity: ${definition.steering.waypoints.pathId}`);
+      if (definition.steering?.waypoints?.markerId && transientIds.has(definition.steering.waypoints.markerId)) throw new Error(`Authored waypoint driver cannot reference host-owned transient entity: ${definition.steering.waypoints.markerId}`);
       for (const wheel of definition.steering?.vehicle?.wheels ?? []) if (transientIds.has(wheel.entityId)) throw new Error(`Authored vehicle cannot reference host-owned transient entity: ${wheel.entityId}`);
       for (const behavior of definition.behaviors) {
         if (behavior.type === "look-at" && transientIds.has(behavior.targetId)) {
@@ -2742,8 +2843,9 @@ export class AgentWorldRuntime {
     for (const joint of joints) this.refreshJointHandle(joint, true);
   }
 
-  private spawnInternal(source: AgentWorldEntityDefinition, allowUnresolvedLookAt = false): string {
-    const definition = this.resolveEntity(source, allowUnresolvedLookAt);
+  private spawnInternal(source: AgentWorldEntityDefinition, options?: { deferReferences?: boolean; legacyModulation?: boolean }): string {
+    const definition = this.resolveEntity(source, options?.deferReferences);
+    if (!options?.legacyModulation) assertModulateTargets(definition);
     if (this.entities.has(definition.id)) throw new Error(`Entity id already exists: ${definition.id}`);
     if (definition.parentId && !this.entities.has(definition.parentId)) throw new Error(`Unknown parent entity: ${definition.parentId}`);
     const object = this.validatingCommands ? this.worldRoot : createEntityObject(definition);
@@ -2753,11 +2855,14 @@ export class AgentWorldRuntime {
     }
     const runtime: RuntimeEntity = {
       visualMaterials: [],
+      energyMaterials: [],
+      playgroundMaterials: [],
       visualLights: [],
       emissionModulated: false,
       lightModulated: false,
       slowdownFactor: 1,
       definition,
+      wander: definition.steering?.wander ? new WanderSteering(definition.steering.wander) : undefined,
       object,
       body: null,
       assetState: definition.asset ? { ...definition.asset, status: "loading" } : null,
@@ -2834,10 +2939,13 @@ export class AgentWorldRuntime {
     }
     if (patch.modelMaterialOverrides !== undefined) {
       if (definition.type !== "model") throw new Error("Only model entities accept modelMaterialOverrides");
-      definition.modelMaterialOverrides = patchAgentWorldModelMaterialOverrides(
+      const next = patchAgentWorldModelMaterialOverrides(
         definition.modelMaterialOverrides,
         patch.modelMaterialOverrides,
       );
+      // A known invalid edit must fail during transaction validation, before touching the live scene.
+      validateAgentWorldModelMaterialOverridePatch(runtime.object, patch.modelMaterialOverrides, next);
+      definition.modelMaterialOverrides = next;
     }
     if (patch.visible !== undefined) definition.visible = patch.visible;
     if (patch.castShadow !== undefined) definition.castShadow = patch.castShadow;
@@ -2923,13 +3031,22 @@ export class AgentWorldRuntime {
       if (!this.validatingCommands) remountEntitySurface(runtime.object, definition.surface, definition.material);
     }
     if (patch.steering !== undefined) {
+      if (patch.steering?.waypoints !== undefined) runtime.waypointReadyAt = 0;
       if (patch.steering !== null && definition.physics?.mode !== "dynamic") throw new Error("Steering requires dynamic physics");
       definition.steering = patch.steering === null
         ? null
         : resolveAgentWorldSteering(patch.steering, definition.steering ?? undefined);
+      if (patch.steering === null || patch.steering.wander !== undefined) {
+        runtime.wander = definition.steering?.wander ? new WanderSteering(definition.steering.wander) : undefined;
+      }
     }
     if (patch.interactions) definition.interactions = this.resolveInteractions(patch.interactions);
     this.applyResolvedEntity(runtime);
+    // Appearance/controller edits reapply the authored transform. A live dynamic body
+    // owns its current pose; keep the render/query/save view on that pose while paused.
+    if (!patch.transform && runtime.body && definition.physics?.mode === "dynamic" && !this.validatingCommands) {
+      this.physicsWorld.readTransform(runtime.body, {position:runtime.object.position,rotation:runtime.object.quaternion});
+    }
     // A terrain patch reshapes the ground, so the collider has to be rebuilt with it —
     // otherwise the mesh moves and things keep landing on the old landform.
     if (patch.transform || patch.physics !== undefined || patch.parentId !== undefined || patch.terrain !== undefined || patch.mesh !== undefined) {
@@ -2986,6 +3103,8 @@ export class AgentWorldRuntime {
   private attachBehaviorInternal(id: string, behavior: AgentWorldBehavior): string {
     const runtime = this.requireEntity(id);
     validateBehavior(behavior, this.entities);
+    const modulationError = modulateTargetError(behavior, runtime.definition);
+    if (modulationError) throw new Error(modulationError);
     if (
       runtime.definition.physics
       && !["kinematic", "trigger"].includes(runtime.definition.physics.mode)
@@ -3106,7 +3225,14 @@ export class AgentWorldRuntime {
     if (input.brake !== undefined) steering.brake = clamp(input.brake, 0, 1);
     const body = runtime.definition.physics?.mode === "dynamic" ? runtime.body : null;
     const kicked = body ? clamp(input.kick ?? 0, 0, 1) : 0;
-    const jumped = body ? clamp(input.jump ?? 0, 0, 1) : 0;
+    let jumped = body ? clamp(input.jump ?? 0, 0, 1) : 0;
+    if (jumped && body && this.rules?.hunt && this.rules.subjectId === id && !this.validatingCommands) {
+      const contacts: Parameters<PhysicsEngine["readContacts"]>[1] = [];
+      this.physicsWorld.readContacts(body, contacts);
+      const grounded = contacts.some(contact => contact === this.groundBody || [...this.entities.values()].some(entity => entity.body === contact && entity.definition.physics?.material === "ground"));
+      this.physicsWorld.readLinearVelocity(body, this.physicsScratch.linearVelocity);
+      if (!grounded || this.physicsScratch.linearVelocity.y > .2) jumped = 0;
+    }
     if (!this.validatingCommands && body && kicked > 0) {
       const radians = steering.headingDegrees * (Math.PI / 180);
       const magnitude = kicked * steering.kickImpulse;
@@ -3126,7 +3252,7 @@ export class AgentWorldRuntime {
     else this.physicsScratch.linearVelocity.set(0, 0, 0);
     return {
       entityId: id,
-      headingDegrees: Number(steering.headingDegrees.toFixed(2)),
+      headingDegrees: Number((runtime.wander?.headingDegrees ?? steering.headingDegrees).toFixed(2)),
       thrust: steering.thrust,
       turn: steering.turn,
       ...(steering.vehicle ? { brake: steering.brake } : {}),
@@ -3154,9 +3280,11 @@ export class AgentWorldRuntime {
     this.emit("environment.changed", [], { sky: this.environment.sky, overlay: this.environment.overlay, background: this.environment.background, envelope: this.environment.envelope, post: this.environment.post, lighting: this.environment.lighting, dayNight: this.environment.dayNight });
   }
 
-  private loadDefinition(source: AgentWorldDefinition): void {
+  private loadDefinition(source: AgentWorldDefinition, reason: "initial" | "replace" | "undo" | "redo" | "rollback" = "replace"): void {
     validateWorldDefinition(source);
     assertAuthoredWorldEntityNamespaces(source);
+    this.clearLapTrace();
+    this.clearArduinoEffects();
     // A wholesale world replacement owns the graph. Host presence controllers keep their
     // membership snapshot and reconcile after `world.loaded`; stale scope ownership must not
     // claim ids in the incoming authored document.
@@ -3184,7 +3312,7 @@ export class AgentWorldRuntime {
       for (let index = pending.length - 1; index >= 0; index -= 1) {
         const entity = pending[index];
         if (!entity.parentId || this.entities.has(entity.parentId)) {
-          this.spawnInternal(entity, true);
+          this.spawnInternal(entity, { deferReferences: true, legacyModulation: true });
           pending.splice(index, 1);
         }
       }
@@ -3194,12 +3322,17 @@ export class AgentWorldRuntime {
     for (const runtime of this.entities.values()) {
       for (const behavior of runtime.definition.behaviors) validateBehavior(behavior, this.entities);
       for (const interaction of runtime.definition.interactions) validateInteraction(interaction, this.entities);
+      const modulationError = findModulateTargetError(runtime.definition);
+      if (modulationError) this.recordEvent("behavior.ignored", modulationError);
     }
-    this.updateSimulation(0);
+    // Loading synchronizes poses but is not a trigger crossing. Incoming rules are
+    // armed below; running interactions here let overlapping scenery consume saved
+    // pickups before the new subject filter existed (notably Suzanne2 cold saves).
+    this.updateSimulation(0, true);
     // A wholesale replacement invalidates any incremental picture a consumer was keeping,
     // whether it came from a load, a rollback or an undo. Saying so is cheaper than every
     // consumer inferring it from a storm of spawn events.
-    this.emit("world.loaded", [], { worldId: this.definition.id, entityCount: this.entities.size });
+    this.emit("world.loaded", [], { worldId: this.definition.id, entityCount: this.entities.size, reason });
     // Armed *after* the emit, deliberately. `world.loaded` idles a run — that is how an
     // external consumer learns its course was replaced underneath it — so arming first would
     // have the runtime's own evaluator immediately read that event and idle the run it had
@@ -3218,7 +3351,7 @@ export class AgentWorldRuntime {
         for (let index = pending.length - 1; index >= 0; index -= 1) {
           const definition = pending[index];
           if (!definition.parentId || this.entities.has(definition.parentId)) {
-            spawned.push(this.spawnInternal(definition, true));
+            spawned.push(this.spawnInternal(definition, { deferReferences: true }));
             pending.splice(index, 1);
           }
         }
@@ -3260,16 +3393,60 @@ export class AgentWorldRuntime {
    */
   private applyRules(rules: AgentWorldRulesDefinition | null): void {
     if (!rules) {
+      this.clearLapTrace();
+      this.clearArduinoEffects();
+      this.pathRescue = null;
       this.rules = null;
       this.run = null;
       this.subjectRuns = null;
       this.definition.rules = undefined;
       this.rulesCursor = this.streamSequence;
+      this.huntTurn = -1; this.huntShots.clear();
       return;
     }
     validateRules(rules, new Set(this.entities.keys()));
+    if (rules.rescue) {
+      assertAuthoredWorldEntityNamespaces({ rules });
+      const plane = this.entities.get(rules.rescue.planeId)!;
+      const subject = this.entities.get(rules.subjectId!)!;
+      this.assertNotScopedTransient(plane.definition.id, "use as a rescue airplane");
+      this.assertNotScopedTransient(subject.definition.id, "use as a rescue subject");
+      if (plane.definition.ephemeral || plane.definition.parentId || plane.definition.physics
+        || subject.definition.ephemeral || subject.definition.physics?.mode !== "dynamic") {
+        throw new Error("Rescue needs an authored visual airplane at the scene root and a dynamic subject");
+      }
+    }
+    if (rules.hunt) {
+      assertAuthoredWorldEntityNamespaces({ rules });
+      for (const id of [rules.subjectId!, ...rules.hunt.actors.map(actor => actor.id)]) {
+        this.assertNotScopedTransient(id, "use in hunt rules");
+        if (this.entities.get(id)?.definition.ephemeral) throw new Error(`Hunt actors must be authored entities: ${id}`);
+      }
+    }
     this.rules = deepClone(rules);
     this.definition.rules = deepClone(rules);
+    this.pathRescue = this.rules.rescue ? new PathRescue(this.rules.rescue) : null;
+    this.clearLapTrace();
+    this.clearArduinoEffects();
+    const profile = arduinoProfile(rules.presentation?.sourceId);
+    const pickupRadius = rules.collectibles?.proximityRadius;
+    if (profile && pickupRadius) {
+      this.arduinoEffects = new ArduinoGameEffects(this.group, pickupRadius / .6, profile === "arduino-level2");
+    }
+    if (rules.subjectId && lastLapTraceOption(rules)) {
+      this.lastLapTrace = new LastLapTrace(rules.subjectId, this.group, this.showLapTrace);
+    }
+    this.huntTurn = -1; this.huntShots.clear();
+    for (const actor of this.rules.hunt?.actors ?? []) {
+      const entity = this.entities.get(actor.id)!;
+      if (!entity.definition.tags.some(tag => tag === HUNT_HUMAN || tag === HUNT_ZOMBIE)) entity.definition.tags.push(actor.role === "zombie" ? HUNT_ZOMBIE : HUNT_HUMAN);
+      if (entity.definition.tags.includes(HUNT_DEFEATED)) {
+        entity.definition.visible = false; entity.object.visible = false;
+        if (entity.body) this.physicsWorld.removeBody(entity.body);
+        entity.body = null;
+      }
+    }
+    this.syncHuntVisuals();
     this.rulesCursor = this.streamSequence;
     this.armSubjectRuns();
     this.run = this.armPrimaryRun();
@@ -3324,7 +3501,7 @@ export class AgentWorldRuntime {
    * a busy course overflows the 512-entry ring inside it, so the `dropped` branch is live
    * code on the real path instead of a limb only a test can reach.
    */
-  private updateRules(): void {
+  private updateRules(sampleSubject: boolean): void {
     if (!this.rules || !this.run) return;
     const page = this.readEvents(this.rulesCursor);
     this.rulesCursor = page.sequence;
@@ -3348,6 +3525,22 @@ export class AgentWorldRuntime {
     }
     const before = this.run;
     this.run = advanceRun(before, this.rules, page, snapshot);
+    const score = this.run.lastLap?.score;
+    if (!this.run.desynced && this.run.lap > before.lap && score !== undefined && score > 0
+      && this.rules.scoring?.mode === "collectible-percent-per-lap-time"
+      && this.rules.scoring.timeUnit === "milliseconds" && this.rules.scoring.scale === 1e8) {
+      const profile = arduinoProfile(this.rules.presentation?.sourceId);
+      if (profile) this.emit("rules.lap", this.rules.subjectId ? [this.rules.subjectId] : [], { profile, score });
+    }
+    const trace = this.lastLapTrace;
+    if (trace && before.phase === "running") {
+      const subject = this.entities.get(trace.subjectId)?.object;
+      if (!subject) trace.reset();
+      else {
+        if (sampleSubject) trace.sample(subject);
+        if (this.run.lap > before.lap) trace.complete(this.run.lap);
+      }
+    }
     if (this.run.resyncs > before.resyncs) {
       this.recordEvent("rules.resync", `stream gap at ${before.sequence}; collectibles rebuilt from the scene, lap and gate counts kept and flagged`);
     }
@@ -3369,12 +3562,79 @@ export class AgentWorldRuntime {
       return this.failure(error instanceof Error ? error.message : String(error));
     }
     this.definition.rules = this.rules ?? undefined;
-    return this.success(this.run ? deepClone(this.run) : null);
+    return this.success(this.runStatus());
+  }
+
+  setLapTraceVisible(visible: boolean): void {
+    this.showLapTrace = visible;
+    this.lastLapTrace?.setVisible(visible);
+  }
+
+  private clearLapTrace(): void {
+    this.lastLapTrace?.reset();
+    this.lastLapTrace = null;
+  }
+
+  private clearArduinoEffects(): void {
+    this.arduinoEffects?.reset();
+    this.arduinoEffects = null;
   }
 
   /** The current run, or null when the scene declares no rules. */
   runStatus(): AgentWorldRunStatus | null {
-    return this.run ? deepClone(this.run) : null;
+    if (!this.run) return null;
+    const status = deepClone(this.run);
+    if (this.lastLapTrace) status.lastLapTrace = this.lastLapTrace.status();
+    if (this.pathRescue) status.rescue = { active: this.pathRescue.active, completed: this.pathRescue.completed };
+    return status;
+  }
+
+  private returnToSpawn(entityId: string, position?: AgentWorldVector3): void {
+    const subject = this.entities.get(entityId);
+    if (!subject) return;
+    subject.slowdownFactor = 1;
+    subject.waypointReadyAt = 0;
+    if (subject.definition.steering?.waypoints) subject.definition.steering.waypoints.index = 0;
+    subject.object.position.set(...(position ?? subject.definition.transform.position));
+    this.synchronizeStoppedBody(subject);
+  }
+
+  private synchronizeStoppedBody(runtime: RuntimeEntity): void {
+    if (!runtime.body) return;
+    const { transform } = this.physicsScratch;
+    transform.position.copy(runtime.object.position);
+    transform.rotation.copy(runtime.object.quaternion);
+    this.physicsWorld.writeTransform(runtime.body, transform);
+    this.physicsWorld.writeLinearVelocity(runtime.body, ZERO_PHYSICS_VECTOR);
+    this.physicsWorld.writeAngularVelocity(runtime.body, ZERO_PHYSICS_VECTOR);
+    this.physicsWorld.wakeBody(runtime.body);
+  }
+
+  private updatePathRescue(deltaSeconds: number): void {
+    const rescue = this.pathRescue, spawn = this.rules?.spawn;
+    if (!rescue || !spawn) return;
+    const subject = this.entities.get(spawn.entityId);
+    const plane = this.entities.get(rescue.rule.planeId)?.object;
+    if (!subject?.body || !plane) return;
+    const ball = subject.object.position;
+    if (ball.y < rescue.rule.minimumY) {
+      // The Web solver keeps integrating gravity past the board. Keep the ball where
+      // the finite rescue spline can intercept it, without rolling back the run.
+      ball.y = rescue.rule.minimumY;
+      this.synchronizeStoppedBody(subject);
+    }
+    const caught = rescue.step(ball, deltaSeconds);
+    if (rescue.active || rescue.completed > 0) {
+      plane.position.copy(rescue.position);
+      if (rescue.direction.lengthSq() > 0) {
+        const aim = this.physicsScratch.transform.position.copy(plane.position).add(rescue.direction);
+        plane.lookAt(aim);
+      }
+    }
+    if (caught) {
+      this.returnToSpawn(spawn.entityId, spawn.position);
+      this.recordEvent("rules.rescue", `${rescue.rule.planeId} caught ${spawn.entityId}`);
+    }
   }
 
   /**
@@ -3387,36 +3647,45 @@ export class AgentWorldRuntime {
    */
   resetRun(): AgentWorldResult<AgentWorldRunStatus | null> {
     if (!this.rules) return this.failure("This scene declares no rules");
-    const returnToSpawn = (entityId: string, position?: AgentWorldVector3): void => {
-      const subject = this.entities.get(entityId);
-      if (!subject) return;
-      subject.slowdownFactor = 1;
-      const target = position ?? subject.definition.transform.position;
-      subject.object.position.set(...target);
-      if (subject.body) {
-        this.physicsScratch.transform.position.set(...target);
-        this.physicsScratch.transform.rotation.copy(subject.object.quaternion);
-        this.physicsWorld.writeTransform(subject.body, this.physicsScratch.transform);
-        this.physicsWorld.writeLinearVelocity(subject.body, ZERO_PHYSICS_VECTOR);
-        this.physicsWorld.writeAngularVelocity(subject.body, ZERO_PHYSICS_VECTOR);
-        this.physicsWorld.wakeBody(subject.body);
-      }
-    };
+    this.arduinoEffects?.reset();
     const spawn = this.rules.spawn;
-    if (spawn) returnToSpawn(spawn.entityId, spawn.position);
+    if (spawn) this.returnToSpawn(spawn.entityId, spawn.position);
+    this.pathRescue = this.rules.rescue ? new PathRescue(this.rules.rescue) : null;
+    const plane = this.rules.rescue && this.entities.get(this.rules.rescue.planeId);
+    if (plane) {
+      const { position, rotationDegrees: [x, y, z] } = plane.definition.transform;
+      const radians = Math.PI / 180;
+      plane.object.position.fromArray(position);
+      plane.object.rotation.set(x * radians, y * radians, z * radians);
+    }
     // Every racer goes back to its mark, not just the primary — a race reset that left the
     // rivals mid-course would hand them the first lap.
     for (const subject of this.rules.subjects ?? []) {
-      if (subject.id !== spawn?.entityId) returnToSpawn(subject.id, subject.spawn?.position);
+      if (subject.id !== spawn?.entityId) this.returnToSpawn(subject.id, subject.spawn?.position);
     }
+    for (const actor of this.rules.hunt?.actors ?? []) {
+      const entity = this.entities.get(actor.id);
+      if (!entity) continue;
+      entity.definition.tags = entity.definition.tags.filter(tag => ![HUNT_DEFEATED, HUNT_HUMAN, HUNT_ZOMBIE].includes(tag));
+      entity.definition.tags.push(actor.role === "zombie" ? HUNT_ZOMBIE : HUNT_HUMAN);
+      entity.definition.visible = true; entity.object.visible = true;
+      if (!entity.body) this.rebuildPhysicsBody(entity);
+      this.returnToSpawn(actor.id, actor.spawn);
+    }
+    if (this.rules.hunt) {
+      for (const entity of [...this.entities.values()]) if (this.isHuntShot(entity)) this.removeInternal(entity.definition.id);
+    }
+    this.huntTurn = -1; this.huntShots.clear();
     this.rulesCursor = this.streamSequence;
+    this.syncHuntVisuals();
     this.armSubjectRuns();
     this.run = this.armPrimaryRun();
+    this.lastLapTrace?.reset();
     // A paused reset must move the existing visual anchors with their subjects.
     this.placeSteeringArrows();
     this.placeVehicleWheels();
     this.recordEvent("rules.reset", spawn?.entityId ?? "clock only");
-    return this.success(deepClone(this.run));
+    return this.success(this.runStatus());
   }
 
   /**
@@ -3469,7 +3738,7 @@ export class AgentWorldRuntime {
     }
   }
 
-  private updateSimulation(deltaSeconds: number): void {
+  private updateSimulation(deltaSeconds: number, synchronizeOnly = false): void {
     this.elapsedSeconds += deltaSeconds;
     const degreesToRadians = Math.PI / 180;
     for (const runtime of this.entities.values()) {
@@ -3532,24 +3801,38 @@ export class AgentWorldRuntime {
     // Steering and fields act before the solver: a force applied after the step would not be
     // integrated until the next one, which is a one-frame lag that shows up as jitter on a
     // fast attractor — and as mushy controls on a steered ball.
-    if (deltaSeconds > 0) this.applySteering(deltaSeconds);
+    if (deltaSeconds > 0) { this.updateHuntSteering(); this.applySteering(deltaSeconds); }
     this.applyForceFields();
     if (deltaSeconds > 0) this.physicsWorld.step(deltaSeconds, { fixedTimeStep: 1 / 60, maxSubSteps: 4 });
     for (const runtime of this.entities.values()) {
       if (runtime.definition.physics?.mode === "dynamic" && runtime.body) {
+        if (runtime.definition.steering?.driveMode === "torque") this.capSteeringAngularSpeed(runtime, runtime.definition.steering.angularSpeedCap * runtime.slowdownFactor);
         this.physicsWorld.readTransform(runtime.body, { position: runtime.object.position, rotation: runtime.object.quaternion });
       }
     }
     // Arrows anchor AFTER the read-back so the aim indicator stands on the ball's fresh
     // position — anchoring before the step would trail it by one frame at speed.
+    if (deltaSeconds > 0) this.updatePathRescue(deltaSeconds);
     this.placeSteeringArrows();
     this.placeVehicleWheels();
-    this.updateTriggers();
+    if (!synchronizeOnly) this.updateTriggers();
+    if (deltaSeconds > 0) this.updateHuntContacts();
     // Emitters, water and flocks tick inside updateSimulation, so they inherit pause/step for
     // free — `api.pause(true)` freezes the murmuration, and `api.step(dt)` advances it one
     // deterministic slice, exactly as it does a rigid body.
+    const burningActors = this.arduinoEffects?.hasSmoke ? new Map<Object3D, number>() : null;
     for (const runtime of this.entities.values()) {
       const particles = findParticleSystem(runtime.object);
+      if (runtime.definition.billboardCycle) {
+        const cycle = runtime.object.children[0] as ArchiveBillboardCycle;
+        cycle.sample(this.elapsedSeconds);
+        if (burningActors && runtime.definition.billboardCycle === "tv3d-fire" && runtime.object.visible) {
+          const actor = runtime.definition.parentId && this.entities.get(runtime.definition.parentId);
+          if (actor && actor.definition.type === "sphere" && actor.object.visible) {
+            burningActors.set(actor.object, actor.definition.geometry.radius);
+          }
+        }
+      }
       this.updateVisualEffects(runtime);
       findVoxelFace(runtime.object)?.update(deltaSeconds);
       findAgentRobot(runtime.object)?.update(deltaSeconds);
@@ -3593,7 +3876,93 @@ export class AgentWorldRuntime {
     // never open a second frame loop.
     this.drawSurfaces(deltaSeconds);
     // Last, so the rules see the crossings this slice produced rather than last slice's.
-    this.updateRules();
+    this.arduinoEffects?.step(deltaSeconds, burningActors);
+    if (!synchronizeOnly) this.updateRules(deltaSeconds > 0);
+  }
+
+  private huntActors(): HuntActor[] {
+    return (this.rules?.hunt?.actors ?? []).flatMap(actor => {
+      const entity = this.entities.get(actor.id);
+      return entity ? [{ id: actor.id, position: entity.object.position.toArray() as HuntVector, heading: entity.definition.steering?.headingDegrees ?? 0, tags: entity.definition.tags }] : [];
+    });
+  }
+
+  private isHuntShot(entity: RuntimeEntity): boolean {
+    return entity.definition.ephemeral && entity.definition.physics?.mode === "dynamic"
+      && !this.isScopedTransientEntity(entity.definition.id)
+      && entity.definition.id !== this.rules?.subjectId
+      && !this.rules?.hunt?.actors.some(actor => actor.id === entity.definition.id)
+      && entity.definition.tags.includes(this.rules?.hunt?.projectileTag ?? "hunt-projectile");
+  }
+
+  private updateHuntSteering(): void {
+    const hunt = this.rules?.hunt, subject = this.rules?.subjectId ? this.entities.get(this.rules.subjectId) : null;
+    if (!hunt || !subject) return;
+    const active = this.run?.phase === "running";
+    const result = huntSteering(hunt, this.huntActors(), subject.object.position.toArray() as HuntVector, this.run?.elapsedSeconds ?? 0, this.huntTurn);
+    this.huntTurn = result.turn;
+    for (const input of result.inputs) {
+      const steering = this.entities.get(input.id)?.definition.steering;
+      if (steering) { steering.headingDegrees = normalizeHeadingDegrees(input.headingDegrees); steering.thrust = active ? input.thrust : 0; steering.turn = 0; }
+    }
+    for (const entity of this.entities.values()) if (this.isHuntShot(entity) && !this.huntShots.has(entity.definition.id)) {
+      this.huntShots.set(entity.definition.id, { born: this.elapsedSeconds, previous: entity.object.position.toArray() as HuntVector });
+    }
+  }
+
+  private updateHuntContacts(): void {
+    const hunt = this.rules?.hunt, subject = this.rules?.subjectId ? this.entities.get(this.rules.subjectId) : null;
+    if (!hunt || !subject) return;
+    if (this.run?.phase !== "running") {
+      for (const id of this.huntShots.keys()) { const entity = this.entities.get(id); if (entity && this.isHuntShot(entity)) this.removeInternal(id); }
+      this.huntShots.clear(); return;
+    }
+    const contacts = huntContacts(hunt, this.huntActors(), subject.object.position.toArray() as HuntVector, this.run.elapsedSeconds);
+    const defeat = (id: string, cause: string): void => {
+      const entity = this.entities.get(id);
+      if (!entity || entity.definition.tags.includes(HUNT_DEFEATED)) return;
+      entity.definition.tags.push(HUNT_DEFEATED); entity.definition.visible = false; entity.object.visible = false;
+      if (entity.body) this.physicsWorld.removeBody(entity.body);
+      entity.body = null;
+      if (entity.definition.steering) entity.definition.steering.thrust = 0;
+      this.emit("hunt.defeated", [id], { cause });
+    };
+    for (const id of contacts.defeated) defeat(id, "squash");
+    // Segment sweeps catch fast shots between physics samples. Actual rigid bodies stop
+    // them at the arena's walls/crypts; humans cannot be defeated by a shot.
+    for (const [id, shot] of this.huntShots) {
+      const entity = this.entities.get(id);
+      if (!entity || !this.isHuntShot(entity)) { this.huntShots.delete(id); continue; }
+      const position = entity.object.position.toArray() as HuntVector;
+      let victim: string | null = null, first = Infinity;
+      for (const actor of this.huntActors()) if (actor.tags.includes(HUNT_ZOMBIE) && !actor.tags.includes(HUNT_DEFEATED)) {
+        const hit = huntShotHit(shot.previous, position, actor.position, hunt.projectileHitRadius ?? .65);
+        if (hit !== null && hit < first) { first = hit; victim = actor.id; }
+      }
+      if (victim) defeat(victim, "shot");
+      if (victim || this.elapsedSeconds - shot.born >= (hunt.projectileLifeSeconds ?? 1)) {
+        this.removeInternal(id); this.huntShots.delete(id);
+      } else shot.previous = position;
+    }
+    for (const id of huntContacts(hunt, this.huntActors(), subject.object.position.toArray() as HuntVector, this.run.elapsedSeconds).infected) {
+      const entity = this.entities.get(id);
+      if (!entity || entity.definition.tags.includes(HUNT_DEFEATED)) continue;
+      entity.definition.tags = entity.definition.tags.filter(tag => tag !== HUNT_HUMAN);
+      entity.definition.tags.push(HUNT_ZOMBIE);
+      this.emit("hunt.infected", [id], {});
+    }
+    this.syncHuntVisuals();
+  }
+
+  /** Role markers are ordinary editable children; the authored body/material stays intact. */
+  private syncHuntVisuals(): void {
+    for (const entity of this.entities.values()) {
+      const parent = entity.definition.parentId ? this.entities.get(entity.definition.parentId) : null;
+      if (!parent || !this.rules?.hunt?.actors.some(actor => actor.id === parent.definition.id)) continue;
+      const zombie = parent.definition.tags.includes(HUNT_ZOMBIE);
+      if (entity.definition.tags.includes("hunt-zombie-visual")) entity.definition.visible = entity.object.visible = zombie;
+      if (entity.definition.tags.includes("hunt-human-visual")) entity.definition.visible = entity.object.visible = !zombie;
+    }
   }
 
   /**
@@ -3612,10 +3981,72 @@ export class AgentWorldRuntime {
         if (runtime.body && runtime.definition.physics?.mode === "dynamic") this.physicsWorld.driveVehicle(runtime.body, { thrust: steering.thrust, turn: steering.turn, brake: steering.brake });
         continue;
       }
+      if (runtime.wander) {
+        if (runtime.body && runtime.definition.physics?.mode === "dynamic") {
+          // Integrate force through the update so render frames with multiple physics
+          // substeps neither double the push nor lose part of it.
+          const impulse = runtime.wander.advance(deltaSeconds, this.steeringScratch).multiplyScalar(steering.force);
+          this.physicsWorld.applyImpulse(runtime.body, impulse);
+        }
+        continue;
+      }
       if (steering.turn !== 0) {
         steering.headingDegrees = normalizeHeadingDegrees(steering.headingDegrees + steering.turn * steering.turnRateDegrees * deltaSeconds);
       }
       if (!runtime.body || runtime.definition.physics?.mode !== "dynamic") continue;
+      let thrust = steering.thrust;
+      if (steering.waypoints) {
+        const pilot = steering.waypoints, path = this.entities.get(pilot.pathId);
+        if (!path?.definition.path?.points.length) { if (steering.driveMode === "torque") this.capSteeringAngularSpeed(runtime, steering.angularSpeedCap * runtime.slowdownFactor); continue; }
+        const points = path.definition.path.points;
+        pilot.index = Math.min(pilot.index, points.length - 1);
+        path.object.updateWorldMatrix(true, false);
+        const target = this.steeringScratch.fromArray(points[pilot.index]).applyMatrix4(path.object.matrixWorld);
+        let dx = target.x - runtime.object.position.x, dz = target.z - runtime.object.position.z;
+        if (Math.hypot(dx, dz) <= pilot.reachRadius && this.elapsedSeconds >= (runtime.waypointReadyAt ?? 0)) {
+          if (pilot.index < points.length - 1 || path.definition.path.closed) {
+            pilot.index = (pilot.index + 1) % points.length;
+            runtime.waypointReadyAt = this.elapsedSeconds + pilot.cooldownSeconds;
+            target.fromArray(points[pilot.index]).applyMatrix4(path.object.matrixWorld);
+            dx = target.x - runtime.object.position.x; dz = target.z - runtime.object.position.z;
+          }
+        }
+        const marker = pilot.markerId ? this.entities.get(pilot.markerId) : null;
+        if (marker && (!marker.body || marker.definition.physics?.mode === "trigger")) {
+          const localTarget = this.physicsScratch.transform.position.copy(target);
+          if (marker.object.parent) marker.object.parent.worldToLocal(localTarget);
+          marker.object.position.copy(localTarget);
+          marker.definition.transform.position[0] = localTarget.x; marker.definition.transform.position[1] = localTarget.y; marker.definition.transform.position[2] = localTarget.z;
+          if (marker.body) this.physicsWorld.writeTransform(marker.body, {position:marker.object.position,rotation:marker.object.quaternion});
+        }
+        if (!path.definition.path.closed && pilot.index === points.length - 1 && Math.hypot(dx, dz) <= pilot.reachRadius) thrust = 0;
+        else thrust = Math.hypot(dx, dz) > 1e-6 ? 1 : 0;
+        if (thrust && pilot.cruiseSpeed) {
+          // Optional velocity feedback counters lateral momentum around corners. Leaving
+          // it absent retains constant-thrust source pursuit, including its overshoot.
+          const distance = Math.hypot(dx, dz), velocity = this.physicsScratch.linearVelocity;
+          this.physicsWorld.readLinearVelocity(runtime.body, velocity);
+          dx = dx / distance * pilot.cruiseSpeed - velocity.x;
+          dz = dz / distance * pilot.cruiseSpeed - velocity.z;
+          thrust = Math.min(1, Math.hypot(dx, dz) / pilot.cruiseSpeed);
+        }
+        if (thrust) steering.headingDegrees = normalizeHeadingDegrees(Math.atan2(dx, -dz) * 180 / Math.PI);
+      }
+      if (steering.driveMode === "torque") {
+        if (thrust !== 0) {
+          const radians = steering.headingDegrees * Math.PI / 180, magnitude = thrust * steering.force * deltaSeconds / 2;
+          // Equal/opposite impulses one unit above/below the centre form a pure torque
+          // couple: zero net linear impulse, angular impulse (dz,0,-dx) * torque * dt.
+          const point = this.physicsScratch.transform.position;
+          point.copy(runtime.object.position); point.y += 1;
+          this.steeringScratch.set(Math.sin(radians) * magnitude, 0, -Math.cos(radians) * magnitude);
+          this.physicsWorld.applyImpulse(runtime.body, this.steeringScratch, point);
+          point.y -= 2; this.steeringScratch.negate();
+          this.physicsWorld.applyImpulse(runtime.body, this.steeringScratch, point);
+        }
+        this.capSteeringAngularSpeed(runtime, steering.angularSpeedCap * runtime.slowdownFactor);
+        continue;
+      }
       const speedCap = steering.speedCap * runtime.slowdownFactor;
       if (runtime.slowdownFactor < 1) {
         const velocity = this.physicsScratch.linearVelocity;
@@ -3627,20 +4058,28 @@ export class AgentWorldRuntime {
           this.physicsWorld.writeLinearVelocity(runtime.body, velocity, true);
         }
       }
-      if (steering.thrust === 0) continue;
+      if (thrust === 0) continue;
       const radians = steering.headingDegrees * (Math.PI / 180);
-      const sign = steering.thrust < 0 ? -1 : 1;
+      const sign = thrust < 0 ? -1 : 1;
       // The push's own direction (heading, or its reverse for the brake).
       const pushX = Math.sin(radians) * sign;
       const pushZ = -Math.cos(radians) * sign;
       this.physicsWorld.readLinearVelocity(runtime.body, this.physicsScratch.linearVelocity);
       const along = this.physicsScratch.linearVelocity.x * pushX + this.physicsScratch.linearVelocity.z * pushZ;
       if (along >= speedCap) continue;
-      const magnitude = Math.abs(steering.thrust) * steering.force * deltaSeconds;
+      const magnitude = Math.abs(thrust) * steering.force * deltaSeconds;
       this.steeringScratch.set(pushX * magnitude, 0, pushZ * magnitude);
       this.physicsWorld.applyImpulse(runtime.body, this.steeringScratch);
       this.physicsWorld.wakeBody(runtime.body);
     }
+  }
+
+  private capSteeringAngularSpeed(runtime: RuntimeEntity, cap: number): void {
+    if (!runtime.body) return;
+    const velocity = this.physicsScratch.angularVelocity;
+    this.physicsWorld.readAngularVelocity(runtime.body, velocity);
+    const speed = velocity.length();
+    if (speed > cap) this.physicsWorld.writeAngularVelocity(runtime.body, velocity.multiplyScalar(cap / speed));
   }
 
   /**
@@ -3663,9 +4102,10 @@ export class AgentWorldRuntime {
       position[1] = runtime.object.position.y + steering.arrowLift;
       position[2] = runtime.object.position.z;
       // Heading 0 must point the arrow's authored -Z toward world -Z: object yaw = -heading.
-      arrow.definition.transform.rotationDegrees[1] = -steering.headingDegrees;
+      const heading = runtime.wander?.headingDegrees ?? steering.headingDegrees;
+      arrow.definition.transform.rotationDegrees[1] = -heading;
       arrow.object.position.set(position[0], position[1], position[2]);
-      arrow.object.rotation.y = -steering.headingDegrees * (Math.PI / 180);
+      arrow.object.rotation.y = -heading * (Math.PI / 180);
     }
   }
 
@@ -3907,19 +4347,33 @@ export class AgentWorldRuntime {
   private applyFollowSpline(runtime: RuntimeEntity, behavior: AgentWorldFollowSplineBehavior): void {
     const spline = this.entities.get(behavior.splineId);
     if (!spline?.definition.path) return;
-    const curve = createSplineCurve(spline.definition.path);
-    const length = Math.max(0.0001, curve.getLength());
+    const path = spline.definition.path;
+    const lookAhead = behavior.lookAheadNodes;
+    let chord: ReturnType<typeof createSplineChordClock> | undefined;
+    if (lookAhead !== undefined) {
+      let cached = this.splineChordClocks.get(behavior);
+      if (!cached || cached.path !== path || cached.lookAhead !== lookAhead) {
+        cached = { path, lookAhead, clock: createSplineChordClock(createSplineCurve(path), lookAhead) };
+        this.splineChordClocks.set(behavior, cached);
+      }
+      chord = cached.clock;
+    }
+    const curve = chord?.curve ?? createSplineCurve(path);
+    const length = Math.max(0.0001, chord?.length ?? curve.getLength());
     const distance = clamp(behavior.phase ?? 0, 0, 1) * length + this.elapsedSeconds * clamp(behavior.speed ?? 2, -1000, 1000);
     const progress = behavior.loop === false
       ? clamp(distance / length, 0, 1)
       : ((distance % length) + length) % length / length;
-    const worldPoint = spline.object.localToWorld(curve.getPointAt(progress));
+    const parameter = chord?.parameterAtDistance(progress * length) ?? progress;
+    const point = chord ? curve.getPoint(parameter) : curve.getPointAt(progress);
+    const worldPoint = spline.object.localToWorld(point);
     const parent = runtime.object.parent;
     runtime.object.position.copy(parent ? parent.worldToLocal(worldPoint.clone()) : worldPoint);
     if (behavior.orientToPath) {
       const nextProgress = behavior.loop === false ? Math.min(1, progress + 0.002) : (progress + 0.002) % 1;
-      const nextWorldPoint = spline.object.localToWorld(curve.getPointAt(nextProgress));
-      runtime.object.lookAt(nextWorldPoint);
+      const nextPoint = chord ? chord.pointAhead(parameter) : curve.getPointAt(nextProgress);
+      const nextWorldPoint = spline.object.localToWorld(nextPoint);
+      if (!chord || !nextWorldPoint.equals(worldPoint)) runtime.object.lookAt(nextWorldPoint);
     }
   }
 
@@ -3950,16 +4404,40 @@ export class AgentWorldRuntime {
       return runtime.body && (mode === "dynamic" || mode === "kinematic");
     });
 
+    const rules = this.rules;
+    const subjectId = rules?.subjectId;
+    const proximity = rules?.collectibles?.proximityRadius;
+    const pickupIds = this.run?.collectibleIds ?? [];
+    if (proximity !== undefined) {
+      // RingSys samples before LapChecker. Keep that order even when a saved
+      // document sorts its entities differently from the original composition.
+      triggers.sort((a, b) => Number(pickupIds.includes(b.definition.id)) - Number(pickupIds.includes(a.definition.id))
+        || a.definition.id.localeCompare(b.definition.id));
+    }
+    let sampledPickup = false;
     for (const trigger of triggers) {
       const triggerId = trigger.definition.id;
-      this.physicsWorld.readAabb(trigger.body!, this.physicsScratch.triggerAabb);
+      const bounds = this.physicsScratch.triggerAabb;
+      this.physicsWorld.readAabb(trigger.body!, bounds);
       const previous = this.triggerOccupants.get(triggerId) ?? new Set<string>();
       const current = new Set<string>();
+      const isRulesCollectible = pickupIds.includes(triggerId);
+      const centerOnly = (rules?.finish?.centerOnly && rules.finish.triggerId === triggerId)
+        || rules?.checkpoints?.some(gate => gate.centerOnly && gate.triggerId === triggerId);
 
       for (const mover of movers) {
-        this.physicsWorld.readAabb(mover.body!, this.physicsScratch.moverAabb);
-        if (!physicsAabbsOverlap(this.physicsScratch.triggerAabb, this.physicsScratch.moverAabb)) continue;
         const moverId = mover.definition.id;
+        if (proximity !== undefined && isRulesCollectible) {
+          if (sampledPickup || moverId !== subjectId || !trigger.definition.visible
+            || mover.object.position.distanceToSquared(trigger.object.position) >= proximity ** 2) continue;
+          sampledPickup = true;
+        } else if (centerOnly) {
+          const { x, y, z } = mover.object.position;
+          if (x <= bounds.min.x || x >= bounds.max.x || y <= bounds.min.y || y >= bounds.max.y || z <= bounds.min.z || z >= bounds.max.z) continue;
+        } else {
+          this.physicsWorld.readAabb(mover.body!, this.physicsScratch.moverAabb);
+          if (!physicsAabbsOverlap(bounds, this.physicsScratch.moverAabb)) continue;
+        }
         current.add(moverId);
         if (previous.has(moverId)) continue;
         this.recordEvent("trigger.enter", `${triggerId} <- ${moverId}`);
@@ -3977,13 +4455,15 @@ export class AgentWorldRuntime {
         // body in the world. Pushable archive walls can legitimately overlap ring triggers;
         // they still emit occupancy evidence, but must never consume the pickup. Generic
         // interaction triggers keep their original any-mover behaviour.
-        const isRulesCollectible = this.run?.collectibleIds.includes(triggerId) ?? false;
         const allowedCollector = !isRulesCollectible
           || (this.rules?.subjects?.some((subject) => subject.id === moverId)
             ?? (!this.rules?.subjectId || this.rules.subjectId === moverId));
         if (allowedCollector && trigger.definition.interactions.length > 0 && trigger.definition.visible !== false) {
           try {
             this.interactInternal(triggerId);
+            if (isRulesCollectible && !trigger.definition.visible && trigger.definition.tags.includes("arduino-ring")) {
+              this.arduinoEffects?.collect(trigger.object);
+            }
           } catch (error) {
             // One malformed trigger must not stop the simulation for everything else.
             this.recordEvent("trigger.rejected", `${triggerId}: ${error instanceof Error ? error.message : String(error)}`);
@@ -4052,6 +4532,11 @@ export class AgentWorldRuntime {
   }
 
   private rebuildPhysicsBody(runtime: RuntimeEntity): void {
+    if (this.rules?.hunt?.actors.some(actor => actor.id === runtime.definition.id) && runtime.definition.tags.includes(HUNT_DEFEATED)) {
+      if (runtime.body && !this.validatingCommands) this.physicsWorld.removeBody(runtime.body);
+      runtime.body = null; runtime.colliderStats = null;
+      return;
+    }
     if (runtime.definition.mesh) {
       const { positions, indices } = runtime.definition.mesh;
       runtime.collisionMesh = { vertices: positions, indices, vertexCount: positions.length / 3, triangleCount: indices.length / 3 };
@@ -4108,9 +4593,9 @@ export class AgentWorldRuntime {
           triangleCount: collisionMesh.triangleCount,
         });
       },
-    } : undefined, this.modelRenderer).then(() => {
+    } : undefined, this.modelRenderer).then(result => {
       if (this.entities.get(runtime.definition.id) !== runtime || runtime.object.userData.graphysxDisposed) return;
-      runtime.assetState = { ...asset, status: "ready" };
+      runtime.assetState = { ...asset, ...result, status: "ready" };
       this.applyResolvedEntity(runtime);
       this.recordEvent("asset.ready", `${runtime.definition.id}: ${asset.id ?? asset.url}`);
       this.emit("asset.ready", [runtime.definition.id], { assetId: asset.id ?? asset.url });
@@ -4168,12 +4653,18 @@ export class AgentWorldRuntime {
     if (runtime.emissionModulated) for (const entry of runtime.visualMaterials) entry.material.emissiveIntensity = entry.emissiveIntensity;
     if (runtime.lightModulated) for (const entry of runtime.visualLights) entry.light.intensity = entry.intensity;
     runtime.visualMaterials.length = 0;
+    runtime.energyMaterials.length = 0;
+    runtime.playgroundMaterials.length = 0;
     runtime.visualLights.length = 0;
     const { definition, object } = runtime;
     if (definition.type === "agent") applyAgentAppearance(object, definition);
     object.visible = definition.visible;
     if (definition.type === "model") {
-      applyAgentWorldModelMaterialOverrides(object, definition.modelMaterialOverrides);
+      const issues = applyAgentWorldModelMaterialOverrides(object, definition.modelMaterialOverrides);
+      if (runtime.assetState) {
+        if (issues.length > 0) runtime.assetState.materialOverrideIssues = issues;
+        else delete runtime.assetState.materialOverrideIssues;
+      }
     }
     const particles = findParticleSystem(object);
     if (particles && definition.emitter) particles.configure(definition.emitter);
@@ -4240,6 +4731,8 @@ export class AgentWorldRuntime {
           if (!(material instanceof MeshStandardMaterial) || seenMaterials.has(material)) continue;
           seenMaterials.add(material);
           runtime.visualMaterials.push({ material, emissiveIntensity: material.emissiveIntensity });
+          if (material.userData.graphysxEnergyUniforms) runtime.energyMaterials.push(material);
+          if (material.userData.graphysxPlaygroundUniforms && material.userData.graphysxPlaygroundEffect === "morph") runtime.playgroundMaterials.push(material);
         }
       }
       if (definition.type !== "model" && (child instanceof AmbientLight || child instanceof DirectionalLight || child instanceof PointLight)) {
@@ -4267,16 +4760,18 @@ export class AgentWorldRuntime {
       if (behavior.property === "intensity") { lightFactor *= factor; lightActive = true; }
       else { emissionFactor *= factor; emissionActive = true; }
     }
-    for (const entry of runtime.visualMaterials) {
-      if (emissionActive || runtime.emissionModulated) entry.material.emissiveIntensity = clamp(entry.emissiveIntensity * emissionFactor, 0, 100);
-      updateEnergyShader(entry.material, this.elapsedSeconds);
+    if (emissionActive || runtime.emissionModulated) {
+      for (const entry of runtime.visualMaterials) entry.material.emissiveIntensity = clamp(entry.emissiveIntensity * emissionFactor, 0, 100);
     }
+    for (const material of runtime.energyMaterials) updateEnergyShader(material, this.elapsedSeconds);
+    for (const material of runtime.playgroundMaterials) updatePlaygroundShader(material, this.elapsedSeconds);
     if (lightActive || runtime.lightModulated) for (const entry of runtime.visualLights) entry.light.intensity = clamp(entry.intensity * lightFactor, 0, 100);
     runtime.emissionModulated = emissionActive;
     runtime.lightModulated = lightActive;
   }
 
   private resolveEntity(source: AgentWorldEntityDefinition, allowUnresolvedLookAt = false): ResolvedEntity {
+    assertBillboardCycle(source);
     if (source.type === "mesh") {
       validateInlineMeshDefinition(source.mesh);
       assertInlineMesh(source.mesh);
@@ -4366,6 +4861,7 @@ export class AgentWorldRuntime {
       label: source.label?.trim() || id,
       type: source.type,
       parentId: source.parentId ?? null,
+      billboardCycle: source.billboardCycle,
       transform: mergeTransform(DEFAULT_TRANSFORM, source.transform ?? {}),
       material: resolveMaterial(source.material),
       modelMaterialOverrides,
@@ -4488,7 +4984,10 @@ export class AgentWorldRuntime {
         },
       };
     }
+    const emitterSystem = runtime.definition.emitter ? findParticleSystem(runtime.object) : undefined;
+    const emitterAnimation = emitterSystem?.animation;
     return {
+      ...(runtime.definition.billboardCycle ? { billboardCycle: runtime.definition.billboardCycle } : {}),
       formula: formulaState,
       appearance: deepClone(runtime.definition.appearance),
       dna: dnaState,
@@ -4536,8 +5035,12 @@ export class AgentWorldRuntime {
       })),
       ...(runtime.definition.steering ? {
         steering: {
+          ...(runtime.definition.steering.driveMode === "torque" ? { driveMode: "torque" as const } : {}),
+          ...(runtime.definition.steering.driveMode === "torque" || runtime.definition.steering.angularSpeedCap !== 25 ? { angularSpeedCap: runtime.definition.steering.angularSpeedCap } : {}),
+          ...(runtime.definition.steering.waypoints ? { waypoints: deepClone(runtime.definition.steering.waypoints) } : {}),
+          ...(runtime.definition.steering.wander ? { wander: deepClone(runtime.definition.steering.wander) } : {}),
           ...(runtime.definition.steering.vehicle && runtime.body && !this.validatingCommands ? { vehicle: this.physicsWorld.readVehicle(runtime.body) ?? undefined, brake: runtime.definition.steering.brake } : {}),
-          headingDegrees: Number(runtime.definition.steering.headingDegrees.toFixed(2)),
+          headingDegrees: Number((runtime.wander?.headingDegrees ?? runtime.definition.steering.headingDegrees).toFixed(2)),
           thrust: runtime.definition.steering.thrust,
           turn: runtime.definition.steering.turn,
           force: runtime.definition.steering.force,
@@ -4556,7 +5059,9 @@ export class AgentWorldRuntime {
       asset: runtime.assetState ? deepClone(runtime.assetState) : null,
       agent: runtime.definition.agent ? deepClone(runtime.definition.agent) : null,
       emitter: runtime.definition.emitter
-        ? { ...deepClone(runtime.definition.emitter), liveParticles: findParticleSystem(runtime.object)?.activeCount ?? 0 }
+        ? { ...deepClone(runtime.definition.emitter), liveParticles: emitterSystem?.activeCount ?? 0,
+          ...(runtime.definition.emitter.preset.startsWith("tv3d-") ? { emittedParticles: emitterSystem?.emittedCount ?? 0, completed: emitterSystem?.completed ?? false,
+            ...(emitterAnimation ? { animation: emitterAnimation } : {}) } : {}) }
         : null,
       sound: runtime.definition.sound ? deepClone(runtime.definition.sound) : null,
       terrain: runtime.definition.terrain ? terrainStateOf(runtime) : null,
@@ -4648,7 +5153,11 @@ function createInlineMeshObject(definition: ResolvedEntity): Mesh {
 
 function createEntityObject(definition: ResolvedEntity): Object3D {
   if (definition.type === "mesh") return createInlineMeshObject(definition);
-  if (definition.type === "group") return new Group();
+  if (definition.type === "group") {
+    const group = new Group();
+    if (definition.billboardCycle) group.add(new ArchiveBillboardCycle());
+    return group;
+  }
   if (definition.type === "agent") return createAgentAvatar(definition);
   if (definition.type === "model") return new Group();
   if (definition.type === "emitter") {
@@ -5064,14 +5573,16 @@ function applyAgentArchiveShader(material: MeshStandardMaterial, settings: Agent
   applyArchiveMeshlightShader(material, null, archiveMeshlightEmptySpecular);
   applyArchivePplShader(material, null);
   if (settings?.id !== "energy") applyEnergyShader(material, null);
+  if (settings?.id !== "archive-playground") applyPlaygroundShader(material, null);
 
-  if (!settings || settings.id === "archive-ppl" || settings.id === "energy") {
+  if (!settings || settings.id === "archive-ppl" || settings.id === "energy" || settings.id === "archive-playground") {
     material.userData.graphysxSpecularTextureToken = Symbol("no-agent-specular-texture");
     previous?.dispose();
     delete material.userData.graphysxAgentSpecularTexture;
     delete material.userData.graphysxSpecularTextureKey;
     if (settings?.id === "archive-ppl") applyArchivePplShader(material, settings);
     if (settings?.id === "energy") applyEnergyShader(material, settings);
+    if (settings?.id === "archive-playground") applyPlaygroundShader(material, settings);
     return;
   }
 
@@ -5180,6 +5691,10 @@ function resolveMaterial(source?: Partial<AgentWorldMaterial>, base: AgentWorldM
 function resolveArchiveShader(source: AgentWorldMaterial["shader"] | undefined): AgentWorldMaterial["shader"] {
   if (source === null || source === undefined) return null;
   if (source.id === "energy") { validateEnergyShader(source); return deepClone(source); }
+  if (source.id === "archive-playground") {
+    validatePlaygroundShader(source);
+    return deepClone(source);
+  }
   if (source.id === "archive-ppl") {
     return {
       id: "archive-ppl",
@@ -5443,6 +5958,8 @@ function resolvePhysics(
     restitution: clamp(source.restitution ?? PHYSICS_MATERIAL_PRESETS[material].restitution, 0, 1),
     linearVelocity: sanitizeVector(source.linearVelocity ?? [0, 0, 0], -10000, 10000, "physics.linearVelocity"),
     angularVelocity: sanitizeVector(source.angularVelocity ?? [0, 0, 0], -10000, 10000, "physics.angularVelocity"),
+    ...(source.linearDamping !== undefined ? { linearDamping: clamp(source.linearDamping, 0, 100) } : {}),
+    ...(source.angularDamping !== undefined ? { angularDamping: clamp(source.angularDamping, 0, 100) } : {}),
     collider,
   };
 }
@@ -5524,8 +6041,8 @@ function createPhysicsBody(
       mode: physics.mode,
       mass: physics.mass,
       material: physicsMaterialDefinition(physics),
-      linearDamping: physics.mode === "dynamic" ? 0.08 : 0,
-      angularDamping: physics.mode === "dynamic" ? 0.08 : 0,
+      linearDamping: physics.mode === "dynamic" ? physics.linearDamping ?? 0.08 : 0,
+      angularDamping: physics.mode === "dynamic" ? physics.angularDamping ?? 0.08 : 0,
       allowSleep: physics.mode !== "trigger",
       transform: transformFromDefinition(definition.transform),
       shapes,
@@ -5730,6 +6247,11 @@ function validateStableId(id: string, label: string): void {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,79}$/.test(id)) throw new Error(`Invalid ${label}: ${id}`);
 }
 
+function assertModulateTargets(entity: AgentWorldEntityDefinition | ResolvedEntity): void {
+  const error = findModulateTargetError(entity);
+  if (error) throw new Error(error);
+}
+
 function validateBehavior(behavior: AgentWorldBehavior, entities: Map<string, RuntimeEntity>, allowUnresolvedLookAt = false): void {
   if (!behavior || !["spin", "bob", "orbit", "pulse", "modulate", "look-at", "follow-spline", "keyframes", "flight"].includes(behavior.type)) throw new Error(`Unsupported behavior: ${String(behavior?.type)}`);
   if (behavior.type === "modulate") validateModulateBehavior(behavior);
@@ -5737,6 +6259,10 @@ function validateBehavior(behavior: AgentWorldBehavior, entities: Map<string, Ru
   if (behavior.type === "look-at" && !allowUnresolvedLookAt && !entities.has(behavior.targetId)) throw new Error(`Unknown look-at target: ${behavior.targetId}`);
   if (behavior.type === "follow-spline") {
     validateStableId(behavior.splineId, "spline id");
+    if (behavior.lookAheadNodes !== undefined
+      && (!Number.isFinite(behavior.lookAheadNodes) || behavior.lookAheadNodes < 0.0001 || behavior.lookAheadNodes > 1)) {
+      throw new Error("follow-spline lookAheadNodes must be within 0.0001 to 1");
+    }
     const spline = entities.get(behavior.splineId);
     if (!allowUnresolvedLookAt && !spline) throw new Error(`Unknown spline: ${behavior.splineId}`);
     if (spline && spline.definition.type !== "spline") throw new Error(`follow-spline target is not a spline: ${behavior.splineId}`);
@@ -5827,8 +6353,22 @@ function resolveAgentWorldSteering(source: AgentWorldSteering, current?: Resolve
   if (!Number.isFinite(heading)) throw new Error("steering.headingDegrees must be a finite number");
   const arrowId = source.arrowId !== undefined ? (source.arrowId?.trim() || null) : current?.arrowId ?? null;
   const vehicle = source.vehicle !== undefined ? source.vehicle : current?.vehicle ?? null;
+  const driveMode = source.driveMode ?? current?.driveMode ?? "force";
+  if (driveMode !== "force" && driveMode !== "torque") throw new Error("Unsupported steering.driveMode");
+  const waypointSource = source.waypoints !== undefined ? source.waypoints : current?.waypoints ?? null;
+  const waypoints = waypointSource ? { pathId: waypointSource.pathId, ...(waypointSource.markerId?{markerId:waypointSource.markerId}:{}), ...(waypointSource.cruiseSpeed!==undefined?{cruiseSpeed:waypointSource.cruiseSpeed}:{}), index: waypointSource.index ?? 0, reachRadius: waypointSource.reachRadius ?? 1, cooldownSeconds: waypointSource.cooldownSeconds ?? 0 } : null;
+  const wander = source.wander !== undefined ? source.wander : current?.wander ?? null;
+  if (wander !== null) {
+    validateWanderDefinition(wander);
+    if (driveMode === "torque" || waypoints || vehicle) throw new Error("steering.wander requires force steering without waypoints or a vehicle");
+  }
   if (vehicle) validateVehicleDefinition(vehicle);
+  if (vehicle && (driveMode === "torque" || waypoints)) throw new Error("Vehicle steering cannot combine torque or waypoint drive");
   return {
+    driveMode,
+    angularSpeedCap: clamp(source.angularSpeedCap ?? current?.angularSpeedCap ?? 25, 0.01, 10000),
+    waypoints: waypoints ? deepClone(waypoints) : null,
+    wander: wander ? deepClone(wander) : null,
     vehicle: vehicle ? deepClone(vehicle) : null,
     brake: current?.brake ?? 0,
     headingDegrees: normalizeHeadingDegrees(heading),
@@ -5851,6 +6391,10 @@ function resolveAgentWorldSteering(source: AgentWorldSteering, current?: Resolve
  */
 function serializeSteering(steering: ResolvedAgentWorldSteering): AgentWorldSteering {
   return {
+    ...(steering.driveMode === "torque" ? { driveMode: steering.driveMode } : {}),
+    ...(steering.driveMode === "torque" || steering.angularSpeedCap !== 25 ? { angularSpeedCap: steering.angularSpeedCap } : {}),
+    ...(steering.waypoints ? { waypoints: deepClone(steering.waypoints) } : {}),
+    ...(steering.wander ? { wander: deepClone(steering.wander) } : {}),
     ...(steering.vehicle ? { vehicle: deepClone(steering.vehicle) } : {}),
     headingDegrees: Number(steering.headingDegrees.toFixed(2)),
     force: steering.force,
@@ -5865,6 +6409,7 @@ function serializeSteering(steering: ResolvedAgentWorldSteering): AgentWorldStee
 
 function serializeEntity(definition: ResolvedEntity): AgentWorldEntityDefinition {
   return {
+    ...(definition.billboardCycle ? { billboardCycle: definition.billboardCycle } : {}),
     ...(definition.appearance ? { appearance: deepClone(definition.appearance) } : {}),
     // Carried explicitly: a formula field that does not serialise would round-trip into an
     // empty plot, which is the failure the write-only-state sweep exists to catch.
@@ -6037,6 +6582,10 @@ function disposeObjectTree(root: Object3D): void {
     sourceAgentWorldModelMaterials(child).forEach(disposeMaterial);
   });
   root.traverse((child) => {
+    if (child instanceof ArchiveBillboardCycle) {
+      child.dispose();
+      return;
+    }
     const face = findVoxelFace(child);
     if (face) {
       face.dispose();

@@ -1,0 +1,194 @@
+# Suivi de la reprise des archives
+
+Ce suivi est tenu dans **le produit actuel**. L’archive `GraphysX` reste en lecture seule.
+Le [registre structuré](revival-status.json) relie chaque découverte à ses sources,
+à son implémentation, aux limites connues et aux contrôles qui la vérifient.
+Les commits et descriptions de PR conservent les résultats de validation et de publication.
+
+## Retrouver l’ensemble du dossier
+
+- [Audit des sources natives](legacy-revival-audit.json) et [bilan de reprise](REVIVAL_AND_UX.md) : projets C++/C#, doublons par empreinte, références aux médias et rapprochements connus. Cet inventaire reste daté ; il ne certifie pas une équivalence complète du produit.
+- [CubZ](CUBZ_MENU.md), [boutons internes](CUBZ_BUTTONS.md) et [CubX/Atmel](CUBX_ATMEL.md) : modèles, pivots, animations, actions reconstruites et limites matérielles.
+- [Impreza](IMPREZA_REVIVAL.md), [FlightX](FLIGHTX_REVIVAL.md) et [modes de vol](FLIGHTX_MODES.md) : modèles, comportements, pistes et différences avec les moteurs natifs.
+- [Anciens aperçus](PREVIEWS.md) : registre technique complet, rapproché ci-dessous du contenu réellement accessible.
+
+Les [54 fiches historiques sont maintenant rapprochées](REVIVAL_CENSUS.md) une par une,
+avec leurs sources, leur destination réelle et le travail restant. Le [registre JSON](revival-census.json)
+conserve séparément l’ancien état et le constat actuel. **54 fiches ont un équivalent ou un
+sous-ensemble accessible ; aucune ne reste sans lien produit établi.** Ce n’est pas un score
+de restauration : plusieurs destinations actuelles gardent des limites de fidélité explicites.
+
+Le [laboratoire d’entrées et appareils](REVIVAL_DEVICE_LAB.md) ouvre ses cinq profils en
+simulation, avec moniteur et instantané éditable dans le Studio. Les protocoles ont leurs
+sources et empreintes; aucune réception matérielle n’est impliquée. Le
+[prototype Blender Level1 et la spline historique](PROTOTYPES_REVIVAL.md) ont leurs
+visites sources et leur accès au Studio, avec adaptations et recherches restantes explicites.
+Les codes/données restent conservés. Le [rapprochement des petits jeux](NATIVE_GAMEPLAY_REVIVAL.md)
+ajoute huit profils C++/C#/Unity : règles, HUD et caméras sauvegardées, avec leurs limites
+source par source. Suzanne 1 et 2 reprennent aussi la ligne jaune du dernier tour, avec
+le réglage sauvegardable et 33 sources vérifiées par empreinte. Le vol d’AirplaneLP
+est branché dans les deux profils avec sa géométrie TVM et les sept points du
+XML StockRoom retrouvé. Son septième point diffère de la variante BallZ2015.
+Les mesures de la DLL TV3D 6.5 établissent l’avance et la visée du vol. Les
+deux scènes utilisent la corde à 0,1 intervalle et une vitesse nominale de
+5 unités source/s. Le couplage physique Newton reste à étudier. La scène
+s’inspecte via **Vue du trajet** et s’édite dans le Studio.
+« Sans accès actuel » ne veut pas dire « perdu » ; les helpers opaques,
+extras des hosts, modes TODO et liaisons des maquettes restent distingués du contenu porté.
+
+Les [sélecteurs C++ de ciel et de voiture](SELECTORS_REVIVAL.md) ont maintenant deux
+entrées Archives → Studio. Les cinq cubes et panoramas conservent la correction de
+Lost Valley ; le ciel suit le document et le lien explicite vers le garage. Le garage
+retrouve la seule Impreza native, le relief image, le DDS et le plan d’eau, une chute
+physique et la caméra libre. Le callback de confirmation était vide : les commandes
+actuelles ne sont pas présentées comme des actions natives récupérées. Terrain,
+physique, reflets et timing gardent leurs adaptations documentées.
+
+Le [circuit BallZ18 et BallAI](BALLZ18_REVIVAL.md) est maintenant accessible depuis
+Jeux et Archives, puis modifiable dans le Studio. Les huit objets Blender, la cage
+FBX, les sept points et les sons d’origine sont reliés aux sources. Le verrou de départ
+et l’alignement de l’arrivée sont corrigés ; le défi de trois tours est une adaptation.
+La physique moderne, le ciel procédural et le rendu des matières gardent des écarts
+documentés. Ce lot ne termine pas les cinq autres intégrations ni la fidélité des lots portés.
+
+Le [ZombieKiller retrouvé](ZOMBIEKILLER_REVIVAL.md) ajoute la cage et les textures C++,
+les sphères humaines et la chasse de la première reprise web. Tir, infection, contacts,
+règles et sauvegardes utilisent le monde v2. Les squelettes natifs Zombie ne sont pas
+présentés comme une IA achevée retrouvée ; le cycle natif de flamme reste à localiser.
+
+## États et preuves
+
+L’[étude d’animation des émetteurs](EMITTER_ANIMATION_REVIVAL.md) rejoint la bibliothèque TV3D : 34 variantes, 64 émetteurs sources, 13 DDS décodés et son JPEG original. Les clés d’émetteur ont une adaptation temporelle explicite. Trois images procédurales optionnelles gardent des identifiants distincts des liaisons sources non retrouvées. Le relevé de recherche consigne les 496 chemins de conteneurs, les erreurs et les zones non inventoriées; ces reconstructions ne sont pas présentées comme des originaux récupérés.
+
+Le [laboratoire Unity](UNITY_DEVICE_SCENES.md) retrouve les compositions **SerialComm** et **ArduinoCtrl** : 6 et 16 GameObjects, poses et caméras natives, cube cliquable, témoins et entrées de manette simulées, puis instantanés éditables dans le Studio. Le banc moderne reste séparé. Les adaptations Canvas/éclairage et les limites matérielles sont explicites; les 54 identités historiques restent le même recensement.
+
+- **Découvert** : un fichier ou comportement a été identifié, avec chemin et empreinte.
+- **À examiner** : sa composition, ses liens ou son équivalent actuel restent à établir.
+- **Porté** : le contenu utilise le moteur actuel et peut passer dans le Studio.
+- **Adapté / reconstruit** : une partie actuelle est distinguée de ce qui provient de la source.
+- **Non établi** : la recherche n’a pas encore prouvé un fichier, une liaison ou un comportement.
+  Cela ne signifie pas « définitivement perdu ».
+- **Validé / déployé** : uniquement avec les résultats du commit concerné. La CI, les parcours
+  navigateur locaux, les fichiers publics et le matériel physique ont des réceptions distinctes.
+
+Le recensement historique de juillet compte **54 scènes/écrans**. Ses anciens chiffres
+« 7 restaurés / 47 partiels » ne mesurent pas l’achèvement du produit actuel.
+Les **17 anciens aperçus non convertis** ne sont pas 17 scènes manquantes : le registre
+les rapproche de leurs équivalents actuels et conserve les recherches encore ouvertes.
+
+## Lot mondes XML — 2026-11-28
+
+Depuis **Archives → Mondes XML**, ou `?app=xml-worlds`, MyWorld, MyWorld Copy et TestWorld
+conservent leurs **19 entrées** dans un document v2 éditable, avec sauvegarde et réouverture
+dans le Studio. Les unités et pivots restent natifs : l’avion détaillé est 100 fois plus
+grand qu’AirplaneLP ; l’isolation permet aussi d’examiner le minuscule cylindre.
+
+Les propres tables `Actions` des documents diffèrent du code C++ conservé. MyWorld ouvre
+la **Compatibilité C++**, qui retrouve les deux fichiers Suzanne X avec leurs chemins
+rétablis ; **Table du XML** reste disponible. L’exécutable exact de création n’est pas établi.
+Les deux TVM LP/Level2 sont redécodés à pleine précision ; neuf textures d’origine sont
+contrôlées par empreinte. Les conversions X compactes et les normales d’inspection adaptées
+sont signalées. Les métadonnées physiques sont conservées, sans inventer le contexte moteur.
+
+Quatre entrées restent sans visuel établi : ArcheChinois.TVM, bush1.X et deux copies Bushx1
+à cible vide. Les six autres copies XML retrouvées sont identiques par empreinte. Deux
+RAR pertinents ont été listés en lecture seule ; la recherche reste ouverte dans les
+autres versions/compressés. Les fichiers manquants ne sont pas déclarés définitivement perdus.
+
+Le [dossier du lot](XML_WORLDS_REVIVAL.md) précise les sources, divergences, commandes de
+reproduction et limites. Le [manifeste](../public/assets/ports/archive-xml-worlds.json)
+conserve les trois XML originaux et les empreintes des modèles, textures et sources C++.
+Les anciens aperçus `ballz-xml-worlds` et `xml-scene` ont maintenant cette destination,
+sans prétendre couvrir tous les dialectes XML historiques.
+
+## Lot pistes BallZ — 2026-11-28
+
+Depuis **Archives → Pistes BallZ**, ou `?app=tracks`, sept maquettes utilisent leurs
+géométries TVM dans le moteur actuel : Slide1 Atmel, Slide1A, Level.Slides, Level.Steps,
+SlideBump, SlideBumpGridTex et BallZTrack1. Les sommets, normales présentes, UV, triangles,
+affectations de matériaux et quatre textures d’origine sont conservés. La vraie Ball.tvm
+accompagne uniquement l’assemblage Atmel dont les sources prouvent la pose.
+
+Le nom Slide1 désignait **deux fichiers différents** : Atmel (566 sommets / 552 triangles)
+et StockRoom (282 / 556). La comparaison garde les deux ; StockRoom réutilise son export
+compact antérieur (positions arrondies, normales et matière adaptées). SlideLong1 est l’alias
+de Level1 2011 et Pipe1 appartient déjà à FlightX : ils ne gonflent pas le nombre de scènes.
+
+Les poses natives vivent sous une transformation de présentation réversible. L’essai de
+chute est séparé : deux copies, collision triangulaire de la piste et enveloppe convexe de
+la balle, solveur Rapier. À l’échelle 0,02, conserver la valeur numérique de la gravité rend
+le temps plus rapide que la source ; c’est une adaptation annoncée. Réduire aussi la gravité
+avait laissé la balle s’endormir en l’air : le test compare maintenant sa trajectoire à une
+balle identique en chute libre et vérifie que le contact arrive à la géométrie visible.
+« Recommencer » remet les corps au départ en pause ; « Animer » relance la chute.
+
+Les commandes natives étaient incomplètes ; les cent anneaux étaient explicitement
+temporaires. Les maquettes sans chargeur retrouvé ne deviennent pas des courses inventées.
+Le Studio conserve toutes les variantes, objets masqués et modifications dans un document v2.
+
+```powershell
+node scripts/vendor-ballz-tracks.mjs --archive=C:/Users/Yanik/codes/GraphysX --check
+node scripts/audit-revival-census.mjs --archive=C:/Users/Yanik/codes/GraphysX
+node --test test/ballz-tracks.test.mjs test/revival-census.test.mjs
+npm run verify -- --wait --checks=ballz-tracks,ballz-tracks-lifecycle
+```
+
+Le [manifeste](../public/assets/ports/archive-ballz-tracks.json) donne les neuf modèles,
+les empreintes des sources et des textures, les placements et les limites de la restitution.
+Le contrôle du recensement fonctionne aussi en CI avec son instantané daté ; il vérifie
+les 54 identités, les chemins, les destinations enregistrées et la cohérence du rapport.
+
+## Lot Playground et Dominus — 2026-11-26
+
+| Expérience | Sources conservées | Portage actuel | Limites explicites |
+| --- | --- | --- | --- |
+| Three.js Playground | 12 fichiers de code identifiés par SHA-256 ; 9 fichiers de rendu inchangés | Avion GLB, trois planètes, trois sphères déformées, cube, ligne, terrain, réglages et animations dans un monde v2 éditable | Caméra/éclairage adaptés, terrain déterministe ; rotations X des planètes proposées comme option actuelle |
+| Dominus | 65 modèles ; 28 placements du catalogue ObjectLibrary ; textures d’origine | Vue des placements et galerie distincte de tous les modèles, conservées ensemble dans le même document Studio | La galerie est une présentation actuelle ; les sources attestent d’un environnement WIP, pas d’un village terminé |
+
+Les manifestes [Playground](../public/assets/ports/archive-playground.json) et
+[Dominus](../public/assets/ports/archive-dominus.json) donnent les chemins, empreintes,
+dimensions, nombres de sommets/triangles et liaisons aux modèles réellement publiés.
+Les maillages ne sont pas remplacés par des volumes de substitution.
+
+### Découvertes de ce lot
+
+1. **Deux modèles étaient lisibles malgré leur ancien statut non décodé.** Le format
+   DirectX binaire `xof 0303bin 0032` est maintenant converti hors ligne avec contrôles
+   de taille, comptages, indices, matériaux et transformations. `port_crateshed.X` apporte
+   274 sommets, 176 triangles et quatre matières ; `renzokscale.X` apporte 917 sommets,
+   1 118 triangles et son vrai `RENZOKDO.JPG`. Les anciens rapports restent conservés
+   comme instantanés ; le nouveau manifeste décrit la récupération actuelle.
+2. **Trois anciens curseurs n’animaient rien.** Les mises à jour X des planètes étaient
+   commentées. Leur nouveau comportement est une option explicitement actuelle.
+3. **Un import ne prouve pas une composition.** `SceneSubject` était importé mais commenté
+   dans `createSceneSubjects` ; il n’est pas ajouté comme un objet d’origine.
+4. **Le pack et le monde sont deux preuves différentes.** Les 65 modèles Dominus existent,
+   tandis que la composition retrouvée reste le sous-ensemble de 28 placements du catalogue.
+
+### Reproduire la comparaison des sources
+
+```powershell
+node scripts/vendor-playground-dominus.mjs --archive=C:/Users/Yanik/codes/GraphysX --playground="E:/Media/Datalake/Codes/SBQC/public/Projects/3D Playground" --check
+node --test test/archive-revivals.test.mjs
+npm run verify -- --wait --checks=revival-playground,revival-dominus,revival-lifecycle
+```
+
+Sans `--check`, le convertisseur écrit uniquement dans ce checkout du produit et ses
+fixtures de test. Il ne répare, n’extrait et ne remplace rien dans les archives.
+Les deux binaires originaux utilisés par les tests sont conservés à l’identique dans
+`test/fixtures/dominus/`, avec leurs empreintes dans le manifeste.
+
+Le Studio garde les modèles, réglages, animations, objets masqués et ajouts de l’utilisateur.
+Les visites changent de vue par les commandes v2 habituelles. Les fichiers enregistrent
+la scène et ses comportements ; l’animation repart avec l’horloge du monde lors d’une
+réouverture, plutôt que de prétendre conserver un curseur de lecture natif.
+
+## Prochaines recherches
+
+Le registre sépare les mondes XML et leurs chemins ambigus, les pistes/variantes de slides,
+les effets de particules, les petits jeux historiques, les véhicules, le rendu natif et
+les protocoles/matériels. Chaque nouveau lot doit actualiser ses lignes et ses preuves.
+Une absence de résultat sur les noms de fichiers ne suffit pas à conclure à une perte.
+Les anciennes versions des archives compressées restent une piste de recherche distincte.
+
+Ce suivi n’autorise aucune suppression de l’archive historique.

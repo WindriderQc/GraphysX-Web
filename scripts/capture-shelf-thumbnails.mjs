@@ -1,4 +1,5 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import assert from "node:assert/strict";
 import path from "node:path";
 import { chromium } from "playwright";
 import { createServer } from "vite";
@@ -7,6 +8,17 @@ const OUTPUT = path.resolve("public/assets/shelf-thumbnails");
 const PORT = Number(process.env.SHELF_THUMBNAIL_PORT || 4197);
 const BASE = `http://127.0.0.1:${PORT}/?intro=0`;
 const BROWSE_IDS = [
+  "archive-device-lab",
+  "archive-blender-level1",
+  "archive-spline-flight",
+  "archive-sky-selector",
+  "archive-car-selector",
+  "archive-zombiekiller",
+  "archive-ballz18-ai",
+  "archive-xml-worlds",
+  "archive-ballz-tracks",
+  "archive-threejs-playground",
+  "archive-dominus",
   "archive-cubz-menu",
   "archive-impreza-worlds",
   "archive-cubz-tracks",
@@ -50,9 +62,10 @@ const browser = await chromium.launch({ headless: true, args: ["--use-angle=swif
 async function capture(id, shelf, selector) {
   const page = await browser.newPage({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
   const directFlight = id === "archive-flightx";
-  await page.goto(directFlight ? new URL("?app=flightx&intro=0", BASE).href : BASE, { waitUntil: "domcontentloaded", timeout: 60_000 });
+  const revival = id === "archive-device-lab" ? "device-lab" : id === "archive-blender-level1" ? "blender-level1" : id === "archive-spline-flight" ? "spline-flight" : id === "archive-sky-selector" ? "sky-selector" : id === "archive-car-selector" ? "car-selector" : id === "archive-zombiekiller" ? "zombiekiller" : id === "archive-ballz18-ai" ? "ballz18" : id === "archive-xml-worlds" ? "xml-worlds" : id === "archive-ballz-tracks" ? "tracks" : id === "archive-threejs-playground" ? "playground" : id === "archive-dominus" ? "dominus" : null;
+  await page.goto(revival ? new URL(`?app=${revival}&view=models&intro=0`, BASE).href : directFlight ? new URL("?app=flightx&view=source&intro=0", BASE).href : BASE, { waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.waitForFunction(() => Boolean(window.__GRAPHYSX_HOST__), null, { timeout: 60_000 });
-  if (!directFlight) {
+  if (!directFlight && !revival) {
     await page.click(`.gx-welcome .gx-go-${shelf}`);
     await page.click('[data-collection="all"]');
     await page.waitForSelector(selector, { timeout: 60_000 });
@@ -63,6 +76,29 @@ async function capture(id, shelf, selector) {
     await page.$eval(selector, (element) => element.click());
   }
   await page.waitForFunction(() => (window.__GRAPHYSX__?.query({}).length ?? 0) > 0, null, { timeout: 60_000 });
+  if (revival) {
+    await page.waitForFunction(() => JSON.parse(window.render_game_to_text?.() || "{}").application?.ready, null, { timeout: 60000 });
+    await page.evaluate(kind => {
+      window.__GRAPHYSX__.pause(true);
+      window.__GRAPHYSX__.step(2);
+      window.__GRAPHYSX_HOST__.frameView(kind === "car-selector" ? [34.7, 407, -5.3] : kind === "sky-selector" ? [100, 180, -340] : kind === "zombiekiller" ? [25, 27, 30] : kind === "ballz18" ? [35, 46, -30] : kind === "playground" ? [68, 58, 72] : [55, 65, 80], kind === "car-selector" ? [30, 404, 0] : kind === "sky-selector" ? [0, 0, 0] : kind === "ballz18" ? [-12, 2, 32] : kind === "playground" ? [15, 14, 5] : [0, 2, 3], 0);
+      if (kind === "device-lab") window.__GRAPHYSX_HOST__.frameView([5, 5, 7], [0, .4, 0], 0);
+      if (kind === "car-selector") {
+        const p = window.__GRAPHYSX__.query({ ids: ["selector-impreza"] })[0].position;
+        window.__GRAPHYSX_HOST__.frameView([p[0] + 4, p[1] + 3, p[2] - 5], [p[0], p[1] + .2, p[2]], 0);
+      }
+      if (kind === "blender-level1") window.__GRAPHYSX_HOST__.frameView([58, 40, 52], [16, -1, -13], 0);
+      if (kind === "spline-flight") window.__GRAPHYSX_HOST__.frameView([104, 64, 34], [32, 4, -33], 0);
+    }, revival);
+  }
+  if (revival === "tracks") {
+    await page.selectOption('[data-tracks-select]', 'level-steps');
+    await page.evaluate(() => window.__GRAPHYSX_HOST__.frameView([95, 87, 110], [0, 28, 0], 0));
+  }
+  if (revival === "xml-worlds") {
+    await page.selectOption('[data-xml-world]', 'testworld');
+    await page.evaluate(() => window.__GRAPHYSX_HOST__.frameView([33, 19, 20], [13, 0, 0], 0));
+  }
   if (id === "archive-cubz-menu") {
     await page.waitForSelector('[data-cubz-choice="7"]');
     await page.$eval('[data-cubz-choice="7"]', element => { element.click(); window.__GRAPHYSX__.pause(true); window.__GRAPHYSX__.step(3); });
@@ -75,6 +111,10 @@ async function capture(id, shelf, selector) {
   if (id === "archive-flightx") {
     await page.waitForFunction(() => window.__GRAPHYSX__?.query({ ids: ["flight-plane-model"] })[0]?.materialSlots?.length === 48, null, { timeout: 60000 });
     await page.evaluate(() => { window.__GRAPHYSX__.pause(true); window.__GRAPHYSX__.select([]); window.__GRAPHYSX_HOST__.frameView([3.3, 17.5, -3.7], [.2, 15.7, .65], 0); });
+  }
+  if (id === "archive-maison") {
+    await page.waitForFunction(() => JSON.parse(window.render_game_to_text?.() || "{}").application?.ready, null, { timeout: 60000 });
+    await page.evaluate(() => window.__GRAPHYSX_HOST__.frameView([12, 9, 15], [-2.8, 1.7, -.7], 0));
   }
   // Show reproducible interaction states, rather than an empty notepad or closed hinges.
   if (id === "archive-notes" || id === "archive-cubz-tracks") await page.click(".gx-archive-workbench summary");
@@ -95,7 +135,7 @@ async function capture(id, shelf, selector) {
   // child we keep. This also strips the play HUD and win panel for course previews.
   await page.addStyleTag({ content: "#app > :not(canvas),.gx-display-settings{display:none!important}" });
   await page.locator("#app canvas").first().screenshot({
-    path: path.join(OUTPUT, id === "archive-flightx" ? "archive-flightx-native-tvm.jpg" : `${id}.jpg`),
+    path: path.join(OUTPUT, id === "archive-flightx" ? "archive-flightx-native-tvm.jpg" : id === "archive-maison" ? "archive-maison-visit.jpg" : `${id}.jpg`),
     type: "jpeg",
     quality: 84,
   });
@@ -153,7 +193,31 @@ async function captureMathLab() {
   await page.close();
 }
 
+/** Capture the actual standalone observatory, without the mission HUD. */
+async function captureNacre() {
+  const page = await browser.newPage({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  await page.goto(`http://127.0.0.1:${PORT}/?app=quest3`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__GRAPHYSX_QUEST3__?.visualReady);
+  const jpeg = await page.evaluate(() => new Promise(resolve => {
+    const host = window.__GRAPHYSX_QUEST3__.host;
+    const off = host.subscribeAfterRender(() => {
+      off();
+      const preview = document.createElement("canvas"); preview.width = 640; preview.height = 360;
+      preview.getContext("2d").drawImage(host.renderer.domElement, 0, 0, 640, 360);
+      resolve(preview.toDataURL("image/jpeg", .84).split(",")[1]);
+    });
+  }));
+  assert.deepEqual(errors, [], "The observatory preview must capture a healthy renderer");
+  writeFileSync(path.join(OUTPUT, "nacre-quest3.jpg"), Buffer.from(jpeg, "base64"));
+  console.log("captured nacre-quest3 from the rendered observatory");
+  await page.close();
+}
+
 try {
+  if (shouldCapture("nacre-quest3")) await captureNacre();
   if (shouldCapture("cyber-race-1992")) await captureCyberRace();
   if (shouldCapture("math-lab")) await captureMathLab();
   for (const id of BROWSE_IDS) {

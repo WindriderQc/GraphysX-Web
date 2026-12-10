@@ -6,7 +6,7 @@ import { importBrowserModule } from "./support/import-browser-module.mjs";
 const { AgentWorldFormulaField, evaluateFormulaHeight, resolveAgentWorldFormula } =
   await importBrowserModule(new URL("../src/agent-world-formula.ts", import.meta.url));
 
-test("the recovered formulas are unchanged, pinned to the board as in the archive", () => {
+test("the existing adapted formulas remain pinned to the web board", () => {
   const bowl = resolveAgentWorldFormula({ preset: "parabola-bowl" });
   assert.equal(bowl.kind, "parabola");
   assert.equal(bowl.expression, null);

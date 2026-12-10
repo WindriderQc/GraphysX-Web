@@ -1,0 +1,32 @@
+import type { AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldCommand } from "./agent-world-runtime";
+import type { DeviceLabState } from "./input-device-lab";
+export const DEVICE_WORLD = "archive-device-lab";
+export const DEVICE_SOURCE = "/assets/ports/device-lab-v2.json";
+/** The first published provenance stays available at its original immutable URL. */
+export const DEVICE_SOURCE_PREVIOUS = "/assets/ports/device-lab.json";
+export const UNITY_DEVICE_SOURCE = "/assets/ports/unity-device-scenes.json";
+export const DEVICE_IMAGES = { ring: "/assets/device-lab/Circle-Thick-Purple-300x300.png", target: "/assets/device-lab/CenterTarget.png", opened: "/assets/device-lab/OpenedIcon.bmp", closed: "/assets/device-lab/ClosedIc.bmp" };
+/** Current presentation only: the recovered dashboard was 2D, not this bench. */
+export function buildDeviceBench(): AgentWorldDefinition {
+  const entities: AgentWorldEntityDefinition[] = [
+    { id: "lab-fill", type: "ambient-light", intensity: 1.3, material: { color: "#d5ebff" } },
+    { id: "lab-key", type: "directional-light", intensity: 2.5, transform: { position: [4, 10, 6] }, material: { color: "#fff1da" } },
+    { id: "lab-deck", label: "Banc de simulation · adaptation actuelle", type: "box", geometry: { width: 9, height: .35, depth: 6 }, transform: { position: [0, -.2, 0] }, material: { color: "#263d58" } },
+    { id: "lab-robot", label: "Indicateur robot · simulation", type: "group", transform: { position: [0, .1, 1.2] }, tags: ["device-indicator"] },
+    { id: "lab-chassis", parentId: "lab-robot", type: "box", geometry: { width: 1.6, height: .5, depth: 1.5 }, transform: { position: [0, .3, 0] }, material: { color: "#58dcc4" } },
+    { id: "lab-front", parentId: "lab-robot", type: "cone", geometry: { radius: .3, height: .7 }, transform: { position: [0, .65, -.7], rotationDegrees: [-90, 0, 0] }, material: { color: "#ffd179" } },
+    { id: "lab-pin", label: "Broche 8 · intention du prototype Web", type: "sphere", geometry: { radius: .22 }, transform: { position: [0, .8, 1.2] }, material: { color: "#46556c" }, tags: ["device-indicator"] },
+  ];
+  for (let i = 0; i < 8; i++) entities.push({ id: `lab-io-${i}`, label: `Sortie Atmel ${i}`, type: "cylinder", geometry: { radius: .24, height: .18 }, transform: { position: [-3.5 + i, .12, -2.2] }, material: { color: "#46556c" }, tags: ["device-indicator"] });
+  for (const [i, id] of ["middle", "left", "right", "claw"].entries()) entities.push(
+    { id: `lab-servo-${id}`, label: `Servo ${id} · angle simulé`, type: "group", transform: { position: [-3 + i * 2, .3, -.3], rotationDegrees: [0, 90, 0] }, tags: ["device-indicator"] },
+    { id: `lab-servo-base-${id}`, parentId: `lab-servo-${id}`, type: "cylinder", geometry: { radius: .37, height: .55 }, material: { color: "#7b8fe6" } },
+    { id: `lab-servo-arm-${id}`, parentId: `lab-servo-${id}`, type: "box", geometry: { width: .17, height: .14, depth: 1.1 }, transform: { position: [0, .4, -.45] }, material: { color: "#f7d48a" } },
+  );
+  return { schema: "graphysx.agent-world/v2", id: DEVICE_WORLD, label: "Laboratoire · instantané de simulation", environment: { background: "#101f32", sky: null, ground: { visible: false, grid: false, size: 100, color: "#182a42", gridColor: "#315570" } }, entities: entities.map(e => ({ ...e, tags: [...(e.tags ?? []), "device-bench", "current-presentation-adapter"] })) };
+}
+/** Patch indicator fields only; never replace a document or the user's authored geometry. */
+export function deviceBenchCommands(state: DeviceLabState): AgentWorldCommand[] {
+  const color = (id: string, on: boolean): AgentWorldCommand => ({ op: "update", id, patch: { material: { color: on ? "#58f1bb" : "#46556c" } } });
+  return [...state.io.map((on, i) => color(`lab-io-${i}`, on)), color("lab-pin", state.pinOn), { op: "update", id: "lab-robot", patch: { transform: { rotationDegrees: [0, ({ 2: 0, 4: 90, 6: -90, 8: 180 })[state.robotCommand], 0] } } }, ...(["middle", "left", "right", "claw"] as const).map(id => ({ op: "update" as const, id: `lab-servo-${id}`, patch: { transform: { rotationDegrees: [0, state.meArm[id], 0] as [number, number, number] } } }))];
+}

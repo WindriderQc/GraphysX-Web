@@ -16,6 +16,25 @@ export type AgentWorldTextureDescriptor = {
  * documents readable while the browser-facing URLs remain an implementation detail.
  */
 export const GRAPHYSX_AGENT_WORLD_TEXTURES = [
+  { id: "arduino-ring", label: "BallZ · Zorro", url: "/assets/ports/arduino-native/Zorro.png", category: "surface", description: "Original CLRing diffuse texture.", defaultRepeat: [1, 1], source: "StockRoom/Zorro.png" },
+  { id: "arduino-ring-normal", label: "BallZ · normale Zorro", url: "/assets/ports/arduino-native/ball_Normal.png", category: "surface", description: "Original CLRing bump texture.", defaultRepeat: [1, 1], source: "StockRoom/ball_Normal.png" },
+  { id: "arduino-wood03-normal", label: "BallZ · relief Wood03", url: "/assets/ports/arduino-native/Wood03_normal.bmp", category: "surface", description: "Original normal map for Level 2's Z walls.", defaultRepeat: [1, 1], source: "StockRoom/Texture/Wood/Wood03_normal.bmp" },
+  { id: "arduino-runway", label: "ArduinoGUI · piste", url: "/assets/ports/arduino-native/airportRunway.jpg", category: "surface", description: "Original LandingStrip texture.", defaultRepeat: [1, 1], source: "StockRoom/airportRunway.jpg" },
+  { id: "arduino-coke", label: "ArduinoGUI · Coke", url: "/assets/ports/arduino-native/COKE.jpg", category: "surface", description: "Original BallZScreen cylinders texture.", defaultRepeat: [1, 1], source: "StockRoom/COKE.jpg" },
+  { id: "selector-ground", label: "Garage C++ · sol d’origine", url: "/assets/selectors/car/ground.jpg", category: "nature", description: "Original CLCarSelectScene ground.jpg; the source repeats it ten by ten.", defaultRepeat: [10, 10], source: "Yanik C++ BCKUP/Media/Models/Ground.jpg" },
+  { id: "selector-water-dudv", label: "Garage C++ · texture de distorsion", url: "/assets/selectors/car/distortiontexture.dds", category: "surface", description: "Original uncompressed DDS retained for source-water inspection. Diffuse comparison is distinct from native TV3D DUDV/refraction.", defaultRepeat: [16, 16], source: "Yanik C++ BCKUP/Media/Models/distortiontexture.dds" },
+  { id: "zombiekiller-metal13", label: "ZombieKiller · projectile", url: "/assets/textures/metal13.jpg", category: "surface", description: "Original metal13.jpg requested by GamePlayScreen::shotBullet.", defaultRepeat: [1, 1], source: "Archive/bckup/BallZ2015.bckup/Media/metal13.jpg" },
+  { id: "playground-two-way", label: "Playground · panneau d’origine", url: "/assets/threejs-playground/textures/twoway.jpg", category: "pattern", description: "Byte-identical texture from SBQC 3D Playground.", defaultRepeat: [1, 1], source: "SBQC/public/Projects/3D Playground/textures/twoway.jpg" },
+  { id: "playground-earth", label: "Playground · Terre d’origine", url: "/assets/threejs-playground/textures/earth/earth_uv_with_topo.jpg", category: "science", description: "The source uses this same Earth texture for all three named planets.", defaultRepeat: [1, 1], source: "SBQC/public/Projects/3D Playground/textures/earth/earth_uv_with_topo.jpg" },
+  {
+    id: "cubx-atmel-grass",
+    label: "CubX · herbe d’origine",
+    url: "/assets/ports/cubx-atmel/textures/grass.bmp",
+    category: "nature",
+    description: "Original Atmel welcome terrain texture; source repeat is ten by ten.",
+    defaultRepeat: [10, 10],
+    source: "Yanik C++ BCKUP/Media/Models/grass.bmp"
+  },
   {
     id: "kidx-first-drive-mat",
     label: "KidX First Drive Mat",

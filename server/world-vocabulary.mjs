@@ -65,6 +65,7 @@ const describe = {
   pixelEdits: { materialIndex: "Optional existing mesh.materials slot owning its inline texture; omit for entity material.texture. No simultaneous material-layout replacement.", x: "Nonnegative pixel column of a rectangle in the existing entity-owned inline texture.", y: "Nonnegative row, bottom row first.", width: "Positive rectangle width, fitting the original texture.", height: "Positive rectangle height, fitting the original texture.", rgba: "Unsigned RGBA bytes, width*height*4. Disjoint rectangles; preserves texture size and UV transforms. No simultaneous replacement texture." },
   entity: {
     appearance: "Agent entities only: avatar look, or null for the default avatar.",
+    billboardCycle: "Group entities only. tv3d-fire plays the original TV3D flame at 15 fps, facing the camera. X and Y scale set its width and height.",
     id: "Stable id, unique in the scene. Pattern in `idPattern`. Choose short kebab-case names.",
     label: "Human name shown in the outliner.",
     type: "One of `entityTypes`. Decides which config block (`flock`, `water`, …) is accepted.",
@@ -106,13 +107,14 @@ const describe = {
     color: "Base colour.", emissive: "Self-lit colour; combine with bloom for glow.", emissiveIntensity: "Emissive strength.",
     roughness: "0 mirror, 1 matte.", metalness: "0 dielectric, 1 metal.", opacity: "Below 1 is translucent.",
     wireframe: "Draw edges only.", texture: "Curated `{ id, repeat?, offset?, rotationDegrees? }`, or authored `{ id: 'inline', pixels: { width, height, rgba } }`. pixels.rgba is flat unsigned RGBA bytes in UV order, bottom row first. Same repeat/offset controls.",
-    normalTexture: "Curated normal map, same shape as texture.", normalScale: "Normal map strength.", shader: "Archive translation or {id: energy, ...energyShader}. Energy adds per-eye Fresnel and local-space flowing emission to PBR. null clears it. Native model source slots use modelMaterialOverrides instead.",
+    normalTexture: "Curated normal map, same shape as texture.", normalScale: "Normal map strength.", shader: "Archive translation, {id: archive-playground, effect: morph|unlit}, or {id: energy, ...energyShader}. Playground retains fixed archived programs; morph follows the world clock. Energy adds per-eye Fresnel and local-space flowing emission to PBR. null clears it. Native model source slots use modelMaterialOverrides instead.",
   },
   energyShader: {
     id: "energy", blend: "normal (default) or additive. Additive shells add light without darkening the scenery; no depth writes.", rimColor: "#rrggbb rim colour; default #53dfff.", rimPower: "Fresnel falloff, default 2.5.",
     rimIntensity: "Rim brightness multiplied by material.emissiveIntensity, default 1.", rimOpacity: "Fade face-on alpha for atmosphere/hologram shells; depth writes disabled. Default false.",
     flowSpeed: "Signed flow cycles/second, default 0.4.", flowScale: "Cycles per local-space Y unit, default 6.", flowStrength: "Flow emission, default 0.35; 0 disables bands.",
   },
+  playgroundShader: { id: "archive-playground", effect: "morph: original normal displacement, clip-space Z rotation and RGB equation; unlit: original basic texture/color. Fixed programs only." },
   mesh: {
     positions: "Flat xyz triples in local metres (+Y up). Duplicate vertices for UV seams and hard edges.",
     indices: "Flat zero-based vertex indices in CCW triangles. Every index must exist; degenerate triangles are refused.",
@@ -124,6 +126,7 @@ const describe = {
   texture: { id: "Curated texture id, or inline with pixels.", pixels: "Only id inline: {width,height,rgba}; see fields.pixels and limits.pixels." },
   pixels: { width: "Integer texel columns.", height: "Integer texel rows.", rgba: "Flat RGBA unsigned byte array, exactly width*height*4 entries, bottom row first." },
   physics: {
+    linearDamping: "Optional linear damping0..100; unchanged default0.08.", angularDamping: "Optional angular damping0..100; unchanged default0.08.",
     mode: "static never moves; dynamic falls and collides; kinematic moves by behaviors; trigger only notices crossings.",
     mass: "Kilograms, dynamic bodies.", material: "Named friction/restitution preset.", friction: "0..1.", restitution: "Bounciness 0..1.",
     linearVelocity: "Initial m/s.", angularVelocity: "Initial rad/s.", collider: "Models: auto, convex-hull, or static trimesh. Inline meshes: explicit convex-hull or static trimesh; auto is refused.",
@@ -167,10 +170,10 @@ const describe = {
     trees: "Trees in the grove.", columns: "Trees per row.", spacing: "Grid pitch [x,z].", layoutJitter: "Root offset.", genome: "Shape parameters (see `dnaGenome`).",
     growSeconds: "Reveal duration; 0 is instant.", seasonSeconds: "Leaf-fall period; 0 keeps leaves.", barkColor: "Branch colour.", leaves: "Show leaves.",
   },
-  formula: { preset: "Curated field from `formulaPresets`, or null.", kind: "parabola (a·x²+b·x+c) or slope (m·x+b).", lanes: "Rows along z.", perLane: "Molecules per lane.", spacing: "Metres between molecules.", moleculeSize: "Cube edge.", nearColor: "Gradient start.", farColor: "Gradient end." },
+  formula: { layout: "board (default) keeps the adapted display mapping; native-grid uses integer x, raw y, z*1.5 and ignores saved xOffset. Native coefficients clamp to -10..10; board to -5..5.", preset: "Curated field from `formulaPresets`, or null.", kind: "parabola (a·x²+b·x+c) or slope (m·x+b).", expression: "Canonical null for the two stored equation kinds.", lanes: "Rows along z.", perLane: "Molecules per lane.", spacing: "Board spacing in metres; ignored by native-grid.", moleculeSize: "Cube edge.", nearColor: "Gradient start.", farColor: "Gradient end." },
   sound: { source: "Sound id or URL.", volume: "0..1.", loop: "Default true.", autoplay: "Default true.", positional: "Attenuate with distance.", refDistance: "Metres before falloff." },
   surface: { sketch: "waveform, grid-pulse or plasma.", resolution: "Canvas px, 64..1024.", fps: "Redraws per second, 1..60.", emissive: "Also drive the emissive map.", tint: "#rrggbb multiplier." },
-  steering: { headingDegrees: "0 points -Z, 90 points +X.", force: "Newtons at full thrust (heading rigs).", speedCap: "m/s per direction (heading rigs).", turnRateDegrees: "Degrees per second (heading rigs).", kickImpulse: "Impulse at kick 1.", jumpImpulse: "Vertical impulse at jump 1.", arrowId: "Non-physics entity anchored to the body.", arrowLift: "Arrow height offset.", vehicle: "Optional Y-up/-Z-forward raycast chassis rig: wheels[{entityId,connection:[x,y,z],steer,driven,brake}], radius, suspensionRestLength, suspensionStiffness, suspensionCompression, suspensionRelaxation, maxSuspensionTravel, maxSuspensionForce, frictionSlip, engineForce, brakeForce, maxSteerDegrees, steerRateDegrees, maxSpeed and optional steeringSpeedFactor (0..1). Wheel entities are non-physics roots. Thrust/turn/brake remain transient; heading follows the chassis." },
+  steering: { driveMode: "Opt-in torque rolls a dynamic body; force is the unchanged default. No vehicle combination.", angularSpeedCap: "Torque-drive angular limit in rad/s, 0.01..10000; default25.", waypoints: "Optional {pathId,markerId?,index?,reachRadius?,cooldownSeconds?,cruiseSpeed?}: pursue spline control points in order. Closed splines loop. Index follows the live target and survives saves; rules.reset returns it to0. Optional cruiseSpeed0.1..10000m/s adds velocity feedback; omitted retains constant thrust. Missing paths stop the pilot. Not combined with vehicles.", wander: "Optional {seed,turnEveryTicks,maxTurnDegrees}: drives a dynamic body with a seeded horizontal force and bounded yaw on the 60 Hz simulation clock. Requires force drive.", headingDegrees: "0 points -Z, 90 points +X.", force: "Newtons in force mode; Newton-metres in torque mode.", speedCap: "m/s per direction (heading rigs).", turnRateDegrees: "Degrees per second (heading rigs).", kickImpulse: "Impulse at kick 1.", jumpImpulse: "Vertical impulse at jump 1.", arrowId: "Non-physics entity anchored to the body.", arrowLift: "Arrow height offset.", vehicle: "Optional Y-up/-Z-forward raycast chassis rig: wheels[{entityId,connection:[x,y,z],steer,driven,brake}], radius, suspensionRestLength, suspensionStiffness, suspensionCompression, suspensionRelaxation, maxSuspensionTravel, maxSuspensionForce, frictionSlip, engineForce, brakeForce, maxSteerDegrees, steerRateDegrees, maxSpeed and optional steeringSpeedFactor (0..1). Wheel entities are non-physics roots. Thrust/turn/brake remain transient; heading follows the chassis." },
   agent: { role: "Short role text.", status: "Short status text.", perceptionRadius: "Metres.", capabilities: "Short labels.", origin: "Where the position sits on the body (geometry.height tall): feet (default) or center." },
   environment: {
     background: "Flat background and fog colour.", sky: "Skybox id from `skyIds`, or null for the flat colour.",
@@ -183,8 +186,8 @@ const describe = {
   behaviors: {
     spin: "Rotate about `axis` at `speedDegrees` per second.", bob: "Oscillate along `axis` by `amplitude` metres at `frequencyHz`.",
     orbit: "Circle `center` at `radius` and `speedDegrees` per second.", pulse: "Scale between `minimumScale` and `maximumScale` at `frequencyHz`.",
-    modulate: "Multiply property intensity (owned lights) or emissiveIntensity (owned standard/physical material slots) by a sine between minimumFactor and maximumFactor, default 0.75..1.25 at 0.5Hz. Optional phaseDegrees/startSeconds. Simulation clock: pause/step, no authored-value mutation, no inherited child-entity effect. Works on dynamic bodies; removing restores the base. Bounds: limits.modulate.",
-    "look-at": "Face `targetId` every frame.", "follow-spline": "Travel along `splineId` at `speed` m/s; `loop`, `orientToPath`.",
+    modulate: "Multiply intensity on ambient-light, directional-light or point-light entities, or emissiveIntensity on owned standard/physical material slots, by a sine between minimumFactor and maximumFactor, default 0.75..1.25 at 0.5Hz. Optional phaseDegrees/startSeconds. Simulation clock: pause/step, no authored-value mutation, no inherited child-entity effect. Works on dynamic bodies; removing restores the base. Bounds: limits.modulate.",
+    "look-at": "Face `targetId` every frame.", "follow-spline": "Travel along `splineId` at `speed` world units per second. Supports `loop`, `orientToPath` and optional `lookAheadNodes` for chord-based pacing and heading.",
     keyframes: "Local positions [seconds,x,y,z], rotations [seconds,qx,qy,qz,qw], scales [seconds,x,y,z] and/or discrete visibility [seconds,boolean], 1..1024 strictly ordered keys per track. durationSeconds >0..3600, optional startSeconds and loop. Position +/-10000, scale +/-1000, normalized quaternion interpolation; visibility holds the latest key including its exact time. Final pose holds without loop.",
     flight: "Kinematic flight: forwardAxis x (existing default) or -z (reflected native TV3D forward), local-Z roll and reflected local-X pitch. speed and rollRateDegrees/pitchUpDegrees/pitchDownDegrees 0..1000. Transient pilotLive input; authored transform and behavior round-trip without held keys.",
   },
@@ -274,6 +277,7 @@ export function buildWorldVocabulary({ descriptors = {} } = {}) {
       path: fieldList("path", FIELDS.path, { extraBounds: { points: LIMITS.path.points } }),
       asset: fieldList("asset", FIELDS.asset),
       energyShader: fieldList("energyShader", FIELDS.energyShader),
+      playgroundShader: fieldList("playgroundShader", FIELDS.playgroundShader),
       agent: fieldList("agent", FIELDS.agent),
       sound: fieldList("sound", FIELDS.sound),
       emitter: fieldList("emitter", FIELDS.emitter),

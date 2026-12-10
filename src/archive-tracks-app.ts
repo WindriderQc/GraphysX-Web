@@ -1,0 +1,110 @@
+import { Box3, Mesh, Vector3 } from "three";
+import type { PlatformHost } from "./platform-host";
+import type { AgentWorldVector3 } from "./agent-world-runtime";
+import type { ArchiveRevivalApplication } from "./archive-revival-app";
+import { buildBallzTracks, trackViewCommands, TRACKS_SOURCE_URL, TRACKS_WORLD_ID, type TrackSource, type TrackView } from "./archive-ballz-tracks-scene";
+import "./archive-revival.css";
+const vec = (v: Vector3) => v.toArray() as AgentWorldVector3;
+
+/** Source models remain authored objects; the optional drop uses the shared physics API. */
+export function mountArchiveTracks(root: HTMLElement, host: PlatformHost, onHome: () => void, onStudio: () => void): ArchiveRevivalApplication {
+  const { api } = host, previous = { title: document.title, orbit: host.orbitEnabled };
+  let disposed = false, creating = false, loaded = false, foreign = false, framed = false, ready = false, pendingDrop = false, resumeDrop = false, notice = "", sampled = 0;
+  let source: TrackSource | null = null, selected = "slide1-atmel-active", view: TrackView = "source";
+  const abort = new AbortController(), compact = matchMedia("(max-width:740px)");
+  document.title = "BallZ · pistes retrouvées · GraphysX"; host.setOrbitEnabled(true); host.cancelCameraMove();
+  const surface = document.createElement("div"); surface.className = "gx-revival";
+  surface.innerHTML = `<header class="gx-revival-header"><button type="button" data-tracks-home>← Accueil</button><span>Archives / Pistes BallZ</span><button type="button" data-tracks-studio>Ouvrir dans le Studio ↗</button></header>
+    <section class="gx-revival-card" aria-labelledby="tracks-title"><p class="gx-revival-eyebrow">MODÈLES ET COMPOSITIONS D’ORIGINE</p><h1 id="tracks-title">Les pistes BallZ</h1><p class="gx-revival-lead">Sept maquettes retrouvées. Explore leurs reliefs et matériaux, compare les deux Slide 1, puis garde ta version dans le Studio.</p>
+    <label class="gx-revival-model-picker">Choisir une maquette<select data-tracks-select aria-label="Maquette BallZ"></select></label>
+    <div class="gx-revival-views"><button type="button" data-tracks-source>Vue de la source</button><button type="button" data-tracks-compare>Comparer Slide 1</button></div>
+    <div class="gx-revival-actions"><button type="button" data-tracks-frame>Tout cadrer</button><button type="button" data-tracks-drop>Lâcher la balle</button></div>
+    <div class="gx-revival-actions"><button type="button" data-tracks-pause>Pause</button><button type="button" data-tracks-step>Un pas</button><button type="button" data-tracks-reset>Recommencer</button></div>
+    <p class="gx-revival-status" data-tracks-status role="status">Chargement des maquettes…</p><p class="gx-revival-help">La chute est un essai physique actuel. Les commandes natives étaient incomplètes et les anneaux temporaires ; ces maquettes ne sont pas présentées comme des courses terminées.</p>
+    <details data-tracks-evidence><summary>Origine et reprise</summary><div data-tracks-evidence-list></div></details></section>`;
+  root.append(surface);
+  const el = <T extends HTMLElement>(selector: string) => surface.querySelector<T>(selector)!;
+  const select = el<HTMLSelectElement>("[data-tracks-select]"), status = el<HTMLElement>("[data-tracks-status]");
+  const owned = () => loaded && !foreign && host.world.getClock().worldId === TRACKS_WORLD_ID;
+  const frame = (ids?: string[]) => {
+    if (!owned() || !ready) return;
+    const entities = api.query(), byId = new Map(entities.map(e => [e.id, e])), bounds = new Box3();
+    for (const e of entities) {
+      if (!(ids ? ids.includes(e.id) : ["model", "mesh", "box", "sphere", "plane"].includes(e.type))) continue;
+      let p: typeof e | undefined = e, visible = true;
+      while (p) { if (!p.visible) { visible = false; break; } p = p.parentId ? byId.get(p.parentId) : undefined; }
+      if (!visible) continue;
+      const object = host.world.getEntityObject(e.id); if (!object) continue; object.updateWorldMatrix(true, true);
+      object.traverseVisible(child => { if (child instanceof Mesh) { child.geometry.computeBoundingBox(); if (child.geometry.boundingBox) bounds.union(child.geometry.boundingBox.clone().applyMatrix4(child.matrixWorld)); } });
+    }
+    if (bounds.isEmpty()) return;
+    const center = bounds.getCenter(new Vector3()), half = bounds.getSize(new Vector3()).multiplyScalar(.5);
+    const direction = new Vector3(1, .7, 1).normalize(), right = new Vector3(direction.z, 0, -direction.x).normalize(), up = new Vector3().crossVectors(direction, right).normalize();
+    const card = el<HTMLElement>(".gx-revival-card").getBoundingClientRect(), top = el<HTMLElement>(".gx-revival-header").getBoundingClientRect().bottom + 14;
+    const safe = compact.matches ? { left: 16, top, width: innerWidth - 32, height: Math.max(80, card.top - top - 14) } : { left: card.right + 20, top, width: Math.max(160, innerWidth - card.right - 44), height: innerHeight - top - 28 };
+    const extent = (axis: Vector3) => Math.abs(axis.x) * half.x + Math.abs(axis.y) * half.y + Math.abs(axis.z) * half.z;
+    const tangent = Math.tan(host.camera.fov * Math.PI / 360), aspect = host.camera.aspect;
+    const distance = Math.max(2, extent(right) / (tangent * aspect * safe.width / innerWidth), extent(up) / (tangent * safe.height / innerHeight)) * 1.12 + extent(direction);
+    const x = (safe.left + safe.width / 2) / innerWidth * 2 - 1, y = 1 - (safe.top + safe.height / 2) / innerHeight * 2;
+    const target = center.clone().addScaledVector(right, -x * distance * tangent * aspect).addScaledVector(up, -y * distance * tangent);
+    host.frameView(vec(target.clone().addScaledVector(direction, distance)), vec(target), 0);
+  };
+  const change = (next: TrackView, id = selected, play = false) => {
+    if (!owned() || !ready || !source) return;
+    const doc = api.exportDocument(); if (!doc) return; api.pause(true);
+    const result = api.transaction(trackViewCommands(source, doc, id, next));
+    if (!result.ok) { notice = result.error ?? "La scène est conservée."; render(); return; }
+    notice = ""; pendingDrop = next === "trial"; resumeDrop = play; view = next; selected = id; render(); frame();
+  };
+  const render = () => {
+    if (disposed) return;
+    if (owned()) {
+      const models = api.query({ type: "model" }); ready = models.every(m => m.asset?.status === "ready");
+      const error = models.find(m => m.asset?.status === "error"); if (error) notice = error.asset?.error ?? "Un modèle n’a pas pu être chargé.";
+      const tags = api.query({ ids: ["tracks-selection"] })[0]?.tags ?? [];
+      view = (tags.find(t => t.startsWith("tracks-view:"))?.slice(12) ?? view) as TrackView;
+      selected = tags.find(t => t.startsWith("tracks-asset:"))?.slice(13) ?? selected;
+      if (select.value !== selected) select.value = selected;
+      if (pendingDrop) {
+        const bodies = api.query({ ids: ["tracks-trial-ball", "tracks-trial-slide"] });
+        if (bodies.some(e => e.physics?.collider.effective === "error")) { pendingDrop = false; notice = "Collision indisponible. La scène est conservée dans le Studio."; }
+        else if (bodies.length === 2 && bodies.every(e => e.physics && !["pending", "error"].includes(e.physics.collider.effective))) { pendingDrop = false; if (resumeDrop) api.pause(false); }
+      }
+    }
+    const disabled = !owned() || !ready;
+    for (const button of surface.querySelectorAll<HTMLButtonElement>("[data-tracks-source],[data-tracks-compare],[data-tracks-frame],[data-tracks-drop]")) button.disabled = disabled;
+    select.disabled = disabled;
+    for (const button of surface.querySelectorAll<HTMLButtonElement>("[data-tracks-pause],[data-tracks-step],[data-tracks-reset]")) button.disabled = disabled || view !== "trial" || pendingDrop;
+    el<HTMLButtonElement>("[data-tracks-step]").disabled ||= !host.world.getClock().paused;
+    el<HTMLButtonElement>("[data-tracks-pause]").textContent = host.world.getClock().paused ? "Animer" : "Pause";
+    el<HTMLElement>("[data-tracks-source]").setAttribute("aria-pressed", String(view === "source")); el<HTMLElement>("[data-tracks-compare]").setAttribute("aria-pressed", String(view === "compare"));
+    const current = source?.models.find(m => m.id === selected);
+    status.textContent = foreign ? "Une autre scène est ouverte. Le Studio la conservera." : notice || (!ready ? "Chargement des maquettes…" : pendingDrop ? "Préparation des collisions…" : view === "compare" ? "Deux fichiers Slide 1 différents : 566 et 282 sommets. Échelles de comparaison adaptées." : view === "trial" ? "Essai actuel · collisions des modèles d’origine · chute accélérée à l’échelle de présentation" : `${current?.vertices} sommets · ${current?.triangles} triangles · ${current?.materialGroups} groupes de matériaux`);
+  };
+  el<HTMLElement>("[data-tracks-home]").addEventListener("click", onHome);
+  el<HTMLElement>("[data-tracks-studio]").addEventListener("click", () => { if (owned()) api.pause(true); onStudio(); });
+  select.addEventListener("change", () => change("source", select.value));
+  el<HTMLElement>("[data-tracks-source]").addEventListener("click", () => change("source"));
+  el<HTMLElement>("[data-tracks-compare]").addEventListener("click", () => change("compare"));
+  el<HTMLElement>("[data-tracks-drop]").addEventListener("click", () => change("trial", "slide1-atmel-active", true));
+  el<HTMLElement>("[data-tracks-reset]").addEventListener("click", () => change("trial", "slide1-atmel-active"));
+  el<HTMLElement>("[data-tracks-pause]").addEventListener("click", () => { if (owned() && view === "trial") api.pause(!host.world.getClock().paused); render(); });
+  el<HTMLElement>("[data-tracks-step]").addEventListener("click", () => { if (owned() && view === "trial" && host.world.getClock().paused) api.step(1 / 60); render(); });
+  el<HTMLElement>("[data-tracks-frame]").addEventListener("click", () => frame());
+  const resize = () => frame(); window.addEventListener("resize", resize);
+  el<HTMLDetailsElement>("[data-tracks-evidence]").addEventListener("toggle", resize);
+  const unsubscribe = host.world.subscribeEvents(event => { if (event.type === "world.loaded" && !creating && event.data.reason === "replace") { foreign = true; ready = false; pendingDrop = false; host.cancelCameraMove(); render(); } });
+  const stopFrames = host.subscribeFrame(() => { if (disposed || performance.now() - sampled < 200) return; sampled = performance.now(); render(); if (ready && owned() && !framed) { framed = true; frame(); } });
+  void fetch(TRACKS_SOURCE_URL, { signal: abort.signal }).then(async r => { if (!r.ok) throw Error("Source HTTP " + r.status); return await r.json() as TrackSource; }).then(data => {
+    if (disposed || foreign) return;
+    source = data; creating = true; let result; try { result = api.create(buildBallzTracks(data)); } finally { creating = false; }
+    if (!result.ok) throw Error(result.error); loaded = true; host.applyEnvironment(); api.pause(true);
+    for (const id of [...data.ids, "slide1-stockroom-revision"]) { const m = data.models.find(m => m.id === id)!; const option = document.createElement("option"); option.value = id; option.textContent = m.label; select.append(option); }
+    const list = el<HTMLElement>("[data-tracks-evidence-list]");
+    for (const [label, lines] of [["Retrouvé", data.evidence.faithful], ["Adapté", data.evidence.adapted], ["Recherche ouverte", data.evidence.unestablished]] as const) { const title = document.createElement("strong"), ul = document.createElement("ul"); title.textContent = label; for (const line of lines) { const li = document.createElement("li"); li.textContent = line; ul.append(li); } list.append(title, ul); }
+    render();
+  }).catch((error: unknown) => { if (!disposed && !foreign) { notice = error instanceof Error ? error.message : String(error); render(); } });
+  const state = () => ({ id: "ballz-tracks", ready: owned() && ready, framed, foreign, selected, view, pendingDrop, notice, sourceViews: source?.ids.length ?? 0, models: api.query({ type: "model" }).map(m => ({ id: m.id, status: m.asset?.status })), ball: api.query({ ids: ["tracks-trial-ball"] })[0]?.position, camera: { position: host.camera.position.toArray(), target: host.orbitTarget.toArray() } });
+  render();
+  return { state, advanceTime: ms => { if (!Number.isFinite(ms) || ms < 0) throw Error("Non-negative milliseconds required"); if (owned() && view === "trial" && !host.world.getClock().paused && !pendingDrop) api.step(Math.min(ms, 60000) / 1000); render(); return state(); }, dispose: () => { if (disposed) return; disposed = true; abort.abort(); unsubscribe(); stopFrames(); window.removeEventListener("resize", resize); host.cancelCameraMove(); host.setOrbitEnabled(previous.orbit); document.title = previous.title; surface.remove(); } };
+}

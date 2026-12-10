@@ -7,6 +7,22 @@ discoverable tool bridge.
 
 Live application: <https://graphysx.specialblend.ca>
 
+**Native small-game behaviors:** Games/Archives → Petits jeux (`?app=native-games`) exposes
+eight C++/C#/Unity profiles with source-specific rules, HUD and saved cameras. Play Suzanne's
+two-ring goal, continuous lap sessions and the original molecule grids, then edit/save the
+same document in Studio. See [source evidence, adapters and remaining work](docs/NATIVE_GAMEPLAY_REVIVAL.md).
+
+**Simple Studio and My creations:** edit objects, name/save a scene and find existing local
+scenes or drafts from one library. Advanced tools remain in Complete mode; JSON import/export
+keeps a portable backup. See the [Studio and personal scenes guide](docs/STUDIO_AND_MY_CREATIONS.md).
+
+**Recovered TV3D effects:** Archives → Effets TV3D (`?app=native-particles`) exposes 17 TVPJ
+documents and 17 distinct decoded TVP variants, with 64 source emitters, 13 original DDS
+pixel decodes and the emitter study's original JPEG. Inspect emitter-key animation, choose
+three explicitly identified texture reconstructions, then edit/save the same scene in Studio.
+See the [emitter study and texture research](docs/EMITTER_ANIMATION_REVIVAL.md) and the
+[source, fidelity and verification guide](docs/NATIVE_PARTICLES_REVIVAL.md).
+
 > **Status: v1 met, deployed.** The site opens into the platform showroom; a human and
 > an agent edit the same live scene through one runtime; a game rebuilt on-platform plays
 > to a win. The archive host has retired; converted scenes and assets remain in the shared
@@ -70,16 +86,45 @@ visits the real DNA, physics and flocking systems; manual camera input interrupt
 
 The [revival and UX audit](docs/REVIVAL_AND_UX.md) compares the original C++/C# projects,
 the first web revival and the current product, and records remaining recovery work.
+The [current revival tracker](docs/REVIVAL_STATUS.md) links discoveries, unresolved research,
+source hashes, product destinations and validation evidence. Playground (`?app=playground`)
+and Dominus (`?app=dominus`) use the same editable world and Studio as current creations.
+BallZ18 (`?app=ballz18`) restores the original Level01 circuit, FBX cage, seven-point
+BallAI torque pilot and source countdown sounds, with a disclosed three-lap challenge
+and full Studio/save/reopen support. See [BallZ18 recovery](docs/BALLZ18_REVIVAL.md).
+MyWorld, MyWorld Copy and TestWorld (`?app=xml-worlds`) preserve all 19 original XML
+records, native pivots/units and explicit source-table/C++ interpretations. See the
+[XML worlds recovery](docs/XML_WORLDS_REVIVAL.md) for provenance and unresolved references.
+BallZ tracks (`?app=tracks`) add seven original TVM studies, the two distinct Slide1 revisions
+and an explicitly modern physics drop. The [54-record reconciliation](docs/REVIVAL_CENSUS.md)
+distinguishes current destinations from retained sources, incomplete games and remaining fidelity.
+Blender Level1 (`?app=blender-level1`) and the seven-point flight path (`?app=spline-flight`)
+now have source-backed visits and full Studio handoff. See the [prototype recovery](docs/PROTOTYPES_REVIVAL.md)
+for evaluated geometry, recovered controller intent and the remaining native-engine differences.
+The [Input and Device Lab](docs/REVIVAL_DEVICE_LAB.md) (`?app=device-lab`) restores five
+simulation profiles, the live input monitor and a current editable bench snapshot for Studio.
+Native command evidence and synthetic responses remain separate; no hardware is accessed.
+The lab also offers the original Unity **SerialComm** and **ArduinoCtrl** compositions,
+with their native primitives, poses, camera views and simulated input bindings. Each opens
+an editable visual snapshot in Studio. See [Unity device scenes](docs/UNITY_DEVICE_SCENES.md).
+The [complete UI/UX review](docs/UI_UX_REVIEW.md) maps visitor intentions to destinations,
+documents the November navigation polish and Maison visit, and orders the remaining work.
 It is **not a deletion clearance** for the historical repository.
 
-Archives now opens the complete Maison/Cuisine explorer, Unity Arena, Common Room,
-CubX notes, CubZ TVA animation studies, controllable FlightX and the native physics intro.
+Archives now opens the complete Maison/Cuisine visit, Unity Arena, Common Room,
+CubX notes, the CubZ mechanical menu, its distinct [Atmel welcome](docs/CUBX_ATMEL.md),
+controllable FlightX and the native physics intro. Earlier TVA studies remain in Lab.
+Maison (`?app=maison`) offers day/night lighting, three views per native composition and an
+interruptible camera tour. Open its full document in the Studio to save/export a variant;
+the original source explorer remains at `?app=maison&view=source`.
 Their panels distinguish source geometry/behavior from adapted presentation and missing
 features. These worlds use the same Studio, world API and pause/step clock as current work.
 
 FlightX loads its [original TVM airplane and pipe](docs/FLIGHTX_REVIVAL.md), with six
 source textures, Atmel/2011 poses and SDK-informed forward flight. Open `?app=flightx`
-to inspect, fly, edit and save the scene in the Studio.
+for [four modern training forms](docs/FLIGHTX_MODES.md): free flight, ordered gates,
+timed looping and three laps, with local records and a Studio handoff. The original
+source workbench remains at `?app=flightx&view=source`.
 
 Use Node.js 22 (the CI version). The browser product needs no database, model provider,
 hardware or scene-store service to start:

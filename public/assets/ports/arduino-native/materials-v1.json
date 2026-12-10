@@ -1,0 +1,181 @@
+{
+  "schema": "graphysx.arduino-materials/v1",
+  "revision": "e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d",
+  "sources": [
+    {
+      "path": "ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+      "bytes": 8176,
+      "sha256": "5555bb6fa517885e92c8181525a8c2a4bac73b812c1703654fabe9b5248c96a5"
+    },
+    {
+      "path": "GraphysX/SceneEditor.cpp",
+      "bytes": 28700,
+      "sha256": "a0aea4e5e5190bebde465904676fc7e47149f4f2d5b9816cda03c00eeaed83f9"
+    },
+    {
+      "path": "GraphysX/Mesh.cpp",
+      "bytes": 8403,
+      "sha256": "e5caa023ec509ceaf7183a0896be124b438bc618d699753c3a1d91b2a678de3b"
+    },
+    {
+      "path": "GraphysX/MaterialCache.cpp",
+      "bytes": 5374,
+      "sha256": "0f4edf701bd8db1dc1a51e4d69afd486afa11ac063de50ec084acfcdb8475aab"
+    },
+    {
+      "path": "GraphysX/GraphysXdef.h",
+      "bytes": 1739,
+      "sha256": "7ce6fbd4a0ef46316541baf54e739198f887e3432186f3c715b312453200418b"
+    },
+    {
+      "path": "GraphysX/TextureCache.cpp",
+      "bytes": 802,
+      "sha256": "35e80631d78a514aa91de5badc30db3398070b36b3a6ee89b666489d5c7c763a"
+    },
+    {
+      "path": "StockRoom/levelList.xml",
+      "bytes": 1557,
+      "sha256": "93f5926f36d4105c12cf2775d28a0e7b9ac05a3b008e78ee0b6431f5031615b5"
+    },
+    {
+      "path": "StockRoom/Level1_base.ASCII",
+      "bytes": 419,
+      "sha256": "f85102ebbc24aaf5cd4fca8b6d577fb2d3083ee2ea273b04681c4d7db4e5f894"
+    },
+    {
+      "path": "StockRoom/Level2_base.ASCII",
+      "bytes": 419,
+      "sha256": "bb9d35dc92e90a7dd0ff496a2c90f9cf8603e15a83e5c39f4bcd3195c02f5f44"
+    },
+    {
+      "path": "StockRoom/Level3_base.ASCII",
+      "bytes": 398,
+      "sha256": "427a8780d0c20d636829d8aa1c20851316e1b7c64209ba81ae2dae6e1dd395d8"
+    },
+    {
+      "path": "StockRoom/screenShotLevel1.png",
+      "bytes": 139473,
+      "sha256": "b2f75a550e5a73959af54c9cccc919149f7f59fee08b90a0d5a9e185ff155aad"
+    },
+    {
+      "path": "StockRoom/screenShotLevel2.png",
+      "bytes": 262758,
+      "sha256": "af99da2ea1d34665c4d94947b910cef26322cd23349e87e5bbc15e992a194d13"
+    },
+    {
+      "path": "StockRoom/screenShotLevel3.png",
+      "bytes": 143640,
+      "sha256": "0a9c776f9b8d11e1cc45a81c0d779989a7080d508512482974e98da11ca0caeb"
+    }
+  ],
+  "floorRepeat": [
+    6,
+    6
+  ],
+  "levelFloors": [
+    {
+      "diffuse": "StockRoom/Texture/Alien/Alien01_B_diff.bmp",
+      "normal": "StockRoom/Texture/Alien/Alien01_B_normal.bmp"
+    },
+    {
+      "diffuse": "StockRoom/Checkerboard.png"
+    },
+    {
+      "diffuse": "StockRoom/Texture/Alien/Alien02_diff.bmp",
+      "normal": "StockRoom/Texture/Alien/Alien02_normal.bmp"
+    }
+  ],
+  "wallBindings": [
+    {
+      "symbols": "T",
+      "diffuse": "StockRoom/twoway.jpg"
+    },
+    {
+      "symbols": "Z",
+      "diffuse": "StockRoom/Texture/Wood/Wood03_diff.bmp",
+      "normal": "StockRoom/Texture/Wood/Wood03_normal.bmp"
+    },
+    {
+      "symbols": "Mr",
+      "diffuse": "StockRoom/twoway.jpg",
+      "unresolvedNormal": "StockRoom/Texture/Metal/Metal03_normal.bmp"
+    }
+  ],
+  "vertexColors": {
+    "finish": "#ff0000",
+    "halfway": "#0000ff",
+    "human": "#0000ff"
+  },
+  "defaultMaterial": {
+    "ambient": [
+      0.1,
+      0.1,
+      0.1
+    ],
+    "diffuse": [
+      0.15,
+      0.15,
+      0.15
+    ],
+    "specular": [
+      0.15,
+      0.15,
+      0.15
+    ],
+    "power": 100
+  },
+  "adaptations": [
+    "Tangent-space normal maps use the web PBR renderer. TV3D's additional height offset and lighting equation are not reproduced.",
+    "The checkerboard tint uses the default TV3D diffuse multiplier. A directional key keeps Level 3's arrows legible under the night sky. The port retains its board and collision geometry."
+  ],
+  "media": [
+    {
+      "path": "StockRoom/twoway.jpg",
+      "url": "/assets/threejs-playground/textures/twoway.jpg",
+      "bytes": 20876,
+      "sha256": "4998527ace4e853954e77ec5b937024cb2d2e23064fbbde4a039224e978a2b21"
+    },
+    {
+      "path": "StockRoom/Texture/Wood/Wood03_diff.bmp",
+      "url": "/assets/textures/classic/Wood03_diff.bmp",
+      "bytes": 196662,
+      "sha256": "ed4905bb845527ac60f9fa4ec26f90163915df6c193e1edaec1d564395221c51"
+    },
+    {
+      "path": "StockRoom/Texture/Wood/Wood03_normal.bmp",
+      "url": "/assets/ports/arduino-native/Wood03_normal.bmp",
+      "bytes": 196662,
+      "sha256": "6b13ec5941245649324407ff569777fcd3908fb6289202af87d69620d2c97409"
+    },
+    {
+      "path": "StockRoom/Texture/Alien/Alien01_B_diff.bmp",
+      "url": "/assets/textures/classic/Alien01_B_diff.bmp",
+      "bytes": 196662,
+      "sha256": "91f829bac7f621600ac78b6dd2c7354584a0c08071cb36e04fa6606e00f18d7d"
+    },
+    {
+      "path": "StockRoom/Texture/Alien/Alien01_B_normal.bmp",
+      "url": "/assets/textures/classic/Alien01_B_normal.bmp",
+      "bytes": 196662,
+      "sha256": "d25e52a58596301ab25fdadec5ccd5165888cd715f55def21b5e236150512193"
+    },
+    {
+      "path": "StockRoom/Checkerboard.png",
+      "url": "/assets/textures/classic/Checkerboard.png",
+      "bytes": 4312,
+      "sha256": "1657f7ba153147740ba4f5e470162aee30498de256586368d29d910323babbc3"
+    },
+    {
+      "path": "StockRoom/Texture/Alien/Alien02_diff.bmp",
+      "url": "/assets/textures/classic/Alien02_diff.bmp",
+      "bytes": 196662,
+      "sha256": "5b29aaf9480b801fe9b40f3d5279c13d40de2b714a1127d3de8fb4258870a27e"
+    },
+    {
+      "path": "StockRoom/Texture/Alien/Alien02_normal.bmp",
+      "url": "/assets/textures/classic/Alien02_normal.bmp",
+      "bytes": 196662,
+      "sha256": "e771224b9bc1d21b43a10111704fce309727aa37e85d47f5e64be26ac8689eb3"
+    }
+  ]
+}

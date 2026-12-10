@@ -1,0 +1,1511 @@
+{
+  "schema": "graphysx.native-gameplay/v1",
+  "sources": [
+    {
+      "family": "archive",
+      "path": "Scene3D/GamePlayScreen.cpp",
+      "fixture": "archive-0.txt",
+      "bytes": 21552,
+      "sha256": "b5233236d809c1d28ff91bd1c8e2256688f5e0c9bfe27155efd231e38c990745"
+    },
+    {
+      "family": "archive",
+      "path": "Scene3D/GamePlayScreen.h",
+      "fixture": "archive-1.txt",
+      "bytes": 2135,
+      "sha256": "fbdf6c91f95f00a1815bdde56adcb4c4ed7b495b19f884060e2b7ed429c627e0"
+    },
+    {
+      "family": "archive",
+      "path": "Scene3D/SelectRaceScreen.cpp",
+      "fixture": "archive-2.txt",
+      "bytes": 2242,
+      "sha256": "24e6fbb1c1170b6d217b54b2080a367a772d13c3d76ecbc247c70b45e4680d4b"
+    },
+    {
+      "family": "archive",
+      "path": "Scene3D/AfterRaceScreen.cpp",
+      "fixture": "archive-3.txt",
+      "bytes": 2919,
+      "sha256": "ba2bd6e8524ca46822d9b223f684b9b837911d7edd8573b509c4ecf40cadccf8"
+    },
+    {
+      "family": "archive",
+      "path": "Scene3D/LapChecker.h",
+      "fixture": "archive-4.txt",
+      "bytes": 3113,
+      "sha256": "c9bd73e946684cb17ad427f7301ef00437c0a6be572566e2c93b377344bb8777"
+    },
+    {
+      "family": "archive",
+      "path": "Scene3D/BallZLevel.h",
+      "fixture": "archive-5.txt",
+      "bytes": 929,
+      "sha256": "06a712d949fd0b39810d60e08d0513e220fc09fff0d33325bfc813982c926b75"
+    },
+    {
+      "family": "archive",
+      "path": "Scene3D/Anneaux.cpp",
+      "fixture": "archive-6.txt",
+      "bytes": 9748,
+      "sha256": "735f3799364cab28c67178672858e60b2b5f816e6a2fc8e877445dcb674b9985"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX_1/Displayer.cpp",
+      "fixture": "archive-7.txt",
+      "bytes": 1660,
+      "sha256": "5380f0f152c524ebec4d80db15990b8bba3291b8711860b71894f3b71df6f4dd"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX_1/Camera.cpp",
+      "fixture": "archive-8.txt",
+      "bytes": 4292,
+      "sha256": "8dc8d11dc8aaabe55bfbb1d15c77ed3c40e739c713c9e82c88ad330245ca78d6"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX_1/Camera.h",
+      "fixture": "archive-9.txt",
+      "bytes": 724,
+      "sha256": "89a071bbb49f4cac82952d0d8ab16d537755b52f195a2d59e0cf460e0c9bee67"
+    },
+    {
+      "family": "archive",
+      "path": "Scene3D/MathGameScreen.cpp",
+      "fixture": "archive-10.txt",
+      "bytes": 7246,
+      "sha256": "b203bf3d71b820cf888e89be3d89460e4c6b3badcb9cb51cbe415282756c3ed1"
+    },
+    {
+      "family": "archive",
+      "path": "Scene3D/Formulas.cpp",
+      "fixture": "archive-11.txt",
+      "bytes": 2228,
+      "sha256": "e725b868cef3142c576346501c89962d6f68f92b71bd78252a87de727b8acbfa"
+    },
+    {
+      "family": "archive",
+      "path": "Scene3D/Formulas.h",
+      "fixture": "archive-12.txt",
+      "bytes": 1323,
+      "sha256": "9adb51064fccf5045edafdf902bdbf505d42fe22996c391ca1df5e1fa12460c1"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+      "fixture": "archive-13.txt",
+      "bytes": 8404,
+      "sha256": "e0b81d828a9fdd8e3c30924de95be7d0e1fac2b04e1bf4a8995140c171a510bd"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/MathScreen.cs",
+      "fixture": "archive-14.txt",
+      "bytes": 5616,
+      "sha256": "c4f6736d6a2fedfa5b2f1bcf21231e35ee54cad46cb1c37a7a45f0567b1e1b96"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX/ArduinoGUI/ArduinoGUI/LevelList.cs",
+      "fixture": "archive-15.txt",
+      "bytes": 2882,
+      "sha256": "488b80d1e08a8505cde7566b270ab7c2ab00da9d4efd69a2cbe534d908e90102"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX/ArduinoGUI/ArduinoGUI/FormMath.cs",
+      "fixture": "archive-16.txt",
+      "bytes": 1349,
+      "sha256": "b3b705fba6172eba48490c52e568dabe5e3bb20a43928685edd919e0123c5cbf"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX/ArduinoGUI/ArduinoGUI/FormMath.Designer.cs",
+      "fixture": "archive-17.txt",
+      "bytes": 6089,
+      "sha256": "cc658569d5f6187828b089a78a267c711d578ad7a637921f4075627d0ff3c5fb"
+    },
+    {
+      "family": "archive",
+      "path": "Yanik C++ BCKUP/BallZ 2011/Scene.cpp",
+      "fixture": "archive-18.txt",
+      "bytes": 4704,
+      "sha256": "1af73970cdf85d2d38c03bf95fcf43f4a0f10ef71f93c762d024920542ff3be7"
+    },
+    {
+      "family": "archive",
+      "path": "Yanik C++ BCKUP/BallZ 2011/3DScenes.cpp",
+      "fixture": "archive-19.txt",
+      "bytes": 383,
+      "sha256": "b9c761c91dd2ee44e10cf69858d661323078a4ea525295e31469a3cb03c9d8c0"
+    },
+    {
+      "family": "archive",
+      "path": "Yanik C++ BCKUP/BallZ 2011/CLBallZ.cpp",
+      "fixture": "archive-20.txt",
+      "bytes": 3358,
+      "sha256": "102f2c17838b18fff722e7598e28afc4d491f204349ef5b800395addf0bef023"
+    },
+    {
+      "family": "archive",
+      "path": "Archive/bckup/Displayer.cpp",
+      "fixture": "archive-21.txt",
+      "bytes": 1717,
+      "sha256": "5a92cbdbbca8d2b555c45f96ad4995174102c82c78ec4459b7d76e09c2124303"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX_1/Spline3D.cpp",
+      "fixture": "archive-22.txt",
+      "bytes": 1163,
+      "sha256": "fd20142f62da80346669a0d3354f0bf6dc888f7502f88a749ec21b0509dfd711"
+    },
+    {
+      "family": "archive",
+      "path": "GraphysX (2016)/Spline3D.cpp",
+      "fixture": "archive-23.txt",
+      "bytes": 1132,
+      "sha256": "865a9d369b9b297b825cc7ec5e67e1a2a256ef505e9e890ac605bce8e961bc4a"
+    },
+    {
+      "family": "unity",
+      "path": "Assets/!Scenes/Level01.unity",
+      "fixture": "unity-0.txt",
+      "bytes": 93787,
+      "sha256": "8ca853fa395cba169f29bc0e7891db716e4dc854afb46e28ebdc3e0f795ca67a"
+    },
+    {
+      "family": "unity",
+      "path": "Assets/Scripts/CameraFollow.cs",
+      "fixture": "unity-1.txt",
+      "bytes": 452,
+      "sha256": "250737014dac2bde89468cbf17070959c9dea188ea0509035be540e5cd6e935f"
+    },
+    {
+      "family": "unity",
+      "path": "Assets/Scripts/CameraFollow.cs.meta",
+      "fixture": "unity-2.txt",
+      "bytes": 263,
+      "sha256": "d1d73e9ecb8dd7aabd24eddf50d1daf02449dbf4c4abfd4906303ec001d2dbc0"
+    },
+    {
+      "family": "unity",
+      "path": "Assets/Scripts/HalfLapTrigger.cs",
+      "fixture": "unity-3.txt",
+      "bytes": 448,
+      "sha256": "195b55e0dca541867cb98d35e7eb5208fe841b6cd73ff683e55484c28e9b68c9"
+    },
+    {
+      "family": "unity",
+      "path": "Assets/Scripts/LapCompletedTrigger.cs",
+      "fixture": "unity-4.txt",
+      "bytes": 1472,
+      "sha256": "00ab5ab6b5a9dd0bf4662a877dce5cecfe0cbad3cc8e2a3bb1216a739f98e1f4"
+    },
+    {
+      "family": "unity",
+      "path": "Assets/Scripts/LapTimeManager.cs",
+      "fixture": "unity-5.txt",
+      "bytes": 1322,
+      "sha256": "900547b387c5ab83343214ec0b4fbe19ca1977824fc47889e941a3153f01f2a0"
+    },
+    {
+      "family": "unity",
+      "path": "Assets/Scripts/Countdown.cs",
+      "fixture": "unity-6.txt",
+      "bytes": 1279,
+      "sha256": "efc7ab2f1ef4f99ad0d91719633a1aee430c9f2ae3d90db75f1922f141f71560"
+    },
+    {
+      "family": "unity",
+      "path": "Assets/Scripts/Ctrler.cs",
+      "fixture": "unity-7.txt",
+      "bytes": 5347,
+      "sha256": "a13324e95bab22225a8e8000fb4ed7c94454b1a785c0f123a83f9c5508b0eb14"
+    },
+    {
+      "family": "unity",
+      "path": "Assets/Scripts/CtrlerAI_Ball.cs",
+      "fixture": "unity-8.txt",
+      "bytes": 3337,
+      "sha256": "e9485989b1c30391d4eedeae1c800dd0018f8323dda59e5a64d3dbe81fc8e286"
+    }
+  ],
+  "profiles": [
+    {
+      "id": "scene3d-suzanne1",
+      "label": "Suzanne 1 · Scene3D C++",
+      "base": "suzanne1",
+      "kind": "collection",
+      "summary": "Deux anneaux terminent le niveau. Le tracé jaune montre le dernier tour.",
+      "cameraNote": "Caméra fixe au centre de la carte, regard vers la bille.",
+      "sources": [
+        "Scene3D/GamePlayScreen.cpp",
+        "Scene3D/LapChecker.h",
+        "GraphysX_1/Displayer.cpp",
+        "GraphysX_1/Spline3D.cpp",
+        "GraphysX (2016)/Spline3D.cpp"
+      ],
+      "next": "scene3d-suzanne2"
+    },
+    {
+      "id": "scene3d-suzanne2",
+      "label": "Suzanne 2 · Scene3D C++",
+      "base": "suzanne2",
+      "kind": "collection",
+      "summary": "Deux anneaux parmi quinze. Le tracé jaune montre le dernier tour.",
+      "cameraNote": "Le point de vue central de chaque update remplace la pose d’entrée.",
+      "sources": [
+        "Scene3D/GamePlayScreen.cpp",
+        "Scene3D/LapChecker.h",
+        "GraphysX_1/Displayer.cpp",
+        "GraphysX_1/Spline3D.cpp",
+        "GraphysX (2016)/Spline3D.cpp"
+      ],
+      "next": "scene3d-suzanne1"
+    },
+    {
+      "id": "arduino-level1",
+      "label": "Level 1 · ArduinoGUI C#",
+      "base": "archive1",
+      "kind": "lap-score",
+      "summary": "Vingt anneaux avec leur effet de ramassage TV3D, tours continus, avion de secours et record par niveau.",
+      "cameraNote": "La caméra tourne avec la bille autour du plateau. L’inclinaison d’origine est convertie en radians et le mouvement est lissé.",
+      "sources": [
+        "GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+        "GraphysX/ArduinoGUI/ArduinoGUI/LevelList.cs",
+        "GraphysX/LapChecker.cpp",
+        "GraphysX/RingSys.cpp",
+        "GraphysX/Camera.cpp",
+        "GraphysX/Airplane.cpp"
+      ]
+    },
+    {
+      "id": "arduino-level2",
+      "label": "Level 2 · ArduinoGUI C#",
+      "base": "archive2",
+      "kind": "lap-score",
+      "summary": "Vingt anneaux, humains en flammes avec leur fumée TV3D, avion de secours et record par niveau.",
+      "cameraNote": "La caméra tourne avec la bille autour du plateau. L’inclinaison d’origine est convertie en radians et le mouvement est lissé.",
+      "sources": [
+        "GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+        "GraphysX/ArduinoGUI/ArduinoGUI/LevelList.cs",
+        "GraphysX/LapChecker.cpp",
+        "GraphysX/RingSys.cpp",
+        "GraphysX/Camera.cpp",
+        "GraphysX/Airplane.cpp"
+      ]
+    },
+    {
+      "id": "arduino-level3",
+      "label": "Level 3 · ArduinoGUI C#",
+      "base": "level3",
+      "kind": "lap-score",
+      "summary": "Vingt anneaux avec leur effet de ramassage TV3D, tours continus, avion de secours et record par niveau.",
+      "cameraNote": "La caméra tourne avec la bille autour du plateau. L’inclinaison d’origine est convertie en radians et le mouvement est lissé.",
+      "sources": [
+        "GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+        "GraphysX/ArduinoGUI/ArduinoGUI/LevelList.cs",
+        "GraphysX/LapChecker.cpp",
+        "GraphysX/RingSys.cpp",
+        "GraphysX/Camera.cpp",
+        "GraphysX/Airplane.cpp"
+      ]
+    },
+    {
+      "id": "unity-ballz18",
+      "label": "BallZ18 · Unity Level01",
+      "base": "ballz18",
+      "kind": "laps",
+      "summary": "Demi-tour puis arrivée, chronomètre remis à zéro à chaque tour. Aucun arrêt après trois tours. Déclencheur d’arrivée à sa pose Unity, malgré son décalage par rapport au panneau.",
+      "cameraNote": "Pose fixe et champ de60° sérialisés dans Level01 ; le script CameraFollow présent n’est pas attaché à cette caméra.",
+      "sources": [
+        "Assets/!Scenes/Level01.unity",
+        "Assets/Scripts/HalfLapTrigger.cs",
+        "Assets/Scripts/LapCompletedTrigger.cs"
+      ]
+    },
+    {
+      "id": "math-cpp",
+      "label": "Math Game · Scene3D C++",
+      "base": "math",
+      "kind": "formula",
+      "summary": "10000 molécules, pente/parabole et contrôles A/B/C/M. X reste inutilisé comme dans les équations sources. Aucune règle de victoire.",
+      "cameraNote": "Pose C++ [0,0,-200] vers [0,50,100]. Éclairage et ciel actuels.",
+      "sources": [
+        "Scene3D/MathGameScreen.cpp",
+        "Scene3D/Formulas.cpp",
+        "Scene3D/Formulas.h"
+      ]
+    },
+    {
+      "id": "math-csharp",
+      "label": "Math · ArduinoGUI C#",
+      "base": "math",
+      "kind": "formula",
+      "summary": "Grille et équations C# retrouvées, coefficients après conversion du formulaire. Taille/couleur du cube .NET opaque explicitement adaptées.",
+      "cameraNote": "Pose C# [50,100,-250] vers [0,50,100]. Aucun score inventé.",
+      "sources": [
+        "GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/MathScreen.cs",
+        "GraphysX/ArduinoGUI/ArduinoGUI/FormMath.cs"
+      ]
+    }
+  ],
+  "unityCamera": {
+    "position": [
+      0.24340658,
+      3.689312,
+      -5.8186316
+    ],
+    "target": [
+      -5.494618012982319,
+      0.8029783378435127,
+      1.845842246882622
+    ],
+    "fov": 60,
+    "followScriptAttached": false
+  },
+  "findings": [
+    {
+      "id": "scene3d-goal",
+      "state": "implemented",
+      "sources": [
+        "Scene3D/GamePlayScreen.cpp",
+        "Scene3D/LapChecker.h"
+      ],
+      "detail": "Any two rings complete either Suzanne level; halfway then finish count laps independently, without a native lap target."
+    },
+    {
+      "id": "scene3d-last-lap-trace",
+      "state": "implemented",
+      "sources": [
+        "Scene3D/GamePlayScreen.cpp",
+        "Scene3D/LapChecker.h",
+        "GraphysX_1/Spline3D.cpp",
+        "GraphysX (2016)/Spline3D.cpp"
+      ],
+      "sampleEveryUpdates": 100,
+      "color": "#ffff00",
+      "detail": "LapChecker records the ball in a hidden spline, copies it at the valid finish and clears the recording. Both CLSpline3D sources draw straight yellow segments. The Web port counts active simulation updates per run and keeps the sampling phase across laps."
+    },
+    {
+      "id": "race-options",
+      "state": "todo-only",
+      "sources": [
+        "Scene3D/GamePlayScreen.h",
+        "Scene3D/SelectRaceScreen.cpp"
+      ],
+      "detail": "All rings /5 or10 laps /2 or5 minutes are TODO notes. The retained Start callback changes screen without transferring those options."
+    },
+    {
+      "id": "native-speed-field",
+      "state": "unimplemented-field",
+      "sources": [
+        "GraphysX_1/Displayer.cpp"
+      ],
+      "detail": "Time, Score and Lap are populated; Speed literally displays an unfinished Globalvar message."
+    },
+    {
+      "id": "unity-camera",
+      "state": "serialized-fixed-camera",
+      "sources": [
+        "Assets/!Scenes/Level01.unity",
+        "Assets/Scripts/CameraFollow.cs"
+      ],
+      "detail": "The retained Main Camera pose and60deg FOV are used. CameraFollow.cs exists but is not attached to this scene camera."
+    },
+    {
+      "id": "math-screens",
+      "state": "demonstration-not-scored-game",
+      "sources": [
+        "Scene3D/MathGameScreen.cpp",
+        "Scene3D/Formulas.cpp",
+        "GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/MathScreen.cs"
+      ],
+      "detail": "10000 cubes in100 lanes, integer x, z*1.5, raw parabola/slope. X is read but unused by both equations. Native .NET molecule constructor is opaque; its cube size/colour follows the explicit current C++-informed adapter."
+    },
+    {
+      "id": "unhosted-studies",
+      "state": "remaining",
+      "sources": [
+        "Yanik C++ BCKUP/BallZ 2011/3DScenes.cpp"
+      ],
+      "detail": "World1/Map1 and other unhosted slides keep their current disclosed challenges; no completed native rules/HUD/camera binding is invented from a model name."
+    },
+    {
+      "id": "arduino-scoring",
+      "state": "recovered",
+      "sources": [
+        "GraphysX/RingSys.cpp",
+        "GraphysX/Clock.cpp",
+        "GraphysX/LapChecker.cpp",
+        "ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs"
+      ],
+      "detail": "RingSys returns single-precision 100 * picked / original count. LapChecker subtracts integer millisecond clock timestamps, tests the ball center inside the halfway and finish bounds, and retains the previous trace sampled every 100 updates. Score is percent / milliseconds * 1e8. A ring is collected within 0.6 native units, at most one per update."
+    },
+    {
+      "id": "arduino-camera",
+      "state": "recovered-with-angle-conversion",
+      "sources": [
+        "GfxNet/scEditor.cpp",
+        "GraphysX/Camera.cpp",
+        "Deps/TV3D65.dll"
+      ],
+      "detail": "Radius is the board half-diagonal plus 4, yaw follows the ball sector, and elevation is 15 + 40 * radial distance / radius. TV3D expects radians; its literal raw pitch often put the camera under the board. The Web version converts the intended degrees and smooths the moving pose."
+    },
+    {
+      "id": "arduino-rescue",
+      "state": "recovered-with-bounded-web-fall",
+      "sources": [
+        "GfxNet/Airplane.cpp",
+        "GraphysX/Airplane.cpp",
+        "GraphysX/Airplane.h",
+        "GraphysX/Mesh.cpp",
+        "GraphysX/PhysGeom.cpp"
+      ],
+      "detail": "AirplaneLP departs the four stored nodes when the ball drops below -5. The second SetPathSpeed call selects 1.5 nodes/s, target samples are appended every 26 active updates, and a catch within 5 returns the ball to (5,2,5). The Web fall stops at -7 and duplicate target samples are elided."
+    },
+    {
+      "id": "arduino-host-extras",
+      "state": "partially-recovered",
+      "sources": [
+        "ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+        "StockRoom/levelList.xml",
+        "GraphysX/Human.cpp",
+        "GraphysX/ZombieKiller.cpp"
+      ],
+      "detail": "The runway, ten Coke cylinders, SuperCage and Level 2 flame humans are in the scene. Human wandering uses short deterministic editable paths. Native materials and Arduino input still differ. The archived ShootBullet launch line is commented out."
+    },
+    {
+      "id": "arduino-particles",
+      "state": "recovered-with-current-integrator",
+      "sources": [
+        "GraphysX/Human.cpp",
+        "GraphysX/ParticleEffect.cpp",
+        "GraphysX/RingSys.cpp",
+        "GfxNet/RingSys.cpp",
+        "ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+        "ArduinoGUI/ArduinoGUI/LevelList.cs",
+        "StockRoom/levelList.xml",
+        "Deps/TV3D65.dll"
+      ],
+      "detail": "The two C++ point emitters use the same original particle.dds. Measured TV3D defaults include −0.5 native-unit vertical gravity, source-alpha blend and alpha change. Smoke is born 4 radii above a Level 2 actor. The single red pickup emitter restarts on the latest accepted ring. PNG retains the original decoded pixels. Current 120 Hz seeded motion, alpha fade and interval timing adapt the legacy renderer."
+    },
+    {
+      "id": "arduino-records",
+      "state": "recovered-with-browser-storage",
+      "sources": [
+        "ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+        "ArduinoGUI/ArduinoGUI/LevelList.cs",
+        "StockRoom/levelList.xml"
+      ],
+      "detail": "The personal best is a single-precision maximum per source profile. A valid lap commits its best in the browser, with transactional comparison across tabs. StockRoom scores remain separately labelled archive references."
+    }
+  ],
+  "adapters": [
+    "Rapier/current rendering and current safe input/pause replace the native engine.",
+    "Native GUI font/coordinates are translated into responsive HTML; elapsed clocks use simulation time.",
+    "Source trigger proximity and helper internals are not native solver parity. Unity trigger pose is retained in the original profile; the existing modern challenge keeps its finish repair.",
+    "A source profile is ordinary saved rules/presentation/formula data, not a second scene/player runtime.",
+    "The ArduinoGUI ports use source-proven lap math, stable Web rescue depth and a corrected camera angle. The current solver and input layer are still used."
+  ],
+  "arduino": {
+    "schema": "graphysx.arduino-native/v1",
+    "revision": "e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d",
+    "tree": "136fce6f5e06e295142061dda0a162ea0ac3b333",
+    "sources": [
+      {
+        "path": "ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+        "bytes": 8176,
+        "sha256": "5555bb6fa517885e92c8181525a8c2a4bac73b812c1703654fabe9b5248c96a5"
+      },
+      {
+        "path": "ArduinoGUI/ArduinoGUI/LevelList.cs",
+        "bytes": 2800,
+        "sha256": "c36308ee1bbf54d293360447ea89328cee2c58a600bf161b8647cc16bd298bfa"
+      },
+      {
+        "path": "GfxNet/Airplane.cpp",
+        "bytes": 714,
+        "sha256": "3ed38d72981864acfa4e8598da5600be8965827d934e525e021895403a3ae736"
+      },
+      {
+        "path": "GfxNet/LChecker.cpp",
+        "bytes": 824,
+        "sha256": "69566711d6e2686cc29b9f4f9e7e44c809dc3fb0335c381fe36f5b84f9db6c42"
+      },
+      {
+        "path": "GfxNet/RingSys.cpp",
+        "bytes": 819,
+        "sha256": "7c49e8fdeab3486fac83369b599da1256c22175f7589e031fe1159f0479d1a00"
+      },
+      {
+        "path": "GfxNet/scEditor.cpp",
+        "bytes": 4447,
+        "sha256": "9a41357b7cd566c2349a74704abe2464f8954f3c33a1f6379e78d1c5e9ae8b97"
+      },
+      {
+        "path": "GfxNet/Zk.cpp",
+        "bytes": 920,
+        "sha256": "3bedba9882af274d95c4085bfc50409fe94596b5e6b740bdb87fe03143af5fab"
+      },
+      {
+        "path": "GraphysX/Airplane.cpp",
+        "bytes": 1364,
+        "sha256": "7e1bbc87f33e2b06b55b6d89cd75a9eef89f9eb967ab73262671ec4b649b5728"
+      },
+      {
+        "path": "GraphysX/Airplane.h",
+        "bytes": 487,
+        "sha256": "1211909eaddf8407dc33ca08de20f4f0b6ebbaec547b3eb65984f055edaa3e3a"
+      },
+      {
+        "path": "GraphysX/Camera.cpp",
+        "bytes": 6328,
+        "sha256": "d8178af8b47f91c14b1cf1d8b3af1484895473c2d1d9ddf9a2bd18412f1ad95b"
+      },
+      {
+        "path": "GraphysX/Clock.cpp",
+        "bytes": 2522,
+        "sha256": "a7bf8f839addc6dc2a9d85c675f4d40c147fa4ed2fc7f25e482d55dc1e61825d"
+      },
+      {
+        "path": "GraphysX/Human.cpp",
+        "bytes": 2709,
+        "sha256": "b280607f4207fc821f36c092ec2acd691a625407bf45f91e4afee928539bb952"
+      },
+      {
+        "path": "GraphysX/LapChecker.cpp",
+        "bytes": 2621,
+        "sha256": "a69a131f956f644e04c5e9fa2e879574fc3a29c1459596224b8b7110fa9afd5d"
+      },
+      {
+        "path": "GraphysX/Mesh.cpp",
+        "bytes": 8403,
+        "sha256": "e5caa023ec509ceaf7183a0896be124b438bc618d699753c3a1d91b2a678de3b"
+      },
+      {
+        "path": "GraphysX/MeshBillboard.cpp",
+        "bytes": 681,
+        "sha256": "07d99ed00904b494f8dec68092b02ec14043c9b74bae525396aa3be0ff7ef07e"
+      },
+      {
+        "path": "GraphysX/PhysGeom.cpp",
+        "bytes": 13812,
+        "sha256": "7a52ad88ab02fc61f0b8154508d2f8f662e8e11ab672889ec2d8836e19c204c7"
+      },
+      {
+        "path": "GraphysX/Ring.cpp",
+        "bytes": 1321,
+        "sha256": "ed83c0b9550f6944770c42b1b3891d177c586529faf50300a075fbd89e2e86d7"
+      },
+      {
+        "path": "GraphysX/RingSys.cpp",
+        "bytes": 6559,
+        "sha256": "0443fbc0873b42b04136adec27c2950195e203514c5544bd02c8b1cc959870ee"
+      },
+      {
+        "path": "GraphysX/SceneEditor.cpp",
+        "bytes": 28700,
+        "sha256": "a0aea4e5e5190bebde465904676fc7e47149f4f2d5b9816cda03c00eeaed83f9"
+      },
+      {
+        "path": "GraphysX/Tools.cpp",
+        "bytes": 13319,
+        "sha256": "6e287fa2e5bdd3a2e89e47351dc1485c241fbf604772300a980190a063b2f420"
+      },
+      {
+        "path": "Deps/TV3D65.dll",
+        "bytes": 3854336,
+        "sha256": "6ff85701fda2a3bda6ef7abd8e907368e846e99546847606833f3bcd7df69463"
+      },
+      {
+        "path": "StockRoom/levelList.xml",
+        "bytes": 1557,
+        "sha256": "93f5926f36d4105c12cf2775d28a0e7b9ac05a3b008e78ee0b6431f5031615b5"
+      },
+      {
+        "path": "StockRoom/Airplane/AirplaneLP.TVM",
+        "bytes": 267360,
+        "sha256": "a2a5aa1187fa35e780cd062cb8ee600580bf25cae47ab89247174b0b1eb04991"
+      },
+      {
+        "path": "StockRoom/Level1_base.ASCII",
+        "bytes": 419,
+        "sha256": "f85102ebbc24aaf5cd4fca8b6d577fb2d3083ee2ea273b04681c4d7db4e5f894"
+      },
+      {
+        "path": "StockRoom/Level2_base.ASCII",
+        "bytes": 419,
+        "sha256": "bb9d35dc92e90a7dd0ff496a2c90f9cf8603e15a83e5c39f4bcd3195c02f5f44"
+      },
+      {
+        "path": "StockRoom/Level3_base.ASCII",
+        "bytes": 398,
+        "sha256": "427a8780d0c20d636829d8aa1c20851316e1b7c64209ba81ae2dae6e1dd395d8"
+      }
+    ],
+    "levels": [
+      {
+        "size": [
+          20,
+          20
+        ],
+        "rings": [
+          [
+            12.5,
+            0.7,
+            3.5
+          ],
+          [
+            8.5,
+            0.7,
+            4.5
+          ],
+          [
+            11.5,
+            0.7,
+            4.5
+          ],
+          [
+            9.5,
+            0.7,
+            5.5
+          ],
+          [
+            10.5,
+            0.7,
+            5.5
+          ],
+          [
+            4.5,
+            0.7,
+            7.5
+          ],
+          [
+            5.5,
+            0.7,
+            8.5
+          ],
+          [
+            14.5,
+            0.7,
+            8.5
+          ],
+          [
+            6.5,
+            0.7,
+            9.5
+          ],
+          [
+            13.5,
+            0.7,
+            9.5
+          ],
+          [
+            6.5,
+            0.7,
+            10.5
+          ],
+          [
+            13.5,
+            0.7,
+            10.5
+          ],
+          [
+            5.5,
+            0.7,
+            11.5
+          ],
+          [
+            14.5,
+            0.7,
+            11.5
+          ],
+          [
+            15.5,
+            0.7,
+            12.5
+          ],
+          [
+            9.5,
+            0.7,
+            14.5
+          ],
+          [
+            10.5,
+            0.7,
+            14.5
+          ],
+          [
+            8.5,
+            0.7,
+            15.5
+          ],
+          [
+            11.5,
+            0.7,
+            15.5
+          ],
+          [
+            7.5,
+            0.7,
+            16.5
+          ]
+        ],
+        "gates": {
+          "F": [
+            4.5,
+            0.5,
+            15.5
+          ],
+          "f": [
+            1.5,
+            0.5,
+            15.5
+          ],
+          "H": [
+            18.5,
+            0.5,
+            1.5
+          ],
+          "h": [
+            15.5,
+            0.5,
+            4.5
+          ]
+        },
+        "humanCount": 0,
+        "archivedBest": 29815.1465
+      },
+      {
+        "size": [
+          20,
+          20
+        ],
+        "rings": [
+          [
+            6.5,
+            0.7,
+            2.5
+          ],
+          [
+            13.5,
+            0.7,
+            2.5
+          ],
+          [
+            7.5,
+            0.7,
+            4.5
+          ],
+          [
+            12.5,
+            0.7,
+            4.5
+          ],
+          [
+            7.5,
+            0.7,
+            6.5
+          ],
+          [
+            12.5,
+            0.7,
+            6.5
+          ],
+          [
+            7.5,
+            0.7,
+            8.5
+          ],
+          [
+            9.5,
+            0.7,
+            8.5
+          ],
+          [
+            10.5,
+            0.7,
+            8.5
+          ],
+          [
+            12.5,
+            0.7,
+            8.5
+          ],
+          [
+            7.5,
+            0.7,
+            11.5
+          ],
+          [
+            9.5,
+            0.7,
+            11.5
+          ],
+          [
+            10.5,
+            0.7,
+            11.5
+          ],
+          [
+            12.5,
+            0.7,
+            11.5
+          ],
+          [
+            7.5,
+            0.7,
+            13.5
+          ],
+          [
+            12.5,
+            0.7,
+            13.5
+          ],
+          [
+            7.5,
+            0.7,
+            15.5
+          ],
+          [
+            12.5,
+            0.7,
+            15.5
+          ],
+          [
+            6.5,
+            0.7,
+            17.5
+          ],
+          [
+            13.5,
+            0.7,
+            17.5
+          ]
+        ],
+        "gates": {
+          "F": [
+            4.5,
+            0.5,
+            15.5
+          ],
+          "f": [
+            1.5,
+            0.5,
+            15.5
+          ],
+          "H": [
+            18.5,
+            0.5,
+            1.5
+          ],
+          "h": [
+            15.5,
+            0.5,
+            3.5
+          ]
+        },
+        "humanCount": 10,
+        "archivedBest": 122428.984
+      },
+      {
+        "size": [
+          20,
+          19
+        ],
+        "rings": [
+          [
+            5.5,
+            1.65,
+            3.5
+          ],
+          [
+            6.5,
+            1.65,
+            3.5
+          ],
+          [
+            4.5,
+            1.65,
+            4.5
+          ],
+          [
+            5.5,
+            1.65,
+            4.5
+          ],
+          [
+            6.5,
+            1.65,
+            4.5
+          ],
+          [
+            7.5,
+            1.65,
+            4.5
+          ],
+          [
+            4.5,
+            1.65,
+            5.5
+          ],
+          [
+            5.5,
+            1.65,
+            5.5
+          ],
+          [
+            6.5,
+            1.65,
+            5.5
+          ],
+          [
+            7.5,
+            1.65,
+            5.5
+          ],
+          [
+            5.5,
+            1.65,
+            6.5
+          ],
+          [
+            6.5,
+            1.65,
+            6.5
+          ],
+          [
+            16.5,
+            1.65,
+            8.5
+          ],
+          [
+            16.5,
+            1.65,
+            9.5
+          ],
+          [
+            15.5,
+            1.65,
+            10.5
+          ],
+          [
+            15.5,
+            1.65,
+            11.5
+          ],
+          [
+            16.5,
+            1.65,
+            12.5
+          ],
+          [
+            16.5,
+            1.65,
+            13.5
+          ],
+          [
+            14.5,
+            1.65,
+            14.5
+          ],
+          [
+            12.5,
+            1.65,
+            15.5
+          ]
+        ],
+        "gates": {
+          "F": [
+            6.5,
+            0.5,
+            12.5
+          ],
+          "f": [
+            1.5,
+            0.5,
+            12.5
+          ],
+          "H": [
+            18.5,
+            0.5,
+            1.5
+          ],
+          "h": [
+            10.5,
+            0.5,
+            6.5
+          ]
+        },
+        "humanCount": 0,
+        "archivedBest": 158507.313
+      }
+    ],
+    "media": {
+      "ZTokenFree.png": {
+        "path": "StockRoom/ZTokenFree.png",
+        "url": "/assets/ports/arduino-native/ZTokenFree.png",
+        "bytes": 129246,
+        "sha256": "2ff9085038900fc738d3979f001ef802f5c31fb2bdc7b3d9732d919ac1f295e7"
+      },
+      "ZTokenPicked.png": {
+        "path": "StockRoom/ZTokenPicked.png",
+        "url": "/assets/ports/arduino-native/ZTokenPicked.png",
+        "bytes": 97081,
+        "sha256": "a18a056706c4b88d121f323042cbe12eff1996ae44a79f83fb82faeca09a1f7c"
+      },
+      "COKE.jpg": {
+        "path": "StockRoom/COKE.jpg",
+        "url": "/assets/ports/arduino-native/COKE.jpg",
+        "bytes": 11013,
+        "sha256": "753ee6c45f64d690d1e0ef0da4a21c3fc67e40691f9b956e1b82c07b74f621a4"
+      },
+      "airportRunway.jpg": {
+        "path": "StockRoom/airportRunway.jpg",
+        "url": "/assets/ports/arduino-native/airportRunway.jpg",
+        "bytes": 2541,
+        "sha256": "0e71f3a3331493608cc3e8c4dfbc23ad56ca0197c8d926a1cd53c8dbd1a395f4"
+      },
+      "Zorro.png": {
+        "path": "StockRoom/Zorro.png",
+        "url": "/assets/ports/arduino-native/Zorro.png",
+        "bytes": 111383,
+        "sha256": "0bd1b40f373fc2f8f450974df1710a34295e7e5d7c00988ef05d4c832abf85a3"
+      },
+      "ball_Normal.png": {
+        "path": "StockRoom/ball_Normal.png",
+        "url": "/assets/ports/arduino-native/ball_Normal.png",
+        "bytes": 69929,
+        "sha256": "f4198f4535f4febeb0b7deabef6f2f8c2bfd0a6ea94a14c0a952febd4354c02b"
+      }
+    },
+    "flame": {
+      "atlas": {
+        "url": "/assets/ports/arduino-native/flame-50.png",
+        "bytes": 1964213,
+        "sha256": "1a18ed643d24c77b6b0507e2370c178a3d035769a19c8ce5a818a1cb325930fa"
+      },
+      "columns": 8,
+      "rows": 7,
+      "size": 256,
+      "fps": 15,
+      "frames": [
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 01.png",
+          "bytes": 43998,
+          "sha256": "7bc0d5d04e38f4214432b05fd22527e6d1c87e86a05086e4771c451490728a45",
+          "rgbaSha256": "275634d38e8e11b330ced5aed47b58d688e98173ad62699eea7f48f1995c22b0"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 02.png",
+          "bytes": 44731,
+          "sha256": "6467f481706e6c69426c936a047c16322077f68d869577180aa13a2eedaeb28f",
+          "rgbaSha256": "8b619ac526478d7314172015cc432a0b63de66f6d67d9d9da37bb33fda0ffa82"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 03.png",
+          "bytes": 45527,
+          "sha256": "5bdf83892fa31bee72ad3c86292ff2e295d0a3de5ca6efdc1f866531a2e47fc8",
+          "rgbaSha256": "cd33d693d73eb595788fa6d5bf2fe54c034e5b660dc2898b91321b7a8b4e3ff8"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 04.png",
+          "bytes": 45293,
+          "sha256": "90696a8dfe48ce14d0c0302288de076a575c619b3aa60fa8327c620dd5d03394",
+          "rgbaSha256": "4c05820f17deea9a7f97f29d2040650a3b0bf25cd7eda220b060b364d05566c1"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 05.png",
+          "bytes": 44584,
+          "sha256": "8b218485660e62f6a67108ae6cec86d9948081a46a71ea12f09d0256d6924ed6",
+          "rgbaSha256": "1bb2b64be8690739486e4844990c1fc3f0e29036c0a90299cf5c8ecae3ce7c35"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 06.png",
+          "bytes": 44743,
+          "sha256": "50b0fa1dc88b8641ead511615f3fc5cc670008a337ac9bebd6572f75404c413c",
+          "rgbaSha256": "ad0e82db817de98323b86ce1393878af02cad625919f659c6eae3774479de904"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 07.png",
+          "bytes": 44783,
+          "sha256": "972f75abbf57ddabc26f8f9c31a63242b64edc2004a2086854289664c96d446a",
+          "rgbaSha256": "3041293b73801ecbe45f5a03c937c6631a3318ffebb9378e9c7c27ceac5c7db6"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 08.png",
+          "bytes": 44214,
+          "sha256": "c5ef961d52418c080260bfe72a69b73235bc47d995f21be76c881c763b2c3da7",
+          "rgbaSha256": "90d7ac0e42144dcd192c72cd811923809110840cfb1110cc550177590df8fa97"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 09.png",
+          "bytes": 42995,
+          "sha256": "af857df04dea7984a4be632e71566425769d3a6a0eb8c5692ce96119c3e62a60",
+          "rgbaSha256": "f9a1e9f819058524e106af5a374fced8535f6583350fa74d06d9d5602edcc217"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 10.png",
+          "bytes": 42813,
+          "sha256": "8b5edd1c44bf25763721dcd6d4a2f898fe2187855e795b70be2bed9b2bc91bc4",
+          "rgbaSha256": "306775b3b5bbcdcf4fbcf953b1a08f151d02dc3a5311ca89253ae4a31ad1efe3"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 11.png",
+          "bytes": 42526,
+          "sha256": "9d93badb165a3c9b14115a2651790b18c9cf2700550d1f8f7112f15a7fb75c82",
+          "rgbaSha256": "deabd09ce89e726e29a2554e772d1589fffa072c0d73d8fe3956361491e0e30e"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 12.png",
+          "bytes": 42813,
+          "sha256": "da6e3028cf304d6410c6e076ea5ae7cb55486365d71f13d821ce856f800a6a08",
+          "rgbaSha256": "ca0d6820eef348636f05e4ee580335ae310cd60ad0f0cf36b8888e34a95d6648"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 13.png",
+          "bytes": 43372,
+          "sha256": "a4f44b760c83d055ecc0cdbc4a340a9b7f89f405304377dbafd7cebf0122236a",
+          "rgbaSha256": "1ddb537155052b2cd58f740646fc1bd2f2324cc60b30e329f5aff4c8d1a3c200"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 14.png",
+          "bytes": 43248,
+          "sha256": "051cec8a4143988ce8ce09620723d0078064507123235e0607ab4920f19c1234",
+          "rgbaSha256": "c75427c203c7fc89b0b43e7f4536972485b83b7409cde25845247ddd2d341f6d"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 15.png",
+          "bytes": 42463,
+          "sha256": "6804255f59a215304e15b1b81065c17e9d66f35d24858276a7ab01a9bb3ef19b",
+          "rgbaSha256": "484d5e12ac417788ab44e7e428476dcd0ce5bed9857aa1cddae31fa897e774a6"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 16.png",
+          "bytes": 42160,
+          "sha256": "0ff51e6801a00abe10a0336815c38117cd7c8517833285aeeb6de63e0bd7233e",
+          "rgbaSha256": "bb6f6d61ec42ac051dc0ee46ff7fa11c2e7a414c5bcdc234d294b07b0dbc3baa"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 17.png",
+          "bytes": 42425,
+          "sha256": "feedbfacd8430f1ad3ce9fa9adc6ae19e703c8ecb4933048feffcc611a172d37",
+          "rgbaSha256": "449661ae07c6a4801fbbda01b45c7c8282f712e5101776f57e89927202018e36"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 18.png",
+          "bytes": 42112,
+          "sha256": "d88b9dce2daed58319d1af979e7d5786d8dbbe3aca66e16b76fbf5cb54a0b22d",
+          "rgbaSha256": "5c6055f66049d19a81f146c396d3cfe307dbd4cc52dc700905a0ee6a330828cd"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 19.png",
+          "bytes": 41750,
+          "sha256": "6fff3d0534b1c5c247464fda0b93bde39f5332b3ff44dbc82dccd5910ec05a00",
+          "rgbaSha256": "d1097f8e088a2d497fec7ab9dbb6c3a2a744b0bc674c60370c962e73206ed1b9"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 20.png",
+          "bytes": 42239,
+          "sha256": "7568802dabe3484b0f936093839c1ea5b3072eaee9bd026d9b52d66c51db75af",
+          "rgbaSha256": "90ca9eb0868416353a4d8e9d5644aa6418c04fb4aacf9da66111806366a5f85e"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 21.png",
+          "bytes": 42536,
+          "sha256": "503dbbacc03c7ce7b3b78cae96bcb8fd7d4afe8b12b23c362fb160d7636c783e",
+          "rgbaSha256": "3837dcd4bb1dcdad51456097377c1b8d3cf321e9768b58f9f11ae2a3996ac9e9"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 22.png",
+          "bytes": 42116,
+          "sha256": "1e8d243f5ef00fac1856968e9f29a28c5ae17ad1b0e9d7b1e58a886664c70882",
+          "rgbaSha256": "da5886daa22bc5e26b17e4ecd4ffa2e773db0165fd5760803df97e0a2db1f117"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 23.png",
+          "bytes": 40835,
+          "sha256": "65984988cdfdb7dd8678052d16e0525885e0fb371e8e4b9bd8982fad6de1dddc",
+          "rgbaSha256": "2c94691a59304b06670223e9904116c82e7e92c6d13430ed61b044127af8c18e"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 24.png",
+          "bytes": 40343,
+          "sha256": "af46a6cdead2f489dbdf26f833d6faa4a8431c058b5c257f1e83d3b59dfb7381",
+          "rgbaSha256": "52e729c499fb21cdc53e0c26c4be4b38b9de903a93edc34cc3307064b9adddb0"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 25.png",
+          "bytes": 41969,
+          "sha256": "bd47ca8c906e16d0177ef358a17e36648c063ebb7a22da0817b82213e11bffad",
+          "rgbaSha256": "0a780d3beefc194e49fa5bc3c5b4b449112b93cd99151623d3bf87e3e7a08892"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 26.png",
+          "bytes": 42382,
+          "sha256": "852172ba45b340aa8af56326f24353f324cce6614d6f5def4e7f6f253e8af2ca",
+          "rgbaSha256": "a30a65204671198f65b90606c2b35b91783fb2b08bb7c778a82ba831494dde53"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 27.png",
+          "bytes": 42258,
+          "sha256": "361696d84dfba81b48ce408db70ce90fb55bc60d0111ffe9eb774351592b225a",
+          "rgbaSha256": "223a8d3697b81c96bb1bb572b12c45c87e98f66e6b39b72e18cce30161796fe0"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 28.png",
+          "bytes": 42666,
+          "sha256": "3f941a689cb45c02bcc188d40ee18ab88e2f62ad0c55379703430fd430318fb5",
+          "rgbaSha256": "afe228217d642c79efe1fe2db8cc49228acae6cbc1eecee72bf2e7be90713b0f"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 29.png",
+          "bytes": 42278,
+          "sha256": "6ddcdf106773ac173c3ed1815fdb446eb8e0015be0e7702b75e33d406071476a",
+          "rgbaSha256": "8076fae41a93e2055a3c00f688629a34bfcb47a3e893f4ebcca61e52bed3b783"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 30.png",
+          "bytes": 42063,
+          "sha256": "65bf6ea7137bc6ebabf24379e1729cf1ef33af0fbe4dae53ea50a389587b05de",
+          "rgbaSha256": "711683a6b619f38dbc906714d681070b076e10cb8ec28727d0e4f5f762d90f8b"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 31.png",
+          "bytes": 42400,
+          "sha256": "42b4324949ce7aec715cdf5b9c04743493fc7d1fea7bb2ea195a65ccfa4c08f9",
+          "rgbaSha256": "483a8fe83540af357778d038cf8fe89770fb3ce0f6f30dffa955fc03e1972d6b"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 32.png",
+          "bytes": 42977,
+          "sha256": "ade28764116d18646fa59f384f6e33830d801aef695ee34e0aa6b405621da38d",
+          "rgbaSha256": "af95f0c78da0bbca5d14407985403158a930f36dc923b2f0c27c01e69d9b5b73"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 33.png",
+          "bytes": 44013,
+          "sha256": "ae8231852d7224e15739953ce2b72254a51d528f9f5876c5eb562a536eaff454",
+          "rgbaSha256": "3ae1db98f6a259716444abcffbbe95feea129f3bd865840b044c5a457739c4be"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 34.png",
+          "bytes": 44514,
+          "sha256": "485a5169aedea1676402f25a708c68a119d95b6e4a7fc277c5de24c8f532a470",
+          "rgbaSha256": "b2c4f0b48ac757b14b28d6919fe28eafa19932bbd12bbfbe473223c3d1a6a95b"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 35.png",
+          "bytes": 44618,
+          "sha256": "827c4ab0857dcc83c8e9631436110c54d57fe90312e9a5318537d2cd33af81b3",
+          "rgbaSha256": "32e8e20888e4621a3b832624734d22e98ee070c33b21a833a951c4c5c9ba7c2e"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 36.png",
+          "bytes": 44531,
+          "sha256": "c90cd0b98a28e92ebfb1d928fad95fa1fb793ef4e4d636dc2cf95298982fbcac",
+          "rgbaSha256": "0fa82e3fb137886722e72468ad7cea96ae735bc62438c44f5f09341f745765e6"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 37.png",
+          "bytes": 44588,
+          "sha256": "1aa678494dadb15f92095d17f019e589555611544d8f2f4f0b62e840fd1cb4df",
+          "rgbaSha256": "34e8dc34db708ee9a17d9ef7fe0f9745fab74a3a77ea87ae7d32424627d86a11"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 38.png",
+          "bytes": 44447,
+          "sha256": "6bdef5e6a927a86af50fdedaab539dfa9eb44d37003716fcf195ee19a55ae7f3",
+          "rgbaSha256": "f906cd23ad78944e6c196047b8fdc0cf35b35d2b57385189f971f7e37bfaeda1"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 39.png",
+          "bytes": 44806,
+          "sha256": "6f2585457bb3b61136194ab0f7d788b9148ff7aa7bd035d03d2d5a249dfc4632",
+          "rgbaSha256": "0be3aa8d841dbc018d9d35558117e28e0dfa726a9b51f475cd00b79864e77cd8"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 40.png",
+          "bytes": 45092,
+          "sha256": "f86e92df1cbb419d1ae904e75fe8ea6183484901ff165eea94a6d88468e9b7c5",
+          "rgbaSha256": "4e0472eb600d1bcd21f571fa8041801aa76e8d25531a5ac5e1bbeb8daa1262c0"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 41.png",
+          "bytes": 44596,
+          "sha256": "e1d22f2aa95474fbc11dd7f5db8165a5228b8f105292c4af6f1e47da855cb1e3",
+          "rgbaSha256": "5bf7c65fabe63641ce9c47219c56a589bb82671667d6f57f30280bd05d6d3c7d"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 42.png",
+          "bytes": 45233,
+          "sha256": "d130f4fd3b6e69984c72d40434e851390c6ce24f322c57726db3ec590fe271dc",
+          "rgbaSha256": "4b9825345b09bdbb3154639e8ab5b17af4800fa2184a22815d3ffba673605332"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 43.png",
+          "bytes": 45392,
+          "sha256": "3a880adf29f7bb440a24b89441e5b27579833ff6e754b787628db07b63eceada",
+          "rgbaSha256": "c2718a59e2ef99ba71587d401b32cfa3e6c482a8e59ff66642d96761783d1191"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 44.png",
+          "bytes": 44620,
+          "sha256": "7c95c26c8c648430d40b33bf839fc67f72ee007a31156be6e6c80bd9a4cf4c59",
+          "rgbaSha256": "ab3d776f7564db04857a96ca0147a3fb4dddb20c2b1366f5f08faf1f0a5a0071"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 45.png",
+          "bytes": 45387,
+          "sha256": "08e8584703209c81b6a315a2f60c5d5de4d2e596e798d2924be7c1dac1f7b8b4",
+          "rgbaSha256": "031099540c461b1f104db4212c73ff517baaeee552e2f8180809fed2089d9f47"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 46.png",
+          "bytes": 45863,
+          "sha256": "dc2fb114d2b6e6dc1b71bf54bd6bcc6f02d2783ca9090b0d1d1bc8c70adffc4b",
+          "rgbaSha256": "101c7b58bee03c1d755af5d3be62c5c53233db86f46d9e7d652b2ee3a7879e15"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 47.png",
+          "bytes": 43913,
+          "sha256": "1a611a95ead2ba186823b8eae342bb6ffd9030afdafd193dbed9f54bf27d8cc6",
+          "rgbaSha256": "9a3baa547ce81cdd2acd9c52257c8d683594ce7e8ac4dfa21e1e684ad68ba921"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 48.png",
+          "bytes": 43772,
+          "sha256": "22c4a9c6425cde33dd383622c49e4b69547a0011c040e49e43fffbd75d62858f",
+          "rgbaSha256": "0ef001810f2ce032548c868ffe2abad1cb1424fd9543ec7bbee6a4e0f6e2c6c4"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 49.png",
+          "bytes": 42748,
+          "sha256": "dd29c5f8efc421620584bf6bfcbc9722125b71fc8cf2323b536e45e226eed7b2",
+          "rgbaSha256": "3c11fb36520239e093d4420ba0e580479a36480f4915e7d7c190309df3e56974"
+        },
+        {
+          "path": "StockRoom/Flames/256x256/50 frames/fire1_ 50.png",
+          "bytes": 42907,
+          "sha256": "87a78031e517cdf59ec561cac5c58a677be2ed3a03ad42232e3b7af215d5b509",
+          "rgbaSha256": "5c8c8cedf4bbfed7f582df1558db22881a81fea186fc73d466e70e331870e2b8"
+        }
+      ]
+    }
+  },
+  "arduinoEffects": {
+    "schema": "graphysx.arduino-effects/v1",
+    "revision": "e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d",
+    "sources": [
+      {
+        "path": "GraphysX/Human.cpp",
+        "bytes": 2709,
+        "sha256": "b280607f4207fc821f36c092ec2acd691a625407bf45f91e4afee928539bb952"
+      },
+      {
+        "path": "GraphysX/ParticleEffect.cpp",
+        "bytes": 2209,
+        "sha256": "9731894211bb2e99c68d8165277b71bcbf13fbe5b56c0e1ec348849bd16fd561"
+      },
+      {
+        "path": "GraphysX/RingSys.cpp",
+        "bytes": 6559,
+        "sha256": "0443fbc0873b42b04136adec27c2950195e203514c5544bd02c8b1cc959870ee"
+      },
+      {
+        "path": "GfxNet/RingSys.cpp",
+        "bytes": 819,
+        "sha256": "7c49e8fdeab3486fac83369b599da1256c22175f7589e031fe1159f0479d1a00"
+      },
+      {
+        "path": "ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs",
+        "bytes": 8176,
+        "sha256": "5555bb6fa517885e92c8181525a8c2a4bac73b812c1703654fabe9b5248c96a5"
+      },
+      {
+        "path": "ArduinoGUI/ArduinoGUI/LevelList.cs",
+        "bytes": 2800,
+        "sha256": "c36308ee1bbf54d293360447ea89328cee2c58a600bf161b8647cc16bd298bfa"
+      },
+      {
+        "path": "StockRoom/levelList.xml",
+        "bytes": 1557,
+        "sha256": "93f5926f36d4105c12cf2775d28a0e7b9ac05a3b008e78ee0b6431f5031615b5"
+      },
+      {
+        "path": "Deps/TV3D65.dll",
+        "bytes": 3854336,
+        "sha256": "6ff85701fda2a3bda6ef7abd8e907368e846e99546847606833f3bcd7df69463"
+      }
+    ],
+    "texture": {
+      "path": "StockRoom/particle.dds",
+      "bytes": 62224,
+      "sha256": "c3360ec03465f328992c491a13fab8aa141b54ffcf129256ec9511ef53143bc2",
+      "size": [
+        108,
+        108
+      ],
+      "rgbaSha256": "b2e5be529f78c55b4b8176885d6b9c856d6cff29b830aea0e25c59e943daee71",
+      "png": {
+        "url": "/assets/ports/arduino-native/particle-rgba-v1.png",
+        "bytes": 8911,
+        "sha256": "8e7317449f793cf179b0d4643eba55514a2f5ada69e528ec7c43d6e13536f032"
+      }
+    },
+    "generationSpeedMilliseconds": 100,
+    "gravity": [
+      0,
+      -0.5,
+      0
+    ],
+    "direction": [
+      1,
+      1,
+      0
+    ],
+    "blending": "source-alpha",
+    "particleChange": "alpha",
+    "smoke": {
+      "maxParticles": 64,
+      "lifetimeSeconds": 1,
+      "power": 2,
+      "size": 0.5,
+      "randomDirectionFactor": [
+        0.25,
+        0.5,
+        0
+      ],
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "radiusOffset": 4,
+      "looping": true
+    },
+    "pickup": {
+      "maxParticles": 16,
+      "lifetimeSeconds": 2,
+      "power": 0.15,
+      "size": 1,
+      "randomDirectionFactor": [
+        0.5,
+        0.5,
+        0
+      ],
+      "color": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "looping": false
+    }
+  }
+}

@@ -17,6 +17,8 @@ function family(...prefixes) {
 // Narrow rules precede family rules. Unknown executable/shared files select the full
 // suite. This is an explicit coverage map, not a guess based on import reachability.
 const RULES = [
+  // The revival records are documentation read by Node audit contracts.
+  { match: /^docs\/revival-(?:census|status)\.json$/, checks: [], label: "documented revival inventory (Node audit contracts)", deploy: false },
   { match: /^(?:(?!(?:src|public)\/).+\.md|test\/.*\.test\.mjs|\.gitignore|\.gitattributes)$/, checks: [], label: "documentation or Node tests", deploy: false },
   { match: /^scripts\/(?:verify(?:-[\w-]+)?|with-verify-lock|plan-verification|counts)\.(?:mjs|json)$/, checks: [], label: "verification tooling", deploy: false },
   // The headless world service is a Node program built by its own Vite config; it is not part
@@ -35,9 +37,10 @@ const RULES = [
   { match: /^(?:ballsy(?:-giant)?\.html|src\/ballsy-[\w-]+\.(?:ts|css)|src\/ballsy\.css)$/, checks: ["ballsy", "ballsy-volcano", "ballsy-giant", "ballsy-setup", "ballsy-entrypoints", "ballsy-camera-finish", "ballsy-contact-visual", "ballsy-shared-vr"], label: "Ballsy local two-player course", deploy: true },
   { match: /^scripts\/fixtures\/ballsy-race-pilot\.mjs$/, checks: ["ballsy-camera-finish"], label: "Ballsy physical race QA driver", deploy: false },
   { match: /^scripts\/(?:(?:package-cyber-race|extract-cyber-race-film|install-cyber-race-gamx)\.mjs|gamx\/[\w-]+\.ps1)$/, checks: [], label: "Cyber Race local packaging tools", deploy: false },
-  { match: /^(?:src\/(?:quest3-(?:showcase|scene)\.ts|quest3-showcase\.css|nacre-mission\.ts)|public\/assets\/quest3\/)/, checks: ["quest3"], label: "NACRE scene and mission", deploy: true },
+  { match: /^(?:src\/(?:quest3-(?:showcase|scene)\.ts|quest3-showcase\.css|nacre-(?:mission|diagnostics)\.ts)|public\/assets\/quest3\/)/, checks: family("quest3"), label: "NACRE scene and mission", deploy: true },
   { match: /^scripts\/(?:build-quest3-assets|build-nacre-audio)\.mjs$/, checks: ["quest3", "product-assets"], label: "NACRE offline asset generators", deploy: false },
-  { match: /^(?:\.github\/workflows\/deploy\.yml|scripts\/(?:write-release-metadata|smoke-live-release)\.mjs|ops\/)/, checks: BASELINE, label: "deployment configuration", deploy: true },
+  { match: /^scripts\/smoke-release-continuity\.mjs$/, checks: [], label: "manual two-build browser smoke", deploy: false },
+  { match: /^(?:\.github\/workflows\/deploy\.yml|scripts\/(?:prepare-release-assets|write-release-metadata|smoke-live-release)\.mjs|ops\/)/, checks: BASELINE, label: "deployment configuration", deploy: true },
   // Conversation changes affect opening/replay, corrected scene speech and profile
   // switching. The native renderer/host, schema and dependencies keep their broad rules.
   { match: /^(?:src\/llmx-(?:audio|conversation(?:-client)?|speech-queue|transport)\.ts|scripts\/(?:llmx-server|serve-llmx)\.mjs|server\/llmx-target\.(?:mjs|d\.mts))$/, checks: [...family("llmx-conversation"), "llmx-creation-actions", "llmx-creation-family", "llmx-world", "llmx"], label: "LLMx conversation and voice transport", deploy: true },
@@ -49,6 +52,19 @@ const RULES = [
   { match: /^src\/kidx-code(?:-lab)?\.ts$/, checks: family("kidx-interactive", "kidx-challenges", "kidx-guidance"), label: "KidX code laboratory", deploy: true },
   { match: /^(?:src\/(?:kidx-|ev3-)|public\/assets\/kidx\/|scripts\/kidx-)/, checks: KIDX, label: "KidX workshop", deploy: true },
   { match: /^src\/island[-.]/, checks: family("island"), label: "Clawblox island viewer", deploy: true },
+  // CubZ owns only its authored document and application surface. Its ordinary v2
+  // runtime, host and motion sampler retain the full-suite fallback below.
+  { match: /^src\/cubz-menu(?:-(?:app|scene|buttons))?\.(?:ts|css)$/, checks: ["cubz-menu", "cubz-buttons", "cubz-studio-framing", "cubx-atmel", "studio-simple", "my-creations", "roundtrip"], label: "CubZ authored mechanical menu and Studio handoff", deploy: true },
+  { match: /^scripts\/audit-cubz-buttons\.mjs$/, checks: [], label: "read-only CubZ archive audit", deploy: false },
+  // These apps compose ordinary saved entities and use the existing host and motion runtime.
+  // Shared physics, editor, camera and asset-packaging changes retain the full fallback.
+  { match: /^(?:src\/(?:native-games-(?:app|scene)|suzanne-airplane-scene)\.ts|src\/native-games\.css|src\/content\/suzanne-airplane\.json|scripts\/vendor-suzanne-airplane\.mjs|scripts\/fixtures\/suzanne-airplane\/[^/]+)$/, checks: [...family("native-gameplay"), "studio-simple", "my-creations", "roundtrip"], label: "native game compositions, airplane evidence and Studio handoff", deploy: true },
+  // Device Lab owns only its authored documents, provenance data and application UI.
+  // Shared input, runtime, camera host, assets pipeline and main retain the full fallback.
+  { match: /^(?:src\/device-lab-(?:app|scene|unity-(?:app|scene|bindings))\.ts|src\/device-lab\.css|public\/assets\/ports\/(?:unity-device-scenes|device-lab(?:-v2)?)\.json|scripts\/vendor-(?:unity-devices|device-lab)\.mjs|scripts\/fixtures\/unity-devices\/[^/]+)$/, checks: [...family("device-lab"), "studio-simple", "my-creations", "roundtrip"], label: "Device Lab compositions, native evidence and Studio handoff", deploy: true },
+  // Only the ZombieKiller application surface is isolated here. Its scene, hunt rules,
+  // shared camera host and controller helpers keep the conservative full-suite fallback.
+  { match: /^src\/(?:zombiekiller-app\.ts|zombiekiller\.css)$/, checks: [...family("zombiekiller"), "studio-simple", "my-creations", "roundtrip"], label: "ZombieKiller application and Studio handoff", deploy: true },
   { match: /^src\/(?:ballz-|archive-ballz-levels\.ts)/, checks: GAMES, label: "BallZ games", deploy: true },
   { match: /^(?:src\/results-client\.ts|server\/results-store\.mjs)$/, checks: ["results", "results-browser"], label: "results", deploy: true },
   { match: /^server\/ballsy-[\w-]+\.(?:mjs|d\.mts)$/, checks: ["ballsy", "ballsy-volcano", "ballsy-giant", "ballsy-setup", "ballsy-entrypoints", "ballsy-camera-finish", "ballsy-contact-visual", "ballsy-shared-vr", "store-auth", "live-sessions-security"], label: "shipped Ballsy relay and command vocabulary", deploy: true },

@@ -1,0 +1,16 @@
+{
+  "files": [
+    {
+      "fixture": "test.TVPJ",
+      "path": "Yanik C++ BCKUP/Media/textures n else/effects/test.TVPJ",
+      "bytes": 708,
+      "sha256": "494ec7387861b9861ac30732e8375cc2c8cef78e8cd23dc60832cfbfaff43249"
+    },
+    {
+      "fixture": "auto2.jpg",
+      "path": "Yanik C++ BCKUP/Media/textures n else/effects/auto2.jpg",
+      "bytes": 1779,
+      "sha256": "9bcd44b426864498270a0d71df75497322d77b893605b7d54b9d0dc8d417ac5a"
+    }
+  ]
+}

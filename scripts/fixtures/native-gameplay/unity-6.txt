@@ -1,0 +1,48 @@
+﻿using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+
+public class Countdown : MonoBehaviour
+{
+
+    public GameObject CountDownUI;
+    public AudioSource GetReady;
+    public AudioSource GoAudio;
+
+    public GameObject LapTimer;
+    public GameObject ControlledPlayer;
+
+    // Use this for initialization
+    void Start()
+    {
+        StartCoroutine(CountStart());
+
+    }
+
+    IEnumerator CountStart()
+    {
+        yield return new WaitForSeconds(0.5f);
+        CountDownUI.GetComponent<Text>().text = "3";
+        GetReady.Play();
+        CountDownUI.SetActive(true);
+        yield return new WaitForSeconds(1);
+        CountDownUI.SetActive(false);
+        CountDownUI.GetComponent<Text>().text = "2";
+        GetReady.Play();
+        CountDownUI.SetActive(true);
+        yield return new WaitForSeconds(1);
+        CountDownUI.SetActive(false);
+        CountDownUI.GetComponent<Text>().text = "1";
+        GetReady.Play();
+        CountDownUI.SetActive(true);
+        yield return new WaitForSeconds(1);
+        CountDownUI.SetActive(false);
+        GoAudio.Play();
+
+        LapTimer.SetActive(true);
+        ControlledPlayer.GetComponent<Ctrler>().isEnabled = true;
+
+    }
+}

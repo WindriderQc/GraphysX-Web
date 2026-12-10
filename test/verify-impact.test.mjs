@@ -11,12 +11,66 @@ import { findDeploymentBase } from "../scripts/plan-verification.mjs";
 const names = (plan) => plan.smokes.map((smoke) => smoke.name);
 
 describe("verification by changed area", () => {
-  it("covers the isolated NACRE mission without narrowing shared XR or audio changes", () => {
-    for (const file of ["src/quest3-scene.ts", "src/quest3-showcase.ts", "src/quest3-showcase.css", "src/nacre-mission.ts", "public/assets/quest3/audio/reactor-loop.wav"]) {
+  it("covers native game compositions and keeps shared flight runtime and packaging on the full gate", () => {
+    assert.equal(selectVerification(["docs/revival-census.json"]).mode, "static");
+    assert.equal(selectVerification(["docs/revival-census.json"]).deploy, false);
+    const scoped = [
+      "src/native-games-app.ts", "src/native-games-scene.ts", "src/suzanne-airplane-scene.ts",
+      "src/content/suzanne-airplane.json", "scripts/vendor-suzanne-airplane.mjs", "scripts/fixtures/suzanne-airplane/spline.txt",
+    ];
+    for (const file of scoped) {
       const plan = selectVerification([file]);
       assert.equal(plan.mode, "targeted", file);
       assert.equal(plan.deploy, true, file);
-      assert.deepEqual(names(plan), ["quest3", "standalone", "product-assets", "asset-guard"], file);
+      assert.deepEqual(new Set(names(plan)), new Set([
+        "native-gameplay", "native-gameplay-lifecycle", "native-gameplay-arduino-effects", "studio-simple", "my-creations", "roundtrip",
+        "standalone", "product-assets", "asset-guard",
+      ]));
+    }
+    for (const file of ["src/agent-world-runtime.ts", "src/platform-host.ts", "src/platform-editor.ts", "scripts/product-assets.mjs"]) {
+      assert.equal(selectVerification([...scoped, file]).mode, "full", file);
+    }
+  });
+  it("covers every Device Lab composition and keeps shared runtime, input and deployment outside its isolated rule", () => {
+    assert.equal(selectVerification(["public/assets/ports/device-lab-v2.json"]).mode, "targeted");
+    assert.equal(selectVerification(["public/assets/ports/device-lab-v3.json"]).mode, "full");
+    assert.equal(selectVerification(["docs/revival-status.json"]).mode, "static");
+    assert.equal(selectVerification(["docs/revival-status.json"]).deploy, false);
+    for (const file of ["src/device-lab-app.ts", "src/device-lab-scene.ts", "src/device-lab-unity-app.ts", "src/device-lab-unity-scene.ts", "src/device-lab-unity-bindings.ts", "src/device-lab.css", "public/assets/ports/unity-device-scenes.json", "scripts/vendor-unity-devices.mjs", "scripts/fixtures/unity-devices/SerialComm.unity"]) {
+      const plan = selectVerification([file]); assert.equal(plan.mode, "targeted", file); assert.equal(plan.deploy, true);
+      assert.deepEqual(new Set(names(plan)), new Set(["device-lab", "device-lab-unity", "device-lab-unity-lifecycle", "studio-simple", "my-creations", "roundtrip", "standalone", "product-assets", "asset-guard"]));
+    }
+    for (const file of ["src/device-lab-input.ts", "src/input-device-lab.ts", "src/device-lab-unclassified.ts", "src/agent-world-runtime.ts", "src/platform-host.ts", "src/main.ts", "scripts/product-assets.mjs"]) assert.equal(selectVerification(["src/device-lab-unity-app.ts", file]).mode, "full", file);
+    const storage = names(selectVerification(["server/scene-document.mjs"]));
+    assert.ok(storage.every(name => names(selectVerification(["src/device-lab-unity-app.ts", "server/scene-document.mjs"])).includes(name)), "existing storage coverage must remain in the union");
+  });
+  it("covers ZombieKiller's isolated UI and keeps shared hunt and camera behavior on the full gate", () => {
+    for (const file of ["src/zombiekiller-app.ts", "src/zombiekiller.css"]) {
+      const plan = selectVerification([file]);
+      assert.equal(plan.mode, "targeted"); assert.equal(plan.deploy, true);
+      for (const check of ["zombiekiller", "zombiekiller-lifecycle", "studio-simple", "my-creations", "roundtrip", "standalone", "product-assets", "asset-guard"]) assert.ok(names(plan).includes(check));
+    }
+    for (const shared of ["src/zombiekiller-scene.ts", "src/agent-world-hunt.ts", "src/hunt-controls.ts", "src/platform-host.ts", "src/agent-world-runtime.ts", "src/main.ts"]) {
+      assert.equal(selectVerification(["src/zombiekiller-app.ts", shared]).mode, "full");
+    }
+  });
+  it("covers CubZ's authored menu, all keys and Studio handoff without narrowing shared runtime changes", () => {
+    for (const file of ["src/cubz-menu-app.ts", "src/cubz-menu-scene.ts", "src/cubz-menu-buttons.ts", "src/cubz-menu.css"]) {
+      const plan = selectVerification([file]);
+      assert.equal(plan.mode, "targeted"); assert.equal(plan.deploy, true);
+      for (const check of ["cubz-menu", "cubz-buttons", "cubz-studio-framing", "cubx-atmel", "studio-simple", "my-creations", "roundtrip", "standalone", "product-assets", "asset-guard"]) assert.ok(names(plan).includes(check));
+    }
+    for (const shared of ["src/agent-world-runtime.ts", "src/agent-world-motion.ts", "src/platform-host.ts", "src/platform-editor.ts", "src/visible-scene-bounds.ts", "src/main.ts", "src/cubz-unclassified.ts"]) {
+      assert.equal(selectVerification(["src/cubz-menu-buttons.ts", shared]).mode, "full");
+    }
+    assert.equal(selectVerification(["scripts/audit-cubz-buttons.mjs"]).mode, "static");
+  });
+  it("covers the isolated NACRE mission without narrowing shared XR or audio changes", () => {
+    for (const file of ["src/quest3-scene.ts", "src/quest3-showcase.ts", "src/quest3-showcase.css", "src/nacre-mission.ts", "src/nacre-diagnostics.ts", "public/assets/quest3/audio/reactor-loop.wav"]) {
+      const plan = selectVerification([file]);
+      assert.equal(plan.mode, "targeted", file);
+      assert.equal(plan.deploy, true, file);
+      assert.deepEqual(names(plan), ["quest3", "quest3-controls", "quest3-diagnostics", "standalone", "product-assets", "asset-guard"], file);
     }
     for (const file of ["scripts/build-quest3-assets.mjs", "scripts/build-nacre-audio.mjs"]) {
       const plan = selectVerification([file]);

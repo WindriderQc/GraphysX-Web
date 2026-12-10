@@ -1,5 +1,10 @@
 import { Box3, MathUtils, Object3D, Raycaster, Vector2, Vector3, type PerspectiveCamera, type Scene, type WebGLRenderer } from "three";
 import { LOCAL_SCENE_PREFIX } from "./local-scenes";
+import { visibleSceneBounds } from "./visible-scene-bounds";
+import { LEGACY_EDITOR_DRAFT_KEY, EDITOR_DRAFT_PREFIX, EDITOR_SLOT_INDEX_KEY, readEditorDraft, type EditorDraft, type PersonalSceneEntry } from "./personal-scenes";
+import { listSceneLibrary, readSceneLibrary, saveLibraryScene, type SceneLibraryReference } from "./scene-library";
+import { mountSceneSaveDialog } from "./personal-scenes-view";
+import { mountSimpleStudio, type SimpleStudio, type StudioAction } from "./studio-simple";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls, type TransformControlsMode } from "three/examples/jsm/controls/TransformControls.js";
 import type { AgentWorldRuntime } from "./agent-world-runtime";
@@ -20,6 +25,7 @@ import type {
   GraphysXAgentWorldApi,
 } from "./agent-world-runtime";
 import { modelMaterialPresetsFor } from "./agent-world-model-materials";
+import { lastLapTraceOption, type AgentWorldRulesDefinition } from "./agent-world-rules";
 import type { AgentLevelState, GraphysXAgentLevelApi } from "./agent-level-library";
 import type { AgentMediaFileEntry, AgentMediaListing, AgentWorldMediaDescriptor } from "./agent-world-media";
 import type { MapEditorTile } from "./map-editor-tiles";
@@ -37,8 +43,13 @@ export interface PlatformEditorDeps {
   container: HTMLElement;
   /** Called after the world is replaced/cleared so the host can re-read env (sky/fog). */
   onEnvironmentChanged?: () => void;
+  onPlay?: () => void;
   /** Leave the editor and return to the showroom. Omit to hide the exit control. */
   onExit?: () => void;
+  /** Open the page's personal scene library; this does not change world authority. */
+  onOpenPersonalScenes?: () => void;
+  onLocalSceneSaved?: (name: string) => void;
+  experience?: "simple" | "complete";
 }
 
 const round = (n: number): number => Math.round(n * 1000) / 1000;
@@ -102,24 +113,8 @@ const SHORTCUTS: ReadonlyArray<[string, string]> = [
   ["Esc", "Close a panel, else deselect"],
 ];
 
-const LEGACY_EDITOR_DRAFT_KEY = "graphysx.editor.draft.v1";
-const EDITOR_DRAFT_PREFIX = "graphysx.editor.draft.v2.";
-const EDITOR_SLOT_INDEX_KEY = "graphysx.editor.slots.v1";
-
-interface EditorDraft {
-  savedAt: string;
-  definition: AgentWorldDefinition;
-}
-
 function newEditorDraftKey(): string {
   return EDITOR_DRAFT_PREFIX + crypto.getRandomValues(new Uint32Array(4)).join("-");
-}
-
-function readEditorDraft(raw: string | null): EditorDraft | null {
-  try {
-    const draft = JSON.parse(raw ?? "null") as EditorDraft | null;
-    return draft?.definition?.id && Array.isArray(draft.definition.entities) && Number.isFinite(Date.parse(draft.savedAt)) ? draft : null;
-  } catch { return null; }
 }
 
 /** One glyph per entity type so a scene tree row is scannable without reading the id. */
@@ -229,6 +224,14 @@ export class PlatformEditor {
   private down: { x: number; y: number } | null = null;
   private addCounter = 0;
   private enabled = true;
+  private experience: "simple" | "complete" = new URLSearchParams(window.location.search).get("studio") === "simple" ? "simple" : "complete";
+  private simpleStudio!: SimpleStudio;
+  private namedScene: PersonalSceneEntry | null = null;
+  private closeSaveDialog: (() => void) | null = null;
+  private disposed = false;
+  private savingScene = false;
+  private slotRefresh = 0;
+  private documentGeneration = 0;
 
   /** Remembered in memory for the session — the drawer reopens on the tab you left. */
   private libraryTab: LibraryTab = "prefabs";
@@ -329,6 +332,7 @@ export class PlatformEditor {
   private readonly libraryTabButtons = new Map<LibraryTab, HTMLButtonElement>();
 
   constructor(private readonly deps: PlatformEditorDeps) {
+    this.experience = deps.experience ?? this.experience;
     this.gizmo = new TransformControls(deps.camera, deps.renderer.domElement);
     this.gizmo.setMode("translate");
     this.gizmo.setSpace(this.gizmoSpace);
@@ -368,6 +372,15 @@ export class PlatformEditor {
     // rebuilding the DOM per event would rebuild it dozens of times for one logical change.
     this.unsubscribeEvents = deps.world.subscribeEvents((event) => {
       if (event.type === "trigger.enter" || event.type === "trigger.exit") return;
+      if (event.type === "world.loaded") {
+        this.documentGeneration += 1;
+        // External world replacements must drop the old save target immediately,
+        // including when a pending database receipt beats the next animation frame.
+        if ((event.data.reason === "replace" && !this.replacingDocument) || this.namedScene?.definition?.id !== deps.api.state()?.world.id) {
+          this.namedScene = null;
+          this.toolbarNotice = "";
+        }
+      }
       // Playing after visiting the editor must not autosave the materialised race as an
       // authoring draft. Hidden chrome still mirrors the world, but only a visible editor
       // owns draft persistence.
@@ -398,7 +411,13 @@ export class PlatformEditor {
     this.inspector = ui.inspector;
     this.libraryChips = ui.libraryChips;
     deps.container.append(ui.style, ...this.roots);
+    this.simpleStudio = mountSimpleStudio(deps.container, {
+      action: action => this.simpleAction(action), select: id => this.select(id),
+      patch: (id, patch) => this.patchEntity(id, patch), mode: mode => this.setMode(mode),
+      add: kind => this.addPrimitive(kind), canExit: true,
+    });
     document.documentElement.dataset.gxEditor = "visible";
+    this.applyExperience();
     this.setMobilePanel("viewport");
     this.renderLibrary();
     this.setLevelTool(this.levelTool);
@@ -424,6 +443,8 @@ export class PlatformEditor {
   setVisible(visible: boolean): void {
     if (!visible) this.flushDraft();
     this.enabled = visible;
+    if (!visible) this.closeSaveDialog?.();
+    this.applyExperience();
     document.documentElement.dataset.gxEditor = visible ? "visible" : "hidden";
     const display = visible ? "" : "none";
     for (const root of this.roots) root.style.display = display;
@@ -486,6 +507,7 @@ export class PlatformEditor {
     this.refresh();
     if (this.selectedId && window.matchMedia("(max-width: 700px)").matches) {
       this.setMobilePanel("inspector");
+      if (this.experience === "simple") this.simpleStudio?.showInspector();
     }
   }
 
@@ -493,7 +515,98 @@ export class PlatformEditor {
   selectEntity(id: string | null): void { this.select(id); }
 
   /** Application flight/inspection controls can reveal the 3D view on compact layouts. */
-  showViewport(): void { this.setMobilePanel("viewport"); }
+  showViewport(): void { this.setMobilePanel("viewport"); this.simpleStudio?.showViewport(); }
+
+  /** Human entry points choose the simple surface; explicit complete URLs remain supported. */
+  showStudio(): void {
+    let preference = new URLSearchParams(window.location.search).get("studio");
+    try { preference ??= window.localStorage.getItem("graphysx.studio.experience.v1"); } catch { /* UI preferences are optional. */ }
+    this.setExperience(preference === "complete" || preference === "advanced" ? "complete" : "simple");
+  }
+
+  setExperience(experience: "simple" | "complete", remember = false): void {
+    this.experience = experience;
+    if (remember) try { window.localStorage.setItem("graphysx.studio.experience.v1", experience); } catch { /* Keep editing if preferences cannot be written. */ }
+    if (experience === "simple") { this.setLevelsOpen(false); this.setMediaDialogOpen(false); this.stopMediaPreview(); }
+    this.applyExperience(); this.refresh("force");
+    if (this.enabled) queueMicrotask(() => this.deps.container.querySelector<HTMLElement>(experience === "simple" ? ".gx-studio-simple h1" : ".gx-ed-toolbar button")?.focus());
+  }
+
+  uiState(): { experience: string; savedName: string | null; dirty: boolean } {
+    return { experience: this.experience, savedName: this.namedScene?.name ?? null, dirty: this.dirty };
+  }
+
+  private applyExperience(): void {
+    if (this.enabled) document.documentElement.dataset.gxStudio = this.experience;
+    else delete document.documentElement.dataset.gxStudio;
+    this.simpleStudio?.setVisible(this.enabled && this.experience === "simple");
+  }
+
+  /** Re-read after flushing: a draft written by this tab must not be reopened stale. */
+  async openPersonalScene(entry: SceneLibraryReference | string, isCurrent: () => boolean = () => true): Promise<string | null> {
+    if (!this.flushDraft()) return "Le navigateur ne peut pas garder tes modifications actuelles. Exporte-les avant d’ouvrir une autre scène.";
+    const key = this.draftKey, initial = this.deps.api.state(), signature = this.documentSignature(), enabled = this.enabled;
+    let fresh: PersonalSceneEntry | null = null;
+    try { fresh = await readSceneLibrary(entry); }
+    catch { return "Cette sauvegarde a changé ou n’est pas accessible. Actualise Mes créations avant de l’ouvrir."; }
+    const current = this.deps.api.state();
+    if (this.disposed || !isCurrent() || this.draftKey !== key || this.enabled !== enabled || current?.world.id !== initial?.world.id || current?.revision !== initial?.revision || this.documentSignature() !== signature) return "L’ouverture a été interrompue : le Studio a changé. Ton travail actuel est conservé.";
+    if (!fresh) return "Cette sauvegarde n’est plus disponible. Actualise Mes créations avant de l’ouvrir.";
+    if (!fresh.definition) return "Cette sauvegarde est illisible. Tu peux encore exporter ses données.";
+    if (!this.flushDraft()) return "Le navigateur ne peut pas garder tes modifications actuelles. Enregistre-les ou exporte-les avant d’ouvrir une autre scène.";
+    const definition = fresh.definition;
+    if (!this.openEditorDocument(() => this.deps.api.load(definition), fresh.kind === "draft" ? "Brouillon repris" : "Scène ouverte", fresh.kind === "draft" ? { key: fresh.key, raw: fresh.raw } : undefined)) {
+      return this.toolbarNotice || "La scène n’a pas pu être ouverte.";
+    }
+    this.namedScene = fresh.kind === "scene" ? fresh : null;
+    this.deps.api.pause(true); this.refresh("force");
+    return null;
+  }
+
+  private acceptNamedSave(entry: PersonalSceneEntry, key: string, signature: string, generation: number, notice = "Enregistrée : " + entry.name): void {
+    if (this.disposed || !this.enabled || this.draftKey !== key || this.documentGeneration !== generation || entry.definition?.id !== this.deps.api.state()?.world.id) return;
+    this.namedScene = entry; this.rememberSlot(entry.name);
+    if (this.documentSignature() === signature) this.markSaved(notice);
+    else {
+      this.savedSignature = signature; this.dirty = true;
+      this.toolbarNotice = "Version enregistrée : " + entry.name + ". Tes nouvelles modifications restent à enregistrer.";
+    }
+    this.deps.onLocalSceneSaved?.(entry.name); this.refresh("force");
+  }
+
+  private simpleAction(action: StudioAction): void {
+    switch (action) {
+      case "undo": this.deps.api.undo(); this.select(null); break;
+      case "redo": this.deps.api.redo(); this.select(null); break;
+      case "play": this.deps.api.pause(!this.deps.api.state()?.paused); this.refresh("skip"); break;
+      case "test": this.deps.onPlay?.(); break;
+      case "step": this.deps.api.step(); this.refresh(); break;
+      case "frame": this.focusSelection(); break;
+      case "duplicate": this.duplicateSelected(); break;
+      case "remove": this.removeSelected(); break;
+      case "import": this.importSceneFile(); break;
+      case "export": this.exportScene(); break;
+      case "complete": this.setExperience("complete", true); break;
+      case "my-scenes": this.flushDraft(); this.deps.onOpenPersonalScenes?.(); break;
+      case "exit":
+        if (!this.flushDraft() && !window.confirm("Le navigateur ne peut pas garder ton brouillon. Exporte ton travail avant de quitter. Quitter quand même ?")) return;
+        if (this.deps.onExit) this.deps.onExit(); else window.location.assign(import.meta.env.BASE_URL);
+        break;
+      case "save": this.saveSimpleScene(); break;
+    }
+  }
+
+  private saveSimpleScene(): void {
+    this.closeSaveDialog?.();
+    const expected = this.namedScene, signature = this.documentSignature(), key = this.draftKey, generation = this.documentGeneration;
+    this.closeSaveDialog = mountSceneSaveDialog(this.deps.container, {
+      name: expected?.name ?? this.deps.api.exportDocument()?.label ?? "Ma scène",
+      onSave: name => this.disposed || key !== this.draftKey || generation !== this.documentGeneration || signature !== this.documentSignature()
+        ? { ok: false, reason: "scene", error: "La scène a changé pendant l’ouverture de cette fenêtre. Ferme-la puis choisis Enregistrer à nouveau." }
+        : saveLibraryScene(this.deps.api, name, expected),
+      onSaved: entry => this.acceptNamedSave(entry, key, signature, generation),
+    });
+  }
 
   private syncGizmo(): void {
     const accepted = this.deps.api.state()?.selectedIds ?? [];
@@ -532,6 +645,13 @@ export class PlatformEditor {
   private readonly onKeyDown = (event: KeyboardEvent): void => {
     if (!this.enabled) return;
     const key = event.key.toLowerCase();
+    if (this.experience === "simple" && (event.ctrlKey || event.metaKey) && key === "s") {
+      event.preventDefault();
+      // Commit the current field before capturing the document to save.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      this.saveSimpleScene();
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && key === "k") {
       event.preventDefault();
       this.toggleCommandPalette();
@@ -588,12 +708,40 @@ export class PlatformEditor {
   private focusSelection(): void {
     const object = this.selectedObject;
     if (!object) return;
-    const bounds = new Box3().setFromObject(object);
+    this.focusBounds(new Box3().setFromObject(object));
+  }
+
+  /** Frame authored subjects, retaining the environment as an unchanged backdrop. */
+  frameVisibleWorld(): void {
+    const roots = (this.deps.api.state()?.entities ?? []).filter(entity => !entity.parentId && !entity.tags.includes("environment-backdrop")).flatMap(entity => {
+      const object = this.deps.world.getEntityObject(entity.id);
+      return object ? [object] : [];
+    });
+    this.focusBounds(visibleSceneBounds(roots));
+  }
+
+  private focusBounds(bounds: Box3): void {
     if (bounds.isEmpty()) return;
     const center = bounds.getCenter(new Vector3());
     const radius = Math.max(bounds.getSize(new Vector3()).length() / 2, 0.5);
     const { camera, orbit } = this.deps;
     const direction = camera.position.clone().sub(orbit.target).normalize();
+    if (this.experience === "simple") {
+      this.simpleStudio.showViewport();
+      const canvas = this.deps.renderer.domElement.getBoundingClientRect(), region = this.simpleStudio.frameRegion();
+      const width = Math.max(1, Math.min(canvas.right, region.right) - Math.max(canvas.left, region.left));
+      const height = Math.max(1, Math.min(canvas.bottom, region.bottom) - Math.max(canvas.top, region.top));
+      const tanY = Math.tan(MathUtils.degToRad(camera.fov) / 2);
+      const distance = radius * 1.15 / Math.sin(Math.atan(Math.min(tanY * height / canvas.height, tanY * camera.aspect * width / canvas.width)));
+      orbit.target.copy(center); camera.position.copy(center).addScaledVector(direction, distance); orbit.update();
+      camera.updateMatrixWorld();
+      const x = ((region.left + region.right) / 2 - canvas.left) / canvas.width * 2 - 1;
+      const y = 1 - ((region.top + region.bottom) / 2 - canvas.top) / canvas.height * 2;
+      const shift = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(-x * distance * tanY * camera.aspect)
+        .addScaledVector(new Vector3().setFromMatrixColumn(camera.matrixWorld, 1), -y * distance * tanY);
+      camera.position.add(shift); orbit.target.add(shift); orbit.update();
+      return;
+    }
     orbit.target.copy(center);
     camera.position.copy(center.clone().add(direction.multiplyScalar(radius * 3)));
     orbit.update();
@@ -638,11 +786,11 @@ export class PlatformEditor {
     if (kind === "mesh") {
       result = this.deps.api.spawn({ id, type: "mesh", label: "Authored triangle", mesh: { positions: [-1, 0, 0, 1, 0, 0, 0, 1.5, 0], indices: [0, 1, 2], uvs: [0, 0, 1, 0, 0.5, 1] }, transform: { position }, material: { color: "#8ad9ff" } });
     } else if (kind === "box") {
-      result = this.deps.api.spawn({ id, type: "box", geometry: { width: 1.2, height: 1.2, depth: 1.2 }, transform: { position }, material: { color: "#8ad9ff", roughness: 0.6 }, physics: { mode: "dynamic", mass: 1, material: "default" } });
+      result = this.deps.api.spawn({ id, type: "box", label: "Cube", geometry: { width: 1.2, height: 1.2, depth: 1.2 }, transform: { position }, material: { color: "#8ad9ff", roughness: 0.6 }, physics: { mode: "dynamic", mass: 1, material: "default" } });
     } else if (kind === "sphere") {
-      result = this.deps.api.spawn({ id, type: "sphere", geometry: { radius: 0.7 }, transform: { position }, material: { color: "#ffce7a", roughness: 0.4 }, physics: { mode: "dynamic", mass: 1, material: "ball", restitution: 0.6 } });
+      result = this.deps.api.spawn({ id, type: "sphere", label: "Boule", geometry: { radius: 0.7 }, transform: { position }, material: { color: "#ffce7a", roughness: 0.4 }, physics: { mode: "dynamic", mass: 1, material: "ball", restitution: 0.6 } });
     } else {
-      result = this.deps.api.spawn({ id, type: "point-light", intensity: 12, distance: 30, transform: { position: [position[0], 6, position[2]] }, material: { color: "#fff2cf" } });
+      result = this.deps.api.spawn({ id, type: "point-light", label: "Lumière", intensity: 12, distance: 30, transform: { position: [position[0], 6, position[2]] }, material: { color: "#fff2cf" } });
     }
     if (result.ok) this.select(id);
     else this.refresh();
@@ -775,6 +923,7 @@ export class PlatformEditor {
     }
     this.cancelDraftWrite();
     this.draftKey = newEditorDraftKey();
+    this.namedScene = null;
     this.recoveredDraft = typeof draft === "object" ? draft : null;
     this.savedSignature = draft ? null : this.documentSignature();
     this.dirty = false;
@@ -809,6 +958,7 @@ export class PlatformEditor {
 
   private refreshSlotOptions(): void {
     if (!this.slotSelect) return;
+    const generation = ++this.slotRefresh;
     this.slotSelect.replaceChildren();
     const placeholder = document.createElement("option");
     placeholder.value = "";
@@ -820,6 +970,15 @@ export class PlatformEditor {
       option.textContent = name;
       this.slotSelect.append(option);
     }
+    void listSceneLibrary().then(catalog => {
+      if (this.disposed || generation !== this.slotRefresh) return;
+      const selected = this.slotSelect.value;
+      const names = new Set([...this.slotSelect.options].map(option => option.value));
+      for (const entry of catalog.entries) {
+        if (entry.kind === "scene" && !entry.previousVersion && !names.has(entry.name)) this.slotSelect.append(new Option(entry.name, entry.name));
+      }
+      this.slotSelect.value = selected;
+    });
   }
 
   /**
@@ -845,6 +1004,8 @@ export class PlatformEditor {
     this.pauseButton.classList.toggle("gx-ed-on", paused);
     this.pauseButton.setAttribute("aria-pressed", String(paused));
     this.syncDocumentStatus(false);
+    if (this.namedScene?.definition?.id !== state?.world.id) this.namedScene = null;
+    if (this.experience === "simple") this.simpleStudio?.update({ world: state, selectedId: this.selectedId, savedName: this.namedScene?.name ?? null, dirty: this.dirty, notice: this.toolbarNotice, mode: this.gizmo.getMode(), canTest: Boolean(this.deps.onPlay && (this.deps.api.rules.get()?.hunt || this.deps.api.rules.get()?.presentation)) }, inspector);
     this.readout.textContent = this.selectedId
       ? `${this.selectedId} · ${this.gizmo.getMode()} · rev ${state?.revision ?? 0}`
       : `${entities.length} entities · rev ${state?.revision ?? 0} · click to select`;
@@ -953,7 +1114,7 @@ export class PlatformEditor {
     const editing = focus instanceof HTMLElement
       && this.inspector.contains(focus)
       && (focus.tagName === "INPUT" || focus.tagName === "SELECT" || focus.tagName === "TEXTAREA");
-    if (inspector === "force" || (inspector === "auto" && !editing)) this.renderInspector(selected);
+    if (this.experience === "complete" && (inspector === "force" || (inspector === "auto" && !editing))) this.renderInspector(selected);
 
     const needle = this.treeFilter.trim().toLowerCase();
     const visible = needle
@@ -1024,7 +1185,8 @@ export class PlatformEditor {
       hint.className = "gx-ed-hint";
       hint.textContent = "Click an object in the scene, pick a row from the scene tree, or add one from the library below.";
       empty.append(glyph, text, hint);
-      this.inspector.replaceChildren(empty);
+      const rules = this.gameRulesSection();
+      this.inspector.replaceChildren(empty, ...(rules ? [rules] : []));
       return;
     }
 
@@ -1042,7 +1204,91 @@ export class PlatformEditor {
     const sections: HTMLElement[] = [header, this.transformSection(entity), this.materialSection(entity), this.physicsSection(entity), this.behaviourSection(entity)];
     if (entity.type === "emitter") sections.push(this.emitterSection(entity));
     if (entity.type === "sound") sections.push(this.soundSection(entity));
+    if (entity.type === "formula-field") sections.push(this.formulaSection(entity));
+    const rules = this.gameRulesSection();
+    if (rules) sections.push(rules);
     this.inspector.replaceChildren(...sections);
+  }
+
+  private gameRulesSection(): HTMLElement | null {
+    const rules = this.deps.api.rules.get();
+    if (!rules?.presentation) return null;
+    const completion = this.selectInput(["goals", "collectibles", "manual"], rules.completion ?? "goals");
+    completion.setAttribute("aria-label", "Fin de partie");
+    const target = this.numberInput(rules.collectibles?.targetCount, 1, 1);
+    target.setAttribute("aria-label", "Anneaux à collecter");
+    const laps = this.numberInput(rules.laps, 1, 1); laps.setAttribute("aria-label", "Tours à terminer");
+    const controls = [this.field("Fin de partie", completion)];
+    if (rules.collectibles) controls.push(this.field("Anneaux cible", target));
+    if (rules.finish) controls.push(this.field("Tours cible", laps));
+    const lapTrace = lastLapTraceOption(rules);
+    const traceCheckbox = lapTrace === undefined ? null : document.createElement("input");
+    if (traceCheckbox) {
+      traceCheckbox.type = "checkbox";
+      traceCheckbox.setAttribute("aria-label", "Trace du dernier tour");
+      traceCheckbox.checked = lapTrace === true;
+      controls.push(this.field("Trace du dernier tour", traceCheckbox));
+    }
+    const camera = rules.presentation.camera;
+    const mode = this.selectInput(camera?.orbit ? ["arena-orbit", "fixed", "follow", "free"] : ["fixed", "follow", "free"], camera?.mode ?? "free");
+    mode.setAttribute("aria-label", "Mode caméra du jeu");
+    const position = this.vectorRow("Caméra · position", camera?.position ?? [0, 10, 20], .1, () => {});
+    const look = this.vectorRow("Caméra · cible", camera?.target ?? [0, 0, 0], .1, () => {});
+    // Changing a FOV must not quantize a serialized Unity camera's untouched pose.
+    camera?.position.forEach((n, i) => { position.inputs[i].value = String(n); });
+    camera?.target?.forEach((n, i) => { look.inputs[i].value = String(n); });
+    const fov = this.numberInput(camera?.fov ?? 60, 1, 10); fov.max = "120"; fov.setAttribute("aria-label", "Champ de vision du jeu");
+    controls.push(this.field("Mode caméra", mode), position.row);
+    if (camera?.target || !rules.subjectId) controls.push(look.row);
+    controls.push(this.field("Champ de vision", fov));
+    const note = document.createElement("p"); note.className = "gx-ed-hint";
+    note.textContent = "manual : les tours continuent. collectibles : la cible d’anneaux termine la partie. goals : les objectifs et les tours du document. Ces modifications seront sauvegardées avec ta scène.";
+    controls.push(note, this.chip("Appliquer règles et caméra", () => {
+      const current = this.deps.api.rules.get(); if (!current?.presentation) return;
+      const next: AgentWorldRulesDefinition = {
+        ...current,
+        completion: completion.value as AgentWorldRulesDefinition["completion"],
+        presentation: {
+          ...current.presentation,
+          ...(traceCheckbox ? { lastLapTrace: traceCheckbox.checked } : {}),
+          camera: {
+            ...camera,
+            mode: mode.value as NonNullable<typeof camera>["mode"],
+            position: readVector(position),
+            fov: Number(fov.value),
+            ...((camera?.target || !rules.subjectId) ? { target: readVector(look) } : {}),
+          },
+        },
+      };
+      if (next.collectibles && target.value !== "") next.collectibles = { ...next.collectibles, targetCount: Number(target.value) };
+      if (next.finish && laps.value !== "") next.laps = Number(laps.value); else delete next.laps;
+      const result = this.deps.api.rules.set(next);
+      this.toolbarNotice = result.ok ? "Règles et caméra enregistrées dans le document." : result.error ?? "Modification refusée";
+      this.refresh("force");
+    }));
+    const section = this.section("Jeu · règles et caméra", controls); section.dataset.gxGameRules = ""; return section;
+  }
+
+  private formulaSection(entity: AgentWorldEntityState): HTMLElement {
+    const formula = entity.formula!;
+    const kind = this.selectInput(formula.kind === "expression" ? ["parabola", "slope", "expression"] : ["parabola", "slope"], formula.kind);
+    kind.setAttribute("aria-label", "Formule dans le Studio");
+    kind.onchange = () => this.patchEntity(entity.id, { formula: { kind: kind.value as typeof formula.kind, ...(kind.value === "expression" ? { expression: formula.expression ?? "a*x^2+b*x+c" } : {}) } }, "force");
+    const controls = [this.field("Équation", kind)];
+    if (formula.kind === "expression") {
+      const expression = document.createElement("input"); expression.value = formula.expression ?? ""; expression.setAttribute("aria-label", "Expression de la formule");
+      expression.onchange = () => this.patchEntity(entity.id, { formula: { expression: expression.value } });
+      controls.push(this.field("Expression", expression));
+    }
+    for (const key of ["a", "b", "c", "m", "xOffset"] as const) {
+      const input = this.numberInput(formula[key], .01, formula.layout === "native-grid" ? -10 : -5);
+      input.max = formula.layout === "native-grid" ? "10" : "5";
+      input.setAttribute("aria-label", "Studio formule " + key);
+      input.onchange = () => this.patchEntity(entity.id, { formula: { [key]: Number(input.value) } });
+      controls.push(this.field(key === "xOffset" ? "X (sans effet natif)" : key.toUpperCase(), input));
+    }
+    const hint = document.createElement("p"); hint.className = "gx-ed-hint"; hint.textContent = formula.layout === "native-grid" ? "Grille d’origine : hauteurs brutes, x entier, z × 1,5. X est enregistré sans déplacer l’équation." : "Champ adapté au plateau : hauteur et espacement limités.";
+    return this.section("Formule", [...controls, hint]);
   }
 
   /**
@@ -1051,7 +1297,14 @@ export class PlatformEditor {
    * fields say no (they already show the new value), outside controls say yes.
    */
   private patchEntity(id: string, patch: AgentWorldEntityPatch, onSuccess: "skip" | "force" = "skip"): void {
+    if (patch.formula) {
+      // The public formula block replaces its config; a single inspector coefficient
+      // edit must retain the stored layout, counts and all untouched coefficients.
+      const current = this.deps.api.exportDocument()?.entities.find(e => e.id === id)?.formula;
+      patch = { ...patch, formula: { ...current, ...patch.formula } };
+    }
     const result = this.deps.api.update(id, patch);
+    if (!result.ok) this.toolbarNotice = result.error ?? "Modification refusée";
     this.refresh(result.ok ? onSuccess : "force");
   }
 
@@ -1106,7 +1359,7 @@ export class PlatformEditor {
   private modelMaterialSection(entity: AgentWorldEntityState): HTMLElement {
     const slots = entity.materialSlots ?? [];
     const assetStatus = entity.asset?.status ?? "loading";
-    if (assetStatus !== "ready" || slots.length === 0) {
+    if (assetStatus !== "ready") {
       const note = document.createElement("div");
       note.className = "gx-ed-hint";
       note.dataset.gxModelMaterials = assetStatus;
@@ -1116,6 +1369,7 @@ export class PlatformEditor {
       return this.section("Materials", [note]);
     }
 
+    const issues = entity.asset?.materialOverrideIssues ?? [];
     const overridden = slots.filter((slot) => slot.overridden).length;
     const head = document.createElement("div");
     head.className = "gx-ed-material-head";
@@ -1125,12 +1379,28 @@ export class PlatformEditor {
     const resetAll = this.chip("Reset all", () => {
       this.patchEntity(entity.id, { modelMaterialOverrides: null }, "force");
     }, `Reset all material slots on ${entity.label} to source`);
-    resetAll.disabled = overridden === 0;
+    resetAll.disabled = overridden === 0 && issues.length === 0;
     resetAll.dataset.gxMaterialResetAll = "";
     head.append(status, resetAll);
 
+    const notes: HTMLElement[] = [];
+    if (entity.asset?.lodWarning) {
+      const note = document.createElement("div");
+      note.className = "gx-ed-hint";
+      note.textContent = entity.asset.lodWarning;
+      notes.push(note);
+    }
+    for (const issue of issues) {
+      const note = document.createElement("div");
+      note.className = "gx-ed-hint";
+      note.textContent = issue.message;
+      note.append(this.chip("Remove override", () => {
+        this.patchEntity(entity.id, { modelMaterialOverrides: { [issue.slotId]: null } }, "force");
+      }, `Remove ignored override for ${issue.slotId}`));
+      notes.push(note);
+    }
     const cards = slots.map((slot, index) => this.modelMaterialSlotCard(entity, slot, index));
-    return this.section("Materials", [head, ...cards]);
+    return this.section("Materials", [head, ...notes, ...cards]);
   }
 
   private modelMaterialSlotCard(
@@ -1348,20 +1618,31 @@ export class PlatformEditor {
     if (resolved) preset.value = resolved.preset;
 
     const rate = this.numberInput(resolved?.rate, 5, 0);
+    const speed = this.numberInput(resolved?.speed, 5, 0);
+    const lifetime = this.numberInput(resolved?.lifetimeSeconds, 0.05, 0.05);
+    speed.setAttribute("aria-label", "Emitter speed");
+    lifetime.setAttribute("aria-label", "Emitter lifetime (s)");
     const sizeScale = this.numberInput(resolved?.sizeScale, 0.1, 0);
     const commit = (): void => {
       this.patchEntity(entity.id, {
         emitter: {
           preset: preset.value,
           ...(rate.value === "" ? {} : { rate: Number(rate.value) }),
+          ...(speed.value === "" ? {} : { speed: Number(speed.value) }),
+          ...(lifetime.value === "" ? {} : { lifetimeSeconds: Number(lifetime.value) }),
           ...(sizeScale.value === "" ? {} : { sizeScale: Number(sizeScale.value) }),
         } as never,
       });
     };
-    for (const input of [preset, rate, sizeScale]) input.addEventListener("change", commit);
+    for (const input of [preset, rate, speed, lifetime, sizeScale]) input.addEventListener("change", commit);
 
     const fields = [this.field("Preset", preset)];
-    if (resolved) fields.push(this.field("Rate", rate), this.field("Size", sizeScale));
+    if (resolved) fields.push(this.field("Rate", rate), this.field("Speed", speed), this.field("Lifetime (s)", lifetime), this.field("Size", sizeScale));
+    if (resolved?.animation) {
+      const hint = document.createElement("p"); hint.className = "gx-ed-hint";
+      hint.textContent = "Emitter keys keep animating. Rate, Speed and Lifetime scale their source tracks; existing particles keep their birth settings.";
+      fields.push(hint);
+    }
     return this.section("Emitter", fields);
   }
 
@@ -1579,6 +1860,10 @@ export class PlatformEditor {
       exit.classList.add("gx-ed-exit");
       toolbar.append(this.group([exit]));
     }
+    toolbar.append(this.group([
+      this.toolButton("Mode simple", () => this.setExperience("simple", true)),
+      ...(this.deps.onOpenPersonalScenes ? [this.toolButton("Mes créations", () => { this.flushDraft(); this.deps.onOpenPersonalScenes?.(); })] : []),
+    ]));
 
     const modeButtons: Record<TransformControlsMode, HTMLButtonElement> = {
       translate: this.toolButton("Move", () => this.setMode("translate"), "Translate gizmo (W)"),
@@ -1662,7 +1947,7 @@ export class PlatformEditor {
     this.slotSelect.title = "Open a named local scene slot";
     this.slotSelect.setAttribute("aria-label", "Open a named local scene slot");
     this.slotSelect.addEventListener("change", () => {
-      if (this.slotSelect.value) this.loadScene(this.slotSelect.value);
+      if (this.slotSelect.value) void this.loadScene(this.slotSelect.value);
       this.slotSelect.value = "";
     });
     toolbar.append(this.group([this.slotSelect]));
@@ -2497,23 +2782,39 @@ export class PlatformEditor {
     this.refresh("force");
   }
 
-  private saveScene(): void {
+  private async saveScene(): Promise<void> {
+    if (this.experience === "simple") { this.saveSimpleScene(); return; }
+    if (this.savingScene) return;
     const name = window.prompt("Save scene as", "editor-scene");
     if (!name) return;
-    const result = this.deps.api.save(name);
+    const key = this.draftKey, signature = this.documentSignature(), generation = this.documentGeneration;
+    this.savingScene = true;
+    this.toolbarNotice = "saving…"; this.refresh("skip");
+    const beforeUnload = (event: BeforeUnloadEvent): void => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", beforeUnload);
+    const result = await saveLibraryScene(this.deps.api, name, this.namedScene).finally(() => {
+      this.savingScene = false; window.removeEventListener("beforeunload", beforeUnload);
+    });
+    if (this.disposed || key !== this.draftKey || generation !== this.documentGeneration) return;
     if (result.ok) {
-      this.rememberSlot(name.trim());
-      this.markSaved(`saved to ${name.trim()}`);
+      this.acceptNamedSave(result.entry, key, signature, generation, "saved to " + name.trim());
     } else {
-      this.toolbarNotice = result.error ?? "Save failed";
+      this.toolbarNotice = "Save failed: " + result.error;
       this.refresh("skip");
     }
   }
 
-  private loadScene(slotName?: string): void {
+  private async loadScene(slotName?: string): Promise<void> {
     const name = (slotName ?? window.prompt("Load saved scene", "editor-scene"))?.trim();
     if (!name) return;
-    if (this.openEditorDocument(() => this.deps.api.load(name), "loaded " + name)) this.rememberSlot(name);
+    const key = this.draftKey;
+    try {
+      const error = await this.openPersonalScene(LOCAL_SCENE_PREFIX + name);
+      if (this.disposed || (error && key !== this.draftKey)) return;
+      if (error) this.toolbarNotice = error;
+      else { this.toolbarNotice = "loaded " + name; this.rememberSlot(name); }
+      this.refresh("force");
+    } catch { this.toolbarNotice = "Le stockage de ce navigateur est indisponible."; this.refresh("skip"); }
   }
 
   private importSceneFile(): void {
@@ -3976,7 +4277,10 @@ ${preset.provenance.note}`),
   }
 
   dispose(): void {
+    this.disposed = true;
     this.flushDraft();
+    this.closeSaveDialog?.();
+    this.simpleStudio.dispose();
     const dom = this.deps.renderer.domElement;
     dom.removeEventListener("pointerdown", this.onPointerDown);
     dom.removeEventListener("pointerup", this.onPointerUp);
@@ -3995,6 +4299,7 @@ ${preset.provenance.note}`),
     this.gizmo.dispose();
     for (const root of this.roots) root.remove();
     delete document.documentElement.dataset.gxEditor;
+    delete document.documentElement.dataset.gxStudio;
   }
 }
 

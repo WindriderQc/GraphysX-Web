@@ -354,24 +354,7 @@ export class AgentLevelLibrary {
 
   importAscii(source: AgentLevelAsciiImport): AgentLevelResult<AgentLevelState> {
     try {
-      if (!Array.isArray(source.rows) || source.rows.length === 0) throw new Error("ASCII import requires at least one row");
-      const width = source.rows[0]?.length ?? 0;
-      if (width === 0 || source.rows.some((row) => typeof row !== "string" || row.length !== width)) throw new Error("ASCII rows must be non-empty and equal width");
-      const tiles = source.rows.flatMap((row, y) => [...row].map((symbol, x) => {
-        const tile = ASCII_TILES.get(symbol);
-        if (!tile) throw new Error(`Unknown ASCII tile '${symbol}' at ${x},${y}`);
-        return tile;
-      }));
-      validateSingletons(tiles);
-      return this.create({
-        id: source.id,
-        label: source.label,
-        width,
-        height: source.rows.length,
-        cellSize: source.cellSize,
-        race: source.race,
-        tiles
-      });
+      return this.create(parseLevelAscii(source));
     } catch (error) {
       return failure(error);
     }
@@ -510,6 +493,15 @@ function applyOperation(level: AgentLevelState, operation: AgentLevelOperation):
     return;
   }
   throw new Error(`Unsupported level operation: ${String((operation as { op?: unknown }).op)}`);
+}
+
+/** Parse an archive without reading or writing the visitor's personal level library. */
+export function parseLevelAscii(source: AgentLevelAsciiImport): AgentLevelState {
+  if (!Array.isArray(source.rows) || source.rows.length === 0) throw new Error("ASCII import requires at least one row");
+  const width = source.rows[0]?.length ?? 0;
+  if (width === 0 || source.rows.some(row => typeof row !== "string" || row.length !== width)) throw new Error("ASCII rows must be non-empty and equal width");
+  const tiles = source.rows.flatMap((row, y) => [...row].map((symbol, x) => { const tile = ASCII_TILES.get(symbol); if (!tile) throw new Error(`Unknown ASCII tile '${symbol}' at ${x},${y}`); return tile; }));
+  return resolveDefinition({ schema: GRAPHYSX_AGENT_LEVEL_SCHEMA, id: source.id, label: source.label?.trim() || humanizeId(source.id), width, height: source.rows.length, cellSize: source.cellSize ?? 2.6, race: source.race, tiles }, 0);
 }
 
 function resolveDefinition(definition: AgentLevelDefinition, revision: number): AgentLevelState {
