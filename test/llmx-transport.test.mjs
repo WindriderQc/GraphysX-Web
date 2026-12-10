@@ -25,8 +25,9 @@ test('public LLMx reaches the same private Household and VoiX routes as the loca
   for (const profile of ['', '/family']) for (const [method, path, target] of routes) {
     assert.equal(llmxUrl('/llmx-api' + profile + path, method, origin), origin + '/api/consumers/nestor/v1/llmx' + profile + target);
   }
-  for (const name of ['browser-conversation.js', 'speech-language.js', 'voice-capture-worklet.js']) {
-    assert.equal(llmxUrl('/llmx-api/assets/' + name, 'GET', origin), origin + '/assets/household/' + name);
+  for (const name of ['spoken-time.js', 'speech-language.js', 'spoken-presentation.js', 'playback-hold.js',
+    'voice-settings.js', 'voice-capture.js', 'browser-conversation.js', 'voice-capture-worklet.js']) {
+    assert.equal(llmxUrl('/llmx-api/assets/' + name, 'GET', origin), origin + '/js/voice/' + name);
   }
   assert.equal(llmxUrl('/llmx-api/assets/voice-audio.js', 'GET', origin), origin + '/api/voix/player.js');
   assert.equal(llmxUrl('/llmx-api/voices', 'GET', origin), origin + '/api/voix/catalog');

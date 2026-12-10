@@ -1,3 +1,4 @@
+import { llmxAudioScripts } from '../server/llmx-target.mjs';
 import type { LlmXSpeechSample } from './llmx-contracts';
 import { llmxUrl } from "./llmx-transport";
 
@@ -30,7 +31,7 @@ export type LlmXAudioRuntime = {
   player: AudioRuntime;
   conversation: {
     Conversation: new (io: LlmXVoiceIO, changed: (state: string, detail?: string) => void) => LlmXVoiceConversation;
-    openAudio(signal: AbortSignal, onError: (error: Error) => void, options: { observeSpeech: boolean }): Promise<LlmXMicrophone>;
+    openAudio(signal: AbortSignal, onError: (error: Error) => void, options: { observeSpeech: boolean; captureScope: 'personal' | 'family' }): Promise<LlmXMicrophone>;
   };
 };
 declare global {
@@ -41,7 +42,7 @@ let runtimePromise: Promise<LlmXAudioRuntime> | undefined;
 /** Load the existing Household capture and VoiX player from the selected connection. */
 export function loadLlmXAudio(): Promise<LlmXAudioRuntime> {
   if (!runtimePromise) runtimePromise = (async () => {
-    for (const name of ['speech-language.js', 'voice-audio.js', 'browser-conversation.js']) {
+    for (const name of llmxAudioScripts) {
       await new Promise<void>((resolve, reject) => {
         const script = document.createElement('script');
         const finish = (error?: Error) => {
