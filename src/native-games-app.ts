@@ -5,6 +5,7 @@ import { keepPresentationPoses } from "./game-presentation";
 import { visibleSceneBounds } from "./visible-scene-bounds";
 import { composeNativeGame, NATIVE_GAMES_SOURCE, type NativeGameProfile, type NativeGamesSource } from "./native-games-scene";
 import { ARDUINO_MATERIALS_SOURCE } from "./arduino-native-scene";
+import { ARDUINO_CONTROLS_SOURCE } from "./arduino-mouse-drive";
 import { BALLZ18_SOURCE, type Ballz18Source } from "./ballz18-scene";
 import { SUZANNE_AIRPLANE_ID, SUZANNE_FLIGHT_TAG, suzanneAirplaneEvidence } from "./suzanne-airplane-scene";
 import arduinoEvidence from "./content/arduino-native.json";
@@ -23,7 +24,12 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     <label>Version retrouvée<select data-ng-profile aria-label="Version d’origine"></select></label><p data-ng-summary></p><p data-ng-record hidden></p><button class="gx-ng-primary" data-ng-play>Jouer la source</button>
     <div class="gx-ng-views"><button data-ng-frame>Vue d’ensemble</button><button data-ng-flight hidden>Vue du trajet</button></div><button data-ng-retry hidden>Réessayer le chargement</button>
     <div data-ng-math hidden><label>Formule<select data-ng-formula aria-label="Formule source"><option value="parabola">Parabole · ax² + bx + c</option><option value="slope">Pente · mx + b</option></select></label><div class="gx-ng-parameters"></div><p>X reste sans effet, comme dans les équations retrouvées.</p></div>
-    <p data-ng-notice role="status"></p><details><summary>Origine et adaptations</summary><p data-ng-camera></p><p data-ng-archived-record hidden></p><p>Les règles et la configuration caméra sont enregistrées dans le document. Le solveur, les commandes sûres et l’interface responsive utilisent le moteur actuel.</p><p>Les modes « tous les anneaux », « 5/10 tours » et « 2/5 minutes » de l’ancien en-tête étaient des TODO sans branchement retrouvé ; ils ne sont pas annoncés comme des modes natifs terminés.</p><a href="${NATIVE_GAMES_SOURCE}" target="_blank" rel="noopener">Voir les sources et leurs empreintes ↗</a><p data-ng-materials hidden><a href="${ARDUINO_MATERIALS_SOURCE}" target="_blank" rel="noopener">Matériaux d’origine et adaptations TV3D ↗</a></p><pre data-ng-evidence></pre></details></article>
+    <p data-ng-notice role="status"></p><details><summary>Origine et adaptations</summary><p data-ng-camera></p><p data-ng-archived-record hidden></p><p>Les règles et la configuration caméra sont enregistrées dans le document. Le solveur, les commandes sûres et l’interface responsive utilisent le moteur actuel.</p><p>Les modes « tous les anneaux », « 5/10 tours » et « 2/5 minutes » de l’ancien en-tête étaient des TODO sans branchement retrouvé ; ils ne sont pas annoncés comme des modes natifs terminés.</p><a href="${NATIVE_GAMES_SOURCE}" target="_blank" rel="noopener">Voir les sources et leurs empreintes ↗</a>
+    <div data-ng-arduino-sources hidden>
+      <p><a href="${ARDUINO_MATERIALS_SOURCE}" target="_blank" rel="noopener">Matériaux d’origine et adaptations TV3D ↗</a></p>
+      <p><a href="${ARDUINO_CONTROLS_SOURCE}" target="_blank" rel="noopener">Commandes d’origine ↗</a></p>
+      <p><a href="?app=device-lab&amp;intro=0" target="_blank" rel="noopener">Simuler le robot Arduino au laboratoire ↗</a></p>
+    </div><pre data-ng-evidence></pre></details></article>
     <div class="gx-ng-playbar" hidden><button data-ng-menu>Sources</button><button data-ng-next hidden>Niveau suivant</button></div>`;
   root.append(surface); document.title = "GraphysX · Jeux d’origine";
   const el = <T extends HTMLElement = HTMLElement>(s: string) => surface.querySelector<T>(s)!;
@@ -64,7 +70,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     }
     el("[data-ng-summary]").textContent = summary;
     const localProfile = arduinoProfile(p?.id);
-    el("[data-ng-materials]").hidden = !localProfile;
+    el("[data-ng-arduino-sources]").hidden = !localProfile;
     const record = el("[data-ng-record]"), archivedRecord = el("[data-ng-archived-record]");
     record.hidden = archivedRecord.hidden = !localProfile;
     if (localProfile) {

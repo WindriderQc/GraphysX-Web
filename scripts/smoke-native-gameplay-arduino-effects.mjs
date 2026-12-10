@@ -95,6 +95,86 @@ async function play(page) {
   await page.locator(".gx-bz-source-hud").waitFor();
 }
 
+async function verifyMouseDrive(page) {
+  const start = [-18, .74, 1.2];
+  await page.evaluate(start => {
+    const host = window.__GRAPHYSX_HOST__, api = window.__GRAPHYSX__;
+    const id = api.rules.get().subjectId;
+    host.world.applyHostPoses([{ id, position: start, quaternion: [0, 0, 0, 1] }]);
+    host.setRenderOnDemand(false);
+  }, start);
+  // Wait for the following camera to settle on the staged player before
+  // projecting a ground point for the real pointer input.
+  await page.waitForFunction(() => window.__GRAPHYSX_HOST__.camera.position.x < -30);
+  const { x, y } = await page.evaluate(() => {
+    const host = window.__GRAPHYSX_HOST__, api = window.__GRAPHYSX__;
+    const id = api.rules.get().subjectId;
+    host.camera.updateMatrixWorld();
+    const target = host.world.getEntityObject(id).position.clone().set(-18, 0, 7).project(host.camera);
+    const { left, top, width, height } = host.renderer.domElement.getBoundingClientRect();
+    const samples = [];
+    const stop = host.subscribeFrame(() => samples.push(api.query({ ids: [id] })[0].steering.thrust));
+    window.__arduinoMouseSmoke = { samples, stop };
+    api.pause(false);
+    return { x: left + (target.x + 1) * width / 2, y: top + (1 - target.y) * height / 2 };
+  });
+  const ball = () => page.evaluate(() => {
+    const api = window.__GRAPHYSX__;
+    return api.query({ ids: [api.rules.get().subjectId] })[0];
+  });
+  await page.mouse.move(x, y);
+  assert.equal((await ball()).steering.thrust, 0);
+  assert.ok(Math.abs(Math.abs((await ball()).steering.headingDegrees) - 180) < 8, "Mouse aim uses the ground point");
+  await page.mouse.down();
+  await page.waitForFunction(start => {
+    const api = window.__GRAPHYSX__;
+    const subject = api.query({ ids: [api.rules.get().subjectId] })[0];
+    return subject.steering.thrust >= .99 && subject.position[2] - start[2] > .04;
+  }, start);
+  const full = await ball();
+  // Release over the HUD. Canvas capture must still deliver the release.
+  await page.mouse.move(550, 34);
+  await page.mouse.up();
+  await page.waitForFunction(() => {
+    const api = window.__GRAPHYSX__;
+    return api.query({ ids: [api.rules.get().subjectId] })[0].steering.thrust === 0;
+  });
+  const throttle = await page.evaluate(() => {
+    const { samples, stop } = window.__arduinoMouseSmoke;
+    stop(); delete window.__arduinoMouseSmoke;
+    return samples;
+  });
+  const peak = throttle.findIndex(value => value >= .99);
+  assert.ok(peak > 0 && throttle.slice(0, peak).some(value => value > 0 && value < .95), "Throttle ramps up");
+  assert.ok(throttle.slice(peak + 1).some(value => value > 0 && value < .95), `Throttle ramps down on release, got ${throttle.slice(-24)}`);
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.waitForFunction(() => {
+    const api = window.__GRAPHYSX__;
+    return api.query({ ids: [api.rules.get().subjectId] })[0].steering.thrust > .2;
+  });
+  await page.keyboard.press("Escape");
+  assert.equal((await ball()).steering.thrust, 0, "Pause cuts the drive immediately");
+  await page.mouse.up();
+  await page.locator('[data-gx-pause-action="resume"]').click();
+  await drawStudio(page);
+  assert.equal((await ball()).steering.thrust, 0, "Resume requires another click");
+  await freeze(page);
+  await page.screenshot({ path: path.join(output, "level2-source-mouse.png") });
+  await page.keyboard.press("KeyC");
+  await page.getByText(/Caméra libre · flèches/).waitFor();
+  const camera = () => page.evaluate(() => window.__GRAPHYSX_HOST__.camera.position.toArray());
+  const beforeOrbit = await camera();
+  await page.mouse.move(580, 410);
+  await page.mouse.down();
+  await page.mouse.move(615, 425, { steps: 4 });
+  await page.mouse.up();
+  assert.notDeepEqual(await camera(), beforeOrbit, "Free camera drag still orbits");
+  assert.equal((await ball()).steering.thrust, 0, "Orbit drag does not drive");
+  return { droveTowardsPointer: full.position[2] - start[2], rampUp: true, rampDown: true, releasedOverHud: true, pauseClearsDrive: true, cameraDragIsNeutral: true };
+}
+
 async function step(page, seconds) {
   assert.equal((await page.evaluate(seconds => window.__GRAPHYSX__.step(seconds), seconds)).ok, true);
 }
@@ -319,6 +399,7 @@ try {
   assert.ok(pickup(await samples(page)).count > 0);
   await page.waitForFunction(score => document.querySelector(".gx-bz-status")?.textContent.includes("Record local : " + score), best.toFixed(2));
 
+  const mouseDrive = await verifyMouseDrive(page);
   await openLevel(page, 1);
   const level1Materials = await inspectMaterials(page, 1);
   assert.equal((await application(page)).record.score, null);
@@ -367,7 +448,7 @@ try {
   await writeFile(path.join(output, "arduino-effects.json"), JSON.stringify({
     passed: true, base, smokePixels, pickupPixels, level2Best: best,
     allLevels: [Math.fround(a.lastLap.score), best, thirdBest],
-    materials: [level1Materials, level2Materials, level3Materials],
+    materials: [level1Materials, level2Materials, level3Materials], mouseDrive,
     movement: { actors: inMotion.length, movedHumans, changedHeadings, savedWanderControllers: true },
     checks: ["source materials in play and cold Studio", "random respawn", "dynamic wander", "pause", "world-space smoke", "player-only pickup", "one-shot reset and decay", "ordered lap",
       "restart", "cold Studio", "two-tab transaction", "independent levels", "storage denial"],

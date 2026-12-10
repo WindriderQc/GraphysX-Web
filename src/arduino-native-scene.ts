@@ -3,6 +3,7 @@ import type { AgentWorldRulesDefinition } from "./agent-world-rules";
 import motion from "./content/arduino-human-motion.json";
 import evidence from "./content/arduino-native.json";
 import airplane from "./content/suzanne-airplane.json";
+import { ARDUINO_MAX_TORQUE } from "./arduino-mouse-drive";
 
 export const ARDUINO_RESCUE_PLANE = "arduino-airplane";
 export const ARDUINO_MATERIALS_SOURCE = "/assets/ports/arduino-native/materials-v1.json";
@@ -81,6 +82,7 @@ export function composeArduinoRules(
       if (entity.id === subject) return {
         ...entity, transform: { ...entity.transform, position: spawn },
         geometry: { radius, radialSegments: 32 }, physics: { ...entity.physics, mode: "dynamic" as const, mass: 1 },
+        ...(entity.steering && { steering: { ...entity.steering, driveMode: "torque" as const, force: ARDUINO_MAX_TORQUE * scale ** 2 } }),
       };
       if (entity.parentId === subject && entity.type === "model") return { ...entity, asset: { id: "archive-suzanne2-super-cage", fitSize: 2 * radius } };
       if (entity.id === arrow) return { ...entity, asset: { id: "archive-ballfire", fitSize: 1.8 * radius }, transform: { ...entity.transform, position: spawn } };

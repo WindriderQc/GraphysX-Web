@@ -11,6 +11,7 @@ import { productAssetManifest } from '../scripts/product-assets.mjs';
 const { armRun, advanceRun } = await importBrowserModule(new URL('../src/agent-world-rules.ts', import.meta.url));
 const { resolveAgentWorldFormula, evaluateFormulaHeight, AgentWorldFormulaField } = await importBrowserModule(new URL('../src/agent-world-formula.ts', import.meta.url));
 const { presentationHud } = await importBrowserModule(new URL('../src/game-presentation.ts', import.meta.url));
+const { advanceArduinoThrottle, ARDUINO_MAX_TORQUE } = await importBrowserModule(new URL('../src/arduino-mouse-drive.ts', import.meta.url));
 const ids = new Set(['ball', 'half', 'finish', 'ring1', 'ring2', 'ring3']);
 const snapshot = (nowSeconds = 0, hidden = []) => ({ nowSeconds, entities: ['ring1','ring2','ring3'].map(id => ({ id, tags: ['collectible'], visible: !hidden.includes(id) })) });
 const rules = () => ({ schema:'graphysx.agent-rules/v1', subjectId:'ball', checkpoints:[{triggerId:'half'}], finish:{triggerId:'finish'}, collectibles:{tag:'collectible',requiredToFinish:false}, laps:3 });
@@ -167,4 +168,24 @@ test('the release claims each byte-identical ArduinoGUI material map', async () 
     assert.equal(bytes.length, map.bytes, map.path);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), map.sha256, map.path);
   }
+});
+
+test('the archived ArduinoGUI throttle takes ten reference ticks to reach and leave full torque', async () => {
+  const url = '/assets/ports/arduino-native/controls-v1.json';
+  const controls = JSON.parse(await fs.readFile(new URL('../public' + url, import.meta.url)));
+  const { files } = await productAssetManifest();
+  assert.ok(files.includes(url));
+  assert.equal(controls.game.throttle.maxTorque, ARDUINO_MAX_TORQUE);
+  const { stepPerUpdate, maxTorque } = controls.game.throttle;
+  const delta = 1 / controls.web.referenceUpdatesPerSecond;
+  let throttle = 0;
+  for (const held of [true, false]) {
+    for (let tick = 1; tick <= 10; tick++) {
+      throttle = advanceArduinoThrottle(throttle, held, delta);
+      const expected = held ? tick * stepPerUpdate : maxTorque - tick * stepPerUpdate;
+      assert.ok(Math.abs(throttle * maxTorque - expected) < 1e-12);
+    }
+  }
+  assert.equal(advanceArduinoThrottle(0, false, delta), 0);
+  assert.equal(advanceArduinoThrottle(1, true, delta), 1);
 });
