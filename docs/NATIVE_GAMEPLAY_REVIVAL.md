@@ -218,13 +218,31 @@ effets et les mesures de déplacement. [Relevé des jeux d’origine](../public/
   d’origine. TV3D appliquait aussi un décalage de hauteur sur les surfaces à
   relief. [Relevé des matériaux et empreintes](../public/assets/ports/arduino-native/materials-v1.json).
 
+### Conduite PC et panneau Arduino
+
+- `BallZScreen.cs` transmet le clic maintenu à `Zk::setThrottle`. `SceneEditor.cpp`
+  projette la souris sur le sol à Y = 0. Le contrôleur C++ augmente ou réduit
+  le couple de 0,05 par mise à jour et le borne entre 0 et 0,5.
+- Les trois profils composent une bille pilotée par couple. Le clic maintenu
+  et le relâchement parcourent chacun la rampe en dix mises à jour de référence
+  à 60 Hz, soit environ 167 ms. Le couple suit le carré de l’échelle du plateau.
+  Les contacts, l’inertie et le saut au sol utilisent Rapier. Le clavier, la
+  manette et les boutons tactiles sont des commandes Web. La pause et la perte
+  de focus coupent l’accélération. En caméra libre (`C`), le clic fait pivoter
+  la vue. Le Studio conserve la configuration de conduite dans le document,
+  avec une reprise au neutre.
+- La fenêtre série `ArduinoGUI.cs` envoie les ordres du robot PhysXRobot.
+  La bille utilise un autre chemin, de `FormTv` à `ZombieKiller`. Le lien
+  du jeu ouvre la simulation PhysX Robot déjà présente au laboratoire.
+  [Relevé des commandes et des chemins natifs](../public/assets/ports/arduino-native/controls-v1.json).
+
 ## Comportements encore à vérifier ou à porter
 
 - `GamePlayScreen.h` décrit « tous les anneaux », «5/10 tours» et «2/5 minutes» dans
   un commentaire TODO. Le callback Start de SelectRace ne transfère pas ces options.
   Ces choix ne sont pas annoncés comme des modes natifs achevés.
-- Le décalage de hauteur et l’équation d’éclairage TV3D restent à qualifier,
-  ainsi que la sélection PC/Arduino.
+- Le décalage de hauteur, l’équation d’éclairage TV3D et la parité des
+  contacts et de l’inertie Newton en conduite restent à qualifier.
 - Les projectiles et les autres interactions spécifiques des anciens hosts restent
   un lot distinct : ce lot qualifie leurs règles, leurs compteurs et leurs caméras.
 - World1, Map1, Great Slide et les maquettes de pistes gardent leurs défis/visites

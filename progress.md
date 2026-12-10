@@ -6010,3 +6010,8 @@ User request: "Lets go!! Retrouve le StockRoom/Spline.xml d’origine et compare
 - The three source profiles use the original six repeats per floor axis. The Level 2 Wood03 normal map is byte-identical to StockRoom. Level 3 applies the archived Two Way binding to entire blocks. The port restores red finish towers, blue halfway towers and blue flame humans.
 - The material evidence records eight exact texture maps and the unresolved Level 3 normal filename. The Web uses tangent-space normals and adds an overhead key to keep the third board readable under the night sky.
 - The browser smoke reads the maps from rendered meshes, checks the three boards and exercises cold Studio reopen alongside the effects and records.
+
+## ArduinoGUI mouse driving
+
+- The native host picks a flat ground point. A held mouse button raises torque from 0 to 0.5 by 0.05 per update, and release reduces it at the same rate. The Web uses a 60 Hz reference and the existing Rapier torque drive.
+- The play test checks aim, intermediate throttle levels, real displacement, release over the HUD and pause/resume after a cold Studio reopen. The source details link the separate PhysXRobot serial form to its existing simulated bench.

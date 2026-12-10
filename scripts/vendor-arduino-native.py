@@ -245,10 +245,43 @@ def run(archive, check):
     }
     output(f"public{ASSET_DIR}/materials-v1.json", (json.dumps(materials, indent=2) + "\n").encode("utf-8"))
 
+    controls = {
+        "schema": "graphysx.arduino-controls/v1",
+        "revision": REVISION,
+        "sources": [
+            {"path": file, **fingerprint(read(file))}
+            for file in (
+                "ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs", "ArduinoGUI/ArduinoGUI/ScreenSys/FormTv.cs",
+                "ArduinoGUI/ArduinoGUI/FormLevels.Designer.cs", "GfxNet/Zk.cpp",
+                "GraphysX/SceneEditor.cpp", "GraphysX/ZombieKiller.cpp", "GraphysX/ZombieKiller.h",
+                "ArduinoGUI/ArduinoGUI/ArduinoGUI.cs", "ArduinoGUI/ArduinoGUI/ArduinoGUI.Designer.cs",
+                "ArduinoGUI/ArduinoCode/PhysXRobot/PhysXRobot.ino",
+            )
+        ],
+        "game": {
+            "target": "Mouse pick on the flat landscape at Y=0",
+            "throttle": {"initialTorque": 0, "stepPerUpdate": .05, "maxTorque": .5},
+            "axes": ["direction.z", "0", "-direction.x"],
+            "jump": "Space flags a grounded vertical jump",
+        },
+        "robot": {
+            "target": "PhysXRobot firmware through the separate ArduinoGUI serial form",
+            "portSettings": {"baudRate": 9600},
+            "webSimulation": "?app=device-lab",
+        },
+        "web": {
+            "referenceUpdatesPerSecond": 60,
+            "torqueScale": "Squared world units per source unit at the same player mass",
+            "adaptations": ["Rapier contact and angular speed limits", "Web keyboard, touch and gamepad controls", "Immediate cancellation on pause, blur and pointer cancellation"],
+        },
+    }
+    output(f"public{ASSET_DIR}/controls-v1.json", (json.dumps(controls, indent=2) + "\n").encode("utf-8"))
+
     print(f"PASS {len(sources)} sources, {len(media)} exact files and {len(flame_frames)} unresampled flame frames")
     print(f"PASS {frame.width}×{frame.height} source particle RGBA and ArduinoGUI effects evidence")
     print(f"PASS {len(motion['sources'])} pinned ArduinoGUI human movement sources")
     print(f"PASS {len(materials_media)} byte-identical TV3D material maps and source evidence")
+    print(f"PASS {len(controls['sources'])} pinned ArduinoGUI control and robot sources")
 
 
 if __name__ == "__main__":

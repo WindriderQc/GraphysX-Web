@@ -312,8 +312,8 @@
         "datedFinding": "Covered by the modern BallZ loop, not reconstructed as this exact screen version"
       },
       "disposition": "mapped-current",
-      "current": "Les trois profils ArduinoGUI retrouvent les vingt anneaux, leurs jetons, leur jet rouge, le score et le record par niveau, le tracé du dernier tour, la caméra orbitale, la piste et le sauvetage AirplaneLP. Les matériaux restaurent les sols à 6 × 6, les tours rouges et bleues, le relief Wood03 et les flèches sur les blocs du Level 3. Les dix humains du Level 2 reprennent leur couleur bleue, leurs flammes, leur fumée et leur déplacement par poussée et virages aléatoires.",
-      "remaining": "Les contacts et l’inertie Newton, le décalage de hauteur et l’éclairage TV3D ainsi que le matériel Arduino restent à qualifier. Le chemin exact de la normale Metal03 du Level 3 est introuvable dans l’archive inspectée. Le port ajuste les angles de la caméra, borne la chute Web et cadence les virages sur la simulation Rapier.",
+      "current": "Les trois profils ArduinoGUI retrouvent les vingt anneaux, leurs jetons, leur jet rouge, le score et le record par niveau, le tracé du dernier tour, la caméra orbitale, la piste et le sauvetage AirplaneLP. Les sols reprennent leurs textures à 6 × 6, et les dix humains du Level 2 retrouvent leurs flammes, la fumée et leurs déplacements. La bille vise au sol et roule par couple progressif pendant le clic. Le panneau Arduino pilote le robot PhysXRobot, accessible au laboratoire en simulation.",
+      "remaining": "Les contacts et l’inertie Newton, le décalage de hauteur et l’éclairage TV3D restent à qualifier. Le chemin exact de la normale Metal03 du Level 3 est introuvable dans l’archive inspectée. Le port cale la rampe de couple sur 60 mises à jour par seconde et cadence les virages sur Rapier.",
       "implementation": [
         "src/ballz-level-scene.ts",
         "src/native-games-scene.ts",
@@ -321,6 +321,8 @@
         "src/arduino-game-effects.ts",
         "src/arduino-records.ts",
         "src/agent-world-wander.ts",
+        "src/arduino-mouse-drive.ts",
+        "public/assets/ports/arduino-native/controls-v1.json",
         "public/assets/ports/arduino-native/materials-v1.json",
         "public/assets/ports/native-gameplay-v5.json"
       ],
