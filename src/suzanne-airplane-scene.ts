@@ -8,16 +8,18 @@ export const SUZANNE_FLIGHT_TAG = "suzanne-source-flight";
 const pathId = "native-suzanne-airplane-path";
 const carrierId = "native-suzanne-airplane-carrier";
 const guideId = "native-suzanne-airplane-guide";
-const scale = 2.4;
+export const SUZANNE_SCALE = 2.4;
+export const suzanneWorldPosition = ([x, y, z]: number[]): AgentWorldVector3 => [
+  (x - 20) * SUZANNE_SCALE, y * SUZANNE_SCALE, (z - 20) * SUZANNE_SCALE,
+];
+const scale = SUZANNE_SCALE;
 
 export const suzanneAirplaneEvidence = source;
 
 export function suzanneAirplaneEntities(): AgentWorldEntityDefinition[] {
   // Match both recovered Suzanne boards. The separate spline visit uses a
   // different basis. Scene3D's XML reader forwards x/y/z unchanged.
-  const points = source.points.map(([x, y, z]): AgentWorldVector3 => [
-    (x - 20) * scale, y * scale, (z - 20) * scale,
-  ]);
+  const points = source.points.map(suzanneWorldPosition);
   const entities: AgentWorldEntityDefinition[] = [
     {
       id: pathId, type: "spline", label: "Avion · boucle de vol",

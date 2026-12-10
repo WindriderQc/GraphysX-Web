@@ -104,7 +104,7 @@ export async function productAssetManifest() {
   for (const texture of nativeParticles.reconstructedTextures) wanted.add(texture.url);
   // The XR adapter uses same-origin generic input profiles, never a required model CDN.
   for (const url of await xrAssetManifest()) wanted.add(url);
-  for (const source of ["src/quest3-scene.ts", "src/agent-world-gltf.ts"]) {
+  for (const source of ["src/quest3-scene.ts", "src/agent-world-gltf.ts", "src/maison-app.ts"]) {
     for (const url of await anyAssetLiterals(source)) wanted.add(url);
   }
 

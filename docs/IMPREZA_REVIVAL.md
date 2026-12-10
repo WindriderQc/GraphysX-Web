@@ -75,6 +75,16 @@ prototype are not certified historical vehicle choices or source worlds in this 
 
 ## Shared vehicle vocabulary and validation
 
+### Piste Ovale display model
+
+The Garage uses the original green MGR4 surface from `AtmelCubx/PisteOvale.tvm`.
+The 264 vertices, 236 triangles and single untextured material match the second
+copy in `Yanik C++ BCKUP/Media/Models`. The table uses the native mesh origin at
+1:29 scale. The original CarScene source binds its own terrains. The previous
+track asset ID remains available for scenes saved with it. Regenerate and verify
+the conversion with `node scripts/vendor-piste-ovale.mjs --check`.
+[Original TVM fixture](../test/fixtures/piste-ovale.tvm).
+
 `steering.vehicle` describes chassis-local suspension attachments and wheel entity ids,
 radius, spring/damper/traction tuning, drive/brake force, steering rate/limit and speed cap.
 `steerLive(id,{thrust,turn,brake})` is transient. Wheels are ordinary non-physics root

@@ -81,6 +81,9 @@ de deux RAR pertinents (`AtmelCubx63_2003.rar`, `CubXScene.rar`). Les six XML so
 par SHA-256 aux trois sources : ils ne contiennent pas une composition plus complète.
 Les noms approchants FBX ne sont pas substitués sans preuve. Ce constat ne prouve pas une
 perte définitive et ne certifie pas l’examen de toutes les archives compressées ou hors ligne.
+Le relevé du 10 décembre couvre aussi les index de 139 chemins de conteneurs et
+les 27 révisions historiques accessibles. Les deux noms restent sans correspondance.
+[Périmètre du relevé](REVIVAL_STATUS.md#clôture-du-recensement-du-10-décembre-2026).
 
 Le [suivi central](REVIVAL_STATUS.md) et les fiches 42–44 du
 [recensement](REVIVAL_CENSUS.md#archive-census-42) gardent ces limites séparées des autres

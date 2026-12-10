@@ -79,9 +79,10 @@ ordinary v2 model payload: all **76 named mesh parts**, source world transforms,
 UVs and material groups. Exact duplicate vertices are welded within `1e-7` world units;
 numeric output is rounded to seven decimals. The original centimetre conversion is `0.01`.
 The mesh remains available to agents through `api.assets()` and editable through ordinary
-model material slots. Source hierarchy is baked into one named-mesh model; Blender lighting
-and field of view are adapted. The unpacked Desktop photograph was already absent and has
-not been fabricated. This remains a partial revival, with complete recovered geometry.
+model material slots. Source hierarchy is baked into one named-mesh model. The visit uses
+adapted lighting and field of view. The original background reference photograph was found
+in the Datalake and is available under **Photo de référence** in the Cuisine visit.
+[Background image binding](../scripts/fixtures/prototypes/cuisine-reference.json).
 
 **Maison / Blender.** The complete 24-part house is recovered by the same converter.
 Maison, Cuisine and the earlier massing study share one catalogue destination. Switching
@@ -183,7 +184,7 @@ It is a current creation experience, separate from the source-fidelity work belo
 | --- | --- |
 | CubX/CubZ actors and native MenuManager | CubZ's three full actors remain in Archives and its old study in Lab. The distinct [CubX/Atmel welcome](CUBX_ATMEL.md) restores Get2..8, opening, eight original outer selection meshes, Earth/grid, System/Tools, arrow, MenuDomo, source glyphs and sampled terrain. Its cycles, local schedule edits and Studio handoff use the shared runtime. CubZ's separate 32 internal keys and common exit are now [explicitly reconstructed](CUBZ_BUTTONS.md) with source numbering and current destinations. Their historical models/destinations, hardware transport and native rendering/solver parity remain unestablished. |
 | `FlightXScene.cpp`, pipe1, Airplane | Original TVMs, all 51 surface groups, six BMPs, native pipe placement and Atmel/2011 poses are recovered. SDK forward semantics replace the inferred X-coordinate mapping. Four modern training forms are playable using shared rules; native solver/timing/material parity and historical gate/lap layouts remain unproven. |
-| Maison, Kitchen, Unity Arena and Common Room | Complete recovered mesh geometry is reachable. Exact historical lighting/rendering and the absent external Kitchen photograph remain outside parity. |
+| Maison, Kitchen, Unity Arena and Common Room | Recovered mesh geometry is reachable, and Cuisine offers the original reference image. Historical lighting and render parity remain open. |
 | `CarScene.cpp`, `Vehicule.cpp`, heightmaps and orphan car packs | Atmel and later RacinX are now distinct editable worlds with original TVM parts, source heightfields, 100 later rings and an explicitly adapted Rapier drive. See [IMPREZA_REVIVAL.md](IMPREZA_REVIVAL.md). Native tire/network/audio parity and bindings for orphan cars remain unproven. |
 | Serial/Arduino, TCP, NotesManager | Retain protocol/UI evidence. Simulated controls do not certify physical devices, networking or persistence. No hardware transport was opened in this pass. |
 | Native shaders, sky and animated menus | Keep source contracts and exact assets. Distinguish modern PBR/JPEG/curve adapters from source parity; avoid promoting every shader study to a game. |

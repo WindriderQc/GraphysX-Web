@@ -2,6 +2,14 @@
 
 Original prompt: "lets go then, lets make this happen!!"
 
+## 2026-12-10 — Archive reconciliation closeout
+
+- Verify the 54 reconciled archive records and the unresolved media names against the two read-only archive checkouts and the StockRoom copy. The 27 reachable revisions contribute 131 distinct container blobs confirmed byte-identical to indexed files. Keep CubZ's original internal buttons, the two named XML models, four exact texture files and the NotesManager layout open with bounded evidence.
+- Restore the BallZ2015 form binding to Airplane.x and measure its seven-point loop in the copied TV3D 6.5 DLL at source speed 4. The Web comparison samples the original route through the first loop, then exercises follow, isolated restart and a cold Studio save.
+- Decode the original green Piste Ovale MGR4 material for the Garage. Read the Blender Level1 SDNA and confirm that the Tex slot has no texture data. Keep the source and checked fixture intact.
+- Resolve Cuisine.blend's missing Desktop image by filename in the Datalake. Its BGpic binding makes it a reference photo. Restore access in the Cuisine visit and verify the served JPEG and scene preservation.
+- Restore both Suzanne hosts' ten moving flame actors, campfire, test cone, planetary backdrop, original intro and piano, and export the Finish sign using TV3D's original font call. Restore B and the Results flow. Retain original asset URLs for stored scenes and keep transient shots and soundtrack playback outside authored documents.
+
 ## 2026-12-04 — Emitter-key animation and unresolved texture reconstructions
 
 - Continue from public 7c8b4da in isolated codex/revive-emitter-animation. Capture the original archive and eleven pre-existing Web checkouts; protect all dirty files, source media, proof folders and runtime dependencies. No hardware, homelab or MCP change.

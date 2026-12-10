@@ -199,7 +199,7 @@ function recoveredPbrProfile(assetId: string | null, materialName: string): Reco
       ? { shading: "standard", roughness: 0.9, metalness: 0 }
       : { shading: "physical", roughness: 0.22, metalness: 0.16, clearcoat: 1, clearcoatRoughness: 0.12 };
   }
-  if (assetId === "archive-piste-ovale") return { shading: "standard", roughness: 0.8, metalness: 0.02 };
+  if (assetId === "archive-piste-ovale" || assetId === "archive-piste-ovale-native") return { shading: "standard", roughness: 0.8, metalness: 0.02 };
   if (assetId === "archive-slide-large") return { shading: "physical", roughness: 0.36, metalness: 0.08, clearcoat: 0.35, clearcoatRoughness: 0.3 };
   if (assetId === "archive-map1") return { shading: "standard", roughness: 0.82, metalness: 0 };
   // Dry canyon rock at 1:1 scale: fully rough so the kilometre-long faces read by form and

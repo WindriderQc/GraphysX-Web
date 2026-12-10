@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-12-05. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2026-12-10. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -43,14 +43,14 @@ Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive
 
 Source : 1. Scene3D application flow, ligne 49 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Deux profils Scene3D ajoutent le seuil actif de deux anneaux, les tours indépendants, le HUD source et sa caméra dans un document v2 éditable.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les deux profils Scene3D reprennent le seuil de deux anneaux, les tours indépendants, le HUD, la caméra et le lancer de bille sur B. Le Studio conserve les scènes et leurs règles. Les ajouts actifs du host sont présents dans les deux scènes, dont les humains en flammes, planètes, panneau Finish et sons.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Modes du commentaire TODO non implémentés dans la source. Extras du host et parité du solveur restent distincts.
+À poursuivre : Les modes du commentaire TODO et la parité du solveur restent à établir. Les billes lancées utilisent le pas Web de référence.
 
-Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/race-definitions.ts](../src/race-definitions.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json).
+Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/race-definitions.ts](../src/race-definitions.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json), [src/scene3d-gameplay-extras.ts](../src/scene3d-gameplay-extras.ts), [src/scene3d-host-scene.ts](../src/scene3d-host-scene.ts), [public/assets/ports/scene3d-finish.json](../public/assets/ports/scene3d-finish.json).
 
 Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 
@@ -59,15 +59,15 @@ Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive
 
 Source : 1. Scene3D application flow, ligne 50 du recensement. État daté : `RESTORED`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le résultat, les records et la reprise existent dans la couche de jeu actuelle.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les résultats Suzanne affichent le temps et le score sur le nombre total d’anneaux. Niveau suivant et Menu principal sont disponibles dans le dialogue.
 
 - Jeux → terminer une course — `after-race` ; [branchement](../src/main.ts).
 
-À poursuivre : Comparer chaque champ/transition des écrans natifs et les références de temps.
+À poursuivre : Les autres écrans actuels gardent leurs records et scores propres. La parité de l’interface et de l’horloge natives reste à comparer.
 
 Implémentation / données : [src/ballz-play.ts](../src/ballz-play.ts).
 
-Contrôles liés : [smoke-results-browser.mjs](../scripts/smoke-results-browser.mjs).
+Contrôles liés : [smoke-results-browser.mjs](../scripts/smoke-results-browser.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs).
 
 <a id="archive-census-05"></a>
 ## 5. Scene Editor Screen
@@ -248,7 +248,7 @@ Source : 3. Implemented legacy scene classes and modes, ligne 78 du recensement.
 
 - Accueil → Archives → CubZ — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
 
-À poursuivre : Les dessins et significations de toutes les touches natives restent partiellement reconstruits.
+À poursuivre : Les 33 modèles internes et l’affectation de leurs actions restent sans source confirmée après les recherches dans le code, les index de conteneurs et les révisions Git accessibles.
 
 Implémentation / données : [src/cubz-menu-scene.ts](../src/cubz-menu-scene.ts), [src/cubz-menu-app.ts](../src/cubz-menu-app.ts).
 
@@ -278,7 +278,7 @@ Source : 3. Implemented legacy scene classes and modes, ligne 80 du recensement.
 
 - Accueil → Archives — `archive-notes` ; [branchement](../src/main.ts).
 
-À poursuivre : Le modèle texte/édition/suppression/persistance natif n’est pas établi : les plaques ne sont pas un gestionnaire de notes complet.
+À poursuivre : NoteMgrGUI.layout demeure introuvable dans les racines inspectées. Aucun modèle natif de texte, édition, suppression ou persistance n’a été établi.
 
 Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts).
 
@@ -334,30 +334,30 @@ Contrôles liés : [smoke-revival-playground.mjs](../scripts/smoke-revival-playg
 
 Source : 3. Implemented legacy scene classes and modes, ligne 97 du recensement. État daté : `RESTORED`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La surface Blender complète est visitable : 33984 sommets évalués /11328 triangles, coordonnées natives, caméra et lampe d’origine adaptées, accès au Studio. Distinct des autres Level1.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La surface Blender complète est visitable : 33984 sommets évalués /11328 triangles, coordonnées natives, caméra et lampe d’origine adaptées, accès au Studio. Distinct des autres Level1. Le logement Tex est vide dans le .blend original.
 
 - Archives → Level1 Blender → Studio — [?app=blender-level1](https://graphysx.specialblend.ca/?app=blender-level1) ; [branchement](../src/main.ts).
 
-À poursuivre : Matériau procédural Blender Internal, rendu natif et composition/contrôleur de jeu non établis.
+À poursuivre : Rendu Blender Internal et composition ou contrôleur de jeu sans équivalence établie.
 
 Implémentation / données : [src/archive-prototypes-scene.ts](../src/archive-prototypes-scene.ts), [src/archive-prototypes-app.ts](../src/archive-prototypes-app.ts), [public/assets/ports/archive-prototypes.json](../public/assets/ports/archive-prototypes.json).
 
-Contrôles liés : [archive-prototypes.test.mjs](../test/archive-prototypes.test.mjs), [smoke-archive-prototypes.mjs](../scripts/smoke-archive-prototypes.mjs), [smoke-archive-prototypes-lifecycle.mjs](../scripts/smoke-archive-prototypes-lifecycle.mjs).
+Contrôles liés : [archive-prototypes.test.mjs](../test/archive-prototypes.test.mjs), [smoke-archive-prototypes.mjs](../scripts/smoke-archive-prototypes.mjs), [smoke-archive-prototypes-lifecycle.mjs](../scripts/smoke-archive-prototypes-lifecycle.mjs), [inspect-blender-media.py](../scripts/inspect-blender-media.py).
 
 <a id="archive-census-23"></a>
 ## 23. Maison Explorer
 
 Source : 3. Implemented legacy scene classes and modes, ligne 98 du recensement. État daté : `RESTORED`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les compositions Maison et Cuisine conservent leurs pièces d’origine et passent au Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les compositions Maison et Cuisine conservent leurs pièces et passent au Studio. La visite Cuisine donne accès à sa photo de référence d’origine retrouvée dans le Datalake.
 
 - Accueil → Archives → Maison & Cuisine — [?app=maison](https://graphysx.specialblend.ca/?app=maison) ; [branchement](../src/main.ts).
 
 À poursuivre : Caméra de visite/éclairage actuels ; garder l’étude de volumes distincte des compositions retrouvées.
 
-Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts), [src/maison-app.ts](../src/maison-app.ts).
+Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts), [src/maison-app.ts](../src/maison-app.ts), [src/maison-app.ts](../src/maison-app.ts), [scripts/fixtures/prototypes/cuisine-reference.json](../scripts/fixtures/prototypes/cuisine-reference.json).
 
-Contrôles liés : [smoke-maison.mjs](../scripts/smoke-maison.mjs).
+Contrôles liés : [smoke-maison.mjs](../scripts/smoke-maison.mjs), [inspect-blender-media.py](../scripts/inspect-blender-media.py).
 
 <a id="archive-census-24"></a>
 ## 24. Unity Arena Archive
@@ -457,12 +457,12 @@ Contrôles liés : [smoke-suzanne1.mjs](../scripts/smoke-suzanne1.mjs), [native-
 
 Source : 4. Authored BallZ arenas, ligne 110 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 2 termine après deux anneaux et montre le tracé du dernier tour. AirplaneLP reproduit le vol TV3D sur la spline StockRoom, en plus de l’avion du XML Suzanne 2. Son trajet est éditable dans le Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le trajet reste éditable dans le Studio. La composition retrouve aussi le décor et les acteurs chargés par le host.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne2` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Les extras du host et le couplage Newton de l’avion restent à établir. Les modes TODO demeurent documentés.
+À poursuivre : Le couplage Newton de l’avion et la fidélité du solveur restent à établir. Les modes TODO demeurent documentés.
 
 Implémentation / données : [src/archive-suzanne2-scene.ts](../src/archive-suzanne2-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/suzanne-airplane-scene.ts](../src/suzanne-airplane-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json).
 
@@ -657,7 +657,7 @@ Source : 6. Archived XML scene documents and sub-scenes, ligne 146 du recensemen
 
 - Archives → Mondes XML → MyWorld Copy → Ouvrir dans le Studio — [?app=xml-worlds&world=myworld-copy](https://graphysx.specialblend.ca/?app=xml-worlds&world=myworld-copy) ; [branchement](../src/main.ts).
 
-À poursuivre : Retrouver ArcheChinois.TVM dans les versions/compressés encore à examiner et établir le contexte physique natif. Une recherche négative par nom ne prouve pas une perte.
+À poursuivre : ArcheChinois.TVM demeure sans correspondance dans les index et révisions inspectés. Le contexte physique natif reste à établir.
 
 Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds.json](../public/assets/ports/archive-xml-worlds.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/xml-myworld-copy-scene.json](../src/content/xml-myworld-copy-scene.json), [src/xml-scene-environment.ts](../src/xml-scene-environment.ts).
 
@@ -672,7 +672,7 @@ Source : 6. Archived XML scene documents and sub-scenes, ligne 147 du recensemen
 
 - Archives → Mondes XML → TestWorld → Ouvrir dans le Studio — [?app=xml-worlds&world=testworld](https://graphysx.specialblend.ca/?app=xml-worlds&world=testworld) ; [branchement](../src/main.ts).
 
-À poursuivre : Retrouver bush1.X et une preuve des cibles des deux copies vides ; établir le contexte d’exécution physique. Les six copies XML comparées sont identiques aux sources.
+À poursuivre : bush1.X demeure sans correspondance dans les index et révisions inspectés. Les deux cibles vides restent indéterminées et le contexte physique natif reste à établir.
 
 Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds.json](../public/assets/ports/archive-xml-worlds.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json).
 
@@ -698,13 +698,13 @@ Contrôles liés : [smoke-revival-dominus.mjs](../scripts/smoke-revival-dominus.
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 149 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les sept points XML, six segments droits et AirplaneLP TVM sont visibles. Le contrôleur en boucle/vitesse constante/orientation est porté via un comportement v2, avec caméra de suivi et Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le formulaire BallZ2015 lance le contrôleur sur Airplane.x. Les sept points du XML, les six segments jaunes et les positions du vol TV3D à 4 unités/s sont établis. La visite et la caméra de suivi s’ouvrent dans le Studio.
 
 - Archives → Trajet spline → Studio — [?app=spline-flight](https://graphysx.specialblend.ca/?app=spline-flight) ; [branchement](../src/main.ts).
 
-À poursuivre : Interpolation et unité de vitesse TV3D exactes, invocation native de AddInteractions et variante Airplane liée à l’exécution restent non vérifiées.
+À poursuivre : Le port conserve une caméra Web et une horloge qui peut se positionner directement sur la spline. Le couplage Newton et l’exécution complète du formulaire natif restent sans équivalence.
 
-Implémentation / données : [src/archive-prototypes-scene.ts](../src/archive-prototypes-scene.ts), [src/archive-prototypes-app.ts](../src/archive-prototypes-app.ts), [public/assets/ports/archive-prototypes.json](../public/assets/ports/archive-prototypes.json).
+Implémentation / données : [src/archive-prototypes-scene.ts](../src/archive-prototypes-scene.ts), [src/archive-prototypes-app.ts](../src/archive-prototypes-app.ts), [public/assets/ports/archive-prototypes-v2.json](../public/assets/ports/archive-prototypes-v2.json), [scripts/fixtures/prototypes/ballz2015-motion.json](../scripts/fixtures/prototypes/ballz2015-motion.json).
 
 Contrôles liés : [archive-prototypes.test.mjs](../test/archive-prototypes.test.mjs), [smoke-archive-prototypes.mjs](../scripts/smoke-archive-prototypes.mjs), [smoke-archive-prototypes-lifecycle.mjs](../scripts/smoke-archive-prototypes-lifecycle.mjs).
 
@@ -788,16 +788,16 @@ Contrôles liés : [smoke-revival-dominus.mjs](../scripts/smoke-revival-dominus.
 
 Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 167 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La galerie conserve l’ovale 3DS et les anciennes voitures ; les mondes TVM Impreza sont une autre destination.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La Galerie présente la Piste Ovale TVM avec son groupe MGR4 vert à l’échelle 1:29. Les mondes CarScene d’Impreza sont accessibles dans leur visite dédiée.
 
 - Accueil → Archives — `archive-garage` ; [branchement](../src/main.ts).
 - Archives → Impreza — [?app=impreza](https://graphysx.specialblend.ca/?app=impreza) ; [branchement](../src/main.ts).
 
-À poursuivre : La conduite sur PisteOvale natif, ses groupes de matériaux et l’UI ne sont pas équivalents à la galerie statique.
+À poursuivre : Le modèle ovale est une maquette dans la Galerie. Les deux CarScene utilisent leurs reliefs propres. La restitution de la physique native des voitures demeure ouverte.
 
-Implémentation / données : [src/archive-vehicles-scene.ts](../src/archive-vehicles-scene.ts), [src/impreza-scene.ts](../src/impreza-scene.ts).
+Implémentation / données : [src/archive-vehicles-scene.ts](../src/archive-vehicles-scene.ts), [src/impreza-scene.ts](../src/impreza-scene.ts), [public/assets/vehicles/archive-piste-ovale-native.json](../public/assets/vehicles/archive-piste-ovale-native.json).
 
-Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs).
+Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs), [smoke-vehicles.mjs](../scripts/smoke-vehicles.mjs), [vendor-piste-ovale.mjs](../scripts/vendor-piste-ovale.mjs).
 
 <a id="archive-census-53"></a>
 ## 53. ZombieKiller

@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { CatmullRomCurve3, Euler, Vector3 } from 'three';
 import {build} from 'vite';
 import {validateStoredSceneDefinition} from '../server/scene-commands.mjs';
+import {productAssetManifest} from '../scripts/product-assets.mjs';
 const out=await fs.mkdtemp(path.join(tmpdir(),'graphysx-native-gameplay-contract-'));
 await build({configFile:false,publicDir:false,logLevel:'silent',ssr:{noExternal:true},build:{ssr:true,outDir:out,minify:false,rollupOptions:{input:{contract:'test/fixtures/native-gameplay-contract-entry.ts'},output:{format:'es',entryFileNames:'[name].mjs'}}}});
 const {composeNativeGame,parseLevelAscii,AgentWorldRuntime,createAgentWorldApi,sampleRescuePath}=await import(pathToFileURL(path.join(out,'contract.mjs')).href);
@@ -18,6 +19,38 @@ const tv3dFlight = JSON.parse(await fs.readFile('scripts/fixtures/suzanne-airpla
 function compose(id){const runtime=new AgentWorldRuntime({schema:'graphysx.agent-world/v2',id:'source-contract',label:'Source contract',entities:[]}),base=createAgentWorldApi(runtime),api=new Proxy(base,{get(target,key){if(key==='levels')throw Error('Native selection must not access personal level storage');return target[key];}});try{composeNativeGame(api,source,source.profiles.find(p=>p.id===id),unity);return api.exportDocument();}finally{runtime.dispose();}}
 test('every native composition passes the real persisted-scene validator without personal level storage',()=>{
  for(const p of source.profiles){const d=compose(p.id);assert.equal(d.id,'native-gameplay-'+p.id);assert.equal(d.rules.presentation.sourceId,p.id);assert.equal(d.rules.laps,undefined);assert.equal(d.rules.timer,undefined);assert.doesNotThrow(()=>validateStoredSceneDefinition(d));}
+});
+
+test('both Suzanne scenes retain the Scene3D actors, native Finish mesh and source soundtrack', async () => {
+ execFileSync(process.execPath, ['scripts/vendor-scene3d-assets.mjs', '--check'], { stdio: 'pipe' });
+ const manifest = await productAssetManifest();
+ for (const asset of ['/assets/ports/scene3d-finish.json', '/assets/audio/scene3d/intro.mp3', '/assets/audio/scene3d/Piano.mp3']) {
+  assert.ok(manifest.files.includes(asset), asset);
+ }
+ for (const profile of ['scene3d-suzanne1', 'scene3d-suzanne2']) {
+  const { entities } = compose(profile);
+  const byId = id => entities.find(entity => entity.id === id);
+  const humans = entities.filter(entity => entity.tags?.includes('scene3d-human'));
+  assert.equal(humans.length, 10);
+  for (const human of humans) {
+   const [x, y, z] = human.transform.position;
+   assert.equal(y, 6);
+   assert.ok(Math.abs(x) <= 43.2 && Math.abs(z) <= 43.2);
+   assert.equal(human.steering.wander.turnEveryTicks, 21);
+   assert.equal(human.physics.mass, 1);
+   const flame = byId(human.id + '-flame');
+   assert.equal(flame.parentId, human.id);
+   assert.equal(flame.billboardCycle, 'tv3d-fire');
+  }
+  assert.equal(entities.filter(entity => entity.tags?.includes('scene3d-planets')).length, 5);
+  assert.equal(byId('scene3d-earth').transform.rotationDegrees[2], 23);
+  assert.deepEqual(byId('scene3d-campfire').transform.position, [-36, .24, -36]);
+  assert.equal(byId('scene3d-testcone').material.texture.id, 'two-way');
+  assert.equal(byId('scene3d-finish-text').asset.id, 'archive-scene3d-finish');
+  assert.equal(byId('scene3d-intro').sound.loop, false);
+  assert.equal(byId('scene3d-piano').sound.loop, true);
+  assert.equal(byId('scene3d-piano').sound.autoplay, false);
+ }
 });
 
 test('ArduinoGUI composes and serializes the source floor, walls and gate colors on all three boards', () => {

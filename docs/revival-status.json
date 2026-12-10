@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-12-05",
+  "updated": "2026-12-10",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -193,20 +193,22 @@
       "phase": "ported",
       "fidelity": "source-with-explicit-adapters",
       "route": "?app=blender-level1",
-      "evidence": "public/assets/ports/archive-prototypes.json",
+      "evidence": "public/assets/ports/archive-prototypes-v2.json",
       "implementation": "src/archive-prototypes-scene.ts",
       "discovered": [
         "Native .blend on local E: matches the archived Blender inspection hash.",
         "356 authored vertices /354 polygons differ from the retained33984 evaluated FBX vertices /11328 triangles.",
-        "FBX camera orientation is not trusted; source Blender world forward/up establish the source pose."
+        "FBX camera orientation is not trusted; source Blender world forward/up establish the source pose.",
+        "Read-only SDNA inspection finds Tex type NONE, with no assigned image or texture nodes."
       ],
       "remaining": [
-        "Native procedural Tex/Blender Internal rendering and host/game behavior remain unestablished."
+        "Native Blender Internal render equivalence and host/game behavior remain unestablished."
       ],
       "verification": [
         "test/archive-prototypes.test.mjs",
         "scripts/smoke-archive-prototypes.mjs",
-        "scripts/smoke-archive-prototypes-lifecycle.mjs"
+        "scripts/smoke-archive-prototypes-lifecycle.mjs",
+        "scripts/inspect-blender-media.py"
       ]
     },
     {
@@ -214,20 +216,22 @@
       "phase": "ported",
       "fidelity": "source-with-explicit-adapters",
       "route": "?app=spline-flight",
-      "evidence": "public/assets/ports/archive-prototypes.json",
+      "evidence": "public/assets/ports/archive-prototypes-v2.json",
       "implementation": "src/archive-prototypes-scene.ts",
       "discovered": [
-        "Seven exact XML points and six straight unclosed Spline3D segments recovered.",
-        "CLBallZScene::AddInteractions requests loop, orientation and constant speed4; no invocation found in the inspected branch.",
-        "Current visit explicitly binds recovered AirplaneLP; original runtime binding by name remains uncertain."
+        "Seven exact BallZ2015 XML points and six straight unclosed Spline3D segments recovered.",
+        "The MainForm startup calls AddInteractions after building StockRoom/Suzanne1.xml, which binds the Airplane object to Airplane/Airplane.x.",
+        "The follow-spline behavior uses the measured TV3D forward chord, 29,298-vertex X model and native pivot. The dedicated BallZ2015 probe measured the final waypoint at 33.524 s and the return at 53.074 s, at nominal speed 4."
       ],
       "remaining": [
-        "Exact TV3D interpolation and speed units, host activation and runtime model binding remain unverified."
+        "The web visit uses a follow camera and a time-seekable spline. Newton coupling and complete native host rendering still lack equivalence evidence."
       ],
       "verification": [
         "test/archive-prototypes.test.mjs",
         "scripts/smoke-archive-prototypes.mjs",
-        "scripts/smoke-archive-prototypes-lifecycle.mjs"
+        "scripts/smoke-archive-prototypes-lifecycle.mjs",
+        "scripts/vendor-ballz2015-flight.mjs",
+        "scripts/fixtures/prototypes/ballz2015-motion.json"
       ]
     },
     {
@@ -340,11 +344,14 @@
         "The three ArduinoGUI profiles restore six repeats per floor axis, source red and blue marker colors, the Wood03 normal map and the Two Way diffuse on all Level 3 platform faces. Eight byte-identical texture maps are listed in public/assets/ports/arduino-native/materials-v1.json.",
         "The three ArduinoGUI profiles restore mouse aim on a flat plane, click-held torque and a ten-update throttle ramp. The C# serial pane sends commands to a separate PhysXRobot. Its existing simulation is linked from the source details.",
         "Valid completed laps update a single-precision personal best per ArduinoGUI level. IndexedDB keeps the record across retries, browser restarts and concurrent tabs. The StockRoom scores are separate references.",
-        "Native molecule fields use raw integer-domain equations; X is read but unused. C# form scales A/B and has no M control."
+        "Native molecule fields use raw integer-domain equations; X is read but unused. C# form scales A/B and has no M control.",
+        "Both Scene3D profiles bind B to a transient metal13 projectile with the source force and 1,000-update lifetime. The result reports time, collected/total rings, Next Level and Main Menu.",
+        "Both Scene3D profiles restore ten moving flame humans, the campfire, the dynamic Two Way cone, the five source planets, checker finish board and TV3D-exported Arial Finish mesh.",
+        "StockRoom intro and looped Piano have matching bytes across two archive copies. Only their editable source descriptors persist in a Studio save."
       ],
       "remaining": [
         "ArduinoGUI TV3D height offset and lighting parity remain. The exact Level 3 Metal03 normal path is unresolved. The 60 Hz throttle clock, Rapier contacts and inertia, camera smoothing and finite rescue depth are documented adaptations.",
-        "Scene3D host extras and native solver/handling/render parity remain separate.",
+        "Native Newton contacts, timing and rendering remain separate from the ported Scene3D host controls and result callbacks.",
         "The native render uses per-frame integration and the Web port derives the pose from its simulation clock. The Newton body coupling remains open.",
         "Unhosted model studies do not gain invented native modes. ZombieKiller hunt remains a web reconstruction."
       ],
@@ -356,9 +363,11 @@
         "scripts/vendor-native-gameplay.mjs",
         "scripts/vendor-arduino-native.py",
         "scripts/vendor-suzanne-airplane.mjs",
-        "test/native-gameplay-composition.test.mjs"
+        "test/native-gameplay-composition.test.mjs",
+        "scripts/vendor-scene3d-assets.mjs"
       ],
-      "documentation": "docs/NATIVE_GAMEPLAY_REVIVAL.md"
+      "documentation": "docs/NATIVE_GAMEPLAY_REVIVAL.md",
+      "hostEvidence": "public/assets/ports/scene3d-finish.json"
     }
   ],
   "nativeParticleLibrary": {
@@ -483,31 +492,31 @@
       "id": "census-product-reconciliation",
       "state": "mapped-with-explicit-remaining-work",
       "evidence": "docs/revival-census.json",
-      "next": "54 records link to a current equivalent/subset. Continue explicit per-record fidelity and media research with separate acceptance receipts. This link count is not a restoration percentage or archive deletion clearance."
+      "next": "All 54 records link to a current equivalent/subset. Source-dependent gaps and exact-engine or hardware limits are maintained per record."
     },
     {
       "id": "cubz-original-keys",
       "state": "unestablished",
       "evidence": "docs/CUBZ_BUTTONS.md",
-      "next": "Historical internal artwork/actions and old compressed payload versions. Current keys are explicit reconstructions, not proof of the original meanings."
+      "next": "The 33 original key meshes and native destinations remain unestablished after the working-tree, container and 27-revision search. The Web keys are explicit reconstructions."
     },
     {
       "id": "xml-reference-resolution",
       "state": "partially-resolved",
       "evidence": "docs/XML_WORLDS_REVIVAL.md",
-      "next": "Three compositions and both Suzanne paths are integrated with explicit loader interpretations. Continue ArcheChinois.TVM, bush1.X, empty duplicate targets and compressed/offline version research; keep native host physics unestablished."
+      "next": "The three compositions and Suzanne paths are integrated. ArcheChinois.TVM, bush1.X and the two missing duplicate targets still lack source evidence. Native host physics is unestablished."
     },
     {
       "id": "historical-games",
-      "state": "to-reconcile",
-      "evidence": "docs/BALLZ18_REVIVAL.md",
-      "next": "BallZ18 Level01 and ZombieKiller now have native v2 destinations, with explicit provenance/adapters. Continue source HUD/rules, authored tracks and per-game fidelity; do not treat historic partial statuses as current completion."
+      "state": "ported-with-explicit-adapters",
+      "evidence": "docs/NATIVE_GAMEPLAY_REVIVAL.md",
+      "next": "Eight source-specific profiles, BallZ18, ZombieKiller and the retained studies have current entries. Scene3D actors, scenery, sound, B and results flow are integrated. Disabled code and solver/hosting limits are recorded per profile."
     },
     {
       "id": "vehicles-flight",
       "state": "partial",
       "evidence": "docs/IMPREZA_REVIVAL.md",
-      "next": "Original audio, solver/tire semantics, orphan-car bindings, historical FlightX layouts and networking."
+      "next": "Piste Ovale has its exact MGR4 surface in the gallery. Native audio/network, solver/tire semantics, orphan-car bindings and historical FlightX layouts remain open."
     },
     {
       "id": "device-integration",
@@ -525,7 +534,7 @@
       "id": "prototype-native-fidelity",
       "state": "partial",
       "evidence": "docs/PROTOTYPES_REVIVAL.md",
-      "next": "Blender Internal procedural material, native host/game evidence, TV3D path interpolation/speed semantics, original AddInteractions activation and runtime plane-name binding."
+      "next": "BallZ2015 startup binding, exact X model and speed-4 TV3D motion are established. Blender Level1's Tex slot is empty. Native rendering, host parity and Newton coupling remain open."
     },
     {
       "id": "native-particle-fidelity",
@@ -551,5 +560,29 @@
     "releaseIdentity": "release.json",
     "softwareEvidence": "Commit/PR receipts; BallZ: output/ballz-revival/; Playground/Dominus: output/revival/; XML worlds: output/xml-revival/; BallZ18: output/ballz18-revival/; ZombieKiller: output/zombiekiller-revival/; Native selectors: output/selectors-revival/; Blender/spline prototypes: output/prototypes-revival/; Native particles: output/particle-library-revival/; Emitter animation: output/emitter-animation-revival/",
     "physicalAcceptance": "separate"
+  },
+  "closeoutAudit": {
+    "date": "2026-12-10",
+    "readOnly": true,
+    "evidence": "docs/REVIVAL_STATUS.md",
+    "workspaceContainerPaths": 139,
+    "workspaceUniqueContainerHashes": 132,
+    "indexedMembers": 3793,
+    "reachableGitRevisions": 27,
+    "distinctTrackedContainerBlobsAlreadyIndexed": 131,
+    "emptyContainers": 1,
+    "nestedZipCrcFailures": 5,
+    "unresolvedNames": [
+      "Btn1.tvm through Btn32.tvm",
+      "BtnExit.tvm",
+      "ArcheChinois.TVM",
+      "bush1.X",
+      "Metal03_normal.bmp",
+      "Clumpy_Blurry.dds",
+      "flash3.dds",
+      "e1impact.dds",
+      "NoteMgrGUI.layout"
+    ],
+    "additionalReference": "scripts/fixtures/prototypes/cuisine-reference.json"
   }
 }

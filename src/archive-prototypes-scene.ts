@@ -1,9 +1,13 @@
 import { CatmullRomCurve3, Euler, Quaternion, Vector3 } from "three";
-import type { AgentWorldDefinition, AgentWorldEntityDefinition } from "./agent-world-runtime";
+import type { AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldSplinePath } from "./agent-world-runtime";
 import type { ArchivePrototypesSource, PrototypeKind, PrototypeVector } from "./archive-prototypes-source";
+import { createSplineChordClock } from "./agent-world-spline-clock";
 export const PROTOTYPE_CARRIER = "spline-airplane-carrier";
 export const prototypeWorldId = (kind: PrototypeKind) => `archive-${kind}`;
-export const prototypeCurve = (source: ArchivePrototypesSource) => new CatmullRomCurve3(source.spline.points.map(p => new Vector3(...p)), true, "catmullrom", .5);
+export function prototypePathLength(path: AgentWorldSplinePath, lookAheadNodes?: number): number {
+  const curve = new CatmullRomCurve3(path.points.map(point => new Vector3(...point)), path.closed ?? false, "catmullrom", path.tension ?? .5);
+  return Math.max(.0001, lookAheadNodes === undefined ? curve.getLength() : createSplineChordClock(curve, lookAheadNodes).length);
+}
 /** Rebase only this follower on the existing clock; never replace the user's document. */
 export function restartSplinePhase(elapsed: number, speed: number, length: number): number { return ((-(elapsed * speed / length) % 1) + 1) % 1; }
 export function buildPrototypeScene(source: ArchivePrototypesSource, kind: PrototypeKind): AgentWorldDefinition {
@@ -15,9 +19,9 @@ export function buildPrototypeScene(source: ArchivePrototypesSource, kind: Proto
   );
   else {
     entities.push({ id: "prototype-key", type: "directional-light", transform: { position: [40, 80, 20] }, intensity: 2.4, material: { color: "#fff2d9" }, tags: ["presentation-adapter"] },
-      { id: "spline-current-path", label: "Boucle lissée · adaptation actuelle", type: "spline", path: { points: source.spline.points, closed: true, tension: .5 }, material: { color: "#45dfd0" }, tags: ["archive-prototype", "current-spline-adapter", "prototype-subject"] },
-      { id: PROTOTYPE_CARRIER, label: "Airplane · contrôleur de trajet", type: "group", transform: { position: source.spline.points[0] }, behaviors: [{ id: "source-spline-follow", type: "follow-spline", splineId: "spline-current-path", speed: source.spline.speed, loop: true, orientToPath: true }], tags: ["archive-prototype", "prototype-subject"] },
-      { id: "spline-airplane", label: "AirplaneLP · modèle TVM d’origine", parentId: PROTOTYPE_CARRIER, type: "model", asset: { ...source.models.plane, format: "graphysx-mesh-json" }, transform: { rotationDegrees: [0, 180, 0] }, tags: ["archive-prototype", "native-tvm", "prototype-subject", "forward-axis-adapter"] });
+      { id: "spline-current-path", label: "Boucle BallZ2015 · spline TV3D", type: "spline", path: { points: source.spline.points, closed: true, tension: source.spline.tension }, material: { color: "#45dfd0" }, tags: ["archive-prototype", "prototype-subject"] },
+      { id: PROTOTYPE_CARRIER, label: "Airplane · contrôleur de trajet", type: "group", transform: { position: source.spline.points[0] }, behaviors: [{ id: "source-spline-follow", type: "follow-spline", splineId: "spline-current-path", speed: source.spline.speed, loop: true, orientToPath: true, lookAheadNodes: source.spline.lookAheadNodes }], tags: ["archive-prototype", "prototype-subject"] },
+      { id: "spline-airplane", label: "Airplane.x · modèle du formulaire BallZ2015", parentId: PROTOTYPE_CARRIER, type: "model", asset: { ...source.models.plane, format: "graphysx-mesh-json", fitSize: source.spline.planeFitSize }, transform: { position: source.spline.planeOffset, rotationDegrees: [0, 180, 0] }, tags: ["archive-prototype", "native-x", "prototype-subject"] });
     const up = new Vector3(0, 1, 0);
     for (const [i, point] of source.spline.points.entries()) {
       entities.push({ id: `spline-node-${i}`, label: `Point d’origine ${i + 1}`, type: "sphere", transform: { position: point }, geometry: { radius: .35 }, material: { color: "#ffcf65", emissive: "#664519" }, tags: ["archive-prototype", "source-node", "prototype-subject"] });

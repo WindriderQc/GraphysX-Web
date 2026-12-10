@@ -1,0 +1,18 @@
+{
+  "sourceSha256": "c0441e2ac52cc05329a569dc31b056314b9ea5535460efddfadbb8b86b966855",
+  "fileVersion": 278,
+  "backgroundImages": [
+    {
+      "file": "31768676_10156115872840631_8145769982148476928_n.jpg",
+      "binding": "BGpic.ima",
+      "packed": false
+    }
+  ],
+  "image": {
+    "bytes": 97289,
+    "url": "/assets/ports/cuisine-reference.jpg",
+    "width": 1093,
+    "sha256": "ba910b41ed2e730319acae42b834e3788cbc7abf12b51dd1e8597ae1df9a197d",
+    "height": 730
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "sourceSha256": "0aa62ff04fa06988f7dff71b429d980b2766a985f1cf6bb13a160278f38b4e9e",
+  "fileVersion": 278,
+  "slots": [
+    {
+      "slot": 0,
+      "name": "Tex",
+      "typeCode": 0,
+      "subTypeCode": 0,
+      "hasImage": false,
+      "useNodes": false,
+      "hasNodeTree": false,
+      "mapTo": 1,
+      "coordinates": 1,
+      "normalInfluence": 1.0,
+      "diffuseInfluence": 1.0
+    }
+  ]
+}

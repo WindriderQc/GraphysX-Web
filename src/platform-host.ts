@@ -48,7 +48,7 @@ import {
 } from "./agent-world-runtime";
 import { createAgentWorldApi } from "./agent-world-api";
 import { AgentWorldAudioLayer } from "./agent-world-audio";
-import { mountBallzPlay } from "./ballz-play";
+import { mountBallzPlay, type BallzPlayOptions } from "./ballz-play";
 import { arduinoProfile } from "./arduino-profiles";
 import { registerArduinoRecord } from "./arduino-records";
 import { createOverlaySketch, type AgentWorldOverlayId, type OverlaySketch } from "./agent-world-overlay";
@@ -320,6 +320,7 @@ export class PlatformHost {
   private presentationCameraInitialized = false;
   private presentationRestart: (() => void) | null = null;
   private presentationStudio: (() => void) | null = null;
+  private presentationScene3dRaceActions: BallzPlayOptions["scene3dRaceActions"];
   private presentationFov: number | null = null;
   /** The subject's world radius, for camera distances and the aim plane's height. */
   private chaseRadius = 0.5;
@@ -701,6 +702,10 @@ export class PlatformHost {
   bindPresentationStudio(action: () => void): () => void {
     this.presentationStudio = action;
     return () => { if (this.presentationStudio === action) this.presentationStudio = null; };
+  }
+  bindScene3dRaceActions(action: NonNullable<BallzPlayOptions["scene3dRaceActions"]>): () => void {
+    this.presentationScene3dRaceActions = action;
+    return () => { if (this.presentationScene3dRaceActions === action) this.presentationScene3dRaceActions = undefined; };
   }
 
   /** True while a {@link focusOn} move is still easing. */
@@ -1402,6 +1407,7 @@ export class PlatformHost {
           onCameraToggle: () => { this.presentationCameraFree = !this.presentationCameraFree; },
           isFreeCamera: () => this.presentationCameraFree,
           onRestart: () => { if (!this.presentationRestart || !this.api.rules.get()?.presentation) return false; this.presentationRestart(); return true; },
+          scene3dRaceActions: () => this.presentationScene3dRaceActions?.(),
           onStudio: () => { if (this.presentationStudio && this.api.rules.get()?.presentation) this.presentationStudio(); else void this.enterEditor(); },
         })
       : null;

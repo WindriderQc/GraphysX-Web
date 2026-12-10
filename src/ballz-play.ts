@@ -2,7 +2,7 @@ import { PUSH_DIRECTIONS } from "./ballz-level-scene";
 import { presentationHud, keepPresentationPoses, mountPresentationViewer, type GamePresentation } from "./game-presentation";
 import { fireHuntShot, keepHuntPoses, restartHuntRun } from "./hunt-controls";
 import { coachProgramFor, describeCoachRun, runCoachProgram } from "./agent-coach";
-import { describeRun, formatClock, type AgentWorldDefinition, type GraphysXAgentWorldApi } from "./agent-world-runtime";
+import { describeRun, formatClock, type AgentWorldDefinition, type AgentWorldVector3, type GraphysXAgentWorldApi } from "./agent-world-runtime";
 import { archiveReferenceMs, raceRecordIdForWorld } from "./archive-race-records";
 import { createPersonalGhostSession, getPersonalGhostState, type GhostTrace } from "./level-ghosts";
 import { buildLeaderboardPanel } from "./leaderboard-panel";
@@ -26,6 +26,7 @@ import arduinoMedia from "./content/arduino-native.json";
 import { arduinoProfile } from "./arduino-profiles";
 import { arduinoRecordLabel, refreshArduinoRecord } from "./arduino-records";
 import { mountArduinoMouseDrive } from "./arduino-mouse-drive";
+import { createScene3dProjectiles, isScene3dSuzanne, playScene3dSoundtrack, type Scene3dRaceActions } from "./scene3d-gameplay-extras";
 
 /**
  * The thin play layer over a materialised level: arrow keys push the ball, a HUD that renders
@@ -51,6 +52,7 @@ export type BallzPlayOptions = {
   onCameraToggle?: () => void;
   isFreeCamera?: () => boolean;
   onStudio?: () => void;
+  scene3dRaceActions?: () => Scene3dRaceActions | undefined;
   /** Visible destination, supplied by the host for HUD, pause and results exits. */
   exitLabel?: string;
   /**
@@ -104,6 +106,18 @@ export function mountBallzPlay(
   }
   const ballId = subjectId;
   const steerable = Boolean(ball.steering);
+  const scene3d = isScene3dSuzanne(rules?.presentation?.sourceId);
+  const projectiles = scene3d ? createScene3dProjectiles(api, ballId) : null;
+  const soundtrack = scene3d ? playScene3dSoundtrack(api) : null;
+  let projectileAim: AgentWorldVector3 | null = null;
+  const updateProjectileAim = (event: PointerEvent) => {
+    if (!(event.target instanceof HTMLCanvasElement)) return;
+    projectileAim = options.screenToGround?.(event.clientX, event.clientY, 0) ?? projectileAim;
+  };
+  if (projectiles) {
+    container.addEventListener("pointermove", updateProjectileAim);
+    container.addEventListener("pointerdown", updateProjectileAim);
+  }
   const arduinoMouse = Boolean(recordProfile && ball.steering?.driveMode === "torque");
   let sourceCountdownActive = Boolean(rules?.presentation?.countdown);
   const worldId = api.state()?.world.id ?? "";
@@ -208,7 +222,7 @@ export function mountBallzPlay(
             : "arrow keys to roll";
     const run = rules?.presentation ? api.rules.status() : null;
     const goal = rules?.presentation ? rules.completion === "manual" ? "Session libre · tours continus" : rules.completion === "collectibles" ? `Prends ${run?.collectibleTarget ?? 0} anneaux · tours séparés` : "Objectif du document" : "";
-    hint.textContent = `${goal ? goal + " · " : ""}${modeHint}${hunt ? " · B / Tirer : éliminer les infectés" : ""}${rules?.presentation?.camera ? " · C caméra" : ""}${suffix}`;
+    hint.textContent = `${goal ? goal + " · " : ""}${modeHint}${hunt ? " · B / Tirer : éliminer les infectés" : projectiles ? " · B lancer une bille" : ""}${rules?.presentation?.camera ? " · C caméra" : ""}${suffix}`;
   };
   controlSelect.addEventListener("change", () => {
     controlMode = controlSelect.value as PlayControlMode;
@@ -232,18 +246,28 @@ export function mountBallzPlay(
   });
   document.addEventListener("fullscreenchange", syncFullscreen);
   actions.append(controlSelect, pauseButton, fullscreenButton);
-  const shoot = (): void => { if (!won && !menuPaused) fireHuntShot(api); };
+  const shoot = (): void => {
+    if (won || menuPaused) return;
+    if (projectiles) projectiles.shoot(projectileAim);
+    else fireHuntShot(api);
+  };
   let resetMouseDrive = () => {};
   const toggleCamera = () => {
     options.onCameraToggle?.();
     if (arduinoMouse) { resetMouseDrive(); updateHint(); }
   };
   const onShootKey = (event: KeyboardEvent): void => {
-    if (hunt && event.code === "KeyB" && !event.repeat && !isFormField(event.target)) { event.preventDefault(); shoot(); }
+    if (event.code === "KeyB" && !event.repeat && !isFormField(event.target)) { event.preventDefault(); shoot(); }
   };
-  if (hunt) {
-    const fire = document.createElement("button"); fire.type = "button"; fire.className = "gx-bz-action"; fire.dataset.gxHuntFire = ""; fire.textContent = "Tirer · B"; fire.onclick = shoot; actions.append(fire);
-    if (options.onStudio) {
+  if (hunt || projectiles) {
+    const fire = document.createElement("button");
+    fire.type = "button";
+    fire.className = "gx-bz-action";
+    fire.dataset[projectiles ? "gxScene3dFire" : "gxHuntFire"] = "";
+    fire.textContent = projectiles ? "Lancer · B" : "Tirer · B";
+    fire.onclick = shoot;
+    actions.append(fire);
+    if (hunt && options.onStudio) {
       const studio = document.createElement("button"); studio.type = "button"; studio.className = "gx-bz-action"; studio.dataset.gxHuntStudio = ""; studio.textContent = "Ouvrir dans le Studio";
       studio.onclick = () => { keepHuntPoses(api); options.onStudio?.(); }; actions.append(studio);
     }
@@ -361,6 +385,7 @@ export function mountBallzPlay(
   const setMenuPaused = (paused: boolean): void => {
     if (won || menuPaused === paused) return;
     menuPaused = paused;
+    soundtrack?.mute(paused);
     api.pause(paused);
     if (paused && steerable) {
       resetMouseDrive();
@@ -468,6 +493,7 @@ export function mountBallzPlay(
   // poll costs now is a late repaint; it can no longer lose a ring.
   const poll = window.setInterval(() => {
     if (won) return;
+    projectiles?.tick();
     const run = api.rules.status();
     if (run && raceStarted) ghostSession?.tick(run.elapsedSeconds * 1000);
     if (run?.phase === "complete") {
@@ -480,6 +506,8 @@ export function mountBallzPlay(
 
   function win(totalRings: number, seconds: number, desynced: boolean): void {
     won = true;
+    projectiles?.dispose();
+    soundtrack?.dispose();
     menuPaused = false;
     api.pause(false);
     hud.remove();
@@ -493,7 +521,8 @@ export function mountBallzPlay(
         ? () => { void reloadPristineScene(api, replayDefinition); }
         : undefined;
     const replayOwned = replay ? () => { if (!options.onRestart?.()) replay(); } : undefined;
-    const panel = buildWinPanel(api, totalRings, seconds, desynced, onExit, replayOwned, exitLabel);
+    const sourceActions = scene3d ? options.scene3dRaceActions?.() : undefined;
+    const panel = buildWinPanel(api, totalRings, seconds, desynced, sourceActions?.home ?? onExit, replayOwned, sourceActions ? "Menu principal" : exitLabel, sourceActions?.next);
     container.append(panel);
     container.querySelector<HTMLElement>(".gx-bz-touch")?.setAttribute("inert", "");
     queueMicrotask(() => {
@@ -508,6 +537,10 @@ export function mountBallzPlay(
 
   return () => {
     window.clearInterval(poll);
+    projectiles?.dispose();
+    soundtrack?.dispose();
+    container.removeEventListener("pointermove", updateProjectileAim);
+    container.removeEventListener("pointerdown", updateProjectileAim);
     teardownCountdown?.();
     teardownControls();
     window.removeEventListener("keydown", onPauseKey);
@@ -979,23 +1012,28 @@ function buildWinPanel(
   onExit?: () => void,
   onReplay?: () => void,
   exitLabel = "← Back",
+  onNextLevel?: () => void,
 ): HTMLElement {
   const panel = document.createElement("div");
   panel.className = "gx-bz-win";
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-modal", "true");
-  panel.setAttribute("aria-label", "Course complete");
+  const source = api.rules.get()?.presentation;
+  const scene3d = isScene3dSuzanne(source?.sourceId);
+  panel.setAttribute("aria-label", scene3d ? "Résultats de la course" : "Course complete");
   panel.tabIndex = -1;
 
   const title = document.createElement("div");
   title.className = "gx-bz-win-title";
-  title.textContent = `✓ ${api.state()?.world.label ?? "Run"} Complete`;
+  title.textContent = scene3d ? "Course terminée" : `✓ ${api.state()?.world.label ?? "Run"} Complete`;
 
   const sub = document.createElement("div");
   sub.className = "gx-bz-win-sub";
   const hunt = api.rules.status()?.hunt;
-  const run = api.rules.status(), source = api.rules.get()?.presentation;
-  const summary = source ? `${run?.collected.length ?? 0} / ${run?.collectibleTarget ?? totalRings} anneaux · ${run?.lap ?? 0} tours · ${formatClock(seconds)}` : hunt ? `${hunt.humans} humains sauvés · ${hunt.defeated} infectés éliminés · ${formatClock(seconds)}` : totalRings > 0 ? `all ${totalRings} rings · ${formatClock(seconds)}` : `finish reached · ${formatClock(seconds)}`;
+  const run = api.rules.status();
+  const summary = scene3d
+    ? `${formatClock(seconds)} · ${run?.collected.length ?? 0} / ${totalRings} anneaux`
+    : source ? `${run?.collected.length ?? 0} / ${run?.collectibleTarget ?? totalRings} anneaux · ${run?.lap ?? 0} tours · ${formatClock(seconds)}` : hunt ? `${hunt.humans} humains sauvés · ${hunt.defeated} infectés éliminés · ${formatClock(seconds)}` : totalRings > 0 ? `all ${totalRings} rings · ${formatClock(seconds)}` : `finish reached · ${formatClock(seconds)}`;
   // A time whose evidence had a gap in it is shown, and labelled. Honesty over theatre: the
   // run is still won, but this is not a number to put on a board.
   sub.textContent = desynced ? `${summary} · time unverified (stream gap)` : summary;
@@ -1019,11 +1057,20 @@ function buildWinPanel(
   } else {
     panel.append(title, sub, actions);
   }
+  if (onNextLevel) {
+    const next = document.createElement("button");
+    next.type = "button";
+    next.className = "gx-bz-win-btn";
+    next.dataset.ngNext = "";
+    next.textContent = "Niveau suivant";
+    next.addEventListener("click", onNextLevel);
+    actions.append(next);
+  }
   if (onReplay) {
     const again = document.createElement("button");
     again.type = "button";
     again.className = "gx-bz-win-btn gx-bz-win-again";
-    again.textContent = "↻ Play again";
+    again.textContent = scene3d ? "↻ Rejouer" : "↻ Play again";
     // Re-materialising/reloading fires world.loaded, which tears down this whole play layer and
     // mounts a fresh one — so the panel does not need a second reset path.
     again.addEventListener("click", onReplay);

@@ -4,6 +4,7 @@ import path from 'node:path';
 import {launchPersistentSmokeContext,applySmokeTimeout} from './smoke-harness.mjs';
 import {namedSave,sceneDocument,canonicalScene,drawStudio,readStoredScene} from './studio-smoke-helpers.mjs';
 const base=process.env.SMOKE_BASE??'http://127.0.0.1:4210/',output=path.resolve(process.env.SMOKE_ARTIFACTS??'output/playwright/archive-prototypes');await fs.mkdir(output,{recursive:true});
+const ballzFlight = JSON.parse(await fs.readFile(new URL('./fixtures/prototypes/ballz2015-motion.json', import.meta.url), 'utf8'));
 const profile=await fs.mkdtemp(path.join(output,'prototypes-profile-')),errors=[],receipts=[];let context,page;
 const attach=async()=>{page=applySmokeTimeout(await context.newPage());page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});page.on('requestfailed',r=>{if(r.failure()?.errorText!=='net::ERR_ABORTED')errors.push(r.failure()?.errorText+' '+r.url());});};
 const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()).application);
@@ -24,7 +25,27 @@ try{
    const geometry=await page.evaluate(()=>{const h=window.__GRAPHYSX_HOST__,o=h.world.getEntityObject('blender-level1-surface');let vertices=0,triangles=0;o.traverse(m=>{if(m.isMesh){vertices+=m.geometry.attributes.position.count;triangles+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;}});return {vertices,triangles};});assert.deepEqual(geometry,{vertices:33984,triangles:11328});
    await page.click('[data-prototype-native]');const camera=(await state()).camera;assert.ok(distance(camera.position,[7.481132,5.343665,6.50764])<1e-9);assert.ok(Math.abs(camera.fov-31.417275658)<1e-6);await shot('level1-source-camera');await page.click('[data-prototype-frame]');
   }else{
-   await page.evaluate(()=>{window.__GRAPHYSX__.pause(true);window.__GRAPHYSX__.step(.01);});const before=await state();const p=before.entities.find(e=>e.id==='spline-airplane-carrier').position;await page.evaluate(()=>window.advanceTime(1000));const after=await state();assert.ok(distance(p,after.entities.find(e=>e.id==='spline-airplane-carrier').position)>3.7);assert.ok(distance(p,after.entities.find(e=>e.id==='spline-airplane-carrier').position)<4.1);
+   await page.evaluate(()=>window.__GRAPHYSX__.pause(true));
+   const samples = [];
+   for (const reference of ballzFlight.positionSamples) {
+     const actual = await page.evaluate(seconds => {
+       const host = window.__GRAPHYSX_HOST__;
+       const elapsed = host.world.getElapsedSeconds();
+       const stepped = host.api.step(seconds - elapsed);
+       if (!stepped.ok) throw Error(stepped.error);
+       return {
+         seconds: host.world.getElapsedSeconds(),
+         position: host.world.getEntityObject('spline-airplane-carrier').position.toArray(),
+       };
+     }, reference.seconds);
+     const [x, y, z] = reference.position;
+     const error = distance(actual.position, [x, y, -z]);
+     assert.ok(Math.abs(actual.seconds - reference.seconds) < 1e-6);
+     assert.ok(error < .2, 'BallZ2015 TV3D pose difference: ' + JSON.stringify({ reference, actual, error }));
+     samples.push({ ...actual, error });
+   }
+   await fs.writeFile(path.join(output, 'tv3d-flight-comparison.json'), JSON.stringify(samples, null, 2));
+   await page.click('[data-prototype-restart]');
    const orientation=await page.evaluate(()=>{const h=window.__GRAPHYSX_HOST__,plane=h.world.getEntityObject('spline-airplane'),carrier=h.world.getEntityObject('spline-airplane-carrier');carrier.updateWorldMatrix(true,true);return {forward:plane.getWorldDirection(h.camera.position.clone()).multiplyScalar(-1).toArray(),travel:carrier.getWorldDirection(h.camera.position.clone()).toArray()};});assert.ok(orientation.forward.reduce((s,v,i)=>s+v*orientation.travel[i],0)>.999);
    await page.click('[data-prototype-follow]');await page.evaluate(()=>{const h=window.__GRAPHYSX_HOST__;window.__prototypeFrames=[];h.world.setPaused(false);const stop=h.subscribeAfterRender(delta=>{const e=h.world.getEntityObject('spline-airplane-carrier');window.__prototypeFrames.push({delta,position:e.position.toArray(),camera:h.camera.position.toArray()});if(window.__prototypeFrames.length>=30)stop();});h.setFramesSuspended(false);});await page.waitForFunction(()=>window.__prototypeFrames.length>=30);await frozen();
    const trace=await page.evaluate(()=>window.__prototypeFrames);let moving=0,stale=0;for(let i=1;i<trace.length;i++)if(distance(trace[i].position,trace[i-1].position)>.001){moving++;if(distance(trace[i].camera,trace[i-1].camera)<1e-6)stale++;}assert.ok(moving>=20);assert.equal(stale,0,'Follow camera must move on every moving rendered frame');await fs.writeFile(path.join(output,'follow-frames.json'),JSON.stringify({moving,stale,trace},null,2));await projected(['spline-airplane']);await shot('spline-follow');

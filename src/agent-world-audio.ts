@@ -21,6 +21,7 @@ type TrackedSound = {
   /** True once setBuffer succeeded; play() before that is deferred to the load callback. */
   ready: boolean;
   muted: boolean;
+  started: boolean;
 };
 
 export class AgentWorldAudioLayer {
@@ -193,7 +194,7 @@ export class AgentWorldAudioLayer {
 
   private track(id: string, owner: Object3D, config: Readonly<ResolvedAgentWorldSound>, url: string): TrackedSound {
     const node = config.positional ? new PositionalAudio(this.listener) : new ThreeAudio(this.listener);
-    const entry: TrackedSound = { node, owner, config, url, ready: false, muted: false };
+    const entry: TrackedSound = { node, owner, config, url, ready: false, muted: false, started: false };
     this.tracked.set(id, entry);
     // The node rides the entity's own object so transforms (and parents) carry it.
     if (config.positional) owner.add(node);
@@ -218,8 +219,14 @@ export class AgentWorldAudioLayer {
     if (node instanceof PositionalAudio) node.setRefDistance(config.refDistance);
     const contextRunning = this.listener.context.state === "running";
     const shouldPlay = config.autoplay && contextRunning;
-    if (shouldPlay && !node.isPlaying) node.play();
-    if (!config.autoplay && node.isPlaying) node.stop();
+    if (shouldPlay && !node.isPlaying && (config.loop || !entry.started)) {
+      node.play();
+      entry.started = true;
+    }
+    if (!config.autoplay) {
+      if (node.isPlaying) node.stop();
+      entry.started = false;
+    }
   }
 
   private bufferFor(url: string): Promise<AudioBuffer> {
