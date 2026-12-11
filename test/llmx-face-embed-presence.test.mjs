@@ -31,24 +31,36 @@ test("speech drives the mouth with the Forge's gain, and only while audible", ()
   assert.equal("gazeX" in speaking, false, "the embed owns the gaze");
 });
 
-test("waiting stays patient, generation scales with tokens, and listening leans in", () => {
+test("waiting stays patient, generation scales with tokens, and interruption regains attention", () => {
   const waiting = embedFaceDrivers(readEmbedPresence({ phase: "waiting" }), 1);
   const slow = embedFaceDrivers(readEmbedPresence({ phase: "generating", tokenRate: 0 }), 1);
   const fast = embedFaceDrivers(readEmbedPresence({ phase: "generating", tokenRate: 60 }), 1);
   assert.equal(waiting.think, 0, "a host queue does not imply active work");
   assert.equal(slow.think, 0.55);
   assert.equal(fast.think, 1);
-  const listening = embedFaceDrivers(readEmbedPresence({ phase: "listening", level: 0.1 }), 1);
-  assert.equal(listening.attention, 1);
-  assert.ok(listening.curiosity > 0 && listening.curiosity < 1);
-  assert.equal(listening.surprise, 0);
-  assert.ok(listening.warmth >= 0.35);
   const interrupted = embedFaceDrivers(readEmbedPresence({ phase: "interrupted" }), 1);
   assert.equal(interrupted.attention, 1, "an interruption returns an attentive pose");
   assert.equal(interrupted.speak, 0);
   assert.equal(interrupted.curiosity, 0);
   assert.equal(interrupted.surprise, 0);
   assert.ok(embedFaceDrivers(readEmbedPresence({ phase: "error" }), 1).warmth < 0);
+});
+
+test("the listening brow responds to the microphone and settles between phrases", () => {
+  const listening = level => embedFaceDrivers(readEmbedPresence({ phase: "listening", level }), 1);
+  const quiet = listening(0);
+  assert.deepEqual(listening(0.005), quiet, "room noise leaves the attentive resting pose alone");
+  const soft = listening(0.02), conversational = listening(0.04), loud = listening(0.1);
+  for (const key of ["attention", "curiosity"]) {
+    assert.ok(quiet[key] < soft[key] && soft[key] < conversational[key] && conversational[key] < loud[key], key);
+    assert.equal(loud[key], 1);
+  }
+  assert.deepEqual(listening(1), loud);
+  for (const pose of [quiet, soft, conversational, loud]) {
+    assert.equal(pose.speak, 0);
+    assert.equal(pose.surprise, 0, "surprise would open Nestor's jaw while the visitor speaks");
+  }
+  assert.deepEqual(listening(0), quiet);
 });
 
 test("a host-busy sleep signal keeps the eyes open without pretending to work", () => {

@@ -65,14 +65,19 @@ export function embedFaceDrivers(presence: LlmXEmbedPresence, assembly: number):
       brightness: Math.min(1, presence.brightness * 4),
     },
   });
-  const listeningLevel = presence.phase === "listening" ? Math.min(1, presence.level * 10) : 0;
+  if (presence.phase === "listening") {
+    // The dock stays in this phase between phrases. Lift one brow with the speaker's
+    // voice, above the mic noise floor. The rig already eases the pose between samples.
+    const voice = Math.min(1, Math.sqrt(Math.max(0, presence.level - 0.008) / 0.06));
+    return { ...drivers, attention: 0.55 + 0.45 * voice, curiosity: 0.2 + 0.8 * voice };
+  }
   // Slow first tokens still read as thinking; a fast stream reads as concentrated.
   const think = drivers.think > 0 ? 0.55 + 0.45 * Math.min(1, presence.tokenRate / 40) : 0;
   return {
     ...drivers,
     think,
     attention: presence.phase === "interrupted" ? 1 : drivers.attention,
-    warmth: Math.max(drivers.warmth, presence.phase === "speaking" ? 0.2 : 0, listeningLevel * 0.3)
+    warmth: Math.max(drivers.warmth, presence.phase === "speaking" ? 0.2 : 0)
       - (presence.phase === "error" ? 0.3 : 0),
   };
 }
