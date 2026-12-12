@@ -76,7 +76,8 @@ historique entre la maison et cette cuisine. Géométries, placements, noms et c
 diffuses des modèles viennent des exports. Les matériaux Phong restent des matériaux
 Phong. Les valeurs d'émission par défaut sont adaptées pour donner du relief à la lumière,
 sans remplacer les valeurs déjà écrites par l'auteur. Le sol de présentation, les lumières
-et la promenade sont des ajouts actuels ; la photographie externe de Cuisine reste absente.
+et la promenade sont des ajouts actuels. La photographie d’origine s’ouvre dans
+**Photo de référence**, depuis la vue Cuisine.
 
 Changer de vue ou d'ambiance conserve les objets ajoutés, les noms et les matières des
 modèles. Le Studio reçoit ce document entier. Save conserve une variante locale ; Export

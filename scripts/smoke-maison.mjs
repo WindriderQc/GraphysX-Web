@@ -1,5 +1,6 @@
 import { enterCompleteStudio, waitForStoredScene } from "./studio-smoke-helpers.mjs";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { launchSmokeBrowser, applySmokeTimeout } from "./smoke-harness.mjs";
@@ -13,6 +14,25 @@ const state = page => page.evaluate(() => JSON.parse(window.render_game_to_text(
 const phase = (page, value) => page.waitForFunction(value => JSON.parse(window.render_game_to_text?.() || "{}").application?.phase === value, value);
 const ready = async page => { await phase(page, "visit"); assert.equal((await state(page)).ready, true); };
 const capture = (page, name) => page.screenshot({ path: path.join(output, "maison-" + name + ".png") });
+const photo = JSON.parse(await readFile(new URL("./fixtures/prototypes/cuisine-reference.json", import.meta.url), "utf8")).image;
+async function comparePhoto(page, name) {
+  const before = await page.evaluate(() => window.__GRAPHYSX__.exportDocument());
+  const button = page.getByRole("button", { name: "Photo de référence", exact: true });
+  await button.click();
+  const dialog = page.getByRole("dialog", { name: "Photo de référence · Cuisine" });
+  const image = dialog.getByRole("img");
+  await image.waitFor();
+  await image.evaluate(element => element.decode());
+  const dimensions = await image.evaluate(element => [element.naturalWidth, element.naturalHeight]);
+  assert.deepEqual(dimensions, [photo.width, photo.height]);
+  const bounds = await dialog.boundingBox(), viewport = page.viewportSize();
+  assert.ok(bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= viewport.width && bounds.y + bounds.height <= viewport.height);
+  await capture(page, name);
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(await button.evaluate(element => element === document.activeElement), true);
+  assert.deepEqual(await page.evaluate(() => window.__GRAPHYSX__.exportDocument()), before);
+}
 const canonical = document => ({ ...document, entities: [...document.entities].sort((a, b) => a.id.localeCompare(b.id)) });
 const errorsFor = page => {
   const errors = []; activePage = page; activeErrors = errors;
@@ -71,6 +91,10 @@ try {
   await page.click("[data-maison-view=kitchen]");
   assert.equal(new URL(page.url()).searchParams.get("view"), "kitchen");
   await page.reload(); await ready(page); assert.equal((await state(page)).view, "kitchen");
+  await comparePhoto(page, "reference-desktop");
+  const photoResponse = await page.request.get(new URL(photo.url, base).href);
+  assert.equal(photoResponse.status(), 200);
+  assert.equal(createHash("sha256").update(await photoResponse.body()).digest("hex"), photo.sha256);
   await page.click("[data-maison-view=house]");
   const native = await page.evaluate(() => ["maison-source-model", "cuisine-model"].map(id => {
     const api = window.__GRAPHYSX__, object = window.__GRAPHYSX_HOST__.world.getEntityObject(id), model = api.query({ ids: [id] })[0];
@@ -145,7 +169,7 @@ try {
   await page.goto(new URL("?host=editor&paused=1&localScene=Maison%20visit%20variant", base).href);
   await page.waitForFunction(() => window.__GRAPHYSX__?.query({ ids: ["my-house-addition"] }).length === 1);
   assert.deepEqual(canonical(await page.evaluate(() => window.__GRAPHYSX__.exportDocument())), canonical(authored));
-  assert.deepEqual(errors, []); receipts.push({ device: "desktop", native, catalogueEntryRefresh: true, guidePauseBlurManualCompletion: true, sourceComparison: true, saveExportReload: true, errors });
+  assert.deepEqual(errors, []); receipts.push({ device: "desktop", native, catalogueEntryRefresh: true, guidePauseBlurManualCompletion: true, sourceComparison: true, exactKitchenReferencePhoto: true, saveExportReload: true, errors });
   await context.close(); console.log("PASS Maison: native geometry, all views, real tour/pause/manual/blur/completion, retained edits and Studio/save/export/reload.");
 
   for (const [width, height] of [[390, 844], [320, 640], [844, 390]]) {
@@ -157,6 +181,7 @@ try {
     await page.click("[data-maison-recenter]");
     await page.click("[data-maison-light=night]"); await capture(page, "house-night-" + width);
     await page.click("[data-maison-view=kitchen]"); await capture(page, "kitchen-night-" + width);
+    if (width === 390) await comparePhoto(page, "reference-portrait");
     await page.click("[data-maison-light=day]"); await capture(page, "kitchen-day-" + width);
     await assertLayout(page); assert.deepEqual(errors, []);
     receipts.push({ device: width + "x" + height, bounds, projected, reducedMotion: true, errors }); await page.close();

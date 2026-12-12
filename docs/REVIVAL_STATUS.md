@@ -54,7 +54,38 @@ documentés. Ce lot ne termine pas les cinq autres intégrations ni la fidélit�
 Le [ZombieKiller retrouvé](ZOMBIEKILLER_REVIVAL.md) ajoute la cage et les textures C++,
 les sphères humaines et la chasse de la première reprise web. Tir, infection, contacts,
 règles et sauvegardes utilisent le monde v2. Les squelettes natifs Zombie ne sont pas
-présentés comme une IA achevée retrouvée ; le cycle natif de flamme reste à localiser.
+accompagnés d’une IA native achevée. Les 50 PNG de flamme retrouvés dans StockRoom
+s’animent à 15 images/s dans la chasse Web et dans ArduinoGUI Level 2.
+
+## Clôture du recensement du 10 décembre 2026
+
+| Dossier | Ce qui a été récupéré dans ce lot |
+| --- | --- |
+| BallZ2015 | Le formulaire charge Suzanne1.xml et lie le contrôleur à Airplane.x. La visite reprend ce modèle, son pivot et les sept points du XML à 4 unités source/s. Une sonde TV3D a relevé 3 665 positions sur ce trajet. [Trajet spline](PROTOTYPES_REVIVAL.md) |
+| Suzanne 1 et 2 | Les dix humains en flammes, le feu fixe, le cône, les planètes, le panneau Finish, l’intro et le piano rejoignent les deux profils. Le lancer de bille utilise la texture metal13. Les résultats affichent le temps et les anneaux sur 15, avec Niveau suivant et Menu principal. [Petits jeux](NATIVE_GAMEPLAY_REVIVAL.md) |
+| Level1 Blender | La lecture du .blend confirme que le logement Tex est vide. La surface unie retrouve la matière enregistrée. [Level1](PROTOTYPES_REVIVAL.md#la-surface-level1) |
+| Cuisine | Le JPEG d’origine a été retrouvé dans le dossier Maison du Datalake. Le .blend le référence par `BGpic.ima`. La visite permet d’ouvrir la photo à côté du parcours 3D. [Provenance de la photo](../scripts/fixtures/prototypes/cuisine-reference.json) |
+| Piste Ovale | Un groupe MGR4 vert, 264 sommets et 236 triangles proviennent du TVM original. La galerie présente la maquette à son pivot. [Garage et Impreza](IMPREZA_REVIVAL.md#piste-ovale-display-model) |
+
+La recherche en lecture seule a parcouru les deux dépôts historiques, la copie
+StockRoom du Datalake et 139 chemins de conteneurs. Elle couvre 132 contenus
+distincts et 3 793 entrées d’index. Les 131 blobs de conteneurs trouvés dans les
+27 révisions Git accessibles correspondent par empreinte aux conteneurs
+déjà examinés. Le seul conteneur illisible de ce relevé est un `pak.pak` vide.
+Cinq ZIP imbriqués ont échoué au contrôle CRC. Les index sont des recherches de
+noms et les archives hors de ces racines restent hors périmètre.
+
+| Pièce ou comportement en suspens | État constaté |
+| --- | --- |
+| CubZ | Les huit `CubXBtn` extérieurs sont présents. Les 32 `BtnN.tvm` internes, le `BtnExit.tvm` et l’affectation de leurs actions natives demeurent sans source confirmée. Les commandes Web reconstituées restent utilisables. [Boutons CubZ](CUBZ_BUTTONS.md) |
+| Mondes XML | `ArcheChinois.TVM` et `bush1.X` restent sans fichier confirmé. Les deux entrées Bushx1 ont une cible vide dans les copies vérifiées. [Mondes XML](XML_WORLDS_REVIVAL.md) |
+| Textures | `Clumpy_Blurry.dds`, `flash3.dds`, `e1impact.dds` et la normale `Metal03_normal.bmp` du Level 3 restent sans original identifié. Les effets actuels gardent leurs adaptations déclarées. [Étude d’émetteurs](EMITTER_ANIMATION_REVIVAL.md) |
+| NotesManager | Le code conservé place les plaques et permet d’en ajouter. `NoteMgrGUI.layout` et un modèle natif de texte, édition, suppression ou persistance restent sans source établie. [Fiche Notes Manager](REVIVAL_CENSUS.md#archive-census-18) |
+| Moteurs et matériel | La physique Newton, les pneus TV3D et le rendu exact de Blender Internal et TV3D restent des écarts de fidélité. SerialComm et ArduinoCtrl restent qualifiés en simulation. [Laboratoire Unity](UNITY_DEVICE_SCENES.md) |
+
+Les 54 destinations et leurs limites détaillées restent consultables fiche par
+fiche. Les archives restent les sources de référence pour les médias et les
+comportements dont l’origine demeure incertaine. [Recensement](REVIVAL_CENSUS.md).
 
 ## États et preuves
 

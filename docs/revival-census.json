@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-census/v1",
-  "reviewed": "2026-12-05",
+  "reviewed": "2026-12-10",
   "source": {
     "path": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
     "date": "2026-07-18",
@@ -87,13 +87,16 @@
         "datedFinding": "BallZ and vehicle loops work; legacy behavior/content fidelity remains"
       },
       "disposition": "mapped-current",
-      "current": "Deux profils Scene3D ajoutent le seuil actif de deux anneaux, les tours indépendants, le HUD source et sa caméra dans un document v2 éditable.",
-      "remaining": "Modes du commentaire TODO non implémentés dans la source. Extras du host et parité du solveur restent distincts.",
+      "current": "Les deux profils Scene3D reprennent le seuil de deux anneaux, les tours indépendants, le HUD, la caméra et le lancer de bille sur B. Le Studio conserve les scènes et leurs règles. Les ajouts actifs du host sont présents dans les deux scènes, dont les humains en flammes, planètes, panneau Finish et sons.",
+      "remaining": "Les modes du commentaire TODO et la parité du solveur restent à établir. Les billes lancées utilisent le pas Web de référence.",
       "implementation": [
         "src/ballz-level-scene.ts",
         "src/race-definitions.ts",
         "src/native-games-scene.ts",
-        "public/assets/ports/native-gameplay-v2.json"
+        "public/assets/ports/native-gameplay-v2.json",
+        "src/scene3d-gameplay-extras.ts",
+        "src/scene3d-host-scene.ts",
+        "public/assets/ports/scene3d-finish.json"
       ],
       "destinations": [
         {
@@ -132,8 +135,8 @@
         "datedFinding": "Completion, medal, records, replay, and next flow work; `AfterRaceScreen.layout` proves Total Time, Best Lap, Rings, and Next Level"
       },
       "disposition": "mapped-current",
-      "current": "Le résultat, les records et la reprise existent dans la couche de jeu actuelle.",
-      "remaining": "Comparer chaque champ/transition des écrans natifs et les références de temps.",
+      "current": "Les résultats Suzanne affichent le temps et le score sur le nombre total d’anneaux. Niveau suivant et Menu principal sont disponibles dans le dialogue.",
+      "remaining": "Les autres écrans actuels gardent leurs records et scores propres. La parité de l’interface et de l’horloge natives reste à comparer.",
       "implementation": [
         "src/ballz-play.ts"
       ],
@@ -147,7 +150,8 @@
         }
       ],
       "verification": [
-        "scripts/smoke-results-browser.mjs"
+        "scripts/smoke-results-browser.mjs",
+        "scripts/smoke-native-gameplay.mjs"
       ]
     },
     {
@@ -580,7 +584,7 @@
       },
       "disposition": "mapped-current",
       "current": "Le menu CubZ utilise la structure liée, la rotation centrale et les panneaux portant leurs boutons ; 32 actions internes sont proposées avec leur provenance.",
-      "remaining": "Les dessins et significations de toutes les touches natives restent partiellement reconstruits.",
+      "remaining": "Les 33 modèles internes et l’affectation de leurs actions restent sans source confirmée après les recherches dans le code, les index de conteneurs et les révisions Git accessibles.",
       "implementation": [
         "src/cubz-menu-scene.ts",
         "src/cubz-menu-app.ts"
@@ -648,7 +652,7 @@
       },
       "disposition": "mapped-current",
       "current": "Le bloc spatial de cinquante plaques et l’ajout séquentiel fonctionnent en v2.",
-      "remaining": "Le modèle texte/édition/suppression/persistance natif n’est pas établi : les plaques ne sont pas un gestionnaire de notes complet.",
+      "remaining": "NoteMgrGUI.layout demeure introuvable dans les racines inspectées. Aucun modèle natif de texte, édition, suppression ou persistance n’a été établi.",
       "implementation": [
         "src/archive-worlds.ts"
       ],
@@ -777,8 +781,8 @@
         "datedFinding": "The best 356-vertex / 354-polygon revision is a complete authored geometry visit with its exact mesh, material, source camera and point light. It is not turned into a race because no host, spawn, physics, controls, checkpoints, rules or objective survives"
       },
       "disposition": "mapped-current",
-      "current": "La surface Blender complète est visitable : 33984 sommets évalués /11328 triangles, coordonnées natives, caméra et lampe d’origine adaptées, accès au Studio. Distinct des autres Level1.",
-      "remaining": "Matériau procédural Blender Internal, rendu natif et composition/contrôleur de jeu non établis.",
+      "current": "La surface Blender complète est visitable : 33984 sommets évalués /11328 triangles, coordonnées natives, caméra et lampe d’origine adaptées, accès au Studio. Distinct des autres Level1. Le logement Tex est vide dans le .blend original.",
+      "remaining": "Rendu Blender Internal et composition ou contrôleur de jeu sans équivalence établie.",
       "implementation": [
         "src/archive-prototypes-scene.ts",
         "src/archive-prototypes-app.ts",
@@ -796,7 +800,8 @@
       "verification": [
         "test/archive-prototypes.test.mjs",
         "scripts/smoke-archive-prototypes.mjs",
-        "scripts/smoke-archive-prototypes-lifecycle.mjs"
+        "scripts/smoke-archive-prototypes-lifecycle.mjs",
+        "scripts/inspect-blender-media.py"
       ]
     },
     {
@@ -812,11 +817,13 @@
         "datedFinding": "One explorer preserves the complete best House and Kitchen compositions as separate source-camera/overview subspaces. The kitchen's absent unpacked Desktop JPG remains explicit; `.blend1` files remain older revisions, not extra scenes"
       },
       "disposition": "mapped-current",
-      "current": "Les compositions Maison et Cuisine conservent leurs pièces d’origine et passent au Studio.",
+      "current": "Les compositions Maison et Cuisine conservent leurs pièces et passent au Studio. La visite Cuisine donne accès à sa photo de référence d’origine retrouvée dans le Datalake.",
       "remaining": "Caméra de visite/éclairage actuels ; garder l’étude de volumes distincte des compositions retrouvées.",
       "implementation": [
         "src/archive-worlds.ts",
-        "src/maison-app.ts"
+        "src/maison-app.ts",
+        "src/maison-app.ts",
+        "scripts/fixtures/prototypes/cuisine-reference.json"
       ],
       "destinations": [
         {
@@ -828,7 +835,8 @@
         }
       ],
       "verification": [
-        "scripts/smoke-maison.mjs"
+        "scripts/smoke-maison.mjs",
+        "scripts/inspect-blender-media.py"
       ]
     },
     {
@@ -1076,8 +1084,8 @@
         "datedFinding": "Dedicated visit preserves the exact 40×40 composition, 315 collision cubes, 15 rings, chains, pistons, gates, effects, SuperCage player, Airplane, BonedGate and billboard; it exposes the shipped two-pickup/no-lap-target rule conflict without inventing corrected play"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Scene3D de Suzanne 2 termine après deux anneaux et montre le tracé du dernier tour. AirplaneLP reproduit le vol TV3D sur la spline StockRoom, en plus de l’avion du XML Suzanne 2. Son trajet est éditable dans le Studio.",
-      "remaining": "Les extras du host et le couplage Newton de l’avion restent à établir. Les modes TODO demeurent documentés.",
+      "current": "Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le trajet reste éditable dans le Studio. La composition retrouve aussi le décor et les acteurs chargés par le host.",
+      "remaining": "Le couplage Newton de l’avion et la fidélité du solveur restent à établir. Les modes TODO demeurent documentés.",
       "implementation": [
         "src/archive-suzanne2-scene.ts",
         "src/native-games-scene.ts",
@@ -1519,7 +1527,7 @@
       },
       "disposition": "mapped-current",
       "current": "Les sept enregistrements du document distinct sont conservés : quatre primitives, AirplaneLP et Level2 sont visibles avec leurs unités, pivots et matériaux sources. ArcheChinois reste une référence vide conservée dans le Studio.",
-      "remaining": "Retrouver ArcheChinois.TVM dans les versions/compressés encore à examiner et établir le contexte physique natif. Une recherche négative par nom ne prouve pas une perte.",
+      "remaining": "ArcheChinois.TVM demeure sans correspondance dans les index et révisions inspectés. Le contexte physique natif reste à établir.",
       "implementation": [
         "src/archive-xml-worlds-scene.ts",
         "src/archive-xml-worlds-app.ts",
@@ -1557,7 +1565,7 @@
       },
       "disposition": "mapped-current",
       "current": "Les huit enregistrements sont conservés dans un monde v2 : quatre primitives et AirplaneLP sont visibles. La propre table de TestWorld garde son type13 DUPLICATE ; bush1.X et les deux copies à cible vide ne deviennent pas des modèles inventés.",
-      "remaining": "Retrouver bush1.X et une preuve des cibles des deux copies vides ; établir le contexte d’exécution physique. Les six copies XML comparées sont identiques aux sources.",
+      "remaining": "bush1.X demeure sans correspondance dans les index et révisions inspectés. Les deux cibles vides restent indéterminées et le contexte physique natif reste à établir.",
       "implementation": [
         "src/archive-xml-worlds-scene.ts",
         "src/archive-xml-worlds-app.ts",
@@ -1625,12 +1633,13 @@
         "datedFinding": "Spline/airplane proxy is visible; original motion/mesh remain"
       },
       "disposition": "mapped-current",
-      "current": "Les sept points XML, six segments droits et AirplaneLP TVM sont visibles. Le contrôleur en boucle/vitesse constante/orientation est porté via un comportement v2, avec caméra de suivi et Studio.",
-      "remaining": "Interpolation et unité de vitesse TV3D exactes, invocation native de AddInteractions et variante Airplane liée à l’exécution restent non vérifiées.",
+      "current": "Le formulaire BallZ2015 lance le contrôleur sur Airplane.x. Les sept points du XML, les six segments jaunes et les positions du vol TV3D à 4 unités/s sont établis. La visite et la caméra de suivi s’ouvrent dans le Studio.",
+      "remaining": "Le port conserve une caméra Web et une horloge qui peut se positionner directement sur la spline. Le couplage Newton et l’exécution complète du formulaire natif restent sans équivalence.",
       "implementation": [
         "src/archive-prototypes-scene.ts",
         "src/archive-prototypes-app.ts",
-        "public/assets/ports/archive-prototypes.json"
+        "public/assets/ports/archive-prototypes-v2.json",
+        "scripts/fixtures/prototypes/ballz2015-motion.json"
       ],
       "destinations": [
         {
@@ -1818,11 +1827,12 @@
         "datedFinding": "Driveable; nose/throttle/undercarriage corrected; handling/material groups/UI remain"
       },
       "disposition": "mapped-current",
-      "current": "La galerie conserve l’ovale 3DS et les anciennes voitures ; les mondes TVM Impreza sont une autre destination.",
-      "remaining": "La conduite sur PisteOvale natif, ses groupes de matériaux et l’UI ne sont pas équivalents à la galerie statique.",
+      "current": "La Galerie présente la Piste Ovale TVM avec son groupe MGR4 vert à l’échelle 1:29. Les mondes CarScene d’Impreza sont accessibles dans leur visite dédiée.",
+      "remaining": "Le modèle ovale est une maquette dans la Galerie. Les deux CarScene utilisent leurs reliefs propres. La restitution de la physique native des voitures demeure ouverte.",
       "implementation": [
         "src/archive-vehicles-scene.ts",
-        "src/impreza-scene.ts"
+        "src/impreza-scene.ts",
+        "public/assets/vehicles/archive-piste-ovale-native.json"
       ],
       "destinations": [
         {
@@ -1841,7 +1851,9 @@
         }
       ],
       "verification": [
-        "scripts/smoke-impreza.mjs"
+        "scripts/smoke-impreza.mjs",
+        "scripts/smoke-vehicles.mjs",
+        "scripts/vendor-piste-ovale.mjs"
       ]
     },
     {

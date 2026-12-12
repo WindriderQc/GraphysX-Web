@@ -244,6 +244,33 @@ export const GRAPHYSX_AGENT_WORLD_TEXTURES = [
     source: "GraphysX archive"
   },
   {
+    id: "scene3d-earth",
+    label: "Earth · Scene3D",
+    url: "/assets/textures/scene3d/earthgood.jpg",
+    category: "nature",
+    description: "2048-pixel copy of the archived Earth surface for the distant Scene3D backdrop.",
+    defaultRepeat: [1, 1],
+    source: "Voie Lactée / earthgood.jpg"
+  },
+  {
+    id: "scene3d-clouds",
+    label: "Earth Clouds · Scene3D",
+    url: "/assets/textures/scene3d/earth-clouds.jpg",
+    category: "nature",
+    description: "2048-pixel copy of the archived cloud layer for the distant Scene3D backdrop.",
+    defaultRepeat: [1, 1],
+    source: "Voie Lactée / EarthClouds.jpg"
+  },
+  {
+    id: "scene3d-mars",
+    label: "Mars · Scene3D",
+    url: "/assets/textures/scene3d/mars.jpg",
+    category: "nature",
+    description: "2048-pixel copy of the archived Mars surface for the distant Scene3D backdrop.",
+    defaultRepeat: [1, 1],
+    source: "Voie Lactée / MarsMap.jpg"
+  },
+  {
     // The Math Game's own backdrop panel. On disk since the beginning and unregistered, which
     // means the release manifest would have pruned it and the board would have 404'd in
     // production while working in dev — the same trap the vehicle meshes were in.

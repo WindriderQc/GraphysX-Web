@@ -19,7 +19,7 @@ export type AgentWorldSoundDescriptor = {
 };
 
 /**
- * The four samples with surviving archive callsites, vendored under public/assets/audio.
+ * Samples with surviving archive callsites, vendored under public/assets/audio.
  * Registered here so they ship in the release manifest (product-assets.mjs scrapes this
  * file's `url:` literals) — until now they 404'd in production and only legacy dev played
  * them.
@@ -56,7 +56,15 @@ export const GRAPHYSX_AGENT_WORLD_SOUNDS: readonly AgentWorldSoundDescriptor[] =
     category: "effect",
     description: "The BallZ18 countdown 'go' beep (Countdown.cs).",
     source: "BallZ 18 archive"
-  }
+  },
+  {
+    id: "scene3d-intro", label: "Scene3D Intro", url: "/assets/audio/scene3d/intro.mp3",
+    category: "music", description: "Scene3D GameplayScreen entry cue.", source: "StockRoom/Sounds/intro.mp3",
+  },
+  {
+    id: "scene3d-piano", label: "Scene3D Piano", url: "/assets/audio/scene3d/Piano.mp3",
+    category: "music", description: "Scene3D GameplayScreen looping score.", source: "StockRoom/Sounds/Piano.mp3",
+  },
 ];
 
 /** Runtime imports from the media library, replaced wholesale on each manifest refresh. */

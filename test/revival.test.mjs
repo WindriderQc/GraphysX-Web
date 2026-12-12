@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { CONTENT_COLLECTIONS, sceneCollection, gameCollection } from "../src/content-collections.ts";
 import { buildNativeIntro, buildArchiveCuisine, CUISINE_PROVENANCE, NATIVE_INTRO_PROVENANCE } from "../src/archive-revival-scenes.ts";
+import { productAssetManifest } from "../scripts/product-assets.mjs";
 
 test("unknown prototypes cannot silently graduate into curated creations", () => {
   assert.equal(sceneCollection("glow-garden"), "creations");
@@ -33,7 +35,7 @@ test("native C# intro uses source cylinder dimensions and both distinct placemen
   assert.ok(NATIVE_INTRO_PROVENANCE.absent.some((line) => line.includes("Coke.jpg")));
 });
 
-test("complete Cuisine conversion retains named meshes, material slots and valid normals/triangles", () => {
+test("Cuisine retains its complete conversion and ships Blender's original reference photo", async () => {
   const asset = JSON.parse(readFileSync(new URL("../public/assets/ports/archive-cuisine.json", import.meta.url)));
   assert.equal(asset.meshes.length, 76);
   assert.equal(asset.provenance.sha256, CUISINE_PROVENANCE.sourceSha256);
@@ -47,5 +49,10 @@ test("complete Cuisine conversion retains named meshes, material slots and valid
     assert.ok(mesh.materials.length > 0);
   }
   assert.equal(buildArchiveCuisine().entities.find((entity) => entity.type === "model").asset.id, "archive-cuisine");
-  assert.ok(CUISINE_PROVENANCE.absent.length > 0);
+  const reference = JSON.parse(readFileSync(new URL("../scripts/fixtures/prototypes/cuisine-reference.json", import.meta.url)));
+  assert.deepEqual(reference.backgroundImages.map(image => [image.binding, image.packed]), [["BGpic.ima", false]]);
+  const photo = readFileSync(new URL("../public" + reference.image.url, import.meta.url));
+  assert.equal(photo.length, reference.image.bytes);
+  assert.equal(createHash("sha256").update(photo).digest("hex"), reference.image.sha256);
+  assert.ok((await productAssetManifest()).files.includes(reference.image.url));
 });

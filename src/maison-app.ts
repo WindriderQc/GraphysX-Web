@@ -5,6 +5,7 @@ import "./maison.css";
 
 export type MaisonApplication = { state: () => unknown; advanceTime: (milliseconds: number) => unknown; dispose: () => void };
 type Phase = "loading" | "visit" | "tour" | "paused" | "foreign" | "error";
+const CUISINE_REFERENCE_URL = "/assets/ports/cuisine-reference.jpg";
 
 /** A camera visit over the unchanged native compositions, authored through the shared API. */
 export function mountMaison(root: HTMLElement, host: PlatformHost, onExit: () => void, onStudio: () => void): MaisonApplication {
@@ -19,14 +20,20 @@ export function mountMaison(root: HTMLElement, host: PlatformHost, onExit: () =>
       <div class="gx-maison-choices gx-maison-light" role="group" aria-label="Ambiance lumineuse"><button type="button" data-maison-light="day">Lumière du jour</button><button type="button" data-maison-light="night">Lumière du soir</button></div>
       <div class="gx-maison-tour-actions"><button type="button" data-maison-tour>Balade guidée →</button><button type="button" data-maison-pause>Pause</button></div>
       <nav class="gx-maison-points" aria-label="Points de vue"><button type="button" data-maison-previous aria-label="Point de vue précédent">←</button><span data-maison-point></span><button type="button" data-maison-next aria-label="Point de vue suivant">→</button><button type="button" data-maison-recenter>Recentrer</button></nav>
+      <button class="gx-maison-reference-button" type="button" data-maison-reference hidden>Photo de référence</button>
       <p class="gx-maison-status" data-maison-status role="status" aria-live="polite"></p><button class="gx-maison-retry" type="button" data-maison-retry hidden>Réessayer le chargement</button>
-      <details class="gx-maison-sources"><summary>Retrouvé, adapté, encore absent</summary><p>Les 24 pièces de Maison et les 76 pièces de Cuisine viennent de deux compositions Blender indépendantes. Géométries, placements, noms et couleurs diffuses restent ceux des exports.</p><p>Le sol de présentation, les lumières, la réponse lumineuse des matériaux et la balade sont des adaptations actuelles. La photo externe de Cuisine reste absente.</p><a data-maison-source target="_blank" rel="noopener noreferrer">Comparer avec la composition source ↗</a><p>Le Studio conserve le document complet, ses matières et tes objets ajoutés. Enregistre ou exporte pour garder tes modifications.</p></details>
+      <details class="gx-maison-sources"><summary>Sources de la visite</summary><p>Les 24 pièces de Maison et les 76 pièces de Cuisine viennent de deux compositions Blender indépendantes. La photo d’origine servait de fond de référence dans le fichier Cuisine.blend.</p><p>Le sol de présentation, les lumières et la balade sont adaptés au Web.</p><a data-maison-source target="_blank" rel="noopener noreferrer">Comparer avec la composition source ↗</a></details>
       <p class="gx-maison-hint">Glisse pour tourner · pince ou molette pour zoomer</p>
-    </section>`;
+    </section>
+    <dialog class="gx-maison-reference" aria-labelledby="gx-maison-reference-title">
+      <div><h2 id="gx-maison-reference-title">Photo de référence · Cuisine</h2><form method="dialog"><button type="submit" autofocus>Fermer</button></form></div>
+      <img alt="Photo d’origine de la cuisine utilisée comme référence dans Blender" width="1093" height="730">
+    </dialog>`;
   root.append(surface);
   const button = (selector: string): HTMLButtonElement => surface.querySelector<HTMLButtonElement>(selector)!;
   const sources = surface.querySelector<HTMLDetailsElement>("details")!;
   const source = surface.querySelector<HTMLAnchorElement>("[data-maison-source]")!;
+  const reference = surface.querySelector<HTMLDialogElement>(".gx-maison-reference")!;
   const sourceUrl = new URL(import.meta.env.BASE_URL, location.href); sourceUrl.searchParams.set("app", "maison"); sourceUrl.searchParams.set("view", "source");
   const store = new URLSearchParams(location.search).get("store"); if (store) sourceUrl.searchParams.set("store", store); source.href = sourceUrl.href;
   let view: MaisonVisitView = new URLSearchParams(location.search).get("view") === "kitchen" ? "kitchen" : "house", look: MaisonLight = "day";
@@ -51,6 +58,7 @@ export function mountMaison(root: HTMLElement, host: PlatformHost, onExit: () =>
     const key = JSON.stringify([phase, ready, view, look, index, status, reduced.matches]); if (key === lastUi) return; lastUi = key;
     surface.dataset.phase = phase; surface.querySelector("h1")!.textContent = view === "house" ? "La maison." : "La cuisine.";
     surface.querySelector("[data-maison-status]")!.textContent = status;
+    button("[data-maison-reference]").hidden = view !== "kitchen" || !ready;
     surface.querySelector("[data-maison-point]")!.textContent = `${index + 1} / ${MAISON_STOPS[view].length} · ${MAISON_STOPS[view][index].title}`;
     for (const control of surface.querySelectorAll<HTMLButtonElement>("[data-maison-view]")) { control.disabled = !ready; control.setAttribute("aria-pressed", String(control.dataset.maisonView === view)); }
     for (const control of surface.querySelectorAll<HTMLButtonElement>("[data-maison-light]")) { control.disabled = !ready; control.setAttribute("aria-pressed", String(control.dataset.maisonLight === look)); }
@@ -91,6 +99,13 @@ export function mountMaison(root: HTMLElement, host: PlatformHost, onExit: () =>
   };
   button("[data-maison-home]").addEventListener("click", onExit);
   button("[data-maison-studio]").addEventListener("click", () => { stop(); onStudio(); });
+  button("[data-maison-reference]").addEventListener("click", () => {
+    stop();
+    render();
+    const photo = reference.querySelector<HTMLImageElement>("img")!;
+    if (!photo.hasAttribute("src")) photo.src = import.meta.env.BASE_URL + CUISINE_REFERENCE_URL.slice(1);
+    reference.showModal();
+  });
   for (const control of surface.querySelectorAll<HTMLButtonElement>("[data-maison-view]")) control.addEventListener("click", () => {
     if (!ready || !owned()) return; const next = control.dataset.maisonView as MaisonVisitView;
     const result = api.transaction(maisonViewCommands(next).filter(command => api.query({ ids: [command.id] }).length));
@@ -122,6 +137,7 @@ export function mountMaison(root: HTMLElement, host: PlatformHost, onExit: () =>
   button("[data-maison-retry]").addEventListener("click", () => { if (!owned()) return; const document = api.exportDocument(); if (document) create(document); });
   const manual = () => { if (phase === "tour" || phase === "paused") { stop("La caméra est à toi."); render(); } };
   const key = (event: KeyboardEvent) => {
+    if (reference.open) return;
     if (event.ctrlKey || event.altKey || event.metaKey || event.repeat || (event.target as HTMLElement | null)?.closest("input,textarea,select,[contenteditable=true]")) return;
     if (event.code === "Escape" && sources.open) { event.preventDefault(); sources.open = false; sources.querySelector("summary")?.focus(); return; }
     if ((event.code === "KeyP" || event.code === "Escape") && (phase === "tour" || phase === "paused")) { event.preventDefault(); event.stopPropagation(); pause(); }

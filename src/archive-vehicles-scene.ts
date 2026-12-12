@@ -58,10 +58,6 @@ import { archiveVehicleMesh } from "./archive-vehicles-manifest";
  *   here could only be a box with a texture pretending to be a car. A static gallery that is
  *   honest beats that. The wheels are baked into each model at their catalog offsets and do
  *   not steer or spin; a rig is future work, named rather than faked.
- * - **The Piste Ovale's surface.** Its TVM holds several material groups whose assignments the
- *   decoder does not preserve. `race-scene.ts` covered that by projecting a concrete texture
- *   per face; a gallery should not invent a surface the record does not have, so the model is
- *   flat grey and the gap is stated instead.
  * - **The Cobra's glass and tire textures.** Its 3DS material names carry no texture bindings
  *   into the catalog, so the whole body takes one livery (the same choice race-scene makes),
  *   and its tire maps live only in the workshop. Untextured rubber rather than a stand-in.
@@ -279,10 +275,10 @@ export function composeArchiveVehicles(api: GraphysXAgentWorldApi): void {
       id: "garage-piste-ovale",
       type: "model",
       label: "Piste Ovale — PisteOvale.tvm (1:29 table model)",
-      // Loaded at native size and shrunk by the entity transform — see the module header.
-      asset: { id: trackRecord.id, url: trackRecord.url, format: "graphysx-mesh-json", fitSize: trackRecord.nativeFitSize },
+      // Load the source material version at native size before applying the display scale.
+      asset: { id: "archive-piste-ovale-native", fitSize: trackRecord.nativeFitSize },
       transform: {
-        position: [0, TABLE_TOP + groundOffset("archive-piste-ovale") * trackScale, -6.6],
+        position: [0, TABLE_TOP, -6.6],
         // Turned across the room so its 200-unit axis reads as width rather than pointing
         // away from the viewer.
         rotationDegrees: [0, 90, 0],

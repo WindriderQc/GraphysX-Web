@@ -1,0 +1,107 @@
+{
+  "schema": "graphysx.tv3d-ballz2015-flight-probe/v1",
+  "library": {
+    "path": "common/TV3D65.dll",
+    "version": "6.5.20091111.1",
+    "bytes": 3854336,
+    "sha256": "6ff85701fda2a3bda6ef7abd8e907368e846e99546847606833f3bcd7df69463"
+  },
+  "splineSha256": "6b7b6b46a2909134c8fc354a6e9d85502c846846030df632341eb23448859511",
+  "nominalUnitsPerSecond": 4,
+  "method": "CTVScene::RenderAll(true, true) moves a probe mesh bound to the original BallZ2015 path through CTVMesh::SetPathSpeed(4, true). Positions are read with GetPosition.",
+  "frames": 3665,
+  "durationSeconds": 58.993778228759766,
+  "positionSamples": [
+    {
+      "seconds": 0.5203481912612915,
+      "position": [
+        41.3908119,
+        14.1835985,
+        71.91403
+      ]
+    },
+    {
+      "seconds": 1.0032603740692139,
+      "position": [
+        42.50015,
+        12.800168,
+        72.99297
+      ]
+    },
+    {
+      "seconds": 2.992489814758301,
+      "position": [
+        43.7433319,
+        6.18779373,
+        70.65994
+      ]
+    },
+    {
+      "seconds": 4.997227668762207,
+      "position": [
+        43.71332,
+        0.146303713,
+        65.35002
+      ]
+    },
+    {
+      "seconds": 9.995600700378418,
+      "position": [
+        55.7271767,
+        -6.113819,
+        53.34146
+      ]
+    },
+    {
+      "seconds": 20.00408172607422,
+      "position": [
+        45.4137268,
+        3.761901,
+        24.4822044
+      ]
+    },
+    {
+      "seconds": 29.99765968322754,
+      "position": [
+        12.6600018,
+        10.180913,
+        3.585867
+      ]
+    },
+    {
+      "seconds": 33.524208068847656,
+      "position": [
+        4.9964633,
+        9.999117,
+        -0.0106191635
+      ]
+    },
+    {
+      "seconds": 44.996795654296875,
+      "position": [
+        23.106678,
+        14.1004133,
+        38.6964378
+      ]
+    },
+    {
+      "seconds": 53.074462890625,
+      "position": [
+        40.00105,
+        14.9996061,
+        70.00157
+      ]
+    },
+    {
+      "seconds": 56.0075798034668,
+      "position": [
+        43.7399864,
+        6.370895,
+        70.79179
+      ]
+    }
+  ],
+  "seventhPointSeconds": 33.524208068847656,
+  "firstReturnSeconds": 53.074462890625,
+  "rawPoseCsvSha256": "c619b26c57d88ac13c9a78768452ef9232aafa9a6413d6dbbabbfd66de7b58c5"
+}

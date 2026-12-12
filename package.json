@@ -19,7 +19,7 @@
     "assets:device-lab": "node scripts/vendor-device-lab.mjs",
     "smoke:archive-prototypes": "node scripts/smoke-archive-prototypes.mjs",
     "smoke:archive-prototypes-lifecycle": "node scripts/smoke-archive-prototypes-lifecycle.mjs",
-    "assets:archive-prototypes": "node scripts/vendor-archive-prototypes.mjs && node scripts/build-asset-catalog.mjs",
+    "assets:archive-prototypes": "node scripts/vendor-archive-prototypes.mjs && node scripts/vendor-ballz2015-flight.mjs && node scripts/build-asset-catalog.mjs",
     "smoke:archive-selectors": "node scripts/smoke-archive-selectors.mjs",
     "smoke:archive-selectors-lifecycle": "node scripts/smoke-archive-selectors-lifecycle.mjs",
     "assets:archive-selectors": "node scripts/vendor-archive-selectors.mjs",

@@ -49,6 +49,48 @@ changer le réglage. Les scènes Suzanne enregistrées avant cet ajout l’activ
 défaut à la lecture. **Tester le jeu** enregistre un nouveau tour dans la scène
 rouverte. La sauvegarde conserve le réglage, et la ligne relève de la session.
 
+## Lancer de bille et résultats de Suzanne
+
+`Scene3D/GamePlayScreen.cpp` relie **B** à `shotBullet` avec `metal13.jpg`, la
+taille 0,15, la masse 1, la force 500 et une durée de vie de 1 000 mises à jour.
+`GraphysX (2016)/Scene.cpp` décale la bille le long du rayon de visée.
+`Bullet.cpp` applique la force horizontale pendant une mise à jour. Les deux
+profils utilisent ces valeurs à l’échelle ×2,4, à 60 pas de référence par
+seconde. **Lancer · B** déclenche la même commande que le clavier. Le pointeur
+vise un plan horizontal, avec le cap courant comme repli. Le port borne à 24
+les billes en cours. Elles disparaissent après 1 000 pas, à la fin ou à la sortie
+du jeu et restent hors des documents sauvegardés.
+
+`Scene3D/AfterRaceScreen.cpp` affiche le temps total et le nombre d’anneaux
+ramassés sur l’ensemble du niveau. Les deux Suzanne terminent toujours après
+deux anneaux. L’écran retrouve **2 / 15**, **Niveau suivant** et **Menu
+principal** dans le même dialogue clavier. Le sélecteur et la relance utilisent
+les commandes Web existantes. Une scène modifiée reste disponible à la relance.
+[Contrôle navigateur](../scripts/smoke-native-gameplay.mjs).
+
+## Objets et sons chargés par Scene3D
+
+Les deux scènes retrouvent les dix sphères bleues et leurs flammes TV3D
+à 15 images/s, avec des départs tirés dans le rectangle source et une poussée
+de 0,1. Le port conserve les graines dans le document. Le feu fixe et le
+cône dynamique Two Way reprennent leurs poses de chargement. Les cinq
+sphères de `CreateVoieLactee` reprennent leurs positions source. Trois cartes
+utilisent des copies de 2 048 pixels pour accélérer l’ouverture des niveaux.
+La visite Voie lactée conserve les fichiers pleine résolution. La couche de
+nuages utilise sa transparence Web. [Empreintes des cartes](../scripts/fixtures/prototypes/scene3d-planet-maps.json).
+
+Le damier d’arrivée reprend `Checkerboard.png`, ses dimensions et son orientation calculées sur
+les deux extrémités. Le mesh **Finish** de 1 244 triangles vient d’un export
+`Create3DText("Finish", "Arial", 42, 0.2)` avec la DLL TV3D conservée.
+La position et le bleu suivent l’appel C++. La création et le décodage du
+TVM restent reproductibles à partir du relevé. [Géométrie et provenance](../public/assets/ports/scene3d-finish.json).
+
+Les deux copies StockRoom ont les mêmes octets pour `intro.mp3` et
+`Piano.mp3`. Les deux sources restent éditables dans le Studio. L’intro se
+joue une fois au lancement et le piano en boucle. La pause rend les sources
+muettes. La sortie et les résultats arrêtent la lecture de cette partie.
+[Vérification des médias](../scripts/vendor-scene3d-assets.mjs).
+
 ## Le vol d’AirplaneLP dans Suzanne
 
 Le chargement de `Scene3D/GamePlayScreen.cpp` ajoute **AirplaneLP.TVM** avec

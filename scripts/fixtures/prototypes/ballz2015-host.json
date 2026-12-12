@@ -1,0 +1,37 @@
+{
+  "revision": "f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25",
+  "bootstrap": "MainForm loads StockRoom/Suzanne1.xml and calls AddInteractions after BuildScene.",
+  "binding": "AddInteractions finds Airplane by name. Suzanne1.xml selects StockRoom/Airplane/Airplane.x.",
+  "sourceFiles": [
+    {
+      "path": "Archive/bckup/BallZ2015.bckup/MainForm.h",
+      "root": "archive",
+      "bytes": 20701,
+      "sha256": "37eb2edc5911198ad5bcf3ded2462a36422604e2c727b12f139d8ed8f7bcb7a6"
+    },
+    {
+      "path": "Archive/bckup/BallZ2015.bckup/3DScenes.cpp",
+      "root": "archive",
+      "bytes": 36963,
+      "sha256": "c3c89299ea0117129972b1266bd47b4c199227bd9bdc9a1a48cfab7fb8a8a740"
+    },
+    {
+      "path": "Archive/bckup/BallZ2015.bckup/SplineFollow.h",
+      "root": "archive",
+      "bytes": 986,
+      "sha256": "07b43cc69f28440b3d2ee377a2810f528d4f5ba0b3909674d7aea41cd1167e2b"
+    },
+    {
+      "path": "Suzanne1.xml",
+      "root": "stockroom",
+      "bytes": 1137,
+      "sha256": "b800a23e57d9fbba18dfa4d9ab080b348b86dafa72febe946e191bfca5110474"
+    },
+    {
+      "path": "Airplane/Airplane.x",
+      "root": "stockroom",
+      "bytes": 3163985,
+      "sha256": "98a06656620bc1903a1d44a88262c4e3f112c37ed93ea2cc86e336c73aca3fba"
+    }
+  ]
+}

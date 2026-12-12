@@ -291,7 +291,79 @@ try{
  }
  assert.equal(await page.evaluate(()=>localStorage.getItem('graphysx-agent-level-library-v1')),originalLibrary,'Choosing native profiles must never overwrite personal levels');
  await open('scene3d-suzanne1');await play();
- const liveWon=await page.evaluate(()=>{const a=window.__GRAPHYSX__,w=window.__GRAPHYSX_HOST__.world,subject=a.rules.get().subjectId,rings=a.query({tag:'collectible'});for(const ring of [rings[0],rings[14]])for(const position of [[200,50,200],ring.position]){w.applyHostPoses([{id:subject,position,quaternion:[0,0,0,1]}]);a.step(.05);}return a.rules.status();});assert.equal(liveWon.phase,'complete');assert.equal((await state()).authored,false);await page.locator('[data-ng-next]:not([hidden])').click();await settle();assert.equal((await state()).selected,'scene3d-suzanne2');receipts.push({sourceNextLevel:true,liveBodyTriggerProbe:true,notAuthoredTeleport:true});
+ await page.waitForFunction(() => window.__GRAPHYSX_HOST__.audio.playingCount === 2);
+ const hostExtras = await page.evaluate(() => {
+  const {api, world} = window.__GRAPHYSX_HOST__;
+  const document = api.exportDocument();
+  const finish = world.getEntityObject('scene3d-finish-text');
+  let finishTriangles = 0;
+  finish.traverse(mesh => {
+   if (mesh.isMesh) finishTriangles += (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3;
+  });
+  const flames = api.query({tag: 'scene3d-human-flame'});
+  return {
+   finishTriangles, people: api.query({tag: 'scene3d-human'}).length,
+   attachedFlames: flames.filter(flame => world.getEntityObject(flame.id).parent === world.getEntityObject(flame.parentId)).length,
+   planets: api.query({tag: 'scene3d-planets'}).length,
+   liveScore: api.query({tag:'scene3d-score-playback'}).length,
+   storedPlayback: document.entities.some(entity => entity.tags?.includes('scene3d-score-playback')),
+  };
+ });
+ assert.deepEqual(hostExtras, {finishTriangles:1244, people:10, attachedFlames:10, planets:5, liveScore:2, storedPlayback:false});
+ await page.keyboard.press('Escape');
+ assert.ok(await page.evaluate(() => window.__GRAPHYSX__.query({tag:'scene3d-score-playback'}).every(entity => !entity.visible)));
+ await page.keyboard.press('Escape');
+ assert.ok(await page.evaluate(() => window.__GRAPHYSX__.query({tag:'scene3d-score-playback'}).every(entity => entity.visible)));
+ receipts.push({scene3dHostExtras: hostExtras, pauseMutesScore: true});
+ await page.evaluate(()=>{
+  const api=window.__GRAPHYSX__,host=window.__GRAPHYSX_HOST__,id=api.rules.get().subjectId;
+  host.world.applyHostPoses([{id,position:[200,20,200],quaternion:[0,0,0,1]}]);
+  api.steer(id,{headingDegrees:90});api.pause(false);
+ });
+ await page.keyboard.press('KeyB');
+ const shotReceipt=await page.evaluate(()=>{
+  const api=window.__GRAPHYSX__,before=api.query({tag:'scene3d-projectile'})[0];
+  if(!before)throw Error('Scene3D launch is missing');
+  api.pause(true);api.step(.1);
+  const after=api.query({ids:[before.id]})[0];
+  return {ephemeral:before.ephemeral,travel:after.position[0]-before.position[0],saved:api.exportDocument().entities.some(entity=>entity.id===before.id)};
+ });
+ assert.equal(shotReceipt.ephemeral,true);assert.ok(shotReceipt.travel>.1);assert.equal(shotReceipt.saved,false);
+ await page.evaluate(()=>window.__GRAPHYSX__.step(17));
+ await page.waitForFunction(()=>window.__GRAPHYSX__.query({tag:'scene3d-projectile'}).length===0);
+ assert.equal((await state()).authored,false);receipts.push({sourceProjectile:shotReceipt,expires:true});
+ const finishScene3d = () => page.evaluate(() => {
+   const api = window.__GRAPHYSX__, world = window.__GRAPHYSX_HOST__.world;
+   const id = api.rules.get().subjectId, rings = api.query({tag:'collectible'});
+   for (const ring of [rings[0], rings[14]]) {
+     for (const position of [[200, 50, 200], ring.position]) {
+       world.applyHostPoses([{id, position, quaternion:[0, 0, 0, 1]}]);
+       api.step(.05);
+     }
+   }
+   return api.rules.status();
+ });
+ const liveWon = await finishScene3d();
+ assert.equal(liveWon.phase, 'complete');
+ assert.equal((await state()).authored, false);
+ const results = page.getByRole('dialog', { name: 'Résultats de la course' });
+ assert.match(await results.locator('.gx-bz-win-sub').innerText(), /2 \/ 15 anneaux/);
+ await page.waitForFunction(() => window.__GRAPHYSX_HOST__.audio.playingCount === 0);
+ const next = results.getByRole('button', { name: 'Niveau suivant' });
+ await next.focus();
+ await page.keyboard.press('Shift+Tab');
+ assert.equal(await results.getByRole('button', { name: 'Menu principal' }).evaluate(el => document.activeElement === el), true);
+ await next.click();
+ await settle();
+ assert.equal((await state()).selected, 'scene3d-suzanne2');
+ await play();
+ assert.equal((await finishScene3d()).phase, 'complete');
+ await results.getByRole('button', { name: 'Menu principal' }).click();
+ await settle();
+ assert.equal((await state()).phase, 'menu');
+ assert.equal((await state()).run.collected.length, 0);
+ assert.equal(await page.locator('[data-ng-profile]').evaluate(el => document.activeElement === el), true);
+ receipts.push({sourceNextLevel:true, sourceMainMenu:true, dialogKeyboard:true, liveBodyTriggerProbe:true});
  await open('scene3d-suzanne1');await play();await page.locator('[data-gx-source-studio]').click();await page.locator('.gx-studio-simple:not([hidden])').waitFor();assert.equal(await page.locator('.gx-native-games').count(),0);assert.equal((await sceneDocument(page)).id,'native-gameplay-scene3d-suzanne1');receipts.push({sharedHudStudioDisposesApplication:true});
  await open('arduino-level1');await play();const csharpRules=await page.evaluate(()=>window.__GRAPHYSX__.rules.get());
  assert.equal((await cross('arduino-ring-01')).collected.length,1);
@@ -325,7 +397,7 @@ try{
  assert.match(await page.locator('.gx-bz-status').innerText(),/Dernier tour/);await shot('unity-four-laps');receipts.push({realUnityTriggers:true,continuousLaps:4});
  await open('scene3d-suzanne2');await play();const rings=await page.evaluate(()=>window.__GRAPHYSX__.query({tag:'collectible'}).map(e=>e.id));assert.equal(rings.length,15);
  assert.equal((await cross(rings[0])).phase,'running');const won=await cross(rings[14]);assert.equal(won.collected.length,2);assert.equal(won.phase,'complete');assert.equal(won.lap,0);
- await page.locator('.gx-bz-win').waitFor();assert.match(await page.locator('.gx-bz-win-sub').innerText(),/2 \/ 2 anneaux/);await shot('suzanne-two-rings');
+ await page.locator('.gx-bz-win').waitFor();assert.match(await page.locator('.gx-bz-win-sub').innerText(),/2 \/ 15 anneaux/);await shot('suzanne-two-rings');
  await page.locator('.gx-bz-win-again').click();await settle();assert.equal((await state()).phase,'menu');assert.equal((await state()).run.collected.length,2);assert.equal((await state()).authored,true);receipts.push({authoredTriggerProbePreservedByReplay:true});
  await open('scene3d-suzanne2');
  // Named edit, ordinary Studio controls, exact committed browser data, new Chromium process.

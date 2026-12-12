@@ -23,6 +23,12 @@
 .gx-maison-points [data-maison-recenter]{grid-column:1/-1;border-color:transparent;background:transparent;min-height:44px;color:#c0d6d1;font-size:11px}
 .gx-maison-status{margin:5px 0 10px;color:#b7d0ca;font-size:12px;line-height:1.5;min-height:18px}
 .gx-maison-retry{width:100%;margin-bottom:10px}
+.gx-maison-reference-button{width:100%;margin:4px 0}
+.gx-maison-reference{pointer-events:auto;width:min(1120px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:12px;border:1px solid #8bbab45c;border-radius:14px;background:#102936;color:#e7f3ef}
+.gx-maison-reference::backdrop{background:#081621bc}
+.gx-maison-reference>div{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.gx-maison-reference h2{font-size:clamp(14px,2.5vw,20px);margin:0}
+.gx-maison-reference img{display:block;width:100%;height:auto;max-height:calc(100dvh - 106px);object-fit:contain;border-radius:8px}
 .gx-maison-sources{border-top:1px solid #8cb4b12e;padding-top:4px;color:#abc6c3;font-size:11px;line-height:1.6}
 .gx-maison-sources summary{display:flex;align-items:center;min-height:44px;cursor:pointer;color:#d1e3dd;font-size:11px}
 .gx-maison-sources summary::before{content:'▸';margin-right:7px}.gx-maison-sources[open] summary::before{content:'▾'}

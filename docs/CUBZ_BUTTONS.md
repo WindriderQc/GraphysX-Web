@@ -31,8 +31,12 @@ which remain recorded rather than being treated as verified originals.
 Get/Open actor family already restored in [CubX/Atmel](CUBX_ATMEL.md).
 They are not the missing 32 internal models. Negative search results do not
 establish permanent loss. Keep the original archive.
-The Git history's tracked path inventory also contains no exact internal-model
-names; older versions of compressed payloads are not replayed by this audit.
+The December 10 read-only follow-up examined both historical repositories'
+27 reachable revisions. All 131 distinct tracked container blobs match files
+in the current archive search, and no tracked path matches the internal-key
+names. The extra loose and container name matches are the eight outer
+`CubXBtn` models. Five nested ZIP CRC failures remain recorded.
+[Search scope and results](REVIVAL_STATUS.md#clôture-du-recensement-du-10-décembre-2026).
 
 Reproduce without changing or running anything in the archive:
 

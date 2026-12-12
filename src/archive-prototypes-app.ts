@@ -1,7 +1,7 @@
 import { Box3, Vector3 } from "three";
 import type { PlatformHost } from "./platform-host";
 import { PROTOTYPES_SOURCE_URL, validatePrototypesSource, type ArchivePrototypesSource, type PrototypeKind, type PrototypeVector } from "./archive-prototypes-source";
-import { buildPrototypeScene, PROTOTYPE_CARRIER, prototypeCurve, prototypeWorldId, restartSplinePhase } from "./archive-prototypes-scene";
+import { buildPrototypeScene, PROTOTYPE_CARRIER, prototypePathLength, prototypeWorldId, restartSplinePhase } from "./archive-prototypes-scene";
 import { visibleSceneBounds } from "./visible-scene-bounds";
 import "./archive-prototypes.css";
 
@@ -14,10 +14,10 @@ export function mountArchivePrototypes(root: HTMLElement, host: PlatformHost, ki
   const surface = document.createElement("main"); surface.className = "gx-prototypes";
   surface.innerHTML = `<header class="gx-prototypes-header"><button data-prototype-home>← Accueil</button><span>Archives / ${flight ? "Trajet spline" : "Blender Level1"}</span><button data-prototype-studio>Ouvrir dans le Studio ↗</button></header>
     <section class="gx-prototypes-card"><p class="gx-prototypes-kicker">${flight ? "LE TRAJET RETROUVÉ" : "UNE SURFACE RETROUVÉE"}</p><h1>${flight ? "Sept points. Un envol." : "Dans les plis de Level1."}</h1>
-    <p>${flight ? "L’avion TVM retrouve les sept points du trajet C++. Lance la boucle, accompagne son vol puis conserve ta version dans le Studio." : "Explore la surface Blender avec tous ses détails évalués, retrouve sa caméra d’origine puis transforme cette maquette dans le Studio."}</p>
+    <p>${flight ? "L’avion du formulaire BallZ2015 reprend les sept points de son trajet C++. Lance le vol, suis l’avion puis conserve ta version dans le Studio." : "Explore la surface Blender avec tous ses détails évalués, retrouve sa caméra d’origine puis transforme cette maquette dans le Studio."}</p>
     <div class="gx-prototypes-actions"><button data-prototype-frame>Tout voir</button>${flight ? '<button data-prototype-follow>Suivre l’avion</button><button data-prototype-pause>Lancer le vol</button><button data-prototype-restart>Repartir du début</button><button data-prototype-lines aria-pressed="true">Repères d’origine : visibles</button>' : '<button data-prototype-native>Caméra d’origine</button>'}</div>
     <details><summary>Origine et adaptations</summary><p>${flight ? "Les sept positions XML sont conservées. Le jaune montre les six segments droits de Spline3D; le turquoise montre la boucle lissée actuelle. Le contrôleur C++ demande une boucle, une orientation et une vitesse constante de 4." : "Le fichier Level1.blend est retrouvé et vérifié : 356 sommets d’édition, 11 328 triangles après les modificateurs de l’export FBX. La géométrie garde ses coordonnées, la lampe sa position et la caméra sa pose."}</p>
-    <p>${flight ? "Cette visite active le contrôleur retrouvé sur AirplaneLP. Son invocation et le modèle réellement lié dans le programme natif restent à confirmer. Catmull-Rom, 4 unités/s et la caméra de suivi sont des adaptations. Le Studio conserve le trajet et son décalage de départ; le temps écoulé n’est pas sauvegardé." : "Aucun départ, objectif ou contrôleur de jeu n’est établi pour ce fichier. Il s’agit d’une maquette à visiter. L’éclairage actuel et le matériau Phong remplacent Blender Internal; la texture procédurale Tex reste à porter. L’opacité cassée du FBX est réparée d’après le matériau Blender."}</p>
+    <p>${flight ? "Le formulaire BallZ2015 charge Suzanne1.xml et lance le contrôleur sur Airplane.x. Le vol utilise la corde avant de 0,1 nœud mesurée dans TV3D. La caméra de suivi est adaptée au Web." : "La surface conserve la matière unie du fichier Blender. Le logement Tex est vide. Le rendu Web utilise un éclairage et un matériau Phong adaptés, avec l’opacité d’origine."}</p>
     <p>Glisser : tourner autour · molette : zoomer · F : tout voir${flight ? " · Espace : pause" : ""}. Les objets et comportements restent modifiables dans le Studio.</p></details><p data-prototype-notice role="status">Chargement des médias d’origine…</p></section>`;
   root.append(surface); document.title = `${flight ? "Trajet spline" : "Blender Level1"} · GraphysX`;
   const el = <T extends HTMLElement = HTMLElement>(selector: string) => surface.querySelector<T>(selector)!;
@@ -27,7 +27,7 @@ export function mountArchivePrototypes(root: HTMLElement, host: PlatformHost, ki
     const active = owned() && ready;
     for (const b of surface.querySelectorAll<HTMLButtonElement>(".gx-prototypes-actions button")) b.disabled = !active;
     if (flight) { el("[data-prototype-pause]").textContent = host.world.getClock().paused ? "Lancer le vol" : "Pause du vol"; el("[data-prototype-follow]").textContent = follow ? "Vue d’ensemble" : "Suivre l’avion"; }
-    el("[data-prototype-notice]").textContent = foreign ? "Une autre scène est active. Ouvre-la dans le Studio pour la conserver." : error ? `Ouverture impossible : ${error}. Tu peux conserver la scène active dans le Studio.` : !active ? "Chargement des médias d’origine…" : flight ? `${host.world.getClock().paused ? "Vol en pause" : "Vol en boucle"} · 7 points d’origine · AirplaneLP TVM` : "Surface complète · 11 328 triangles · maquette Blender";
+    el("[data-prototype-notice]").textContent = foreign ? "Une autre scène est active. Ouvre-la dans le Studio pour la conserver." : error ? `Ouverture impossible : ${error}. Tu peux conserver la scène active dans le Studio.` : !active ? "Chargement des médias d’origine…" : flight ? `${host.world.getClock().paused ? "Vol en pause" : "Vol en boucle"} · 7 points d’origine · Airplane.x` : "Surface complète · 11 328 triangles · maquette Blender";
   };
   /** Place the subject inside the viewport left clear by the actual responsive card. */
   const fitted = (bounds: Box3, direction: Vector3, minimum: number) => {
@@ -65,10 +65,17 @@ export function mountArchivePrototypes(root: HTMLElement, host: PlatformHost, ki
     el("[data-prototype-pause]").onclick = () => { if (owned() && ready) { api.pause(!host.world.getClock().paused); render(); } };
     el("[data-prototype-follow]").onclick = () => { if (!owned() || !ready) return; if (follow) frame(); else { follow = true; native = false; manual = true; lens(); host.setOrbitEnabled(false); cameraTick(0, true); render(); } };
     el("[data-prototype-restart]").onclick = () => {
-      if (!source || !owned() || !ready) return;
-      const phase = restartSplinePhase(host.world.getClock().elapsedSeconds, source.spline.speed, prototypeCurve(source).getLength());
-      const result = api.transaction([{ op: "detach-behavior", id: PROTOTYPE_CARRIER, behaviorId: "source-spline-follow" }, { op: "attach-behavior", id: PROTOTYPE_CARRIER, behavior: { id: "source-spline-follow", type: "follow-spline", splineId: "spline-current-path", speed: source.spline.speed, phase, loop: true, orientToPath: true } }]);
-      if (!result.ok) error = result.error ?? "Redémarrage impossible"; else { api.step(1 / 60); cameraTick(0, true); } render();
+      if (!owned() || !ready) return;
+      const entities = api.exportDocument()?.entities ?? [];
+      const flight = entities.find(entity => entity.id === PROTOTYPE_CARRIER)?.behaviors?.find(b => b.id === "source-spline-follow");
+      const path = flight?.type === "follow-spline" ? entities.find(e => e.id === flight.splineId)?.path : null;
+      if (flight?.type !== "follow-spline" || !path || flight.loop === false) {
+        error = "La boucle de vol est indisponible."; render(); return;
+      }
+      const step = 1 / 60;
+      const phase = restartSplinePhase(host.world.getClock().elapsedSeconds + step, flight.speed ?? 2, prototypePathLength(path, flight.lookAheadNodes));
+      const result = api.transaction([{ op: "detach-behavior", id: PROTOTYPE_CARRIER, behaviorId: "source-spline-follow" }, { op: "attach-behavior", id: PROTOTYPE_CARRIER, behavior: { ...flight, phase } }]);
+      if (!result.ok) error = result.error ?? "Redémarrage impossible"; else { error = ""; api.step(step); cameraTick(0, true); } render();
     };
     el("[data-prototype-lines]").onclick = () => {
       if (!owned() || !ready) return;

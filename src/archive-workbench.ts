@@ -139,7 +139,7 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
     if (id === "maison") {
       const selected = view();
       for (const element of controls.querySelectorAll<HTMLButtonElement>("button")) if (MAISON_VIEWS.includes(element.dataset.archiveAction as MaisonView)) element.setAttribute("aria-pressed", String(element.dataset.archiveAction === selected));
-      note.textContent = selected === "kitchen" ? "76 maillages sources. Photo externe absente ; éclairage adapté."
+      note.textContent = selected === "kitchen" ? "76 maillages sources. Photo de référence dans la visite Cuisine. Éclairage adapté."
         : selected === "house" ? "24 maillages sources. La maison et la cuisine gardent leurs propres compositions et caméras."
           : "Étude de volumes adaptée conservée pour comparaison. Les deux vues sources restent disponibles.";
     } else if (id === "arena") note.textContent = "Géométrie OBJ et atlas d’origine. Éclairage adapté ; aucun jeu n’est inventé pour cette scène sans scripts.";

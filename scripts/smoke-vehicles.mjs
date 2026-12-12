@@ -79,6 +79,7 @@ try {
           for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
             materials.push({
               name: material.name,
+              color: material.color.toArray(),
               phong: material.isMeshPhongMaterial === true,
               standard: material.isMeshStandardMaterial === true && material.isMeshPhysicalMaterial !== true,
               physical: material.isMeshPhysicalMaterial === true,
@@ -110,7 +111,7 @@ try {
       imprezaUnder: "mesh:0:chasis:material:2:material-3-chasis-a-jpg",
       cobraBody: "mesh:0:cobra-body:material:0:cobra-body-cobra-blue-tga",
       cobraTire: "mesh:1:tire:material:0:cobra-tire-no-recovered-texture-in-this-repo",
-      piste: "mesh:0:pisteovale:material:0:pisteovale-material-groups-not-decoded",
+      piste: "mesh:0:pisteovale:material:0:pisteovale-mgr4",
     };
     const expected = {
       impreza: [
@@ -488,6 +489,7 @@ const ok =
   out.scene.pbr?.find((model) => model.id === "garage-piste-ovale")?.materials.length === 1 &&
   out.scene.pbr?.find((model) => model.id === "garage-piste-ovale")?.materials[0]?.standard === true &&
   out.scene.pbr?.find((model) => model.id === "garage-piste-ovale")?.materials[0]?.roughness === 0.8 &&
+  JSON.stringify(out.scene.pbr?.find((model) => model.id === "garage-piste-ovale")?.materials[0]?.color) === JSON.stringify([0.55859375, 0.87890625, 0.33984375]) &&
   out.slotAuthoring?.capability === true &&
   JSON.stringify(out.slotAuthoring?.exactIds?.impreza) === JSON.stringify(out.slotAuthoring?.exactIds?.expected?.impreza) &&
   JSON.stringify(out.slotAuthoring?.exactIds?.cobra) === JSON.stringify(out.slotAuthoring?.exactIds?.expected?.cobra) &&
