@@ -145,7 +145,7 @@ RAR pertinents ont été listés en lecture seule ; la recherche reste ouverte d
 autres versions/compressés. Les fichiers manquants ne sont pas déclarés définitivement perdus.
 
 Le [dossier du lot](XML_WORLDS_REVIVAL.md) précise les sources, divergences, commandes de
-reproduction et limites. Le [manifeste](../public/assets/ports/archive-xml-worlds.json)
+reproduction et limites. Le [manifeste](../public/assets/ports/archive-xml-worlds-v2.json)
 conserve les trois XML originaux et les empreintes des modèles, textures et sources C++.
 Les anciens aperçus `ballz-xml-worlds` et `xml-scene` ont maintenant cette destination,
 sans prétendre couvrir tous les dialectes XML historiques.

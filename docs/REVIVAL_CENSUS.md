@@ -644,7 +644,7 @@ Source : 6. Archived XML scene documents and sub-scenes, ligne 145 du recensemen
 
 À poursuivre : Établir la version exacte du chargeur associée au XML et le contexte physique d’origine. Suzanne garde sa conversion X compacte ; caméra, lumière et normales d’inspection sont adaptées.
 
-Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds.json](../public/assets/ports/archive-xml-worlds.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json), [src/ballz-xml-worlds-environment.ts](../src/ballz-xml-worlds-environment.ts).
+Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds-v2.json](../public/assets/ports/archive-xml-worlds-v2.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json), [src/ballz-xml-worlds-environment.ts](../src/ballz-xml-worlds-environment.ts).
 
 Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test.mjs), [smoke-xml-worlds.mjs](../scripts/smoke-xml-worlds.mjs), [smoke-xml-worlds-lifecycle.mjs](../scripts/smoke-xml-worlds-lifecycle.mjs).
 
@@ -659,7 +659,7 @@ Source : 6. Archived XML scene documents and sub-scenes, ligne 146 du recensemen
 
 À poursuivre : ArcheChinois.TVM demeure sans correspondance dans les index et révisions inspectés. Le contexte physique natif reste à établir.
 
-Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds.json](../public/assets/ports/archive-xml-worlds.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/xml-myworld-copy-scene.json](../src/content/xml-myworld-copy-scene.json), [src/xml-scene-environment.ts](../src/xml-scene-environment.ts).
+Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds-v2.json](../public/assets/ports/archive-xml-worlds-v2.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/xml-myworld-copy-scene.json](../src/content/xml-myworld-copy-scene.json), [src/xml-scene-environment.ts](../src/xml-scene-environment.ts).
 
 Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test.mjs), [smoke-xml-worlds.mjs](../scripts/smoke-xml-worlds.mjs), [smoke-xml-worlds-lifecycle.mjs](../scripts/smoke-xml-worlds-lifecycle.mjs).
 
@@ -674,7 +674,7 @@ Source : 6. Archived XML scene documents and sub-scenes, ligne 147 du recensemen
 
 À poursuivre : bush1.X manque à l’entrée Bushx1 et à ses deux copies. Les champs du XML source et le contexte physique encore indéterminé restent documentés.
 
-Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds.json](../public/assets/ports/archive-xml-worlds.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json).
+Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds-v2.json](../public/assets/ports/archive-xml-worlds-v2.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json).
 
 Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test.mjs), [smoke-xml-worlds.mjs](../scripts/smoke-xml-worlds.mjs), [smoke-xml-worlds-lifecycle.mjs](../scripts/smoke-xml-worlds-lifecycle.mjs).
 

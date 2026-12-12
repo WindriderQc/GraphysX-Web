@@ -93,6 +93,7 @@ export async function productAssetManifest() {
   const nativeParticles = JSON.parse(await readFile(path.join(ROOT, "server/native-particles-v2.json"), "utf8"));
   wanted.add("/assets/ports/native-particles-v1.json");
   wanted.add("/assets/ports/native-particles-v2.json");
+  wanted.add("/assets/ports/native-particles-v3.json");
   wanted.add("/assets/ports/native-gameplay-v1.json");
   wanted.add("/assets/ports/native-gameplay-v2.json");
   wanted.add("/assets/ports/native-gameplay-v3.json");
@@ -161,6 +162,7 @@ export async function productAssetManifest() {
   for (const url of await anyAssetLiterals("src/cubz-menu-scene.ts")) wanted.add(url);
   for (const url of await anyAssetLiterals("src/cubx-atmel-scene.ts")) wanted.add(url);
   for (const url of await anyAssetLiterals("src/device-lab-scene.ts")) wanted.add(url);
+  wanted.add("/assets/ports/archive-xml-worlds.json");
   for (const source of ["src/archive-playground-scene.ts", "src/archive-dominus-scene.ts", "src/archive-ballz-tracks-scene.ts", "src/archive-xml-worlds-scene.ts", "src/ballz18-scene.ts", "src/zombiekiller-scene.ts", "src/archive-selectors-source.ts", "src/archive-prototypes-source.ts"]) {
     for (const url of await anyAssetLiterals(source)) {
       if (url.endsWith(".json")) for (const asset of await modelManifestAssets(PUBLIC, url)) wanted.add(asset);

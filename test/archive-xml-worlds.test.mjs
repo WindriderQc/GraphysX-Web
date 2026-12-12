@@ -8,7 +8,7 @@ import {importBrowserModule} from './support/import-browser-module.mjs';
 import {validateStoredSceneDefinition,applyCommands} from '../server/scene-commands.mjs';
 import {productAssetManifest} from '../scripts/product-assets.mjs';
 const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url)),json=f=>JSON.parse(read(f)),hash=b=>createHash('sha256').update(b).digest('hex');
-const source=json('public/assets/ports/archive-xml-worlds.json');
+const source=json('public/assets/ports/archive-xml-worlds-v2.json');
 const {buildXmlWorlds,xmlObjectId,xmlViewCommands,readXmlSourceRecord}=await importBrowserModule(new URL('../src/archive-xml-worlds-scene.ts',import.meta.url));
 
 test('original XML bytes preserve all 19 records and each document interprets its own action numbering',()=>{
@@ -62,5 +62,8 @@ test('view/focus/repair transactions are valid and retain user edits and all hid
  for(const [id,view,focus,alone]of [['myworld','repaired',2,true],['testworld','source',null,false],['myworld-copy','source',5,false]]){definition=applyCommands(definition,xmlViewCommands(source,definition,id,view,focus,alone)).definition;validateStoredSceneDefinition(definition);assert.equal(definition.entities.find(e=>e.id==='xml-myworld-copy-object-5').label,'My authored airplane');assert.ok(definition.entities.some(e=>e.id==='my-model'));assert.equal(definition.entities.find(e=>e.id==='xml-myworld-object-2').visible,view==='repaired');for(const doc of source.documents)for(const {record:r}of doc.objects)assert.deepEqual(readXmlSourceRecord(definition.entities.find(e=>e.id===xmlObjectId(doc.id,r.index))),r);}
 });
 test('the product includes the complete XML manifest, every original model and all nine texture resources',async()=>{
- const files=new Set((await productAssetManifest()).files);assert.ok(files.has('/assets/ports/archive-xml-worlds.json'));for(const m of source.models)assert.ok(files.has(m.url),m.url);assert.equal(source.textures.length,9);for(const t of source.textures){assert.ok(files.has(t.url),t.url);assert.equal(hash(read('public'+t.url)),t.sha256);}
+ const files=new Set((await productAssetManifest()).files);assert.ok(files.has('/assets/ports/archive-xml-worlds-v2.json'));for(const m of source.models)assert.ok(files.has(m.url),m.url);assert.equal(source.textures.length,9);for(const t of source.textures){assert.ok(files.has(t.url),t.url);assert.equal(hash(read('public'+t.url)),t.sha256);}
+ const previous='/assets/ports/archive-xml-worlds.json';
+ assert.ok(files.has(previous));
+ assert.equal(hash(read('public'+previous)),'c808ff4dc59100a067be375b3affa8a910e735e60daff62dd9930937d8b6d5fe');
 });

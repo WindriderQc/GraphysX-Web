@@ -33,7 +33,7 @@ const projection=async p=>p.evaluate(()=>{
 try{
  const {page,context}=await open();await page.goto(new URL('?intro=0',base).href);await page.locator('.gx-go-archive').click();await page.locator('[data-scene-id="archive-xml-worlds"]').click();await ready(page);await layout(page);
  assert.equal(new URL(page.url()).searchParams.get('app'),'xml-worlds');assert.equal(await page.locator('[data-xml-world] option').count(),3);
- const source=await page.evaluate(async()=>await(await fetch('/assets/ports/archive-xml-worlds.json')).json()),bounds=[];
+ const source=await page.evaluate(async()=>await(await fetch('/assets/ports/archive-xml-worlds-v2.json')).json()),bounds=[];
  const measure=async(docId,object)=>{
   const measured=await page.evaluate(id=>{const host=window.__GRAPHYSX_HOST__,object=host.world.getEntityObject(id),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];object.updateWorldMatrix(true,true);object.traverseVisible(m=>{if(!m.isMesh)return;const a=m.geometry.attributes.position;for(let i=0;i<a.count;i++){const point=host.camera.position.clone().fromBufferAttribute(a,i).applyMatrix4(m.matrixWorld);for(let j=0;j<3;j++){min[j]=Math.min(min[j],point.getComponent(j));max[j]=Math.max(max[j],point.getComponent(j));}}});return {min,max};},`xml-${docId}-object-${object.record.index}`);
   const r=object.record,model=source.models.find(m=>m.id===(object.modelId??object.repairModelId));let local;

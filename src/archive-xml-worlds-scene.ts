@@ -1,5 +1,5 @@
 import type {AgentWorldCommand,AgentWorldDefinition,AgentWorldEntityDefinition,AgentWorldVector3} from "./agent-world-runtime";
-export const XML_WORLDS_SOURCE = "/assets/ports/archive-xml-worlds.json";
+export const XML_WORLDS_SOURCE = "/assets/ports/archive-xml-worlds-v2.json";
 export const XML_WORLDS_ID = "archive-xml-worlds";
 export type XmlWorldId = "myworld" | "myworld-copy" | "testworld";
 export type XmlWorldView = "source" | "repaired";
