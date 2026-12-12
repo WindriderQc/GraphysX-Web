@@ -4,8 +4,8 @@ import type { AgentWorldEmitterDescriptor, AgentWorldEmitterPresetId } from "./a
 export type NativeParticleEmitter = typeof library.readable[number]["emitters"][number];
 export type NativeParticleAttractor = typeof library.readable[number]["attractors"][number];
 export type NativeParticleBinding = { record: string; emitter: NativeParticleEmitter; attractors: NativeParticleAttractor[]; textureUrl: string | null; textureKind: "source" | "reconstructed" | "missing"; blackKey: boolean };
-export const NATIVE_PARTICLE_SOURCE = "/assets/ports/native-particles-v2.json";
-export const NATIVE_PARTICLE_PREVIOUS_SOURCE = "/assets/ports/native-particles-v1.json";
+export const NATIVE_PARTICLE_SOURCE = "/assets/ports/native-particles-v3.json";
+export const NATIVE_PARTICLE_PREVIOUS_SOURCE = "/assets/ports/native-particles-v2.json";
 export const NATIVE_PARTICLE_TEXTURE_ROOT = "/assets/particles/native-v1/";
 export const nativeParticleId = (record: string, emitter: number, reconstructed = false) => `tv3d-${record}-${emitter}${reconstructed ? "-reconstructed-v1" : ""}` as AgentWorldEmitterPresetId;
 export const hasReconstructedTexture = (name: string) => library.reconstructedTextures.some(t => t.sourceTextureFile.toLowerCase() === name.toLowerCase());

@@ -14,9 +14,9 @@ describe("verification by changed area", () => {
   it("covers XML cross-references and recovered sprites through their real viewers and Studio", () => {
     const files = [
       "src/archive-xml-worlds-app.ts", "src/archive-xml-worlds-scene.ts", "scripts/archive-xml-source.mjs",
-      "scripts/vendor-xml-worlds.mjs", "public/assets/ports/archive-xml-worlds.json",
+      "scripts/vendor-xml-worlds.mjs", "public/assets/ports/archive-xml-worlds-v2.json",
       "src/agent-world-native-particles.ts", "src/native-particles-app.ts", "scripts/vendor-emitter-animation.mjs",
-      "server/native-particles-v2.json", "public/assets/ports/native-particles-v2.json",
+      "server/native-particles-v2.json", "public/assets/ports/native-particles-v3.json",
       "public/assets/particles/native-v2/clumpy_blurry.png", "public/assets/particles/native-v2/flash3.png",
       "scripts/fixtures/emitter-animation/clumpy_blurry.dds", "scripts/fixtures/emitter-animation/flash3.dds",
       "scripts/fixtures/emitter-animation/sdk-rendered.json", "scripts/fixtures/emitter-animation/sdk-textures.json",

@@ -103,7 +103,7 @@ export async function generateEmitterLibrary({audit=false}={}){
  const textureSearch=JSON.parse(await fs.readFile(path.join(fixtures,'texture-search.json')));
  const textures=[...base.textures,{name:'auto2.jpg',url:textureRoot+'auto2.png',bytes:image.bytes,sha256:image.sha256,sourceFormat:'JPEG',...rendered},...sdkTextures];
  return {
-  ...base,schema:'graphysx.native-particles/v2',previousSourceUrl:'/assets/ports/native-particles-v1.json',
+  ...base,schema:'graphysx.native-particles/v2',previousSourceUrl:'/assets/ports/native-particles-v2.json',
   sourceFiles:sources,readable,textures,reconstructedTextures,textureSearch,sdkTextureSource:sdk,
   counts:{...base.counts,readable:34,xmlReadable:17,emitters:64,emitterAnimationStudies:1,
    sourceImages:textures.length,originalDdsPixelDecodes:base.textures.length+sdkTextures.length,
@@ -138,6 +138,6 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve(import.meta.fil
   await fs.writeFile(path.join(fixtures,'sdk-rendered.json'),JSON.stringify(rendered,null,2)+'\n');
  }
  if(process.argv.includes('--reconstruct'))for(const s of RECONSTRUCTION_SPECS){const file=path.join(root,'public/assets/particles/native-v2',s.id+'.png');await fs.mkdir(path.dirname(file),{recursive:true});await fs.writeFile(file,encodeRgbaPng(128,128,reconstructedPixels(s.kind)));}
- const data=await generateEmitterLibrary({audit:process.argv.includes('--audit-source')}),text=JSON.stringify(data,null,2)+'\n';for(const name of ['server/native-particles-v2.json','public/assets/ports/native-particles-v2.json']){const file=path.join(root,name);if(process.argv.includes('--check'))assert.equal((await fs.readFile(file,'utf8')).replace(/\r\n/g,'\n'),text);else await fs.writeFile(file,text);}
+ const data=await generateEmitterLibrary({audit:process.argv.includes('--audit-source')}),text=JSON.stringify(data,null,2)+'\n';for(const name of ['server/native-particles-v2.json','public/assets/ports/native-particles-v3.json']){const file=path.join(root,name);if(process.argv.includes('--check'))assert.equal((await fs.readFile(file,'utf8')).replace(/\r\n/g,'\n'),text);else await fs.writeFile(file,text);}
  console.log(JSON.stringify({passed:true,...data.counts,sourcePins:data.sourceFiles.length}));
 }

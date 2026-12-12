@@ -53,7 +53,10 @@ Trois images procédurales actuelles permettent néanmoins d’utiliser les effe
 
 ## Conservation et réception
 
-Les URL de la bibliothèque v1 et ses 13 PNG restent inchangées. L’extension publie `/assets/ports/native-particles-v2.json` et les nouvelles images sous `/assets/particles/native-v2/`. Le lien **Références publiées précédemment** maintient l’ancien manifeste accessible; le contrat d’assets vérifie les deux versions.
+Les deux DDS du SDK sont documentés dans la publication
+`/assets/ports/native-particles-v3.json` et servis en PNG sous
+`/assets/particles/native-v2/`. Les manifestes v1 et v2 restent accessibles
+à leurs adresses d’origine. **Références publiées précédemment** ouvre le v2.
 
 `node scripts/vendor-emitter-animation.mjs --check` reproduit les
 métadonnées, les reconstructions et les empreintes avec les fixtures.

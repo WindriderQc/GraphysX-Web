@@ -66,7 +66,7 @@ const datalake=path.resolve(process.argv.find(a=>a.startsWith('--datalake='))?.s
 for(const folder of ['dump/BallZ2015','Codes/BallZ2015'])for(const doc of documents){
  const file=path.join(datalake,folder,doc.source),bytes=await fs.readFile(file);assert.equal(hash(bytes),doc.sha256,'Alternate document differs: '+file);duplicateDocuments.push({source:file.replaceAll('\\','/'),bytes:bytes.length,sha256:hash(bytes),matchesDocument:doc.id});
 }
-await write('public/assets/ports/archive-xml-worlds.json',{
+await write('public/assets/ports/archive-xml-worlds-v2.json',{
  schema:'graphysx.archive-xml-worlds/v1',documents,models,textures,originals,primitiveTexture:{id:'two-way',url:twoWay},
  hostDispatch:{source:hostHeader,sha256:hash(hostBytes),actions:hostActions,rule:'SceneBuilder dispatches the compiled eObjet value; it does not consult the XML Actions string.'},
  evidence:{

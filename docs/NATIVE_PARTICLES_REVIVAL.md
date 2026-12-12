@@ -1,6 +1,6 @@
 # Bibliothèque d’effets TV3D
 
-La bibliothèque v2 compte **34 variantes, 64 émetteurs sources et 16 images**.
+La bibliothèque actuelle compte **34 variantes, 64 émetteurs sources et 16 images**.
 Deux DDS de l’éditeur TV3D ont rejoint les 13 DDS du projet et le JPEG de
 l’étude. Les clés d’émetteur gardent leur propre piste. Les reconstructions
 optionnelles gardent leurs identifiants de préréglage. Les sections suivantes

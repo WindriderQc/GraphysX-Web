@@ -21,7 +21,7 @@ const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-5,`${a} != ${b}`);
 
 test('the original published native library remains byte-stable while the extension gets a new URL',()=>{
  for(const file of ['server/native-particles-v1.json','public/assets/ports/native-particles-v1.json'])assert.equal(hash(readFileSync(file,'utf8').replace(/\r\n/g,'\n')),'9b79a44f1ad1fe8963c3155ad45c9f59f8120053983feb216a087d89e796678d');
- assert.equal(source.previousSourceUrl,'/assets/ports/native-particles-v1.json');assert.equal(source.textureSearch.containers.matchingNames,0);assert.equal(source.textureSearch.incompleteUnityZip.centralDirectoryUnavailable,true);assert.equal(source.readable.find(p=>p.id==='emitter-motion-study').animationInterpretation.nativeParity,false);
+ assert.equal(source.textureSearch.containers.matchingNames,0);assert.equal(source.textureSearch.incompleteUnityZip.centralDirectoryUnavailable,true);assert.equal(source.readable.find(p=>p.id==='emitter-motion-study').animationInterpretation.nativeParity,false);
 });
 
 test('the extra study and original JPEG retain exact bytes; emitter keys never become particle ramps',()=>{
@@ -72,8 +72,13 @@ test('position, direction, box/radius, lifetime and power tracks fit the cold li
 function rgba(bytes){const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20),parts=[];assert.equal(bytes[24],8);assert.equal(bytes[25],6);for(let at=8;at<bytes.length;){const n=bytes.readUInt32BE(at);if(bytes.toString('ascii',at+4,at+8)==='IDAT')parts.push(bytes.subarray(at+8,at+8+n));at+=n+12;}const raw=inflateSync(Buffer.concat(parts)),stride=width*4,pixels=Buffer.alloc(stride*height),paeth=(a,b,c)=>{const p=a+b-c,aa=Math.abs(p-a),bb=Math.abs(p-b),cc=Math.abs(p-c);return aa<=bb&&aa<=cc?a:bb<=cc?b:c;};assert.equal(raw.length,(stride+1)*height);for(let y=0;y<height;y++){const filter=raw[y*(stride+1)];assert.ok(filter<=4);for(let x=0;x<stride;x++){const at=y*stride+x,a=x>=4?pixels[at-4]:0,b=y?pixels[at-stride]:0,c=y&&x>=4?pixels[at-stride-4]:0;pixels[at]=(raw[y*(stride+1)+1+x]+[0,a,b,Math.floor((a+b)/2),paeth(a,b,c)][filter])&255;}}return{pixels,width,height};}
 
 test('the JPEG, two SDK DDS decodes and three reconstructions ship with independent pixel hashes',async()=>{
- const {files}=await productAssetManifest();assert.ok(files.includes('/assets/ports/native-particles-v1.json'));assert.ok(files.includes('/assets/ports/native-particles-v2.json'));
- assert.deepEqual(JSON.parse(readFileSync('public/assets/ports/native-particles-v2.json')),source);assert.equal(source.reconstructedTextures.length,3);
+ const {files}=await productAssetManifest();
+ for(const version of [1,2,3])assert.ok(files.includes(`/assets/ports/native-particles-v${version}.json`));
+ const previous=readFileSync('public/assets/ports/native-particles-v2.json','utf8').replace(/\r\n/g,'\n');
+ assert.equal(hash(previous),'4a56725d733a15b79b77f3026996cf9fc18786b439dc29ad0d43a35c3a982125');
+ assert.equal(source.previousSourceUrl,'/assets/ports/native-particles-v2.json');
+ assert.equal(JSON.parse(previous).previousSourceUrl,'/assets/ports/native-particles-v1.json');
+ assert.deepEqual(JSON.parse(readFileSync('public/assets/ports/native-particles-v3.json')),source);assert.equal(source.reconstructedTextures.length,3);
  const actual=source.textures.find(t=>t.name==='auto2.jpg');assert.equal(actual.sourceFormat,'JPEG');
  const sdk=source.textures.filter(t=>t.sdkMember);
  assert.deepEqual(sdk.map(t=>t.name),['clumpy_blurry.dds','flash3.dds']);

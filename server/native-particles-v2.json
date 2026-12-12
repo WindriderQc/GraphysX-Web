@@ -8418,7 +8418,7 @@
     "e1impact.dds still uses an explicit diagnostic sprite in source mode.",
     "The separate Machina copies of clumpy_blurry.dds and flash3.dds are unlocated. A neighboring ring.dds differs; the restored files are identified as SDK editions."
   ],
-  "previousSourceUrl": "/assets/ports/native-particles-v1.json",
+  "previousSourceUrl": "/assets/ports/native-particles-v2.json",
   "reconstructedTextures": [
     {
       "id": "clumpy-soft-cloud-v1",

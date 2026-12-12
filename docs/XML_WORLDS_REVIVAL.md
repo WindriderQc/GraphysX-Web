@@ -12,9 +12,11 @@ Routes directes : `?app=xml-worlds&world=myworld`,
 ## Ce qui vient des sources
 
 Les trois fichiers proviennent de `GraphysX/Archive/bckup/BallZ2015.bckup/Media/`.
-Le [manifeste de provenance](../public/assets/ports/archive-xml-worlds.json) conserve leurs
+Le [manifeste de provenance](../public/assets/ports/archive-xml-worlds-v2.json) conserve leurs
 octets originaux en base64, empreintes SHA-256, tables `Actions` et tous les champs des
 19 enregistrements. Le téléchargement dans la fiche fournit le XML original exact.
+Les liaisons de TestWorld rejoignent la publication v2 du manifeste. La première
+publication reste accessible à son adresse historique.
 
 | Document | Entrées | Visuels selon sa table XML | Autre lecture conservée |
 | --- | ---: | ---: | --- |
