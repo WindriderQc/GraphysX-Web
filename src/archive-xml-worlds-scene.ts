@@ -4,7 +4,7 @@ export const XML_WORLDS_ID = "archive-xml-worlds";
 export type XmlWorldId = "myworld" | "myworld-copy" | "testworld";
 export type XmlWorldView = "source" | "repaired";
 export type XmlOriginalRecord = {index:number;type:number;action:string;name:string;enabled:boolean;mass:number;meshControlled:boolean;newtonMaterial:number;position:number[];rotation:number[];scale:number[];pathToMesh:string;textureName:string};
-export type XmlObject = {record:XmlOriginalRecord;resolution:string;hostAction?:string;modelId?:string;repairModelId?:string};
+export type XmlObject = {record:XmlOriginalRecord;resolution:string;hostAction?:string;modelId?:string;repairModelId?:string;duplicateTargetIndex?:number};
 export type XmlDocument = {id:XmlWorldId;label:string;source:string;sha256:string;sourceBytes:number;sourceXmlBase64:string;actions:Record<string,string>;objects:XmlObject[]};
 export type XmlModel = {id:string;label:string;url:string;assetId?:string;alphaTest?:number;source:string;sha256:string;vertices:number;triangles:number;coordinateMode:"web-origin";nativeBounds:{min:number[];max:number[];size:number[]}};
 export type XmlWorldsSource = {schema:string;documents:XmlDocument[];models:XmlModel[];primitiveTexture:{id:"two-way";url:string};evidence:{faithful:string[];adapted:string[];unestablished:string[]}};
@@ -71,9 +71,10 @@ export function buildXmlWorlds(source:XmlWorldsSource,selected:XmlWorldId="mywor
     entities.push({id:"xml-"+doc.id,type:"group",label:doc.label+" · composition enregistrée",visible:doc.id===selected,tags:["archive","xml-document:"+doc.id,"source-sha256:"+doc.sha256,"source-units-preserved"]});
     for(const object of doc.objects){const r=object.record,isPrimitive=object.resolution==="source-primitive",shape=visual(source,doc,object);
       if(r.rotation.some(n=>n!==0))throw Error("The pinned XML compositions have zero source rotations");
+      const duplicateTags=object.duplicateTargetIndex===undefined?[]:[`xml-duplicate-of:${xmlObjectId(doc.id,object.duplicateTargetIndex)}`];
       entities.push({...shape,id:xmlObjectId(doc.id,r.index),type:shape?.type??"group",parentId:"xml-"+doc.id,label:r.name,visible:r.enabled&&(!object.repairModelId||view==="repaired"),
         transform:{position:reflect(r.position),rotationDegrees:shape?.transform?.rotationDegrees??[0,0,0],scale:isPrimitive?[1,1,1]:vec(r.scale)},
-        tags:["archive","xml-object","xml-world:"+doc.id,"xml-index:"+r.index,"xml-resolution:"+object.resolution,...shape?.tags??[],...sourceRecordTags(r)]});
+        tags:["archive","xml-object","xml-world:"+doc.id,"xml-index:"+r.index,"xml-resolution:"+object.resolution,...duplicateTags,...shape?.tags??[],...sourceRecordTags(r)]});
     }
   }
   return {schema:"graphysx.agent-world/v2",id:XML_WORLDS_ID,label:"MyWorld · MyWorld Copy · TestWorld",environment:{background:"#162b3b",ground:{visible:false,size:1000,color:"#223a49",grid:false,gridColor:"#45606d"},envelope:{cameraFar:10000,fogNear:2000,fogFar:8000}},entities};

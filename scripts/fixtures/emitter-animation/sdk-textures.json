@@ -1,0 +1,30 @@
+{
+  "container": {
+    "path": "Deps/setup65-full.exe",
+    "edition": "TrueVision3D SDK 6.5 Prerelease",
+    "bytes": 80950939,
+    "sha256": "26dce9523e62b79ac2855d74d85b99f60653c832255e2d8f2189f826d33ac42d"
+  },
+  "matchingArchiveSprites": [
+    "circle_soft4.dds",
+    "nebula.dds",
+    "ring_blur.dds",
+    "smokey.dds",
+    "star1.dds"
+  ],
+  "differentArchiveSprites": ["ring.dds"],
+  "files": [
+    {
+      "fixture": "clumpy_blurry.dds",
+      "member": "app/tools/particleeditor/particles/clumpy_blurry.dds",
+      "bytes": 87508,
+      "sha256": "32c28b56f37e12b35ae08a02926be89fd510d014a3215e67fe6b6dce167e58fb"
+    },
+    {
+      "fixture": "flash3.dds",
+      "member": "app/tools/particleeditor/particles/flash3.dds",
+      "bytes": 87508,
+      "sha256": "e2abfd6e804804e4fe81ca0b596a94e0d29581e241f796999751217c63ad0e95"
+    }
+  ]
+}

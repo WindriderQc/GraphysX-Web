@@ -57,6 +57,23 @@ règles et sauvegardes utilisent le monde v2. Les squelettes natifs Zombie ne so
 accompagnés d’une IA native achevée. Les 50 PNG de flamme retrouvés dans StockRoom
 s’animent à 15 images/s dans la chasse Web et dans ArduinoGUI Level 2.
 
+## Dernière passe sur les médias du 11 décembre 2026
+
+| Dossier | Résultat |
+| --- | --- |
+| Effets TV3D | Le programme d’installation TV3D 6.5 archivé contient `clumpy_blurry.dds` et `flash3.dds`. Trois préréglages utilisent ces éditions SDK. Cinq textures voisines sont identiques aux copies du projet et `ring.dds` diffère. Le chemin de `e1impact.dds` pointe vers `Resources/space_textures/Sprite` et ce fichier reste à retrouver. [Provenance et décodage](EMITTER_ANIMATION_REVIVAL.md#recherche-des-trois-dds) |
+| Mondes XML | La bibliothèque d’objets nomme `Bushx1` comme cible de deux copies. Le C++ duplique le même fichier aux deux positions de TestWorld. La liaison est conservée jusque dans le Studio. Les fichiers `ArcheChinois.TVM` et `bush1.X` restent à retrouver. [Sources et placements](XML_WORLDS_REVIVAL.md#recherches-encore-ouvertes) |
+| CubZ | Les 32 TVM internes, le TVM de sortie et les affectations d’actions restent sans correspondance établie. Les copies de `CubXScene.rar` et `AtmelCubx63_2003.rar` dans les dossiers de code du Datalake ont les mêmes empreintes que celles déjà indexées. [Boutons CubZ](CUBZ_BUTTONS.md) |
+| ArduinoGUI Level 3 | Les trois cartes normales `Metal03_A/B/C_normal.bmp` ont des empreintes distinctes. Le code demande `Metal03_normal.bmp` sans suffixe et conserve `twoway.jpg` comme texture de couleur. [Matériaux natifs](NATIVE_GAMEPLAY_REVIVAL.md) |
+
+Les 27 révisions Git accessibles, quatre commits hors références et 109 arbres
+hors références ont été contrôlés par nom. Les deux têtes de PR historiques
+GitHub étaient déjà présentes dans cet historique. Les répertoires de code et
+de sauvegarde disponibles ont été parcourus par nom, et 336 entrées du SDK
+ont été listées sans exécuter l’installateur. L’accès au serveur historique
+Azure DevOps demandait une authentification. Les contrôles et les empreintes
+portent sur les copies locales inspectées.
+
 ## Clôture du recensement du 10 décembre 2026
 
 | Dossier | Ce qui a été récupéré dans ce lot |
@@ -89,7 +106,7 @@ comportements dont l’origine demeure incertaine. [Recensement](REVIVAL_CENSUS.
 
 ## États et preuves
 
-L’[étude d’animation des émetteurs](EMITTER_ANIMATION_REVIVAL.md) rejoint la bibliothèque TV3D : 34 variantes, 64 émetteurs sources, 13 DDS décodés et son JPEG original. Les clés d’émetteur ont une adaptation temporelle explicite. Trois images procédurales optionnelles gardent des identifiants distincts des liaisons sources non retrouvées. Le relevé de recherche consigne les 496 chemins de conteneurs, les erreurs et les zones non inventoriées; ces reconstructions ne sont pas présentées comme des originaux récupérés.
+L’[étude d’animation des émetteurs](EMITTER_ANIMATION_REVIVAL.md) rejoint la bibliothèque TV3D avec 34 variantes, 64 émetteurs sources, 15 DDS décodés dont deux éditions SDK, et son JPEG original. Les clés d’émetteur ont une adaptation temporelle explicite. Les trois images procédurales optionnelles gardent des identifiants distincts. Le relevé initial consigne les 496 chemins de conteneurs, les erreurs et le périmètre inspecté.
 
 Le [laboratoire Unity](UNITY_DEVICE_SCENES.md) retrouve les compositions **SerialComm** et **ArduinoCtrl** : 6 et 16 GameObjects, poses et caméras natives, cube cliquable, témoins et entrées de manette simulées, puis instantanés éditables dans le Studio. Le banc moderne reste séparé. Les adaptations Canvas/éclairage et les limites matérielles sont explicites; les 54 identités historiques restent le même recensement.
 
@@ -121,8 +138,9 @@ Les deux TVM LP/Level2 sont redécodés à pleine précision ; neuf textures d�
 contrôlées par empreinte. Les conversions X compactes et les normales d’inspection adaptées
 sont signalées. Les métadonnées physiques sont conservées, sans inventer le contexte moteur.
 
-Quatre entrées restent sans visuel établi : ArcheChinois.TVM, bush1.X et deux copies Bushx1
-à cible vide. Les six autres copies XML retrouvées sont identiques par empreinte. Deux
+Quatre entrées attendent deux fichiers, `ArcheChinois.TVM` et `bush1.X`.
+Les deux copies Bushx1 attendent le modèle de leur cible retrouvée. Les six
+autres copies XML retrouvées sont identiques par empreinte. Deux
 RAR pertinents ont été listés en lecture seule ; la recherche reste ouverte dans les
 autres versions/compressés. Les fichiers manquants ne sont pas déclarés définitivement perdus.
 

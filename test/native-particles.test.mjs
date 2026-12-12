@@ -56,7 +56,7 @@ function pngRGBA(bytes){
 test('all 13 decoded DDS textures retain their pinned RGBA pixels and ship in the product asset manifest',async()=>{
  const {files}=await productAssetManifest();assert.equal(source.textures.length,13);assert.ok(files.includes('/assets/ports/native-particles-v1.json'));
  for(const t of source.textures){const b=readFileSync('public'+t.url),decoded=pngRGBA(b);assert.equal(digest(b),t.pngSha256);assert.equal(decoded.width,t.width);assert.equal(decoded.height,t.height);assert.equal(digest(decoded.pixels),t.rgbaSha256);assert.ok(files.includes(t.url));}
- assert.deepEqual([...new Set(native.filter(p=>!p.native.textureUrl).map(p=>p.native.emitter.textureFile))].sort(),['clumpy_blurry.dds','e1impact.dds','flash3.dds']);
+ assert.deepEqual(native.filter(p=>!p.native.textureUrl).map(p=>p.native.emitter.textureFile),['e1impact.dds']);
 });
 
 test('76 exact API presets preserve eight curated defaults, source emitter fields, normalized keys and 600-particle budgets',()=>{

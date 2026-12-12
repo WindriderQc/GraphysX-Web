@@ -8,6 +8,20 @@ import {generateNativeParticles} from './vendor-native-particles.mjs';
 const root=path.resolve(import.meta.dirname,'..'),fixtures=path.join(root,'scripts/fixtures/emitter-animation');
 const archive=process.env.GRAPHYSX_ARCHIVE_ROOT??'C:/Users/Yanik/codes/GraphysX';
 const hash=b=>createHash('sha256').update(b).digest('hex');
+const textureRoot='/assets/particles/native-v2/';
+const sdkTextureUrl=name=>textureRoot+name.replace(/\.dds$/i,'.png');
+const sdkPins=async()=>JSON.parse(await fs.readFile(path.join(fixtures,'sdk-textures.json')));
+
+function decodeRgbaImage(input, output) {
+ return JSON.parse(execFileSync('python',['-c',[
+  'from PIL import Image',
+  'import json, hashlib, sys',
+  'image = Image.open(sys.argv[1]).convert("RGBA")',
+  'if len(sys.argv) > 2: image.save(sys.argv[2])',
+  'print(json.dumps(dict(width=image.width, height=image.height, rgbaSha256=hashlib.sha256(image.tobytes()).hexdigest())))',
+ ].join('\n'),input,...output?[output]:[]],{encoding:'utf8'}));
+}
+
 const attrs=text=>Object.fromEntries([...text.matchAll(/([\w-]+)="([^"]*)"/g)].map(m=>[m[1],m[2]]));
 const finite=(s,label,min=-100000,max=100000)=>{const n=Number(s);assert.ok(s!==undefined&&s!==''&&Number.isFinite(n)&&n>=min&&n<=max,label);return n;};
 const vector=(s,label,separator='/',size=3)=>{assert.equal(typeof s,'string',label);const a=s.split(separator).map(v=>finite(v,label));assert.equal(a.length,size,label);return a;};
@@ -63,13 +77,45 @@ export async function generateEmitterLibrary({audit=false}={}){
  for(const p of pins.files){const b=await fs.readFile(path.join(fixtures,p.fixture));assert.equal(b.length,p.bytes);assert.equal(hash(b),p.sha256);if(audit)assert.equal(hash(await fs.readFile(path.join(archive,p.path))),p.sha256);}
  const pin=pins.files.find(p=>p.fixture==='test.TVPJ'),emitter=parseEmitterStudy(await fs.readFile(path.join(fixtures,pin.fixture),'utf8'));
  const image=pins.files.find(p=>p.fixture==='auto2.jpg'),png=await fs.readFile(path.join(root,'public/assets/particles/native-v2/auto2.png'));assert.equal(hash(png),rendered.pngSha256);assert.equal(png.length,rendered.pngBytes);
- if(audit){const pixels=JSON.parse(execFileSync('python',['-c','from PIL import Image; import json,hashlib,sys; i=Image.open(sys.argv[1]).convert("RGBA"); print(json.dumps(dict(width=i.width,height=i.height,rgbaSha256=hashlib.sha256(i.tobytes()).hexdigest())))',path.join(fixtures,'auto2.jpg')],{encoding:'utf8'}));assert.deepEqual(pixels,{width:rendered.width,height:rendered.height,rgbaSha256:rendered.rgbaSha256});}
+ if(audit)assert.deepEqual(decodeRgbaImage(path.join(fixtures,'auto2.jpg')),
+  {width:rendered.width,height:rendered.height,rgbaSha256:rendered.rgbaSha256});
+ const sdk=await sdkPins(),sdkRendered=JSON.parse(await fs.readFile(path.join(fixtures,'sdk-rendered.json')));
+ const sdkTextures=[];
+ for(const pin of sdk.files){
+  const input=path.join(fixtures,pin.fixture),dds=await fs.readFile(input);
+  assert.equal(dds.length,pin.bytes,pin.fixture);
+  assert.equal(hash(dds),pin.sha256,pin.fixture);
+  const url=sdkTextureUrl(pin.fixture),png=await fs.readFile(path.join(root,'public',url));
+  const dimensions=sdkRendered[pin.fixture];
+  assert.equal(png.length,dimensions.pngBytes,url);
+  assert.equal(hash(png),dimensions.pngSha256,url);
+  if(audit)assert.deepEqual(decodeRgbaImage(input),{
+   width:dimensions.width,height:dimensions.height,rgbaSha256:dimensions.rgbaSha256,
+  });
+  sdkTextures.push({name:pin.fixture,url,bytes:pin.bytes,sha256:pin.sha256,sourceFormat:'DDS',
+   sdkMember:pin.member,...dimensions});
+ }
  const reconstructedTextures=[];for(const spec of RECONSTRUCTION_SPECS){const pixels=reconstructedPixels(spec.kind),bytes=encodeRgbaPng(128,128,pixels),url='/assets/particles/native-v2/'+spec.id+'.png';assert.deepEqual(await fs.readFile(path.join(root,'public',url)),bytes);reconstructedTextures.push({...spec,url,width:128,height:128,pngBytes:bytes.length,pngSha256:hash(bytes),rgbaSha256:hash(pixels),classification:'present-day-procedural-reconstruction-not-recovered-source',originalSha256:null,algorithm:'scripts/vendor-emitter-animation.mjs#reconstructedPixels'});}
  const readable=base.readable.map(p=>({...p,emitters:p.emitters.map(e=>({...e,emitterKeyframes:[],emitterAnimationDurationSeconds:0}))}));
  readable.push({id:'emitter-motion-study',label:'TVPJ · étude d’animation de l’émetteur',availability:'emitter-keyframes-source',source:{...pin,fixtureDirectory:'scripts/fixtures/emitter-animation'},compiled:null,emitters:[emitter],attractors:[],animationInterpretation:{keyUsageMask:255,timeUnit:'seconds-current-adapter',implicitFirstKey:'Source default emitter fields at time zero',loop:'Source looping flag repeats over the last emitter key, with the terminal key sampled at exact period boundaries',zeroInterval:'Current adapter caps zero-ms generation at 2000 particles/second and the bounded pool (64 by default in the source)',jpegCoverageAdapter:'The original opaque JPEG stays pixel-exact; current COLOR-mode rendering derives black-background coverage from maximum RGB.',nativeParity:false}});
- const sources=[...base.sourceFiles,...pins.files.map(p=>({...p,fixtureDirectory:'scripts/fixtures/emitter-animation'}))];
+ const sdkSources=sdk.files.map(p=>({...p,path:sdk.container.path+'::'+p.member}));
+ const sources=[...base.sourceFiles,...[...pins.files,...sdkSources].map(p=>({...p,fixtureDirectory:'scripts/fixtures/emitter-animation'}))];
  const textureSearch=JSON.parse(await fs.readFile(path.join(fixtures,'texture-search.json')));
- return{...base,schema:'graphysx.native-particles/v2',previousSourceUrl:'/assets/ports/native-particles-v1.json',sourceFiles:sources,readable,textures:[...base.textures,{name:'auto2.jpg',url:'/assets/particles/native-v2/auto2.png',bytes:image.bytes,sha256:image.sha256,sourceFormat:'JPEG',...rendered}],reconstructedTextures,textureSearch,counts:{...base.counts,readable:34,xmlReadable:17,emitters:64,emitterAnimationStudies:1,sourceImages:14,originalDdsPixelDecodes:13,reconstructedSprites:3},faithful:[...base.faithful,'The additional test.TVPJ and original auto2.jpg remain byte-exact fixtures; emitter keys are separate from particle keys.'],adapted:[...base.adapted,'Emitter keys use an explicit initial-state interpolation/looping adapter, per-birth parameters and bounded zero-ms generation; SDK declarations establish fields and interval units, not the unavailable native interpolation internals.','Three procedural reconstruction presets are optional alternatives. Source presets keep their unresolved bindings and diagnostic sprite; reconstruction IDs, pixels and existing blend adapters are named separately.'],remaining:[...base.remaining,'The exact original bytes of the three unresolved DDS bindings remain unconfirmed; reconstructions never count as recovered source textures.']};
+ const textures=[...base.textures,{name:'auto2.jpg',url:textureRoot+'auto2.png',bytes:image.bytes,sha256:image.sha256,sourceFormat:'JPEG',...rendered},...sdkTextures];
+ return {
+  ...base,schema:'graphysx.native-particles/v2',previousSourceUrl:'/assets/ports/native-particles-v1.json',
+  sourceFiles:sources,readable,textures,reconstructedTextures,textureSearch,sdkTextureSource:sdk,
+  counts:{...base.counts,readable:34,xmlReadable:17,emitters:64,emitterAnimationStudies:1,
+   sourceImages:textures.length,originalDdsPixelDecodes:base.textures.length+sdkTextures.length,
+   sdkDdsRecovered:sdkTextures.length,reconstructedSprites:reconstructedTextures.length},
+  faithful:[...base.faithful,'The additional test.TVPJ and original auto2.jpg remain byte-exact fixtures; emitter keys are separate from particle keys.',
+   'Two named DDS sprites from the archived TrueVision3D SDK Particle Editor are preserved byte for byte and decoded to RGBA PNG. Five neighboring DDS match the retained project copies.'],
+  adapted:[...base.adapted,'Emitter keys use an explicit initial-state interpolation/looping adapter, per-birth parameters and bounded zero-ms generation; SDK declarations establish fields and interval units, not the unavailable native interpolation internals.',
+   'The three procedural textures remain separately named alternatives with their existing saved preset IDs.'],
+  remaining:[...base.remaining.filter(line=>!line.startsWith('Missing clumpy_blurry.dds')),
+   'e1impact.dds still uses an explicit diagnostic sprite in source mode.',
+   'The separate Machina copies of clumpy_blurry.dds and flash3.dds are unlocated. A neighboring ring.dds differs; the restored files are identified as SDK editions.'],
+ };
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve(import.meta.filename)){
@@ -79,7 +125,17 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve(import.meta.fil
  }
  if(process.argv.includes('--decode-source-image')){
   const target=path.join(root,'public/assets/particles/native-v2');await fs.mkdir(target,{recursive:true});const file=path.join(target,'auto2.png');
-  const data=JSON.parse(execFileSync('python',['-c','from PIL import Image; import json,hashlib,sys; i=Image.open(sys.argv[1]).convert("RGBA"); i.save(sys.argv[2]); print(json.dumps(dict(width=i.width,height=i.height,rgbaSha256=hashlib.sha256(i.tobytes()).hexdigest())))',path.join(fixtures,'auto2.jpg'),file],{encoding:'utf8'}));const b=await fs.readFile(file);await fs.writeFile(path.join(fixtures,'rendered.json'),JSON.stringify({...data,pngBytes:b.length,pngSha256:hash(b)},null,2)+'\n');
+  const data=decodeRgbaImage(path.join(fixtures,'auto2.jpg'),file);const b=await fs.readFile(file);await fs.writeFile(path.join(fixtures,'rendered.json'),JSON.stringify({...data,pngBytes:b.length,pngSha256:hash(b)},null,2)+'\n');
+ }
+ if(process.argv.includes('--decode-sdk-textures')){
+  const sdk=await sdkPins(),rendered={};
+  for(const pin of sdk.files){
+   const input=path.join(fixtures,pin.fixture),file=path.join(root,'public',sdkTextureUrl(pin.fixture));
+   assert.equal(hash(await fs.readFile(input)),pin.sha256,pin.fixture);
+   const data=decodeRgbaImage(input,file),png=await fs.readFile(file);
+   rendered[pin.fixture]={...data,pngBytes:png.length,pngSha256:hash(png)};
+  }
+  await fs.writeFile(path.join(fixtures,'sdk-rendered.json'),JSON.stringify(rendered,null,2)+'\n');
  }
  if(process.argv.includes('--reconstruct'))for(const s of RECONSTRUCTION_SPECS){const file=path.join(root,'public/assets/particles/native-v2',s.id+'.png');await fs.mkdir(path.dirname(file),{recursive:true});await fs.writeFile(file,encodeRgbaPng(128,128,reconstructedPixels(s.kind)));}
  const data=await generateEmitterLibrary({audit:process.argv.includes('--audit-source')}),text=JSON.stringify(data,null,2)+'\n';for(const name of ['server/native-particles-v2.json','public/assets/ports/native-particles-v2.json']){const file=path.join(root,name);if(process.argv.includes('--check'))assert.equal((await fs.readFile(file,'utf8')).replace(/\r\n/g,'\n'),text);else await fs.writeFile(file,text);}

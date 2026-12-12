@@ -56,6 +56,10 @@ const RULES = [
   // runtime, host and motion sampler retain the full-suite fallback below.
   { match: /^src\/cubz-menu(?:-(?:app|scene|buttons))?\.(?:ts|css)$/, checks: ["cubz-menu", "cubz-buttons", "cubz-studio-framing", "cubx-atmel", "studio-simple", "my-creations", "roundtrip"], label: "CubZ authored mechanical menu and Studio handoff", deploy: true },
   { match: /^scripts\/audit-cubz-buttons\.mjs$/, checks: [], label: "read-only CubZ archive audit", deploy: false },
+  { match: /^(?:src\/archive-xml-worlds-(?:app|scene)\.ts|public\/assets\/ports\/archive-xml-worlds\.json|scripts\/(?:archive-xml-source|vendor-xml-worlds)\.mjs)$/, checks: [...family("xml-worlds"), "studio-simple", "my-creations", "roundtrip"], label: "archived XML documents and Studio handoff", deploy: true },
+  // The native descriptor file is the archived preset adapter. The shared emitter
+  // solver and scene validation keep their own coverage rules.
+  { match: /^(?:src\/(?:agent-world-native-particles|native-particles-app)\.ts|(?:public\/assets\/ports|server)\/native-particles-v2\.json|public\/assets\/particles\/native-v2\/(?:clumpy_blurry|flash3)\.png|scripts\/vendor-emitter-animation\.mjs|scripts\/fixtures\/emitter-animation\/(?:(?:clumpy_blurry|flash3)\.dds|sdk-(?:rendered|textures)\.json))$/, checks: [...family("native-particles"), "emitter-animation", "studio-simple", "my-creations", "roundtrip"], label: "archived particle presets, source sprites and Studio handoff", deploy: true },
   // These apps compose ordinary saved entities and use the existing host and motion runtime.
   // Shared physics, editor, camera and asset-packaging changes retain the full fallback.
   { match: /^(?:src\/(?:native-games-(?:app|scene)|suzanne-airplane-scene)\.ts|src\/native-games\.css|src\/content\/suzanne-airplane\.json|scripts\/vendor-suzanne-airplane\.mjs|scripts\/fixtures\/suzanne-airplane\/[^/]+)$/, checks: [...family("native-gameplay"), "studio-simple", "my-creations", "roundtrip"], label: "native game compositions, airplane evidence and Studio handoff", deploy: true },

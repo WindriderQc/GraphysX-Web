@@ -14,7 +14,13 @@ const state=p=>p.evaluate(()=>JSON.parse(window.render_game_to_text()).applicati
 const shot=async(p,name)=>{await drawStudio(p);await p.screenshot({path:path.join(output,name+'.png')});};
 const open=async(viewport={width:1440,height:960})=>{const context=await browser.newContext({viewport,reducedMotion:'reduce'}),page=applySmokeTimeout(await context.newPage());active=page;page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});page.on('requestfailed',r=>{if(r.failure()?.errorText!=='net::ERR_ABORTED')errors.push(r.failure()?.errorText+' '+r.url());});return {page,context};};
 const same=async(actual,expected,label)=>{if(!isDeepStrictEqual(canonicalScene(actual),canonicalScene(expected))){await fs.writeFile(path.join(output,'actual.json'),JSON.stringify(actual));await fs.writeFile(path.join(output,'expected.json'),JSON.stringify(expected));throw Error(label+'; exact documents recorded');}};
-const metadata=(definition,source)=>{for(const doc of source.documents)for(const {record}of doc.objects)assert.deepEqual(readXmlSourceRecord(definition.entities.find(e=>e.id===`xml-${doc.id}-object-${record.index}`)),record);};
+const metadata=(definition,source)=>{
+ for(const doc of source.documents)for(const {record,duplicateTargetIndex} of doc.objects){
+  const entity=definition.entities.find(e=>e.id===`xml-${doc.id}-object-${record.index}`);
+  assert.deepEqual(readXmlSourceRecord(entity),record);
+  if(duplicateTargetIndex!==undefined)assert.ok(entity.tags.includes(`xml-duplicate-of:xml-${doc.id}-object-${duplicateTargetIndex}`));
+ }
+};
 const layout=async p=>{assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);for(const selector of ['[data-xml-home]','[data-xml-studio]','[data-xml-frame]']){const element=p.locator(selector);await element.scrollIntoViewIfNeeded();assert.ok(await element.evaluate(e=>{const r=e.getBoundingClientRect();return r.height>=44&&r.width>=44&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),selector+' reachable');}};
 const projection=async p=>p.evaluate(()=>{
  const host=window.__GRAPHYSX_HOST__,entities=window.__GRAPHYSX__.query(),byId=new Map(entities.map(e=>[e.id,e])),points=[];
@@ -43,6 +49,13 @@ try{
   await shot(page,'xml-source-'+doc.id);const projected=await projection(page);assert.ok(projected.min.every(n=>n> -1)&&projected.max.every(n=>n<1)&&projected.centerOnCanvas,'Whole '+doc.id+' visible outside opaque controls');
  }
  assert.equal(bounds.length,13);console.log('PASS all 13 source visuals preserve native bounds and placements');
+ await page.selectOption('[data-xml-world]','testworld');
+ for(const index of [6,7]){
+  await page.selectOption('[data-xml-object]',String(index));
+  assert.match(await page.locator('[data-xml-status]').textContent(),/copie de Bushx1 · modèle recherché bush1\.X/);
+  assert.equal(await page.locator('[data-xml-isolate]').isDisabled(),true);
+ }
+ await shot(page,'xml-source-bush-copies');receipts.push({testWorldDuplicateTargets:2});
  await page.selectOption('[data-xml-world]','myworld-copy');await page.locator('[data-xml-evidence] summary').click();const event=page.waitForEvent('download');await page.locator('[data-xml-download]').click();const downloaded=await event,bytes=await fs.readFile(await downloaded.path());assert.equal(createHash('sha256').update(bytes).digest('hex'),source.documents.find(d=>d.id==='myworld-copy').sha256);await page.locator('[data-xml-evidence] summary').click();
  await page.selectOption('[data-xml-world]','myworld');await page.selectOption('[data-xml-object]','1');await page.locator('[data-xml-isolate]').click();await shot(page,'xml-tiny-native-cylinder');let p=await projection(page);assert.ok(p.spanPixels.every(n=>n>100),'The original 0.05-radius cylinder can actually be inspected');
  await page.evaluate(()=>{window.__GRAPHYSX__.undo();window.__GRAPHYSX__.undo();});await page.waitForFunction(()=>{const s=JSON.parse(window.render_game_to_text()).application;return s.focus===null&&!s.isolated&&Math.hypot(...s.camera.position.map((n,i)=>n-s.camera.target[i]))>300;});

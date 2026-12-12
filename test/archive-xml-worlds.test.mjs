@@ -18,6 +18,26 @@ test('original XML bytes preserve all 19 records and each document interprets it
  assert.equal(source.documents.reduce((n,d)=>n+d.objects.filter(o=>o.resolution==='source-primitive'||o.modelId).length,0),13);assert.equal(source.documents.reduce((n,d)=>n+d.objects.filter(o=>o.repairModelId).length,0),2);
  assert.throws(()=>parseArchivedXml('<!DOCTYPE x><CScene3D/>'));assert.throws(()=>parseArchivedXml('<CScene3D><Actions>0=CUBE</Actions><Object3D></CScene3D>'));
 });
+test('TestWorld preserves both corroborated Bushx1 targets and the original empty XML fields',()=>{
+ const testWorld=source.documents.find(d=>d.id==='testworld');
+ const copies=testWorld.objects.filter(o=>o.record.action==='DUPLICATE');
+ const evidence=source.research.bushCopies;
+ assert.deepEqual(copies.map(o=>[o.record.index,o.duplicateTargetIndex,o.record.pathToMesh]),[[6,5,''],[7,5,'']]);
+ assert.ok(copies.every(o=>o.resolution==='source-duplicate-unresolved-model'&&!o.modelId));
+ assert.deepEqual(evidence.libraryCopies,['Bushx1_1','Bushx1_2']);
+ assert.deepEqual(evidence.nativePositions.slice(1),copies.map(o=>o.record.position));
+ assert.ok([evidence.librarySource,evidence.setupSource].every(file=>
+  source.originals.some(pin=>pin.source===file&&/^[a-f0-9]{64}$/.test(pin.sha256))));
+ const scene=JSON.parse(JSON.stringify(buildXmlWorlds(source,'testworld')));
+ validateStoredSceneDefinition(scene);
+ for(const {record,duplicateTargetIndex} of copies){
+  const copy=scene.entities.find(e=>e.id===xmlObjectId(testWorld.id,record.index));
+  assert.equal(copy.type,'group');
+  assert.equal(copy.parentId,'xml-testworld');
+  assert.ok(copy.tags.includes('xml-duplicate-of:'+xmlObjectId(testWorld.id,duplicateTargetIndex)));
+  assert.deepEqual(readXmlSourceRecord(copy),record);
+ }
+});
 test('fresh binary TVM fixtures retain full native Float32 data, groups and original MGRP bindings',()=>{
  for(const id of ['airplane-lp','level2']){const bytes=read('test/fixtures/xml-worlds/'+id+'.tvm'),model=source.models.find(m=>m.id===id),raw=decodeTvmGeometry(bytes,model.source),expected=webTvmMesh(raw),payload=json('public'+model.url),actual=payload.meshes[0];assert.equal(hash(bytes),model.sha256);assert.equal(payload.bounds,undefined,'Native coordinates must not be auto-centred or fitted');
   for(const field of ['positions','uvs','indices','groups'])assert.equal(hash(Buffer.from(JSON.stringify(actual[field]))),hash(Buffer.from(JSON.stringify(expected[field]))),id+'/'+field+' retains every JSON-canonical source value');

@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-12-10. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2026-12-11. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -668,11 +668,11 @@ Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 147 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les huit enregistrements sont conservés dans un monde v2 : quatre primitives et AirplaneLP sont visibles. La propre table de TestWorld garde son type13 DUPLICATE ; bush1.X et les deux copies à cible vide ne deviennent pas des modèles inventés.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les huit enregistrements sont conservés dans un monde v2. Quatre primitives et AirplaneLP sont visibles. Les deux entrées de type 13 gardent leur cible Bushx1, recoupée dans la bibliothèque d’objets et le C++.
 
 - Archives → Mondes XML → TestWorld → Ouvrir dans le Studio — [?app=xml-worlds&world=testworld](https://graphysx.specialblend.ca/?app=xml-worlds&world=testworld) ; [branchement](../src/main.ts).
 
-À poursuivre : bush1.X demeure sans correspondance dans les index et révisions inspectés. Les deux cibles vides restent indéterminées et le contexte physique natif reste à établir.
+À poursuivre : bush1.X manque à l’entrée Bushx1 et à ses deux copies. Les champs du XML source et le contexte physique encore indéterminé restent documentés.
 
 Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds.json](../public/assets/ports/archive-xml-worlds.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json).
 

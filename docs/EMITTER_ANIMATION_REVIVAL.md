@@ -4,7 +4,7 @@ L’étude est accessible par **Accueil → Archives → Effets TV3D**, dans le 
 
 **Ouvrir dans le Studio** conserve la scène entière, ses objets masqués et les modifications. Le Studio simple permet de déplacer, simuler et sauvegarder l’étude dans **Mes créations**. En **Mode complet**, la section **Emitter** offre son préréglage, le débit (**Rate**), la vitesse (**Speed**), la durée de vie (**Lifetime**) et la taille. Elle propose aussi les quatre choix utilisant les trois images reconstruites. Ces choix sont des identifiants de préréglages ordinaires, sauvegardables; aucun second lecteur ne conserve l’animation hors du document.
 
-La bibliothèque passe à **34 variantes et 64 émetteurs sources**, avec **14 images originales retrouvées** : 13 décodages DDS et le JPEG de l’étude. Les trois reconstructions restent séparées. Les huit préréglages actuels gardent leurs identifiants et comportements; les 63 premiers identifiants natifs restent valides. Les quatre choix de reconstruction portent le suffixe explicite `-reconstructed-v1`, soit 76 préréglages API au total. Le recensement historique reste à 54 fiches; une étude de moteur n’ajoute pas un monde historique.
+La bibliothèque compte **34 variantes et 64 émetteurs sources**. Ses **16 images sources** comprennent 13 DDS du projet, deux DDS du SDK et le JPEG de l’étude. Les quatre choix de reconstruction gardent le suffixe `-reconstructed-v1`. Les 76 identifiants de préréglage restent valides.
 
 ## Fichier retrouvé et interprétation
 
@@ -25,7 +25,25 @@ Le JPEG est décodé en PNG sans modifier ses pixels. Son fond noir opaque produ
 
 ## Recherche des trois DDS
 
-Le [relevé daté](../scripts/fixtures/emitter-animation/texture-search.json) décrit le périmètre et ses limites. La recherche des noms, insensible à la casse, ne trouve aucun `clumpy_blurry.dds`, `flash3.dds` ou `e1impact.dds` dans l’archive originale et le datalake local. L’index de 496 chemins de conteneurs, représentant 333 empreintes distinctes, couvre 53 311 entrées lisibles. Le répertoire du `TEXTURE.PAK` historique ajoute 26 entrées après lecture de son en-tête `PACK`. Aucune ne correspond aux trois noms.
+Le relevé initial couvre 496 chemins de conteneurs, 333 empreintes distinctes
+et 53 311 entrées lisibles. La lecture de `TEXTURE.PAK` ajoute 26 noms. Les
+trois DDS n’apparaissaient pas dans ces index. [Relevé initial](../scripts/fixtures/emitter-animation/texture-search.json)
+
+Le 11 décembre, l’installateur `Deps/setup65-full.exe` du dépôt historique a
+été ouvert avec `innoextract` en lecture seule. Parmi ses 336 entrées,
+`app/tools/particleeditor/particles` contient `clumpy_blurry.dds` et
+`flash3.dds`, images d’origine de l’éditeur TrueVision3D. Le projet Machina
+reste la source nommée dans les TVP/TVPJ. Cinq autres DDS ont des octets
+identiques entre le SDK et les ressources GraphysX, tandis que les deux
+`ring.dds` diffèrent. Les textures intégrées sont identifiées comme des éditions
+SDK. L’identité octet pour octet des copies Machina reste indéterminée.
+[Empreintes et chemins des membres](../scripts/fixtures/emitter-animation/sdk-textures.json)
+
+`expl1` et `compiled-impact1` chargent le nuage du SDK. `compiled-shot1`
+charge son éclair. `compiled-shot2` conserve le lien vers
+`Resources/space_textures/Sprite/e1impact.dds` et affiche la croix magenta
+en mode source. **Afficher la reconstruction** permet de comparer les
+variantes. Le Studio conserve l’identifiant de préréglage choisi.
 
 Le [lecteur d’index reproductible](../scripts/audit-native-particle-textures.py) fonctionne avec Python standard et 7-Zip : `python scripts/audit-native-particle-textures.py --nested-original`. Les chemins de l’archive, du datalake et de sortie sont configurables; la sortie doit rester hors des deux sources. `--local-header-scan` ajoute explicitement le relevé coûteux d’un ZIP incomplet. Il conserve les erreurs CRC et n’exécute aucun programme archivé. Les inventaires détaillés restent locaux, afin de ne pas publier les noms de membres sans rapport avec cette recherche.
 
@@ -33,13 +51,16 @@ Le ZIP Unity de 4 294 967 295 octets n’a pas de répertoire central lisible. U
 
 Trois images procédurales actuelles permettent néanmoins d’utiliser les effets : un nuage doux, un éclair rayonnant et un anneau d’impact. Elles sont générées par le code, avec algorithmes, dimensions, empreintes des fichiers et des pixels dans les [références v2](../public/assets/ports/native-particles-v2.json). Aucune ne reçoit une empreinte originale inventée; `originalSha256` reste nul. Un fichier trouvé sur Internet avec le même nom ne prouverait pas l’identité de l’ancien média.
 
-La visite propose ces reconstructions par défaut pour les liaisons concernées. Décocher **Afficher la reconstruction** revient au préréglage source et à sa croix magenta. Le Studio conserve le choix dans l’identifiant du préréglage. Les anciennes scènes utilisant les identifiants sources continuent à exposer leurs liaisons non résolues. Les images reconstruites ne sont jamais comptées comme trois DDS récupérés.
-
 ## Conservation et réception
 
 Les URL de la bibliothèque v1 et ses 13 PNG restent inchangées. L’extension publie `/assets/ports/native-particles-v2.json` et les nouvelles images sous `/assets/particles/native-v2/`. Le lien **Références publiées précédemment** maintient l’ancien manifeste accessible; le contrat d’assets vérifie les deux versions.
 
-`node scripts/vendor-emitter-animation.mjs --check` reproduit les métadonnées, les reconstructions et les empreintes sans accès à l’archive ni dépendance Python. `--audit-source` compare en lecture seule les 55 sources et les pixels décodés des 14 images; Pillow sert uniquement à cet audit local. `--capture`, `--decode-source-image` et `--reconstruct` sont les commandes explicites de régénération dans le produit. Elles ne réécrivent aucun fichier de l’archive.
+`node scripts/vendor-emitter-animation.mjs --check` reproduit les
+métadonnées, les reconstructions et les empreintes avec les fixtures.
+`--audit-source` contrôle les sources accessibles de GraphysX et les pixels
+décodés, avec Pillow. `--decode-sdk-textures` régénère les deux PNG à partir
+des DDS épinglés. L’extraction et les comparaisons avec l’installateur
+s’effectuent dans un dossier de travail séparé.
 
 Les [contrats Node](../test/emitter-animation.test.mjs) couvrent la séparation des clés, les champs interpolés, les limites et boucles, le déterminisme, les paramètres par naissance, les modifications du Studio, les enveloppes de cadrage, les pixels et les identifiants exacts. Le [parcours navigateur](../scripts/smoke-emitter-animation.mjs) utilise les commandes clavier réelles, les choix source/reconstruction, quatre formats, le vrai sélecteur de préréglages du Studio et une sauvegarde modifiée rouverte après redémarrage du navigateur. Les barrières de propriété et de chargement restent couvertes par le parcours de cycle de vie existant.
 

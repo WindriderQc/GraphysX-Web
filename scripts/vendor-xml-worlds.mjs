@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {parseArchivedXml,decodeXmlMaterials} from './archive-xml-source.mjs';
+import {parseArchivedXml,decodeXmlMaterials,resolveTestWorldBushCopies} from './archive-xml-source.mjs';
 import {decodeTvmGeometry,webTvmMesh} from './impreza-source.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),archive=path.resolve(process.argv.find(a=>a.startsWith('--archive='))?.slice(10)??path.join(root,'../GraphysX'));
 const check=process.argv.includes('--check'),hash=b=>createHash('sha256').update(b).digest('hex'),media='Archive/bckup/BallZ2015.bckup/Media/';
@@ -38,19 +38,28 @@ for(const [index,id]of [[2,'suzanne-door-gate'],[3,'suzanne-level']]){
  models.push({id,label:id==='suzanne-level'?'Suzanne1 · maillage complet':'Suzanne1 · DoorGate',url,source:a.path,sha256:hash(bytes),vertices:payload.vertexCount,triangles:payload.triangleCount,materialGroups:payload.meshes.reduce((n,m)=>n+m.materials.length,0),nativeBounds:payload.bounds,coordinateMode:'web-origin',alphaTest:.02,fidelity:'Existing compact text-X geometry with its native pivot; optional later-C++ interpretation and explicit path rebasing. Alpha-test intent follows CLMeshX; the threshold is a current adapter.'});
  for(const m of payload.meshes)for(const material of m.materials??[])if(material.textureUrl){const leaf=material.textureUrl.split('/').at(-1);await texture(media+leaf,material.textureUrl);}
 }
+const librarySource=media+'ObjectLibrary.xml',setupSource='Archive/bckup/3DScenes.cpp';
+const libraryBytes=await original(librarySource,'4bf51e84f92084e8be2b91214391bfa8839b29bceb4c942187dd73b2b04af432');
+const setupBytes=await original(setupSource,'2fb0a6388d1275c4ac545cf38a47e1086ee38bfaf6f656ea98cdea761f68e445');
+let bushCopies;
 const documents=[];
 for(const s of [worlds.scenes[0],copy.sourceDocument,worlds.scenes[1]]){
  const bytes=await original(s.source,s.sha256),xml=bytes.toString('utf8'),parsed=parseArchivedXml(xml);assert.ok(Buffer.from(xml).equals(bytes));assert.equal(parsed.objects.length,s.objectCount);assert.deepEqual(parsed.actions,s.actions);
  for(const [i,record]of parsed.objects.entries())for(const key of ['name','action','type','enabled','mass','meshControlled','newtonMaterial','position','rotation','scale','pathToMesh','textureName'])assert.deepEqual(record[key],s.objects[i][key],s.id+'/'+i+'/'+key);
+ const verifiedCopies=s.id==='testworld'?
+  resolveTestWorldBushCopies(parsed.objects,libraryBytes.toString('utf8'),setupBytes.toString('latin1')):null;
+ if(verifiedCopies)bushCopies=verifiedCopies;
  const objects=parsed.objects.map(record=>{
   const leaf=record.pathToMesh.split(/[\\/]+/).at(-1)?.toLowerCase(),modelId=({ 'airplane.tvm':'airplane-high','airplanelp.tvm':'airplane-lp','level2.tvm':'level2' })[leaf];
   const primitive=['PHYSICCUBE','PHYSICSPHERE','PHYSICSCYLINDER','PHYSICCONE'].includes(record.action);
   const repairModelId=record.action==='DUPLICATE'?({'suzanne1.doorgate.x':'suzanne-door-gate','suzanne1.blend.x':'suzanne-level'})[leaf]:undefined;
-  const resolution=record.action==='DUPLICATE'?'invalid-duplicate-target':primitive?'source-primitive':modelId?'source-model':'unresolved-file';
-  return {record,resolution,resolutionBasis:'embedded-document-actions',hostAction:hostActions[record.type],...modelId&&record.action!=='DUPLICATE'?{modelId}:{},...repairModelId?{repairModelId}:{}};
+  const isBushCopy=verifiedCopies?.copyIndices.includes(record.index);
+  const resolution=isBushCopy?'source-duplicate-unresolved-model':record.action==='DUPLICATE'?'invalid-duplicate-target':primitive?'source-primitive':modelId?'source-model':'unresolved-file';
+  return {record,resolution,resolutionBasis:isBushCopy?'archive-cross-reference':'embedded-document-actions',hostAction:hostActions[record.type],...modelId&&record.action!=='DUPLICATE'?{modelId}:{},...repairModelId?{repairModelId}:{},...isBushCopy?{duplicateTargetIndex:verifiedCopies.targetIndex}:{}};
  });
  documents.push({id:s.id,label:({'myworld':'MyWorld','myworld-copy':'MyWorld Copy','testworld':'TestWorld'})[s.id],source:s.source,sha256:hash(bytes),sourceBytes:bytes.length,sourceXmlBase64:bytes.toString('base64'),actions:parsed.actions,objects});
 }
+assert.ok(bushCopies, 'Missing TestWorld copy evidence');
 for(const file of ['SceneBuilder.cpp','SceneBuilder.h','MeshFactory.cpp','MeshFactory.h'])await original('Archive/bckup/BallZ2015.bckup/'+file);
 const containers=['AtmelCubx/AtmelCubx63_2003.rar','Yanik C++ BCKUP/Media/Models/CubXScene.rar'];for(const file of containers)await original(file);
 const datalake=path.resolve(process.argv.find(a=>a.startsWith('--datalake='))?.slice(11)??'E:/Media/Datalake'),duplicateDocuments=[];
@@ -61,10 +70,10 @@ await write('public/assets/ports/archive-xml-worlds.json',{
  schema:'graphysx.archive-xml-worlds/v1',documents,models,textures,originals,primitiveTexture:{id:'two-way',url:twoWay},
  hostDispatch:{source:hostHeader,sha256:hash(hostBytes),actions:hostActions,rule:'SceneBuilder dispatches the compiled eObjet value; it does not consult the XML Actions string.'},
  evidence:{
-  faithful:['Les 19 enregistrements des trois XML, leurs propres tables de types, noms, placements, dimensions et métadonnées physiques.','Les deux versions distinctes de l’avion, Level2.TVM, leurs vraies géométries, textures et pivots.','Les références non résolues restent dans le document Studio, sans faux maillage de remplacement.'],
+  faithful:['Les 19 enregistrements des trois XML, leurs propres tables de types, noms, placements, dimensions et métadonnées physiques.','Les deux versions distinctes de l’avion, Level2.TVM, leurs vraies géométries, textures et pivots.','Les deux copies de Bushx1 gardent leur cible recoupée dans la bibliothèque d’objets et le C++, ainsi que leurs champs XML d’origine.'],
   adapted:['Le moteur actuel inverse Z ; caméra et éclairage sont des aides de visite. Aucune disposition des objets n’est réinventée.','Le type 14 est DUPLICATE dans MyWorld, mais PHYSICXSTATIC dans le code C++ conservé. Le mode Compatibilité C++ affiche les deux vrais fichiers X avec leurs chemins rétablis ; la lecture de la table XML reste disponible.','Les deux X gardent leurs conversions compactes et leurs pivots natifs. Les TVM LP et Level2 sont redécodés à pleine précision ; leurs normales nulles/subnormales sont remplacées par des normales d’inspection calculées.','Les primitives gardent les dimensions et paramètres sources avec les générateurs actuels. Les sphères 24 × 24 utilisent un maillage v2 pour conserver leur équateur et leur vrai rayon.'],
-  unestablished:['ArcheChinois.TVM et bush1.X ne sont pas retrouvés dans les racines parcourues. Les deux copies Bushx1 ont une cible vide. Cela ne prouve pas une perte définitive.','La version précise du chargeur qui accompagnait chaque XML n’est pas établie ; les divergences de tables sont conservées au lieu d’affirmer qu’une interprétation est la seule originale.','Les XML ne définissent ni caméra, ni éclairage, ni ciel, ni gravité, ni pas physique, ni règles de jeu. La composition est présentée figée ; masses et matériaux Newton sont conservés comme métadonnées.']
+  unestablished:['ArcheChinois.TVM et bush1.X restent à retrouver. Les copies de Bushx1 attendent le même modèle que leur cible.','La version précise du chargeur qui accompagnait chaque XML n’est pas établie ; les divergences de tables sont conservées au lieu d’affirmer qu’une interprétation est la seule originale.','Les XML ne définissent ni caméra, ni éclairage, ni ciel, ni gravité, ni pas physique, ni règles de jeu. La composition est présentée figée ; masses et matériaux Newton sont conservés comme métadonnées.']
  },
- research:{reviewed:'2026-11-28',roots:[archive.replaceAll('\\','/'),datalake.replaceAll('\\','/')],namedUnresolved:['ArcheChinois.TVM','bush1.X'],containerIndices:containers,duplicateDocuments,scope:'Read-only filename sweep, native XML/code references, six byte-identical document comparisons and two relevant RAR directory listings. Not a claim that all compressed or offline sources were searched.'}
+ research:{reviewed:'2026-12-11',roots:[archive.replaceAll('\\','/'),datalake.replaceAll('\\','/')],namedUnresolved:['ArcheChinois.TVM','bush1.X'],containerIndices:containers,duplicateDocuments,bushCopies:{...bushCopies,librarySource,setupSource},scope:'Read-only filename sweep, native XML/code references, six byte-identical document comparisons and two relevant RAR directory listings. Not a claim that all compressed or offline sources were searched.'}
 });
 console.log(JSON.stringify({check,documents:documents.length,sourceRecords:documents.reduce((n,d)=>n+d.objects.length,0),sourceRenderable:documents.reduce((n,d)=>n+d.objects.filter(o=>o.resolution==='source-primitive'||o.modelId).length,0),optionalRepairs:documents.reduce((n,d)=>n+d.objects.filter(o=>o.repairModelId).length,0),models:models.length,textures:textures.length,originalFiles:originals.length}));

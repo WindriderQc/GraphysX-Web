@@ -56,7 +56,7 @@ export function mountXmlWorlds(root:HTMLElement,host:PlatformHost,onHome:()=>voi
     if(picker.value!==selected)picker.value=selected;
     const doc=source?xmlDocument(source,selected):null,key=selected+"/"+view;
     if(doc&&pickerKey!==key){pickerKey=key;objects.replaceChildren();const all=document.createElement("option");all.value="all";all.textContent="Toute la composition";objects.append(all);
-      for(const object of doc.objects){const option=document.createElement("option");option.value=String(object.record.index);option.textContent=object.record.name+(xmlRenderable(object,view)?object.repairModelId?" · compatibilité C++":"":" · référence non résolue");objects.append(option);}
+      for(const object of doc.objects){const option=document.createElement("option");option.value=String(object.record.index);option.textContent=object.record.name+(xmlRenderable(object,view)?object.repairModelId?" · compatibilité C++":"":object.duplicateTargetIndex!==undefined?" · copie, modèle recherché":" · référence non résolue");objects.append(option);}
     }
     objects.value=focus===null?"all":String(focus);
     const disabled=!owned()||!ready,current=focus===null?null:doc?.objects.find(o=>o.record.index===focus);
@@ -66,7 +66,11 @@ export function mountXmlWorlds(root:HTMLElement,host:PlatformHost,onHome:()=>voi
     el<HTMLButtonElement>("[data-xml-isolate]").disabled=disabled||!current||!xmlRenderable(current,view);
     el<HTMLElement>("[data-xml-source]").setAttribute("aria-pressed",String(view==="source"));el<HTMLElement>("[data-xml-repair]").setAttribute("aria-pressed",String(view==="repaired"));
     el<HTMLElement>("[data-xml-isolate]").setAttribute("aria-pressed",String(isolated));el<HTMLElement>("[data-xml-isolate]").textContent=isolated?"Voir l’ensemble":"Voir l’objet seul";
-    status.textContent=foreign?"Une autre scène est ouverte. Le Studio la conservera.":notice||(!ready?"Chargement des compositions…":current?`${current.record.name} · ${xmlRenderable(current,view)?"placement XML conservé":"référence non résolue, sans faux maillage"} · masse source : ${current.record.mass}`:`${doc?.label} · ${doc?.objects.filter(o=>xmlRenderable(o,view)).length}/${doc?.objects.length} objets affichables · ${view==="source"?"lecture de la table XML":"lecture du chargeur C++, chemins rétablis"}`);
+    const duplicateTarget=doc?.objects.find(object=>object.record.index===current?.duplicateTargetIndex)?.record;
+    const placement=duplicateTarget
+      ? `copie de ${duplicateTarget.name} · modèle recherché ${duplicateTarget.pathToMesh.split(/[\\/]+/).at(-1)}`
+      : current&&xmlRenderable(current,view)?"placement XML conservé":"référence non résolue";
+    status.textContent=foreign?"Une autre scène est ouverte. Le Studio la conservera.":notice||(!ready?"Chargement des compositions…":current?`${current.record.name} · ${placement} · masse source : ${current.record.mass}`:`${doc?.label} · ${doc?.objects.filter(o=>xmlRenderable(o,view)).length}/${doc?.objects.length} objets affichables · ${view==="source"?"lecture de la table XML":"lecture du chargeur C++, chemins rétablis"}`);
   };
   const change=(id=selected,next=view,index:number|null=focus,alone=isolated)=>{
     if(!owned()||!ready||!source)return;const definition=api.exportDocument();if(!definition)return;api.pause(true);

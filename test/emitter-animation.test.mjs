@@ -29,7 +29,7 @@ test('the extra study and original JPEG retain exact bytes; emitter keys never b
  const pins=JSON.parse(readFileSync('scripts/fixtures/emitter-animation/sources.json'));assert.equal(pins.files.length,2);
  assert.equal(pins.files[0].sha256,'494ec7387861b9861ac30732e8375cc2c8cef78e8cd23dc60832cfbfaff43249');assert.equal(pins.files[1].sha256,'9bcd44b426864498270a0d71df75497322d77b893605b7d54b9d0dc8d417ac5a');
  for(const p of pins.files){const b=readFileSync('scripts/fixtures/emitter-animation/'+p.fixture);assert.equal(b.length,p.bytes);assert.equal(hash(b),p.sha256);}
- assert.equal(source.sourceFiles.length,55);assert.equal(source.readable.length,34);assert.equal(source.counts.emitters,64);assert.equal(source.textures.length,14);assert.equal(source.counts.originalDdsPixelDecodes,13);
+ assert.equal(source.sourceFiles.length,57);assert.equal(source.readable.length,34);assert.equal(source.counts.emitters,64);assert.equal(source.textures.length,16);assert.equal(source.counts.originalDdsPixelDecodes,15);
  const xml=readFileSync('scripts/fixtures/emitter-animation/test.TVPJ','utf8'),study=parseEmitterStudy(xml);assert.deepEqual(study,e);assert.deepEqual(study.keyframes,[]);assert.equal(study.emitterKeyframes.length,1);assert.deepEqual(study.emitterKeyframes[0].color,[1,0,0,1]);
  for(const [old,value]of [['key="1"','key="NaN"'],['power="0"','power="-1"'],['speed="0"','speed="-1"'],['lifetime="1"','lifetime="0"'],['color="1,0,0,1"','color="4,0,0,1"']])assert.throws(()=>parseEmitterStudy(xml.replace(old,value)));
  assert.throws(()=>parseEmitterStudy(xml.replace('</emitter-keyframes>',xml.match(/<keyframe[^>]*\/>/)[0]+'</emitter-keyframes>')));assert.throws(()=>parseEmitterStudy('<!DOCTYPE x>'+xml));
@@ -71,16 +71,40 @@ test('position, direction, box/radius, lifetime and power tracks fit the cold li
 
 function rgba(bytes){const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20),parts=[];assert.equal(bytes[24],8);assert.equal(bytes[25],6);for(let at=8;at<bytes.length;){const n=bytes.readUInt32BE(at);if(bytes.toString('ascii',at+4,at+8)==='IDAT')parts.push(bytes.subarray(at+8,at+8+n));at+=n+12;}const raw=inflateSync(Buffer.concat(parts)),stride=width*4,pixels=Buffer.alloc(stride*height),paeth=(a,b,c)=>{const p=a+b-c,aa=Math.abs(p-a),bb=Math.abs(p-b),cc=Math.abs(p-c);return aa<=bb&&aa<=cc?a:bb<=cc?b:c;};assert.equal(raw.length,(stride+1)*height);for(let y=0;y<height;y++){const filter=raw[y*(stride+1)];assert.ok(filter<=4);for(let x=0;x<stride;x++){const at=y*stride+x,a=x>=4?pixels[at-4]:0,b=y?pixels[at-stride]:0,c=y&&x>=4?pixels[at-stride-4]:0;pixels[at]=(raw[y*(stride+1)+1+x]+[0,a,b,Math.floor((a+b)/2),paeth(a,b,c)][filter])&255;}}return{pixels,width,height};}
 
-test('the source JPEG decode and three explicit reconstructions ship with independent pixel hashes; source URLs remain retained',async()=>{
+test('the JPEG, two SDK DDS decodes and three reconstructions ship with independent pixel hashes',async()=>{
  const {files}=await productAssetManifest();assert.ok(files.includes('/assets/ports/native-particles-v1.json'));assert.ok(files.includes('/assets/ports/native-particles-v2.json'));
  assert.deepEqual(JSON.parse(readFileSync('public/assets/ports/native-particles-v2.json')),source);assert.equal(source.reconstructedTextures.length,3);
  const actual=source.textures.find(t=>t.name==='auto2.jpg');assert.equal(actual.sourceFormat,'JPEG');
- for(const t of [actual,...source.reconstructedTextures]){const b=readFileSync('public'+t.url),d=rgba(b);assert.equal(hash(b),t.pngSha256);assert.equal(hash(d.pixels),t.rgbaSha256);assert.equal(d.width,t.width);assert.equal(d.height,t.height);assert.ok(files.includes(t.url));}
+ const sdk=source.textures.filter(t=>t.sdkMember);
+ assert.deepEqual(sdk.map(t=>t.name),['clumpy_blurry.dds','flash3.dds']);
+ for(const t of sdk){
+  const pin=source.sdkTextureSource.files.find(p=>p.member===t.sdkMember);
+  const dds=readFileSync('scripts/fixtures/emitter-animation/'+pin.fixture);
+  assert.equal(dds.toString('ascii',0,4),'DDS ');
+  assert.equal(dds.length,t.bytes);
+  assert.equal(hash(dds),pin.sha256);
+  assert.equal(t.sha256,pin.sha256);
+ }
+ for(const t of [actual,...sdk,...source.reconstructedTextures]){const b=readFileSync('public'+t.url),d=rgba(b);assert.equal(hash(b),t.pngSha256);assert.equal(hash(d.pixels),t.rgbaSha256);assert.equal(d.width,t.width);assert.equal(d.height,t.height);assert.ok(files.includes(t.url));}
  for(const t of source.reconstructedTextures){assert.equal(t.originalSha256,null);assert.equal(t.classification,'present-day-procedural-reconstruction-not-recovered-source');const p=rgba(readFileSync('public'+t.url)).pixels,alphas=[...p].filter((_,i)=>i%4===3);assert.ok(Math.min(...alphas)===0&&Math.max(...alphas)>180);assert.ok(new Set(alphas).size>30);}
 });
 
-test('reconstruction choices have distinct exact preset IDs, preserve original diagnostics and round-trip as ordinary Studio documents',()=>{
- const originals=presets.filter(p=>p.native?.textureKind==='missing'),alternatives=presets.filter(p=>p.native?.textureKind==='reconstructed');assert.equal(originals.length,4);assert.equal(alternatives.length,4);assert.equal(presets.length,76);
- for(const original of originals){const alternative=alternatives.find(p=>p.id===original.id+'-reconstructed-v1');assert.ok(alternative);assert.equal(original.native.textureUrl,null);assert.equal(original.sprite,'native:missing');assert.notEqual(alternative.sprite,'native:missing');assert.equal(alternative.provenance.sourceSha256,original.provenance.sourceSha256);assert.ok(alternative.provenance.deviations.some(t=>t.includes('Present-day procedural reconstruction')));}
+test('SDK source presets, the remaining diagnostic and all saved reconstruction IDs coexist',()=>{
+ const originals=presets.filter(p=>p.native?.textureKind==='missing'),alternatives=presets.filter(p=>p.native?.textureKind==='reconstructed');assert.equal(originals.length,1);assert.equal(alternatives.length,4);assert.equal(presets.length,76);
+ assert.equal(originals[0].native.emitter.textureFile,'e1impact.dds');
+ assert.equal(originals[0].native.textureUrl,null);
+ assert.equal(originals[0].sprite,'native:missing');
+ for(const alternative of alternatives){
+  const original=presets.find(p=>alternative.id===p.id+'-reconstructed-v1');
+  assert.ok(original);
+  assert.notEqual(alternative.native.textureUrl,original.native.textureUrl);
+  assert.equal(alternative.provenance.sourceSha256,original.provenance.sourceSha256);
+  assert.ok(alternative.provenance.deviations.some(t=>t.includes('Present-day procedural reconstruction')));
+  if(original!==originals[0]){
+   assert.equal(original.native.textureKind,'source');
+   assert.equal(original.native.textureUrl,source.textures.find(t=>t.name===original.native.emitter.textureFile).url);
+   assert.ok(original.provenance.deviations.some(t=>t.includes('Particle Editor SDK sprite')));
+  }
+ }
  for(const mode of [false,true]){const doc=buildNativeParticles('emitter-motion-study',mode);assert.doesNotThrow(()=>validateStoredSceneDefinition(doc));assert.deepEqual(JSON.parse(JSON.stringify(doc)),doc);assert.equal(doc.entities.filter(e=>e.emitter?.preset.endsWith('-reconstructed-v1')).length,mode?4:0);const forged=structuredClone(doc);forged.entities.find(e=>e.emitter).emitter.preset='tv3d-firetrail_01-0-reconstructed-v1';assert.throws(()=>validateStoredSceneDefinition(forged));}
 });
