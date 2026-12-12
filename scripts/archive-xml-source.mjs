@@ -22,6 +22,44 @@ export function parseArchivedXml(xml){
  return {actions,objects};
 }
 
+/** Corroborate the empty targets in TestWorld with the library and native setup. */
+export function resolveTestWorldBushCopies(records, libraryXml, nativeCode) {
+ const [target, ...copies] = records.filter(record => record.name === 'Bushx1');
+ assert.equal(target?.action, 'XMESH');
+ assert.equal(copies.length, 2);
+ for (const copy of copies) {
+  assert.equal(copy.action, 'DUPLICATE');
+  assert.equal(copy.pathToMesh, '');
+  assert.ok(copy.index > target.index);
+ }
+
+ const library = parseArchivedXml(libraryXml).objects;
+ const libraryTarget = library.find(record => record.name === target.name);
+ assert.equal(libraryTarget?.action, 'XMESH');
+ assert.equal(libraryTarget.pathToMesh, target.pathToMesh);
+ const libraryCopies = library.filter(record =>
+  record.action === 'DUPLICATE' && record.pathToMesh === libraryTarget.name);
+ assert.deepEqual(libraryCopies.map(record => record.name), ['Bushx1_1', 'Bushx1_2']);
+
+ const nativeSetup = nativeCode.match(/XMesh->LoadXFile\("([^"]+)"\);\s*XMesh->SetAlphaTest\(true\);\s*XMesh->SetScale\(([^)]+)\);[\s\S]*?PosBuissons\s*=\s*\{([^}]+)\}[\s\S]*?VecXMesh\.push_back\(XMesh->Duplicate\(\)\);/);
+ assert.ok(nativeSetup, 'Missing native bush setup and duplication');
+ assert.equal(nativeSetup[1], target.pathToMesh);
+ const nativeScale = nativeSetup[2].split(',').map(value => Number(value.trim().replace(/f$/, '')));
+ const positions = Array.from(nativeSetup[3].matchAll(/cTV_3DVECTOR\(([^)]+)\)/g),
+  ([, coordinate]) => coordinate.split(',').map(Number));
+ assert.deepEqual(target.scale, nativeScale);
+ for (const copy of copies) assert.deepEqual(copy.scale, nativeScale);
+ assert.equal(positions.length, 3);
+ assert.deepEqual(copies.map(record => record.position), positions.slice(1));
+
+ return {
+  targetIndex: target.index,
+  copyIndices: copies.map(record => record.index),
+  libraryCopies: libraryCopies.map(record => record.name),
+  nativePositions: positions,
+ };
+}
+
 /** Counted 416-byte MGRP records, independently of the rounded legacy JSON. */
 export function decodeXmlMaterials(bytes,geometry){
  assert.equal(geometry.materialRecordVersion,'MGRP');let start=null;

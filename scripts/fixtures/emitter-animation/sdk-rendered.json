@@ -1,0 +1,16 @@
+{
+  "clumpy_blurry.dds": {
+    "width": 128,
+    "height": 128,
+    "rgbaSha256": "180e3d4ba968d2e2f13e50d7d8578f88dae05ef329ce5e2c65381af2c318eb0e",
+    "pngBytes": 9540,
+    "pngSha256": "08460330654419d9697d5409872b3ec69855cc8a796e947982c82883d7e9073f"
+  },
+  "flash3.dds": {
+    "width": 128,
+    "height": 128,
+    "rgbaSha256": "0388e38b08ac61ea33b1900ad78ba4b89124c9976259201e2cea1ad00265db2d",
+    "pngBytes": 2480,
+    "pngSha256": "6282ebeac2370990ab0601cfcbf009a364947120d7d1657ca1c947f371f4cef9"
+  }
+}

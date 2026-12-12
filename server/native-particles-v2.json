@@ -333,6 +333,22 @@
       "bytes": 1779,
       "sha256": "9bcd44b426864498270a0d71df75497322d77b893605b7d54b9d0dc8d417ac5a",
       "fixtureDirectory": "scripts/fixtures/emitter-animation"
+    },
+    {
+      "fixture": "clumpy_blurry.dds",
+      "member": "app/tools/particleeditor/particles/clumpy_blurry.dds",
+      "bytes": 87508,
+      "sha256": "32c28b56f37e12b35ae08a02926be89fd510d014a3215e67fe6b6dce167e58fb",
+      "path": "Deps/setup65-full.exe::app/tools/particleeditor/particles/clumpy_blurry.dds",
+      "fixtureDirectory": "scripts/fixtures/emitter-animation"
+    },
+    {
+      "fixture": "flash3.dds",
+      "member": "app/tools/particleeditor/particles/flash3.dds",
+      "bytes": 87508,
+      "sha256": "e2abfd6e804804e4fe81ca0b596a94e0d29581e241f796999751217c63ad0e95",
+      "path": "Deps/setup65-full.exe::app/tools/particleeditor/particles/flash3.dds",
+      "fixtureDirectory": "scripts/fixtures/emitter-animation"
     }
   ],
   "readable": [
@@ -8322,6 +8338,32 @@
       "rgbaSha256": "7975986cf0c5fc1ac550fb8d933fac82eb3b711eb0f61294bcffbdfb65054324",
       "pngBytes": 6853,
       "pngSha256": "b7e74a7dfcda30b6be1a652630199872812f9b74774611366431ebae1d612618"
+    },
+    {
+      "name": "clumpy_blurry.dds",
+      "url": "/assets/particles/native-v2/clumpy_blurry.png",
+      "bytes": 87508,
+      "sha256": "32c28b56f37e12b35ae08a02926be89fd510d014a3215e67fe6b6dce167e58fb",
+      "sourceFormat": "DDS",
+      "sdkMember": "app/tools/particleeditor/particles/clumpy_blurry.dds",
+      "width": 128,
+      "height": 128,
+      "rgbaSha256": "180e3d4ba968d2e2f13e50d7d8578f88dae05ef329ce5e2c65381af2c318eb0e",
+      "pngBytes": 9540,
+      "pngSha256": "08460330654419d9697d5409872b3ec69855cc8a796e947982c82883d7e9073f"
+    },
+    {
+      "name": "flash3.dds",
+      "url": "/assets/particles/native-v2/flash3.png",
+      "bytes": 87508,
+      "sha256": "e2abfd6e804804e4fe81ca0b596a94e0d29581e241f796999751217c63ad0e95",
+      "sourceFormat": "DDS",
+      "sdkMember": "app/tools/particleeditor/particles/flash3.dds",
+      "width": 128,
+      "height": 128,
+      "rgbaSha256": "0388e38b08ac61ea33b1900ad78ba4b89124c9976259201e2cea1ad00265db2d",
+      "pngBytes": 2480,
+      "pngSha256": "6282ebeac2370990ab0601cfcbf009a364947120d7d1657ca1c947f371f4cef9"
     }
   ],
   "compiledAliases": [
@@ -8351,28 +8393,30 @@
     "opaque": 0,
     "unresolvedCompiledAttractors": 1,
     "emitterAnimationStudies": 1,
-    "sourceImages": 14,
-    "originalDdsPixelDecodes": 13,
+    "sourceImages": 16,
+    "originalDdsPixelDecodes": 15,
+    "sdkDdsRecovered": 2,
     "reconstructedSprites": 3
   },
   "faithful": [
     "All readable TVPJ emitter/attractor records and keyframes are pinned without rewriting the archive.",
     "Thirteen DDS sprites are preserved byte-for-byte and decoded to lossless RGBA PNG for portable rendering.",
     "Compiled aliases are identified by complete SHA-256, not by filename.",
-    "The additional test.TVPJ and original auto2.jpg remain byte-exact fixtures; emitter keys are separate from particle keys."
+    "The additional test.TVPJ and original auto2.jpg remain byte-exact fixtures; emitter keys are separate from particle keys.",
+    "Two named DDS sprites from the archived TrueVision3D SDK Particle Editor are preserved byte for byte and decoded to RGBA PNG. Five neighboring DDS match the retained project copies."
   ],
   "adapted": [
     "The 600-particle per-emitter runtime budget remains enforced; source capacities stay visible in provenance.",
     "Native direction/random factors, shapes, generation intervals, gravity, keys and one-shot/looping settings use a seeded current integrator, not the unavailable TV3D solver.",
     "TV3D COLOR and ADDALPHA blending use documented current blend adapters. Camera, staging and optional replay are present-day inspection controls.",
     "Emitter keys use an explicit initial-state interpolation/looping adapter, per-birth parameters and bounded zero-ms generation; SDK declarations establish fields and interval units, not the unavailable native interpolation internals.",
-    "Three procedural reconstruction presets are optional alternatives. Source presets keep their unresolved bindings and diagnostic sprite; reconstruction IDs, pixels and existing blend adapters are named separately."
+    "The three procedural textures remain separately named alternatives with their existing saved preset IDs."
   ],
   "remaining": [
     "Unknown native RNG, integrator, automatic particle-change and blend implementation; current RGBA key ramps are an explicit adapter and no native pixel parity is claimed.",
-    "Missing clumpy_blurry.dds, flash3.dds and e1impact.dds use an explicit diagnostic sprite.",
     "Compiled TVP settings are decoded separately from their TVPJ editor versions. Supplemental mesh/path/rotation and compiled attractor semantics remain unestablished and preserved as raw records.",
-    "The exact original bytes of the three unresolved DDS bindings remain unconfirmed; reconstructions never count as recovered source textures."
+    "e1impact.dds still uses an explicit diagnostic sprite in source mode.",
+    "The separate Machina copies of clumpy_blurry.dds and flash3.dds are unlocated. A neighboring ring.dds differs; the restored files are identified as SDK editions."
   ],
   "previousSourceUrl": "/assets/ports/native-particles-v1.json",
   "reconstructedTextures": [
@@ -8479,5 +8523,37 @@
       "No reconstruction is counted as a recovered DDS."
     ],
     "detailedEvidence": "Preserved local output/emitter-animation-revival/ receipts; no archived binary was executed."
+  },
+  "sdkTextureSource": {
+    "container": {
+      "path": "Deps/setup65-full.exe",
+      "edition": "TrueVision3D SDK 6.5 Prerelease",
+      "bytes": 80950939,
+      "sha256": "26dce9523e62b79ac2855d74d85b99f60653c832255e2d8f2189f826d33ac42d"
+    },
+    "matchingArchiveSprites": [
+      "circle_soft4.dds",
+      "nebula.dds",
+      "ring_blur.dds",
+      "smokey.dds",
+      "star1.dds"
+    ],
+    "differentArchiveSprites": [
+      "ring.dds"
+    ],
+    "files": [
+      {
+        "fixture": "clumpy_blurry.dds",
+        "member": "app/tools/particleeditor/particles/clumpy_blurry.dds",
+        "bytes": 87508,
+        "sha256": "32c28b56f37e12b35ae08a02926be89fd510d014a3215e67fe6b6dce167e58fb"
+      },
+      {
+        "fixture": "flash3.dds",
+        "member": "app/tools/particleeditor/particles/flash3.dds",
+        "bytes": 87508,
+        "sha256": "e2abfd6e804804e4fe81ca0b596a94e0d29581e241f796999751217c63ad0e95"
+      }
+    ]
   }
 }

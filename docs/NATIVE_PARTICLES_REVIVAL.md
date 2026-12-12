@@ -1,6 +1,10 @@
 # Bibliothèque d’effets TV3D
 
-L’[extension d’animation des émetteurs](EMITTER_ANIMATION_REVIVAL.md) ajoute maintenant l’étude `test.TVPJ` et son JPEG d’origine : **34 variantes, 64 émetteurs sources et 14 images originales**. Ses clés d’émetteur restent distinctes des courbes d’âge ci-dessous. Trois reconstructions optionnelles et nommées séparément permettent d’utiliser les liaisons encore non retrouvées; elles ne comptent pas comme des DDS récupérés. Le manifeste v2 publie l’ensemble, et les URL v1 restent inchangées. Les paragraphes suivants conservent le périmètre de la première bibliothèque.
+La bibliothèque v2 compte **34 variantes, 64 émetteurs sources et 16 images**.
+Deux DDS de l’éditeur TV3D ont rejoint les 13 DDS du projet et le JPEG de
+l’étude. Les clés d’émetteur gardent leur propre piste. Les reconstructions
+optionnelles gardent leurs identifiants de préréglage. Les sections suivantes
+décrivent le lot v1 et ses sources. [Animation et récupération SDK](EMITTER_ANIMATION_REVIVAL.md)
 
 Ouvrir **Accueil → Archives → Effets TV3D** ou `?app=native-particles`. Choisir un préréglage, mettre en pause, avancer de 0,1 seconde ou rejouer. Les effets uniques s’arrêtent après leur dernière particule; leur répétition est facultative. La visite commence avec `firetrail_01`, une boucle source; l’aperçu avance de 1,25 seconde pour les boucles et de 0,35 seconde pour les effets uniques. Le cadrage réserve la place des contrôles et tient compte du déplacement et de la taille des particules sur leur durée de vie, y compris avant la première particule à la réouverture dans le Studio.
 

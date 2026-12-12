@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-12-10",
+  "updated": "2026-12-11",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -97,10 +97,11 @@
         "Each XML uses its own Actions table; TestWorld13 is DUPLICATE while MyWorld14 is DUPLICATE. The conserved compiled C++ enum maps14 to PHYSICXSTATIC and15 to DUPLICATE. Preserve both readings rather than claiming the original executable version is established.",
         "The two Suzanne X files exist. MyWorld defaults to the C++ compatibility reading with explicitly rebased paths; its own XML table remains available.",
         "AirplaneLP and Level2 are decoded from native Float32 TVM bytes and counted MGRP materials. Their normal buffers are zero/subnormal; inspection normals are derived. All native model pivots and document units remain intact.",
-        "Six alternate XML copies are byte-identical. Two relevant RAR directory listings contain neither missing exact model name."
+        "Six alternate XML copies are byte-identical. Two relevant RAR directory listings contain neither missing exact model name.",
+        "ObjectLibrary.xml names Bushx1 as the prototype of two copies. The archived 3DScenes.cpp duplicates its exact path and scale at both TestWorld copy positions. The recovered relationship survives Studio saving alongside the original empty XML fields."
       ],
       "remaining": [
-        "ArcheChinois.TVM and bush1.X are not located in the searched roots; two Bushx1 duplicates have empty targets. Four unresolved entries stay in the saved document, with no invented geometry or permanent-loss claim.",
+        "ArcheChinois.TVM and bush1.X still require source geometry. Four entities wait for those two files, including the two Bushx1 copies with recovered targets.",
         "Exact authoring executable/physics context remains unestablished. The compositions are frozen; source masses and Newton metadata remain. Camera, lights and compact Suzanne X conversion are disclosed adapters."
       ],
       "verification": [
@@ -292,20 +293,21 @@
       "evidence": "public/assets/ports/native-particles-v2.json",
       "implementation": "src/native-particles-scene.ts",
       "sourceFamily": "Yanik C++ BCKUP/Media/PartSys/resources and Media/textures n else/effects",
-      "sourceFilesHashed": 55,
+      "sourceFilesHashed": 57,
       "xmlDocuments": 17,
       "compiledVariants": 17,
       "emitterCount": 64,
-      "exactTextureDecodes": 13,
+      "exactTextureDecodes": 15,
+      "sdkTextureDecodes": 2,
       "discovered": [
         "Three formerly opaque TVP files decode as separate variants. Same-name TVPJ/TVP settings can differ materially.",
         "Compiled TVPA semantics remain unestablished and raw; the known XML attractor stays separate.",
         "The extra test.TVPJ has emitter keys, not particle-age ramps; its original auto2.jpg is pinned. Current interpolation, looping and bounded zero-ms generation are explicit adapters.",
-        "The read-only texture audit indexes53311 container entries and26 PACK entries plus14635 best-effort local ZIP headers. No original texture match is established; CRC/index errors remain recorded.",
-        "Three optional procedural reconstructions use four distinct preset IDs. Original source preset IDs and diagnostic missing bindings remain unchanged."
+        "The initial read-only texture audit indexed 53311 container entries and 26 PACK entries plus 14635 best-effort local ZIP headers. The SDK follow-up located clumpy_blurry.dds and flash3.dds in the TrueVision3D Particle Editor.",
+        "Five neighboring SDK sprites match the retained project copies byte for byte. The separate Machina files remain unverified. The four reconstruction IDs and all source preset IDs remain available."
       ],
       "remaining": [
-        "Original clumpy_blurry.dds, flash3.dds and e1impact.dds bytes remain unconfirmed. Optional reconstructions do not count as recovered DDS images; the bounded read-only audit and unindexed/error cases remain explicit.",
+        "e1impact.dds still needs its original Resources/space_textures/Sprite file. Its source preset keeps the magenta diagnostic and the reconstruction remains selectable.",
         "Native RNG/integrator and supplemental rotation/mesh/path/compiled attractor semantics, COLOR/ADDALPHA parity, and the CLEffect/CLExplosion duration and attachment wrappers.",
         "Exact native emitter-key timing/interpolation and zero-interval internals are unestablished; the current adapter and JPEG black-background coverage are documented."
       ],
@@ -372,12 +374,13 @@
   ],
   "nativeParticleLibrary": {
     "experience": "native-particles",
-    "sourceFilesHashed": 55,
+    "sourceFilesHashed": 57,
     "xmlDocuments": 17,
     "compiledFiles": 19,
     "distinctCompiledVariants": 17,
     "emitters": 64,
-    "exactTextureDecodes": 13,
+    "exactTextureDecodes": 15,
+    "sdkTextureDecodes": 2,
     "historicalWorldCountContribution": 0,
     "additionalInventory": {
       "filesCompared": 85,
@@ -463,7 +466,7 @@
       "id": "particle-preset-library",
       "disposition": "graduated",
       "experience": "native-particles",
-      "note": "34 XML/compiled variants,64 source emitters,13 exact DDS decodes and the study JPEG, source metadata, emitter-key animation and editable named Studio saves. Three optional procedural reconstructions have distinct IDs; originals and supplemental native semantics remain unresolved."
+      "note": "34 XML/compiled variants, 64 source emitters, 15 DDS decodes including two from the TV3D SDK, the study JPEG, emitter-key animation and editable named Studio saves. Three optional procedural reconstructions keep distinct IDs. e1impact.dds remains unresolved."
     },
     {
       "id": "stockroom-xml-artifact",
@@ -504,7 +507,7 @@
       "id": "xml-reference-resolution",
       "state": "partially-resolved",
       "evidence": "docs/XML_WORLDS_REVIVAL.md",
-      "next": "The three compositions and Suzanne paths are integrated. ArcheChinois.TVM, bush1.X and the two missing duplicate targets still lack source evidence. Native host physics is unestablished."
+      "next": "The three compositions, Suzanne paths and the two TestWorld copy targets are integrated. ArcheChinois.TVM and bush1.X still need source geometry. Native host physics is unestablished."
     },
     {
       "id": "historical-games",
@@ -560,6 +563,25 @@
     "releaseIdentity": "release.json",
     "softwareEvidence": "Commit/PR receipts; BallZ: output/ballz-revival/; Playground/Dominus: output/revival/; XML worlds: output/xml-revival/; BallZ18: output/ballz18-revival/; ZombieKiller: output/zombiekiller-revival/; Native selectors: output/selectors-revival/; Blender/spline prototypes: output/prototypes-revival/; Native particles: output/particle-library-revival/; Emitter animation: output/emitter-animation-revival/",
     "physicalAcceptance": "separate"
+  },
+  "mediaFollowUp": {
+    "date": "2026-12-11",
+    "readOnly": true,
+    "documentation": "docs/REVIVAL_STATUS.md",
+    "gitReachableRevisions": 27,
+    "gitUnreachableCommits": 4,
+    "gitUnreachableTrees": 109,
+    "sdkMemberNames": 336,
+    "sdkEvidence": "scripts/fixtures/emitter-animation/sdk-textures.json",
+    "studioCopyTargetsRecovered": 2,
+    "remainingNames": [
+      "Btn1.tvm through Btn32.tvm",
+      "BtnExit.tvm",
+      "ArcheChinois.TVM",
+      "bush1.X",
+      "Metal03_normal.bmp",
+      "e1impact.dds"
+    ]
   },
   "closeoutAudit": {
     "date": "2026-12-10",

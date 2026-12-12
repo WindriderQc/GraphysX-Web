@@ -38,6 +38,14 @@ names. The extra loose and container name matches are the eight outer
 `CubXBtn` models. Five nested ZIP CRC failures remain recorded.
 [Search scope and results](REVIVAL_STATUS.md#clôture-du-recensement-du-10-décembre-2026).
 
+The December 11 pass checked the two historical Git repositories' reflogs and
+unreachable trees, matching archive copies in the Datalake and the alternate
+native menu sources. The two relevant RAR files matched their previously
+indexed copies by SHA-256. The historical source establishes the shared exit
+level and the four-key grouping. The individual action assignments and
+internal-key geometry still lack a confirmed source.
+[December 11 archive audit](REVIVAL_STATUS.md#dernière-passe-sur-les-médias-du-11-décembre-2026).
+
 Reproduce without changing or running anything in the archive:
 
 ```powershell

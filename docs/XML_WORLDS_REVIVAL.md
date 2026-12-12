@@ -20,7 +20,7 @@ octets originaux en base64, empreintes SHA-256, tables `Actions` et tous les cha
 | --- | ---: | ---: | --- |
 | MyWorld | 4 | Avion détaillé et cylindre | Deux vrais fichiers Suzanne X avec le dispatch C++ conservé et les chemins rétablis |
 | MyWorld Copy (`MyWorld - Copie.xml`) | 7 | Quatre primitives, AirplaneLP, Level2 | ArcheChinois reste une référence non résolue |
-| TestWorld | 8 | Quatre primitives et AirplaneLP | bush1.X et deux cibles de copie vides restent non résolus |
+| TestWorld | 8 | Quatre primitives et AirplaneLP | Les deux copies de Bushx1 pointent vers la même entrée source, qui attend `bush1.X` |
 
 Chaque enregistrement est un objet v2 distinct, avec son pivot natif, son nom et son
 placement. Sa métadonnée source complète reste encodée en tags v2 UTF-8, vérifiée par le
@@ -74,8 +74,14 @@ sont conservés. Une composition récupérée ne suffit pas à établir un petit
 
 ## Recherches encore ouvertes
 
-`ArcheChinois.TVM` et `bush1.X` ne sont pas retrouvés dans les racines parcourues. Les deux
-copies Bushx1 n’ont pas de cible enregistrée. La recherche en lecture seule couvre les
+`ArcheChinois.TVM` et `bush1.X` restent à retrouver dans les racines parcourues.
+`ObjectLibrary.xml` donne `Bushx1` comme cible de `Bushx1_1` et `Bushx1_2`.
+Dans `Archive/bckup/3DScenes.cpp`, le même `bush1.X` est chargé à l’échelle 0,1
+et dupliqué, notamment à (2, 0, 4) et (4, 0, 0). Ces deux poses sont celles des
+copies de TestWorld. Le champ de cible brut du XML reste vide. La visite affiche
+la liaison recoupée et l’instantané du Studio l’encode avec le tag `xml-duplicate-of`.
+
+La recherche en lecture seule couvre les
 noms/références du dépôt historique et du Datalake, six copies des trois XML et les listes
 de deux RAR pertinents (`AtmelCubx63_2003.rar`, `CubXScene.rar`). Les six XML sont identiques
 par SHA-256 aux trois sources : ils ne contiennent pas une composition plus complète.
