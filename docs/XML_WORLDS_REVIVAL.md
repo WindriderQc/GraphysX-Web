@@ -83,6 +83,13 @@ et dupliqué, notamment à (2, 0, 4) et (4, 0, 0). Ces deux poses sont celles de
 copies de TestWorld. Le champ de cible brut du XML reste vide. La visite affiche
 la liaison recoupée et l’instantané du Studio l’encode avec le tag `xml-duplicate-of`.
 
+Dans TestWorld, **Buisson du Dominus** affiche le modèle archivé `bush_01.x` à
+chacune des trois poses Bushx1. Chaque modèle est enfant de l’enregistrement
+XML correspondant et hérite de son échelle de 0,1. La texture `bush1.tga` garde
+le détourage magenta utilisé dans la galerie Dominus. Le Studio conserve
+l’état de la vue. **Table du XML** masque les trois remplacements.
+[Provenance du modèle et de la texture](../public/assets/ports/archive-xml-dominus-bush-v1.json)
+
 La recherche en lecture seule couvre les
 noms/références du dépôt historique et du Datalake, six copies des trois XML et les listes
 de deux RAR pertinents (`AtmelCubx63_2003.rar`, `CubXScene.rar`). Les six XML sont identiques

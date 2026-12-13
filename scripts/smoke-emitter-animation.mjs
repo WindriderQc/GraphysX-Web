@@ -25,27 +25,32 @@ const seek=async value=>{const input=page.locator('[data-fx-seek]');await input.
 const framed=async()=>{const result=await page.evaluate(()=>{const h=window.__GRAPHYSX_HOST__,cam=h.camera,v=cam.position.clone(),right=v.clone().setFromMatrixColumn(cam.matrixWorld,0),up=v.clone().setFromMatrixColumn(cam.matrixWorld,1),panel=document.querySelector('.gx-fx-panel')?.getBoundingClientRect(),header=document.querySelector('.gx-native-particles header')?.getBoundingClientRect(),compact=innerWidth<=740,outside=[];let count=0;
  for(const e of window.__GRAPHYSX__.query({type:'emitter'}).filter(e=>e.emitter.enabled)){const o=h.world.getEntityObject(e.id);o.updateWorldMatrix(true,true);const g=o.children.find(c=>c.name==='Native TV3D billboards')?.geometry;if(!g)continue;const a=g.attributes,sx=v.clone().setFromMatrixColumn(o.matrixWorld,0).length(),sy=v.clone().setFromMatrixColumn(o.matrixWorld,1).length();for(let i=0;i<g.instanceCount;i++){if(a.aAlpha.array[i]<=.001||a.aSize.array[i]<=0)continue;const center=v.clone().fromArray(a.aOffset.array,i*3).applyMatrix4(o.matrixWorld),radius=a.aSize.array[i]/2;for(const x of[-1,1])for(const y of[-1,1]){const p=center.clone().addScaledVector(right,x*radius*sx).addScaledVector(up,y*radius*sy).project(cam),px=(p.x+1)/2*innerWidth,py=(1-p.y)/2*innerHeight;count++;if(p.z<=-1||p.z>=1||px<0||px>innerWidth||py<(header?.bottom??0)||py>(compact&&panel?panel.top:innerHeight)||(panel&&!compact&&px<panel.right)||(!panel&&document.elementFromPoint(px,py)?.tagName!=='CANVAS'))outside.push({id:e.id,x:px,y:py,z:p.z});}}}return{count,outside:outside.slice(0,5)};});assert.deepEqual(result.outside,[],'Rendered billboard framing');return result.count;};
 try{
- context=await launchPersistentSmokeContext(profile,{viewport:{width:1440,height:960},reducedMotion:'reduce'});await attach();await open('emitter-motion-study');assert.equal(await page.locator('[data-fx-preset] option').count(),34);assert.equal(await page.evaluate(()=>window.__GRAPHYSX__.emitters().length),76);
+ context=await launchPersistentSmokeContext(profile,{viewport:{width:1440,height:960},reducedMotion:'reduce'});await attach();
+ await open('compiled-shot2');
+ assert.equal((await state()).emitters[0].emitter.preset,'tv3d-compiled-shot2-0-reconstructed-v1');
+ assert.equal(await page.locator('[data-fx-reconstructed]').isChecked(),true);
+ await open('emitter-motion-study');assert.equal(await page.locator('[data-fx-preset] option').count(),34);assert.equal(await page.evaluate(()=>window.__GRAPHYSX__.emitters().length),76);
  for(const value of [0,.5,1]){const a=await seek(value);near(a.power,100*(1-value));near(a.generationSpeedMilliseconds,100*(1-value));near(a.color[0],value);near(a.color[1],1-value);assert.ok(a.rate<=2000);if(value>0)assert.ok(await framed()>0);await shot('study-'+value.toString().replace('.','-'));receipts.push({phase:value,power:a.power,intervalMs:a.generationSpeedMilliseconds,rate:a.rate,color:a.color,actualKeyboardSeek:true});}
  await page.click('[data-fx-step]');near((await animation()).phaseSeconds,.1);assert.equal((await animation()).cycle,1);await seek(.5);const old=await page.evaluate(()=>{const s=window.__GRAPHYSX_HOST__.world.getEntityObject('native-emitter-motion-study-0').geometry.attributes;return{position:[...s.position.array.slice(0,3)],color:[...s.aColor.array.slice(0,3)]};});await page.click('[data-fx-step]');const now=await page.evaluate(()=>[...window.__GRAPHYSX_HOST__.world.getEntityObject('native-emitter-motion-study-0').geometry.attributes.aColor.array.slice(0,3)]);assert.deepEqual(now,old.color);receipts.push({loopBoundary:true,existingParticleColorPreserved:true});
  for(const [record,file]of [['expl1','clumpy_blurry.dds'],['compiled-impact1','clumpy_blurry.dds'],['compiled-shot1','flash3.dds'],['compiled-shot2','e1impact.dds']]){
   await choose(record);
   assert.equal(await page.locator('[data-fx-texture-panel]').isVisible(),true);
-  assert.equal((await state()).emitters[0].emitter.preset,'tv3d-'+record+'-0');
   const sdk=source.textures.find(t=>t.name===file)?.url;
+  assert.equal((await state()).emitters[0].emitter.preset,'tv3d-'+record+'-0'+(sdk?'':'-reconstructed-v1'));
   const waitForSprite=url=>page.waitForFunction(expected=>{
    const e=JSON.parse(window.render_game_to_text()).application.emitters[0];
    const image=window.__GRAPHYSX_HOST__.world.getEntityObject(e.id).material.uniforms.uMap.value.image;
    return expected?image instanceof HTMLImageElement&&image.complete&&image.naturalWidth>0&&new URL(image.src).pathname===expected
     :image instanceof HTMLCanvasElement;
   },url??null);
+  if(!sdk)await page.uncheck('[data-fx-reconstructed]');
   await waitForSprite(sdk);assert.ok(await framed()>0);await shot((sdk?'source-sdk-':'source-diagnostic-')+record);
   await page.check('[data-fx-reconstructed]');
   assert.equal((await state()).emitters[0].emitter.preset,'tv3d-'+record+'-0-reconstructed-v1');
   await waitForSprite(source.reconstructedTextures.find(t=>t.sourceTextureFile===file).url);
   await reach(['[data-fx-reconstructed]','[data-fx-studio]']);await shot('reconstructed-'+record);
   await page.uncheck('[data-fx-reconstructed]');await waitForSprite(sdk);
-  receipts.push({record,file,reconstructionSelectable:true,sourceUrl:sdk??null,diagnostic:!sdk});
+  receipts.push({record,file,reconstructionSelectable:true,sourceUrl:sdk??null,diagnostic:!sdk,reconstructionByDefault:!sdk});
  }
  await page.locator('summary').filter({hasText:'images retrouvées'}).click();await page.locator('.gx-fx-reconstructed-images').scrollIntoViewIfNeeded();await page.waitForFunction(()=>[...document.querySelectorAll('.gx-fx-reconstructed-images img')].every(i=>i.complete&&i.naturalWidth>0));assert.equal(await page.locator('.gx-fx-reconstructed-images img').count(),3);await shot('reconstruction-gallery');await page.locator('summary').filter({hasText:'images retrouvées'}).click();
  await page.locator('summary').filter({hasText:'Fidélité'}).click();const previous=page.locator('[data-fx-previous-source]');await previous.scrollIntoViewIfNeeded();const reply=await page.request.get(new URL(await previous.getAttribute('href'),page.url()).href);assert.equal(reply.status(),200);assert.equal(createHash('sha256').update((await reply.text()).replace(/\r\n/g,'\n')).digest('hex'),'4a56725d733a15b79b77f3026996cf9fc18786b439dc29ad0d43a35c3a982125');await page.locator('summary').filter({hasText:'Fidélité'}).click();receipts.push({originalPublishedUrlRetained:true});

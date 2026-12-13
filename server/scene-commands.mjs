@@ -213,6 +213,7 @@ const TEXTURE_IDS = new Set([
   "classic-alien02-normal", "classic-wood03", "worn-wood", "earth", "moon", "mars", "venus",
   "earth-clouds", "earth-surface", "electronic-board", "concrete", "objet39", "podium", "grass-sample",
   "z-ring", "archive-ball-normal", "spheres", "common-tv3dlogo-diffuse", "common-tv3dlogo-normal", "zack",
+  "arduino-metal03-normal-a", "arduino-metal03-normal-b", "arduino-metal03-normal-c",
 ]);
 // Generated browser catalog mirrored at this trust boundary. Imported/store-backed assets
 // remain authorable when they carry their HTTPS URL; an id alone is only safe when every

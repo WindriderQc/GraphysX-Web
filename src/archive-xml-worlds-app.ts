@@ -2,7 +2,7 @@ import {Box3,Mesh,Vector3} from "three";
 import type {PlatformHost} from "./platform-host";
 import type {AgentWorldVector3} from "./agent-world-runtime";
 import type {ArchiveRevivalApplication} from "./archive-revival-app";
-import {buildXmlWorlds,xmlDocument,xmlObjectId,xmlRenderable,xmlViewCommands,XML_WORLDS_ID,XML_WORLDS_SOURCE,type XmlWorldId,type XmlWorldView,type XmlWorldsSource} from "./archive-xml-worlds-scene";
+import {buildXmlWorlds,xmlDocument,xmlHasDominusBush,xmlObjectId,xmlRenderable,xmlViewCommands,XML_DOMINUS_BUSH_TAG,XML_WORLDS_ID,XML_WORLDS_SOURCE,type XmlWorldId,type XmlWorldView,type XmlWorldsSource} from "./archive-xml-worlds-scene";
 import "./archive-revival.css";
 const vec=(v:Vector3)=>v.toArray() as AgentWorldVector3;
 
@@ -17,7 +17,7 @@ export function mountXmlWorlds(root:HTMLElement,host:PlatformHost,onHome:()=>voi
   surface.innerHTML=`<header class="gx-revival-header"><button type="button" data-xml-home>← Accueil</button><span>Archives / Mondes XML</span><button type="button" data-xml-studio>Ouvrir dans le Studio ↗</button></header>
   <section class="gx-revival-card" aria-labelledby="xml-title"><p class="gx-revival-eyebrow">COMPOSITIONS XML D’ORIGINE</p><h1 id="xml-title">Les mondes retrouvés</h1><p class="gx-revival-lead">Trois compositions, leurs vrais placements et leurs modèles d’époque. Examine une pièce, puis garde ta version dans le Studio.</p>
   <label class="gx-revival-model-picker">Choisir une composition<select data-xml-world aria-label="Composition XML"></select></label>
-  <div class="gx-revival-views"><button type="button" data-xml-source>Table du XML</button><button type="button" data-xml-repair>Compatibilité C++</button></div>
+  <div class="gx-revival-views"><button type="button" data-xml-source>Table du XML</button><button type="button" data-xml-repair>Compatibilité C++</button><button type="button" data-xml-dominus hidden>Buisson du Dominus</button></div>
   <label class="gx-revival-model-picker">Examiner un objet<select data-xml-object aria-label="Objet du XML"></select></label>
   <div class="gx-revival-actions"><button type="button" data-xml-frame>Tout cadrer</button><button type="button" data-xml-isolate>Voir l’objet seul</button></div>
   <p class="gx-revival-status" data-xml-status role="status">Chargement des compositions…</p><p class="gx-revival-help">La composition reste figée à ses placements enregistrés. Les références non résolues sont conservées et signalées.</p>
@@ -56,21 +56,39 @@ export function mountXmlWorlds(root:HTMLElement,host:PlatformHost,onHome:()=>voi
     if(picker.value!==selected)picker.value=selected;
     const doc=source?xmlDocument(source,selected):null,key=selected+"/"+view;
     if(doc&&pickerKey!==key){pickerKey=key;objects.replaceChildren();const all=document.createElement("option");all.value="all";all.textContent="Toute la composition";objects.append(all);
-      for(const object of doc.objects){const option=document.createElement("option");option.value=String(object.record.index);option.textContent=object.record.name+(xmlRenderable(object,view)?object.repairModelId?" · compatibilité C++":"":object.duplicateTargetIndex!==undefined?" · copie, modèle recherché":" · référence non résolue");objects.append(option);}
+      for(const object of doc.objects){
+        const option=document.createElement("option");
+        option.value=String(object.record.index);
+        const suffix = view==="dominus" && xmlHasDominusBush(doc,object) ? " · remplacement Dominus"
+          : xmlRenderable(doc,object,view) ? (object.repairModelId ? " · compatibilité C++" : "")
+          : object.duplicateTargetIndex!==undefined ? " · copie, modèle recherché" : " · référence non résolue";
+        option.textContent=object.record.name+suffix;
+        objects.append(option);
+      }
     }
     objects.value=focus===null?"all":String(focus);
     const disabled=!owned()||!ready,current=focus===null?null:doc?.objects.find(o=>o.record.index===focus);
     picker.disabled=disabled;objects.disabled=disabled;
     for(const button of surface.querySelectorAll<HTMLButtonElement>("[data-xml-source],[data-xml-frame],[data-xml-download]"))button.disabled=disabled;
-    el<HTMLButtonElement>("[data-xml-repair]").disabled=disabled||!doc?.objects.some(o=>o.repairModelId);
-    el<HTMLButtonElement>("[data-xml-isolate]").disabled=disabled||!current||!xmlRenderable(current,view);
+    const repair = el<HTMLButtonElement>("[data-xml-repair]"), dominus = el<HTMLButtonElement>("[data-xml-dominus]");
+    repair.hidden = !doc?.objects.some(object=>object.repairModelId);
+    repair.disabled = disabled || repair.hidden;
+    dominus.hidden = doc?.id !== "testworld";
+    const alternativeModels = dominus.hidden || disabled ? [] : api.query({tag:XML_DOMINUS_BUSH_TAG});
+    dominus.disabled = alternativeModels.length !== 3 || alternativeModels.some(model=>model.asset?.status!=="ready");
+    dominus.setAttribute("aria-pressed",String(view==="dominus"));
+    el<HTMLButtonElement>("[data-xml-isolate]").disabled=disabled||!doc||!current||!xmlRenderable(doc,current,view);
     el<HTMLElement>("[data-xml-source]").setAttribute("aria-pressed",String(view==="source"));el<HTMLElement>("[data-xml-repair]").setAttribute("aria-pressed",String(view==="repaired"));
     el<HTMLElement>("[data-xml-isolate]").setAttribute("aria-pressed",String(isolated));el<HTMLElement>("[data-xml-isolate]").textContent=isolated?"Voir l’ensemble":"Voir l’objet seul";
     const duplicateTarget=doc?.objects.find(object=>object.record.index===current?.duplicateTargetIndex)?.record;
-    const placement=duplicateTarget
+    const placement=doc&&current&&view==="dominus"&&xmlHasDominusBush(doc,current)
+      ? "buisson du Dominus à la pose XML"
+      : duplicateTarget
       ? `copie de ${duplicateTarget.name} · modèle recherché ${duplicateTarget.pathToMesh.split(/[\\/]+/).at(-1)}`
-      : current&&xmlRenderable(current,view)?"placement XML conservé":"référence non résolue";
-    status.textContent=foreign?"Une autre scène est ouverte. Le Studio la conservera.":notice||(!ready?"Chargement des compositions…":current?`${current.record.name} · ${placement} · masse source : ${current.record.mass}`:`${doc?.label} · ${doc?.objects.filter(o=>xmlRenderable(o,view)).length}/${doc?.objects.length} objets affichables · ${view==="source"?"lecture de la table XML":"lecture du chargeur C++, chemins rétablis"}`);
+      : doc&&current&&xmlRenderable(doc,current,view)?"placement XML conservé":"référence non résolue";
+    const viewLabel = view==="dominus" ? "trois buissons du Dominus en remplacement"
+      : view==="source" ? "lecture de la table XML" : "lecture du chargeur C++, chemins rétablis";
+    status.textContent=foreign?"Une autre scène est ouverte. Le Studio la conservera.":notice||(!ready?"Chargement des compositions…":current?`${current.record.name} · ${placement} · masse source : ${current.record.mass}`:`${doc?.label} · ${doc?.objects.filter(o=>xmlRenderable(doc,o,view)).length}/${doc?.objects.length} objets affichables · ${viewLabel}`);
   };
   const change=(id=selected,next=view,index:number|null=focus,alone=isolated)=>{
     if(!owned()||!ready||!source)return;const definition=api.exportDocument();if(!definition)return;api.pause(true);
@@ -84,6 +102,7 @@ export function mountXmlWorlds(root:HTMLElement,host:PlatformHost,onHome:()=>voi
   objects.addEventListener("change",()=>change(selected,view,objects.value==="all"?null:Number(objects.value),false));
   el<HTMLElement>("[data-xml-source]").addEventListener("click",()=>change(selected,"source",null,false));
   el<HTMLElement>("[data-xml-repair]").addEventListener("click",()=>change(selected,"repaired",null,false));
+  el<HTMLElement>("[data-xml-dominus]").addEventListener("click",()=>change(selected,"dominus",null,false));
   el<HTMLElement>("[data-xml-isolate]").addEventListener("click",()=>change(selected,view,focus,!isolated));
   el<HTMLElement>("[data-xml-frame]").addEventListener("click",()=>change(selected,view,null,false));
   el<HTMLElement>("[data-xml-download]").addEventListener("click",()=>{
@@ -93,10 +112,13 @@ export function mountXmlWorlds(root:HTMLElement,host:PlatformHost,onHome:()=>voi
   const unsubscribe=host.world.subscribeEvents(event=>{if(event.type==="world.loaded"&&!creating&&event.data.reason==="replace"){foreign=true;ready=false;host.cancelCameraMove();render();}});
   const stopFrames=host.subscribeFrame(()=>{if(disposed||performance.now()-sampled<200)return;sampled=performance.now();render();if(ready&&owned()&&(!framed||needsFrame)){framed=true;needsFrame=false;frame(focus);}});
   void fetch(XML_WORLDS_SOURCE,{signal:abort.signal}).then(async r=>{if(!r.ok)throw Error("Source HTTP "+r.status);return await r.json() as XmlWorldsSource;}).then(data=>{
-    if(disposed||foreign)return;source=data;const initialView=xmlDocument(data,selected).objects.some(o=>o.repairModelId)?"repaired":"source",definition=buildXmlWorlds(data,selected,initialView);sourceModelIds=definition.entities.filter(e=>e.type==="model").map(e=>e.id!);creating=true;let result;try{result=api.create(definition);}finally{creating=false;}if(!result.ok)throw Error(result.error);loaded=true;host.applyEnvironment();api.pause(true);
+    if(disposed||foreign)return;source=data;const initialView=xmlDocument(data,selected).objects.some(o=>o.repairModelId)?"repaired":"source",definition=buildXmlWorlds(data,selected,initialView);sourceModelIds=definition.entities.filter(e=>e.type==="model"&&!e.tags?.includes(XML_DOMINUS_BUSH_TAG)).map(e=>e.id!);creating=true;let result;try{result=api.create(definition);}finally{creating=false;}if(!result.ok)throw Error(result.error);loaded=true;host.applyEnvironment();api.pause(true);
     for(const doc of data.documents){const option=document.createElement("option");option.value=doc.id;option.textContent=doc.label;picker.append(option);}
     const list=el<HTMLElement>("[data-xml-evidence-list]");for(const [label,lines]of [["Retrouvé",data.evidence.faithful],["Adapté",data.evidence.adapted],["Recherche ouverte",data.evidence.unestablished]] as const){const title=document.createElement("strong"),ul=document.createElement("ul");title.textContent=label;for(const line of lines){const li=document.createElement("li");li.textContent=line;ul.append(li);}list.append(title,ul);}render();
   }).catch((error:unknown)=>{if(!disposed&&!foreign){notice=error instanceof Error?error.message:String(error);render();}});
-  const state=()=>({id:"xml-worlds",ready:owned()&&ready,framed,foreign,selected,view,focus,isolated,notice,modelCount:api.query({type:"model"}).length,records:source?xmlDocument(source,selected).objects.map(o=>({index:o.record.index,name:o.record.name,action:o.record.action,hostAction:o.hostAction,resolution:o.resolution,rendered:xmlRenderable(o,view),mass:o.record.mass})):[],camera:{position:host.camera.position.toArray(),target:host.orbitTarget.toArray(),near:host.camera.near}});
+  const state=()=>{
+    const doc=source?xmlDocument(source,selected):null;
+    return {id:"xml-worlds",ready:owned()&&ready,framed,foreign,selected,view,focus,isolated,notice,modelCount:api.query({type:"model"}).length,records:doc?.objects.map(o=>({index:o.record.index,name:o.record.name,action:o.record.action,hostAction:o.hostAction,resolution:o.resolution,rendered:xmlRenderable(doc,o,view),mass:o.record.mass}))??[],camera:{position:host.camera.position.toArray(),target:host.orbitTarget.toArray(),near:host.camera.near}};
+  };
   render();return {state,advanceTime:()=>state(),dispose:()=>{if(disposed)return;disposed=true;abort.abort();unsubscribe();stopFrames();window.removeEventListener("resize",resize);host.cancelCameraMove();host.setOrbitEnabled(previous.orbit);host.camera.near=previous.near;host.camera.updateProjectionMatrix();document.title=previous.title;surface.remove();}};
 }

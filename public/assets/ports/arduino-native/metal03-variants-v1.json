@@ -1,0 +1,32 @@
+{
+  "schema": "graphysx.arduino-metal03-variants/v1",
+  "profile": "arduino-level3",
+  "symbols": "$Mr",
+  "archivedNormalBinding": "StockRoom/Texture/Metal/Metal03_normal.bmp",
+  "normals": [
+    {
+      "variant": "A",
+      "id": "arduino-metal03-normal-a",
+      "source": "StockRoom/Texture/Metal/Metal03_A_normal.bmp",
+      "url": "/assets/ports/arduino-native/Metal03_A_normal.bmp",
+      "bytes": 196662,
+      "sha256": "ca5a1b0ffe8228c2fc33c44e72434ce3bb98da8fcc72b28665a01ac40aab4ce1"
+    },
+    {
+      "variant": "B",
+      "id": "arduino-metal03-normal-b",
+      "source": "StockRoom/Texture/Metal/Metal03_B_normal.bmp",
+      "url": "/assets/ports/arduino-native/Metal03_B_normal.bmp",
+      "bytes": 196662,
+      "sha256": "13527c23cd9b0d0de1f09df349a06e1f54fd77c1489bde4f41df57ada911b91a"
+    },
+    {
+      "variant": "C",
+      "id": "arduino-metal03-normal-c",
+      "source": "StockRoom/Texture/Metal/Metal03_C_normal.bmp",
+      "url": "/assets/ports/arduino-native/Metal03_C_normal.bmp",
+      "bytes": 196662,
+      "sha256": "887833dd2ef8002c3d7ea921f07536aa8051db261f791b324b550dc0a17707fa"
+    }
+  ]
+}

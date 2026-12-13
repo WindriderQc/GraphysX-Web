@@ -1,8 +1,11 @@
 import type {AgentWorldCommand,AgentWorldDefinition,AgentWorldEntityDefinition,AgentWorldVector3} from "./agent-world-runtime";
 export const XML_WORLDS_SOURCE = "/assets/ports/archive-xml-worlds-v2.json";
 export const XML_WORLDS_ID = "archive-xml-worlds";
+export const XML_DOMINUS_BUSH_TAG = "xml-dominus-bush-alternative";
+const DOMINUS_BUSH_URL = "/assets/ports/archive-xml-dominus-bush-v1.json";
+const DOMINUS_BUSH_SHA256 = "373fb0495df59489fb913b45241fd814c8f5ead98fdf165e3f32c345e964ba79";
 export type XmlWorldId = "myworld" | "myworld-copy" | "testworld";
-export type XmlWorldView = "source" | "repaired";
+export type XmlWorldView = "source" | "repaired" | "dominus";
 export type XmlOriginalRecord = {index:number;type:number;action:string;name:string;enabled:boolean;mass:number;meshControlled:boolean;newtonMaterial:number;position:number[];rotation:number[];scale:number[];pathToMesh:string;textureName:string};
 export type XmlObject = {record:XmlOriginalRecord;resolution:string;hostAction?:string;modelId?:string;repairModelId?:string;duplicateTargetIndex?:number};
 export type XmlDocument = {id:XmlWorldId;label:string;source:string;sha256:string;sourceBytes:number;sourceXmlBase64:string;actions:Record<string,string>;objects:XmlObject[]};
@@ -26,7 +29,15 @@ function sourceSphere(radius:number){
 }
 export const xmlObjectId = (id:string,index:number) => `xml-${id}-object-${index}`;
 export const xmlDocument = (source:XmlWorldsSource,id:string) => {const d=source.documents.find(d=>d.id===id);if(!d)throw Error("Unknown XML composition");return d;};
-export const xmlRenderable = (object:XmlObject,view:XmlWorldView) => object.record.enabled&&(object.resolution==="source-primitive"||Boolean(object.modelId)||(view==="repaired"&&Boolean(object.repairModelId)));
+export function xmlHasDominusBush(doc: XmlDocument, object: XmlObject): boolean {
+  if (doc.id !== "testworld") return false;
+  const target = doc.objects.find(candidate => candidate.record.index === (object.duplicateTargetIndex ?? object.record.index));
+  return target?.record.pathToMesh.toLowerCase().split(/[\\/]+/).at(-1) === "bush1.x";
+}
+const bushAlternativeId = (doc: XmlDocument, object: XmlObject) => xmlObjectId(doc.id, object.record.index) + "-dominus-bush";
+export const xmlRenderable = (doc: XmlDocument, object: XmlObject, view: XmlWorldView) =>
+  object.record.enabled && (object.resolution === "source-primitive" || Boolean(object.modelId)
+    || (view === "repaired" && Boolean(object.repairModelId)) || (view === "dominus" && xmlHasDominusBush(doc, object)));
 
 // Ordinary v2 tags retain the complete source record through Studio/JSON saves.
 // Bounded chunks respect both the server's 128-character strings and runtime's 32 tags.
@@ -75,6 +86,14 @@ export function buildXmlWorlds(source:XmlWorldsSource,selected:XmlWorldId="mywor
       entities.push({...shape,id:xmlObjectId(doc.id,r.index),type:shape?.type??"group",parentId:"xml-"+doc.id,label:r.name,visible:r.enabled&&(!object.repairModelId||view==="repaired"),
         transform:{position:reflect(r.position),rotationDegrees:shape?.transform?.rotationDegrees??[0,0,0],scale:isPrimitive?[1,1,1]:vec(r.scale)},
         tags:["archive","xml-object","xml-world:"+doc.id,"xml-index:"+r.index,"xml-resolution:"+object.resolution,...duplicateTags,...shape?.tags??[],...sourceRecordTags(r)]});
+      if (xmlHasDominusBush(doc, object)) {
+        entities.push({
+          id: bushAlternativeId(doc, object), parentId: xmlObjectId(doc.id, r.index),
+          type: "model", label: "Buisson du Dominus · remplacement", visible: view === "dominus",
+          asset: { url: DOMINUS_BUSH_URL, format: "graphysx-mesh-json", colorKey: "#ff00ff", colorKeyTolerance: .04, alphaTest: .04 },
+          tags: ["archive", XML_DOMINUS_BUSH_TAG, "source-sha256:" + DOMINUS_BUSH_SHA256],
+        });
+      }
     }
   }
   return {schema:"graphysx.agent-world/v2",id:XML_WORLDS_ID,label:"MyWorld · MyWorld Copy · TestWorld",environment:{background:"#162b3b",ground:{visible:false,size:1000,color:"#223a49",grid:false,gridColor:"#45606d"},envelope:{cameraFar:10000,fogNear:2000,fogFar:8000}},entities};
@@ -86,6 +105,9 @@ export function xmlViewCommands(source:XmlWorldsSource,definition:AgentWorldDefi
   const commands:AgentWorldCommand[]=[{op:"update",id:"xml-selection",patch:{tags:[...tags.filter(t=>!/^xml-(?:world|view|focus|isolated):/.test(t)),"xml-world:"+id,"xml-view:"+view,"xml-focus:"+(focus??"all"),"xml-isolated:"+isolated]}}];
   for(const doc of source.documents){commands.push({op:"update",id:"xml-"+doc.id,patch:{visible:doc.id===id}});
     for(const object of doc.objects){const r=object.record;commands.push({op:"update",id:xmlObjectId(doc.id,r.index),patch:{visible:r.enabled&&(!object.repairModelId||view==="repaired")&&(!isolated||doc.id!==id||r.index===focus)}});
+      if (xmlHasDominusBush(doc, object) && definition.entities.some(entity => entity.id === bushAlternativeId(doc, object))) {
+        commands.push({ op: "update", id: bushAlternativeId(doc, object), patch: { visible: view === "dominus" } });
+      }
     }
   }
   return commands;

@@ -9,7 +9,7 @@ import {validateStoredSceneDefinition,applyCommands} from '../server/scene-comma
 import {productAssetManifest} from '../scripts/product-assets.mjs';
 const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url)),json=f=>JSON.parse(read(f)),hash=b=>createHash('sha256').update(b).digest('hex');
 const source=json('public/assets/ports/archive-xml-worlds-v2.json');
-const {buildXmlWorlds,xmlObjectId,xmlViewCommands,readXmlSourceRecord}=await importBrowserModule(new URL('../src/archive-xml-worlds-scene.ts',import.meta.url));
+const {buildXmlWorlds,xmlObjectId,xmlViewCommands,readXmlSourceRecord,XML_DOMINUS_BUSH_TAG}=await importBrowserModule(new URL('../src/archive-xml-worlds-scene.ts',import.meta.url));
 
 test('original XML bytes preserve all 19 records and each document interprets its own action numbering',()=>{
  let total=0;for(const doc of source.documents){const bytes=Buffer.from(doc.sourceXmlBase64,'base64');assert.equal(hash(bytes),doc.sha256);const parsed=parseArchivedXml(bytes.toString());assert.deepEqual(parsed.actions,doc.actions);assert.deepEqual(parsed.objects,doc.objects.map(o=>o.record));total+=parsed.objects.length;}
@@ -47,8 +47,10 @@ test('fresh binary TVM fixtures retain full native Float32 data, groups and orig
  const high=source.models.find(m=>m.id==='airplane-high'),low=source.models.find(m=>m.id==='airplane-lp');assert.ok(high.nativeBounds.size[0]/low.nativeBounds.size[0]>99.99);assert.ok(high.nativeBounds.size[0]/low.nativeBounds.size[0]<100.01);
 });
 test('ordinary v2 entities preserve unresolved records, source metadata, native units and physical primitive dimensions',()=>{
- const definition=buildXmlWorlds(source);validateStoredSceneDefinition(definition);assert.equal(definition.entities.filter(e=>e.type==='model').length,6);
- assert.equal(definition.entities.length,25,'One source record maps to one editable entity; no duplicate wrapper rows');
+ const definition=buildXmlWorlds(source);validateStoredSceneDefinition(definition);
+ const sourceEntities=definition.entities.filter(e=>!e.tags?.includes(XML_DOMINUS_BUSH_TAG));
+ assert.equal(sourceEntities.filter(e=>e.type==='model').length,6);
+ assert.equal(sourceEntities.length,25,'One source record maps to one editable entity');
  for(const doc of source.documents)for(const {record:r}of doc.objects){const entity=definition.entities.find(e=>e.id===xmlObjectId(doc.id,r.index));assert.ok(entity);assert.deepEqual(readXmlSourceRecord(entity),r);assert.deepEqual(entity.transform.position,[r.position[0],r.position[1],-r.position[2]]);assert.ok(entity.tags.length<=32);assert.ok(entity.tags.every(t=>t.length<=128));assert.ok(!entity.physics,'Source physics metadata must not invent a host simulation');}
  const cylinder=definition.entities.find(e=>e.id==='xml-myworld-object-1');assert.equal(cylinder.geometry.radius,.05);assert.equal(cylinder.geometry.height,.1);assert.equal(cylinder.geometry.radialSegments,12);assert.deepEqual(cylinder.transform.rotationDegrees,[0,0,-90]);
  const sphere=definition.entities.find(e=>e.id==='xml-myworld-copy-object-1');assert.equal(sphere.type,'mesh');assert.equal(sphere.mesh.positions.length,25*25*3);for(let axis=0;axis<3;axis++){const values=sphere.mesh.positions.filter((_,i)=>i%3===axis);assert.equal(Math.min(...values),-1);assert.equal(Math.max(...values),1);}
@@ -56,6 +58,29 @@ test('ordinary v2 entities preserve unresolved records, source metadata, native 
  for(const model of source.models)assert.equal(json('public'+model.url).bounds,undefined,'The editable model pivot must stay at the source origin');
  assert.deepEqual(readXmlSourceRecord(JSON.parse(JSON.stringify(unresolved))),source.documents[1].objects[4].record);
  const corrupted=structuredClone(unresolved);corrupted.tags=corrupted.tags.filter(t=>!t.startsWith('xml-record:0/'));assert.throws(()=>readXmlSourceRecord(corrupted));
+});
+test('the optional Dominus bushes inherit the three preserved TestWorld poses',async()=>{
+ const assets=new Set((await productAssetManifest()).files);
+ const visibleBushes=definition=>definition.entities.filter(e=>e.tags?.includes(XML_DOMINUS_BUSH_TAG)&&e.visible);
+ let scene=buildXmlWorlds(source,'testworld');
+ assert.deepEqual(visibleBushes(scene),[]);
+ scene=applyCommands(scene,xmlViewCommands(source,scene,'testworld','dominus')).definition;
+ validateStoredSceneDefinition(scene);
+ const bushes=visibleBushes(scene);
+ assert.deepEqual(bushes.map(e=>e.parentId),[5,6,7].map(index=>xmlObjectId('testworld',index)));
+ for(const bush of bushes){
+  const owner=scene.entities.find(e=>e.id===bush.parentId);
+  assert.equal(owner.type,'group');
+  assert.deepEqual(owner.transform.scale,[.1,.1,.1]);
+  assert.equal(bush.asset.colorKey,'#ff00ff');
+  assert.ok(assets.has(bush.asset.url));
+  const payload=json('public'+bush.asset.url);
+  assert.equal(payload.bounds,undefined);
+  assert.equal(payload.vertexCount,20);
+  assert.match(payload.source,/Dominus Art\/bush_01\.x$/);
+  assert.ok(assets.has(payload.meshes[0].materials[0].textureUrl));
+ }
+ assert.deepEqual(visibleBushes(applyCommands(scene,xmlViewCommands(source,scene,'testworld','source')).definition),[]);
 });
 test('view/focus/repair transactions are valid and retain user edits and all hidden source data',()=>{
  let definition=buildXmlWorlds(source);definition.entities.find(e=>e.id==='xml-myworld-copy-object-5').label='My authored airplane';definition.entities.push({id:'my-model',type:'model',asset:{url:source.models[1].url,format:'graphysx-mesh-json'}});

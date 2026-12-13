@@ -4,7 +4,7 @@ import type { AgentWorldVector3 } from "./agent-world-runtime";
 import { keepPresentationPoses } from "./game-presentation";
 import { visibleSceneBounds } from "./visible-scene-bounds";
 import { composeNativeGame, NATIVE_GAMES_SOURCE, type NativeGameProfile, type NativeGamesSource } from "./native-games-scene";
-import { ARDUINO_MATERIALS_SOURCE } from "./arduino-native-scene";
+import { ARDUINO_MATERIALS_SOURCE, ARDUINO_METAL03_TAG, ARDUINO_METAL03_VARIANTS, ARDUINO_METAL03_VARIANTS_SOURCE } from "./arduino-native-scene";
 import { ARDUINO_CONTROLS_SOURCE } from "./arduino-mouse-drive";
 import { BALLZ18_SOURCE, type Ballz18Source } from "./ballz18-scene";
 import { SUZANNE_AIRPLANE_ID, SUZANNE_FLIGHT_TAG, suzanneAirplaneEvidence } from "./suzanne-airplane-scene";
@@ -26,10 +26,12 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     <article class="gx-ng-card"><p class="gx-ng-kicker">LES COMPORTEMENTS RETROUVÉS</p><h1>Rejoue les sources.</h1><p>Choisis une version, explore ses règles et sa caméra, puis conserve ta scène dans le Studio.</p>
     <label>Version retrouvée<select data-ng-profile aria-label="Version d’origine"></select></label><p data-ng-summary></p><p data-ng-record hidden></p><button class="gx-ng-primary" data-ng-play>Jouer la source</button>
     <div class="gx-ng-views"><button data-ng-frame>Vue d’ensemble</button><button data-ng-flight hidden>Vue du trajet</button></div><button data-ng-retry hidden>Réessayer le chargement</button>
+    <label data-ng-metal03-controls hidden>Relief des blocs<select data-ng-metal03 aria-label="Relief des blocs"><option value="">Texture seule</option>${ARDUINO_METAL03_VARIANTS.map(variant=>`<option value="${variant.id}">${variant.label}</option>`).join("")}</select></label>
     <div data-ng-math hidden><label>Formule<select data-ng-formula aria-label="Formule source"><option value="parabola">Parabole · ax² + bx + c</option><option value="slope">Pente · mx + b</option></select></label><div class="gx-ng-parameters"></div><p>X reste sans effet, comme dans les équations retrouvées.</p></div>
     <p data-ng-notice role="status"></p><details><summary>Origine et adaptations</summary><p data-ng-camera></p><p data-ng-archived-record hidden></p><p>Les règles et la configuration caméra sont enregistrées dans le document. Le solveur, les commandes sûres et l’interface responsive utilisent le moteur actuel.</p><p>Les modes « tous les anneaux », « 5/10 tours » et « 2/5 minutes » de l’ancien en-tête étaient des TODO sans branchement retrouvé ; ils ne sont pas annoncés comme des modes natifs terminés.</p><a href="${NATIVE_GAMES_SOURCE}" target="_blank" rel="noopener">Voir les sources et leurs empreintes ↗</a>
     <div data-ng-arduino-sources hidden>
       <p><a href="${ARDUINO_MATERIALS_SOURCE}" target="_blank" rel="noopener">Matériaux d’origine et adaptations TV3D ↗</a></p>
+      <p data-ng-metal03-source hidden><a href="${ARDUINO_METAL03_VARIANTS_SOURCE}" target="_blank" rel="noopener">Provenance des variantes Metal03 ↗</a></p>
       <p><a href="${ARDUINO_CONTROLS_SOURCE}" target="_blank" rel="noopener">Commandes d’origine ↗</a></p>
       <p><a href="?app=device-lab&amp;intro=0" target="_blank" rel="noopener">Simuler le robot Arduino au laboratoire ↗</a></p>
     </div><pre data-ng-evidence></pre></details></article>
@@ -74,6 +76,14 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     el("[data-ng-summary]").textContent = summary;
     const localProfile = arduinoProfile(p?.id);
     el("[data-ng-arduino-sources]").hidden = !localProfile;
+    const usesMetal03 = localProfile === "arduino-level3";
+    const metal03Select = el<HTMLSelectElement>("[data-ng-metal03]");
+    el("[data-ng-metal03-controls]").hidden = !usesMetal03;
+    el("[data-ng-metal03-source]").hidden = !usesMetal03;
+    metal03Select.disabled = !usesMetal03 || !ready || !owned();
+    if (!metal03Select.disabled) {
+      metal03Select.value = api.query({tag:ARDUINO_METAL03_TAG})[0]?.material?.normalTexture?.id ?? "";
+    }
     const record = el("[data-ng-record]"), archivedRecord = el("[data-ng-archived-record]");
     record.hidden = archivedRecord.hidden = !localProfile;
     if (localProfile) {
@@ -123,6 +133,21 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
   el("[data-ng-menu]").onclick = () => { if (owned()) { host.setMode("scene"); api.pause(true); frame(); render(); } };
   el("[data-ng-retry]").onclick = () => { el("[data-ng-retry]").hidden = true; if (source) void choose(selected); else void loadSource(); };
   el<HTMLSelectElement>("[data-ng-profile]").onchange = e => { void choose((e.target as HTMLSelectElement).value); };
+  el<HTMLSelectElement>("[data-ng-metal03]").onchange = e => {
+    if (!owned() || !ready || selected !== "arduino-level3") return;
+    const id = (e.target as HTMLSelectElement).value;
+    if (id && !ARDUINO_METAL03_VARIANTS.some(variant=>variant.id===id)) return;
+    const scene = api.exportDocument();
+    const commands = scene?.entities.filter(entity=>entity.id&&entity.tags?.includes(ARDUINO_METAL03_TAG)).map(entity=>({
+      op: "update" as const,
+      id: entity.id!,
+      patch: { material: { ...entity.material, normalTexture: id ? { id } : null } },
+    }));
+    if (!commands?.length) return;
+    const result = api.transaction(commands);
+    notice = result.ok ? "" : result.error ?? "Le changement de relief a échoué.";
+    render();
+  };
   const patchFormula = (patch: Record<string, unknown>) => { if (owned()) { const current = api.exportDocument()?.entities.find(e => e.id === "native-molecules")?.formula; const result = api.update("native-molecules", { formula: { ...current, ...patch } }); if (!result.ok) notice = result.error ?? "Modification refusée"; render(); } };
   el<HTMLSelectElement>("[data-ng-formula]").onchange = e => patchFormula({ kind: (e.target as HTMLSelectElement).value });
   for (const key of ["a", "b", "c", "m", "xOffset"]) {

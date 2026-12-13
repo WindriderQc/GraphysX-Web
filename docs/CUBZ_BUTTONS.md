@@ -46,6 +46,13 @@ level and the four-key grouping. The individual action assignments and
 internal-key geometry still lack a confirmed source.
 [December 11 archive audit](REVIVAL_STATUS.md#dernière-passe-sur-les-médias-du-11-décembre-2026).
 
+The December 13 inspection read the object and animation chunks of both
+`CubX.3DS` copies. Each contains `Cyl` and `Box`, with SHA-256
+`52a077a88d91cd42050cb3697163461088f3ac3b866f596ee83a02fd011041bc`.
+`ConfigBtn.X` has a commented-out load and registration in
+`TV3DMoteur.cpp`. The internal button meshes and native actions still need a
+source binding. [December 13 archive notes](REVIVAL_STATUS.md#variantes-darchives-du-13-décembre-2026)
+
 Reproduce without changing or running anything in the archive:
 
 ```powershell
