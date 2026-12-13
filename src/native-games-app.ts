@@ -4,8 +4,7 @@ import type { AgentWorldVector3 } from "./agent-world-runtime";
 import { keepPresentationPoses } from "./game-presentation";
 import { visibleSceneBounds } from "./visible-scene-bounds";
 import { composeNativeGame, NATIVE_GAMES_SOURCE, type NativeGameProfile, type NativeGamesSource } from "./native-games-scene";
-import { ARDUINO_MATERIALS_SOURCE, ARDUINO_METAL03_TAG, ARDUINO_METAL03_VARIANTS, ARDUINO_METAL03_VARIANTS_SOURCE } from "./arduino-native-scene";
-import { ARDUINO_CONTROLS_SOURCE } from "./arduino-mouse-drive";
+import { ARDUINO_CONTROLS_SOURCE, ARDUINO_MATERIALS_SOURCE, ARDUINO_METAL03_TAG, ARDUINO_METAL03_VARIANTS, ARDUINO_METAL03_VARIANTS_SOURCE } from "./arduino-native-scene";
 import { BALLZ18_SOURCE, type Ballz18Source } from "./ballz18-scene";
 import { SUZANNE_AIRPLANE_ID, SUZANNE_FLIGHT_TAG, suzanneAirplaneEvidence } from "./suzanne-airplane-scene";
 import arduinoEvidence from "./content/arduino-native.json";
@@ -71,7 +70,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     let summary = p?.summary ?? "Les sources sont en cours de lecture.";
     if (p?.kind === "collection") {
       summary = flightView ? "Les sept points du trajet d’AirplaneLP sont reliés en jaune."
-        : "Deux anneaux terminent le niveau. Après un tour valide, le trajet de ta bille s’affiche.";
+        : "Maintiens le clic pour rouler vers le pointeur. Deux anneaux terminent le niveau. Après un tour valide, le trajet de ta bille s’affiche.";
     }
     el("[data-ng-summary]").textContent = summary;
     const localProfile = arduinoProfile(p?.id);

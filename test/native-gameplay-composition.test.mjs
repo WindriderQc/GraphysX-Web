@@ -229,6 +229,68 @@ test('source lap zones use the original rotated-box AABB, not thin oriented gate
  }
 });
 
+test('both Scene3D games export the original roll torque, cage and jump impulse', () => {
+  for (const profile of ['scene3d-suzanne1', 'scene3d-suzanne2']) {
+    const { entities, rules } = compose(profile);
+    const player = entities.find(entity => entity.id === rules.subjectId);
+    const cage = entities.find(entity => entity.parentId === player.id && entity.type === 'model');
+    const arrow = entities.find(entity => entity.id === player.steering.arrowId);
+    assert.equal(player.geometry.radius, .3 * 2.4);
+    assert.equal(player.physics.mass, 1);
+    assert.equal(player.steering.driveMode, 'torque');
+    assert.equal(player.steering.force, .5 * 2.4 ** 2);
+    assert.equal(player.steering.jumpImpulse, 275 * 2.4 / 60);
+    assert.equal(cage.asset.id, 'archive-suzanne2-super-cage');
+    assert.equal(cage.asset.fitSize, player.geometry.radius * 2);
+    assert.equal(arrow.asset.id, 'archive-ballfire');
+    assert.equal(arrow.asset.fitSize, player.geometry.radius * 1.5);
+  }
+});
+
+test('the saved Scene3D torque player can jump only from ground', () => {
+  const { entities, rules } = compose('scene3d-suzanne1');
+  const player = entities.find(entity => entity.id === rules.subjectId);
+  const checkJump = (material, driveMode) => {
+    const { arrowId: _arrow, ...steering } = player.steering;
+    const runtime = new AgentWorldRuntime({
+      schema: 'graphysx.agent-world/v2', id: 'suzanne-jump-proof', label: 'Suzanne jump',
+      environment: { ground: { visible: false } },
+      rules: { schema: 'graphysx.agent-rules/v1', subjectId: player.id, completion: 'manual',
+        presentation: { ...rules.presentation, lastLapTrace: false } },
+      entities: [
+        { ...player, steering: { ...steering, driveMode }, transform: { position: [0, 3, 0] } },
+        { id: 'surface', type: 'box', transform: { position: [0, -.5, 0] },
+          geometry: { width: 10, height: 1, depth: 10 }, physics: { mode: 'static', material } },
+      ],
+    });
+    const api = createAgentWorldApi(runtime);
+    const readVelocity = () => api.query({ ids: [player.id] })[0].physics.linearVelocity[1];
+    try {
+      api.pause(true);
+      assert.ok(api.steer(player.id, { jump: 1 }).ok);
+      const air = readVelocity();
+      assert.ok(api.step(4).ok);
+      assert.ok(Math.abs(readVelocity()) < .2, 'the player settled on the surface');
+      assert.ok(api.steer(player.id, { jump: 1 }).ok);
+      const surface = readVelocity();
+      assert.ok(api.step(1 / 60).ok);
+      assert.ok(api.steer(player.id, { jump: 1 }).ok);
+      return { air, surface, followUp: readVelocity() };
+    } finally {
+      runtime.dispose();
+    }
+  };
+  const ground = checkJump('ground', 'torque');
+  assert.equal(ground.air, 0);
+  assert.ok(Math.abs(ground.surface - player.steering.jumpImpulse) < .2);
+  assert.ok(ground.followUp < ground.surface, 'no second impulse while ascending');
+  const wall = checkJump('wall', 'torque');
+  assert.equal(wall.air, 0);
+  assert.ok(Math.abs(wall.surface) < .2, 'a wall contact does not rearm the jump');
+  const earlierSave = checkJump('ground', 'force');
+  assert.ok(earlierSave.air > 0 && earlierSave.surface > 0, 'earlier force-driven documents keep their stored behavior');
+});
+
 test('both Suzanne games compose the recovered StockRoom flight as editable entities', () => {
   const audit = JSON.parse(execFileSync(process.execPath, ['scripts/vendor-suzanne-airplane.mjs', '--check'], { encoding: 'utf8' }));
   assert.equal(audit.points, 7);

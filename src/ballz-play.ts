@@ -25,7 +25,7 @@ import {
 import arduinoMedia from "./content/arduino-native.json";
 import { arduinoProfile } from "./arduino-profiles";
 import { arduinoRecordLabel, refreshArduinoRecord } from "./arduino-records";
-import { mountArduinoMouseDrive } from "./arduino-mouse-drive";
+import { mountNativeBallMouseDrive } from "./native-ball-mouse-drive";
 import { createScene3dProjectiles, isScene3dSuzanne, playScene3dSoundtrack, type Scene3dRaceActions } from "./scene3d-gameplay-extras";
 
 /**
@@ -116,9 +116,9 @@ export function mountBallzPlay(
   };
   if (projectiles) {
     container.addEventListener("pointermove", updateProjectileAim);
-    container.addEventListener("pointerdown", updateProjectileAim);
+    container.addEventListener("pointerdown", updateProjectileAim, true);
   }
-  const arduinoMouse = Boolean(recordProfile && ball.steering?.driveMode === "torque");
+  const useNativeMouseDrive = Boolean((recordProfile || scene3d) && ball.steering?.driveMode === "torque");
   let sourceCountdownActive = Boolean(rules?.presentation?.countdown);
   const worldId = api.state()?.world.id ?? "";
   const recordId = raceRecordIdForWorld(worldId);
@@ -213,7 +213,7 @@ export function mountBallzPlay(
       ? "left stick aim/roll · A jump"
       : controlMode === "touch"
         ? "touch arrows to aim/roll · jump button"
-        : arduinoMouse
+        : useNativeMouseDrive
           ? options.isFreeCamera?.()
             ? "Caméra libre · flèches pour rouler · espace pour sauter"
             : "Vise à la souris · clic maintenu pour rouler · flèches et espace"
@@ -254,7 +254,7 @@ export function mountBallzPlay(
   let resetMouseDrive = () => {};
   const toggleCamera = () => {
     options.onCameraToggle?.();
-    if (arduinoMouse) { resetMouseDrive(); updateHint(); }
+    if (useNativeMouseDrive) { resetMouseDrive(); updateHint(); }
   };
   const onShootKey = (event: KeyboardEvent): void => {
     if (event.code === "KeyB" && !event.repeat && !isFormField(event.target)) { event.preventDefault(); shoot(); }
@@ -482,7 +482,7 @@ export function mountBallzPlay(
     }, rules?.presentation?.countdown);
   }
   const steerControls = steerable
-    ? mountSteerControls(api, ballId, container, () => won || menuPaused || (!raceStarted && !(api.state()?.paused ?? false)), options, arduinoMouse)
+    ? mountSteerControls(api, ballId, container, () => won || menuPaused || (!raceStarted && !(api.state()?.paused ?? false)), options, useNativeMouseDrive)
     : null;
   if (steerControls) resetMouseDrive = steerControls.resetMouseDrive;
   const teardownControls = steerControls?.dispose ?? mountLegacyPushControls(api, ballId, container, () => won || menuPaused);
@@ -540,7 +540,7 @@ export function mountBallzPlay(
     projectiles?.dispose();
     soundtrack?.dispose();
     container.removeEventListener("pointermove", updateProjectileAim);
-    container.removeEventListener("pointerdown", updateProjectileAim);
+    container.removeEventListener("pointerdown", updateProjectileAim, true);
     teardownCountdown?.();
     teardownControls();
     window.removeEventListener("keydown", onPauseKey);
@@ -753,11 +753,11 @@ function mountSteerControls(
   container: HTMLElement,
   isWon: () => boolean,
   options: BallzPlayOptions,
-  arduinoMouse: boolean,
+  useNativeMouseDrive: boolean,
 ) {
   const keyboardHeld = new Set<string>();
   const touchHeld = new Set<string>();
-  let sourceMouse: ReturnType<typeof mountArduinoMouseDrive> | undefined;
+  let sourceMouse: ReturnType<typeof mountNativeBallMouseDrive> | undefined;
   let gamepadThrust = 0;
   let gamepadTurn = 0;
   const axisInputs = (): { thrust: number; turn: number } => ({
@@ -822,8 +822,8 @@ function mountSteerControls(
     return (Math.atan2(dx, -dz) * 180) / Math.PI;
   };
   const { screenToGround, subscribeInputFrame } = options;
-  if (arduinoMouse && screenToGround && subscribeInputFrame) {
-    sourceMouse = mountArduinoMouseDrive(api, ballId, container, {
+  if (useNativeMouseDrive && screenToGround && subscribeInputFrame) {
+    sourceMouse = mountNativeBallMouseDrive(api, ballId, container, {
       groundAt: (x, y) => screenToGround(x, y, 0),
       headingToward,
       axes: axisInputs, blocked: () => isWon() || Boolean(options.isFreeCamera?.()), subscribeFrame: subscribeInputFrame,

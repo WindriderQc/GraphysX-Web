@@ -1,18 +1,17 @@
 import type { AgentWorldVector3, GraphysXAgentWorldApi } from "./agent-world-runtime";
 
-export const ARDUINO_MAX_TORQUE = .5;
-export const ARDUINO_CONTROLS_SOURCE = "/assets/ports/arduino-native/controls-v1.json";
+export const NATIVE_BALL_MAX_TORQUE = .5;
+export const NATIVE_BALL_REFERENCE_HZ = 60;
 const TORQUE_PER_UPDATE = .05;
-const REFERENCE_HZ = 60;
 
-export function advanceArduinoThrottle(throttle: number, held: boolean, deltaSeconds: number): number {
+export function advanceNativeBallThrottle(throttle: number, held: boolean, deltaSeconds: number): number {
   // The original applied +/-0.05 torque per update. Use a 60 Hz reference
   // and the same frame duration limit as the simulation.
-  const change = Math.min(deltaSeconds, .05) * REFERENCE_HZ * TORQUE_PER_UPDATE / ARDUINO_MAX_TORQUE;
+  const change = Math.min(deltaSeconds, .05) * NATIVE_BALL_REFERENCE_HZ * TORQUE_PER_UPDATE / NATIVE_BALL_MAX_TORQUE;
   return Math.max(0, Math.min(1, throttle + (held ? change : -change)));
 }
 
-export function mountArduinoMouseDrive(
+export function mountNativeBallMouseDrive(
   api: GraphysXAgentWorldApi,
   ballId: string,
   container: HTMLElement,
@@ -83,7 +82,7 @@ export function mountArduinoMouseDrive(
   const stopFrame = controls.subscribeFrame((delta, paused) => {
     if (paused || controls.blocked()) { reset(); return; }
     if (!active()) return;
-    throttle = advanceArduinoThrottle(throttle, pointerId !== null, delta);
+    throttle = advanceNativeBallThrottle(throttle, pointerId !== null, delta);
     if (!active()) {
       api.steerLive(ballId, controls.axes());
       return;

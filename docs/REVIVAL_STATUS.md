@@ -32,7 +32,10 @@ XML StockRoom retrouvé. Son septième point diffère de la variante BallZ2015.
 Les mesures de la DLL TV3D 6.5 établissent l’avance et la visée du vol. Les
 deux scènes utilisent la corde à 0,1 intervalle et une vitesse nominale de
 5 unités source/s. Le couplage physique Newton reste à étudier. La scène
-s’inspecte via **Vue du trajet** et s’édite dans le Studio.
+s’inspecte via **Vue du trajet** et s’édite dans le Studio. La conduite
+Scene3D retrouve le clic maintenu, le couple progressif, la cage
+`SuperCage.x` et le saut depuis le sol dans les deux Suzanne.
+[Pilotage et vérification](NATIVE_GAMEPLAY_REVIVAL.md#pilotage-des-deux-suzanne-dans-scene3d).
 « Sans accès actuel » ne veut pas dire « perdu » ; les helpers opaques,
 extras des hosts, modes TODO et liaisons des maquettes restent distingués du contenu porté.
 
