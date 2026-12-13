@@ -143,7 +143,7 @@ Source : 2. ArduinoGUI screen flow, ligne 63 du recensement. État daté : `PART
 
 À poursuivre : Les contacts et l’inertie Newton, le décalage de hauteur et l’éclairage TV3D restent à qualifier. Le chemin exact de la normale Metal03 du Level 3 est introuvable dans l’archive inspectée. Le port cale la rampe de couple sur 60 mises à jour par seconde et cadence les virages sur Rapier.
 
-Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [src/arduino-game-effects.ts](../src/arduino-game-effects.ts), [src/arduino-records.ts](../src/arduino-records.ts), [src/agent-world-wander.ts](../src/agent-world-wander.ts), [src/arduino-mouse-drive.ts](../src/arduino-mouse-drive.ts), [public/assets/ports/arduino-native/controls-v1.json](../public/assets/ports/arduino-native/controls-v1.json), [public/assets/ports/arduino-native/materials-v1.json](../public/assets/ports/arduino-native/materials-v1.json), [public/assets/ports/native-gameplay-v5.json](../public/assets/ports/native-gameplay-v5.json).
+Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [src/arduino-game-effects.ts](../src/arduino-game-effects.ts), [src/arduino-records.ts](../src/arduino-records.ts), [src/agent-world-wander.ts](../src/agent-world-wander.ts), [src/native-ball-mouse-drive.ts](../src/native-ball-mouse-drive.ts), [public/assets/ports/arduino-native/controls-v1.json](../public/assets/ports/arduino-native/controls-v1.json), [public/assets/ports/arduino-native/materials-v1.json](../public/assets/ports/arduino-native/materials-v1.json), [public/assets/ports/native-gameplay-v5.json](../public/assets/ports/native-gameplay-v5.json).
 
 Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-native-gameplay-arduino-effects.mjs](../scripts/smoke-native-gameplay-arduino-effects.mjs).
 
@@ -441,7 +441,7 @@ Contrôles liés : [ballz18.test.mjs](../test/ballz18.test.mjs), [torque-waypoin
 
 Source : 4. Authored BallZ arenas, ligne 109 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. Le Studio sauvegarde ces objets et comportements.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu avec le couple progressif du C++ et saute depuis le sol. Le Studio sauvegarde ces objets et comportements.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
@@ -457,7 +457,7 @@ Contrôles liés : [smoke-suzanne1.mjs](../scripts/smoke-suzanne1.mjs), [native-
 
 Source : 4. Authored BallZ arenas, ligne 110 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le trajet reste éditable dans le Studio. La composition retrouve aussi le décor et les acteurs chargés par le host.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. Le clic maintenu fait rouler SuperCage avec le couple progressif du C++ et le saut reprend depuis le sol. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le trajet et le pilotage restent éditables dans le Studio.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne2` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).

@@ -325,7 +325,7 @@
         "src/arduino-game-effects.ts",
         "src/arduino-records.ts",
         "src/agent-world-wander.ts",
-        "src/arduino-mouse-drive.ts",
+        "src/native-ball-mouse-drive.ts",
         "public/assets/ports/arduino-native/controls-v1.json",
         "public/assets/ports/arduino-native/materials-v1.json",
         "public/assets/ports/native-gameplay-v5.json"
@@ -1040,7 +1040,7 @@
         "datedFinding": "Correct 40×40 arena is live with 208 walls, 45 chain assemblies, 15 checkpoints, three pistons, two effects, exact 0.3-radius BallZ/start/gates and three laps; CubX actors, Airplane integration, legacy HUD/camera and exact old bindings remain"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. Le Studio sauvegarde ces objets et comportements.",
+      "current": "Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu avec le couple progressif du C++ et saute depuis le sol. Le Studio sauvegarde ces objets et comportements.",
       "remaining": "Les acteurs CubX et les comportements spécifiques de l’ancien solveur Newton restent à établir.",
       "implementation": [
         "src/archive-suzanne1-scene.ts",
@@ -1084,7 +1084,7 @@
         "datedFinding": "Dedicated visit preserves the exact 40×40 composition, 315 collision cubes, 15 rings, chains, pistons, gates, effects, SuperCage player, Airplane, BonedGate and billboard; it exposes the shipped two-pickup/no-lap-target rule conflict without inventing corrected play"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le trajet reste éditable dans le Studio. La composition retrouve aussi le décor et les acteurs chargés par le host.",
+      "current": "Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. Le clic maintenu fait rouler SuperCage avec le couple progressif du C++ et le saut reprend depuis le sol. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le trajet et le pilotage restent éditables dans le Studio.",
       "remaining": "Le couplage Newton de l’avion et la fidélité du solveur restent à établir. Les modes TODO demeurent documentés.",
       "implementation": [
         "src/archive-suzanne2-scene.ts",

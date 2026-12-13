@@ -9,7 +9,7 @@ import { composeBallzLevel } from "./ballz-level-scene";
 import { composeArchiveLevel3 } from "./archive-level3-scene";
 import { buildBallz18, type Ballz18Source } from "./ballz18-scene";
 import { suzanneAirplaneEntities } from "./suzanne-airplane-scene";
-import { scene3dHostEntities } from "./scene3d-host-scene";
+import { scene3dHostEntities, scene3dPlayerEntities } from "./scene3d-host-scene";
 import { composeArduinoRules } from "./arduino-native-scene";
 import suzanne1 from "./content/suzanne1-ascii-scene.json";
 import suzanne2 from "./content/suzanne2-ascii-scene.json";
@@ -54,7 +54,7 @@ export function composeNativeGame(api: GraphysXAgentWorldApi, source: NativeGame
     const data = profile.base === "suzanne1" ? suzanne1.sceneDefaults : suzanne2.sceneDefaults, gates = data.gates;
     const half = nativeLapBox("native-half-zone", gates.halfStart, gates.halfEnd), finish = nativeLapBox("native-finish-zone", gates.finishStart, gates.finishEnd);
     entities = [
-      ...entities.filter(entity => !entity.tags?.includes("finish-board")),
+      ...scene3dPlayerEntities(entities.filter(entity => !entity.tags?.includes("finish-board")), authored.subjectId),
       half, finish, ...suzanneAirplaneEntities(),
       ...scene3dHostEntities(v(gates.finishStart), v(gates.finishEnd)),
     ];

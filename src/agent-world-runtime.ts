@@ -54,6 +54,7 @@ import {
 import { LastLapTrace } from "./last-lap-trace";
 import { ArduinoGameEffects } from "./arduino-game-effects";
 import { arduinoProfile } from "./arduino-profiles";
+import { isScene3dSuzanne } from "./scene3d-gameplay-extras";
 // Re-exported so a consumer that already imports the runtime's vocabulary does not have to
 // know the rules layer lives in its own module — `AgentWorldDefinition` and the rules block
 // that hangs off it should arrive from the same place.
@@ -3226,7 +3227,9 @@ export class AgentWorldRuntime {
     const body = runtime.definition.physics?.mode === "dynamic" ? runtime.body : null;
     const kicked = body ? clamp(input.kick ?? 0, 0, 1) : 0;
     let jumped = body ? clamp(input.jump ?? 0, 0, 1) : 0;
-    if (jumped && body && this.rules?.hunt && this.rules.subjectId === id && !this.validatingCommands) {
+    const rules = this.rules;
+    if (jumped && body && rules?.subjectId === id && !this.validatingCommands
+      && (rules.hunt || (steering.driveMode === "torque" && isScene3dSuzanne(rules.presentation?.sourceId)))) {
       const contacts: Parameters<PhysicsEngine["readContacts"]>[1] = [];
       this.physicsWorld.readContacts(body, contacts);
       const grounded = contacts.some(contact => contact === this.groundBody || [...this.entities.values()].some(entity => entity.body === contact && entity.definition.physics?.material === "ground"));

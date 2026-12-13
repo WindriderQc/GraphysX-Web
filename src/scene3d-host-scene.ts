@@ -2,12 +2,38 @@ import type { AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-worl
 import type { AgentWorldTextureId } from "./agent-world-textures";
 import { ARCHIVE_MILKYWAY_CONSTANTS as milkyWay } from "./archive-milkyway";
 import { SUZANNE_SCALE, suzanneWorldPosition } from "./suzanne-airplane-scene";
+import { NATIVE_BALL_MAX_TORQUE, NATIVE_BALL_REFERENCE_HZ } from "./native-ball-mouse-drive";
 import motion from "./content/arduino-human-motion.json";
 
 export const SCENE3D_PLANET_TAG = "scene3d-planets";
 export const SCENE3D_MUSIC_TAG = "scene3d-score-audio";
 const sourceTag = "scene3d-host";
 const scale = SUZANNE_SCALE;
+
+export function scene3dPlayerEntities(entities: AgentWorldEntityDefinition[], subjectId: string | undefined): AgentWorldEntityDefinition[] {
+  const player = entities.find(entity => entity.id === subjectId);
+  const steering = player?.steering;
+  if (!player?.id || !steering) return entities;
+  const radius = .3 * scale;
+  // ZombieKiller::ForceNTorque adds 275 units of force for one Newton step.
+  // Rapier receives the corresponding impulse in the scaled Web scene.
+  const jumpImpulse = 275 * scale / NATIVE_BALL_REFERENCE_HZ;
+  return entities.map(entity => {
+    if (entity.id === player.id) return {
+      ...entity,
+      geometry: { ...entity.geometry, radius },
+      physics: { ...entity.physics, mode: "dynamic", mass: 1 },
+      steering: { ...steering, driveMode: "torque", force: NATIVE_BALL_MAX_TORQUE * scale ** 2, jumpImpulse },
+    };
+    if (entity.parentId === player.id && entity.type === "model") return {
+      ...entity, label: "SuperCage.x · cage d’origine", asset: { id: "archive-suzanne2-super-cage", fitSize: 2 * radius },
+    };
+    if (steering.arrowId && entity.id === steering.arrowId) return {
+      ...entity, asset: { id: "archive-ballfire", fitSize: 1.5 * radius },
+    };
+    return entity;
+  });
+}
 
 function planets(): AgentWorldEntityDefinition[] {
   const bodies: [string, { position: AgentWorldVector3; radius: number }, AgentWorldTextureId][] = [

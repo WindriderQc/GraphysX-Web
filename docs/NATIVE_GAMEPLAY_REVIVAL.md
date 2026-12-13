@@ -49,6 +49,33 @@ changer le réglage. Les scènes Suzanne enregistrées avant cet ajout l’activ
 défaut à la lecture. **Tester le jeu** enregistre un nouveau tour dans la scène
 rouverte. La sauvegarde conserve le réglage, et la ligne relève de la session.
 
+## Pilotage des deux Suzanne dans Scene3D
+
+`Scene3D/GamePlayScreen.cpp` transmet la position visée et le clic à
+`ZombieKiller`. Les deux copies C++ de `ZombieKiller.cpp` augmentent ou
+réduisent le couple de 0,05 unité par mise à jour, avec un plafond de 0,5.
+La poussée vise horizontalement le pointeur. Le callback de contact avec
+le sol réarme le saut. Le code applique une seule force verticale de 275
+unités, et `GraphysX_1/GraphysXdef.h` fixe le pas de Newton à 60 Hz.
+[Sources et empreintes](../scripts/fixtures/zombiekiller-sources.json).
+
+Dans les deux profils Scene3D, maintiens le clic sur la scène pour rouler
+vers la souris. L’accélération atteint son maximum en dix pas de référence
+et revient à zéro en dix pas au relâchement. Espace saute depuis le sol.
+Le port reprend le rayon source de 0,3, la masse 1 et la cage `SuperCage.x`.
+La visée intérieure utilise le modèle TVM déjà texturé avec `FireArrow800.jpg`,
+au rayon apparent de la sphère C++.
+
+La projection de la souris utilise le plan Y = 0. Rapier applique le couple
+à l’échelle du plateau et convertit la force de saut en impulsion sur un
+pas. Le contact, le rebond, la hauteur finale et le plafond de rotation
+relèvent du moteur actuel. Les flèches, la manette et le tactile restent
+disponibles. La pause ou la caméra libre coupe l’accélération.
+
+Le Studio sauvegarde la cage et les réglages de conduite. **Tester le jeu**
+reprend la conduite au neutre. Les scènes déjà enregistrées avec une poussée
+en force conservent ce mode. [Contrôle navigateur](../scripts/smoke-native-gameplay.mjs).
+
 ## Lancer de bille et résultats de Suzanne
 
 `Scene3D/GamePlayScreen.cpp` relie **B** à `shotBullet` avec `metal13.jpg`, la

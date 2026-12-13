@@ -129,6 +129,73 @@ async function probeAirplaneFlight(name) {
   receipts.push({ airplaneFlight: name, meshTriangles: start.triangles, displacement, authoredPathPreserved: true, stockRoomPassage: passage });
 }
 
+async function probeSuzanneMouseDrive(name) {
+  const aimOffset = [3, -5];
+  const expectedHeading = Math.atan2(aimOffset[0], -aimOffset[1]) * 180 / Math.PI;
+  const ball = () => page.evaluate(() => {
+    const api = window.__GRAPHYSX__;
+    return api.query({ ids: [api.rules.get().subjectId] })[0];
+  });
+  await page.evaluate(() => {
+    const { api, world } = window.__GRAPHYSX_HOST__;
+    const result = api.rules.reset();
+    if (!result.ok) throw Error(result.error);
+    api.pause(true);
+    api.step(1);
+    // Record the real input ramp as the host advances it, without patching time or steering.
+    const samples = [], subject = api.rules.get().subjectId;
+    const stop = window.__GRAPHYSX_HOST__.subscribeFrame(() => samples.push(api.query({ids: [subject]})[0].steering.thrust));
+    window.__scene3dDriveProbe = { samples, stop };
+    if (!world.getEntityObject(subject)) throw Error('Missing source ball');
+  });
+  await drawStudio(page);
+  const start = await ball();
+  assert.equal(start.steering.driveMode, 'torque');
+  assert.equal(start.steering.thrust, 0);
+  const pointer = await page.evaluate(({ position, offset }) => {
+    const host = window.__GRAPHYSX_HOST__, canvas = host.renderer.domElement;
+    host.camera.updateMatrixWorld();
+    const point = host.camera.position.clone().set(position[0] + offset[0], 0, position[2] + offset[1]).project(host.camera);
+    const { left, top, width, height } = canvas.getBoundingClientRect();
+    const x = left + (point.x + 1) * width / 2, y = top + (1 - point.y) * height / 2;
+    if (document.elementFromPoint(x, y) !== canvas) throw Error('Ground aim is obscured by the play UI');
+    host.setRenderOnDemand(false);
+    host.api.pause(false);
+    return { x, y };
+  }, { position: start.position, offset: aimOffset });
+  await page.mouse.move(pointer.x, pointer.y);
+  const aimed = (await ball()).steering;
+  assert.equal(aimed.thrust, 0, 'Aiming without holding the button must coast');
+  const angleError = Math.abs((aimed.headingDegrees - expectedHeading + 540) % 360 - 180);
+  assert.ok(angleError < 8, `Mouse heading ${aimed.headingDegrees} must match ground aim ${expectedHeading}`);
+  await page.mouse.down();
+  await page.waitForFunction(({ position, offset }) => {
+    const api = window.__GRAPHYSX__, ball = api.query({ ids: [api.rules.get().subjectId] })[0];
+    const alongAim = ((ball.position[0] - position[0]) * offset[0] + (ball.position[2] - position[2]) * offset[1]) / Math.hypot(...offset);
+    return ball.steering.thrust >= .99 && alongAim > .04;
+  }, { position: start.position, offset: aimOffset });
+  const rolled = (await ball()).position;
+  const travel = ((rolled[0] - start.position[0]) * aimOffset[0] + (rolled[2] - start.position[2]) * aimOffset[1]) / Math.hypot(...aimOffset);
+  await page.mouse.up();
+  await page.waitForFunction(() => {
+    const api = window.__GRAPHYSX__;
+    return api.query({ ids: [api.rules.get().subjectId] })[0].steering.thrust === 0;
+  });
+  const samples = await page.evaluate(() => {
+    const { samples, stop } = window.__scene3dDriveProbe;
+    stop();
+    delete window.__scene3dDriveProbe;
+    window.__GRAPHYSX__.pause(true);
+    window.__GRAPHYSX_HOST__.setRenderOnDemand(true);
+    return samples;
+  });
+  const full = samples.findIndex(value => value >= .99);
+  assert.ok(full > 0 && samples.slice(0, full).some(value => value > 0 && value < .95), 'Source throttle ramps up');
+  assert.ok(samples.slice(full + 1).some(value => value > 0 && value < .95), 'Source throttle ramps down');
+  await shot(name);
+  receipts.push({ sourceMouseDrive: name, travel, angleError, rampUp: true, rampDown: true, neutralOnRelease: true });
+}
+
 async function probeSuzanneTrace(name) {
   const before = canonicalScene(await sceneDocument(page));
   const probe = await page.evaluate(() => {
@@ -283,6 +350,7 @@ try{
   if(id.startsWith('math')){assert.equal(await page.locator('.gx-bz-source-hud').count(),1);assert.equal((await state()).run.phase,'running');await page.evaluate(()=>window.__GRAPHYSX__.step(1));assert.equal((await state()).run.phase,'running');}
   if (id.startsWith('scene3d')) {
    await probeAirplaneFlight(id + '-airplane');
+   await probeSuzanneMouseDrive(id + '-mouse-drive');
    await probeSuzanneTrace(id + '-last-lap-trace');
   }
   await page.click('[data-ng-menu]');await drawStudio(page);assert.equal((await state()).phase,'menu');
@@ -415,6 +483,7 @@ try{
  await context.close();context=await launchPersistentSmokeContext(profile,{viewport:{width:1280,height:900},reducedMotion:'reduce'});await attach();await page.goto(savedUrl);await page.locator('.gx-studio-simple:not([hidden])').waitFor();await page.waitForFunction(()=>window.__GRAPHYSX__?.exportDocument().id==='native-gameplay-scene3d-suzanne2');await page.evaluate(()=>{window.__GRAPHYSX__.pause(true);window.__GRAPHYSX_HOST__.setRenderOnDemand(true);});const cold=await sceneDocument(page);await fs.writeFile(path.join(output,'native-gameplay-cold-scene.json'),JSON.stringify(cold));assert.deepEqual(canonicalScene(cold),canonicalScene(edited));
  await page.click('[data-studio-action=test]');await page.locator('.gx-bz-source-hud').waitFor();await page.evaluate(()=>window.__GRAPHYSX__.pause(true));await drawStudio(page);assert.equal(await page.evaluate(()=>window.__GRAPHYSX_HOST__.camera.fov),72);assert.match(await page.locator('.gx-bz-hint').innerText(),/3 anneaux/);await shot('studio-cold-test');
  await probeAirplaneFlight('studio-cold-airplane');
+ await probeSuzanneMouseDrive('studio-cold-mouse-drive');
  await probeSuzanneTrace('studio-cold-last-lap-trace');
  await page.locator('[data-gx-source-studio]').click();await page.locator('.gx-studio-simple:not([hidden])').waitFor();
  assert.equal(await page.evaluate(() => window.__GRAPHYSX__.rules.status().lastLapTrace.visible), false);
