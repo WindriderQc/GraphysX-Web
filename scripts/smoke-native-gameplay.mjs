@@ -130,6 +130,8 @@ async function probeAirplaneFlight(name) {
 }
 
 async function probeSuzanneMouseDrive(name) {
+  const aimOffset = [3, -5];
+  const expectedHeading = Math.atan2(aimOffset[0], -aimOffset[1]) * 180 / Math.PI;
   const ball = () => page.evaluate(() => {
     const api = window.__GRAPHYSX__;
     return api.query({ ids: [api.rules.get().subjectId] })[0];
@@ -150,26 +152,30 @@ async function probeSuzanneMouseDrive(name) {
   const start = await ball();
   assert.equal(start.steering.driveMode, 'torque');
   assert.equal(start.steering.thrust, 0);
-  const pointer = await page.evaluate(position => {
+  const pointer = await page.evaluate(({ position, offset }) => {
     const host = window.__GRAPHYSX_HOST__, canvas = host.renderer.domElement;
     host.camera.updateMatrixWorld();
-    const point = host.camera.position.clone().set(position[0], 0, position[2] - 5).project(host.camera);
+    const point = host.camera.position.clone().set(position[0] + offset[0], 0, position[2] + offset[1]).project(host.camera);
     const { left, top, width, height } = canvas.getBoundingClientRect();
     const x = left + (point.x + 1) * width / 2, y = top + (1 - point.y) * height / 2;
     if (document.elementFromPoint(x, y) !== canvas) throw Error('Ground aim is obscured by the play UI');
     host.setRenderOnDemand(false);
     host.api.pause(false);
     return { x, y };
-  }, start.position);
+  }, { position: start.position, offset: aimOffset });
   await page.mouse.move(pointer.x, pointer.y);
-  assert.equal((await ball()).steering.thrust, 0, 'Aiming without holding the button must coast');
-  assert.ok(Math.abs((await ball()).steering.headingDegrees) < 8, 'The mouse aims ahead on the ground plane');
+  const aimed = (await ball()).steering;
+  assert.equal(aimed.thrust, 0, 'Aiming without holding the button must coast');
+  const angleError = Math.abs((aimed.headingDegrees - expectedHeading + 540) % 360 - 180);
+  assert.ok(angleError < 8, `Mouse heading ${aimed.headingDegrees} must match ground aim ${expectedHeading}`);
   await page.mouse.down();
-  await page.waitForFunction(startZ => {
+  await page.waitForFunction(({ position, offset }) => {
     const api = window.__GRAPHYSX__, ball = api.query({ ids: [api.rules.get().subjectId] })[0];
-    return ball.steering.thrust >= .99 && startZ - ball.position[2] > .04;
-  }, start.position[2]);
-  const travel = start.position[2] - (await ball()).position[2];
+    const alongAim = ((ball.position[0] - position[0]) * offset[0] + (ball.position[2] - position[2]) * offset[1]) / Math.hypot(...offset);
+    return ball.steering.thrust >= .99 && alongAim > .04;
+  }, { position: start.position, offset: aimOffset });
+  const rolled = (await ball()).position;
+  const travel = ((rolled[0] - start.position[0]) * aimOffset[0] + (rolled[2] - start.position[2]) * aimOffset[1]) / Math.hypot(...aimOffset);
   await page.mouse.up();
   await page.waitForFunction(() => {
     const api = window.__GRAPHYSX__;
@@ -187,7 +193,7 @@ async function probeSuzanneMouseDrive(name) {
   assert.ok(full > 0 && samples.slice(0, full).some(value => value > 0 && value < .95), 'Source throttle ramps up');
   assert.ok(samples.slice(full + 1).some(value => value > 0 && value < .95), 'Source throttle ramps down');
   await shot(name);
-  receipts.push({ sourceMouseDrive: name, travel, rampUp: true, rampDown: true, neutralOnRelease: true });
+  receipts.push({ sourceMouseDrive: name, travel, angleError, rampUp: true, rampDown: true, neutralOnRelease: true });
 }
 
 async function probeSuzanneTrace(name) {
