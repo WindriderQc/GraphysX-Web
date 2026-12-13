@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-12-11",
+  "updated": "2026-12-13",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -507,7 +507,7 @@
       "id": "xml-reference-resolution",
       "state": "partially-resolved",
       "evidence": "docs/XML_WORLDS_REVIVAL.md",
-      "next": "The three compositions, Suzanne paths and the two TestWorld copy targets are integrated. ArcheChinois.TVM and bush1.X still need source geometry. Native host physics is unestablished."
+      "next": "The three compositions, Suzanne paths and the two TestWorld copy targets are integrated. TestWorld offers the archived Dominus bush at the three saved poses. ArcheChinois.TVM and bush1.X still need source geometry. Native host physics is unestablished."
     },
     {
       "id": "historical-games",
@@ -543,7 +543,7 @@
       "id": "native-particle-fidelity",
       "state": "partial",
       "evidence": "docs/EMITTER_ANIMATION_REVIVAL.md",
-      "next": "Three original DDS bindings remain unconfirmed after the documented loose/container scan. Reconstructions are selectable and identified separately. Continue native solver/blends, supplemental compiled semantics and timed/attached effect wrappers with separate source evidence."
+      "next": "The two matching SDK DDS editions are integrated. The separate Machina copies and e1impact.dds remain unverified. The latter starts with its existing procedural reconstruction. Native solver/blends, supplemental compiled semantics and timed/attached effect wrappers remain open."
     },
     {
       "id": "native-emitter-motion-study",
@@ -563,6 +563,15 @@
     "releaseIdentity": "release.json",
     "softwareEvidence": "Commit/PR receipts; BallZ: output/ballz-revival/; Playground/Dominus: output/revival/; XML worlds: output/xml-revival/; BallZ18: output/ballz18-revival/; ZombieKiller: output/zombiekiller-revival/; Native selectors: output/selectors-revival/; Blender/spline prototypes: output/prototypes-revival/; Native particles: output/particle-library-revival/; Emitter animation: output/emitter-animation-revival/",
     "physicalAcceptance": "separate"
+  },
+  "archiveVariantPass": {
+    "date": "2026-12-13",
+    "readOnly": true,
+    "documentation": "docs/REVIVAL_STATUS.md",
+    "cubX3dsObjects": ["Cyl", "Box"],
+    "toolkitGitRevisions": 6,
+    "testWorldSubstitute": "public/assets/ports/archive-xml-dominus-bush-v1.json",
+    "level3Reliefs": "public/assets/ports/arduino-native/metal03-variants-v1.json"
   },
   "mediaFollowUp": {
     "date": "2026-12-11",

@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {after} from 'node:test';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { CatmullRomCurve3, Euler, Vector3 } from 'three';
 import {build} from 'vite';
 import {validateStoredSceneDefinition} from '../server/scene-commands.mjs';
@@ -17,6 +18,26 @@ after(async()=>{const relative=path.relative(path.resolve(tmpdir()),path.resolve
 const source=JSON.parse(await fs.readFile('public/assets/ports/native-gameplay-v5.json')),unity=JSON.parse(await fs.readFile('public/assets/ports/archive-ballz18.json'));
 const tv3dFlight = JSON.parse(await fs.readFile('scripts/fixtures/suzanne-airplane/tv3d-motion.json', 'utf8'));
 function compose(id){const runtime=new AgentWorldRuntime({schema:'graphysx.agent-world/v2',id:'source-contract',label:'Source contract',entities:[]}),base=createAgentWorldApi(runtime),api=new Proxy(base,{get(target,key){if(key==='levels')throw Error('Native selection must not access personal level storage');return target[key];}});try{composeNativeGame(api,source,source.profiles.find(p=>p.id===id),unity);return api.exportDocument();}finally{runtime.dispose();}}
+test('Metal03 alternatives preserve the three archive bytes and target only Level 3 Two Way platforms', async () => {
+ const file = '/assets/ports/arduino-native/metal03-variants-v1.json';
+ const evidence = JSON.parse(await fs.readFile('public'+file));
+ const assets = new Set((await productAssetManifest()).files);
+ assert.ok(assets.has(file));
+ assert.equal(evidence.symbols,'$Mr');
+ assert.deepEqual(evidence.normals.map(normal=>normal.variant),['A','B','C']);
+ for (const normal of evidence.normals) {
+  const bytes = await fs.readFile('public'+normal.url);
+  assert.ok(assets.has(normal.url));
+  assert.equal(bytes.length,normal.bytes);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),normal.sha256);
+ }
+ const isWall = entity=>entity.tags?.includes('arduino-level3-metal03-wall');
+ assert.equal(compose('arduino-level2').entities.some(isWall),false);
+ const walls = compose('arduino-level3').entities.filter(isWall);
+ assert.equal(walls.length,178);
+ assert.ok(walls.every(wall=>wall.material.texture.id==='two-way'&&wall.material.normalTexture==null
+  && wall.tags.some(tag=>['symbol:$','symbol:M','symbol:r'].includes(tag))));
+});
 test('every native composition passes the real persisted-scene validator without personal level storage',()=>{
  for(const p of source.profiles){const d=compose(p.id);assert.equal(d.id,'native-gameplay-'+p.id);assert.equal(d.rules.presentation.sourceId,p.id);assert.equal(d.rules.laps,undefined);assert.equal(d.rules.timer,undefined);assert.doesNotThrow(()=>validateStoredSceneDefinition(d));}
 });

@@ -57,6 +57,21 @@ règles et sauvegardes utilisent le monde v2. Les squelettes natifs Zombie ne so
 accompagnés d’une IA native achevée. Les 50 PNG de flamme retrouvés dans StockRoom
 s’animent à 15 images/s dans la chasse Web et dans ArduinoGUI Level 2.
 
+## Variantes d’archives du 13 décembre 2026
+
+| Dossier | Résultat |
+| --- | --- |
+| TestWorld | **Buisson du Dominus** affiche `bush_01.x` et sa texture `bush1.tga` aux trois poses Bushx1 enregistrées. Le Studio garde les poses, les liens de copie et le choix de vue. **Table du XML** permet de revenir à la composition source. [Mondes XML](XML_WORLDS_REVIVAL.md) |
+| ArduinoGUI Level 3 | **Relief des blocs** permet de comparer les trois normales Metal03 A, B et C du StockRoom sur les 178 blocs `$`, `M` et `r`. La signalisation Two Way est conservée. Le Studio sauvegarde le relief choisi. [Matériaux et empreintes](NATIVE_GAMEPLAY_REVIVAL.md) |
+| TV3D | `compiled-shot2` affiche l’anneau reconstruit à l’ouverture. Le choix d’image reste modifiable, et la vue source expose la référence `e1impact.dds`. [Étude d’émetteurs](EMITTER_ANIMATION_REVIVAL.md) |
+| CubZ | Les deux copies de `CubX.3DS` ont la même empreinte. Leurs seuls objets et nœuds d’animation sont `Cyl` et `Box`. `ConfigBtn.X` apparaît dans un bloc de code commenté du moteur. Les 33 modèles internes et les actions natives restent à retrouver. [Boutons CubZ](CUBZ_BUTTONS.md) |
+
+Les six révisions du dépôt Toolkit, les noms internes des médias locaux, et les
+recherches de noms ciblées dans Google Drive et GitHub ont étendu le périmètre.
+`ArcheChinois.TVM`, `bush1.X`, `e1impact.dds` et `Metal03_normal.bmp` restent
+des références d’origine à retrouver. Les variantes visibles gardent leur
+provenance et leur rôle de remplacement.
+
 ## Dernière passe sur les médias du 11 décembre 2026
 
 | Dossier | Résultat |

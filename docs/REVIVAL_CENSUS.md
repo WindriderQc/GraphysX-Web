@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-12-11. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2026-12-13. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -668,7 +668,7 @@ Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 147 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les huit enregistrements sont conservés dans un monde v2. Quatre primitives et AirplaneLP sont visibles. Les deux entrées de type 13 gardent leur cible Bushx1, recoupée dans la bibliothèque d’objets et le C++.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les huit enregistrements sont conservés dans un monde v2. Quatre primitives et AirplaneLP sont visibles dans la vue source. Les deux entrées de type 13 gardent leur cible Bushx1. La vue facultative Buisson du Dominus utilise les trois poses dans le Studio.
 
 - Archives → Mondes XML → TestWorld → Ouvrir dans le Studio — [?app=xml-worlds&world=testworld](https://graphysx.specialblend.ca/?app=xml-worlds&world=testworld) ; [branchement](../src/main.ts).
 

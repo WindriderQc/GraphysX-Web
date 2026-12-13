@@ -7,6 +7,12 @@ import { ARDUINO_MAX_TORQUE } from "./arduino-mouse-drive";
 
 export const ARDUINO_RESCUE_PLANE = "arduino-airplane";
 export const ARDUINO_MATERIALS_SOURCE = "/assets/ports/arduino-native/materials-v1.json";
+export const ARDUINO_METAL03_VARIANTS_SOURCE = "/assets/ports/arduino-native/metal03-variants-v1.json";
+export const ARDUINO_METAL03_TAG = "arduino-level3-metal03-wall";
+export const ARDUINO_METAL03_VARIANTS = ["a", "b", "c"].map(variant => ({
+  id: "arduino-metal03-normal-" + variant,
+  label: "Metal03 " + variant.toUpperCase(),
+}));
 
 const FINISH_RED = "#ff0000";
 const HALFWAY_BLUE = "#0000ff";
@@ -28,9 +34,13 @@ function withArduinoMaterial(entity: AgentWorldEntityDefinition, levelIndex: num
     return { ...entity, material: { ...material, normalTexture: { id: "arduino-wood03-normal" } } };
   }
   if (levelIndex === 2 && tags?.includes("platform")) {
-    // M and r assign the shared Two Way diffuse map via the T branch.
+    // $, M and r retain the shared Two Way diffuse map via the T branch.
     // Their Metal03 normal filename does not resolve in the archive.
-    return { ...entity, material: { color: "#ffffff", roughness: .54, metalness: .02, texture: { id: "two-way" } } };
+    return {
+      ...entity,
+      material: { color: "#ffffff", roughness: .54, metalness: .02, texture: { id: "two-way" } },
+      tags: [...tags, ARDUINO_METAL03_TAG],
+    };
   }
   if (tags?.includes("gate-post") || (levelIndex === 2 && tags?.includes("post"))) {
     return { ...entity, material: { color: tags.includes("finish") ? FINISH_RED : HALFWAY_BLUE, roughness: .48 } };

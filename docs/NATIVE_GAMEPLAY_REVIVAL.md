@@ -250,7 +250,9 @@ effets et les mesures de déplacement. [Relevé des jeux d’origine](../public/
   Level 3, les blocs `M` et `r` continuent dans la branche `T` du switch C++.
   Les flèches couvrent maintenant les blocs plutôt que les seules plaques
   du dessus. Le chemin exact `Metal03_normal.bmp` manque dans le Git historique
-  et le checkout consulté. Les variantes A, B et C ont d’autres noms.
+  et le checkout consulté. Sur les 178 blocs `$`, `M` et `r`, **Relief des blocs**
+  permet d’essayer les cartes A, B et C du StockRoom. Le choix est enregistré
+  dans le matériau du Studio. [Empreintes des trois BMP](../public/assets/ports/arduino-native/metal03-variants-v1.json)
 - Les deux tours d’arrivée sont rouges et les deux tours de demi-tour bleues.
   Les humains en flammes reprennent le même bleu que les tours H/h. Les
   volumes de passage restent invisibles. Les trois plateaux et leurs cartes

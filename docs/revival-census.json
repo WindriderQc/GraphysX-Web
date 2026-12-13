@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-census/v1",
-  "reviewed": "2026-12-11",
+  "reviewed": "2026-12-13",
   "source": {
     "path": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
     "date": "2026-07-18",
@@ -1564,7 +1564,7 @@
         "datedFinding": "Dedicated evidence visit renders four exact primitives plus AirplaneLP.TVM; absent bush1.X and two invalid empty duplicate targets remain unresolved, and the loader fixture is not presented as a finished world"
       },
       "disposition": "mapped-current",
-      "current": "Les huit enregistrements sont conservés dans un monde v2. Quatre primitives et AirplaneLP sont visibles. Les deux entrées de type 13 gardent leur cible Bushx1, recoupée dans la bibliothèque d’objets et le C++.",
+      "current": "Les huit enregistrements sont conservés dans un monde v2. Quatre primitives et AirplaneLP sont visibles dans la vue source. Les deux entrées de type 13 gardent leur cible Bushx1. La vue facultative Buisson du Dominus utilise les trois poses dans le Studio.",
       "remaining": "bush1.X manque à l’entrée Bushx1 et à ses deux copies. Les champs du XML source et le contexte physique encore indéterminé restent documentés.",
       "implementation": [
         "src/archive-xml-worlds-scene.ts",

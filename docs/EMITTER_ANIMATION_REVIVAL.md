@@ -41,9 +41,11 @@ SDK. L’identité octet pour octet des copies Machina reste indéterminée.
 
 `expl1` et `compiled-impact1` chargent le nuage du SDK. `compiled-shot1`
 charge son éclair. `compiled-shot2` conserve le lien vers
-`Resources/space_textures/Sprite/e1impact.dds` et affiche la croix magenta
-en mode source. **Afficher la reconstruction** permet de comparer les
-variantes. Le Studio conserve l’identifiant de préréglage choisi.
+`Resources/space_textures/Sprite/e1impact.dds` et démarre avec l’anneau
+reconstruit. **Afficher la reconstruction** alterne entre cet anneau et
+la croix magenta de la vue source. Les effets qui disposent d’une image
+retrouvée démarrent avec leur image source. Le Studio conserve l’identifiant
+de préréglage choisi.
 
 Le [lecteur d’index reproductible](../scripts/audit-native-particle-textures.py) fonctionne avec Python standard et 7-Zip : `python scripts/audit-native-particle-textures.py --nested-original`. Les chemins de l’archive, du datalake et de sortie sont configurables; la sortie doit rester hors des deux sources. `--local-header-scan` ajoute explicitement le relevé coûteux d’un ZIP incomplet. Il conserve les erreurs CRC et n’exécute aucun programme archivé. Les inventaires détaillés restent locaux, afin de ne pas publier les noms de membres sans rapport avec cette recherche.
 
