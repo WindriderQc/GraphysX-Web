@@ -1,3 +1,5 @@
+import references from "./content/cubz-button-references.json";
+
 /** Source numbering/grouping is recovered. Names, meshes and destinations are adapters. */
 export const CUBZ_MENUS = [
   { label: "Mécanique", short: "Mécanique", buttons: [
@@ -37,7 +39,11 @@ export const CUBZ_MENUS = [
 export type CubzAction = typeof CUBZ_MENUS[number]["buttons"][number]["action"];
 export const CUBZ_ACTIONS = CUBZ_MENUS[0].buttons.map(button => button.action);
 export const cubzButtonId = (choice: number, action: CubzAction) => `cubz-action-${choice}-${action}`;
-export const cubzButtonNumber = (choice: number, slot: number) => choice * 4 + slot + 1;
+const filename = (reference: string) => reference.slice(reference.lastIndexOf("/") + 1);
+export const cubzButtonNumber = (choice: number, slot: number) => choice * references.keys.keysPerLevel + slot + references.keys.firstNumber;
+export const cubzButtonFilename = (number: number) => filename(references.keys.modelPattern).replace("%d", String(number));
+export const CUBZ_EXIT_FILENAME = filename(references.exit.model);
+export const CUBZ_ATMEL_RETURN_LEVEL = references.atmelReturn.targetLevel;
 
 /** Only explicit built-in destinations; never forward session credentials or old routes. */
 export function cubzDestination(action: CubzAction, base: string, store: string | null): URL | null {

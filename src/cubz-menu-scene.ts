@@ -1,5 +1,5 @@
 import { Euler, ExtrudeGeometry, Matrix4, Quaternion, Shape, Vector3 } from "three";
-import { CUBZ_MENUS, cubzButtonId, cubzButtonNumber } from "./cubz-menu-buttons";
+import { CUBZ_EXIT_FILENAME, CUBZ_MENUS, cubzButtonFilename, cubzButtonId, cubzButtonNumber } from "./cubz-menu-buttons";
 export { CUBZ_ACTIONS, type CubzAction } from "./cubz-menu-buttons";
 import { sampleKeyframeTrack, type KeyframeTrackBehavior } from "./agent-world-motion";
 import type { AgentWorldCommand, AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldTransform } from "./agent-world-runtime";
@@ -146,16 +146,17 @@ export function buildCubzMenu(data: CubzSource): AgentWorldDefinition {
       id: buttonRoots(choice)[side], type: "group", label: `Menu ${choice + 1} · ${side === 0 ? "Panneau gauche" : "Panneau droit"}`, visible: false,
       ...cubzPanelMount(data, panel), tags: ["cubz-adapted-buttons", "missing-source-button-geometry", "cubz-panel-mount", `cubz-panel-${panel}`] });
     CUBZ_MENUS[choice].buttons.forEach(({ action, label }, index) => {
+      const number = cubzButtonNumber(choice, index);
       entities.push({ id: cubzButtonId(choice, action), type: "mesh", parentId: buttonRoots(choice)[index < 2 ? 0 : 1],
-      label: `Btn${cubzButtonNumber(choice, index)} · ${label} · reconstructed model / current action`,
+      label: `${cubzButtonFilename(number)} · ${label} · reconstitution Web`,
       mesh: keyMesh, transform: { position: [0, index % 2 ? -0.36 : 0.36, 0] },
       material: { color: CUBZ_COLORS[choice], emissive: CUBZ_COLORS[choice], emissiveIntensity: 0.15, metalness: 0.25, roughness: 0.4 },
-      tags: [`cubz-action-${action}`, `cubz-button-${cubzButtonNumber(choice, index)}`, "adapted-menu-action", "reconstructed-button-model"] });
+      tags: [`cubz-action-${action}`, `cubz-button-${number}`, "adapted-menu-action", "reconstructed-button-model"] });
       entities.push({ id: `cubz-slot-${choice}-${index}`, type: "mesh", parentId: cubzButtonId(choice, action), label: `Slot ${index + 1} · current marking`, mesh: slotGlyph(index),
         material: { color: "#12343d", roughness: .8 }, tags: [`cubz-action-${action}`, "adapted-button-marking"] });
     });
   }
-  entities.push({ id: "cubz-exit", type: "group", label: "BtnExit · reconstructed shared return key", visible: false,
+  entities.push({ id: "cubz-exit", type: "group", label: `${CUBZ_EXIT_FILENAME} · sortie commune reconstituée`, visible: false,
     ...cubzPanelMount(data, "Top08"), tags: ["reconstructed-button-model", "cubz-shared-exit", "cubz-panel-mount", "cubz-panel-Top08"] });
   entities.push({ id: "cubz-exit-face", type: "mesh", parentId: "cubz-exit", label: "Refermer et revenir aux huit cubes", mesh: keyMesh,
     transform: { scale: [2.25, .7, 1] }, material: { color: "#d7e9e3", metalness: .35, roughness: .32 }, tags: ["cubz-action-close"] });

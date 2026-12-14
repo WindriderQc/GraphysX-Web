@@ -14,7 +14,9 @@ test("reconstructed keys preserve native numbering and eight disjoint four-butto
     assert.equal(CUBZ_MENUS[menu].buttons.length, 4);
     for (let slot = 0; slot < 4; slot++) {
       const number = cubzButtonNumber(menu, slot), button = buttons.find(button => button.tags.includes(`cubz-button-${number}`));
-      assert.equal(button.parentId, `cubz-menu-${menu}${slot < 2 ? "" : "-right"}`); assert.match(button.label, new RegExp(`^Btn${number} ·`));
+      assert.equal(number, menu * 4 + slot + 1);
+      assert.equal(button.parentId, `cubz-menu-${menu}${slot < 2 ? "" : "-right"}`);
+      assert.ok(button.label.startsWith(`Btn${number}.tvm · `));
       const mount = scene.entities.find(entity => entity.id === button.parentId);
       assert.ok(mount.tags.includes(`cubz-panel-${slot < 2 ? "Left08" : "Right08"}`));
       assert.equal(mount.parentId, `cubz-open-n${slot < 2 ? 39 : 35}`);
@@ -24,6 +26,7 @@ test("reconstructed keys preserve native numbering and eight disjoint four-butto
     }
   }
   assert.equal(scene.entities.filter(entity => entity.tags?.includes("cubz-shared-exit")).length, 1);
+  assert.ok(scene.entities.find(entity => entity.id === "cubz-exit").label.startsWith("BtnExit.tvm · "));
 });
 
 test("the mounted exit uses the archived Atmel return arrow and preserves its asset in Studio", () => {
