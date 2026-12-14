@@ -102,6 +102,35 @@ and five nested containers, with the two partial listings and five CRC
 warnings retained. These searches yielded no retained `Btn1.tvm`–`Btn32.tvm`
 or `BtnExit.tvm` and no internal-key action assignments.
 
+## Registration and click evidence checked on December 14
+
+Five copies of Atmel's `CubX.cpp`, including the separate Datalake checkout,
+contain the same `SetCubXMenuButtons` body inside a block comment. The active
+registration is in `CubZ (2).cpp`. That file includes `CubZ.h`, while the
+button members live in the separately archived `CubZ (2).h`. The matching
+manager copies the mesh, level and position in `CreateBouton`. The `Action`
+member is declared in its header and has no assignment in that registration.
+`CLCubZ::Close` starts the reverse sequence. The surviving source provides
+no click binding from `BtnExit.tvm` to that method. The independent Atmel
+host binds `fleche.TVM` to level 0.
+
+The additional checkout search covered 8,463 file paths, five binary files
+and 1,914 paths from the offline Git index. A separate scan recovered 16
+local entry names from the seven damaged or partially listed ZIP copies.
+These searches found no matching internal model. The historical Azure Git
+remote requires authentication, so its tree remains outside this pass.
+
+The [button references](../src/content/cubz-button-references.json) pin the
+load paths, menu numbering, visibility registration and Atmel return level.
+The menu and saved Studio objects use the exact filenames, including
+`BtnExit.tvm` on the shared mount. The `Sources des boutons` panel records
+the limits of the surviving dispatch code. The vendor command validates the
+three pinned C++ files in read-only mode.
+
+```powershell
+node scripts/vendor-cubz-button-references.mjs --archive=C:/Users/Yanik/codes/GraphysX --check
+```
+
 ## Current, deliberately reconstructed actions
 
 The topology and numbering below follow the C++; the themes, artwork, placements

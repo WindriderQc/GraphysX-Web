@@ -55,8 +55,8 @@ const RULES = [
   { match: /^(?:src\/archive-shadow-room2-scene\.ts|src\/content\/shadow-room2\.json|scripts\/vendor-shadow-room2\.mjs)$/, checks: ["archive-host-recovery", "meshlight", "studio-simple", "roundtrip"], label: "Room2 source composition and Studio", deploy: true },
   // CubZ owns only its authored document and application surface. Its ordinary v2
   // runtime, host and motion sampler retain the full-suite fallback below.
-  { match: /^src\/cubz-menu(?:-(?:app|scene|buttons))?\.(?:ts|css)$/, checks: ["cubz-menu", "cubz-buttons", "cubz-studio-framing", "cubx-atmel", "studio-simple", "my-creations", "roundtrip"], label: "CubZ authored mechanical menu and Studio handoff", deploy: true },
-  { match: /^scripts\/audit-cubz-buttons\.mjs$/, checks: [], label: "read-only CubZ archive audit", deploy: false },
+  { match: /^src\/(?:cubz-menu(?:-(?:app|scene|buttons))?\.(?:ts|css)|content\/cubz-button-references\.json)$/, checks: ["cubz-menu", "cubz-buttons", "cubz-studio-framing", "cubx-atmel", "studio-simple", "my-creations", "roundtrip"], label: "CubZ authored mechanical menu and Studio handoff", deploy: true },
+  { match: /^scripts\/(?:audit-cubz-buttons|vendor-cubz-button-references)\.mjs$/, checks: [], label: "read-only CubZ source verification and export", deploy: false },
   { match: /^(?:src\/archive-xml-worlds-(?:app|scene)\.ts|public\/assets\/ports\/archive-xml-(?:worlds(?:-v2)?|dominus-bush-v1)\.json|scripts\/(?:archive-xml-source|vendor-xml-worlds)\.mjs)$/, checks: [...family("xml-worlds"), "studio-simple", "my-creations", "roundtrip"], label: "archived XML documents and Studio handoff", deploy: true },
   { match: /^scripts\/vendor-archive-alternatives\.mjs$/, checks: [...family("xml-worlds", "native-gameplay"), "product-assets"], label: "archived XML bush and ArduinoGUI relief conversion", deploy: false },
   { match: /^public\/assets\/ports\/arduino-native\/(?:Metal03_[ABC]_normal\.bmp|metal03-variants-v1\.json)$/, checks: ["native-gameplay-arduino-effects", "product-assets"], label: "ArduinoGUI Level 3 archived relief assets", deploy: true },

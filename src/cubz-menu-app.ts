@@ -1,7 +1,7 @@
 import { Raycaster, Vector2, type Object3D } from "three";
 import type { PlatformHost } from "./platform-host";
 import { buildCubzMenu, cubzColorCommands, cubzMenuState, cubzResetCommands, cubzSequenceCommands, cubzStudioPose, loadCubzSource, type CubzAction } from "./cubz-menu-scene";
-import { CUBZ_MENUS, cubzButtonNumber, cubzDestination } from "./cubz-menu-buttons";
+import { CUBZ_ATMEL_RETURN_LEVEL, CUBZ_EXIT_FILENAME, CUBZ_MENUS, cubzButtonFilename, cubzButtonNumber, cubzDestination } from "./cubz-menu-buttons";
 import "./cubz-menu.css";
 
 export type CubzMenuApplication = { state: () => unknown; advanceTime: (milliseconds: number) => unknown; dispose: () => void };
@@ -42,12 +42,12 @@ export async function mountCubzMenu(root: HTMLElement, host: PlatformHost, onExi
       <a class="gx-cubz-atmel-link" href="${atmelLocation.pathname + atmelLocation.search}">Explorer aussi l’accueil Atmel : Terre, panneau et afficheurs →</a>
       <fieldset class="gx-cubz-choices"><legend>Huit blocs · quatre boutons chacun</legend><div>${CUBZ_MENUS.map((menu, index) => `<button type="button" data-cubz-choice="${index}" aria-label="Ouvrir le bloc ${index + 1} : ${menu.label}" aria-pressed="false"><b>0${index + 1}</b><small>${menu.short}</small></button>`).join("")}</div></fieldset>
       <div class="gx-cubz-status"><span data-cubz-status role="status">Choisis un bloc dans la vue ou ci-dessus.</span><div class="gx-cubz-progress" aria-hidden="true"><i></i></div></div>
-      <section class="gx-cubz-inside" data-cubz-inside hidden aria-labelledby="gx-cubz-menu-title"><h2 id="gx-cubz-menu-title">Le menu est ouvert.</h2><p>Quatre touches web sur les côtés. La flèche Atmel d’origine referme le cube.</p><div data-cubz-actions></div></section>
+      <section class="gx-cubz-inside" data-cubz-inside hidden aria-labelledby="gx-cubz-menu-title"><h2 id="gx-cubz-menu-title">Le menu est ouvert.</h2><p>Commandes Web associées aux noms de fichiers du C++.</p><div data-cubz-actions></div></section>
       <div class="gx-cubz-controls"><button type="button" data-cubz-close disabled>Refermer le menu</button><button type="button" data-cubz-pause disabled>Pause</button><button type="button" data-cubz-skip disabled title="Terminer le mouvement immédiatement">Aller au résultat</button></div>
       <div class="gx-cubz-secondary"><button type="button" data-cubz-saver>Animation d’attente</button><button type="button" data-cubz-reset>Revenir aux huit blocs</button></div>
       <button type="button" class="gx-cubz-studio" data-cubz-studio>Emporter cette pose dans le Studio ↗</button>
       <p class="gx-cubz-note" role="status" data-cubz-note></p>
-      <details class="gx-cubz-source"><summary>Retrouvé et reconstruit</summary><p>Le C++ confirme les trois acteurs TVA, les numéros des 32 touches, leur répartition par quatre et la sortie commune aux menus 1 à 8.</p><p><code>fleche.TVM</code> ramenait au menu principal dans l’ancien Atmel. Son maillage d’origine est monté sur la plaque de retour de CubZ. Le retour referme les pétales puis inverse la rotation.</p><p>Les 32 touches et leurs actions sont des adaptations web. Les maillages <code>Btn1.tvm</code> à <code>Btn32.tvm</code>, <code>BtnExit.tvm</code> et leurs affectations d’origine restent à retrouver.</p></details>
+      <details class="gx-cubz-source"><summary>Sources des boutons</summary><p>Le C++ inscrit 32 touches, quatre par bloc. Le gestionnaire conservé règle leur visibilité. Les maillages TVM internes et leurs actions de clic restent à retrouver.</p><p><code>${CUBZ_EXIT_FILENAME}</code> désigne la sortie commune aux huit blocs. Dans Atmel, le clic sur <code>fleche.TVM</code> ramenait au menu ${CUBZ_ATMEL_RETURN_LEVEL}. CubZ reprend cette flèche et referme les pétales avant le retour.</p></details>
       <p class="gx-cubz-help">Glisse pour tourner autour · molette pour zoomer<br>La flèche du panneau supérieur referme le cube.</p>
     </section>`;
   const find = <T extends HTMLElement = HTMLElement>(selector: string): T => surface.querySelector<T>(selector)!;
@@ -81,8 +81,10 @@ export async function mountCubzMenu(root: HTMLElement, host: PlatformHost, onExi
     if (find("#gx-cubz-menu-title").textContent !== menuTitle) find("#gx-cubz-menu-title").textContent = menuTitle;
     if (current.phase === "opened" && current.choice !== null && current.choice !== lastMenu) {
       lastMenu = current.choice;
-      find("[data-cubz-actions]").innerHTML = CUBZ_MENUS[current.choice].buttons.map((button, slot) =>
-        `<button type="button" data-cubz-action="${button.action}" data-cubz-button="${cubzButtonNumber(current.choice!, slot)}"><span>${slot + 1} <small>BTN ${String(cubzButtonNumber(current.choice!, slot)).padStart(2, "0")}</small></span><b>${button.label}</b></button>`).join("");
+      find("[data-cubz-actions]").innerHTML = CUBZ_MENUS[current.choice].buttons.map((button, slot) => {
+        const number = cubzButtonNumber(current.choice!, slot);
+        return `<button type="button" data-cubz-action="${button.action}" data-cubz-button="${number}"><span>${slot + 1} <small>${cubzButtonFilename(number)}</small></span><b>${button.label}</b></button>`;
+      }).join("");
     }
     find<HTMLButtonElement>("[data-cubz-close]").disabled = current.phase !== "opened";
     find("[data-cubz-close]").hidden = current.phase !== "opened";

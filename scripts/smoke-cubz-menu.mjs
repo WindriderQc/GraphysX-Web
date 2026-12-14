@@ -227,6 +227,9 @@ try {
   await page.locator(".gx-ed-toolbar").getByRole("button", { name: "Save", exact: true }).click();
   const saved = JSON.parse(await waitForStoredScene(page, "CubZ smoke pose"));
   assert.equal(saved.entities.filter(entity => entity.tags?.includes("cubz-source-mesh")).length, 132);
+  const savedButtonReferences = saved.entities.filter(entity => entity.tags?.includes("reconstructed-button-model"))
+    .map(entity => entity.label.split(" · ")[0]).sort();
+  assert.deepEqual(savedButtonReferences, [...Array.from({ length: 32 }, (_, slot) => `Btn${slot + 1}.tvm`), "BtnExit.tvm"].sort());
   const downloadEvent = page.waitForEvent("download"); await page.locator(".gx-ed-toolbar").getByRole("button", { name: "Export", exact: true }).click();
   const download = await downloadEvent; await download.saveAs(path.join(artifacts, "cubz-studio-pose.json"));
   await page.click(".gx-ed-exit");
@@ -236,6 +239,8 @@ try {
   await page.goto(new URL("?host=editor&paused=1&localScene=CubZ%20smoke%20pose", base).href);
   await page.waitForFunction(() => window.__GRAPHYSX__?.state()?.world.id === "archive-cubz-menu-pose");
   assert.equal(await page.evaluate(() => window.__GRAPHYSX__.query({ tag: "cubz-source-mesh" }).length), 132);
+  assert.deepEqual(await page.evaluate(() => window.__GRAPHYSX__.query({ tag: "reconstructed-button-model" })
+    .map(entity => entity.label.split(" · ")[0]).sort()), savedButtonReferences);
   await page.goto(new URL("?app=cubx&intro=0", base).href);
   await page.locator('[data-cubz-choice="0"]').waitFor();
   await page.evaluate(() => {

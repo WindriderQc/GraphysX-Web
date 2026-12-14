@@ -96,6 +96,13 @@ de CubZ. Les 32 touches conservent les actions Web. Les 33 fichiers nommés
 `Btn1.tvm` à `Btn32.tvm` et `BtnExit.tvm` ainsi que leurs affectations natives
 restent à retrouver. [Source du retour](CUBZ_BUTTONS.md#recovered-return-arrow)
 
+Le contrôle des variantes Atmel retrouve l’inscription des touches dans un
+bloc commenté. Le brouillon CubZ confirme les chemins et les niveaux.
+Le gestionnaire conserve un champ `Action` sans affectation dans l’inscription.
+Le menu et le Studio affichent désormais les noms TVM attestés.
+Le dépôt Azure historique demande un accès authentifié.
+[Sources des boutons](CUBZ_BUTTONS.md#registration-and-click-evidence-checked-on-december-14)
+
 ## Variantes d’archives du 13 décembre 2026
 
 | Dossier | Résultat |

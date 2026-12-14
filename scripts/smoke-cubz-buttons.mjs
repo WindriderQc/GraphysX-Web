@@ -88,7 +88,9 @@ try {
       if (slot) await open(choice);
       const { number, action } = buttons[slot];
       assert.equal(number, choice * 4 + slot + 1);
-      assert.equal(await page.locator(`[data-cubz-button="${number}"]`).textContent().then(text => text.includes(buttons[slot].label)), true);
+      const control = page.locator(`[data-cubz-button="${number}"]`);
+      assert.equal(await control.locator("small").textContent(), `Btn${number}.tvm`);
+      assert.equal(await control.locator("b").textContent(), buttons[slot].label);
       const download = action === "export" ? page.waitForEvent("download") : null;
       await clickMesh(`cubz-action-${choice}-${action}`);
       if (destinations.has(action)) {
@@ -108,7 +110,11 @@ try {
         if (action === "colors") assert.equal(state.diagnostic, true);
         if (action === "inspect") assert.deepEqual(await page.evaluate(() => window.__GRAPHYSX__.state().selectedIds), ["cubz-open-rig"]);
         if (["cores", "cylinders", "petals"].includes(action)) assert.equal(await page.evaluate(() => window.__GRAPHYSX__.state().selectedIds.length), { cores: 8, cylinders: 12, petals: 24 }[action]);
-        if (action === "provenance") assert.equal(await page.locator(".gx-cubz-source").evaluate(details => details.open), true);
+        if (action === "provenance") {
+          const source = page.locator(".gx-cubz-source");
+          assert.equal(await source.evaluate(details => details.open), true);
+          assert.deepEqual(await source.locator("code").allTextContents(), ["BtnExit.tvm", "fleche.TVM"]);
+        }
         if (["front", "back", "top", "frame"].includes(action)) {
           const direction = await page.evaluate(() => {
             const host = window.__GRAPHYSX_HOST__; return host.camera.position.clone().sub(host.orbitTarget).toArray();
