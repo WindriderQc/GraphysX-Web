@@ -66,6 +66,8 @@ export interface PhysicsBodyDefinition {
   mode: PhysicsBodyMode;
   /** Used only by dynamic bodies; adapters force all other modes to zero mass. */
   mass?: number;
+  /** Optional moments at the body origin about its local X/Y/Z axes, in mass × world-unit². */
+  principalInertia?: PhysicsVector3;
   transform: PhysicsTransform;
   shapes: readonly PhysicsShapeDefinition[];
   material?: PhysicsMaterialDefinition;

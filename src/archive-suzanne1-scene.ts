@@ -25,7 +25,7 @@ import suzanne1 from "./content/suzanne1-ascii-scene.json";
  * the recorded `Grass.jpg` binding lands on the folder's surviving `GrassSample.jpg`).
  *
  * Honest fidelity split:
- * - faithful: all 208 wall cubes (dynamic, as archived — this arena is pushable), 15 ring
+ * - faithful: all 208 wall cube placements, 15 ring
  *   pickups at archived cells wearing `ZRing.png` and spinning at the archived 0.1°/ms, the
  *   3 pistons at archived cells/orientations with the archived ±0.5 travel, 45 chain
  *   assemblies at archived cells with archived per-link scales, line gates between the
@@ -34,7 +34,7 @@ import suzanne1 from "./content/suzanne1-ascii-scene.json";
  * - adapted: piston plates run a constant-speed kinematic oscillation (the archive drove
  *   them with an asymmetric 50/-1 slider-joint force pair; no joint vocabulary exists here);
  *   chains stand as static stacks (archived ball-joint link dynamics need that same missing
- *   joint vocabulary); wall mass is not in the record (1 assumed); the sky is `lostvalley`
+ *   joint vocabulary); this presentation uses pushable walls with mass 1; the sky is `lostvalley`
  *   (the record says "SkyX/LostValley branch-dependent" — one branch had to be picked).
  * - absent: the two CubX anchors (their runtime menu state is recorded as unresolved), the
  *   XML airplane (its .x mesh is not converted in this repo), the screenshot branch's random
@@ -79,8 +79,8 @@ function buildEntities(): AgentWorldEntityDefinition[] {
     tags: ["suzanne1", "floor"],
   });
 
-  // Walls — every one DYNAMIC, as archived: this arena's signature is that the maze itself
-  // can be shoved. Mass is not in the record; 1 per cube is the disclosed assumption.
+  // Archive Cup uses pushable walls. The Scene3D profile applies the fixed
+  // ASCII walls from its C++ loader on top of this board composition.
   for (const wall of data.walls as any[]) {
     entities.push({
       id: `suzanne1-wall-${wall.x}-${wall.z}`,

@@ -247,18 +247,76 @@ test('both Scene3D games export the original roll torque, cage and jump impulse'
   }
 });
 
+test('both Suzanne profiles save the measured contact pairs and fixed ASCII walls', () => {
+  for (const profile of ['scene3d-suzanne1', 'scene3d-suzanne2']) {
+    const scene = compose(profile), { entities, rules } = scene;
+    const player = entities.find(entity => entity.id === rules.subjectId);
+    const floor = entities.find(entity => entity.tags.includes('floor') && entity.physics?.material === 'ground');
+    const walls = entities.filter(entity => entity.tags.includes('wall') && entity.physics?.material === 'wall');
+    const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-10, `${actual} != ${expected}`);
+    const pair = (surface, expectedFriction, expectedRebound) => {
+      close(Math.sqrt(player.physics.friction * surface.physics.friction), expectedFriction);
+      close(Math.sqrt(player.physics.restitution * surface.physics.restitution), expectedRebound);
+    };
+    assert.equal(walls.length, profile.endsWith('1') ? 208 : 315);
+    assert.equal(player.physics.linearDamping, .1045);
+    assert.equal(player.physics.angularDamping, .1045);
+    for (const moment of player.physics.principalInertia) close(moment, .0105 * 2.4 ** 2);
+    assert.ok(player.steering.angularSpeedCap > 34.5, 'the measured glancing hit must keep its spin');
+    pair(floor, .5, .3);
+    for (const wall of walls) {
+      assert.equal(wall.physics.mode, 'static');
+      assert.equal(wall.physics.mass, 0);
+      pair(wall, .8, .4);
+    }
+    assert.doesNotThrow(() => validateStoredSceneDefinition(scene));
+  }
+});
+
+test('measured Newton bounces and oblique spin are reproduced by the Rapier adapter', () => {
+  execFileSync(process.execPath, ['scripts/probe-suzanne-contacts.mjs'], { stdio: 'pipe' });
+});
+
+test('principal inertia survives reloading and can be cleared on an existing ball', () => {
+  const scene = compose('scene3d-suzanne1');
+  const subject = scene.rules.subjectId;
+  const expected = scene.entities.find(entity => entity.id === subject).physics.principalInertia;
+  const runtime = new AgentWorldRuntime(scene), api = createAgentWorldApi(runtime);
+  const read = () => api.exportDocument().entities.find(entity => entity.id === subject).physics;
+  try {
+    assert.deepEqual(read().principalInertia, expected);
+    for (const invalid of [[.01, .01], [.01, 0, .01], [1e13, .01, .01]]) {
+      const broken = structuredClone(scene);
+      broken.entities.find(entity => entity.id === subject).physics.principalInertia = invalid;
+      assert.throws(() => validateStoredSceneDefinition(broken), /principalInertia/);
+      assert.equal(api.update(subject, { physics: { principalInertia: invalid } }).ok, false);
+      assert.deepEqual(read().principalInertia, expected);
+    }
+    assert.ok(api.update(subject, { physics: { principalInertia: null } }).ok);
+    const saved = api.exportDocument();
+    const earlier = new AgentWorldRuntime(saved);
+    try {
+      assert.equal(read().principalInertia, undefined);
+      assert.equal(createAgentWorldApi(earlier).exportDocument().entities.find(entity => entity.id === subject).physics.principalInertia, undefined);
+    } finally { earlier.dispose(); }
+  } finally { runtime.dispose(); }
+});
+
 test('the saved Scene3D torque player can jump only from ground', () => {
   const { entities, rules } = compose('scene3d-suzanne1');
   const player = entities.find(entity => entity.id === rules.subjectId);
   const checkJump = (material, driveMode) => {
     const { arrowId: _arrow, ...steering } = player.steering;
+    const physics = driveMode === 'force'
+      ? { mode: 'dynamic', mass: 1.7, material: 'ball', friction: .55, restitution: .5 }
+      : player.physics;
     const runtime = new AgentWorldRuntime({
       schema: 'graphysx.agent-world/v2', id: 'suzanne-jump-proof', label: 'Suzanne jump',
       environment: { ground: { visible: false } },
       rules: { schema: 'graphysx.agent-rules/v1', subjectId: player.id, completion: 'manual',
         presentation: { ...rules.presentation, lastLapTrace: false } },
       entities: [
-        { ...player, steering: { ...steering, driveMode }, transform: { position: [0, 3, 0] } },
+        { ...player, physics, steering: { ...steering, driveMode }, transform: { position: [0, 3, 0] } },
         { id: 'surface', type: 'box', transform: { position: [0, -.5, 0] },
           geometry: { width: 10, height: 1, depth: 10 }, physics: { mode: 'static', material } },
       ],
@@ -288,7 +346,7 @@ test('the saved Scene3D torque player can jump only from ground', () => {
   assert.equal(wall.air, 0);
   assert.ok(Math.abs(wall.surface) < .2, 'a wall contact does not rearm the jump');
   const earlierSave = checkJump('ground', 'force');
-  assert.ok(earlierSave.air > 0 && earlierSave.surface > 0, 'earlier force-driven documents keep their stored behavior');
+  assert.ok(earlierSave.air > 0 && earlierSave.surface > 0, 'earlier force-driven documents keep their stored behavior: ' + JSON.stringify(earlierSave));
 });
 
 test('both Suzanne games compose the recovered StockRoom flight as editable entities', () => {

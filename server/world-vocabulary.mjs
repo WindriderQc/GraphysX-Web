@@ -127,6 +127,7 @@ const describe = {
   pixels: { width: "Integer texel columns.", height: "Integer texel rows.", rgba: "Flat RGBA unsigned byte array, exactly width*height*4 entries, bottom row first." },
   physics: {
     linearDamping: "Optional linear damping0..100; unchanged default0.08.", angularDamping: "Optional angular damping0..100; unchanged default0.08.",
+    principalInertia: "Optional three positive moments about the local body axes in mass × world-unit². Affects dynamic bodies. Null uses the collider geometry.",
     mode: "static never moves; dynamic falls and collides; kinematic moves by behaviors; trigger only notices crossings.",
     mass: "Kilograms, dynamic bodies.", material: "Named friction/restitution preset.", friction: "0..1.", restitution: "Bounciness 0..1.",
     linearVelocity: "Initial m/s.", angularVelocity: "Initial rad/s.", collider: "Models: auto, convex-hull, or static trimesh. Inline meshes: explicit convex-hull or static trimesh; auto is refused.",

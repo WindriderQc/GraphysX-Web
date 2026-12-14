@@ -76,6 +76,51 @@ Le Studio sauvegarde la cage et les réglages de conduite. **Tester le jeu**
 reprend la conduite au neutre. Les scènes déjà enregistrées avec une poussée
 en force conservent ce mode. [Contrôle navigateur](../scripts/smoke-native-gameplay.mjs).
 
+## Contacts bille-sol et bille-mur
+
+Le chargeur Scene3D crée les groupes Newton dans l’ordre BALL 1, HUMAN 2,
+FINISH 3, GROUND 4, WALL 5. L’appel qui fixe l’élasticité à 0,3 transmet les
+valeurs de l’énumération (1 et 4) et règle donc la paire bille-sol. La paire
+bille-mur reçoit l’élasticité Newton par défaut de 0,4. Le frottement passe
+par les identifiants résolus et applique au mur 1,1 en statique et 0,8 en
+glissement. Le glissement au sol garde la valeur par défaut de 0,5. Le callback
+sol réarme le saut et celui du mur journalise le contact.
+[Sources et mesures Newton](../scripts/fixtures/suzanne-contacts.json).
+
+Les murs ASCII `#`, `Z`, `z` et `s` utilisent la masse zéro du constructeur
+`STEntityParam`. Les 208 murs de Suzanne 1 et les 315 de Suzanne 2 sont
+donc fixes dans **Petits jeux · les versions d’origine**. Archive Cup garde
+sa version à murs déplaçables.
+
+Les essais isolés exécutent Newton 3.14 et Rapier à 60 Hz, avec une bille
+de rayon source 0,3. Pour Rapier, les dimensions, vitesses, gravité de la
+sonde et moments d’inertie suivent l’échelle ×2,4. Le rapport de rebond
+est la vitesse normale sortante divisée par la vitesse entrante. La rotation
+est mesurée juste après le premier choc.
+
+| Mesure | Newton | Rapier avant | Rapier actuel |
+| --- | ---: | ---: | ---: |
+| Rebond au sol | 0,271 | 0,158 | 0,299 |
+| Rebond de face au mur | 0,400 | 0,200 | 0,399 |
+| Rotation après un choc oblique au sol (rad/s) | 7,15 | 5,98 | 7,70 |
+| Rotation après un choc rasant au mur (rad/s) | 34,43 | 4,56 | 34,53 |
+
+Le port garde les coefficients de rebond lus dans les sources, les
+coefficients de glissement et les moments d’inertie de `matrix_setMass`.
+Rapier utilise un coefficient de frottement par paire. La souplesse du
+contact et la transition statique/glissement relèvent de son solveur.
+Le jeu garde sa gravité de scène et un plafond de rotation Web de 60 rad/s.
+Le Studio conserve les paramètres de contact et les murs fixes. Une
+scène enregistrée avant ce lot garde ses propres paramètres.
+
+Le [contrôle navigateur](../scripts/smoke-suzanne-contacts.mjs) lâche la bille
+sur le sol et la lance contre un mur de chacun des deux plateaux. Il vérifie
+le rebond, l’immobilité du mur et reprend le même essai après sauvegarde
+et redémarrage du Studio. La [sonde Rapier](../scripts/probe-suzanne-contacts.mjs)
+rejoue les cas mesurés. La [sonde Newton](../scripts/probe-suzanne-newton.cs)
+se compile en x86 avec `System.Web.Extensions.dll` et s’exécute à côté de
+la copie de travail du DLL épinglé dans le relevé.
+
 ## Lancer de bille et résultats de Suzanne
 
 `Scene3D/GamePlayScreen.cpp` relie **B** à `shotBullet` avec `metal13.jpg`, la
