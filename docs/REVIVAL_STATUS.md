@@ -64,6 +64,30 @@ règles et sauvegardes utilisent le monde v2. Les squelettes natifs Zombie ne so
 accompagnés d’une IA native achevée. Les 50 PNG de flamme retrouvés dans StockRoom
 s’animent à 15 images/s dans la chasse Web et dans ArduinoGUI Level 2.
 
+## Acteurs de Suzanne et salle Room2
+
+Les deux marqueurs `C` de chacun des Suzanne chargent maintenant
+`CubXScreensaver.tva` aux coordonnées de l’ASCII. La boucle de 25 secondes
+à 30 images/s a été mesurée dans la DLL TV3D et suit la scène jusque dans
+le Studio. [Placement, vitesse et mesures](NATIVE_GAMEPLAY_REVIVAL.md#les-acteurs-cubx-dans-les-deux-suzanne)
+
+**Archives → Salle d’ombres Room2** ouvre la composition du démonstrateur
+`#23 HLSL_Shadow_Mapping`. Le maillage `room2.tvm` utilise sa position
+(0, −12,5, 0), son échelle 2 et ses cartes diffuse/normale. La théière
+à l’échelle 3 provient d’une capture de `CTVMesh::CreateTeapot()` dans
+la même DLL que le projet. Le repère de lumière et le point lumineux
+reprennent (0, 15, 0). L’entrée reprend la pose initiale de la caméra.
+À la réouverture, le Studio cadre la théière et le repère lumineux.
+Le rendu utilise le filtrage d’ombre actuel. Les 25
+échantillons cubiques et la profondeur D3D restent documentés dans la
+source du démonstrateur. La galerie de comparaison meshlight reste disponible.
+[Source et paramètres épinglés](../scripts/vendor-shadow-room2.mjs)
+
+Dans la version native inspectée, `NO_SCENE` instancie `CLDefaultScene`
+avec quatre chemins vides. Son `Render` est vide. La fiche du terrain
+par défaut renvoie à l’observatoire des équations d’atmosphère. Les scènes
+où l’eau est réellement chargée restent les références pour sa reprise.
+
 ## Retour du menu CubZ
 
 Le clic sur la flèche `fleche.TVM` ramenait au niveau 0 dans l’ancien Atmel.

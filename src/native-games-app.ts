@@ -12,6 +12,7 @@ import { ARDUINO_PROFILES, arduinoProfile } from "./arduino-profiles";
 import { arduinoRecord, arduinoRecordLabel, refreshArduinoRecord } from "./arduino-records";
 import { isScene3dSuzanne } from "./scene3d-gameplay-extras";
 import { SCENE3D_PLANET_TAG } from "./scene3d-host-scene";
+import { SCENE3D_CUBX_TAG, suzanneCubxEvidence } from "./scene3d-cubx-scene";
 import "./native-games.css";
 
 export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: () => void, onStudio: () => void) {
@@ -19,12 +20,12 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
   let source: NativeGamesSource | null = null, unity: Ballz18Source | undefined, selected = new URLSearchParams(location.search).get("profile") ?? "scene3d-suzanne1", creating = false, foreign = false, authored = false, disposed = false, busy = true, generation = 0, notice = "Chargement des sources…", created = false, ready = false, wasPlaying = false, lastPhase: string | undefined;
   const ephemeralEntities = new Set<string>();
   const previous = { title: document.title, orbit: host.orbitEnabled };
-  let flightView = false;
+  let flightView = false, cubxView: number | null = null;
   const surface = document.createElement("section"); surface.className = "gx-native-games"; surface.setAttribute("aria-label", "Petits jeux d’origine");
   surface.innerHTML = `<header class="gx-ng-header"><button data-ng-home>← Accueil</button><span>Archives / Jeux d’origine</span><button data-ng-studio>Ouvrir dans le Studio ↗</button></header>
     <article class="gx-ng-card"><p class="gx-ng-kicker">LES COMPORTEMENTS RETROUVÉS</p><h1>Rejoue les sources.</h1><p>Choisis une version, explore ses règles et sa caméra, puis conserve ta scène dans le Studio.</p>
     <label>Version retrouvée<select data-ng-profile aria-label="Version d’origine"></select></label><p data-ng-summary></p><p data-ng-record hidden></p><button class="gx-ng-primary" data-ng-play>Jouer la source</button>
-    <div class="gx-ng-views"><button data-ng-frame>Vue d’ensemble</button><button data-ng-flight hidden>Vue du trajet</button></div><button data-ng-retry hidden>Réessayer le chargement</button>
+    <div class="gx-ng-views"><button data-ng-frame>Vue d’ensemble</button><button data-ng-flight hidden>Vue du trajet</button><button data-ng-cubx hidden>Voir CubX</button></div><button data-ng-retry hidden>Réessayer le chargement</button>
     <label data-ng-metal03-controls hidden>Relief des blocs<select data-ng-metal03 aria-label="Relief des blocs"><option value="">Texture seule</option>${ARDUINO_METAL03_VARIANTS.map(variant=>`<option value="${variant.id}">${variant.label}</option>`).join("")}</select></label>
     <div data-ng-math hidden><label>Formule<select data-ng-formula aria-label="Formule source"><option value="parabola">Parabole · ax² + bx + c</option><option value="slope">Pente · mx + b</option></select></label><div class="gx-ng-parameters"></div><p>X reste sans effet, comme dans les équations retrouvées.</p></div>
     <p data-ng-notice role="status"></p><details><summary>Origine et adaptations</summary><p data-ng-camera></p><p data-ng-archived-record hidden></p><p>Les règles et la configuration caméra sont enregistrées dans le document. Le solveur, les commandes sûres et l’interface responsive utilisent le moteur actuel.</p><p>Les modes « tous les anneaux », « 5/10 tours » et « 2/5 minutes » de l’ancien en-tête étaient des TODO sans branchement retrouvé ; ils ne sont pas annoncés comme des modes natifs terminés.</p><a href="${NATIVE_GAMES_SOURCE}" target="_blank" rel="noopener">Voir les sources et leurs empreintes ↗</a>
@@ -44,8 +45,11 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
   const frame = () => {
     if (!owned()) return;
     // Keep the board large beside the card. Include the outlying flight on request.
-    const objects = api.query({}).filter(e => e.parentId === null && e.type !== "terrain" && !e.tags.includes(SCENE3D_PLANET_TAG)
-      && (flightView || !e.tags.some(tag => tag === SUZANNE_FLIGHT_TAG || tag === "arduino-airfield"))).map(e => host.world.getEntityObject(e.id)).filter((o): o is NonNullable<typeof o> => Boolean(o));
+    const subjects = cubxView === null
+      ? api.query({}).filter(e => e.parentId === null && e.type !== "terrain" && !e.tags.includes(SCENE3D_PLANET_TAG)
+        && (flightView || !e.tags.some(tag => tag === SUZANNE_FLIGHT_TAG || tag === "arduino-airfield")))
+      : api.query({ tag: SCENE3D_CUBX_TAG, ids: ["scene3d-cubx-" + (cubxView + 1)] });
+    const objects = subjects.map(e => host.world.getEntityObject(e.id)).filter((o): o is NonNullable<typeof o> => Boolean(o));
     const bounds = visibleSceneBounds(objects); if (bounds.isEmpty()) return;
     const center = bounds.getCenter(new Vector3()), compact = innerWidth < 740, panel = el(".gx-ng-card").getBoundingClientRect(), header = el(".gx-ng-header").getBoundingClientRect();
     const left = compact ? 16 : panel.right + 16, rightEdge = innerWidth - 24, top = header.bottom + 16, bottom = compact ? panel.top - 16 : innerHeight - 24;
@@ -69,7 +73,9 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     el<HTMLSelectElement>("[data-ng-profile]").disabled = busy || foreign || authored;
     let summary = p?.summary ?? "Les sources sont en cours de lecture.";
     if (p?.kind === "collection") {
-      summary = flightView ? "Les sept points du trajet d’AirplaneLP sont reliés en jaune."
+      summary = cubxView !== null
+        ? "CubX " + (cubxView + 1) + " sur 2. Le cycle d’origine de 25 secondes s’anime pendant la partie."
+        : flightView ? "Les sept points du trajet d’AirplaneLP sont reliés en jaune."
         : "Maintiens le clic pour rouler vers le pointeur. Deux anneaux terminent le niveau. Après un tour valide, le trajet de ta bille s’affiche.";
     }
     el("[data-ng-summary]").textContent = summary;
@@ -93,18 +99,23 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     el("[data-ng-camera]").textContent = p?.cameraNote ?? "";
     el("[data-ng-evidence]").textContent = p ? JSON.stringify({
       sources: p.sources, rules: api.rules.get(), archiveFindings: source?.findings,
-      ...(p.kind === "collection" ? { airplane: suzanneAirplaneEvidence } : {}),
+      ...(p.kind === "collection" ? { airplane: suzanneAirplaneEvidence, cubx: suzanneCubxEvidence } : {}),
       ...(p.kind === "lap-score" ? { revision: arduinoEvidence.revision, files: arduinoEvidence.sources } : {}),
     }, null, 2) : "";
     el("[data-ng-notice]").textContent = foreign ? "Une autre scène est ouverte. Le Studio la conservera." : notice || (authored ? "Scène modifiée. Garde tes changements dans le Studio avant de choisir une autre source." : "Les paramètres, objets masqués et modifications restent éditables et sauvegardables.");
     el<HTMLButtonElement>("[data-ng-play]").disabled = !ready || !owned();
     el("[data-ng-play]").textContent = p?.kind === "formula" ? "Explorer la formule" : "Jouer la source";
     el<HTMLButtonElement>("[data-ng-frame]").disabled = !owned();
-    el("[data-ng-frame]").setAttribute("aria-pressed", String(!flightView));
+    el("[data-ng-frame]").setAttribute("aria-pressed", String(!flightView && cubxView === null));
     const flightButton = el<HTMLButtonElement>("[data-ng-flight]");
     flightButton.hidden = p?.kind !== "collection" || !owned();
     flightButton.disabled = !ready;
     flightButton.setAttribute("aria-pressed", String(flightView));
+    const cubxButton = el<HTMLButtonElement>("[data-ng-cubx]");
+    cubxButton.hidden = flightButton.hidden;
+    cubxButton.disabled = !ready;
+    const cubxLabel = cubxView === null ? "Voir CubX" : "Autre CubX";
+    if (cubxButton.textContent !== cubxLabel) cubxButton.textContent = cubxLabel;
     el("[data-ng-math]").hidden = p?.kind !== "formula" || !owned();
   };
   const choose = async (id: string) => {
@@ -117,7 +128,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
       if (foreign || authored || host.world.getClock().revision !== revision) { foreign = true; busy = false; return render(); }
       creating = true;
       try { composeNativeGame(api, source, p, unity); } finally { creating = false; }
-      selected = id; flightView = false; created = true; authored = false; busy = false; notice = ""; ephemeralEntities.clear(); el("[data-ng-retry]").hidden = true;
+      selected = id; flightView = false; cubxView = null; created = true; authored = false; busy = false; notice = ""; ephemeralEntities.clear(); el("[data-ng-retry]").hidden = true;
       host.setMode("scene"); host.setOrbitEnabled(true); api.pause(true);
       const url = new URL(location.href); url.searchParams.set("profile", id); history.replaceState(null, "", url.pathname + url.search);
       frame(); render();
@@ -126,8 +137,15 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     } catch (error) { creating = false; if (disposed) return; busy = false; notice = String(error); el("[data-ng-retry]").hidden = false; render(); }
   };
   for (const [selector, callback] of [["[data-ng-home]", onHome], ["[data-ng-studio]", studio]] as const) el(selector).onclick = callback;
-  el("[data-ng-frame]").onclick = () => { flightView = false; frame(); render(); };
-  el("[data-ng-flight]").onclick = () => { flightView = true; frame(); render(); };
+  el("[data-ng-frame]").onclick = () => { flightView = false; cubxView = null; frame(); render(); };
+  el("[data-ng-flight]").onclick = () => { flightView = true; cubxView = null; frame(); render(); };
+  el("[data-ng-cubx]").onclick = () => {
+    if (!owned() || !ready) return;
+    cubxView = cubxView === 0 ? 1 : 0;
+    flightView = false;
+    frame();
+    render();
+  };
   el("[data-ng-play]").onclick = () => { if (owned() && ready) { host.setMode("play"); api.pause(false); render(); } };
   el("[data-ng-menu]").onclick = () => { if (owned()) { host.setMode("scene"); api.pause(true); frame(); render(); } };
   el("[data-ng-retry]").onclick = () => { el("[data-ng-retry]").hidden = true; if (source) void choose(selected); else void loadSource(); };

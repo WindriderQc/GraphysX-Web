@@ -157,7 +157,7 @@ Source : 3. Implemented legacy scene classes and modes, ligne 72 du recensement.
 - Accueil → Archives — `archive-day-night-rig` ; [branchement](../src/main.ts).
 - Accueil → Archives → Impreza — [?app=impreza](https://graphysx.specialblend.ca/?app=impreza) ; [branchement](../src/main.ts).
 
-À poursuivre : L’assemblage CLDefaultScene complet, eau/réflexion/réfraction et éclairage exact.
+À poursuivre : CLDefaultScene reçoit quatre chemins vides dans NO_SCENE et son Render est vide. Les scènes de véhicule restent la référence pour l’eau, sa réflexion et sa réfraction.
 
 Implémentation / données : [src/archive-day-night-scene.ts](../src/archive-day-night-scene.ts), [src/impreza-scene.ts](../src/impreza-scene.ts).
 
@@ -441,32 +441,32 @@ Contrôles liés : [ballz18.test.mjs](../test/ballz18.test.mjs), [torque-waypoin
 
 Source : 4. Authored BallZ arenas, ligne 109 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu, saute depuis le sol et retrouve le rebond, le glissement et l’inertie mesurés avec Newton. Les murs ASCII sont fixes. Le Studio conserve ces réglages.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu, saute depuis le sol et retrouve le rebond, le glissement et l’inertie mesurés avec Newton. Les murs ASCII sont fixes. Le Studio conserve ces réglages. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Les acteurs CubX, le couplage physique de l’avion et les différences de souplesse et de frottement entre solveurs restent à établir.
+À poursuivre : Le couplage Newton de l’avion et les écarts de souplesse et de frottement entre solveurs restent à établir. Les modes TODO demeurent documentés.
 
-Implémentation / données : [src/archive-suzanne1-scene.ts](../src/archive-suzanne1-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/suzanne-airplane-scene.ts](../src/suzanne-airplane-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json).
+Implémentation / données : [src/archive-suzanne1-scene.ts](../src/archive-suzanne1-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/suzanne-airplane-scene.ts](../src/suzanne-airplane-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json), [src/scene3d-cubx-scene.ts](../src/scene3d-cubx-scene.ts).
 
-Contrôles liés : [smoke-suzanne1.mjs](../scripts/smoke-suzanne1.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
+Contrôles liés : [smoke-suzanne1.mjs](../scripts/smoke-suzanne1.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-archive-host-recovery.mjs](../scripts/smoke-archive-host-recovery.mjs).
 
 <a id="archive-census-30"></a>
 ## 30. Suzanne 2
 
 Source : 4. Authored BallZ arenas, ligne 110 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne2` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Le couplage Newton de l’avion et les différences de souplesse et de frottement entre solveurs restent à établir. Les modes TODO demeurent documentés.
+À poursuivre : Le couplage Newton de l’avion et les écarts de souplesse et de frottement entre solveurs restent à établir. Les modes TODO demeurent documentés.
 
-Implémentation / données : [src/archive-suzanne2-scene.ts](../src/archive-suzanne2-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/suzanne-airplane-scene.ts](../src/suzanne-airplane-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json).
+Implémentation / données : [src/archive-suzanne2-scene.ts](../src/archive-suzanne2-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/suzanne-airplane-scene.ts](../src/suzanne-airplane-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json), [src/scene3d-cubx-scene.ts](../src/scene3d-cubx-scene.ts).
 
-Contrôles liés : [smoke-suzanne2.mjs](../scripts/smoke-suzanne2.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
+Contrôles liés : [smoke-suzanne2.mjs](../scripts/smoke-suzanne2.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-archive-host-recovery.mjs](../scripts/smoke-archive-host-recovery.mjs).
 
 <a id="archive-census-31"></a>
 ## 31. World 1
@@ -758,15 +758,16 @@ Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mj
 
 Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 165 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le labo meshlight reprend les équations et cartes Room2. Un sky.tvm seul est un composant, pas une scène supplémentaire.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La salle et la théière d’origine du démonstrateur #23 reprennent leurs échelles, cartes et lumière. Le labo meshlight conserve la comparaison des matériaux.
 
+- Accueil → Archives → Salle d’ombres Room2 — `archive-shadow-room2` ; [branchement](../src/main.ts).
 - Accueil → Archives — `archive-meshlight-lab` ; [branchement](../src/main.ts).
 
-À poursuivre : Comparer le noyau d’ombres natif, les coefficients et la composition Room2/SkySpace.
+À poursuivre : Le cube de profondeur D3D, son noyau de 25 échantillons et le rendu pixel à pixel restent à qualifier. Le composant sky.tvm garde sa provenance séparée.
 
-Implémentation / données : [src/archive-meshlight-scene.ts](../src/archive-meshlight-scene.ts), [src/archive-meshlight-material.ts](../src/archive-meshlight-material.ts).
+Implémentation / données : [src/archive-meshlight-scene.ts](../src/archive-meshlight-scene.ts), [src/archive-meshlight-material.ts](../src/archive-meshlight-material.ts), [src/archive-shadow-room2-scene.ts](../src/archive-shadow-room2-scene.ts).
 
-Contrôles liés : [smoke-meshlight.mjs](../scripts/smoke-meshlight.mjs).
+Contrôles liés : [smoke-meshlight.mjs](../scripts/smoke-meshlight.mjs), [smoke-archive-host-recovery.mjs](../scripts/smoke-archive-host-recovery.mjs).
 
 <a id="archive-census-51"></a>
 ## 51. Dominus Environment / Port WIP
@@ -820,12 +821,13 @@ Contrôles liés : [hunt.test.mjs](../test/hunt.test.mjs), [hunt-runtime.test.mj
 
 Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 169 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le labo meshlight expose le parallax/specular récupéré et les cartes DDS ; cette fiche rejoint le même laboratoire que Room2.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La salle et la théière d’origine du démonstrateur #23 reprennent leurs échelles, cartes et lumière. Le labo meshlight conserve la comparaison des matériaux.
 
+- Accueil → Archives → Salle d’ombres Room2 — `archive-shadow-room2` ; [branchement](../src/main.ts).
 - Accueil → Archives — `archive-meshlight-lab` ; [branchement](../src/main.ts).
 
-À poursuivre : Noyau d’ombres HLSL natif et comparaison du rendu ; ne pas compter le labo deux fois comme nouvelle scène.
+À poursuivre : Le cube de profondeur D3D, son noyau de 25 échantillons et le rendu pixel à pixel restent à qualifier. Le composant sky.tvm garde sa provenance séparée.
 
-Implémentation / données : [src/archive-meshlight-scene.ts](../src/archive-meshlight-scene.ts), [src/archive-meshlight-material.ts](../src/archive-meshlight-material.ts).
+Implémentation / données : [src/archive-meshlight-scene.ts](../src/archive-meshlight-scene.ts), [src/archive-meshlight-material.ts](../src/archive-meshlight-material.ts), [src/archive-shadow-room2-scene.ts](../src/archive-shadow-room2-scene.ts).
 
-Contrôles liés : [smoke-meshlight.mjs](../scripts/smoke-meshlight.mjs).
+Contrôles liés : [smoke-meshlight.mjs](../scripts/smoke-meshlight.mjs), [smoke-archive-host-recovery.mjs](../scripts/smoke-archive-host-recovery.mjs).

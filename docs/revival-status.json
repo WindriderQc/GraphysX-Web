@@ -536,7 +536,7 @@
       "id": "native-rendering",
       "state": "partial",
       "evidence": "docs/REVIVAL_AND_UX.md",
-      "next": "Compare source water, materials, shader/sky bindings and lighting with the current adapters."
+      "next": "The Room2 shadow demo has the original TVM shell, SDK-generated teapot, DDS maps and source light pose. Its cube-depth kernel, source water and remaining shader/sky bindings still have explicit renderer differences."
     },
     {
       "id": "prototype-native-fidelity",

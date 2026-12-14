@@ -1468,6 +1468,23 @@ if (appParam === "quest3") {
               },
             },
             {
+              id: "archive-shadow-room2",
+              label: "Salle d’ombres Room2",
+              summary: "La salle Room2 et la théière du démonstrateur TV3D, avec son point lumineux d’origine.",
+              meta: "HLSL #23 · scène éditable",
+              open: async () => {
+                const { composeShadowRoom2, frameShadowRoom2 } = await import("./archive-shadow-room2-scene");
+                if (nestorBlockedByLiveSession()) return;
+                showroomEnvironment?.();
+                showroomEnvironment = null;
+                const result = composeShadowRoom2(host.api);
+                if (!result.ok) throw new Error(result.error ?? "Could not compose the Room2 shadow scene");
+                host.applyEnvironment();
+                frameShadowRoom2(host);
+                enterBrowsedEditor();
+              },
+            },
+            {
               id: "archive-meshlight-lab",
               label: "Archive meshlight.shade Lab",
               summary: "The recovered parallax, Lyon-specular and diffuse-floor equations beside the platform material reference, using Room 2's exact DDS maps.",

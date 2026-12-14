@@ -171,6 +171,7 @@ export const VERIFY_SMOKES = [
   { name: "suzanne1", tier: "apps", script: "scripts/smoke-suzanne1.mjs", covers: "Suzanne 1 ASCII arena: archive census, dynamic walls, piston moves, completable over 3 laps, round-trips" },
   { name: "suzanne2", tier: "apps", script: "scripts/smoke-suzanne2.mjs", covers: "Suzanne 2 ASCII/XML arena: archive census, vendored meshes, moving piston, any 2 of 15 rings, round-trip" },
   { name: "day-night", tier: "apps", script: "scripts/smoke-day-night.mjs", covers: "scene-native archive atmosphere: source curves, authored sky/HDRI endpoints, deterministic pause/step, round-trip" },
+  { name: "archive-host-recovery", tier: "apps", script: "scripts/smoke-archive-host-recovery.mjs", covers: "Both Scene3D Suzanne CubX actors at their source marks, native TVA matrices in the live renderer, Room2 archive entry with native TV3D teapot and source maps, exact saves and cold Studio reopening" },
   { name: "meshlight", tier: "apps", script: "scripts/smoke-meshlight.mjs", covers: "meshlight.shade: vendored HLSL, compiled parallax/Lyon translation, exact Room 2 maps, live patch + round-trip" },
   { name: "ppl", tier: "apps", script: "scripts/smoke-ppl.mjs", covers: "ppl.shade: exact HLSL + ball normal, compiled parallax/Lambert translation, active ring binding, live patch + round-trip" },
   { name: "level3", tier: "apps", script: "scripts/smoke-level3.mjs", covers: "Archive Level 3 v2: exact ASCII catwalk census, Alien02 catch floor, NightSky, LINE gates, three laps, round-trip" },

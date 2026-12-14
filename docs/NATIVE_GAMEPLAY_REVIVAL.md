@@ -121,6 +121,28 @@ rejoue les cas mesurés. La [sonde Newton](../scripts/probe-suzanne-newton.cs)
 se compile en x86 avec `System.Web.Extensions.dll` et s’exécute à côté de
 la copie de travail du DLL épinglé dans le relevé.
 
+## Les acteurs CubX dans les deux Suzanne
+
+Le chargeur ASCII traite chaque tuile `C` comme un acteur TVA. Suzanne 1 le
+place aux cases (0, 0) et (39, 39). Suzanne 2 utilise (0, 39) et (39, 39).
+Le placement source ajoute 0,5 en X/Z et fixe Y à 5,5. `Actor.cpp`
+charge `StockRoom/CubXScreensaver.tva` à l’échelle 0,03. Les copies
+StockRoom et CubZ ont la même empreinte.
+
+Dans le SDK archivé, `PlayAnimation(1.0f)` désigne la vitesse. La sonde
+exécute l’animation 0 à 30 images/s et retrouve le début à 25 secondes.
+Chaque acteur conserve ses 69 nœuds et 44 maillages. Le clip compact
+rejoue les positions locales, quaternions et échelles. Sur les 1 794
+matrices relevées dans TV3D, l’écart de position maximal est de 0,00401 unité
+source, soit moins de 0,00029 unité après mise à l’échelle du plateau.
+[Mesures](../scripts/fixtures/suzanne-cubx-motion.json)
+
+**Voir CubX** cadre le premier acteur et **Autre CubX** le second. Les
+deux restent animés pendant la partie. Le Studio garde les pièces et
+leurs pistes dans le document. La lumière et le matériau neutre sont des
+choix de rendu actuels. Le chargeur source utilise les acteurs comme décor.
+[Conversion depuis les fichiers épinglés](../scripts/vendor-suzanne-cubx.mjs)
+
 ## Lancer de bille et résultats de Suzanne
 
 `Scene3D/GamePlayScreen.cpp` relie **B** à `shotBullet` avec `metal13.jpg`, la
