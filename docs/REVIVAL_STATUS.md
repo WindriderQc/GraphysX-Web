@@ -31,8 +31,11 @@ est branché dans les deux profils avec sa géométrie TVM et les sept points du
 XML StockRoom retrouvé. Son septième point diffère de la variante BallZ2015.
 Les mesures de la DLL TV3D 6.5 établissent l’avance et la visée du vol. Les
 deux scènes utilisent la corde à 0,1 intervalle et une vitesse nominale de
-5 unités source/s. Le couplage physique Newton reste à étudier. La scène
-s’inspecte via **Vue du trajet** et s’édite dans le Studio. La conduite
+5 unités source/s. Le maillage suit la spline et le corps Newton est
+initialisé à (5, 5, 5). L’enveloppe et la chute ont été mesurées avec
+Newton 3.14 sur un sol isolé. Les contacts en jeu restent à qualifier.
+[Corps de l’avion](NATIVE_GAMEPLAY_REVIVAL.md#corps-physique-de-lavion).
+La scène s’inspecte via **Vue du trajet** et s’édite dans le Studio. La conduite
 Scene3D retrouve le clic maintenu, le couple progressif, la cage
 `SuperCage.x` et le saut depuis le sol dans les deux Suzanne.
 [Pilotage et vérification](NATIVE_GAMEPLAY_REVIVAL.md#pilotage-des-deux-suzanne-dans-scene3d).
@@ -137,6 +140,10 @@ recherches de noms ciblées dans Google Drive et GitHub ont étendu le périmèt
 `ArcheChinois.TVM`, `bush1.X`, `e1impact.dds` et `Metal03_normal.bmp` restent
 des références d’origine à retrouver. Les variantes visibles gardent leur
 provenance et leur rôle de remplacement.
+
+La recherche ciblée dans les copies `Datalake/dump` et `StockRoom` a aussi
+couvert `NoteMgrGUI.layout` et des variantes de noms DOS. Elle n’a trouvé
+aucun de ces cinq fichiers en clair.
 
 ## Dernière passe sur les médias du 11 décembre 2026
 
