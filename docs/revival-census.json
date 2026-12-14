@@ -369,7 +369,7 @@
       },
       "disposition": "mapped-current",
       "current": "L’observatoire expose les courbes jour/nuit ; les scènes Impreza reprennent des terrains sources. Ce sont des sous-ensembles identifiés.",
-      "remaining": "L’assemblage CLDefaultScene complet, eau/réflexion/réfraction et éclairage exact.",
+      "remaining": "CLDefaultScene reçoit quatre chemins vides dans NO_SCENE et son Render est vide. Les scènes de véhicule restent la référence pour l’eau, sa réflexion et sa réfraction.",
       "implementation": [
         "src/archive-day-night-scene.ts",
         "src/impreza-scene.ts"
@@ -1040,13 +1040,14 @@
         "datedFinding": "Correct 40×40 arena is live with 208 walls, 45 chain assemblies, 15 checkpoints, three pistons, two effects, exact 0.3-radius BallZ/start/gates and three laps; CubX actors, Airplane integration, legacy HUD/camera and exact old bindings remain"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu, saute depuis le sol et retrouve le rebond, le glissement et l’inertie mesurés avec Newton. Les murs ASCII sont fixes. Le Studio conserve ces réglages.",
-      "remaining": "Les acteurs CubX, le couplage physique de l’avion et les différences de souplesse et de frottement entre solveurs restent à établir.",
+      "current": "Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu, saute depuis le sol et retrouve le rebond, le glissement et l’inertie mesurés avec Newton. Les murs ASCII sont fixes. Le Studio conserve ces réglages. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée.",
+      "remaining": "Le couplage Newton de l’avion et les écarts de souplesse et de frottement entre solveurs restent à établir. Les modes TODO demeurent documentés.",
       "implementation": [
         "src/archive-suzanne1-scene.ts",
         "src/native-games-scene.ts",
         "src/suzanne-airplane-scene.ts",
-        "public/assets/ports/native-gameplay-v2.json"
+        "public/assets/ports/native-gameplay-v2.json",
+        "src/scene3d-cubx-scene.ts"
       ],
       "destinations": [
         {
@@ -1068,7 +1069,8 @@
         "scripts/smoke-suzanne1.mjs",
         "test/native-gameplay.test.mjs",
         "scripts/smoke-native-gameplay.mjs",
-        "scripts/smoke-native-gameplay-lifecycle.mjs"
+        "scripts/smoke-native-gameplay-lifecycle.mjs",
+        "scripts/smoke-archive-host-recovery.mjs"
       ]
     },
     {
@@ -1084,13 +1086,14 @@
         "datedFinding": "Dedicated visit preserves the exact 40×40 composition, 315 collision cubes, 15 rings, chains, pistons, gates, effects, SuperCage player, Airplane, BonedGate and billboard; it exposes the shipped two-pickup/no-lap-target rule conflict without inventing corrected play"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts.",
-      "remaining": "Le couplage Newton de l’avion et les différences de souplesse et de frottement entre solveurs restent à établir. Les modes TODO demeurent documentés.",
+      "current": "Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée.",
+      "remaining": "Le couplage Newton de l’avion et les écarts de souplesse et de frottement entre solveurs restent à établir. Les modes TODO demeurent documentés.",
       "implementation": [
         "src/archive-suzanne2-scene.ts",
         "src/native-games-scene.ts",
         "src/suzanne-airplane-scene.ts",
-        "public/assets/ports/native-gameplay-v2.json"
+        "public/assets/ports/native-gameplay-v2.json",
+        "src/scene3d-cubx-scene.ts"
       ],
       "destinations": [
         {
@@ -1112,7 +1115,8 @@
         "scripts/smoke-suzanne2.mjs",
         "test/native-gameplay.test.mjs",
         "scripts/smoke-native-gameplay.mjs",
-        "scripts/smoke-native-gameplay-lifecycle.mjs"
+        "scripts/smoke-native-gameplay-lifecycle.mjs",
+        "scripts/smoke-archive-host-recovery.mjs"
       ]
     },
     {
@@ -1763,13 +1767,21 @@
         "datedFinding": "Room 2 remains a dedicated shadow-mapping visit; the exact 726-vertex/1,200-triangle sky.tvm skydome is separately inspectable and correctly classified as a component rather than a distinct scene; exact HLSL fidelity remains"
       },
       "disposition": "mapped-current",
-      "current": "Le labo meshlight reprend les équations et cartes Room2. Un sky.tvm seul est un composant, pas une scène supplémentaire.",
-      "remaining": "Comparer le noyau d’ombres natif, les coefficients et la composition Room2/SkySpace.",
+      "current": "La salle et la théière d’origine du démonstrateur #23 reprennent leurs échelles, cartes et lumière. Le labo meshlight conserve la comparaison des matériaux.",
+      "remaining": "Le cube de profondeur D3D, son noyau de 25 échantillons et le rendu pixel à pixel restent à qualifier. Le composant sky.tvm garde sa provenance séparée.",
       "implementation": [
         "src/archive-meshlight-scene.ts",
-        "src/archive-meshlight-material.ts"
+        "src/archive-meshlight-material.ts",
+        "src/archive-shadow-room2-scene.ts"
       ],
       "destinations": [
+        {
+          "kind": "shelf-scene",
+          "id": "archive-shadow-room2",
+          "entry": "Accueil → Archives → Salle d’ombres Room2",
+          "file": "src/main.ts",
+          "token": "id: \"archive-shadow-room2\""
+        },
         {
           "kind": "shelf-scene",
           "id": "archive-meshlight-lab",
@@ -1779,7 +1791,8 @@
         }
       ],
       "verification": [
-        "scripts/smoke-meshlight.mjs"
+        "scripts/smoke-meshlight.mjs",
+        "scripts/smoke-archive-host-recovery.mjs"
       ]
     },
     {
@@ -1915,13 +1928,21 @@
         "datedFinding": "Room 2 Shadow Lab reconstructs the archived room transform, teapot/light composition, DDS maps, point-shadow equivalent, camera, and A/D orbit; exact HLSL parallax/specular math remains"
       },
       "disposition": "mapped-current",
-      "current": "Le labo meshlight expose le parallax/specular récupéré et les cartes DDS ; cette fiche rejoint le même laboratoire que Room2.",
-      "remaining": "Noyau d’ombres HLSL natif et comparaison du rendu ; ne pas compter le labo deux fois comme nouvelle scène.",
+      "current": "La salle et la théière d’origine du démonstrateur #23 reprennent leurs échelles, cartes et lumière. Le labo meshlight conserve la comparaison des matériaux.",
+      "remaining": "Le cube de profondeur D3D, son noyau de 25 échantillons et le rendu pixel à pixel restent à qualifier. Le composant sky.tvm garde sa provenance séparée.",
       "implementation": [
         "src/archive-meshlight-scene.ts",
-        "src/archive-meshlight-material.ts"
+        "src/archive-meshlight-material.ts",
+        "src/archive-shadow-room2-scene.ts"
       ],
       "destinations": [
+        {
+          "kind": "shelf-scene",
+          "id": "archive-shadow-room2",
+          "entry": "Accueil → Archives → Salle d’ombres Room2",
+          "file": "src/main.ts",
+          "token": "id: \"archive-shadow-room2\""
+        },
         {
           "kind": "shelf-scene",
           "id": "archive-meshlight-lab",
@@ -1931,7 +1952,8 @@
         }
       ],
       "verification": [
-        "scripts/smoke-meshlight.mjs"
+        "scripts/smoke-meshlight.mjs",
+        "scripts/smoke-archive-host-recovery.mjs"
       ]
     }
   ]

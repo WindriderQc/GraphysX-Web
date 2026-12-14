@@ -80,6 +80,31 @@ test('both Suzanne scenes retain the Scene3D actors, native Finish mesh and sour
  }
 });
 
+test('the two CubX markers in each Suzanne use the full pinned actor and an editable 25-second loop', () => {
+ const positions = [
+  [[-46.8, 13.2, -46.8], [46.8, 13.2, 46.8]],
+  [[-46.8, 13.2, 46.8], [46.8, 13.2, 46.8]],
+ ];
+ for (const [index, profile] of ['scene3d-suzanne1', 'scene3d-suzanne2'].entries()) {
+  const { entities } = compose(profile);
+  const actors = entities.filter(entity => entity.tags?.includes('scene3d-cubx-actor')).sort((a, b) => a.id.localeCompare(b.id));
+  assert.deepEqual(actors.map(actor => actor.transform.position), positions[index]);
+  for (const actor of actors) {
+   assert.ok(actor.transform.scale.every(scale => Math.abs(scale - .072) < 1e-9));
+   const rig = entities.filter(entity => entity.id.startsWith(actor.id + '-'));
+   assert.equal(rig.filter(entity => entity.type === 'group').length, 69);
+   const meshes = rig.filter(entity => entity.type === 'mesh');
+   assert.equal(meshes.length, 44);
+   assert.equal(meshes.reduce((sum, mesh) => sum + mesh.mesh.positions.length / 3, 0), 2968);
+   assert.ok(rig.every(entity => !entity.physics));
+   const tracks = rig.flatMap(entity => entity.behaviors ?? []);
+   assert.equal(tracks.length, 45);
+   assert.ok(tracks.every(track => track.type === 'keyframes' && track.loop && track.durationSeconds === 25));
+  }
+ }
+ assert.equal(compose('arduino-level3').entities.some(entity => entity.tags?.includes('scene3d-cubx-actor')), false);
+});
+
 test('ArduinoGUI composes and serializes the source floor, walls and gate colors on all three boards', () => {
  const boards = [
   { floor: 'classic-alien01', normal: 'classic-alien01-normal', wall: 'two-way' },

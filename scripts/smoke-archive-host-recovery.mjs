@@ -1,0 +1,166 @@
+import assert from "node:assert/strict";
+import { readFile, writeFile, mkdir, mkdtemp } from "node:fs/promises";
+import path from "node:path";
+import { applySmokeTimeout, launchPersistentSmokeContext } from "./smoke-harness.mjs";
+import { canonicalScene, drawStudio, namedSave, readStoredScene, sceneDocument } from "./studio-smoke-helpers.mjs";
+
+const base = process.env.SMOKE_BASE || "http://127.0.0.1:4209/";
+const output = path.resolve(process.env.SMOKE_ARTIFACTS || "output/playwright/host-recovery");
+const motion = JSON.parse(await readFile(new URL("./fixtures/suzanne-cubx-motion.json", import.meta.url)));
+const expected = motion.samples.filter(sample => sample.seconds === 1);
+await mkdir(output, { recursive: true });
+const profileRoot = await mkdtemp(path.join(output, "host-profile-"));
+const errors = [], receipts = [];
+let context, page;
+
+async function openBrowser() {
+  context = await launchPersistentSmokeContext(profileRoot, { viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  page = applySmokeTimeout(context.pages()[0] ?? await context.newPage());
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("response", response => { if (response.status() >= 400) errors.push(response.status() + " " + response.url()); });
+}
+async function capture(name) {
+  await page.evaluate(() => window.__GRAPHYSX_HOST__.requestRender());
+  await drawStudio(page);
+  await page.screenshot({ path: path.join(output, name + ".png") });
+}
+async function setupSuzanne(number) {
+  await page.goto(new URL("?app=native-games&profile=scene3d-suzanne" + number + "&intro=0", base).href);
+  await page.locator("[data-ng-play]:enabled").waitFor();
+}
+async function checkCubx() {
+  const proof = await page.evaluate(samples => {
+    const host = window.__GRAPHYSX_HOST__, api = window.__GRAPHYSX__;
+    const actors = api.query({ tag: "scene3d-cubx-actor" }).toSorted((a, b) => a.id.localeCompare(b.id));
+    const measurements = [];
+    for (const actor of actors) {
+      const root = host.world.getEntityObject(actor.id);
+      root.updateWorldMatrix(true, true);
+      const inverse = root.matrixWorld.clone().invert();
+      let parts = 0;
+      root.traverse(object => { if (object.isMesh) parts++; });
+      let error = 0;
+      for (const { node, matrix } of samples) {
+        const object = host.world.getEntityObject(actor.id + "-node-" + node);
+        const actual = inverse.clone().multiply(object.matrixWorld).elements;
+        error = Math.max(error, ...actual.map((value, i) => Math.abs(value - matrix[i])));
+      }
+      measurements.push({ id: actor.id, position: actor.position, parts, error });
+    }
+    return { time: api.state().elapsedSeconds, measurements };
+  }, expected);
+  assert.ok(Math.abs(proof.time - 1) < 1e-6);
+  assert.equal(proof.measurements.length, 2);
+  for (const actor of proof.measurements) {
+    assert.equal(actor.parts, 44);
+    assert.ok(actor.error < .012, JSON.stringify(actor));
+  }
+  return proof.measurements;
+}
+async function saveAndReopen(name, sceneId) {
+  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  await namedSave(page, name);
+  const raw = await readStoredScene(page, name), saved = await sceneDocument(page);
+  assert.deepEqual(canonicalScene(JSON.parse(raw)), canonicalScene(saved));
+  const address = page.url();
+  await context.close();
+  await openBrowser();
+  await page.goto(address);
+  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  await page.waitForFunction(id => window.__GRAPHYSX__?.exportDocument().id === id, sceneId);
+  assert.deepEqual(canonicalScene(await sceneDocument(page)), canonicalScene(saved));
+  assert.equal(await readStoredScene(page, name), raw);
+}
+
+async function waitForRoom2Materials() {
+  await page.waitForFunction(() => {
+    const room = window.__GRAPHYSX_HOST__?.world.getEntityObject("room2-shell");
+    const material = room?.material[0];
+    const shader = material?.userData.graphysxArchiveMeshlightShader;
+    return !!(material?.map?.image?.width && material.normalMap?.image?.width
+      && material.userData.graphysxAgentSpecularTexture && shader?.fragmentShader.includes("gxMeshlightParallax"));
+  });
+}
+
+try {
+  await openBrowser();
+  for (const number of [1, 2]) {
+    await setupSuzanne(number);
+    await page.click("[data-ng-cubx]");
+    await page.getByText("CubX 1 sur 2.", { exact: false }).waitFor();
+    await capture("suzanne" + number + "-cubx-first");
+    await page.click("[data-ng-cubx]");
+    await page.getByText("CubX 2 sur 2.", { exact: false }).waitFor();
+    await capture("suzanne" + number + "-cubx-second");
+    await page.locator("[data-ng-play]").evaluate(button => {
+      button.click();
+      window.__GRAPHYSX__.pause(true);
+      const result = window.__GRAPHYSX__.step(1);
+      if (!result.ok) throw Error(result.error);
+    });
+    const measurements = await checkCubx();
+    assert.deepEqual(measurements.map(item => item.position), number === 1
+      ? [[-46.8,13.2,-46.8],[46.8,13.2,46.8]]
+      : [[-46.8,13.2,46.8],[46.8,13.2,46.8]]);
+    receipts.push({ suzanne: number, measurements });
+    console.log("PASS Suzanne " + number + " source CubX positions, view controls and sampled animation");
+  }
+  await setupSuzanne(2);
+  await page.click("[data-ng-studio]");
+  await saveAndReopen("Suzanne CubX", "native-gameplay-scene3d-suzanne2");
+  await page.evaluate(() => {
+    window.__GRAPHYSX__.pause(true);
+    const result = window.__GRAPHYSX__.step(1);
+    if (!result.ok) throw Error(result.error);
+  });
+  const reopened = await checkCubx();
+  receipts.push({ savedCubx: true, reopened });
+  console.log("PASS authored CubX tracks and exact scene bytes after cold Studio reopen");
+
+  await page.goto(new URL("?intro=0", base).href);
+  await page.locator(".gx-welcome--center").waitFor();
+  await page.click(".gx-go-archive");
+  await page.click('[data-scene-id="archive-shadow-room2"]');
+  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  await waitForRoom2Materials();
+  const shadowScene = await sceneDocument(page);
+  assert.equal(shadowScene.id, "archive-shadow-room2");
+  const room = shadowScene.entities.find(entity => entity.id === "room2-shell");
+  const teapot = shadowScene.entities.find(entity => entity.id === "room2-teapot");
+  const light = shadowScene.entities.find(entity => entity.id === "room2-light");
+  assert.deepEqual(room.transform.position, [0,-12.5,0]);
+  assert.deepEqual(room.transform.scale, [2,2,2]);
+  assert.equal(room.mesh.indices.length, 56 * 3);
+  assert.deepEqual(teapot.transform.scale, [3,3,3]);
+  assert.equal(teapot.mesh.positions.length, 1178 * 3);
+  assert.equal(teapot.mesh.indices.length, 2256 * 3);
+  assert.deepEqual(light.transform.position, [0,15,0]);
+  assert.equal(light.castShadow, true);
+  await capture("shadow-room2");
+  await saveAndReopen("Salle Room2", "archive-shadow-room2");
+  await waitForRoom2Materials();
+  await capture("shadow-room2-cold");
+  const teapotWidth = await page.evaluate(() => {
+    const host = window.__GRAPHYSX_HOST__;
+    const mesh = host.world.getEntityObject("room2-teapot"), points = mesh.geometry.attributes.position;
+    const point = mesh.position.clone();
+    let left = 1, right = -1;
+    for (let i = 0; i < points.count; i++) {
+      mesh.localToWorld(point.fromBufferAttribute(points, i)).project(host.camera);
+      left = Math.min(left, point.x);
+      right = Math.max(right, point.x);
+    }
+    return (right - left) * innerWidth / 2;
+  });
+  assert.ok(teapotWidth > 144, "The reopened Room2 camera must keep the teapot readable: " + teapotWidth);
+  receipts.push({ room2: true, roomTriangles: 56, teapotTriangles: 2256, savedRoom2: true, teapotWidth });
+  assert.deepEqual(errors, []);
+  await writeFile(path.join(output, "host-recovery.json"), JSON.stringify({ passed: true, base, receipts }, null, 2));
+  console.log("PASS Room2 archive entry, original teapot and material maps, light and cold Studio reopen");
+} catch (error) {
+  if (page && !page.isClosed()) await capture("host-recovery-failure").catch(() => {});
+  throw error;
+} finally {
+  await context?.close();
+}

@@ -1,0 +1,141 @@
+using System;
+using System.ComponentModel;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+
+internal static class ArchiveHostProbe {
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Matrix {
+        public float A11, A12, A13, A14;
+        public float A21, A22, A23, A24;
+        public float A31, A32, A33, A34;
+        public float A41, A42, A43, A44;
+        public float[] Values() {
+            return new[] { A11, A12, A13, A14, A21, A22, A23, A24, A31, A32, A33, A34, A41, A42, A43, A44 };
+        }
+    }
+
+    [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+    private static extern IntPtr LoadLibraryExW(string file, IntPtr handle, uint flags);
+    [DllImport("kernel32.dll", ExactSpelling=true, SetLastError=true)]
+    private static extern IntPtr GetProcAddress(IntPtr module, string name);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+    private static extern IntPtr CreateWindowExW(uint ex, string name, string title, uint style, int x, int y, int w, int h, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr args);
+    [DllImport("user32.dll")]
+    private static extern bool DestroyWindow(IntPtr window);
+
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate IntPtr Construct(IntPtr instance);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate void Proc(IntPtr instance);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    private delegate bool InitWindow(IntPtr instance, IntPtr window, [MarshalAs(UnmanagedType.I1)] bool hardware);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate IntPtr CreateActor(IntPtr scene, [MarshalAs(UnmanagedType.LPStr)] string name);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    private delegate bool LoadActor(IntPtr actor, [MarshalAs(UnmanagedType.LPStr)] string filename, [MarshalAs(UnmanagedType.I1)] bool textures, [MarshalAs(UnmanagedType.I1)] bool materials);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate int Count(IntPtr instance);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate float GetFloat(IntPtr instance);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate void SetFloat(IntPtr instance, float value);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate void Pose(IntPtr actor, float x, float y, float z);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate IntPtr BoneName(IntPtr actor, int index);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate IntPtr BoneMatrix(IntPtr actor, out Matrix matrix, int index, [MarshalAs(UnmanagedType.I1)] bool modelSpace);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate int ReadVertex(IntPtr mesh, int index, out float x, out float y, out float z,
+        out float nx, out float ny, out float nz, out float u, out float v, out float u2, out float v2, out int color);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate void ReadTriangle(IntPtr mesh, int index, out int a, out int b, out int c, out int group);
+
+    private static IntPtr module;
+    private static T Import<T>(string name) where T : class {
+        IntPtr method = GetProcAddress(module, name);
+        if (method == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error(), name);
+        return Marshal.GetDelegateForFunctionPointer(method, typeof(T)) as T;
+    }
+
+    private static void Teapot(IntPtr scene) {
+        IntPtr mesh = Import<CreateActor>("?CreateMeshBuilder@CTVScene@@QAEPAVCTVMesh@@PBD@Z")(scene, "SourceTeapot");
+        if (mesh == IntPtr.Zero) throw new InvalidOperationException("Could not create the teapot mesh.");
+        Import<Proc>("?CreateTeapot@CTVMesh@@QAEXXZ")(mesh);
+        int vertices = Import<Count>("?GetVertexCount@CTVMesh@@QAEHXZ")(mesh);
+        int triangles = Import<Count>("?GetTriangleCount@CTVMesh@@QAEHXZ")(mesh);
+        var getVertex = Import<ReadVertex>("?GetVertex@CTVMesh@@QAEHHPAM000000000PAH@Z");
+        var getTriangle = Import<ReadTriangle>("?GetTriangleInfo@CTVMesh@@QAEXHPAH000@Z");
+        if (vertices <= 0 || triangles <= 0) throw new InvalidOperationException("The TV3D teapot has no geometry.");
+        Console.WriteLine("mesh,{0},{1}", vertices, triangles);
+        for (int i = 0; i < vertices; i++) {
+            float x,y,z,nx,ny,nz,u,v,u2,v2; int color;
+            getVertex(mesh, i, out x, out y, out z, out nx, out ny, out nz, out u, out v, out u2, out v2, out color);
+            Console.WriteLine("v,{0:R},{1:R},{2:R},{3:R},{4:R},{5:R},{6:R},{7:R}", x,y,z,nx,ny,nz,u,v);
+        }
+        for (int i = 0; i < triangles; i++) {
+            int a,b,c,group;
+            getTriangle(mesh, i, out a, out b, out c, out group);
+            Console.WriteLine("t,{0},{1},{2},{3}", a,b,c,group);
+        }
+    }
+
+    private static int Main(string[] args) {
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        string scratch = AppDomain.CurrentDomain.BaseDirectory;
+        Environment.CurrentDirectory = scratch;
+        module = LoadLibraryExW(Path.Combine(scratch, "TV3D65.dll"), IntPtr.Zero, 0x900);
+        if (module == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
+        IntPtr window = CreateWindowExW(0, "STATIC", "StockRoom actor probe", 0x80000000, 0, 0, 64, 64, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+        if (window == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
+        IntPtr engine = Marshal.AllocHGlobal(4), scene = Marshal.AllocHGlobal(4);
+        Import<Construct>("??0CTVEngine@@QAE@XZ")(engine);
+        try {
+            if (!Import<InitWindow>("?Init3DWindowed@CTVEngine@@QAE_NPAUHWND__@@_N@Z")(engine, window, false)) throw new InvalidOperationException("Could not initialize the hidden TV3D window.");
+            Import<Construct>("??0CTVScene@@QAE@XZ")(scene);
+            if (args.Length == 1 && args[0] == "teapot") {
+                Teapot(scene);
+                Import<Proc>("??1CTVScene@@QAE@XZ")(scene);
+                return 0;
+            }
+            IntPtr actor = Import<CreateActor>("?CreateActor@CTVScene@@QAEPAVCTVActor@@PBD@Z")(scene, "CubX");
+            if (actor == IntPtr.Zero || !Import<LoadActor>("?LoadTVA@CTVActor@@QAE_NPBD_N1@Z")(actor, "CubXScreensaver.tva", false, false)) throw new InvalidOperationException("Could not load the pinned actor.");
+            Import<Pose>("?SetScale@CTVActor@@QAEXMMM@Z")(actor, 0.03f, 0.03f, 0.03f);
+            Import<Pose>("?SetPosition@CTVActor@@QAEXMMM@Z")(actor, 0.5f, 5.5f, 0.5f);
+            var play = Import<SetFloat>("?PlayAnimation@CTVActor@@QAEXM@Z");
+            var advance = Import<SetFloat>("?UpdateEx@CTVActor@@QAEXM@Z");
+            var frame = Import<GetFloat>("?GetKeyFrame@CTVActor@@QAEMXZ");
+            var current = Import<Count>("?GetCurrentAnimation@CTVActor@@QAEHXZ");
+            var count = Import<Count>("?GetAnimationCount@CTVActor@@QAEHXZ");
+            var bones = Import<Count>("?GetBoneCount@CTVActor@@QAEHXZ");
+            var name = Import<BoneName>("?GetBoneName@CTVActor@@QAEPADH@Z");
+            var matrix = Import<BoneMatrix>("?GetBoneMatrix@CTVActor@@QAE?AUcTV_3DMATRIX@@H_N@Z");
+            play(actor, 1.0f);
+            Console.WriteLine("animation,{0},{1},{2}", count(actor), current(actor), bones(actor));
+            for (int sample=0; sample <= 51; sample++) {
+                if (sample > 0) advance(actor, 500.0f);
+                Console.WriteLine("frame,{0},{1:R}", sample*0.5, frame(actor));
+                if (sample % 2 == 0) {
+                    for (int i=0; i<bones(actor); i++) {
+                        Matrix pose;
+                        matrix(actor, out pose, i, true);
+                        string node = Marshal.PtrToStringAnsi(name(actor, i));
+                        string[] entries = Array.ConvertAll(pose.Values(), n => n.ToString("R"));
+                        Console.WriteLine("bone,{0},{1},{2},{3}", sample*0.5, i, node, String.Join(",", entries));
+                    }
+                }
+            }
+            Import<Proc>("??1CTVScene@@QAE@XZ")(scene);
+        } finally {
+            Import<Proc>("??1CTVEngine@@QAE@XZ")(engine);
+            Marshal.FreeHGlobal(scene);
+            Marshal.FreeHGlobal(engine);
+            DestroyWindow(window);
+        }
+        return 0;
+    }
+}
