@@ -64,6 +64,14 @@ règles et sauvegardes utilisent le monde v2. Les squelettes natifs Zombie ne so
 accompagnés d’une IA native achevée. Les 50 PNG de flamme retrouvés dans StockRoom
 s’animent à 15 images/s dans la chasse Web et dans ArduinoGUI Level 2.
 
+## Retour du menu CubZ
+
+Le clic sur la flèche `fleche.TVM` ramenait au niveau 0 dans l’ancien Atmel.
+Le maillage d’origine est maintenant sur la plaque de retour, au panneau supérieur
+de CubZ. Les 32 touches conservent les actions Web. Les 33 fichiers nommés
+`Btn1.tvm` à `Btn32.tvm` et `BtnExit.tvm` ainsi que leurs affectations natives
+restent à retrouver. [Source du retour](CUBZ_BUTTONS.md#recovered-return-arrow)
+
 ## Variantes d’archives du 13 décembre 2026
 
 | Dossier | Résultat |
