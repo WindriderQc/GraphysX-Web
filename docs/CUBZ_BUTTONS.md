@@ -3,8 +3,8 @@
 Open `?app=cubx`. Eight source-numbered menus now contain four individually
 identified, bevelled 3D keys each. Their face markings 1–4 match the accessible
 buttons in the control card. Two keys sit flush on each lateral petal's inner face.
-The light return key on the upper petal closes the petals and
-returns along the same rotation. It is hidden in menu 0, during movement and in
+The return key on the upper petal carries the recovered Atmel arrow, closes the
+petals and returns along the same rotation. It is hidden in menu 0, during movement and in
 the waiting animation; only the active menu's four keys can be picked.
 
 ## Evidence and limits
@@ -12,7 +12,11 @@ the waiting animation; only the active menu's four keys can be picked.
 The read-only input is `GraphysX/Yanik C++ BCKUP/CubZ (2).cpp`, SHA-256
 `1337ae604176b7b31e664f74b9eb02f926dc1da9f018e9a6d6bc618288ca28f6`:
 
-- Lines 65–74 load `Media/CubXBtn/Btn1.tvm` through `Btn32.tvm`, plus `BtnExit.tvm`.
+- Lines 65–74 place the keys at a common native position 200 units below the
+  exit and turn the imported meshes −90° about Y. The missing model origins
+  leave the final visible placement open. The current buttons follow the source
+  panels through the opening motion.
+- The same lines load `Media/CubXBtn/Btn1.tvm` through `Btn32.tvm`, plus `BtnExit.tvm`.
 - Lines 241–254 register button `j*4+i+1` in menu `j+1`, then the exit as
   `ALLMENU_EXCEPT_MAIN`.
 - The matching later `MenuManager.cpp` variant is SHA-256
@@ -63,6 +67,40 @@ Requires 7-Zip (`--sevenzip=<path>` overrides it). Only nested containers are
 extracted, into the audit output directory under content-hash filenames. The
 report retains container hashes, listing errors, native controller/manager hashes
 and search scope. Original files are never repaired, overwritten or extracted over.
+
+## Recovered return arrow
+
+The Atmel host in `Yanik C++ BCKUP/TV3DMoteur.cpp` has SHA-256
+`dd0195b9f11c8fee4b0e5a0110b917cbfcfc75ebbfbd4414df8f134873b3606f`.
+Lines 409–417 load `media/fleche.tvm` as `pFleche` and apply marble.
+Line 639 registers it with `ALLMENU`. Lines 706–710 handle its mesh click
+by setting the active menu to 0 and hiding the time displays. The earlier
+`AtmelCubx63_2003.rar` contains `Fleche.3ds` and an equivalent
+level-0 transition in its own `TV3DMoteur.cpp`.
+
+The TVM in `cpp/Release/Media`, the copy in `BallZ 2011/Release/Media`
+and the copy in `Media/Models` all have SHA-256
+`4cfb3954c5f088199b2f052907c128425f5419c0de02e8fa4a8ea32f59d1279a`.
+The StockRoom copy has a different hash. CubZ uses the existing
+`archive-cubx-atmel-arrow` asset from the matching TVM. Its 18 vertices and
+eight triangles are mounted on the reconstructed upper-panel plate with a
+local scale, rotation and material tint. The working return follows CubZ's
+reverse TVA sequence. The plate and its mount adapt the Atmel arrow for
+CubZ. A direct link to the separate `BtnExit.tvm` remains unestablished.
+
+The follow-up read the counted object-name chunks in all nine 3ds Max `Scene`
+streams in `CubXScene.rar`. `CubXBtns.max` has 31 named nodes, including
+`Btn1`–`Btn8` alongside the eight outer `CubXBtn` exports in the same RAR.
+`CubXOpen.max` and `CubXGet2.max` through `CubXGet8.max` have 23–24 named
+nodes each and carry no button names. These authoring scenes provide evidence
+for the eight outer selections.
+
+A loose-file name scan and ASCII/UTF-16 search of 745 executable and debug
+file paths covered the local archive, historical repository, Datalake code
+copy and StockRoom. The archive audit indexed 132 readable container listings
+and five nested containers, with the two partial listings and five CRC
+warnings retained. These searches yielded no retained `Btn1.tvm`–`Btn32.tvm`
+or `BtnExit.tvm` and no internal-key action assignments.
 
 ## Current, deliberately reconstructed actions
 
@@ -116,7 +154,7 @@ bind matrices, rigid connectors and outward opening petals.
 
 `scripts/smoke-cubz-buttons.mjs` clicks all 32 keys in the real renderer, waits for
 the actual destination applications, checks selections and downloads, and closes
-all eight menus with the common 3D exit. `scripts/smoke-cubz-menu.mjs` additionally
+all eight menus by clicking the loaded native Atmel arrow. `scripts/smoke-cubz-menu.mjs` additionally
 covers keyboard/touch, reduced motion, 320/390-pixel layouts, hidden-ancestor
 picking and ordinary Studio save/export/reload. Inspect screenshots as well as
 receipts. Browser viewport emulation does not certify physical phones or hardware.

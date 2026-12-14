@@ -26,6 +26,17 @@ test("reconstructed keys preserve native numbering and eight disjoint four-butto
   assert.equal(scene.entities.filter(entity => entity.tags?.includes("cubz-shared-exit")).length, 1);
 });
 
+test("the mounted exit uses the archived Atmel return arrow and preserves its asset in Studio", () => {
+  const scene = buildCubzMenu(data);
+  const arrow = scene.entities.find(entity => entity.id === "cubz-exit-arrow");
+  assert.equal(arrow.type, "model");
+  assert.equal(arrow.parentId, "cubz-exit");
+  assert.deepEqual(arrow.asset, { id: "archive-cubx-atmel-arrow" });
+  assert.ok(arrow.tags.includes("cubz-action-close"));
+  const pose = cubzStudioPose(scene, 0);
+  assert.deepEqual(pose.entities.find(entity => entity.id === arrow.id), arrow);
+});
+
 test("shared exit appears only at the terminal opening key and disappears on return/reset", () => {
   const scene = buildCubzMenu(data);
   for (let choice = 0; choice < 8; choice++) {

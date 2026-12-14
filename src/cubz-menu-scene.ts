@@ -159,10 +159,13 @@ export function buildCubzMenu(data: CubzSource): AgentWorldDefinition {
     ...cubzPanelMount(data, "Top08"), tags: ["reconstructed-button-model", "cubz-shared-exit", "cubz-panel-mount", "cubz-panel-Top08"] });
   entities.push({ id: "cubz-exit-face", type: "mesh", parentId: "cubz-exit", label: "Refermer et revenir aux huit cubes", mesh: keyMesh,
     transform: { scale: [2.25, .7, 1] }, material: { color: "#d7e9e3", metalness: .35, roughness: .32 }, tags: ["cubz-action-close"] });
-  entities.push({ id: "cubz-exit-arrow", type: "mesh", parentId: "cubz-exit", label: "Return arrow · reconstructed marking",
-    mesh: { positions: [-.18,0,.091, -.05,.09,.091, -.05,.035,.091, .18,.035,.091, .18,-.035,.091, -.05,-.035,.091, -.05,-.09,.091],
-      normals: Array.from({ length: 7 }, () => [0,0,1]).flat(), indices: [0,2,1,0,5,2,0,6,5,2,4,3,2,5,4] },
-    material: { color: "#12343d", roughness: .8 }, tags: ["cubz-action-close", "adapted-button-marking"] });
+  // TV3DMoteur picked this arrow to return to level 0. Keep its native mesh
+  // and fit the mark to the reconstructed plate with an ordinary local transform.
+  entities.push({ id: "cubz-exit-arrow", type: "model", parentId: "cubz-exit", label: "fleche.TVM · flèche de retour Atmel",
+    asset: { id: "archive-cubx-atmel-arrow" },
+    transform: { position: [.149, -.003, .182], rotationDegrees: [0, 0, 90], scale: [.0016, .0016, .0016] },
+    modelMaterialOverrides: { "mesh:0:fleche-tvm:material:0:marble10-jpg-source-host-override": { color: "#12343d" } },
+    tags: ["cubz-action-close", "cubz-source-return-arrow", "adapted-panel-mount"] });
   return { schema: "graphysx.agent-world/v2", id: "archive-cubz-menu", label: "CubZ · recovered mechanical menu",
     environment: { background: "#091c28", ground: { visible: true, size: 50, color: "#102c37", grid: false, gridColor: "#234551" },
       lighting: { source: "studio", intensity: 0.75, yawDegrees: 25, backgroundIntensity: 1, backgroundBlur: 0 } }, entities };

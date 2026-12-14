@@ -244,11 +244,11 @@ Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs).
 
 Source : 3. Implemented legacy scene classes and modes, ligne 78 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le menu CubZ utilise la structure liée, la rotation centrale et les panneaux portant leurs boutons ; 32 actions internes sont proposées avec leur provenance.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le menu CubZ garde la rotation centrale et 32 touches Web sur ses panneaux. Le bouton de retour utilise le maillage fleche.TVM et reprend le rôle de la flèche Atmel.
 
 - Accueil → Archives → CubZ — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
 
-À poursuivre : Les 33 modèles internes et l’affectation de leurs actions restent sans source confirmée après les recherches dans le code, les index de conteneurs et les révisions Git accessibles.
+À poursuivre : Les 33 TVM Btn1 à Btn32 et BtnExit ainsi que leurs actions d’origine restent sans source confirmée après les recherches dans le code, les conteneurs, les exécutables et les révisions Git accessibles.
 
 Implémentation / données : [src/cubz-menu-scene.ts](../src/cubz-menu-scene.ts), [src/cubz-menu-app.ts](../src/cubz-menu-app.ts).
 

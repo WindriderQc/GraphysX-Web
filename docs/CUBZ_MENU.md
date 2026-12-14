@@ -72,9 +72,10 @@ Color coding is an optional inspection action, not a recovered native material s
 The host references `Media/CubXBtn/Btn1.tvm` through `Btn32.tvm` and `BtnExit.tvm`.
 A broader read-only pass now covers the unpacked archive and compressed-container
 listings, including nested model packs and explicit corruption warnings. Historical
-geometry, labels and destinations remain unestablished. The 32 numbered keys and common
-exit are now explicitly reconstructed, with eight current themed menus, actual product
-destinations, part selection, cameras and pose export. See [CUBZ_BUTTONS.md](CUBZ_BUTTONS.md)
+geometry, labels and destinations remain unestablished. The 32 numbered keys and the
+return plate are reconstructed. The plate carries the original Atmel menu return arrow
+from `fleche.TVM`. The eight current menus offer product destinations, part selection,
+cameras and pose export. See [CUBZ_BUTTONS.md](CUBZ_BUTTONS.md)
 for the per-button map, source hashes, search limits and reproducible audit. The original
 oversized outer hit boxes are source evidence; Web picking uses visible mesh surfaces.
 

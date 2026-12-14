@@ -6,7 +6,7 @@ import { applySmokeTimeout, launchSmokeBrowser } from "./smoke-harness.mjs";
 const base = process.env.SMOKE_BASE || "http://127.0.0.1:4209/";
 const artifacts = process.env.SMOKE_ARTIFACTS || path.resolve("output/playwright/cubz-buttons");
 await mkdir(artifacts, { recursive: true });
-const browser = await launchSmokeBrowser(), receipts = [], errors = [];
+const browser = await launchSmokeBrowser(), receipts = [], exitReceipts = [], errors = [];
 const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, reducedMotion: "reduce", acceptDownloads: true });
 const page = applySmokeTimeout(await context.newPage());
 page.on("pageerror", error => errors.push(error.message));
@@ -57,8 +57,13 @@ async function open(choice) {
 async function clickMesh(id) {
   const point = await page.evaluate(id => {
     const host = window.__GRAPHYSX_HOST__, object = host.world.getEntityObject(id);
-    object.geometry.computeBoundingBox();
-    const centre = object.localToWorld(object.geometry.boundingBox.getCenter(object.position.clone())).project(host.camera);
+    const mesh = object.getObjectByProperty("isMesh", true);
+    mesh.geometry.computeBoundingBox();
+    const bounds = mesh.geometry.boundingBox;
+    const target = bounds.getCenter(mesh.position.clone());
+    // Pick inside the broad base of the tapered arrow, in its own native axes.
+    if (id === "cubz-exit-arrow") target.y = bounds.min.y + (bounds.max.y - bounds.min.y) / 3;
+    const centre = mesh.localToWorld(target).project(host.camera);
     const rect = host.renderer.domElement.getBoundingClientRect();
     return { x: rect.left + (centre.x + 1) * rect.width / 2, y: rect.top + (1 - centre.y) * rect.height / 2 };
   }, id);
@@ -126,14 +131,21 @@ try {
       }
     }
     await open(choice);
-    await clickMesh("cubz-exit-face");
+    await page.waitForFunction(() => {
+      const arrow = window.__GRAPHYSX_HOST__.world.getEntityObject("cubz-exit-arrow");
+      return arrow?.getObjectByProperty("isMesh", true)?.geometry.attributes.position.count === 18;
+    });
+    const asset = await page.evaluate(() => window.__GRAPHYSX__.exportDocument().entities.find(entity => entity.id === "cubz-exit-arrow").asset.id);
+    assert.equal(asset, "archive-cubx-atmel-arrow");
+    await clickMesh("cubz-exit-arrow");
     await page.evaluate(() => { window.__GRAPHYSX__.pause(true); window.__GRAPHYSX__.step(3); }); await draw();
     assert.equal((await read()).phase, "idle"); assert.equal((await read()).sharedExit, false);
     assert.equal(await page.evaluate(() => window.__GRAPHYSX_HOST__.world.getEntityObject("cubz-exit").visible), false);
-    console.log(`PASS CubZ menu ${choice + 1}: four real panel-mounted 3D keys, measured surface contact and top-panel return.`);
+    exitReceipts.push({ menu: choice + 1, asset, returnedToMain: true });
+    console.log(`PASS CubZ menu ${choice + 1}: four panel-mounted 3D keys, surface contact and the Atmel arrow return.`);
   }
   assert.equal(new Set(receipts.map(receipt => receipt.number)).size, 32);
   assert.deepEqual(errors, []);
-  await writeFile(path.join(artifacts, "cubz-buttons-receipt.json"), JSON.stringify({ base, receipts, errors }, null, 2));
+  await writeFile(path.join(artifacts, "cubz-buttons-receipt.json"), JSON.stringify({ base, receipts, exitReceipts, errors }, null, 2));
   console.log("PASS CubZ: all 32 reconstructed keys, live destinations, editable copy/export and eight shared-exit cycles.");
 } finally { await context.close(); await browser.close(); }
