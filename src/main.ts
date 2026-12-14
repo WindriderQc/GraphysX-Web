@@ -1812,10 +1812,13 @@ if (appParam === "quest3") {
     let welcomeSyncQueued = false;
     let disposeRoom2Camera: (() => void) | undefined;
     host.world.subscribeEvents(event => {
-      if (event.type === "world.loaded" && event.data.reason === "replace") {
-        disposeRoom2Camera?.();
-        disposeRoom2Camera = undefined;
-        if (event.data.worldId === "archive-shadow-room2") {
+      if (event.type === "world.loaded") {
+        const isRoom2 = event.data.worldId === "archive-shadow-room2";
+        if (!isRoom2 || event.data.reason === "replace") {
+          disposeRoom2Camera?.();
+          disposeRoom2Camera = undefined;
+        }
+        if (isRoom2 && !disposeRoom2Camera) {
           void import("./archive-shadow-room2-scene").then(({ SHADOW_ROOM2_ID, mountShadowRoom2Camera }) => {
             if (!disposeRoom2Camera && host.world.getClock().worldId === SHADOW_ROOM2_ID) disposeRoom2Camera = mountShadowRoom2Camera(root, host);
           }).catch((error: unknown) => showStartupError(root, error));

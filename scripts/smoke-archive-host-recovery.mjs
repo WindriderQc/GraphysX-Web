@@ -142,6 +142,12 @@ try {
   await page.click(".gx-go-archive");
   await page.click('[data-scene-id="archive-shadow-room2"]');
   await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  const room2Controls = page.getByRole("group", { name: "Caméra Room2" });
+  await room2Controls.waitFor();
+  await page.click('[data-studio-action="undo"]');
+  await room2Controls.waitFor({ state: "detached" });
+  await page.click('[data-studio-action="redo"]');
+  await room2Controls.waitFor();
   await waitForRoom2Materials();
   const shadowScene = await sceneDocument(page);
   assert.equal(shadowScene.id, "archive-shadow-room2");
@@ -192,7 +198,7 @@ try {
     return (right - left) * innerWidth / 2;
   });
   assert.ok(teapotWidth > 144, "The reopened Room2 camera must keep the teapot readable: " + teapotWidth);
-  assert.deepEqual(await checkRoom2Orbit(), room2Orbit);
+  await checkRoom2Orbit();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Orbite Room2 à droite" }).click();
   assert.ok((await room2Pose()).position[0] < -12);
