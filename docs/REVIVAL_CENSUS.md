@@ -441,12 +441,12 @@ Contrôles liés : [ballz18.test.mjs](../test/ballz18.test.mjs), [torque-waypoin
 
 Source : 4. Authored BallZ arenas, ligne 109 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu avec le couple progressif du C++ et saute depuis le sol. Le Studio sauvegarde ces objets et comportements.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu, saute depuis le sol et retrouve le rebond, le glissement et l’inertie mesurés avec Newton. Les murs ASCII sont fixes. Le Studio conserve ces réglages.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Les acteurs CubX et les comportements spécifiques de l’ancien solveur Newton restent à établir.
+À poursuivre : Les acteurs CubX, le couplage physique de l’avion et les différences de souplesse et de frottement entre solveurs restent à établir.
 
 Implémentation / données : [src/archive-suzanne1-scene.ts](../src/archive-suzanne1-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/suzanne-airplane-scene.ts](../src/suzanne-airplane-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json).
 
@@ -457,12 +457,12 @@ Contrôles liés : [smoke-suzanne1.mjs](../scripts/smoke-suzanne1.mjs), [native-
 
 Source : 4. Authored BallZ arenas, ligne 110 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. Le clic maintenu fait rouler SuperCage avec le couple progressif du C++ et le saut reprend depuis le sol. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le trajet et le pilotage restent éditables dans le Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne2` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Le couplage Newton de l’avion et la fidélité du solveur restent à établir. Les modes TODO demeurent documentés.
+À poursuivre : Le couplage Newton de l’avion et les différences de souplesse et de frottement entre solveurs restent à établir. Les modes TODO demeurent documentés.
 
 Implémentation / données : [src/archive-suzanne2-scene.ts](../src/archive-suzanne2-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/suzanne-airplane-scene.ts](../src/suzanne-airplane-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json).
 

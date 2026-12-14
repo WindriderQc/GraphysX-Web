@@ -349,12 +349,13 @@
         "Native molecule fields use raw integer-domain equations; X is read but unused. C# form scales A/B and has no M control.",
         "Both Scene3D profiles bind B to a transient metal13 projectile with the source force and 1,000-update lifetime. The result reports time, collected/total rings, Next Level and Main Menu.",
         "Both Scene3D profiles restore pointer-directed rolling, the 0.05-to-0.5 source torque ramp, the SuperCage mesh and the ground-contact jump. The scaled torque and jump impulse persist in Studio.",
+        "A Newton 3.14 probe verifies the material group order, the resulting ball/floor elasticity override and the ball/wall friction. Both Scene3D profiles use fixed ASCII walls and authored ball inertia. Matched Rapier probes show closer normal rebound and oblique spin, including Studio-reopened scenes.",
         "Both Scene3D profiles restore ten moving flame humans, the campfire, the dynamic Two Way cone, the five source planets, checker finish board and TV3D-exported Arial Finish mesh.",
         "StockRoom intro and looped Piano have matching bytes across two archive copies. Only their editable source descriptors persist in a Studio save."
       ],
       "remaining": [
         "ArduinoGUI TV3D height offset and lighting parity remain. The exact Level 3 Metal03 normal path is unresolved. The 60 Hz throttle clock, Rapier contacts and inertia, camera smoothing and finite rescue depth are documented adaptations.",
-        "Native Newton contacts, timing and rendering remain separate from the ported Scene3D host controls and result callbacks.",
+        "Newton contact softness, static-to-kinetic friction transitions, whole-run timing and native rendering still have engine differences. The isolated Suzanne rebound and spin comparisons are recorded separately.",
         "The native render uses per-frame integration and the Web port derives the pose from its simulation clock. The Newton body coupling remains open.",
         "Unhosted model studies do not gain invented native modes. ZombieKiller hunt remains a web reconstruction."
       ],
@@ -366,6 +367,8 @@
         "scripts/vendor-native-gameplay.mjs",
         "scripts/vendor-arduino-native.py",
         "scripts/vendor-suzanne-airplane.mjs",
+        "scripts/probe-suzanne-contacts.mjs",
+        "scripts/smoke-suzanne-contacts.mjs",
         "test/native-gameplay-composition.test.mjs",
         "scripts/vendor-scene3d-assets.mjs"
       ],

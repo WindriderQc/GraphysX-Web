@@ -1,0 +1,442 @@
+{
+  "schema": "graphysx.suzanne-contacts/v1",
+  "version": 314,
+  "radius": 0.3,
+  "inertia": 0.0105000008,
+  "dt": 0.0166666675,
+  "sources": [
+    {
+      "root": "archive",
+      "path": "Scene3D/GamePlayScreen.cpp",
+      "sha256": "b5233236d809c1d28ff91bd1c8e2256688f5e0c9bfe27155efd231e38c990745"
+    },
+    {
+      "root": "archive",
+      "path": "GraphysX_1/Scene.cpp",
+      "sha256": "ff58807d2650991f72aa2a90625f938c6d23b3d547b6a2b282a910fae61e4c5f"
+    },
+    {
+      "root": "archive",
+      "path": "GraphysX_1/PhysGeom.cpp",
+      "sha256": "a1e6c480ce8f127b4267caaa9a88bbbbe4a4cbb78024d960899cd58483751207"
+    },
+    {
+      "root": "archive",
+      "path": "GraphysX_1/PhysMatCache.cpp",
+      "sha256": "eb8ada661731bacde50e11b639012679216ab2fd37f7091bef77530c833fdf34"
+    },
+    {
+      "root": "archive",
+      "path": "GraphysX_1/PhysMatCache.h",
+      "sha256": "c2b36baef2d069848ca6cb7b0bc2195bf4623473dbcdaa11d056f583d687790b"
+    },
+    {
+      "root": "archive",
+      "path": "GraphysX_1/GraphysXdef.h",
+      "sha256": "d4788929429e7a03d4ccd967508d07a4500de925db19c580c21b971afe5ab783"
+    },
+    {
+      "root": "archive",
+      "path": "GraphysX_1/GfxEnum.h",
+      "sha256": "dbfe0fafa39738a0f58bcf5195fad3c94666681f2a6344287e3c330b84da48e7"
+    },
+    {
+      "root": "archive",
+      "path": "GraphysX_1/STEntityParam.h",
+      "sha256": "953e533920de25f347720ec6541ee360dfa4b7c0fa65842c40c8b70112c97027"
+    },
+    {
+      "root": "archive",
+      "path": "GraphysX_1/DynamicMesh.cpp",
+      "sha256": "db80f7ee72f08b34e862470476c61cb0ec0b408327c6efe49801fd4d46f5eae1"
+    },
+    {
+      "root": "archive",
+      "path": "Archive/Newton.bckup/source/physics/dgContact.cpp",
+      "sha256": "1caf90841c69b9ffde1dcabe3da999df491b52b797a26c2ea6e165b56add280b"
+    },
+    {
+      "root": "historical",
+      "path": "Deps/Lib/newton_d.dll",
+      "sha256": "49fdf2624411d06bd76beff4684987b918ec683e3cc50f7702bf488c4421e7dd"
+    },
+    {
+      "root": "historical",
+      "path": "Deps/Include/Newton/newton/Newton.h",
+      "sha256": "5aa1527231bb8cb7ee9a6b2d0b955d36179fb40bfc6ae78928d16aa109eb0b76"
+    }
+  ],
+  "cases": [
+    {
+      "name": "floor",
+      "wall": false,
+      "resolveElasticityIds": false,
+      "damping": {
+        "linear": 0.1045,
+        "angular": [
+          0.1045,
+          0.1045,
+          0.1045
+        ]
+      },
+      "initialPosition": [
+        0,
+        1.3,
+        0
+      ],
+      "initialVelocity": [
+        0,
+        0,
+        0
+      ],
+      "surfacePosition": [
+        0,
+        -1,
+        0
+      ],
+      "surfaceSize": [
+        12,
+        2,
+        12
+      ],
+      "gravity": 9.81,
+      "groups": {
+        "default": 0,
+        "ball": 1,
+        "human": 2,
+        "finish": 3,
+        "ground": 4,
+        "wall": 5
+      },
+      "sampleCount": 73,
+      "newton": {
+        "firstContact": 28,
+        "firstBounce": 28,
+        "incomingNormal": 4.296623,
+        "outgoingNormal": 1.165854,
+        "rebound": 0.27134193528266265,
+        "tangentRetention": null,
+        "spin": 0,
+        "apexOverRest": 0.06669883100000001
+      }
+    },
+    {
+      "name": "floor-oblique",
+      "wall": false,
+      "resolveElasticityIds": false,
+      "damping": {
+        "linear": 0.1045,
+        "angular": [
+          0.1045,
+          0.1045,
+          0.1045
+        ]
+      },
+      "initialPosition": [
+        0,
+        1.3,
+        0
+      ],
+      "initialVelocity": [
+        2.5,
+        0,
+        0
+      ],
+      "surfacePosition": [
+        0,
+        -1,
+        0
+      ],
+      "surfaceSize": [
+        12,
+        2,
+        12
+      ],
+      "gravity": 9.81,
+      "groups": {
+        "default": 0,
+        "ball": 1,
+        "human": 2,
+        "finish": 3,
+        "ground": 4,
+        "wall": 5
+      },
+      "sampleCount": 73,
+      "newton": {
+        "firstContact": 28,
+        "firstBounce": 28,
+        "incomingNormal": 4.296623,
+        "outgoingNormal": 1.165854,
+        "rebound": 0.27134193528266265,
+        "tangentRetention": 0.889671282019593,
+        "spin": 7.153143,
+        "apexOverRest": 0.06669883100000001
+      }
+    },
+    {
+      "name": "wall",
+      "wall": true,
+      "resolveElasticityIds": false,
+      "damping": {
+        "linear": 0.1045,
+        "angular": [
+          0.1045,
+          0.1045,
+          0.1045
+        ]
+      },
+      "initialPosition": [
+        -1.3,
+        0.5,
+        0
+      ],
+      "initialVelocity": [
+        4,
+        0,
+        0
+      ],
+      "surfacePosition": [
+        0.5,
+        0.5,
+        0
+      ],
+      "surfaceSize": [
+        1,
+        4,
+        64
+      ],
+      "gravity": 0,
+      "groups": {
+        "default": 0,
+        "ball": 1,
+        "human": 2,
+        "finish": 3,
+        "ground": 4,
+        "wall": 5
+      },
+      "sampleCount": 73,
+      "newton": {
+        "firstContact": 17,
+        "firstBounce": 17,
+        "incomingNormal": 3.86831737,
+        "outgoingNormal": 1.5463841,
+        "rebound": 0.3997562640523469,
+        "tangentRetention": null,
+        "spin": 0,
+        "apexOverRest": null
+      }
+    },
+    {
+      "name": "wall-oblique",
+      "wall": true,
+      "resolveElasticityIds": false,
+      "damping": {
+        "linear": 0.1045,
+        "angular": [
+          0.1045,
+          0.1045,
+          0.1045
+        ]
+      },
+      "initialPosition": [
+        -1.3,
+        0.5,
+        0
+      ],
+      "initialVelocity": [
+        4,
+        0,
+        2.5
+      ],
+      "surfacePosition": [
+        0.5,
+        0.5,
+        0
+      ],
+      "surfaceSize": [
+        1,
+        4,
+        64
+      ],
+      "gravity": 0,
+      "groups": {
+        "default": 0,
+        "ball": 1,
+        "human": 2,
+        "finish": 3,
+        "ground": 4,
+        "wall": 5
+      },
+      "sampleCount": 73,
+      "newton": {
+        "firstContact": 17,
+        "firstBounce": 17,
+        "incomingNormal": 3.86831737,
+        "outgoingNormal": 1.5463841,
+        "rebound": 0.3997562640523469,
+        "tangentRetention": 0.8767395486369478,
+        "spin": 7.68806934,
+        "apexOverRest": null
+      }
+    },
+    {
+      "name": "wall-glancing",
+      "wall": true,
+      "resolveElasticityIds": false,
+      "damping": {
+        "linear": 0.1045,
+        "angular": [
+          0.1045,
+          0.1045,
+          0.1045
+        ]
+      },
+      "initialPosition": [
+        -0.7,
+        0.5,
+        0
+      ],
+      "initialVelocity": [
+        1.15,
+        0,
+        16
+      ],
+      "surfacePosition": [
+        0.5,
+        0.5,
+        0
+      ],
+      "surfaceSize": [
+        1,
+        4,
+        64
+      ],
+      "gravity": 0,
+      "groups": {
+        "default": 0,
+        "ball": 1,
+        "human": 2,
+        "finish": 3,
+        "ground": 4,
+        "wall": 5
+      },
+      "sampleCount": 73,
+      "newton": {
+        "firstContact": 23,
+        "firstBounce": 23,
+        "incomingNormal": 1.09826767,
+        "outgoingNormal": 0.442618132,
+        "rebound": 0.40301480603539935,
+        "tangentRetention": 0.9173568447687432,
+        "spin": 34.42602,
+        "apexOverRest": null
+      }
+    },
+    {
+      "name": "floor-resolved-id-control",
+      "wall": false,
+      "resolveElasticityIds": true,
+      "damping": {
+        "linear": 0.1045,
+        "angular": [
+          0.1045,
+          0.1045,
+          0.1045
+        ]
+      },
+      "initialPosition": [
+        0,
+        1.3,
+        0
+      ],
+      "initialVelocity": [
+        0,
+        0,
+        0
+      ],
+      "surfacePosition": [
+        0,
+        -1,
+        0
+      ],
+      "surfaceSize": [
+        12,
+        2,
+        12
+      ],
+      "gravity": 9.81,
+      "groups": {
+        "default": 0,
+        "ball": 1,
+        "human": 2,
+        "finish": 3,
+        "ground": 4,
+        "wall": 5
+      },
+      "sampleCount": 73,
+      "newton": {
+        "firstContact": 28,
+        "firstBounce": 28,
+        "incomingNormal": 4.296623,
+        "outgoingNormal": 1.59440374,
+        "rebound": 0.3710829970420956,
+        "tangentRetention": null,
+        "spin": 0,
+        "apexOverRest": 0.12967045300000002
+      }
+    },
+    {
+      "name": "wall-resolved-id-control",
+      "wall": true,
+      "resolveElasticityIds": true,
+      "damping": {
+        "linear": 0.1045,
+        "angular": [
+          0.1045,
+          0.1045,
+          0.1045
+        ]
+      },
+      "initialPosition": [
+        -1.3,
+        0.5,
+        0
+      ],
+      "initialVelocity": [
+        4,
+        0,
+        0
+      ],
+      "surfacePosition": [
+        0.5,
+        0.5,
+        0
+      ],
+      "surfaceSize": [
+        1,
+        4,
+        64
+      ],
+      "gravity": 0,
+      "groups": {
+        "default": 0,
+        "ball": 1,
+        "human": 2,
+        "finish": 3,
+        "ground": 4,
+        "wall": 5
+      },
+      "sampleCount": 73,
+      "newton": {
+        "firstContact": 17,
+        "firstBounce": 17,
+        "incomingNormal": 3.86831737,
+        "outgoingNormal": 1.385246,
+        "rebound": 0.35810040064008497,
+        "tangentRetention": null,
+        "spin": 0,
+        "apexOverRest": null
+      }
+    }
+  ]
+}

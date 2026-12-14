@@ -395,6 +395,8 @@ export type AgentWorldColliderKind = "auto" | "convex-hull" | "trimesh";
 export type AgentWorldPhysics = {
   mode: AgentWorldPhysicsMode;
   mass?: number;
+  /** Optional moments about the local axes of a dynamic body. Null restores geometry-derived inertia. */
+  principalInertia?: AgentWorldVector3 | null;
   material?: AgentWorldPhysicsMaterial;
   friction?: number;
   restitution?: number;
@@ -1444,6 +1446,7 @@ type ForceFieldHookState = {
 type ResolvedAgentWorldPhysics = {
   mode: AgentWorldPhysicsMode;
   mass: number;
+  principalInertia?: AgentWorldVector3;
   material: AgentWorldPhysicsMaterial;
   friction: number;
   restitution: number;
@@ -5953,9 +5956,15 @@ function resolvePhysics(
   if (!(material in PHYSICS_MATERIAL_PRESETS)) throw new Error(`Unsupported physics material: ${String(material)}`);
   const requestedMass = source.mass ?? 1;
   if (!Number.isFinite(requestedMass) || requestedMass < 0 || requestedMass > 100000) throw new Error("Physics mass must be between 0 and 100000");
+  const inertia = source.principalInertia ?? undefined;
+  if (inertia !== undefined && (!Array.isArray(inertia) || inertia.length !== 3
+    || inertia.some(value => !Number.isFinite(value) || value < 1e-8 || value > 1e12))) {
+    throw new Error("Physics principalInertia must contain three numbers between 1e-8 and 1e12");
+  }
   return {
     mode: source.mode,
     mass: source.mode === "dynamic" ? Math.max(0.001, requestedMass) : 0,
+    ...(inertia && { principalInertia: [...inertia] }),
     material,
     friction: clamp(source.friction ?? PHYSICS_MATERIAL_PRESETS[material].friction, 0, 1),
     restitution: clamp(source.restitution ?? PHYSICS_MATERIAL_PRESETS[material].restitution, 0, 1),
@@ -6043,6 +6052,7 @@ function createPhysicsBody(
     definition: {
       mode: physics.mode,
       mass: physics.mass,
+      ...(physics.principalInertia && { principalInertia: vectorFromTuple(physics.principalInertia) }),
       material: physicsMaterialDefinition(physics),
       linearDamping: physics.mode === "dynamic" ? physics.linearDamping ?? 0.08 : 0,
       angularDamping: physics.mode === "dynamic" ? physics.angularDamping ?? 0.08 : 0,

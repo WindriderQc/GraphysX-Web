@@ -2,7 +2,7 @@
  * Suzanne 2 — the active March 2017 40×40 ASCII/XML level as a v2 game.
  *
  * Faithful:
- * - all 313 #/Z/z dynamic walls plus the two dynamic s walls;
+ * - all 313 #/Z/z wall placements plus the two s walls;
  * - 15 authored ring pickups, three 3-body chains, three triggered pistons, four gate
  *   posts, both LINE segments, the finish board and all three XML objects;
  * - the decoded Airplane, BonedGate and SuperCage meshes are ordinary vendored assets;
@@ -12,6 +12,7 @@
  *
  * Adapted:
  * - TV3D's 1-unit cells use the same disclosed 2.4× platform scale as Suzanne 1;
+ * - this presentation uses movable wall boxes; the Scene3D profile uses fixed walls;
  * - piston slider forces become constant-speed kinematic oscillation; chain ball joints are
  *   static stacks because v2 still has no joint document vocabulary;
  * - exposure, neutral background and lights are modern because no Suzanne 2 screenshot or

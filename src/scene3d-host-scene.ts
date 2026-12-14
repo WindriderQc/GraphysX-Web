@@ -9,6 +9,8 @@ export const SCENE3D_PLANET_TAG = "scene3d-planets";
 export const SCENE3D_MUSIC_TAG = "scene3d-score-audio";
 const sourceTag = "scene3d-host";
 const scale = SUZANNE_SCALE;
+const ballFriction = .8;
+const ballRestitution = .5;
 
 export function scene3dPlayerEntities(entities: AgentWorldEntityDefinition[], subjectId: string | undefined): AgentWorldEntityDefinition[] {
   const player = entities.find(entity => entity.id === subjectId);
@@ -18,12 +20,33 @@ export function scene3dPlayerEntities(entities: AgentWorldEntityDefinition[], su
   // ZombieKiller::ForceNTorque adds 275 units of force for one Newton step.
   // Rapier receives the corresponding impulse in the scaled Web scene.
   const jumpImpulse = 275 * scale / NATIVE_BALL_REFERENCE_HZ;
+  // PhysGeom::matrix_setMass uses 0.7 times the cuboid moment with the
+  // source radius on each axis. Use the scaled radius in the saved scene.
+  const inertia = .7 * (2 * radius ** 2) / 12;
   return entities.map(entity => {
     if (entity.id === player.id) return {
       ...entity,
       geometry: { ...entity.geometry, radius },
-      physics: { ...entity.physics, mode: "dynamic", mass: 1 },
-      steering: { ...steering, driveMode: "torque", force: NATIVE_BALL_MAX_TORQUE * scale ** 2, jumpImpulse },
+      physics: {
+        ...entity.physics, mode: "dynamic", mass: 1, principalInertia: [inertia, inertia, inertia],
+        friction: ballFriction, restitution: ballRestitution, linearDamping: .1045, angularDamping: .1045,
+      },
+      steering: {
+        ...steering, driveMode: "torque", force: NATIVE_BALL_MAX_TORQUE * scale ** 2,
+        jumpImpulse, angularSpeedCap: 60,
+      },
+    };
+    // Rapier uses the geometric mean. The source call resolves WALL for
+    // friction but sends the raw enum values for restitution, which bind
+    // the 0.3 override to the BALL/GROUND pair in the created world.
+    if (entity.physics?.material === "ground" && entity.tags?.includes("floor")) return {
+      ...entity, physics: { ...entity.physics, friction: .5 ** 2 / ballFriction, restitution: .3 ** 2 / ballRestitution },
+    };
+    if (entity.physics?.material === "wall" && entity.tags?.includes("wall")) return {
+      ...entity, physics: {
+        ...entity.physics, mode: "static", mass: 0,
+        friction: .8 ** 2 / ballFriction, restitution: .4 ** 2 / ballRestitution,
+      },
     };
     if (entity.parentId === player.id && entity.type === "model") return {
       ...entity, label: "SuperCage.x · cage d’origine", asset: { id: "archive-suzanne2-super-cage", fitSize: 2 * radius },

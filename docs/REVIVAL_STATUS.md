@@ -36,6 +36,10 @@ s’inspecte via **Vue du trajet** et s’édite dans le Studio. La conduite
 Scene3D retrouve le clic maintenu, le couple progressif, la cage
 `SuperCage.x` et le saut depuis le sol dans les deux Suzanne.
 [Pilotage et vérification](NATIVE_GAMEPLAY_REVIVAL.md#pilotage-des-deux-suzanne-dans-scene3d).
+Les contacts reprennent le réglage bille-sol du chargeur Newton, le
+frottement sur les murs fixes et l’inertie de la bille. Le relevé compare
+les rebonds et les rotations dans les deux moteurs.
+[Contacts bille-sol et bille-mur](NATIVE_GAMEPLAY_REVIVAL.md#contacts-bille-sol-et-bille-mur).
 « Sans accès actuel » ne veut pas dire « perdu » ; les helpers opaques,
 extras des hosts, modes TODO et liaisons des maquettes restent distingués du contenu porté.
 

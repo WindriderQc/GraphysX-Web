@@ -139,7 +139,7 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     const material = definition.material
       ? this.ensureMaterial(definition.material)
       : this.defaultMaterial;
-    const { bodyDescriptor, dynamic, trigger, mass, preparedShapes } = prepareBody(definition, this.allowSleep);
+    const { bodyDescriptor, dynamic, trigger, mass, preparedShapes, hasAuthoredInertia } = prepareBody(definition, this.allowSleep);
     const massWeightTotal = preparedShapes.reduce((total, shape) => total + shape.massWeight, 0);
 
     const body = this.world.createRigidBody(bodyDescriptor);
@@ -153,7 +153,7 @@ export class RapierPhysicsEngine implements PhysicsEngine {
           .setFrictionCombineRule(RAPIER.CoefficientCombineRule.Multiply)
           .setRestitutionCombineRule(RAPIER.CoefficientCombineRule.Multiply);
 
-        if (dynamic) {
+        if (dynamic && !hasAuthoredInertia) {
           // Assign the requested total mass across compound shapes by approximate volume.
           // Rapier then derives each collider's inertia and includes shape offsets correctly.
           const weight = massWeightTotal > 0 ? prepared.massWeight / massWeightTotal : 1 / preparedShapes.length;
@@ -692,6 +692,14 @@ function prepareBody(definition: PhysicsBodyDefinition, allowSleep: boolean) {
     .setAngularDamping(coefficient(definition.angularDamping ?? (dynamic ? 0.08 : 0), "Angular damping"))
     .setCanSleep(trigger ? false : allowSleep && (definition.allowSleep ?? true));
 
+  const inertia = dynamic ? definition.principalInertia : undefined;
+  if (inertia) {
+    bodyDescriptor.setAdditionalMassProperties(mass, { x: 0, y: 0, z: 0 }, {
+      x: positive(inertia.x, "Inertia X"),
+      y: positive(inertia.y, "Inertia Y"),
+      z: positive(inertia.z, "Inertia Z"),
+    }, IDENTITY_ROTATION);
+  }
   if (definition.linearVelocity) {
     assertVector(definition.linearVelocity, "Linear velocity");
     bodyDescriptor.setLinvel(
@@ -704,7 +712,7 @@ function prepareBody(definition: PhysicsBodyDefinition, allowSleep: boolean) {
     assertVector(definition.angularVelocity, "Angular velocity");
     bodyDescriptor.setAngvel(toRapierVector(definition.angularVelocity));
   }
-  return { bodyDescriptor, dynamic, trigger, mass, preparedShapes };
+  return { bodyDescriptor, dynamic, trigger, mass, preparedShapes, hasAuthoredInertia: Boolean(inertia) };
 }
 
 function createBodyDescriptor(definition: PhysicsBodyDefinition): RigidBodyDesc {

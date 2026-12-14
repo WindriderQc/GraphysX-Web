@@ -17,6 +17,7 @@ export const VERIFY_STATIC_CHECKS = {
 // See "GPU receptions" in docs/CI_PERFORMANCE.md.
 export const VERIFY_SMOKES = [
   { name: "native-gameplay", tier: "apps", script: "scripts/smoke-native-gameplay.mjs", covers: "Eight source-specific rules/HUD/cameras, Suzanne keyboard and mouse torque, rendered last-lap traces, native molecule grid, Studio edits and cold play with saved controls, four viewports" },
+  { name: "native-gameplay-suzanne-contacts", tier: "apps", script: "scripts/smoke-suzanne-contacts.mjs", covers: "Suzanne 1 and 2 physical floor and wall rebounds, fixed walls, stored inertia and cold Studio replay" },
   { name: "native-gameplay-lifecycle", tier: "apps", script: "scripts/smoke-native-gameplay-lifecycle.mjs", covers: "Answering store before/after Games entry, real Studio pointer, board framing and named save on desktop/mobile; delayed source/Unity ownership, disposal and retry fences" },
   { name: "native-gameplay-arduino-effects", tier: "apps", script: "scripts/smoke-native-gameplay-arduino-effects.mjs", covers: "Original material maps, Level 2 wander and rendered effects, mouse torque and cancellation after cold Studio reopen, durable three-level records, concurrent tabs and storage denial" },
   { name: "native-particles", tier: "apps", script: "scripts/smoke-native-particles.mjs", covers: "34 TVPJ/TVP variants, full-lifetime native billboards, 15 DDS decodes and original JPEG, one-shot/replay, responsive framing, authored restart/guard and exact Studio save across browser process restart" },
