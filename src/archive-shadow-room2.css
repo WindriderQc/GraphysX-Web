@@ -1,0 +1,44 @@
+.gx-room2-camera {
+  position: fixed;
+  z-index: 26;
+  bottom: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid #4b849680;
+  border-radius: 12px;
+  background: #0b2433f5;
+}
+
+html:not([data-gx-mode="editor"]) .gx-room2-camera {
+  display: none;
+}
+
+.gx-room2-camera button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 9px;
+  border: 1px solid #527b8b80;
+  border-radius: 8px;
+  background: #112d3b;
+  color: #e3f3f6;
+  font: 600 12px var(--gx-font, system-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gx-room2-camera button:focus-visible {
+  outline: 2px solid #beffed;
+  outline-offset: 1px;
+}
+
+@media (max-width: 760px) {
+  .gx-room2-camera { bottom: 112px; }
+  html:has(.gx-studio-simple:not([hidden])[data-pane]:not([data-pane="viewport"])) .gx-room2-camera { display: none; }
+}
+
+@media (max-height: 540px) and (max-width: 1000px) {
+  .gx-room2-camera { bottom: 66px; }
+}

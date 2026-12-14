@@ -1,6 +1,7 @@
 import type { AgentWorldEntityDefinition, AgentWorldVector3, GraphysXAgentWorldApi } from "./agent-world-runtime";
 import type { PlatformHost } from "./platform-host";
 import evidence from "./content/shadow-room2.json";
+import "./archive-shadow-room2.css";
 
 const vector = (tuple: number[]): AgentWorldVector3 => [tuple[0], tuple[1], tuple[2]];
 const scaled = (value: number): AgentWorldVector3 => [value, value, value];
@@ -56,4 +57,80 @@ export function composeShadowRoom2(api: GraphysXAgentWorldApi) {
 export function frameShadowRoom2(host: PlatformHost) {
   const [x, y, z] = evidence.native.camera.position;
   host.frameView([x, y, -z], vector(evidence.native.camera.target), 0);
+}
+
+/** Studio view controls for the original UpdateScene orbit. */
+export function mountShadowRoom2Camera(container: HTMLElement, host: PlatformHost): () => void {
+  const source = evidence.native.camera;
+  const target = vector(source.target);
+  const keys = new Set<string>();
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  let yaw = source.yawStartDegrees;
+
+  const controls = document.createElement("div");
+  controls.className = "gx-room2-camera";
+  controls.setAttribute("role", "group");
+  controls.setAttribute("aria-label", "Caméra Room2");
+
+  const showOrbit = (): void => {
+    const radians = yaw * Math.PI / 180;
+    host.frameView([Math.sin(radians) * source.orbitRadius, source.position[1], -Math.cos(radians) * source.orbitRadius], target, 0);
+    host.requestRender();
+  };
+  const turn = (degrees: number): void => {
+    yaw = (yaw + degrees) % 360;
+    showOrbit();
+  };
+  const button = (label: string, action: () => void): HTMLButtonElement => {
+    const element = document.createElement("button");
+    element.type = "button";
+    element.textContent = label;
+    element.addEventListener("click", action, { signal });
+    controls.append(element);
+    return element;
+  };
+  const left = button("← A", () => turn(15));
+  left.setAttribute("aria-label", "Orbite Room2 à gauche");
+  left.setAttribute("aria-keyshortcuts", "A");
+  button("Vue de départ", () => {
+    keys.clear();
+    yaw = source.yawStartDegrees;
+    frameShadowRoom2(host);
+    host.requestRender();
+  });
+  const right = button("D →", () => turn(-15));
+  right.setAttribute("aria-label", "Orbite Room2 à droite");
+  right.setAttribute("aria-keyshortcuts", "D");
+
+  const clear = (): void => keys.clear();
+  const inStudio = (): boolean => host.mode === "editor" && host.world.getClock().worldId === SHADOW_ROOM2_ID;
+  window.addEventListener("keydown", event => {
+    const key = event.key.toLowerCase();
+    if ((key !== "a" && key !== "d") || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey
+        || !inStudio() || !controls.getClientRects().length || host.editor?.isTransforming()
+        || (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable], [aria-modal=true]"))) return;
+    event.preventDefault();
+    if (event.repeat || keys.has(key)) return;
+    keys.add(key);
+    showOrbit();
+  }, { signal });
+  window.addEventListener("keyup", event => keys.delete(event.key.toLowerCase()), { signal });
+  window.addEventListener("blur", clear, { signal });
+  container.addEventListener("focusin", event => {
+    if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable], [aria-modal=true]")) clear();
+  }, { signal });
+  document.addEventListener("visibilitychange", clear, { signal });
+  const unsubscribe = host.subscribeFrame(delta => {
+    if (!keys.size) return;
+    if (!inStudio() || host.editor?.isTransforming()) { clear(); return; }
+    if (keys.has("a") !== keys.has("d")) turn(delta * 1000 * source.yawDegreesPerMillisecond * (keys.has("a") ? 1 : -1));
+  });
+  container.append(controls);
+
+  return () => {
+    listeners.abort();
+    unsubscribe();
+    controls.remove();
+  };
 }

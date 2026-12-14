@@ -78,10 +78,28 @@ le Studio. [Placement, vitesse et mesures](NATIVE_GAMEPLAY_REVIVAL.md#les-acteur
 la même DLL que le projet. Le repère de lumière et le point lumineux
 reprennent (0, 15, 0). L’entrée reprend la pose initiale de la caméra.
 À la réouverture, le Studio cadre la théière et le repère lumineux.
+**A/D** fait pivoter la caméra à 30°/s autour du centre natif. Les deux
+flèches du Studio tournent par pas de 15° et **Vue de départ** replace la
+caméra. Les commandes sont aussi disponibles sur la scène rouverte depuis
+**Mes créations**. [Mesure de l’orbite](#orbite-room2)
 Le rendu utilise le filtrage d’ombre actuel. Les 25
 échantillons cubiques et la profondeur D3D restent documentés dans la
 source du démonstrateur. La galerie de comparaison meshlight reste disponible.
 [Source et paramètres épinglés](../scripts/vendor-shadow-room2.mjs)
+
+### Orbite Room2
+
+Le démonstrateur initialise la caméra à (0, 20, −20), puis appelle
+`MoveAroundPoint` autour de (0, 20, 0), à 50 unités et à 0,01° au départ.
+Le calcul SDK donne (25,00755, 20, 43,29690) à 30,01°. Dans le repère Web,
+le dernier axe vaut −43,29690. Le Studio conserve la vue rapprochée jusqu’à
+la première commande d’orbite et offre une remise au point.
+[Sonde x86](../scripts/probe-archive-host.cs) · [Parcours Studio](../scripts/smoke-archive-host-recovery.mjs)
+
+Pour reproduire la mesure, compiler la sonde en x86, placer l’exécutable à
+côté des copies de `TV3D65.dll` et de ses dépendances Direct3D dans un dossier
+de travail, puis lancer `ArchiveHostProbe.exe room2-camera`. Cette commande
+appelle le calcul SDK sans initialiser de fenêtre Direct3D.
 
 Dans la version native inspectée, `NO_SCENE` instancie `CLDefaultScene`
 avec quatre chemins vides. Son `Render` est vide. La fiche du terrain
@@ -93,12 +111,14 @@ où l’eau est réellement chargée restent les références pour sa reprise.
 Le clic sur la flèche `fleche.TVM` ramenait au niveau 0 dans l’ancien Atmel.
 Le maillage d’origine est maintenant sur la plaque de retour, au panneau supérieur
 de CubZ. Les 32 touches conservent les actions Web. Les 33 fichiers nommés
-`Btn1.tvm` à `Btn32.tvm` et `BtnExit.tvm` ainsi que leurs affectations natives
-restent à retrouver. [Source du retour](CUBZ_BUTTONS.md#recovered-return-arrow)
+`Btn1.tvm` à `Btn32.tvm` et `BtnExit.tvm` restent à retrouver.
+[Source du retour](CUBZ_BUTTONS.md#recovered-return-arrow)
 
 Le contrôle des variantes Atmel retrouve l’inscription des touches dans un
 bloc commenté. Le brouillon CubZ confirme les chemins et les niveaux.
 Le gestionnaire conserve un champ `Action` sans affectation dans l’inscription.
+Le concepteur se souvient que certaines touches restaient sans action. On
+consigne une action historique lorsqu’une source établit son affectation.
 Le menu et le Studio affichent désormais les noms TVM attestés.
 Le dépôt Azure historique demande un accès authentifié.
 [Sources des boutons](CUBZ_BUTTONS.md#registration-and-click-evidence-checked-on-december-14)
@@ -110,7 +130,7 @@ Le dépôt Azure historique demande un accès authentifié.
 | TestWorld | **Buisson du Dominus** affiche `bush_01.x` et sa texture `bush1.tga` aux trois poses Bushx1 enregistrées. Le Studio garde les poses, les liens de copie et le choix de vue. **Table du XML** permet de revenir à la composition source. [Mondes XML](XML_WORLDS_REVIVAL.md) |
 | ArduinoGUI Level 3 | **Relief des blocs** permet de comparer les trois normales Metal03 A, B et C du StockRoom sur les 178 blocs `$`, `M` et `r`. La signalisation Two Way est conservée. Le Studio sauvegarde le relief choisi. [Matériaux et empreintes](NATIVE_GAMEPLAY_REVIVAL.md) |
 | TV3D | `compiled-shot2` affiche l’anneau reconstruit à l’ouverture. Le choix d’image reste modifiable, et la vue source expose la référence `e1impact.dds`. [Étude d’émetteurs](EMITTER_ANIMATION_REVIVAL.md) |
-| CubZ | Les deux copies de `CubX.3DS` ont la même empreinte. Leurs seuls objets et nœuds d’animation sont `Cyl` et `Box`. `ConfigBtn.X` apparaît dans un bloc de code commenté du moteur. Les 33 modèles internes et les actions natives restent à retrouver. [Boutons CubZ](CUBZ_BUTTONS.md) |
+| CubZ | Les deux copies de `CubX.3DS` ont la même empreinte. Leurs seuls objets et nœuds d’animation sont `Cyl` et `Box`. `ConfigBtn.X` apparaît dans un bloc de code commenté du moteur. Les 32 modèles internes et le modèle de sortie restent à retrouver. [Boutons CubZ](CUBZ_BUTTONS.md) |
 
 Les six révisions du dépôt Toolkit, les noms internes des médias locaux, et les
 recherches de noms ciblées dans Google Drive et GitHub ont étendu le périmètre.
@@ -124,7 +144,7 @@ provenance et leur rôle de remplacement.
 | --- | --- |
 | Effets TV3D | Le programme d’installation TV3D 6.5 archivé contient `clumpy_blurry.dds` et `flash3.dds`. Trois préréglages utilisent ces éditions SDK. Cinq textures voisines sont identiques aux copies du projet et `ring.dds` diffère. Le chemin de `e1impact.dds` pointe vers `Resources/space_textures/Sprite` et ce fichier reste à retrouver. [Provenance et décodage](EMITTER_ANIMATION_REVIVAL.md#recherche-des-trois-dds) |
 | Mondes XML | La bibliothèque d’objets nomme `Bushx1` comme cible de deux copies. Le C++ duplique le même fichier aux deux positions de TestWorld. La liaison est conservée jusque dans le Studio. Les fichiers `ArcheChinois.TVM` et `bush1.X` restent à retrouver. [Sources et placements](XML_WORLDS_REVIVAL.md#recherches-encore-ouvertes) |
-| CubZ | Les 32 TVM internes, le TVM de sortie et les affectations d’actions restent sans correspondance établie. Les copies de `CubXScene.rar` et `AtmelCubx63_2003.rar` dans les dossiers de code du Datalake ont les mêmes empreintes que celles déjà indexées. [Boutons CubZ](CUBZ_BUTTONS.md) |
+| CubZ | Les 32 TVM internes et le TVM de sortie restent sans correspondance établie. Les copies de `CubXScene.rar` et `AtmelCubx63_2003.rar` dans les dossiers de code du Datalake ont les mêmes empreintes que celles déjà indexées. [Boutons CubZ](CUBZ_BUTTONS.md) |
 | ArduinoGUI Level 3 | Les trois cartes normales `Metal03_A/B/C_normal.bmp` ont des empreintes distinctes. Le code demande `Metal03_normal.bmp` sans suffixe et conserve `twoway.jpg` comme texture de couleur. [Matériaux natifs](NATIVE_GAMEPLAY_REVIVAL.md) |
 
 Les 27 révisions Git accessibles, quatre commits hors références et 109 arbres
@@ -155,9 +175,9 @@ noms et les archives hors de ces racines restent hors périmètre.
 
 | Pièce ou comportement en suspens | État constaté |
 | --- | --- |
-| CubZ | Les huit `CubXBtn` extérieurs sont présents. Les 32 `BtnN.tvm` internes, le `BtnExit.tvm` et l’affectation de leurs actions natives demeurent sans source confirmée. Les commandes Web reconstituées restent utilisables. [Boutons CubZ](CUBZ_BUTTONS.md) |
+| CubZ | Les huit `CubXBtn` extérieurs sont présents. Les 32 `BtnN.tvm` internes et le `BtnExit.tvm` demeurent sans source confirmée. Les commandes Web reconstituées restent utilisables. [Boutons CubZ](CUBZ_BUTTONS.md) |
 | Mondes XML | `ArcheChinois.TVM` et `bush1.X` restent sans fichier confirmé. Les deux entrées Bushx1 ont une cible vide dans les copies vérifiées. [Mondes XML](XML_WORLDS_REVIVAL.md) |
-| Textures | `Clumpy_Blurry.dds`, `flash3.dds`, `e1impact.dds` et la normale `Metal03_normal.bmp` du Level 3 restent sans original identifié. Les effets actuels gardent leurs adaptations déclarées. [Étude d’émetteurs](EMITTER_ANIMATION_REVIVAL.md) |
+| Textures | `e1impact.dds` et la normale `Metal03_normal.bmp` du Level 3 restent sans original identifié. La passe du 11 décembre a retrouvé les éditions SDK de `Clumpy_Blurry.dds` et `flash3.dds`. [Étude d’émetteurs](EMITTER_ANIMATION_REVIVAL.md) |
 | NotesManager | Le code conservé place les plaques et permet d’en ajouter. `NoteMgrGUI.layout` et un modèle natif de texte, édition, suppression ou persistance restent sans source établie. [Fiche Notes Manager](REVIVAL_CENSUS.md#archive-census-18) |
 | Moteurs et matériel | La physique Newton, les pneus TV3D et le rendu exact de Blender Internal et TV3D restent des écarts de fidélité. SerialComm et ArduinoCtrl restent qualifiés en simulation. [Laboratoire Unity](UNITY_DEVICE_SCENES.md) |
 
