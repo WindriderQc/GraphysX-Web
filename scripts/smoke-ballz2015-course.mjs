@@ -44,6 +44,7 @@ try {
   await page.goto(address);
   await page.click("[data-ring-play]");
   await page.locator(".gx-bz-hud").waitFor();
+  assert.equal(await page.locator(".gx-ring-field .gx-revival-header").isVisible(), false);
   const started = await sceneDocument(page);
   assert.equal(started.id, "archive-ballz2015-course");
   const ball = started.entities.find(entity => entity.id === ballId);
@@ -55,6 +56,12 @@ try {
   assert.ok(Math.abs(started.rules.collectibles.proximityRadius - .15) < 1e-12);
   assert.equal(await page.evaluate(() => window.__GRAPHYSX__.rules.status().collectibleCount), 12);
   await page.waitForFunction(id => window.__GRAPHYSX__.query({ ids: [id] })[0].position[1] < 1.4, ballId);
+  assert.ok(await page.evaluate(id => {
+    const world = window.__GRAPHYSX_HOST__.world;
+    const ball = world.getEntityObject(id);
+    const aim = world.getEntityObject("ballz2015-ball-aim");
+    return ball.getWorldPosition(ball.position.clone()).distanceTo(aim.getWorldPosition(aim.position.clone())) < 1e-6;
+  }, ballId), "The FireArrow stays inside the physical ball");
   await capture("ballz2015-course");
 
   // These two spheres overlap along the axes, but their surfaces are apart.
@@ -89,6 +96,7 @@ try {
   assert.deepEqual(await page.evaluate(() => window.__GRAPHYSX__.rules.status().collected), ["ring-1"]);
   await parkNearRing("ring-2", 0, 0);
   await page.locator(".gx-ballz2015-records[open]").waitFor();
+  assert.equal(await page.locator(".gx-ballz2015-records").evaluate(dialog => getComputedStyle(dialog).backgroundColor), "rgb(16, 41, 54)");
   await page.waitForFunction(count => window.__GRAPHYSX_HOST__.audio.oneShotCount === count + 2, audioBefore);
   const finish = await page.evaluate(() => window.__GRAPHYSX__.rules.status());
   assert.equal(finish.phase, "complete");

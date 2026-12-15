@@ -11,6 +11,7 @@
 }
 .gx-ballz2015-toolbar p { font-size: 13px; }
 .gx-ballz2015-toolbar p:empty { display: none; }
+:root[data-gx-mode="play"]:has(.gx-ballz2015-toolbar:not([hidden])) .gx-bz-hint { display: none; }
 .gx-ballz2015-records {
   width: min(430px, calc(100% - 24px));
   padding: clamp(16px, 5vw, 26px);

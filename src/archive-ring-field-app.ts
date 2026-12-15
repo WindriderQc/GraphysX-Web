@@ -125,6 +125,7 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
       header.hidden = card.hidden = !visible;
       if (visible && owned && api.state()?.world.id === `archive-ring-field-${source.id}`) {
         host.setOrbitEnabled(true);
+        status.textContent = `${source.points.length} anneaux · ${source.file.split("/").at(-1)}`;
         frame();
       }
     },

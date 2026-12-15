@@ -1,9 +1,9 @@
 import { AudioContext, Vector3 } from "three";
 import type { AgentWorldDefinition, AgentWorldVector3 } from "./agent-world-runtime";
-import { BALLZ2015_ARENA, BALLZ2015_BALL, BALLZ2015_BURST } from "./ballz2015-course";
+import { BALLZ2015_AIM, BALLZ2015_ARENA, BALLZ2015_BALL, BALLZ2015_BURST } from "./ballz2015-course";
 import { ballz2015Records, type Ballz2015Record } from "./ballz2015-records";
 import type { PlatformHost } from "./platform-host";
-import "./ballz2015-course.css";
+import courseStyles from "./ballz2015-course.css?inline";
 
 type CourseActions = {
   replace(definition: AgentWorldDefinition): boolean;
@@ -43,7 +43,9 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
       <button type="button" data-course-studio hidden>Ouvrir dans le Studio ↗</button>
       <button type="button" data-course-close>Retour aux tracés</button>
     </div>`;
-  surface.append(toolbar, dialog);
+  const style = document.createElement("style");
+  style.textContent = courseStyles;
+  surface.append(style, toolbar, dialog);
   const status = toolbar.querySelector<HTMLElement>("[data-course-status]")!;
   const form = dialog.querySelector<HTMLFormElement>("form")!;
   const player = form.querySelector<HTMLInputElement>("input")!;
@@ -127,8 +129,8 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
     template = definition;
     phase = "loading";
     picked = 0;
-    api.pause(true);
     host.setMode("scene");
+    api.pause(true);
     host.setOrbitEnabled(false);
     host.applyEnvironment();
     actions.showInspector(false);
@@ -139,16 +141,18 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
     const snapshot = api.exportDocument();
     if (!template || !snapshot) return;
     const collected = new Set(api.rules.status()?.collected);
-    const ball = template.entities.find(entity => entity.id === BALLZ2015_BALL);
     const entities = snapshot.entities.map(entity => {
       if (collected.has(entity.id!)) return { ...entity, visible: true };
-      if (entity.id === BALLZ2015_BALL) return { ...entity, transform: ball?.transform };
+      if (entity.id === BALLZ2015_BALL || entity.id === BALLZ2015_AIM) {
+        return { ...entity, transform: template?.entities.find(source => source.id === entity.id)?.transform };
+      }
       if (entity.id === BALLZ2015_BURST && entity.emitter) return { ...entity, emitter: { ...entity.emitter, enabled: false } };
       return entity;
     });
     if (!actions.replace({ ...snapshot, entities })) return;
-    api.pause(true);
     host.setMode("scene");
+    api.pause(true);
+    host.frameView([8, 11, 14], [0, .4, 0], 0);
     actions.onStudio();
   };
   const replay = () => { if (template) begin(template); };
@@ -168,7 +172,7 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
       if (asset === "error") status.textContent = "Le maillage de Suzanne est indisponible. Reviens aux tracés pour réessayer.";
       if (asset !== "ready") return;
       phase = "playing";
-      status.textContent = "";
+      status.textContent = "Ramasse deux anneaux · clic maintenu ou flèches";
       host.setMode("play");
       api.pause(false);
       return;
@@ -218,6 +222,7 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
       abandon();
       toolbar.remove();
       dialog.remove();
+      style.remove();
     },
   };
 }

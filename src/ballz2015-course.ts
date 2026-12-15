@@ -3,12 +3,12 @@ import { BALLZ2015_PICKUP_PRESET } from "./agent-world-native-particles";
 import source from "../server/ballz2015-course.json";
 
 export const BALLZ2015_BALL = "ballz2015-ball";
+export const BALLZ2015_AIM = "ballz2015-ball-aim";
 export const BALLZ2015_ARENA = "ballz2015-arena";
 export const BALLZ2015_BURST = "ballz2015-burst";
 
 const { radius, position: [x, y, z], mass, maximumTorque, aimRadiusMultiplier } = source.player;
 const spawn: AgentWorldVector3 = [x, y, -z];
-const arrowId = "ballz2015-ball-aim";
 
 export function buildBallz2015Course(rings: AgentWorldEntityDefinition[]): AgentWorldDefinition {
   return {
@@ -21,6 +21,11 @@ export function buildBallz2015Course(rings: AgentWorldEntityDefinition[]): Agent
       lighting: { source: "studio", intensity: .8, yawDegrees: 0, backgroundIntensity: 0, backgroundBlur: 0 },
     },
     entities: [
+      { id: "ballz2015-fill", type: "ambient-light", label: "Lumière du plateau", intensity: 1.1, material: { color: "#d8ebff" } },
+      {
+        id: "ballz2015-key", type: "directional-light", label: "Éclairage de Suzanne",
+        transform: { position: [-4, 8, 5] }, intensity: 2.2, material: { color: "#fff4df" },
+      },
       {
         id: BALLZ2015_ARENA, type: "model", label: "Suzanne · maillage de la sauvegarde",
         asset: { id: source.arena.asset },
@@ -32,11 +37,11 @@ export function buildBallz2015Course(rings: AgentWorldEntityDefinition[]): Agent
         transform: { position: spawn }, geometry: { radius, radialSegments: 32 },
         material: { color: "#b9eaff", opacity: .35, roughness: .18, metalness: .18 },
         physics: { mode: "dynamic", material: "ball", mass, friction: .55, restitution: .26 },
-        steering: { headingDegrees: 0, driveMode: "torque", force: maximumTorque, speedCap: 2.3, turnRateDegrees: 240, jumpImpulse: 3, arrowId },
+        steering: { headingDegrees: 0, driveMode: "torque", force: maximumTorque, speedCap: 2.3, turnRateDegrees: 240, jumpImpulse: 3, arrowId: BALLZ2015_AIM, arrowLift: 0 },
         tags: ["player", "ballz2015-course"],
       },
       {
-        id: arrowId, type: "model", label: "BallZCtrl · FireArrow", parentId: BALLZ2015_BALL,
+        id: BALLZ2015_AIM, type: "model", label: "BallZCtrl · FireArrow", transform: { position: spawn },
         asset: { id: source.arrow.asset, fitSize: radius * 2 * aimRadiusMultiplier }, castShadow: false,
       },
       ...rings.map((ring): AgentWorldEntityDefinition => ({
