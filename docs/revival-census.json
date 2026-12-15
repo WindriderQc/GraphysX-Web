@@ -759,7 +759,7 @@
         "datedFinding": "One simulation-first best-version lab now has the source-sized live gamepad monitor, five serial profiles, exact robot frames, 182-point sonar sweep, eight I/O channels, four HHMM schedules, and repaired MeArm values. Physical Web Serial remains permission-gated and disabled pending hardware QA; no port is scanned or opened automatically"
       },
       "disposition": "mapped-current",
-      "current": "Les six profils du laboratoire sont accessibles dans Archives. La carte RTC rejoue le ping et les huit alarmes du firmware retrouvé. Le banc 3D conserve un instantané éditable et sauvegardable dans le Studio.",
+      "current": "Les six profils du laboratoire sont accessibles en simulation dans Archives. La carte RTC rejoue le ping et les huit alarmes du firmware retrouvé. Le banc 3D conserve un instantané éditable et sauvegardable dans le Studio.",
       "remaining": "Qualifier la réception physique, le firmware COMOK exact, le circuit Atmel, les timings et la mécanique. Les anciennes alarmes par paires et les réponses synthétiques du prototype Web restent identifiées.",
       "implementation": [
         "src/input-device-lab.ts",
