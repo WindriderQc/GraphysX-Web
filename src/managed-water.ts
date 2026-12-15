@@ -215,8 +215,11 @@ export class ManagedWater extends Mesh<BufferGeometry, ShaderMaterial> {
         void main() {
           #include <logdepthbuf_fragment>
           #ifdef WATER_REFRACTION
-            vec3 sourceNormal = texture2D( normalSampler, surfaceUv * size + vec2( time ) ).xyz * 2.0 - 1.0;
-            vec3 surfaceNormal = normalize( vec3( sourceNormal.x * 0.28, max( 0.45, sourceNormal.z ), -sourceNormal.y * 0.28 ) );
+            // AddFloor insets each edge by 0.1% of the full repeated UV span.
+            vec2 waterUv = ( surfaceUv * 0.998 + 0.001 ) * size + vec2( time );
+            vec2 slope = ( texture2D( normalSampler, waterUv ).rg * 255.0 - 128.0 ) / 127.0;
+            float vertical = sqrt( max( 0.0, 1.0 - dot( slope, slope ) ) );
+            vec3 surfaceNormal = normalize( vec3( slope.x * 0.28, max( 0.45, vertical ), -slope.y * 0.28 ) );
           #else
             vec4 noise = getNoise( worldPosition.xz * size );
             vec3 surfaceNormal = normalize( noise.xzy * vec3( 1.5, 1.0, 1.5 ) );
@@ -231,7 +234,7 @@ export class ManagedWater extends Mesh<BufferGeometry, ShaderMaterial> {
 
           float distance = length(worldToEye);
           #ifdef WATER_REFRACTION
-            vec2 distortion = sourceNormal.xy * ( 0.012 * distortionScale );
+            vec2 distortion = slope * ( 0.012 * distortionScale );
             vec3 reflectionSample = mix( waterColor, texture2D( mirrorSampler, mirrorCoord.xy / max( mirrorCoord.w, 0.0001 ) + distortion ).rgb, mirrorReady );
             vec3 refractionSample = mix( waterColor, texture2D( refractSampler, refractCoord.xy / max( refractCoord.w, 0.0001 ) - distortion ).rgb, refractReady );
           #else

@@ -122,6 +122,7 @@ export async function productAssetManifest() {
 
   // Curated textures the editor palette offers.
   for (const url of await assetLiterals("src/agent-world-textures.ts", "url")) wanted.add(url);
+  for (const url of await anyAssetLiterals("src/selector-water-normals.ts")) wanted.add(url);
   // The archive sound samples `sound` entities reference by id. Until this line they
   // 404'd in production — nothing claimed them, so the manifest pruned all four.
   for (const url of await assetLiterals("src/agent-world-sounds.ts", "url")) wanted.add(url);

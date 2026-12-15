@@ -51,7 +51,8 @@ Les [sélecteurs C++ de ciel et de voiture](SELECTORS_REVIVAL.md) ont maintenant
 entrées Archives → Studio. Les cinq cubes et panoramas conservent la correction de
 Lost Valley ; le ciel suit le document et le lien explicite vers le garage. Le garage
 retrouve la seule Impreza native, le relief image, une chute physique et la caméra
-libre. Son plan d’eau utilise le DDS d’origine pour animer reflet et réfraction. Le callback de confirmation était vide : les commandes
+libre. L’eau utilise la carte de distorsion signée et les UV mesurés dans TV3D.
+Le mélange des vues reste celui du Web. [Comparaison du rendu](SELECTORS_REVIVAL.md#leau-du-garage) Le callback de confirmation était vide : les commandes
 actuelles ne sont pas présentées comme des actions natives récupérées. Terrain,
 physique, reflets et timing gardent leurs adaptations documentées.
 
