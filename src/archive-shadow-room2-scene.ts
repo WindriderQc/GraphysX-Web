@@ -1,5 +1,7 @@
 import type { AgentWorldEntityDefinition, AgentWorldVector3, GraphysXAgentWorldApi } from "./agent-world-runtime";
 import type { PlatformHost } from "./platform-host";
+import type { ArchiveMeshlightSettings } from "./archive-meshlight-material";
+import { ROOM2_SHADOW_KERNEL, ROOM2_SHADOW_LIGHT_TAG } from "./archive-room2-shadow";
 import evidence from "./content/shadow-room2.json";
 import "./archive-shadow-room2.css";
 
@@ -11,8 +13,10 @@ export const SHADOW_ROOM2_ID = "archive-shadow-room2";
 export function composeShadowRoom2(api: GraphysXAgentWorldApi) {
   const source = evidence.native;
   const lightPosition = vector(source.light.position);
-  // The room keeps its source diffuse and normal maps. The cubic D3D depth
-  // pass is represented by the current renderer's point-shadow sampler.
+  const shader: ArchiveMeshlightSettings = {
+    id: "archive-meshlight", lightPosition, lightColor: source.light.color, parallaxStrength: .04,
+    specularMultiplier: 5, specularTexture: null, shadowKernel: ROOM2_SHADOW_KERNEL,
+  };
   const entities: AgentWorldEntityDefinition[] = [
     {
       id: "room2-shell", type: "mesh", label: "Salle · room2.tvm", mesh: evidence.room,
@@ -20,21 +24,20 @@ export function composeShadowRoom2(api: GraphysXAgentWorldApi) {
       material: {
         color: "#ffffff", texture: { id: "common-tv3dlogo-diffuse" },
         normalTexture: { id: "common-tv3dlogo-normal" }, normalScale: 1,
-        shader: { id: "archive-meshlight", lightPosition, lightColor: source.light.color, parallaxStrength: .04, specularMultiplier: 5,
-          specularTexture: { id: "common-tv3dlogo-diffuse" } },
+        shader: { ...shader, specularTexture: { id: "common-tv3dlogo-diffuse" } },
       },
       castShadow: true, receiveShadow: true, tags: ["archive", "room2-source-shell", "environment-backdrop"],
     },
     {
       id: "room2-teapot", type: "mesh", label: "Théière · CreateTeapot", mesh: evidence.teapot,
       transform: { position: vector(source.teapot.position), scale: scaled(source.teapot.scale) },
-      material: { color: "#dedad2", roughness: .42, metalness: .06 },
+      material: { color: "#dedad2", roughness: .42, metalness: .06, shader },
       castShadow: true, receiveShadow: true, tags: ["archive", "room2-source-teapot"],
     },
     {
       id: "room2-light", type: "point-light", label: "Point lumineux · Room2", transform: { position: lightPosition },
-      material: { color: source.light.color }, intensity: 380, distance: 96, marker: false, castShadow: true,
-      tags: ["archive", "room2-source-light"],
+      material: { color: source.light.color }, intensity: 380, distance: 0, marker: false, castShadow: true,
+      tags: ["archive", ROOM2_SHADOW_LIGHT_TAG],
     },
     {
       id: "room2-light-sphere", type: "sphere", label: "Repère du point lumineux",

@@ -1,4 +1,5 @@
 import { Color, MeshStandardMaterial, Texture, Vector3 } from "three";
+import { ROOM2_SHADOW_KERNEL, room2ShadowReceiver, room2ShadowVertex, room2ShadowVisibility } from "./archive-room2-shadow";
 
 /** Scene-document settings for the first shader-pack translation. */
 export type ArchiveMeshlightSettings = {
@@ -8,6 +9,7 @@ export type ArchiveMeshlightSettings = {
   specularTexture: { id: string; repeat?: [number, number]; offset?: [number, number]; rotationDegrees?: number } | null;
   lightPosition: [number, number, number];
   lightColor: string;
+  shadowKernel?: typeof ROOM2_SHADOW_KERNEL;
 };
 
 export const ARCHIVE_MESHLIGHT_PROVENANCE = {
@@ -36,13 +38,11 @@ type MeshlightUniforms = {
   gxMeshlightLightColor: { value: Color };
 };
 
-type ShaderHandle = { uniforms: Record<string, { value: unknown }>; fragmentShader: string };
+type ShaderHandle = { uniforms: Record<string, { value: unknown }>; vertexShader: string; fragmentShader: string };
 
 /**
  * Patch a standard material at compile time so it keeps Three's renderer integration while
- * replacing the final lighting equation with the archived meshlight math. The shader source
- * still receives Three's point-shadow visibility; only the archived 25-tap cube kernel is
- * adapted to Three's current PCF sampler.
+ * replacing the final lighting equation with the archived meshlight math.
  */
 export function applyArchiveMeshlightShader(
   material: MeshStandardMaterial,
@@ -55,6 +55,7 @@ export function applyArchiveMeshlightShader(
       delete material.userData.graphysxArchiveMeshlightShader;
       material.onBeforeCompile = () => {};
       material.customProgramCacheKey = () => "";
+      material.shadowSide = null;
       material.needsUpdate = true;
     }
     return;
@@ -73,15 +74,26 @@ export function applyArchiveMeshlightShader(
   uniforms.gxMeshlightLightPosition.value.set(...settings.lightPosition);
   uniforms.gxMeshlightLightColor.value.set(settings.lightColor);
   material.userData.graphysxArchiveMeshlightUniforms = uniforms;
+  const nativeShadow = settings.shadowKernel === ROOM2_SHADOW_KERNEL;
+  material.shadowSide = nativeShadow ? material.side : null;
   material.userData.graphysxArchiveMeshlight = {
     ...settings,
     sourceSha256: ARCHIVE_MESHLIGHT_PROVENANCE.sourceSha256,
-    shadowKernel: "three-point-pcf-adapted",
+    shadowKernel: nativeShadow ? ROOM2_SHADOW_KERNEL : "three-point-pcf-adapted",
   };
 
   material.onBeforeCompile = (shader: ShaderHandle) => {
     Object.assign(shader.uniforms, uniforms);
     material.userData.graphysxArchiveMeshlightShader = shader;
+    if (nativeShadow) {
+      shader.vertexShader = shader.vertexShader
+        .replace("void main() {", room2ShadowVertex + "\nvoid main() {")
+        .replace("#include <shadowmap_vertex>", /* glsl */`
+#include <shadowmap_vertex>
+#if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0
+${room2ShadowReceiver}
+#endif`);
+    }
     shader.fragmentShader = shader.fragmentShader
       .replace("void main() {", /* glsl */`
 uniform float gxMeshlightParallax;
@@ -89,6 +101,7 @@ uniform float gxMeshlightSpecularMultiplier;
 uniform sampler2D gxMeshlightSpecMap;
 uniform vec3 gxMeshlightLightPosition;
 uniform vec3 gxMeshlightLightColor;
+${nativeShadow ? room2ShadowVertex : ""}
 
 void main() {`)
       .replace("#include <map_fragment>", /* glsl */`
@@ -156,12 +169,12 @@ float gxLyonSpecular = pow( 1.0 - gxSS, 3.0 );
 float gxSpecularMask = texture2D( gxMeshlightSpecMap, gxMeshlightUv ).r;
 float gxShadow = 1.0;
 #if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0
-  PointLightShadow gxPointShadow = pointLightShadows[ 0 ];
+  ${nativeShadow ? room2ShadowVisibility : /* glsl */`PointLightShadow gxPointShadow = pointLightShadows[ 0 ];
   gxShadow = getPointShadow(
     pointShadowMap[ 0 ], gxPointShadow.shadowMapSize, gxPointShadow.shadowIntensity,
     gxPointShadow.shadowBias, gxPointShadow.shadowRadius, vPointShadowCoord[ 0 ],
     gxPointShadow.shadowCameraNear, gxPointShadow.shadowCameraFar
-  );
+  );`}
 #endif
 vec3 outgoingLight = (
   gxDiffuse * diffuseColor.rgb +
@@ -169,7 +182,7 @@ vec3 outgoingLight = (
 ) * gxMeshlightLightColor * gxShadow;`,
       );
   };
-  material.customProgramCacheKey = () => "archive-meshlight-r1";
+  material.customProgramCacheKey = () => nativeShadow ? "archive-meshlight-room2" : "archive-meshlight-r1";
   material.needsUpdate = true;
 }
 

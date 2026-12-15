@@ -83,6 +83,71 @@ async function waitForRoom2Materials() {
   });
 }
 
+async function checkRoom2Shadows() {
+  const proof = await page.evaluate(async () => {
+    const { api, renderer, world } = window.__GRAPHYSX_HOST__;
+    const host = window.__GRAPHYSX_HOST__;
+    const room = world.getEntityObject("room2-shell");
+    const light = world.getEntityObject("room2-light").children.find(child => child.isPointLight);
+    const shader = room.material[0].userData.graphysxArchiveMeshlightShader;
+    const render = () => new Promise((resolve, reject) => {
+      const cleanup = host.subscribeAfterRender(() => {
+        cleanup();
+        const shadow = light?.shadow;
+        if (!shadow?.map) {
+          reject(Error("Room2 point light has no rendered depth atlas"));
+          return;
+        }
+        const { width, height } = renderer.domElement;
+        const pixels = new Uint8Array(width * height * 4);
+        const gl = renderer.getContext();
+        gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        const viewport = shadow.getViewport(5); // Cube face looking down on the teapot.
+        const texel = new Uint8Array(4);
+        renderer.readRenderTargetPixels(shadow.map, (viewport.x + .5) * shadow.mapSize.x,
+          (viewport.y + .5) * shadow.mapSize.y, 1, 1, texel);
+        const [r, g, b, a] = texel;
+        const depth = r / 256 + g / 65536 + b / 16777216 + a / 4278190080;
+        resolve({ pixels, distance: shadow.camera.near + depth * (shadow.camera.far - shadow.camera.near) });
+      });
+      host.requestRender();
+    });
+    host.setRenderOnDemand(true);
+    let restored = false;
+    try {
+      const withTeapot = await render();
+      const disabled = api.update("room2-teapot", { castShadow: false });
+      if (!disabled.ok) throw Error(disabled.error);
+      const withoutTeapot = await render();
+      const enabled = api.update("room2-teapot", { castShadow: true });
+      if (!enabled.ok) throw Error(enabled.error);
+      restored = true;
+      await render();
+      let darkenedPixels = 0;
+      for (let pixel = 0; pixel < withTeapot.pixels.length; pixel += 4) {
+        if (withoutTeapot.pixels[pixel] - withTeapot.pixels[pixel] >= 12) darkenedPixels++;
+      }
+      return {
+        castShadow: light.castShadow, size: light.shadow.mapSize.toArray(), near: light.shadow.camera.near, far: light.shadow.camera.far,
+        depthMaterial: room.customDistanceMaterial?.isMeshDistanceMaterial === true,
+        sampledKernel: shader.fragmentShader.includes("i < 8") && shader.fragmentShader.includes("0.0001 * c"),
+        vertexDepth: shader.vertexShader.includes("gxRoom2ReceiverDepth"),
+        withTeapot: withTeapot.distance, withoutTeapot: withoutTeapot.distance, darkenedPixels,
+      };
+    } finally {
+      if (!restored) api.update("room2-teapot", { castShadow: true });
+      host.setRenderOnDemand(false);
+    }
+  });
+  assert.equal(proof.castShadow, true);
+  assert.deepEqual(proof.size, [1024, 1024]);
+  assert.deepEqual([proof.near, proof.far], [1, 1500]);
+  assert.ok(proof.depthMaterial && proof.sampledKernel && proof.vertexDepth, JSON.stringify(proof));
+  assert.ok(proof.withTeapot > 8 && proof.withTeapot < 19, JSON.stringify(proof));
+  assert.ok(proof.withoutTeapot - proof.withTeapot > 4 && proof.darkenedPixels > 20, JSON.stringify(proof));
+  return proof;
+}
+
 const room2Pose = () => page.evaluate(() => {
   const host = window.__GRAPHYSX_HOST__;
   return { position: host.camera.position.toArray(), target: host.orbitTarget.toArray() };
@@ -162,6 +227,8 @@ try {
   assert.equal(teapot.mesh.indices.length, 2256 * 3);
   assert.deepEqual(light.transform.position, [0,15,0]);
   assert.equal(light.castShadow, true);
+  assert.equal(room.material.shader.shadowKernel, "tv3d-room2");
+  const shadowProof = await checkRoom2Shadows();
   await capture("shadow-room2");
   const room2Orbit = await checkRoom2Orbit();
   const orbitKey = async (key, sign) => {
@@ -186,6 +253,7 @@ try {
   await objectSearch.fill("");
   await saveAndReopen("Salle Room2", "archive-shadow-room2");
   await waitForRoom2Materials();
+  await checkRoom2Shadows();
   await capture("shadow-room2-cold");
   const teapotWidth = await page.evaluate(() => {
     const host = window.__GRAPHYSX_HOST__;
@@ -208,10 +276,10 @@ try {
   await page.goto(new URL("?intro=0", base).href);
   await page.locator(".gx-welcome--center").waitFor();
   assert.equal(await page.locator(".gx-room2-camera").count(), 0);
-  receipts.push({ room2: true, roomTriangles: 56, teapotTriangles: 2256, savedRoom2: true, teapotWidth, room2Orbit });
+  receipts.push({ room2: true, roomTriangles: 56, teapotTriangles: 2256, savedRoom2: true, teapotWidth, room2Orbit, shadowProof });
   assert.deepEqual(errors, []);
   await writeFile(path.join(output, "host-recovery.json"), JSON.stringify({ passed: true, base, receipts }, null, 2));
-  console.log("PASS Room2 source model, materials, A/D orbit, touch controls and cold Studio reopen");
+  console.log("PASS Room2 real cubic shadows, materials, A/D orbit, touch controls and cold Studio reopen");
 } catch (error) {
   if (page && !page.isClosed()) await capture("host-recovery-failure").catch(() => {});
   throw error;

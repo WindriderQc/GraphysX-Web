@@ -431,13 +431,14 @@ function validateShader(value, label, allowImportedMedia = false) {
   }
   if (value.id === "archive-meshlight") {
     allowedKeys(value, new Set([
-      "id", "parallaxStrength", "specularMultiplier", "specularTexture", "lightPosition", "lightColor",
+      "id", "parallaxStrength", "specularMultiplier", "specularTexture", "lightPosition", "lightColor", "shadowKernel",
     ]), label);
     requireFinite(value.parallaxStrength, `${label}.parallaxStrength`, ...LIMITS.shader.parallaxStrength);
     requireFinite(value.specularMultiplier, `${label}.specularMultiplier`, ...LIMITS.shader.specularMultiplier);
     validateTexture(value.specularTexture, `${label}.specularTexture`, allowImportedMedia);
     requireVector(value.lightPosition, 3, `${label}.lightPosition`, ...LIMITS.shader.lightPosition);
     requireString(value.lightColor, `${label}.lightColor`, { maximum: LIMITS.strings.color });
+    if (value.shadowKernel !== undefined && value.shadowKernel !== "tv3d-room2") reject(`Unsupported ${label}.shadowKernel`);
     return;
   }
   reject(`Unknown ${label}.id: ${String(value.id)}`);
