@@ -214,11 +214,11 @@ Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.m
 
 Source : 3. Implemented legacy scene classes and modes, ligne 76 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le sélecteur distinct retrouve une seule Impreza et ses quatre roues, height.jpg, Ground.jpg, le DDS et le plan d’eau source, une chute physique et la caméra libre ; accès au Studio avec sauvegarde.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le sélecteur retrouve l’Impreza et ses quatre roues, le relief source, la chute physique et la caméra libre. Le DDS anime le reflet et la réfraction sur le plan d’eau d’origine. Le profil d’eau se sauvegarde dans le Studio.
 
 - Archives → Garage Impreza → Studio — [?app=car-selector](https://graphysx.specialblend.ca/?app=car-selector) ; [branchement](../src/main.ts).
 
-À poursuivre : Le callback natif reste vide. Le plan et le DDS d’origine alimentent une distorsion avec reflets et réfraction dans le Web. La parité du shader, du terrain, de la physique/pneus et des vitres reste à mesurer.
+À poursuivre : Le callback de sélection du C++ était vide. La parité du shader, du terrain, de la physique des pneus et des vitres reste à mesurer.
 
 Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors.json](../public/assets/ports/archive-selectors.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md).
 
