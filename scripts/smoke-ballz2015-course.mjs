@@ -135,6 +135,18 @@ try {
   await page.click("[data-course-close]");
   await page.selectOption("[data-ring-source]", "stockroom");
   assert.equal(await page.locator("[data-ring-play]").isVisible(), false);
+  await page.selectOption("[data-ring-source]", "ballz2015");
+  await page.click("[data-ring-play]");
+  await page.locator(".gx-bz-hud").waitFor();
+  const external = await page.evaluate(() => {
+    const api = window.__GRAPHYSX__;
+    return api.create({ ...api.exportDocument(), label: "Composition externe QA" }).ok;
+  });
+  assert.ok(external);
+  assert.equal(await page.locator("[data-ring-play]").isDisabled(), true);
+  await page.click("[data-gx-source-studio]");
+  await page.waitForFunction(() => document.documentElement.dataset.gxMode === "editor");
+  assert.equal((await sceneDocument(page)).label, "Composition externe QA");
   assert.deepEqual(errors, []);
   await writeFile(path.join(output, "ballz2015-course.json"), JSON.stringify({
     passed: true, rejectedDiagonalNearMiss: true, collected: finish.collected,

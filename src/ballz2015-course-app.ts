@@ -21,6 +21,7 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
   let picked = 0;
   let recordTime: number | null = null;
   let dialogRequest = 0;
+  let unbindPresentation: (() => void) | null = null;
 
   const toolbar = document.createElement("div");
   toolbar.className = "gx-ballz2015-toolbar";
@@ -110,6 +111,8 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
   });
 
   const abandon = () => {
+    unbindPresentation?.();
+    unbindPresentation = null;
     phase = null;
     inspector = template = null;
     closeRecords();
@@ -125,6 +128,11 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
   };
   const begin = (definition: AgentWorldDefinition) => {
     if (!actions.replace(definition)) return;
+    if (!unbindPresentation) {
+      const removeRestart = host.bindPresentationRestart(replay);
+      const removeStudio = host.bindPresentationStudio(openStudio);
+      unbindPresentation = () => { removeRestart(); removeStudio(); };
+    }
     closeRecords();
     template = definition;
     phase = "loading";
@@ -162,8 +170,6 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
   studio.addEventListener("click", openStudio);
   dialog.querySelector("[data-course-close]")!.addEventListener("click", dismiss);
   dialog.addEventListener("cancel", event => { event.preventDefault(); dismiss(); });
-  const removeRestart = host.bindPresentationRestart(replay);
-  const removeStudio = host.bindPresentationStudio(openStudio);
   const position = new Vector3();
   const unsubscribe = host.subscribeFrame(() => {
     if (!phase) return;
@@ -217,8 +223,6 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
     abandon,
     dispose() {
       unsubscribe();
-      removeRestart();
-      removeStudio();
       abandon();
       toolbar.remove();
       dialog.remove();
