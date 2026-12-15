@@ -77,6 +77,24 @@ try {
     assert.equal(flyer.material.color, index === 0 ? "#00ff00" : "#ffffff");
   }
   assert.deepEqual(entity("ballz2015-flame").transform.position, [5, 5, 0]);
+  const boxes = original.entities.filter(value => value.tags?.includes("ballz2015-boxes"));
+  assert.equal(boxes.length, 32);
+  assert.ok(boxes.every(box => box.physics.mode === "dynamic"));
+  assert.deepEqual(entity("ballz2015-column-0").transform.position, [3, .02, -2]);
+  assert.deepEqual(entity("ballz2015-pile-5-0").transform.position.slice(0, 1), [-.25]);
+  assert.deepEqual(entity("ballz2015-test-kinematic").transform.position, [2, 2, -2]);
+  assert.equal(entity("ballz2015-test-kinematic").physics.mass, 2);
+  const shadedCube = entity("ballz2015-shader");
+  assert.equal(shadedCube.material.shader.id, "archive-ppl");
+  assert.deepEqual(shadedCube.material.shader.lightPosition, [0, 0, 10]);
+  assert.equal(shadedCube.material.shader.bumpAmount, .01);
+  assert.equal(shadedCube.material.normalTexture.id, "ballz2015-cube-normal");
+  assert.deepEqual(entity("ballz2015-zack").transform.position, [-20, 3, 30]);
+  await page.selectOption("[data-host-view]", "ballz2015-boxes");
+  await capture("ballz2015-source-piles");
+  await page.selectOption("[data-host-view]", "ballz2015-shader");
+  await capture("ballz2015-source-cube-shader");
+  await page.selectOption("[data-host-view]", "ballz2015-lift");
   const firstFire = entity("ballz2015-flame-frame-1");
   assert.equal(firstFire.behaviors[0].durationSeconds, .8);
   const [,, arrival, departure] = lift.behaviors[0].positions;
@@ -145,7 +163,7 @@ try {
   await page.locator("[data-ring-host]").waitFor();
   assert.deepEqual(errors, []);
   await writeFile(path.join(output, "ballz2015-host.json"), JSON.stringify({
-    passed: true, flyerCount: flyers.length, frameSequence: [1, 2, 3, 4, 5, 6, 7, 8, 1],
+    passed: true, flyerCount: flyers.length, sourceDynamicBoxes: boxes.length, frameSequence: [1, 2, 3, 4, 5, 6, 7, 8, 1],
     riderDisplaced: true, sliderReturned: true, studioAfterRestart: true,
   }) + "\n");
   console.log("PASS BallZ2015 slide axis, carriage contact, source formation and flame cycle, and cold Studio reload");

@@ -23,6 +23,14 @@ for (const texture of source.reusedTextures) {
   await archiveFile(texture.path, texture.sha256);
   assert.equal(sha256(await readFile(publicFile(texture.url))), texture.sha256, texture.url);
 }
+const cubeNormal = source.props.shader.normal;
+const originalNormal = await archiveFile(cubeNormal.path, cubeNormal.sha256);
+if (check) {
+  assert.equal(sha256(await readFile(publicFile(cubeNormal.url))), cubeNormal.sha256, cubeNormal.url);
+} else {
+  await mkdir(path.dirname(publicFile(cubeNormal.url)), { recursive: true });
+  await writeFile(publicFile(cubeNormal.url), originalNormal);
+}
 
 const { width, height, frames } = source.fire;
 const half = width / 2;
@@ -51,4 +59,4 @@ for (const [index, frame] of frames.entries()) {
     await writeFile(publicFile(frame.modelUrl), text);
   }
 }
-console.log(`Verified BallZ2015 host sources, checker, Zack and ${frames.length} original flame frames.`);
+console.log(`Verified BallZ2015 host sources, ${source.reusedTextures.length} reused textures, the cube normal map and ${frames.length} original flame frames.`);

@@ -6,12 +6,15 @@ export const BALLZ2015_LIFT = "ballz2015-lift-floor";
 export const BALLZ2015_LIFT_TAG = "ballz2015-lift";
 export const BALLZ2015_FORMATION_TAG = "ballz2015-formation";
 export const BALLZ2015_FIRE_TAG = "ballz2015-fire";
+export const BALLZ2015_BOXES_TAG = "ballz2015-boxes";
+export const BALLZ2015_SHADER_TAG = "ballz2015-shader";
+export const BALLZ2015_ZACK_TAG = "ballz2015-zack";
 export const BALLZ2015_LIFT_HALF_HEIGHT = source.elevator.size[1] / 2;
 export const BALLZ2015_FALL_Y = source.elevator.footPosition[1] - 3;
 
 const reflect = ([x, y, z]: number[]): AgentWorldVector3 => [x, y, -z];
 const dimensions = ([width, height, depth]: number[]) => ({ width, height, depth });
-const [checker, zack] = source.reusedTextures;
+const [checker, zack, spheres, twoWay, logo] = source.reusedTextures;
 
 function elevator(): AgentWorldEntityDefinition[] {
   const lift = source.elevator;
@@ -90,5 +93,51 @@ function fire(): AgentWorldEntityDefinition[] {
 }
 
 export function ballz2015HostEntities(): AgentWorldEntityDefinition[] {
-  return [...elevator(), ...formation(), ...fire()];
+  return [...elevator(), ...formation(), ...fire(), ...sceneProps()];
+}
+
+function sceneProps(): AgentWorldEntityDefinition[] {
+  const { testBoxes, testKinematic, shader, zack: billboard } = source.props;
+  const dynamicBox = (id: string, label: string, position: AgentWorldVector3, size: number, mass: number, textureId: string): AgentWorldEntityDefinition => ({
+    id, label, type: "box",
+    transform: { position: reflect(position) },
+    geometry: dimensions([size, size, size]),
+    material: { color: "#ffffff", texture: { id: textureId } },
+    physics: { mode: "dynamic", mass, material: "default" },
+    tags: [BALLZ2015_BOXES_TAG],
+  });
+  const [x, y, z] = testBoxes.columnBase;
+  const column = Array.from({ length: testBoxes.columnCount }, (_, index) =>
+    dynamicBox(`ballz2015-column-${index}`, `Box${index}`, [x, y + index * testBoxes.columnSpacing, z], testBoxes.size, testBoxes.mass, spheres.id));
+  const [pileX, pileY, pileZ] = testBoxes.pileBase;
+  const pile = Array.from({ length: testBoxes.pileRows }, (_, row) =>
+    Array.from({ length: row + 1 }, (_, cell) => dynamicBox(
+      `ballz2015-pile-${row}-${cell}`, `Triangle · rang ${row + 1}`,
+      [pileX + (cell - row / 2) * testBoxes.size, pileY + (testBoxes.pileRows - row) * testBoxes.size, pileZ],
+      testBoxes.size, testBoxes.mass, zack.id,
+    )),
+  ).flat();
+  const [zackX, zackY, zackZ] = billboard.position;
+  return [
+    ...column, ...pile,
+    dynamicBox("ballz2015-test-kinematic", "TestKinematic · cube physique", testKinematic.position as AgentWorldVector3, testKinematic.size, testKinematic.mass, twoWay.id),
+    {
+      id: BALLZ2015_SHADER_TAG, label: "ShadedCube · ppl.shade", type: "box",
+      transform: { position: reflect(shader.position) }, geometry: dimensions([shader.size, shader.size, shader.size]),
+      physics: { mode: "kinematic" },
+      material: {
+        color: "#ffffff", texture: { id: logo.id }, normalTexture: { id: "ballz2015-cube-normal" },
+        shader: { id: "archive-ppl", bumpAmount: shader.bumpAmount, lightPosition: reflect(shader.lightPosition) },
+      },
+      behaviors: [{ type: "spin", axis: "y", speedDegrees: -shader.degreesPerUpdate * 60 }],
+      tags: [BALLZ2015_SHADER_TAG],
+    },
+    {
+      id: BALLZ2015_ZACK_TAG, label: "Zack · panneau d’origine", type: "plane",
+      transform: { position: reflect([zackX, zackY + billboard.height / 2, zackZ]), rotationDegrees: [90, 0, 0] },
+      geometry: { width: billboard.width, depth: billboard.height },
+      material: { color: "#ffffff", texture: { id: zack.id }, side: "double" },
+      tags: [BALLZ2015_ZACK_TAG],
+    },
+  ];
 }
