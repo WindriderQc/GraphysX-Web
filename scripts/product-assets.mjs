@@ -163,6 +163,7 @@ export async function productAssetManifest() {
   for (const url of await anyAssetLiterals("src/cubz-menu-scene.ts")) wanted.add(url);
   for (const url of await anyAssetLiterals("src/cubx-atmel-scene.ts")) wanted.add(url);
   for (const url of await anyAssetLiterals("src/device-lab-scene.ts")) wanted.add(url);
+  for (const url of await anyAssetLiterals("src/content/atmel-io-controls-source.json")) wanted.add(url);
   wanted.add("/assets/ports/archive-xml-worlds.json");
   const ballz2015Host = JSON.parse(await readFile(path.join(ROOT, "server/ballz2015-host.json"), "utf8"));
   for (const frame of ballz2015Host.fire.frames) {
