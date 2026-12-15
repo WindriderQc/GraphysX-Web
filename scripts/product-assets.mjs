@@ -171,6 +171,8 @@ export async function productAssetManifest() {
     }
   }
   // Native Impreza model payloads, their original textures and both source heightfields.
+  // Existing browser builds still request the first published manifest URL.
+  wanted.add("/assets/ports/impreza/manifest.json");
   for (const url of await anyAssetLiterals("src/impreza-source.ts")) {
     for (const asset of await modelManifestAssets(PUBLIC, url)) wanted.add(asset);
   }

@@ -77,12 +77,20 @@ test("DXT1 distinguishes both interpolation modes and transparent code while kee
 });
 
 test("native model origins, source worlds and textures are discoverable and ship without registering source-record blobs as models", async () => {
-  const manifest = JSON.parse(readFileSync(new URL("../public/assets/ports/impreza/manifest.json", import.meta.url)));
+  const legacyText = readFileSync(new URL("../public/assets/ports/impreza/manifest.json", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  assert.equal(sourceSha256(Buffer.from(legacyText)), "dd48ac8ec3ce2d124d10734f89064a3b2d8a6e5f7cf2aefe17ca36b33ebc98ed", "the public URL keeps the original bytes");
+  const manifest = JSON.parse(readFileSync(new URL("../public/assets/ports/impreza/manifest-v2.json", import.meta.url)));
+  const legacy = JSON.parse(legacyText);
+  assert.deepEqual(manifest.models, legacy.models);
+  assert.deepEqual(manifest.worlds, legacy.worlds);
+  assert.deepEqual(manifest.vehicle.tireSizeArguments, [.5, .372]);
+  assert.equal(manifest.vehicle.tireSdk.source, "Deps/Include/TV3D65/CTVPhysics.h");
   const expected = { chassis: [1883, 2436, 3], leftWheel: [674, 690, 1], rightWheel: [674, 690, 1], ring: [325, 576, 1] };
   const catalog = await buildAssetCatalog(), release = await productAssetManifest();
   assert.equal(catalog.some(entry => entry.id === "archive-cubz-menu"), false, "TVA source-record JSON cannot become a broken palette model");
   assert.ok(release.files.includes("/assets/ports/archive-cubz-menu.json"), "source records still ship through their actual owner");
   assert.ok(release.files.includes("/assets/ports/impreza/manifest.json"));
+  assert.ok(release.files.includes("/assets/ports/impreza/manifest-v2.json"));
   for (const [key, record] of Object.entries(manifest.models)) {
     assert.deepEqual([record.vertexCount, record.triangleCount, record.materialCount], expected[key]);
     assert.equal(catalog.filter(entry => entry.id === record.id).length, 1);

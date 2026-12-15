@@ -12,7 +12,8 @@ editor. Chapter selection and the departure reset reload the original source com
 
 `scripts/vendor-impreza-worlds.mjs` reads the native GraphysX archive without writing to it.
 Seventeen pinned inputs, exact hashes, source bounds, counts, original wheel offsets and
-generation-specific placements are recorded in `public/assets/ports/impreza/manifest.json`.
+generation-specific placements are recorded in `public/assets/ports/impreza/manifest-v2.json`.
+The earlier manifest stays available at its published URL for previous releases.
 Regenerate or check with:
 
 ```powershell
