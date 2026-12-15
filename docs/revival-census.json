@@ -1725,7 +1725,7 @@
         "src/ballz2015-course-app.ts",
         "server/ballz2015-host.json",
         "src/ballz2015-host-scene.ts",
-        "src/ballz2015-host-preview.ts",
+        "src/ballz2015-host-explorer.ts",
         "src/archive-ppl-scene.ts",
         "src/archive-ppl-material.ts"
       ],

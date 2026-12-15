@@ -2,7 +2,7 @@ import { AudioContext, Vector3 } from "three";
 import type { AgentWorldDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 import { BALLZ2015_AIM, BALLZ2015_ARENA, BALLZ2015_BALL, BALLZ2015_BURST } from "./ballz2015-course";
 import { BALLZ2015_FALL_Y, BALLZ2015_FIRE_TAG } from "./ballz2015-host-scene";
-import { mountBallz2015HostPreview } from "./ballz2015-host-preview";
+import { mountBallz2015HostPreview } from "./ballz2015-host-explorer";
 import { ballz2015Records, type Ballz2015Record } from "./ballz2015-records";
 import type { PlatformHost } from "./platform-host";
 import courseStyles from "./ballz2015-course.css?inline";
