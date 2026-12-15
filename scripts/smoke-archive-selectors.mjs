@@ -47,8 +47,11 @@ async function checkWaterOptics() {
    const done = h.subscribeAfterRender(() => {
     done();
     const gl = h.renderer.getContext();
-    const pixels = new Uint8Array(120 * 80 * 4);
-    gl.readPixels(Math.floor(gl.drawingBufferWidth / 2) - 60, Math.floor(gl.drawingBufferHeight / 2) - 40, 120, 80, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    // Both colored probes sit alongside the optical axis. Include their full distortion range.
+    const width = Math.min(480, gl.drawingBufferWidth), height = Math.min(360, gl.drawingBufferHeight);
+    const x = Math.floor((gl.drawingBufferWidth - width) / 2), y = Math.floor((gl.drawingBufferHeight - height) / 2);
+    const pixels = new Uint8Array(width * height * 4);
+    gl.readPixels(x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
     resolve(pixels);
    });
    h.requestRender();
@@ -71,8 +74,13 @@ async function checkWaterOptics() {
    // The paused scene and camera are fixed while the shader samples a different DDS phase.
    u.time.value += .25;
    const after = await draw();
+   let animatedPixels = 0;
+   for (let i = 0; i < before.length; i += 4) {
+    const delta = Math.max(Math.abs(before[i] - after[i]), Math.abs(before[i + 1] - after[i + 1]), Math.abs(before[i + 2] - after[i + 2]));
+    animatedPixels += Number(delta >= 4);
+   }
    result = {
-    animatedPixels: before.reduce((count, value, i) => count + Number(Math.abs(value - after[i]) >= 4), 0),
+    animatedPixels,
     extent: surface.geometry.parameters.width,
     repeat: u.size.value,
     normalSampleCount: new Set(u.normalSampler.value.image.data.filter((_, i) => i % 4 === 0)).size,
@@ -88,7 +96,7 @@ async function checkWaterOptics() {
  });
  assert.equal(optics.extent,4096);
  assert.equal(optics.repeat,16);
- assert.ok(optics.animatedPixels>150,'changing only the DDS phase shifts the actual rendered water pixels');
+ assert.ok(optics.animatedPixels>150,'changing only the DDS phase shifts the actual rendered water pixels: '+JSON.stringify(optics));
  assert.ok(optics.normalSampleCount>50,'the original DDS is sampled as signed slopes');
  assert.ok(optics.reflected.red>30&&optics.reflected.green===0,JSON.stringify(optics));
  assert.ok(optics.refracted.green>30&&optics.refracted.red===0,JSON.stringify(optics));
