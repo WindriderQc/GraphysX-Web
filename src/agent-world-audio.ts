@@ -31,8 +31,7 @@ export class AgentWorldAudioLayer {
   private readonly tracked = new Map<string, TrackedSound>();
   private readonly activeOneShots = new Set<SceneAudioNode>();
   private readonly unsubscribe: () => void;
-  private readonly resumeContext: (event: Event) => void;
-  private pendingResume: Promise<void> | null = null;
+  private readonly resumeContext: () => void;
   private dirty = true;
   private disposed = false;
   private sceneGeneration = 0;
@@ -55,19 +54,19 @@ export class AgentWorldAudioLayer {
       // turning that into audible air is this layer's job, same as for sound entities.
       if (event.type === "interaction.sound") this.playOneShot(event.data);
     });
-    // The browser may finish resuming after the same gesture has fired an interaction.
-    // Capture clicks as well as press events so touch and assistive clicks can unlock audio.
-    this.resumeContext = event => {
-      const { context } = this.listener;
-      if (!event.isTrusted || navigator.userActivation?.isActive === false || this.pendingResume || context.state !== "suspended") return;
-      this.pendingResume = context.resume()
-        .then(() => { this.dirty = true; })
-        .finally(() => { this.pendingResume = null; });
-      void this.pendingResume.catch(() => undefined);
+    // Autoplay policy: the context starts suspended and only a gesture may resume it.
+    // One capturing listener on window covers every entry surface (showroom click,
+    // editor chrome, play-mode keys) without each of them knowing audio exists.
+    this.resumeContext = () => {
+      if (this.listener.context.state === "suspended") {
+        void this.listener.context.resume().then(() => {
+          // Sounds that wanted to autoplay while the context was locked start now.
+          this.dirty = true;
+        });
+      }
     };
     window.addEventListener("pointerdown", this.resumeContext, { capture: true });
     window.addEventListener("keydown", this.resumeContext, { capture: true });
-    window.addEventListener("click", this.resumeContext, { capture: true });
   }
 
   /** Keep spatial audio at the active viewing camera, including the tracked XR head. */
@@ -123,7 +122,7 @@ export class AgentWorldAudioLayer {
    * cannot express — the eleventh would evict the tenth mid-decay.
    *
    * Silent-not-crashed on every failure path, matching the entity layer: an unresolvable
-   * source, an AudioContext with no gesture to unlock it, or a failed decode
+   * source, a locked AudioContext (the visitor has not clicked yet), or a failed decode
    * all mean no sound, never a broken frame.
    */
   private playOneShot(data: Record<string, unknown>): void {
@@ -131,8 +130,7 @@ export class AgentWorldAudioLayer {
     const source = typeof data.sound === "string" ? data.sound : "";
     const url = agentWorldSoundUrl(source);
     if (!url) return;
-    const resume = this.pendingResume;
-    if (this.listener.context.state !== "running" && !resume) return;
+    if (this.listener.context.state !== "running") return;
 
     const positional = data.positional !== false;
     const volume = typeof data.volume === "number" ? data.volume : 0.8;
@@ -144,7 +142,7 @@ export class AgentWorldAudioLayer {
       object: positional && id ? this.world.getEntityObject(id) : null,
     }));
 
-    void Promise.all([resume, this.bufferFor(url)]).then(([, buffer]) => {
+    void this.bufferFor(url).then((buffer) => {
       if (this.disposed || generation !== this.sceneGeneration || this.listener.context.state !== "running") return;
       // One node per target, so a sound aimed at three gates is heard at three places.
       for (const { id, object } of targets) {
@@ -266,7 +264,6 @@ export class AgentWorldAudioLayer {
     this.unsubscribe();
     window.removeEventListener("pointerdown", this.resumeContext, { capture: true });
     window.removeEventListener("keydown", this.resumeContext, { capture: true });
-    window.removeEventListener("click", this.resumeContext, { capture: true });
     this.clearSceneAudio();
     this.buffers.clear();
     this.listener.removeFromParent();

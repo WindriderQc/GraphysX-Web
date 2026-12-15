@@ -1,4 +1,4 @@
-import { Box3, Vector3 } from "three";
+import { AudioContext, Box3, Vector3 } from "three";
 import { BALLZ2015_PICKUP_PRESET } from "./agent-world-native-particles";
 import { nativeParticleTravelBounds, resolveAgentWorldEmitter } from "./agent-world-particles";
 import type { AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
@@ -172,7 +172,15 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
     focus.value = targetId;
     replaying = true;
     status.textContent = `${source.points.length} anneaux · Effet en cours`;
-    api.interact(pickupId, "coin");
+    const audio = AudioContext.getContext();
+    const playCoin = () => {
+      if (owned && host.world.getEntityObject(targetId) === target) {
+        api.interact(pickupId, "coin");
+      }
+    };
+    // The host's audio unlock can still be pending when the first click arrives.
+    if (audio.state === "running") playCoin();
+    else void audio.resume().then(playCoin).catch(() => undefined);
     frame();
     api.pause(false);
   });
@@ -201,6 +209,7 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
         if (replaying) api.pause(true);
         host.cancelCameraMove();
       }
+      owned = false;
       host.setOrbitEnabled(previous.orbit);
       document.title = previous.title;
       surface.remove();
