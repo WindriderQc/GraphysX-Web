@@ -22,6 +22,7 @@ if(process.argv.includes('--recover-height')){
 }
 const height=JSON.parse(await fs.readFile(heightFile,'utf8'));
 if(height.imageSha256!==hash(await fs.readFile(path.join(root,'public/assets/selectors/car/height.jpg')))||Buffer.from(height.encodedHeights,'base64').length!==height.samples**2)throw Error('Selector height fixture drift');
+// The published selector snapshot uses the original vehicle manifest.
 const impreza=JSON.parse(await fs.readFile(path.join(root,'public/assets/ports/impreza/manifest.json'),'utf8'));
 const skies=SELECTOR_SKIES.map((sky,index)=>({...sky,icon:{id:`archive-selector-sky-${sky.id}`,url:`/assets/ports/archive-selector-sky-${sky.id}.json`},sourcePosition:[Math.cos(index*2*Math.PI/5)*125,0,Math.sin(index*2*Math.PI/5)*125],faces:SELECTOR_FACES.map(face=>`/assets/sky/${sky.id}/${face}.jpg`)}));
 const payload={schema:'graphysx.archive-selectors/v1',sourceFiles:evidence.sourceFiles,assets:evidence.assets,skies,

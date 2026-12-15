@@ -7,7 +7,7 @@ import { sceneCollection } from "../src/content-collections.ts";
 import { validateStoredSceneDefinition, SceneCommandError } from "../server/scene-commands.mjs";
 
 const { buildImprezaWorld, imprezaVehicle, IMPREZA_PLAYER } = await importBrowserModule(new URL("../src/impreza-scene.ts", import.meta.url));
-const source = JSON.parse(readFileSync(new URL("../public/assets/ports/impreza/manifest.json", import.meta.url), "utf8"));
+const source = JSON.parse(readFileSync(new URL("../public/assets/ports/impreza/manifest-v2.json", import.meta.url), "utf8"));
 test("two native CarScene generations remain distinct, portable archive worlds", () => {
   for (const id of ["atmel", "racinx"]) {
     const world = buildImprezaWorld(source, id); assertWorldDefinition(world);

@@ -1,4 +1,4 @@
-export const IMPREZA_MANIFEST_URL = "/assets/ports/impreza/manifest.json";
+export const IMPREZA_MANIFEST_URL = "/assets/ports/impreza/manifest-v2.json";
 export const IMPREZA_WORLDS = ["atmel", "racinx"] as const;
 export type ImprezaWorldId = typeof IMPREZA_WORLDS[number];
 export type ImprezaVector = [number, number, number];

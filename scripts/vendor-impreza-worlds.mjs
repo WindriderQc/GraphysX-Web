@@ -103,5 +103,5 @@ const result = {
   },
   adapters: ["PBR/material response, web lighting and camera are current adapters", "No native network client or historic executable is run", "The modern oval/hillclimb and orphan cars are separate from these source worlds"],
 };
-await output(`${base}/manifest.json`, result);
+await output(`${base}/manifest-v2.json`, result);
 console.log(JSON.stringify({ models: Object.fromEntries(Object.entries(models).map(([id, model]) => [id, { vertices: model.vertexCount, triangles: model.triangleCount, sourceSha256: model.sourceSha256 }])), nativeFlatSize: [flat.width, flat.height], racinxHeightSize: field.width, ringCount: result.worlds.racinx.rings.length, sourceFilesReadOnly: originals.length, check }));
