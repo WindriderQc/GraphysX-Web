@@ -32,7 +32,27 @@ const tx=async()=> (await state()).log.find(e=>e.direction==='TX')?.hex;
 const reach=async selectors=>{assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);for(const s of selectors){const e=page.locator(s);await e.scrollIntoViewIfNeeded();assert.ok(await e.evaluate(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),s+' must be reachable at44px');}};
 const framed=async()=>{const p=await page.evaluate(()=>{const h=window.__GRAPHYSX_HOST__,v=h.camera.position.clone(),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(const e of window.__GRAPHYSX__.query({tag:'device-bench'})){const o=h.world.getEntityObject(e.id);o?.updateWorldMatrix(true,true);o?.traverseVisible(m=>{const a=m.geometry?.attributes.position;if(!a)return;for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(m.matrixWorld).project(h.camera);for(let axis=0;axis<3;axis++){min[axis]=Math.min(min[axis],v.getComponent(axis));max[axis]=Math.max(max[axis],v.getComponent(axis));}}});}return {min,max,hit:document.elementFromPoint((min[0]+max[0]+2)/4*innerWidth,(2-min[1]-max[1])/4*innerHeight)?.tagName};});assert.ok(p.min.every(v=>v>-1)&&p.max.every(v=>v<1),'All bench vertices must remain inside the frustum: '+JSON.stringify(p));assert.equal(p.hit,'CANVAS','Bench centre must remain clear of controls');return p;};
 try{
- context=await launchPersistentSmokeContext(profile,{viewport:{width:1440,height:960},reducedMotion:'reduce'});await attach();await page.goto(new URL('?intro=0',base).href);await page.click('.gx-go-archive');await page.click('[data-scene-id="archive-device-lab"]');await ready();await frozen();await reach(['[data-device-home]','[data-device-studio]','[data-device-profile]','[data-device-command="8"]']);await framed();await shot('device-overview');
+ context = await launchPersistentSmokeContext(profile, { viewport: { width: 1440, height: 960 }, reducedMotion: 'reduce' });
+ await attach();
+ for (const [id, label] of [
+   ['atmel-cubx', /Ouvrir les huit commandes 3D/],
+   ['atmel-rtc', /Essayer le firmware de l’horloge/],
+ ]) {
+   await page.goto(new URL('?app=cubx&view=atmel&intro=0', base).href);
+   await page.waitForFunction(() => {
+     const app = JSON.parse(window.render_game_to_text?.() ?? '{}').application;
+     return app?.application === 'cubx-atmel' && app.ready;
+   });
+   await page.locator('[data-atmel-view="panel"]').click();
+   await page.getByRole('link', { name: label }).click();
+   await page.waitForURL(url => url.searchParams.get('app') === 'device-lab');
+   await ready();
+   assert.equal(new URL(page.url()).searchParams.get('profile'), id);
+   assert.equal((await state()).profile, id);
+   assert.equal(await page.locator('[data-device-profile]').inputValue(), id);
+   receipts.push({ fromCubxPanel: true, profile: id });
+ }
+ await page.goto(new URL('?intro=0',base).href);await page.click('.gx-go-archive');await page.click('[data-scene-id="archive-device-lab"]');await ready();await frozen();await reach(['[data-device-home]','[data-device-studio]','[data-device-profile]','[data-device-command="8"]']);await framed();await shot('device-overview');
  const previous=page.locator('[data-device-provenance-previous]');await previous.locator('..').locator('..').locator('summary').click();await previous.scrollIntoViewIfNeeded();const previousUrl=new URL(await previous.getAttribute('href'),page.url());assert.equal(previousUrl.pathname,'/assets/ports/device-lab.json');assert.ok(await previous.isVisible());const provenance=await page.request.get(previousUrl.href);assert.equal(provenance.status(),200);const originalHash=createHash('sha256').update((await provenance.text()).replace(/\r\n/g,'\n')).digest('hex');assert.equal(originalHash,'152e6eaef174ad2cfe2720d60c41256f4c33f80c8929acc44905a34ed0f0ee12');await shot('device-provenance');await previous.locator('..').locator('..').locator('summary').click();receipts.push({previousProvenance:true,originalHash});
  for(const [id,ending,reply]of [['physx-robot','','HELLO FROM ARDUINO-Ok'],['ballz18-comok','','-COMOK--'],['scene3d',' 04','HELLO FROM ARDUINO']]){await select(id);await page.click('[data-device-command="8"]');assert.equal((await state()).robotCommand,2);assert.equal((await state()).log[0].direction,'BLOCKED');await page.click('[data-device-identify]');assert.equal(await tx(),'10 80 00 00'+ending);assert.equal((await state()).log[0].text,reply);await page.click('[data-device-arm]');for(const command of [8,4,6,2]){await page.click(`[data-device-command="${command}"]`);assert.equal((await state()).robotCommand,command);assert.equal(await tx(),'10 '+command.toString(16).padStart(2,'0')+' 00 00'+ending);}await page.click('[data-device-pin]');await page.click('[data-device-sonar]');assert.equal(await tx(),'10 81 00 00'+ending);await page.click('[data-device-sweep]');assert.equal((await state()).radar.length,182);assert.equal(await tx(),'10 82 00 00'+ending);receipts.push({id,frames:true,arm:true,sonarPoints:182});}await shot('device-sonar');
  await select('atmel-cubx');

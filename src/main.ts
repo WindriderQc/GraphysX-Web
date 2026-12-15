@@ -589,6 +589,8 @@ if (appParam === "quest3") {
       if (id === "device-lab") {
         showroomEnvironment?.(); showroomEnvironment = null;
         const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", id);
+        const profile = new URLSearchParams(location.search).get("profile");
+        if (profile) destination.searchParams.set("profile", profile);
         if (explicitStore) destination.searchParams.set("store", explicitStore);
         history.replaceState(null, "", destination.pathname + destination.search);
         void import("./device-lab-app").then(({ mountDeviceLab }) => {
