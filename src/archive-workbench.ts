@@ -73,6 +73,10 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
         pitch: Number(held.has("ArrowUp")) - Number(held.has("ArrowDown")), thrust: Number(held.has("KeyW")) - Number(held.has("KeyS")), airbrake: held.has("Space") });
     };
     const clear = (): void => { held.clear(); pilot(); };
+    const resetFlight = (): void => {
+      clear();
+      host.api.update("flight-plane", { transform: { position: [...FLIGHTX_START], rotationDegrees: [0, 0, 0] } });
+    };
     const validKeys = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyW", "KeyS", "Space", "KeyR"]);
     const key = (event: KeyboardEvent): void => {
       if (!validKeys.has(event.code)) return;
@@ -81,7 +85,7 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
       // A focused control keeps its native Space/arrow interaction; the viewport owns flight keys.
       if (event.type === "keydown" && target?.closest("button,summary") && !event.code.startsWith("Key")) return;
       event.preventDefault();
-      if (event.code === "KeyR") { if (event.type === "keydown" && !event.repeat) host.api.pilotLive("flight-plane", { reset: true }); return; }
+      if (event.code === "KeyR") { if (event.type === "keydown" && !event.repeat) resetFlight(); return; }
       if (event.type === "keydown") held.add(event.code); else held.delete(event.code);
       pilot();
     };
@@ -98,8 +102,8 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
       control.addEventListener("keyup", event => { if (event.code === "Space" || event.code === "Enter") { event.preventDefault(); release(); } });
       control.addEventListener("blur", release);
     }
-    button("R · redresser", () => host.api.pilotLive("flight-plane", { reset: true }), "reset-attitude");
-    button("Retour au départ", () => { clear(); host.api.update("flight-plane", { transform: { position: [...FLIGHTX_START], rotationDegrees: [0, 0, 0] } }); }, "reset-flight");
+    button("Redresser sur place", () => host.api.pilotLive("flight-plane", { reset: true }), "reset-attitude");
+    button("R · retour au départ", resetFlight, "reset-flight");
     const revealViewport = (): void => { void host.editorReady().then(editor => {
       if (host.mode === "editor" && host.world.getClock().worldId === worldId) editor?.showViewport();
     }); };

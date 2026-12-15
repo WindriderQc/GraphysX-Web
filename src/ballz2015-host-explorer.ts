@@ -1,7 +1,7 @@
 import { Vector3 } from "three";
 import type { AgentWorldVector3 } from "./agent-world-runtime";
 import { BALLZ2015_BALL } from "./ballz2015-course";
-import { BALLZ2015_FIRE_TAG, BALLZ2015_FORMATION_TAG, BALLZ2015_LIFT, BALLZ2015_LIFT_HALF_HEIGHT, BALLZ2015_LIFT_TAG } from "./ballz2015-host-scene";
+import { BALLZ2015_BOXES_TAG, BALLZ2015_FIRE_TAG, BALLZ2015_FORMATION_TAG, BALLZ2015_LIFT, BALLZ2015_LIFT_HALF_HEIGHT, BALLZ2015_LIFT_TAG, BALLZ2015_SHADER_TAG, BALLZ2015_ZACK_TAG } from "./ballz2015-host-scene";
 import type { PlatformHost } from "./platform-host";
 import { visibleSceneBounds } from "./visible-scene-bounds";
 
@@ -20,6 +20,9 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
       <option value="${BALLZ2015_LIFT_TAG}">Ascenseur</option>
       <option value="${BALLZ2015_FORMATION_TAG}">Formation de huit</option>
       <option value="${BALLZ2015_FIRE_TAG}">Feu animé</option>
+      <option value="${BALLZ2015_BOXES_TAG}">Piles d’essai</option>
+      <option value="${BALLZ2015_SHADER_TAG}">Cube au shader TV3D</option>
+      <option value="${BALLZ2015_ZACK_TAG}">Panneau Zack</option>
     </select></label>
     <div class="gx-revival-actions">
       <button type="button" data-host-toggle>Animer</button>
@@ -45,7 +48,11 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
     if (bounds.isEmpty()) return;
     const center = bounds.getCenter(new Vector3());
     const half = bounds.getSize(new Vector3()).multiplyScalar(.5);
-    const direction = (picker.value === BALLZ2015_FORMATION_TAG ? new Vector3(.12, .4, 1) : new Vector3(.95, .62, 1)).normalize();
+    const direction = (
+      picker.value === BALLZ2015_FORMATION_TAG ? new Vector3(.12, .4, 1) :
+      picker.value === BALLZ2015_BOXES_TAG ? new Vector3(.3, .41, -1) :
+      new Vector3(.95, .62, 1)
+    ).normalize();
     const right = new Vector3(direction.z, 0, -direction.x).normalize();
     const up = direction.clone().cross(right);
     const extent = (axis: Vector3) => Math.abs(axis.x) * half.x + Math.abs(axis.y) * half.y + Math.abs(axis.z) * half.z;

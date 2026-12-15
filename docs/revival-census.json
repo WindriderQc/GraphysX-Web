@@ -22,12 +22,12 @@
     },
     {
       "title": "3. BallZ2015 après ce lot",
-      "work": "Recouper les autres objets construits par le host avec le formulaire réellement lancé, notamment les boîtes de test, les objets de décor et le chargement StockRoom avec Zack et l’avion. Retrouver des séquences BigWay sauvegardées et le flux natif d’enregistrement des poses si une révision les fournit. Qualifier les butées et l’accrochage Newton, les extrêmes de contact, le fondu du ramassage, le rendu TV3D du feu et la conduite. Le plateau, son pied, les huit poses de départ et les huit images du feu sont dans le parcours Web.",
+      "work": "Les piles d’essai, le panneau Zack et le cube éclairé utilisent leurs poses et textures sources. Rapprocher le texte 3D, les autres objets du formulaire réellement lancé et le chargement StockRoom avec l’avion. Retrouver des séquences BigWay sauvegardées et le flux natif d’enregistrement des poses si une révision les fournit. Qualifier les butées et l’accrochage Newton, le fondu du ramassage, le rendu TV3D du feu et la conduite.",
       "references": ["REVIVAL_STATUS.md", "PROTOTYPES_REVIVAL.md"]
     },
     {
       "title": "4. Règles, HUD, caméras et petits jeux",
-      "work": "Relier les anciennes destinations de course, vérifier les helpers de score, caméra et fin de course, puis les contrôleurs et poses manquants des arènes ASCII et des pistes de 2011. Qualifier les deux Suzanne sur les contacts extrêmes, BallZ18 sur le solveur, les seuils de passage et les matières, et ArduinoGUI sur Newton, le décalage de hauteur, la lumière et la matière du Level 3. Chercher un hôte et des acteurs ZombieKiller natifs aboutis. Les squelettes Zombie.cpp, TODO, stubs et contrôles commentés restent des pistes à recouper dans d’autres révisions.",
+      "work": "Le sélecteur Suzanne propose les trois choix de la maquette CEGUI comme variantes Web. Relier les autres destinations, vérifier les helpers de score, caméra et fin de course, puis les contrôleurs et poses manquants des arènes ASCII et des pistes de 2011. Qualifier les contacts extrêmes de Suzanne, le solveur et les matières de BallZ18, et ArduinoGUI sur Newton, la lumière et la matière du Level 3. Chercher un hôte et des acteurs ZombieKiller natifs aboutis.",
       "references": ["NATIVE_GAMEPLAY_REVIVAL.md", "BALLZ18_REVIVAL.md", "ZOMBIEKILLER_REVIVAL.md"]
     },
     {
@@ -42,7 +42,7 @@
     },
     {
       "title": "7. Matériel et protocoles",
-      "work": "Retrouver le firmware COMOK exact, qualifier les réponses, timings et transports réels de SerialComm, ArduinoCtrl et des cinq profils du laboratoire, puis valider Atmel et MeArm sur banc autorisé. Mesurer broches, sonar, alarmes, horloge et mécanique sur le matériel correspondant. Le parcours Studio conserve la scène et les réglages de la simulation.",
+      "work": "Deux variantes Atmel sont retrouvées. Le banc de la carte RTC rejoue le ping, l’horloge, le registre P1 et les huit alarmes de Test.rar. Retrouver le firmware COMOK exact, qualifier les réponses et transports réels de SerialComm et ArduinoCtrl, puis confirmer broches, sonar, alarmes, horloge et mécanique sur banc. Le Studio conserve l’état visuel du banc.",
       "references": ["REVIVAL_DEVICE_LAB.md", "UNITY_DEVICE_SCENES.md", "CUBX_ATMEL.md"]
     },
     {
@@ -96,11 +96,13 @@
         "datedFinding": "All BallZ challenges, references, records, and load state are exposed; exact `SetRaceScreen.layout` proves the three source rule modes"
       },
       "disposition": "mapped-current",
-      "current": "Le menu BallZ et les listes de jeux donnent accès aux parcours actuels.",
-      "remaining": "Les trois modes source et toutes les destinations natives ne sont pas intégralement rapprochés.",
+      "current": "Le menu BallZ et les listes de jeux donnent accès aux parcours actuels. Suzanne propose la règle C++ des deux anneaux ainsi que les trois choix du layout CEGUI en variantes Web.",
+      "remaining": "Recouper les autres destinations de course. Les variantes de cinq tours et deux minutes du commentaire demandent une preuve distincte.",
       "implementation": [
         "src/ballz-menu.ts",
-        "src/games-shelf.ts"
+        "src/games-shelf.ts",
+        "src/scene3d-race-options.ts",
+        "src/content/scene3d-layout-sources.json"
       ],
       "destinations": [
         {
@@ -113,7 +115,9 @@
       ],
       "verification": [
         "scripts/smoke-ballz.mjs",
-        "scripts/smoke-archive-cup.mjs"
+        "scripts/smoke-archive-cup.mjs",
+        "scripts/smoke-scene3d-race-options.mjs",
+        "scripts/audit-scene3d-layouts.mjs"
       ]
     },
     {
@@ -755,13 +759,15 @@
         "datedFinding": "One simulation-first best-version lab now has the source-sized live gamepad monitor, five serial profiles, exact robot frames, 182-point sonar sweep, eight I/O channels, four HHMM schedules, and repaired MeArm values. Physical Web Serial remains permission-gated and disabled pending hardware QA; no port is scanned or opened automatically"
       },
       "disposition": "mapped-current",
-      "current": "Les cinq profils du laboratoire sont accessibles dans Archives : trames retrouvées, entrées, sonar, I/O, alarmes et servos en simulation. Le banc 3D actuel est un instantané éditable et sauvegardable dans le Studio, pas une composition native retrouvée.",
-      "remaining": "Réception physique avec autorisation, firmware COMOK exact, comportement électronique Atmel, timing et mécanique native restent à établir. Broche 8, alarmes par paires et réponses synthétiques sont des adaptations documentées ; ce lien ne signifie pas une restauration complète.",
+      "current": "Les six profils du laboratoire sont accessibles en simulation dans Archives. La carte RTC rejoue le ping et les huit alarmes du firmware retrouvé. Le banc 3D conserve un instantané éditable et sauvegardable dans le Studio.",
+      "remaining": "Qualifier la réception physique, le firmware COMOK exact, le circuit Atmel, les timings et la mécanique. Les anciennes alarmes par paires et les réponses synthétiques du prototype Web restent identifiées.",
       "implementation": [
         "src/input-device-lab.ts",
         "src/device-lab-input.ts",
         "src/device-lab-app.ts",
         "src/device-lab-scene.ts",
+        "src/atmel-rtc.ts",
+        "src/content/atmel-rtc-source.json",
         "public/assets/ports/device-lab.json"
       ],
       "destinations": [
@@ -775,6 +781,7 @@
       ],
       "verification": [
         "test/device-lab.test.mjs",
+        "scripts/audit-atmel-rtc.mjs",
         "scripts/smoke-device-lab.mjs"
       ]
     },
@@ -1715,8 +1722,8 @@
         "datedFinding": "Ring systems work in races; distinct authored sub-scene is not reconstructed"
       },
       "disposition": "mapped-current",
-      "current": "La visite reprend les 12 sommets OBJ et les 3 et 60 points des deux tables XML. BallZ2015 rejoue l’éclat et le son sur l’anneau choisi. Le parcours combine le maillage Suzanne de la sauvegarde avec les contacts sphériques et la fiche des quatre temps après deux anneaux. Le plateau sur glissière, les huit cubes et le feu à huit images sont visibles en jeu et dans Explorer la scène, puis sauvegardables dans le Studio. Le laboratoire ppl.shade garde le matériau ZRing de Scene3D.",
-      "remaining": "Rapprocher les autres objets du host, les éventuels trajets BigWay sauvegardés et le flux de pose. Qualifier le déclenchement et les butées Newton, le fondu et le rendu TV3D. Le support vient de l’autre XML BallZ2015. L’association entre la table StockRoom à trois points et un hôte précis reste indéterminée.",
+      "current": "Les trois tracés gardent 12, 3 et 60 positions. Le parcours Suzanne combine contacts sphériques, éclat et son de pièce et fiche des quatre temps. La glissière, la formation, le feu, les cubes d’essai, Zack et ShadedCube sont dans le jeu et dans Explorer la scène, puis sauvegardables dans le Studio.",
+      "remaining": "Rapprocher les autres objets du formulaire StockRoom, les trajets BigWay sauvegardés et le flux de pose. Qualifier le déclenchement, les butées Newton, le fondu et le rendu TV3D. L’hôte de la table StockRoom à trois points reste indéterminé.",
       "implementation": [
         "src/archive-ring-field-app.ts",
         "src/content/ballz-ring-field.json",

@@ -367,6 +367,24 @@ export const GRAPHYSX_AGENT_WORLD_TEXTURES = [
     source: "BallZ2015/common/room2.tvm"
   },
   {
+    id: "ballz2015-cube-diffuse",
+    label: "BallZ2015 Cube Diffuse",
+    url: "/assets/ports/ballz2015-host-v1/cube-diffuse.png",
+    category: "surface",
+    description: "Original ShadedCube DDS colors decoded for the Web box UV orientation.",
+    defaultRepeat: [1, 1],
+    source: "BallZ2015 Media/tv3dlogo_d.dds"
+  },
+  {
+    id: "ballz2015-cube-normal",
+    label: "BallZ2015 Cube Normal",
+    url: "/assets/ports/ballz2015-host-v1/cubenormal.png",
+    category: "science",
+    description: "Original normal map bound to ShadedCube by the BallZ2015 host.",
+    defaultRepeat: [1, 1],
+    source: "BallZ2015 Media/cubenormal.png"
+  },
+  {
     id: "zack",
     label: "Zack Magician",
     url: "/assets/textures/suzanne1/Zack.jpg",

@@ -28,15 +28,15 @@ Contrôles liés : [smoke-ux-navigation.mjs](../scripts/smoke-ux-navigation.mjs)
 
 Source : 1. Scene3D application flow, ligne 48 du recensement. État daté : `RESTORED`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le menu BallZ et les listes de jeux donnent accès aux parcours actuels.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le menu BallZ et les listes de jeux donnent accès aux parcours actuels. Suzanne propose la règle C++ des deux anneaux ainsi que les trois choix du layout CEGUI en variantes Web.
 
 - Accueil → Jeux — `games-shelf` ; [branchement](../src/main.ts).
 
-À poursuivre : Les trois modes source et toutes les destinations natives ne sont pas intégralement rapprochés.
+À poursuivre : Recouper les autres destinations de course. Les variantes de cinq tours et deux minutes du commentaire demandent une preuve distincte.
 
-Implémentation / données : [src/ballz-menu.ts](../src/ballz-menu.ts), [src/games-shelf.ts](../src/games-shelf.ts).
+Implémentation / données : [src/ballz-menu.ts](../src/ballz-menu.ts), [src/games-shelf.ts](../src/games-shelf.ts), [src/scene3d-race-options.ts](../src/scene3d-race-options.ts), [src/content/scene3d-layout-sources.json](../src/content/scene3d-layout-sources.json).
 
-Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs).
+Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [smoke-scene3d-race-options.mjs](../scripts/smoke-scene3d-race-options.mjs), [audit-scene3d-layouts.mjs](../scripts/audit-scene3d-layouts.mjs).
 
 <a id="archive-census-03"></a>
 ## 3. Gameplay
@@ -304,15 +304,15 @@ Contrôles liés : [smoke-cubz-menu.mjs](../scripts/smoke-cubz-menu.mjs).
 
 Source : 3. Implemented legacy scene classes and modes, ligne 90 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les cinq profils du laboratoire sont accessibles dans Archives : trames retrouvées, entrées, sonar, I/O, alarmes et servos en simulation. Le banc 3D actuel est un instantané éditable et sauvegardable dans le Studio, pas une composition native retrouvée.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les six profils du laboratoire sont accessibles en simulation dans Archives. La carte RTC rejoue le ping et les huit alarmes du firmware retrouvé. Le banc 3D conserve un instantané éditable et sauvegardable dans le Studio.
 
 - Accueil → Archives → Laboratoire · entrées et appareils → Studio — [?app=device-lab](https://graphysx.specialblend.ca/?app=device-lab) ; [branchement](../src/main.ts).
 
-À poursuivre : Réception physique avec autorisation, firmware COMOK exact, comportement électronique Atmel, timing et mécanique native restent à établir. Broche 8, alarmes par paires et réponses synthétiques sont des adaptations documentées ; ce lien ne signifie pas une restauration complète.
+À poursuivre : Qualifier la réception physique, le firmware COMOK exact, le circuit Atmel, les timings et la mécanique. Les anciennes alarmes par paires et les réponses synthétiques du prototype Web restent identifiées.
 
-Implémentation / données : [src/input-device-lab.ts](../src/input-device-lab.ts), [src/device-lab-input.ts](../src/device-lab-input.ts), [src/device-lab-app.ts](../src/device-lab-app.ts), [src/device-lab-scene.ts](../src/device-lab-scene.ts), [public/assets/ports/device-lab.json](../public/assets/ports/device-lab.json).
+Implémentation / données : [src/input-device-lab.ts](../src/input-device-lab.ts), [src/device-lab-input.ts](../src/device-lab-input.ts), [src/device-lab-app.ts](../src/device-lab-app.ts), [src/device-lab-scene.ts](../src/device-lab-scene.ts), [src/atmel-rtc.ts](../src/atmel-rtc.ts), [src/content/atmel-rtc-source.json](../src/content/atmel-rtc-source.json), [public/assets/ports/device-lab.json](../public/assets/ports/device-lab.json).
 
-Contrôles liés : [device-lab.test.mjs](../test/device-lab.test.mjs), [smoke-device-lab.mjs](../scripts/smoke-device-lab.mjs).
+Contrôles liés : [device-lab.test.mjs](../test/device-lab.test.mjs), [audit-atmel-rtc.mjs](../scripts/audit-atmel-rtc.mjs), [smoke-device-lab.mjs](../scripts/smoke-device-lab.mjs).
 
 <a id="archive-census-21"></a>
 ## 21. Three.js Playground
@@ -713,12 +713,12 @@ Contrôles liés : [archive-prototypes.test.mjs](../test/archive-prototypes.test
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 150 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La visite reprend les 12 sommets OBJ et les 3 et 60 points des deux tables XML. BallZ2015 rejoue l’éclat et le son sur l’anneau choisi. Le parcours combine le maillage Suzanne de la sauvegarde avec les contacts sphériques et la fiche des quatre temps après deux anneaux. Le plateau sur glissière, les huit cubes et le feu à huit images sont visibles en jeu et dans Explorer la scène, puis sauvegardables dans le Studio. Le laboratoire ppl.shade garde le matériau ZRing de Scene3D.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les trois tracés gardent 12, 3 et 60 positions. Le parcours Suzanne combine contacts sphériques, éclat et son de pièce et fiche des quatre temps. La glissière, la formation, le feu, les cubes d’essai, Zack et ShadedCube sont dans le jeu et dans Explorer la scène, puis sauvegardables dans le Studio.
 
 - Accueil → Archives → Anneaux · les tracés de BallZ — [?app=ring-field](https://graphysx.specialblend.ca/?app=ring-field) ; [branchement](../src/main.ts).
 - Accueil → Archives — `archive-ppl-lab` ; [branchement](../src/main.ts).
 
-À poursuivre : Rapprocher les autres objets du host, les éventuels trajets BigWay sauvegardés et le flux de pose. Qualifier le déclenchement et les butées Newton, le fondu et le rendu TV3D. Le support vient de l’autre XML BallZ2015. L’association entre la table StockRoom à trois points et un hôte précis reste indéterminée.
+À poursuivre : Rapprocher les autres objets du formulaire StockRoom, les trajets BigWay sauvegardés et le flux de pose. Qualifier le déclenchement, les butées Newton, le fondu et le rendu TV3D. L’hôte de la table StockRoom à trois points reste indéterminé.
 
 Implémentation / données : [src/archive-ring-field-app.ts](../src/archive-ring-field-app.ts), [src/content/ballz-ring-field.json](../src/content/ballz-ring-field.json), [server/ballz2015-pickup.json](../server/ballz2015-pickup.json), [server/ballz2015-course.json](../server/ballz2015-course.json), [src/ballz2015-course-app.ts](../src/ballz2015-course-app.ts), [server/ballz2015-host.json](../server/ballz2015-host.json), [src/ballz2015-host-scene.ts](../src/ballz2015-host-scene.ts), [src/ballz2015-host-explorer.ts](../src/ballz2015-host-explorer.ts), [src/archive-ppl-scene.ts](../src/archive-ppl-scene.ts), [src/archive-ppl-material.ts](../src/archive-ppl-material.ts).
 

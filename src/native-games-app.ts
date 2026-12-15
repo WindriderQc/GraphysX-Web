@@ -11,6 +11,7 @@ import arduinoEvidence from "./content/arduino-native.json";
 import { ARDUINO_PROFILES, arduinoProfile } from "./arduino-profiles";
 import { arduinoRecord, arduinoRecordLabel, refreshArduinoRecord } from "./arduino-records";
 import { isScene3dSuzanne } from "./scene3d-gameplay-extras";
+import { SCENE3D_RACE_OPTIONS, scene3dRaceOption, scene3dRaceRules } from "./scene3d-race-options";
 import { SCENE3D_PLANET_TAG } from "./scene3d-host-scene";
 import { SCENE3D_CUBX_TAG, suzanneCubxEvidence } from "./scene3d-cubx-scene";
 import "./native-games.css";
@@ -20,15 +21,17 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
   let source: NativeGamesSource | null = null, unity: Ballz18Source | undefined, selected = new URLSearchParams(location.search).get("profile") ?? "scene3d-suzanne1", creating = false, foreign = false, authored = false, disposed = false, busy = true, generation = 0, notice = "Chargement des sources…", created = false, ready = false, wasPlaying = false, lastPhase: string | undefined;
   const ephemeralEntities = new Set<string>();
   const previous = { title: document.title, orbit: host.orbitEnabled };
-  let flightView = false, cubxView: number | null = null;
+  let flightView = false, cubxView: number | null = null, playAfterLoad = false;
   const surface = document.createElement("section"); surface.className = "gx-native-games"; surface.setAttribute("aria-label", "Petits jeux d’origine");
   surface.innerHTML = `<header class="gx-ng-header"><button data-ng-home>← Accueil</button><span>Archives / Jeux d’origine</span><button data-ng-studio>Ouvrir dans le Studio ↗</button></header>
     <article class="gx-ng-card"><p class="gx-ng-kicker">LES COMPORTEMENTS RETROUVÉS</p><h1>Rejoue les sources.</h1><p>Choisis une version, explore ses règles et sa caméra, puis conserve ta scène dans le Studio.</p>
-    <label>Version retrouvée<select data-ng-profile aria-label="Version d’origine"></select></label><p data-ng-summary></p><p data-ng-record hidden></p><button class="gx-ng-primary" data-ng-play>Jouer la source</button>
+    <label>Version retrouvée<select data-ng-profile aria-label="Version d’origine"></select></label>
+    <label data-ng-race hidden>Défi<select data-ng-race-option>${SCENE3D_RACE_OPTIONS.map(option => `<option value="${option.id}">${option.label}</option>`).join("")}</select></label>
+    <p data-ng-summary></p><p data-ng-record hidden></p><button class="gx-ng-primary" data-ng-play>Jouer la source</button>
     <div class="gx-ng-views"><button data-ng-frame>Vue d’ensemble</button><button data-ng-flight hidden>Vue du trajet</button><button data-ng-cubx hidden>Voir CubX</button></div><button data-ng-retry hidden>Réessayer le chargement</button>
     <label data-ng-metal03-controls hidden>Relief des blocs<select data-ng-metal03 aria-label="Relief des blocs"><option value="">Texture seule</option>${ARDUINO_METAL03_VARIANTS.map(variant=>`<option value="${variant.id}">${variant.label}</option>`).join("")}</select></label>
     <div data-ng-math hidden><label>Formule<select data-ng-formula aria-label="Formule source"><option value="parabola">Parabole · ax² + bx + c</option><option value="slope">Pente · mx + b</option></select></label><div class="gx-ng-parameters"></div><p>X reste sans effet, comme dans les équations retrouvées.</p></div>
-    <p data-ng-notice role="status"></p><details><summary>Origine et adaptations</summary><p data-ng-camera></p><p data-ng-archived-record hidden></p><p>Les règles et la configuration caméra sont enregistrées dans le document. Le solveur, les commandes sûres et l’interface responsive utilisent le moteur actuel.</p><p>Les modes « tous les anneaux », « 5/10 tours » et « 2/5 minutes » de l’ancien en-tête étaient des TODO sans branchement retrouvé ; ils ne sont pas annoncés comme des modes natifs terminés.</p><a href="${NATIVE_GAMES_SOURCE}" target="_blank" rel="noopener">Voir les sources et leurs empreintes ↗</a>
+    <p data-ng-notice role="status"></p><details><summary>Origine et adaptations</summary><p data-ng-camera></p><p data-ng-archived-record hidden></p><p>Les règles et la caméra sont enregistrées dans le document. Les variantes Suzanne du sélecteur CEGUI retrouvé utilisent les règles Web sur la composition source. Le code C++ lançait son épreuve de deux anneaux.</p><a href="${NATIVE_GAMES_SOURCE}" target="_blank" rel="noopener">Voir les sources et leurs empreintes ↗</a>
     <div data-ng-arduino-sources hidden>
       <p><a href="${ARDUINO_MATERIALS_SOURCE}" target="_blank" rel="noopener">Matériaux d’origine et adaptations TV3D ↗</a></p>
       <p data-ng-metal03-source hidden><a href="${ARDUINO_METAL03_VARIANTS_SOURCE}" target="_blank" rel="noopener">Provenance des variantes Metal03 ↗</a></p>
@@ -71,12 +74,18 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     el(".gx-ng-card").hidden = playing; el(".gx-ng-header").hidden = playing; el(".gx-ng-playbar").hidden = !playing || api.rules.status()?.phase === "complete";
     el<HTMLSelectElement>("[data-ng-profile]").value = selected;
     el<HTMLSelectElement>("[data-ng-profile]").disabled = busy || foreign || authored;
+    const race = el<HTMLSelectElement>("[data-ng-race-option]");
+    const raceOption = scene3dRaceOption(owned() ? api.rules.get() : null);
+    el("[data-ng-race]").hidden = p?.kind !== "collection";
+    race.disabled = !owned() || !ready || authored;
+    race.value = raceOption;
     let summary = p?.summary ?? "Les sources sont en cours de lecture.";
     if (p?.kind === "collection") {
       summary = cubxView !== null
         ? "CubX " + (cubxView + 1) + " sur 2. Le cycle d’origine de 25 secondes s’anime pendant la partie."
         : flightView ? "Les sept points du trajet d’AirplaneLP sont reliés en jaune."
-        : "Maintiens le clic pour rouler vers le pointeur. Deux anneaux terminent le niveau. Après un tour valide, le trajet de ta bille s’affiche.";
+        : raceOption === "source" ? "Maintiens le clic pour rouler vers le pointeur. Deux anneaux terminent le niveau. Après un tour valide, le trajet de ta bille s’affiche."
+        : "Variante Web du sélecteur CEGUI retrouvé. La scène et les zones de passage proviennent de Suzanne.";
     }
     el("[data-ng-summary]").textContent = summary;
     const localProfile = arduinoProfile(p?.id);
@@ -104,7 +113,8 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     }, null, 2) : "";
     el("[data-ng-notice]").textContent = foreign ? "Une autre scène est ouverte. Le Studio la conservera." : notice || (authored ? "Scène modifiée. Garde tes changements dans le Studio avant de choisir une autre source." : "Les paramètres, objets masqués et modifications restent éditables et sauvegardables.");
     el<HTMLButtonElement>("[data-ng-play]").disabled = !ready || !owned();
-    el("[data-ng-play]").textContent = p?.kind === "formula" ? "Explorer la formule" : "Jouer la source";
+    el("[data-ng-play]").textContent = p?.kind === "formula" ? "Explorer la formule"
+      : p?.kind === "collection" && raceOption !== "source" ? "Jouer ce défi" : "Jouer la source";
     el<HTMLButtonElement>("[data-ng-frame]").disabled = !owned();
     el("[data-ng-frame]").setAttribute("aria-pressed", String(!flightView && cubxView === null));
     const flightButton = el<HTMLButtonElement>("[data-ng-flight]");
@@ -118,7 +128,13 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     if (cubxButton.textContent !== cubxLabel) cubxButton.textContent = cubxLabel;
     el("[data-ng-math]").hidden = p?.kind !== "formula" || !owned();
   };
-  const choose = async (id: string) => {
+  const startRound = () => {
+    notice = "";
+    host.setMode("play");
+    api.pause(false);
+    render();
+  };
+  const choose = async (id: string, raceOption = "source", startWhenReady = false) => {
     if (!source || disposed || foreign || authored) return render();
     const p = source.profiles.find(p => p.id === id); if (!p) return;
     const ticket = ++generation, revision = host.world.getClock().revision; busy = true; ready = false; notice = "Préparation de la composition…"; render();
@@ -127,8 +143,19 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
       if (disposed || ticket !== generation) return;
       if (foreign || authored || host.world.getClock().revision !== revision) { foreign = true; busy = false; return render(); }
       creating = true;
-      try { composeNativeGame(api, source, p, unity); } finally { creating = false; }
+      try {
+        composeNativeGame(api, source, p, unity);
+        const current = api.rules.get();
+        if (current && p.kind === "collection" && raceOption !== "source") {
+          const rules = scene3dRaceRules(current, raceOption);
+          if (rules) {
+            const result = api.rules.set(rules);
+            if (!result.ok) throw Error(result.error);
+          }
+        }
+      } finally { creating = false; }
       selected = id; flightView = false; cubxView = null; created = true; authored = false; busy = false; notice = ""; ephemeralEntities.clear(); el("[data-ng-retry]").hidden = true;
+      playAfterLoad = startWhenReady;
       host.setMode("scene"); host.setOrbitEnabled(true); api.pause(true);
       const url = new URL(location.href); url.searchParams.set("profile", id); history.replaceState(null, "", url.pathname + url.search);
       frame(); render();
@@ -146,10 +173,25 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     frame();
     render();
   };
-  el("[data-ng-play]").onclick = () => { if (owned() && ready) { host.setMode("play"); api.pause(false); render(); } };
+  el("[data-ng-play]").onclick = () => {
+    if (!owned() || !ready) return;
+    if (api.rules.status()?.phase === "expired") {
+      if (!authored) {
+        void choose(selected, scene3dRaceOption(api.rules.get()), true);
+        return;
+      }
+      const reset = api.rules.reset();
+      if (!reset.ok) { notice = reset.error ?? "Impossible de relancer le chrono."; render(); return; }
+    }
+    startRound();
+  };
   el("[data-ng-menu]").onclick = () => { if (owned()) { host.setMode("scene"); api.pause(true); frame(); render(); } };
   el("[data-ng-retry]").onclick = () => { el("[data-ng-retry]").hidden = true; if (source) void choose(selected); else void loadSource(); };
   el<HTMLSelectElement>("[data-ng-profile]").onchange = e => { void choose((e.target as HTMLSelectElement).value); };
+  el<HTMLSelectElement>("[data-ng-race-option]").onchange = e => {
+    if (!owned() || !ready || authored || profile()?.kind !== "collection") return;
+    void choose(selected, (e.target as HTMLSelectElement).value);
+  };
   el<HTMLSelectElement>("[data-ng-metal03]").onchange = e => {
     if (!owned() || !ready || selected !== "arduino-level3") return;
     const id = (e.target as HTMLSelectElement).value;
@@ -196,9 +238,22 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
       const models = api.query({}).filter(e => e.type === "model");
       if (models.some(e => e.asset?.status === "error")) { notice = "Un modèle n’a pas pu être chargé. Réessaie pour retrouver la composition complète."; el("[data-ng-retry]").hidden = false; render(); return; }
       ready = models.every(e => { const o = host.world.getEntityObject(e.id); return e.asset?.status === "ready" && Boolean(o && !new Box3().setFromObject(o).isEmpty()); });
+      if (ready && playAfterLoad) {
+        playAfterLoad = false;
+        startRound();
+        return;
+      }
       if (ready) { frame(); const formula = api.query({ ids: ["native-molecules"] })[0]?.formula; if (formula) for (const key of ["a", "b", "c", "m", "xOffset"] as const) { const input = el<HTMLInputElement>(`[aria-label="Paramètre source ${key}"]`); input.value = String(formula[key]); const csharp = selected === "math-csharp", limit = csharp ? key === "a" ? .1 : key === "b" ? 1 : 10 : 5; input.min = String(-limit); input.max = String(limit); input.parentElement!.hidden = csharp && key === "m"; } render(); }
     }
-    const playing = host.mode === "play", phase = api.rules.status()?.phase;
+    const playing = host.mode === "play", run = api.rules.status(), phase = run?.phase;
+    if (playing && run?.phase === "expired" && profile()?.kind === "collection") {
+      api.pause(true);
+      host.setMode("scene");
+      notice = `Temps écoulé · ${run.collected.length} / ${run.collectibleCount} anneaux.`;
+      frame();
+      render();
+      return;
+    }
     const localProfile = !playing && arduinoProfile(selected);
     const recordChanged = localProfile && el("[data-ng-record]").textContent !== arduinoRecordLabel(localProfile);
     if (playing !== wasPlaying || phase !== lastPhase || recordChanged) {
@@ -208,7 +263,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
   const resize = () => { if (host.mode !== "play") frame(); }; window.addEventListener("resize", resize);
   const unbindRestart = host.bindPresentationRestart(() => {
     if (authored || foreign) { notice = "Garde tes modifications dans le Studio avant de recommencer la source."; host.setMode("scene"); api.pause(true); render(); return; }
-    void choose(selected);
+    void choose(selected, scene3dRaceOption(api.rules.get()));
   });
   const unbindStudio = host.bindPresentationStudio(onStudio);
   const unbindRaceActions = host.bindScene3dRaceActions(() => {

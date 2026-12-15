@@ -2,3 +2,9 @@
 @media(max-width:740px){.gx-device-header{padding:8px;gap:6px}.gx-device-header span{display:none}.gx-device-header button:last-child{margin-left:auto;font-size:12px}.gx-device-panel{left:8px;right:8px;width:auto;top:46%;bottom:8px;padding:16px;border-radius:16px}.gx-device-panel h1{font-size:27px}.gx-device-monitor{gap:6px}.gx-device-actions button{flex:1}.gx-device-lab fieldset{padding:9px}}@media(max-height:500px) and (min-width:741px){.gx-device-panel{top:70px;width:360px;padding:16px}.gx-device-header{padding:8px 14px}.gx-device-panel h1{font-size:25px}}
 .gx-device-views{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 20px}.gx-device-views button{font-size:12px;padding:8px 10px}.gx-device-native-buttons{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}.gx-device-native-buttons button,.gx-device-unity [data-unity-hold]{touch-action:none;user-select:none}.gx-device-unity .gx-device-monitor{margin-top:14px}.gx-device-unity .gx-device-panel>p{overflow-wrap:anywhere}
 @media(max-width:740px){.gx-device-unity .gx-device-panel{bottom:52px}}
+.gx-device-rtc-display { display: block; margin-bottom: 10px; color: #8ce4c9; font: 600 20px/1.4 monospace; }
+.gx-device-pins span { padding: 4px 2px; border-radius: 4px; background: #293d54; font-size: 11px; text-align: center; }
+.gx-device-pins .gx-device-pin-on { color: #b6ffe9; background: #225a51; }
+.gx-device-rtc-slot { grid-column: 1 / -1; }
+.gx-device-rtc-enabled { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.gx-device-rtc-enabled input[type="checkbox"] { width: 16px; min-height: 0; accent-color: #66e0ca; }

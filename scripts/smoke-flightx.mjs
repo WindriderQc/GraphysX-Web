@@ -105,12 +105,16 @@ try {
   await page.evaluate(() => window.__GRAPHYSX__.step(.4));
   await page.keyboard.up("Space"); await page.keyboard.up("ArrowDown"); await page.keyboard.up("ArrowLeft");
   assert.ok(await page.evaluate(() => Math.abs(window.__GRAPHYSX_HOST__.world.getEntityObject("flight-plane").quaternion.w) < .999));
-  const turnedPosition = await position(page); await page.keyboard.press("r");
+  const turnedPosition = await position(page); await page.click('[data-archive-action="reset-attitude"]');
   assert.deepEqual(await position(page), turnedPosition);
   assert.ok(await page.evaluate(() => Math.abs(window.__GRAPHYSX_HOST__.world.getEntityObject("flight-plane").quaternion.w) > .99999));
   assert.equal(await page.evaluate(() => JSON.stringify(window.__GRAPHYSX__.exportDocument())), authoredBefore, "Held flight keys never persist as authored edits");
   await page.keyboard.down("w"); await page.evaluate(() => window.dispatchEvent(new Event("blur"))); await page.keyboard.up("w");
   const released = await position(page); await page.evaluate(() => window.__GRAPHYSX__.step(.5)); assert.deepEqual(await position(page), released);
+  assert.notDeepEqual(released, [0, 16, 0]);
+  await page.keyboard.press("r");
+  assert.deepEqual(await position(page), [0, 16, 0]);
+  assert.deepEqual(await page.evaluate(() => window.__GRAPHYSX__.query({ ids: ["flight-plane"] })[0].rotationDegrees), [0, 0, 0]);
   await page.click('[data-archive-action="reset-flight"]'); assert.deepEqual(await position(page), [0, 16, 0]);
   await draw(page); await capture(page, "flightx-pilot");
   page.once("dialog", dialog => dialog.accept("FlightX native variant"));

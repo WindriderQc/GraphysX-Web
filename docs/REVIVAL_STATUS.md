@@ -19,7 +19,7 @@ conserve séparément l’ancien état et le constat actuel. **54 fiches ont un 
 sous-ensemble accessible ; aucune ne reste sans lien produit établi.** Ce n’est pas un score
 de restauration : plusieurs destinations actuelles gardent des limites de fidélité explicites.
 
-Le [laboratoire d’entrées et appareils](REVIVAL_DEVICE_LAB.md) ouvre ses cinq profils en
+Le [laboratoire d’entrées et appareils](REVIVAL_DEVICE_LAB.md) ouvre ses six profils en
 simulation, avec moniteur et instantané éditable dans le Studio. Les protocoles ont leurs
 sources et empreintes; aucune réception matérielle n’est impliquée. Le
 [prototype Blender Level1 et la spline historique](PROTOTYPES_REVIVAL.md) ont leurs
@@ -233,7 +233,15 @@ jouable embarque les mêmes éléments.
   un billboard TV3D. Les clés de visibilité tournent aussi après
   sauvegarde et réouverture dans le Studio.
 
-Le rapprochement des autres objets et formulaires du host reste ouvert.
+**Piles d’essai**, **Cube au shader TV3D** et **Panneau Zack** cadrent trois
+autres parties du montage C++. Le programme donne dix cubes espacés d’une
+unité, une pile triangulaire de 21 cubes et l’objet dynamique nommé
+`TestKinematic`. Les masses et poses sont conservées. Le cube de taille 10
+utilise la carte normale `cubenormal.png`, le diffuse TV3D et le réglage de
+relief 0,01. Son quart de degré par mise à jour est joué à 60 mises à jour/s
+dans le Web. Le panneau Zack utilise l’image source sur un plan vertical.
+L’assemblage du formulaire StockRoom et les trajets BigWay sauvegardés
+restent à rapprocher.
 Le matériau `ppl.shade` de l’étude des anneaux vient du constructeur
 `Scene3D/Anneaux.cpp`.
 [Paramètres et médias du ramassage](../server/ballz2015-pickup.json)
@@ -425,3 +433,21 @@ Une absence de résultat sur les noms de fichiers ne suffit pas à conclure à u
 Les anciennes versions des archives compressées restent une piste de recherche distincte.
 
 Ce suivi n’autorise aucune suppression de l’archive historique.
+
+## Passe sur les huit chantiers du 15 décembre 2026
+
+| Chantier | Résultat de la passe |
+| --- | --- |
+| CubZ et CubX | Les copies `bckup`, le second StockRoom, les conteneurs et la sauvegarde Unity ont été dépouillés pour les noms des touches. Les 33 TVM internes restent sans correspondance confirmée. Le panneau CubX rejoint maintenant le banc du firmware RTC retrouvé. [Références des boutons](CUBZ_BUTTONS.md) |
+| Médias et mondes XML | Les listes complémentaires ne contiennent aucun des cinq fichiers exacts `ArcheChinois.TVM`, `bush1.X`, `e1impact.dds`, `Metal03_normal.bmp` et `NoteMgrGUI.layout`. Les variantes déjà mises en ligne gardent leur provenance. [Mondes XML](XML_WORLDS_REVIVAL.md) |
+| BallZ2015 | Les 32 cubes physiques du banc d’essai, le cube éclairé et le panneau Zack rejoignent la glissière, la formation et le feu dans une scène sauvegardable. Les coordonnées de la pile viennent de `CreateTrianglePile`. [Données natives](../server/ballz2015-host.json) |
+| Petits jeux | Les trois libellés du sélecteur CEGUI sont vérifiés sur le XML. Suzanne les propose comme variantes Web et garde la règle C++ des deux anneaux par défaut. [Portage du sélecteur](NATIVE_GAMEPLAY_REVIVAL.md#jouer-modifier-et-retrouver-sa-scène) |
+| Véhicules et FlightX | R rétablit la position et l’attitude dans la visite source FlightX, selon le `SetMatrix(identity)` du C++. Les tracés historiques et les mesures voiture en conduite restent à qualifier. [Commandes FlightX](FLIGHTX_REVIVAL.md#forward-motion-and-compatibility) |
+| Scènes, éditeurs et rendu | Les quatre layouts CEGUI sont épinglés, dont l’éditeur historique avec ses commandes charger, sauvegarder et ajouter un X. Le cube BallZ2015 reprend la carte normale et les pixels de la diffuse d’origine. La diffuse est décodée pour respecter le sens des UV dans le Studio. [Layouts](../src/content/scene3d-layout-sources.json) |
+| Matériel | Deux programmes Atmel ont été vérifiés dans `Test.rar` et `Atmel PGM.rar`. Le banc RTC rejoue la révision de `Test.rar`. Le firmware COMOK exact et la réception réelle restent ouverts. Le `RobotCode.ino` de la sauvegarde répond `HELLO FROM ARDUINO` à la commande 128. [Firmware et limites](REVIVAL_DEVICE_LAB.md#carte-rtc-retrouvée) |
+| Sauvegardes | Les 17 listes lisibles ont donné 1 885 entrées. `Unity Projects.zip` fait 4 294 967 295 octets et son index central est illisible. La lecture des en-têtes locaux a récupéré 14 602 noms et vérifié le CRC de cinq membres BallZ18, dont quatre scènes. `Level01.unity` et `MainMenu.unity` de ce ZIP diffèrent de leurs copies extraites. Dans Level01, les poses de la caméra, des deux déclencheurs, du repère et du cube concordent. |
+
+La copie `dump/BallZ2015` contient un raccourci historique vers `C:\Media`.
+Le chemin est absent du poste actuel. Le dépôt Azure historique demande encore
+une authentification. Les lectures de conteneurs et de sauvegardes se font
+sans réparation ni extraction sur place.

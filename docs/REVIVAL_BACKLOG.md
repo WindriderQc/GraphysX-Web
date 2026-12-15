@@ -1,6 +1,6 @@
 # Tout le travail restant sur la reprise GraphysX
 
-État du 2026-12-15, après le lot BallZ2015. **54/54 fiches historiques ont une destination actuelle.** Chaque fiche garde les écarts de fidélité, les recherches ou les validations encore ouverts. Le nombre de fiches reliées mesure la couverture du catalogue. Pour les sources, les accès et les contrôles, consulter le [recensement complet](REVIVAL_CENSUS.md).
+État du 2026-12-15, après la [passe sur les huit chantiers](REVIVAL_STATUS.md#passe-sur-les-huit-chantiers-du-15-décembre-2026). **54/54 fiches historiques ont une destination actuelle.** Chaque fiche garde les écarts de fidélité, les recherches ou les validations encore ouverts. Le nombre de fiches reliées mesure la couverture du catalogue. Pour les sources, les accès et les contrôles, consulter le [recensement complet](REVIVAL_CENSUS.md).
 
 ## Chantiers après BallZ2015
 
@@ -14,11 +14,11 @@ Chercher ArcheChinois.TVM pour MyWorld Copy et bush1.X pour Bushx1 et ses deux c
 
 ### 3. BallZ2015 après ce lot
 
-Recouper les autres objets construits par le host avec le formulaire réellement lancé, notamment les boîtes de test, les objets de décor et le chargement StockRoom avec Zack et l’avion. Retrouver des séquences BigWay sauvegardées et le flux natif d’enregistrement des poses si une révision les fournit. Qualifier les butées et l’accrochage Newton, les extrêmes de contact, le fondu du ramassage, le rendu TV3D du feu et la conduite. Le plateau, son pied, les huit poses de départ et les huit images du feu sont dans le parcours Web. [REVIVAL_STATUS.md](REVIVAL_STATUS.md) · [PROTOTYPES_REVIVAL.md](PROTOTYPES_REVIVAL.md)
+Les piles d’essai, le panneau Zack et le cube éclairé utilisent leurs poses et textures sources. Rapprocher le texte 3D, les autres objets du formulaire réellement lancé et le chargement StockRoom avec l’avion. Retrouver des séquences BigWay sauvegardées et le flux natif d’enregistrement des poses si une révision les fournit. Qualifier les butées et l’accrochage Newton, le fondu du ramassage, le rendu TV3D du feu et la conduite. [REVIVAL_STATUS.md](REVIVAL_STATUS.md) · [PROTOTYPES_REVIVAL.md](PROTOTYPES_REVIVAL.md)
 
 ### 4. Règles, HUD, caméras et petits jeux
 
-Relier les anciennes destinations de course, vérifier les helpers de score, caméra et fin de course, puis les contrôleurs et poses manquants des arènes ASCII et des pistes de 2011. Qualifier les deux Suzanne sur les contacts extrêmes, BallZ18 sur le solveur, les seuils de passage et les matières, et ArduinoGUI sur Newton, le décalage de hauteur, la lumière et la matière du Level 3. Chercher un hôte et des acteurs ZombieKiller natifs aboutis. Les squelettes Zombie.cpp, TODO, stubs et contrôles commentés restent des pistes à recouper dans d’autres révisions. [NATIVE_GAMEPLAY_REVIVAL.md](NATIVE_GAMEPLAY_REVIVAL.md) · [BALLZ18_REVIVAL.md](BALLZ18_REVIVAL.md) · [ZOMBIEKILLER_REVIVAL.md](ZOMBIEKILLER_REVIVAL.md)
+Le sélecteur Suzanne propose les trois choix de la maquette CEGUI comme variantes Web. Relier les autres destinations, vérifier les helpers de score, caméra et fin de course, puis les contrôleurs et poses manquants des arènes ASCII et des pistes de 2011. Qualifier les contacts extrêmes de Suzanne, le solveur et les matières de BallZ18, et ArduinoGUI sur Newton, la lumière et la matière du Level 3. Chercher un hôte et des acteurs ZombieKiller natifs aboutis. [NATIVE_GAMEPLAY_REVIVAL.md](NATIVE_GAMEPLAY_REVIVAL.md) · [BALLZ18_REVIVAL.md](BALLZ18_REVIVAL.md) · [ZOMBIEKILLER_REVIVAL.md](ZOMBIEKILLER_REVIVAL.md)
 
 ### 5. Impreza, RacinX et FlightX
 
@@ -30,7 +30,7 @@ Comparer les commandes et formats de l’éditeur Scene3D, les caméras et maté
 
 ### 7. Matériel et protocoles
 
-Retrouver le firmware COMOK exact, qualifier les réponses, timings et transports réels de SerialComm, ArduinoCtrl et des cinq profils du laboratoire, puis valider Atmel et MeArm sur banc autorisé. Mesurer broches, sonar, alarmes, horloge et mécanique sur le matériel correspondant. Le parcours Studio conserve la scène et les réglages de la simulation. [REVIVAL_DEVICE_LAB.md](REVIVAL_DEVICE_LAB.md) · [UNITY_DEVICE_SCENES.md](UNITY_DEVICE_SCENES.md) · [CUBX_ATMEL.md](CUBX_ATMEL.md)
+Deux variantes Atmel sont retrouvées. Le banc de la carte RTC rejoue le ping, l’horloge, le registre P1 et les huit alarmes de Test.rar. Retrouver le firmware COMOK exact, qualifier les réponses et transports réels de SerialComm et ArduinoCtrl, puis confirmer broches, sonar, alarmes, horloge et mécanique sur banc. Le Studio conserve l’état visuel du banc. [REVIVAL_DEVICE_LAB.md](REVIVAL_DEVICE_LAB.md) · [UNITY_DEVICE_SCENES.md](UNITY_DEVICE_SCENES.md) · [CUBX_ATMEL.md](CUBX_ATMEL.md)
 
 ### 8. Recherche d’archives et suivi des lots
 
@@ -41,7 +41,7 @@ Inventorier les autres sauvegardes et révisions compressées, les médias renom
 | Fiche source | Reste à faire ou à qualifier |
 | --- | --- |
 | [1. Main Menu](REVIVAL_CENSUS.md#archive-census-01) | Comparer les intentions des dispositions natives sans imposer leur ancienne ergonomie. |
-| [2. Select Race](REVIVAL_CENSUS.md#archive-census-02) | Les trois modes source et toutes les destinations natives ne sont pas intégralement rapprochés. |
+| [2. Select Race](REVIVAL_CENSUS.md#archive-census-02) | Recouper les autres destinations de course. Les variantes de cinq tours et deux minutes du commentaire demandent une preuve distincte. |
 | [3. Gameplay](REVIVAL_CENSUS.md#archive-census-03) | Les modes du commentaire TODO et la parité du solveur restent à établir. Les billes lancées utilisent le pas Web de référence. |
 | [4. After Race](REVIVAL_CENSUS.md#archive-census-04) | Les autres écrans actuels gardent leurs records et scores propres. La parité de l’interface et de l’horloge natives reste à comparer. |
 | [5. Scene Editor Screen](REVIVAL_CENSUS.md#archive-census-05) | Les commandes de l’éditeur natif restent des éléments de provenance ; les formats non intégrés demandent leur adaptateur. |
@@ -59,7 +59,7 @@ Inventorier les autres sauvegardes et révisions compressées, les médias renom
 | [17. FlightX Pipe Flight](REVIVAL_CENSUS.md#archive-census-17) | Parcours originaux, réglages fins et réception humaine des modes. |
 | [18. Notes Manager](REVIVAL_CENSUS.md#archive-census-18) | NoteMgrGUI.layout demeure introuvable dans les racines inspectées. Aucun modèle natif de texte, édition, suppression ou persistance n’a été établi. |
 | [19. CubX Screensaver](REVIVAL_CENSUS.md#archive-census-19) | Comparer l’animation/settings et les différentes familles d’acteurs d’origine. |
-| [20. Input & Device Lab](REVIVAL_CENSUS.md#archive-census-20) | Réception physique avec autorisation, firmware COMOK exact, comportement électronique Atmel, timing et mécanique native restent à établir. Broche 8, alarmes par paires et réponses synthétiques sont des adaptations documentées ; ce lien ne signifie pas une restauration complète. |
+| [20. Input & Device Lab](REVIVAL_CENSUS.md#archive-census-20) | Qualifier la réception physique, le firmware COMOK exact, le circuit Atmel, les timings et la mécanique. Les anciennes alarmes par paires et les réponses synthétiques du prototype Web restent identifiées. |
 | [21. Three.js Playground](REVIVAL_CENSUS.md#archive-census-21) | Rendu historique pixel pour pixel non certifié ; les adaptations caméra/lumière et contrôles optionnels sont documentées. |
 | [22. BallZ / Blender Level 1 Prototype](REVIVAL_CENSUS.md#archive-census-22) | Rendu Blender Internal et composition ou contrôleur de jeu sans équivalence établie. |
 | [23. Maison Explorer](REVIVAL_CENSUS.md#archive-census-23) | Caméra de visite/éclairage actuels ; garder l’étude de volumes distincte des compositions retrouvées. |
@@ -86,7 +86,7 @@ Inventorier les autres sauvegardes et révisions compressées, les médias renom
 | [44. TestWorld](REVIVAL_CENSUS.md#archive-census-44) | bush1.X manque à l’entrée Bushx1 et à ses deux copies. Les champs du XML source et le contexte physique encore indéterminé restent documentés. |
 | [45. ObjectLibrary Catalog Grid](REVIVAL_CENSUS.md#archive-census-45) | Ne pas présenter le sous-ensemble Dominus comme l’intégralité du catalogue ou un village terminé. |
 | [46. Spline Flight Path](REVIVAL_CENSUS.md#archive-census-46) | Le port conserve une caméra Web et une horloge qui peut se positionner directement sur la spline. Le couplage Newton et l’exécution complète du formulaire natif restent sans équivalence. |
-| [47. Anneaux / Ring Field](REVIVAL_CENSUS.md#archive-census-47) | Rapprocher les autres objets du host, les éventuels trajets BigWay sauvegardés et le flux de pose. Qualifier le déclenchement et les butées Newton, le fondu et le rendu TV3D. Le support vient de l’autre XML BallZ2015. L’association entre la table StockRoom à trois points et un hôte précis reste indéterminée. |
+| [47. Anneaux / Ring Field](REVIVAL_CENSUS.md#archive-census-47) | Rapprocher les autres objets du formulaire StockRoom, les trajets BigWay sauvegardés et le flux de pose. Qualifier le déclenchement, les butées Newton, le fondu et le rendu TV3D. L’hôte de la table StockRoom à trois points reste indéterminé. |
 | [48. Voie Lactée / Milky Way](REVIVAL_CENSUS.md#archive-census-48) | Matériaux/éclairage modernes et regroupement de présentation explicités. |
 | [49. Common Room](REVIVAL_CENSUS.md#archive-census-49) | L’hôte CommonRoom1/sky.tvm et son assemblage ne sont pas établis. |
 | [50. Common Room 2 / Sky Space](REVIVAL_CENSUS.md#archive-census-50) | Le stockage de profondeur WebGL et l’éclairage du matériau restent adaptés. Le composant sky.tvm garde sa provenance séparée. |

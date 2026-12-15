@@ -1,4 +1,6 @@
-export type DeviceProfileId = "physx-robot" | "ballz18-comok" | "scene3d" | "mearm" | "atmel-cubx";
+import { AtmelRtc } from "./atmel-rtc";
+
+export type DeviceProfileId = "physx-robot" | "ballz18-comok" | "scene3d" | "mearm" | "atmel-cubx" | "atmel-rtc";
 export type RobotCommand = 2 | 4 | 6 | 8;
 export type ServoId = "middle" | "left" | "right" | "claw";
 
@@ -31,7 +33,8 @@ export const DEVICE_PROFILES: ReadonlyArray<{ id: DeviceProfileId; label: string
   { id: "ballz18-comok", label: "BallZ18 COMOK", wire: "4-byte + -COMOK-- / CSV" },
   { id: "scene3d", label: "Scene3D", wire: "5-byte hex [10 cmd pin value 04]" },
   { id: "mearm", label: "MeArm", wire: "H/A/a/z/x/c/v text" },
-  { id: "atmel-cubx", label: "AtmelCubx", wire: "D/E/S/C ASCII + raw IO" }
+  { id: "atmel-cubx", label: "AtmelCubx · prototype Web", wire: "D/E/S/C ASCII + raw IO" },
+  { id: "atmel-rtc", label: "Atmel · carte RTC retrouvée", wire: "P → T · S + HHMM · C + adresse ASCII + deux heures + état" },
 ];
 
 const clampByte = (value: number): number => Math.max(0, Math.min(255, Math.round(value)));
@@ -39,6 +42,7 @@ const hex = (bytes: number[]): string => bytes.map((value) => clampByte(value).t
 const asciiHex = (value: string): string => hex(Array.from(value, (character) => character.charCodeAt(0)));
 
 export class InputDeviceLab {
+  private readonly rtc = new AtmelRtc();
   private state: DeviceLabState = {
     transport: "simulation",
     hardwareAvailable: false,
@@ -65,11 +69,13 @@ export class InputDeviceLab {
     this.info("Simulation ready · no port opened or scanned");
   }
 
-  getState(): DeviceLabState {
+  getState(): DeviceLabState & { rtc: ReturnType<AtmelRtc["getState"]> } {
+    const rtc = this.rtc.getState();
     return {
       ...this.state,
       radar: this.state.radar.map((point) => ({ ...point })),
-      io: [...this.state.io],
+      io: this.state.profile === "atmel-rtc" ? rtc.outputs : [...this.state.io],
+      rtc,
       schedules: this.state.schedules.map((schedule) => ({ ...schedule })),
       meArm: { ...this.state.meArm },
       log: this.state.log.map((entry) => ({ ...entry }))
@@ -108,7 +114,8 @@ export class InputDeviceLab {
   }
 
   identify(): void {
-    if (this.state.profile === "atmel-cubx") { this.info("No native Atmel identification frame established"); return; }
+    if (this.state.profile === "atmel-rtc") { this.sendRtcFrame("P", "Atmel RTC · ping"); return; }
+    if (this.state.profile === "atmel-cubx") { this.info("Identification disponible dans le profil de la carte RTC"); return; }
     const response = this.state.profile === "ballz18-comok"
       ? "-COMOK--"
       : this.state.profile === "scene3d"
@@ -189,8 +196,34 @@ export class InputDeviceLab {
   }
 
   setTime(hours: number, minutes: number): boolean {
-    if (this.state.profile !== "atmel-cubx" || !Number.isInteger(hours) || !Number.isInteger(minutes) || hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return this.block("Valid clock time required");
-    this.transact(`S${String(hours).padStart(2, "0")}${String(minutes).padStart(2, "0")}`, "Atmel clock", "-Ok"); return true;
+    if (!["atmel-cubx", "atmel-rtc"].includes(this.state.profile) || !Number.isInteger(hours) || !Number.isInteger(minutes) || hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return this.block("Valid clock time required");
+    const frame = `S${String(hours).padStart(2, "0")}${String(minutes).padStart(2, "0")}`;
+    if (this.state.profile === "atmel-rtc") return this.sendRtcFrame(frame, "Atmel RTC · horloge");
+    this.transact(frame, "Atmel clock", "-Ok"); return true;
+  }
+
+  programRtcAlarm(index: number, start: string, stop: string, enabled: boolean): boolean {
+    return this.sendRtcFrame(`C${index}${start}${stop}${Number(enabled)}`, `Atmel RTC · alarme ${index}`);
+  }
+
+  testRtcOutput(index: number, on: boolean): boolean {
+    if (!Number.isInteger(index) || index < 0 || index > 7) return this.block("Invalid Atmel IO index");
+    return this.sendRtcFrame((on ? "D" : "E") + String.fromCharCode(index), `Atmel RTC · essai IO ${index}`);
+  }
+
+  advanceRtc(minutes: number): boolean {
+    if (this.state.profile !== "atmel-rtc" || !this.rtc.advance(minutes)) return this.block("Invalid Atmel RTC step");
+    this.info(`Atmel RTC · +${minutes} min`);
+    return true;
+  }
+
+  private sendRtcFrame(frame: string, label: string): boolean {
+    if (this.state.profile !== "atmel-rtc") return this.block("Atmel RTC profile required");
+    const receipt = this.rtc.receive(frame);
+    if (!receipt) return this.block("Invalid Atmel RTC frame");
+    this.addLog("TX", label, frame);
+    if (receipt.reply) this.addLog("RX", receipt.reply, receipt.reply);
+    return true;
   }
 
   private robotProfile(): boolean { return ["physx-robot", "ballz18-comok", "scene3d"].includes(this.state.profile); }

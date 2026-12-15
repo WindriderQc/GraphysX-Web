@@ -29,6 +29,14 @@
     [
       "stdafx.h",
       "721ad1b879f02878440267d215cca84a251bf4b0fdac7530a780ee895169103c"
+    ],
+    [
+      "TV3DMoteur.cpp",
+      "b0f0eba91d62f4b2a61840c0ab52ce6e874b11339f4ac3639566cf845bacc6b7"
+    ],
+    [
+      "Media/shaders/ppl.shade",
+      "74d8b139ab8f4f31fdb345ebe001637ebd9b10ee394af6211987cdbec8444534"
     ]
   ],
   "elevator": {
@@ -141,6 +149,36 @@
       }
     ]
   },
+  "props": {
+    "testBoxes": {
+      "columnCount": 10,
+      "columnBase": [3, 0.02, 2],
+      "columnSpacing": 1,
+      "pileRows": 6,
+      "pileBase": [0, 0.05, 0.1],
+      "size": 0.1,
+      "mass": 0.075
+    },
+    "testKinematic": { "position": [2, 2, 2], "size": 0.5, "mass": 2 },
+    "zack": { "position": [-20, 0, -30], "width": 8, "height": 6 },
+    "shader": {
+      "position": [-10, 10, 10],
+      "size": 10,
+      "lightPosition": [0, 0, -10],
+      "bumpAmount": 0.01,
+      "degreesPerUpdate": 0.25,
+      "diffuse": {
+        "sourceId": "common-tv3dlogo-diffuse",
+        "id": "ballz2015-cube-diffuse",
+        "url": "/assets/ports/ballz2015-host-v1/cube-diffuse.png"
+      },
+      "normal": {
+        "path": "Media/cubenormal.png",
+        "url": "/assets/ports/ballz2015-host-v1/cubenormal.png",
+        "sha256": "388d538931fa53056aa7be5363e9710598f99f56c584040d895e2db193954b78"
+      }
+    }
+  },
   "reusedTextures": [
     {
       "path": "Media/Damier.jpg",
@@ -153,6 +191,24 @@
       "id": "zack",
       "url": "/assets/textures/suzanne1/Zack.jpg",
       "sha256": "363bbf6f93a8db592f2f82dc41d35a32d6b3db4864f5918f6428e49c7d0006bd"
+    },
+    {
+      "path": "Media/3D_Spheres.jpg",
+      "id": "spheres",
+      "url": "/assets/textures/suzanne1/3D_Spheres.jpg",
+      "sha256": "efdd957b91de79c3b99564934257f6433d3d87d96793505d6f9ee13672109693"
+    },
+    {
+      "path": "Media/yellowtwoway.jpg",
+      "id": "two-way",
+      "url": "/assets/threejs-playground/textures/twoway.jpg",
+      "sha256": "4998527ace4e853954e77ec5b937024cb2d2e23064fbbde4a039224e978a2b21"
+    },
+    {
+      "path": "Media/tv3dlogo_d.dds",
+      "id": "common-tv3dlogo-diffuse",
+      "url": "/assets/textures/common/tv3dlogo_d.dds",
+      "sha256": "2bda6c0ac362a747a88475d3011016bb16934de002d8c705a7c3f16fcab656c7"
     }
   ]
 }

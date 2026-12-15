@@ -95,6 +95,10 @@ the visible scene in its available viewport, including after a named scene reloa
 
 ## Validation
 
+Le panneau donne maintenant accès au [banc de la carte RTC](https://graphysx.specialblend.ca/?app=device-lab&profile=atmel-rtc&intro=0).
+Le laboratoire rejoue le ping, les huit alarmes et le registre de sorties
+de la révision retrouvée dans `Test.rar`. [Source et trames](REVIVAL_DEVICE_LAB.md#carte-rtc-retrouvée)
+
 `test/cubx-atmel.test.mjs` checks source pins/shipping, bind matrices, all native rigid
 rotations and corner mapping, fixed hinges and outward petals, visibility at switches,
 reverse cycles, waiting alignment, editable glyph preservation and JSON pose semantics.
