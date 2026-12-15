@@ -50,8 +50,8 @@ extras des hosts, modes TODO et liaisons des maquettes restent distingués du co
 Les [sélecteurs C++ de ciel et de voiture](SELECTORS_REVIVAL.md) ont maintenant deux
 entrées Archives → Studio. Les cinq cubes et panoramas conservent la correction de
 Lost Valley ; le ciel suit le document et le lien explicite vers le garage. Le garage
-retrouve la seule Impreza native, le relief image, le DDS et le plan d’eau, une chute
-physique et la caméra libre. Le callback de confirmation était vide : les commandes
+retrouve la seule Impreza native, le relief image, une chute physique et la caméra
+libre. Son plan d’eau utilise le DDS d’origine pour animer reflet et réfraction. Le callback de confirmation était vide : les commandes
 actuelles ne sont pas présentées comme des actions natives récupérées. Terrain,
 physique, reflets et timing gardent leurs adaptations documentées.
 

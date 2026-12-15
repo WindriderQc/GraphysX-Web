@@ -1634,7 +1634,8 @@ export class PlatformHost {
     // A requested frame may follow any amount of advanced time, so it refreshes both.
     this.renderer.shadowMap.needsUpdate = onDemand || auxiliaryPasses.shadow;
     for (const surface of this.waterSurfaces) {
-      surface.setReflectionRefreshEnabled(!this.immersiveCamera && (onDemand || auxiliaryPasses.reflection));
+      const refresh = auxiliaryPasses.reflection && (this.renderProfile.reflectionHz > 0 || surface.refracting);
+      surface.setReflectionRefreshEnabled(!this.immersiveCamera && (onDemand || refresh), onDemand);
     }
     // One render call either way — the composer's RenderPass is the same scene/camera
     // draw, followed by the passes the scene opted into.
@@ -1713,9 +1714,12 @@ export class PlatformHost {
    */
   private scheduleAuxiliaryPasses(delta: number): { shadow: boolean; reflection: boolean } {
     const shadowInterval = 1 / this.renderProfile.shadowHz;
-    const hasReflectiveWater =
-      this.renderProfile.reflectionHz > 0 && this.waterSurfaces.some((surface) => surface.reflecting);
-    const reflectionInterval = hasReflectiveWater ? 1 / this.renderProfile.reflectionHz : Number.POSITIVE_INFINITY;
+    // The archived effect needs both sides of the surface even on the mobile tier.
+    // Its low-rate captures still alternate in the same slot used by ordinary water.
+    const reflectionHz = this.renderProfile.reflectionHz
+      || (this.waterSurfaces.some((surface) => surface.refracting) ? 12 : 0);
+    const hasReflectiveWater = reflectionHz > 0 && this.waterSurfaces.some((surface) => surface.reflecting);
+    const reflectionInterval = hasReflectiveWater ? 1 / reflectionHz : Number.POSITIVE_INFINITY;
 
     this.shadowRefreshElapsed += delta;
     if (hasReflectiveWater) this.reflectionRefreshElapsed += delta;

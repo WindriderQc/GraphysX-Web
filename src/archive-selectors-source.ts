@@ -12,7 +12,7 @@ export type ArchiveSelectorsSource = {
     models: Pick<ImprezaSource["models"], "chassis" | "leftWheel" | "rightWheel">; vehicle: ImprezaSource["vehicle"];
     spawn: ImprezaVector; quantity: number; selectionCallback: "empty"; camera: Camera;
     terrain: { heightmap: string; texture: string; size: number; heightScale: number; width: number; height: number; samples: number; encodedHeights: string };
-    water: { height: number; extent: [number, number, number, number]; distortionTexture: string; repeat: [number, number] };
+    water: { height: number; extent: [number, number, number, number]; distortionTexture: string; repeat: [number, number]; amplitude?: number; clipOffset?: number; bumpSpeed?: [number, number] };
   };
 };
 export const isSelectorSky = (value: unknown): value is SelectorSkyId => typeof value === "string" && SELECTOR_SKY_IDS.some(id => id === value);

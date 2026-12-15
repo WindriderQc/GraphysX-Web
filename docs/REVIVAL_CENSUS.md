@@ -218,7 +218,7 @@ Source : 3. Implemented legacy scene classes and modes, ligne 76 du recensement.
 
 - Archives → Garage Impreza → Studio — [?app=car-selector](https://graphysx.specialblend.ca/?app=car-selector) ; [branchement](../src/main.ts).
 
-À poursuivre : Le callback natif reste vide. Précision du terrain, physique/pneus, vitres et DUDV/réfraction TV3D ne sont pas certifiés équivalents ; les choix actuels sont documentés.
+À poursuivre : Le callback natif reste vide. Le plan et le DDS d’origine alimentent une distorsion avec reflets et réfraction dans le Web. La parité du shader, du terrain, de la physique/pneus et des vitres reste à mesurer.
 
 Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors.json](../public/assets/ports/archive-selectors.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md).
 

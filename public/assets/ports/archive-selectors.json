@@ -919,6 +919,12 @@
       "repeat": [
         16,
         16
+      ],
+      "amplitude": 150,
+      "clipOffset": 0.75,
+      "bumpSpeed": [
+        0.5,
+        0.5
       ]
     },
     "camera": {
@@ -941,6 +947,7 @@
     "Five source sky names/order, 50-unit icons, 125-unit ring and 50 degrees/s spin.",
     "Click stops rotation, zooms to the cube, selects its panorama and resumes rotation.",
     "One Impreza, original TVM chassis/four wheel geometry, textures, source terrain/ground/DDS and source camera/drop references.",
+    "Water.cpp specifies two optical passes, a 4096-unit floor at Y=2, 16x16 DDS repeats, amplitude 150, a +0.75 plane offset and a (0.5,0.5) bump speed.",
     "Car MeshClickedAction is empty in C++; inspection and Studio access do not pretend it committed a vehicle selection."
   ],
   "adapted": [
@@ -948,11 +955,11 @@
     "Camera timing uses the prior web 0.85 s transition and converts .1 degrees/frame to 6 degrees/s. Responsive framing, reduced motion and pointer interruption are current UX.",
     "Terrain uses a 129x129 sampled grid and the prior web 22-unit vertical presentation; TV3D GenerateTerrain precision/height interpretation is not certified.",
     "Car uses the existing Rapier vehicle adapter and a reversible +400Y presentation lift. A settled preview is current; replay restores the native 100.2-unit drop.",
-    "The native 4096-unit plane and DDS are retained as a source-texture comparison. Optional modern water uses the current shader and a smaller viewing surface; native TV3D refraction/DUDV processing is not reproduced.",
+    "The native DDS feeds a wrapped luminance-to-normal reconstruction and separately clipped WebGL reflection/refraction views. Shader mixing, mip filtering and capture cadence are Web adaptations. The 2000-unit Web water remains a selectable comparison.",
     "The selected sky belongs to the v2 document. Passing it to the garage is an explicit URL/scene choice, never a global sky preference."
   ],
   "remaining": [
-    "Native TV3D chase, water/refraction and Newton suspension/render parity.",
+    "Native TV3D chase, pixel-level water shader parity and Newton suspension/render parity.",
     "Exact SDK GenerateTerrain sampling/height scale and original mesh-click vehicle confirmation were not established; the latter callback is empty."
   ]
 }

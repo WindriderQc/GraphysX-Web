@@ -13,6 +13,7 @@ import {
   Vector3,
 } from "three";
 import { ManagedWater } from "./managed-water";
+import { SELECTOR_WATER_CLIP_OFFSET, selectorWaterNormalsTexture } from "./selector-water-normals";
 import { headlessTexture, isHeadless } from "./headless";
 
 /**
@@ -45,6 +46,8 @@ import { headlessTexture, isHeadless } from "./headless";
  */
 
 export type AgentWorldWater = {
+  /** Archive water with DDS normals and paired reflection/refraction passes. */
+  profile?: "tv3d-selector" | null;
   /** Surface edge length in world units. */
   size?: number;
   /** Base water colour. Deep water is a dark tint over the reflection, not a bright fill. */
@@ -99,6 +102,7 @@ export type AgentWorldWater = {
 };
 
 export type ResolvedAgentWorldWater = {
+  profile?: "tv3d-selector";
   size: number;
   color: string;
   sunColor: string;
@@ -147,8 +151,11 @@ export function resolveAgentWorldWater(
   }
   if (input.color !== undefined && !isColor(input.color)) throw new Error(`Invalid water.color: ${String(input.color)}`);
   if (input.sunColor !== undefined && !isColor(input.sunColor)) throw new Error(`Invalid water.sunColor: ${String(input.sunColor)}`);
+  if (input.profile != null && input.profile !== "tv3d-selector") throw new Error("Invalid water.profile");
+  const profile = input.profile === undefined ? base.profile : input.profile;
   return {
-    size: clamp(input.size ?? base.size, 1, 2000),
+    ...(profile ? { profile } : {}),
+    size: clamp(input.size ?? base.size, 1, profile === "tv3d-selector" ? 4096 : 2000),
     color: input.color ?? base.color,
     sunColor: input.sunColor ?? base.sunColor,
     sunDirection: direction.map((value) => clamp(value, -1, 1)) as [number, number, number],
@@ -328,18 +335,24 @@ export class AgentWorldWaterSurface {
     return this.config.reflection;
   }
 
-  /** Gate the next planar-reflection refresh without changing the authored water config. */
-  setReflectionRefreshEnabled(enabled: boolean): void {
-    if (this.surface instanceof ManagedWater) this.surface.setReflectionRefreshEnabled(enabled);
+  get refracting(): boolean {
+    return this.object.visible && this.reflecting && this.config.profile === "tv3d-selector";
+  }
+
+  /** Gate the next optical pass without changing the authored water config. */
+  setReflectionRefreshEnabled(enabled: boolean, refreshBoth = false): void {
+    if (this.surface instanceof ManagedWater) this.surface.setReflectionRefreshEnabled(enabled, refreshBoth);
   }
 
   private build(config: ResolvedAgentWorldWater): ManagedWater | Mesh<PlaneGeometry, MeshPhongMaterial> {
     const geometry = new PlaneGeometry(config.size, config.size);
+    const selectorProfile = config.profile === "tv3d-selector";
     if (config.reflection) {
       const water = new ManagedWater(geometry, {
+        refractionPlaneOffset: selectorProfile ? SELECTOR_WATER_CLIP_OFFSET : undefined,
         textureWidth: config.reflectionResolution,
         textureHeight: config.reflectionResolution,
-        waterNormals: waterNormalsTexture(),
+        waterNormals: selectorProfile ? selectorWaterNormalsTexture() : waterNormalsTexture(),
         sunDirection: new Vector3(...config.sunDirection).normalize(),
         sunColor: new Color(config.sunColor),
         waterColor: new Color(config.color),
@@ -389,6 +402,7 @@ export class AgentWorldWaterSurface {
   /** Re-apply a patched configuration, rebuilding only when the render path itself changes. */
   configure(config: ResolvedAgentWorldWater): void {
     const rebuild =
+      config.profile !== this.config.profile ||
       config.reflection !== this.config.reflection ||
       config.reflectionResolution !== this.config.reflectionResolution ||
       config.size !== this.config.size ||
