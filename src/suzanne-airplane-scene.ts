@@ -1,8 +1,10 @@
 import { Euler, Quaternion, Vector3 } from "three";
 import type { AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 import source from "./content/suzanne-airplane.json";
+import airframe from "./content/suzanne-airframe.json";
 
 export const SUZANNE_AIRPLANE_ID = "native-suzanne-airplane";
+export const SUZANNE_AIRFRAME_ID = "native-suzanne-airplane-body";
 export const SUZANNE_FLIGHT_TAG = "suzanne-source-flight";
 
 const pathId = "native-suzanne-airplane-path";
@@ -14,12 +16,14 @@ export const suzanneWorldPosition = ([x, y, z]: number[]): AgentWorldVector3 => 
 ];
 const scale = SUZANNE_SCALE;
 
-export const suzanneAirplaneEvidence = source;
+export const suzanneAirplaneEvidence = { ...source, airframe: airframe.native };
 
 export function suzanneAirplaneEntities(): AgentWorldEntityDefinition[] {
   // Match both recovered Suzanne boards. The separate spline visit uses a
   // different basis. Scene3D's XML reader forwards x/y/z unchanged.
   const points = source.points.map(suzanneWorldPosition);
+  const body = airframe.native;
+  const inertia = body.inertia * scale ** 2;
   const entities: AgentWorldEntityDefinition[] = [
     {
       id: pathId, type: "spline", label: "Avion · boucle de vol",
@@ -40,6 +44,23 @@ export function suzanneAirplaneEntities(): AgentWorldEntityDefinition[] {
       asset: { ...source.model, format: "graphysx-mesh-json" },
       transform: { scale: [scale, scale, scale], rotationDegrees: [0, 180, 0] },
       castShadow: false, tags: [SUZANNE_FLIGHT_TAG, "native-tvm"],
+    },
+    {
+      // The Newton body starts on the board. TV3D updates the visible mesh from
+      // its spline independently. Draw the hull so the player sees the contact.
+      id: SUZANNE_AIRFRAME_ID, type: "mesh", label: "AirplaneLP · corps physique",
+      mesh: airframe.hull,
+      transform: { position: suzanneWorldPosition(body.position), scale: [scale, scale, scale] },
+      material: { color: "#6ac8d4", roughness: .68, opacity: .68 },
+      physics: {
+        mode: "dynamic", collider: "convex-hull", mass: body.mass, principalInertia: [inertia, inertia, inertia],
+        // The geometric-mean pair uses the player coefficients from
+        // scene3dPlayerEntities. The 0.12 restitution matches the two measured
+        // impulses more closely than using Newton's 0.4 solver input directly.
+        friction: body.kineticFriction ** 2 / .8, restitution: .12 ** 2 / .5,
+        linearDamping: body.damping, angularDamping: body.damping,
+      },
+      castShadow: false, tags: ["suzanne-airframe"],
     },
     { id: guideId, type: "group", label: "Trajet de l’avion · segments jaunes", tags: [SUZANNE_FLIGHT_TAG] },
   ];

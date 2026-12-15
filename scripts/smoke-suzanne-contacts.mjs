@@ -86,6 +86,45 @@ async function probeSuzanneContacts(name) {
   receipts.push({ sourceContacts: name, ...proof });
 }
 
+async function probeAirframeContact(name) {
+  const proof = await page.evaluate(() => {
+    const { api, world } = window.__GRAPHYSX_HOST__;
+    const { subjectId } = api.rules.get();
+    const aircraft = "native-suzanne-airplane-body";
+    const flight = "native-suzanne-airplane";
+    const read = id => api.query({ ids: [id] })[0];
+    const origin = [0, 32, 0];
+    const scale = 2.4;
+    const beforeFlight = world.getEntityObject(flight).getWorldPosition(world.group.position.clone());
+    // Raise the two live bodies above the floor and cone for a repeatable contact.
+    const result = api.transaction([
+      { op: "update", id: aircraft, patch: { transform: { position: origin, rotationDegrees: [0, 0, 0] },
+        physics: { linearVelocity: [0, 0, 0], angularVelocity: [0, 0, 0] } } },
+      { op: "update", id: subjectId, patch: { transform: { position: origin.map((v, i) => v + [.7, -.1, -4.5][i] * scale) },
+        physics: { linearVelocity: [-.35 * scale, 0, 4 * scale], angularVelocity: [0, 0, 0] } } },
+    ]);
+    if (!result.ok) throw Error(result.error);
+    for (let tick = 1; tick <= 60; tick++) {
+      const step = api.step(1 / 60);
+      if (!step.ok) throw Error(step.error);
+      const body = read(aircraft), ball = read(subjectId);
+      if (body.physics.linearVelocity[2] > .3) {
+        return { tick, mass: body.physics.mass, hull: body.physics.collider, ballForward: ball.physics.linearVelocity[2] / scale,
+          hullForward: body.physics.linearVelocity[2] / scale, hullSpin: Math.hypot(...body.physics.angularVelocity),
+          flightDistance: world.getEntityObject(flight).getWorldPosition(world.group.position.clone()).distanceTo(beforeFlight) };
+      }
+    }
+    throw Error("The ball did not move the live airplane hull");
+  });
+  assert.equal(proof.mass, 2);
+  assert.equal(proof.hull.effective, "convex-hull");
+  assert.equal(proof.hull.vertexCount, 11);
+  assert.ok(proof.tick >= 18 && proof.tick <= 24, JSON.stringify(proof));
+  assert.ok(proof.ballForward < 3 && proof.hullForward > .6 && proof.hullSpin > .5, JSON.stringify(proof));
+  assert.ok(proof.flightDistance > 2, "The TV3D flight must keep moving independently of the hull");
+  receipts.push({ airframeContact: name, ...proof });
+}
+
 try {
   await openBrowser();
   for (const name of ["suzanne1", "suzanne2"]) {
@@ -94,6 +133,7 @@ try {
     await page.click("[data-ng-play]");
     await freeze();
     await probeSuzanneContacts(name + "-contacts");
+    await probeAirframeContact(name);
   }
   // Start the saved scene from the regular source entry. The previous
   // run has a deliberately staged impact and parked humans.
@@ -104,6 +144,9 @@ try {
   const before = await sceneDocument(page);
   const player = before.entities.find(entity => entity.id === before.rules.subjectId);
   assert.ok(player.physics.principalInertia.every(value => Math.abs(value - .06048) < 1e-9));
+  const aircraft = before.entities.find(entity => entity.id === "native-suzanne-airplane-body");
+  assert.deepEqual(aircraft.transform.position, [-36, 12, -36]);
+  assert.equal(aircraft.physics.collider, "convex-hull");
   await namedSave(page, "Contacts Suzanne");
   const savedUrl = page.url(), stored = JSON.parse(await readStoredScene(page, "Contacts Suzanne"));
   assert.deepEqual(canonicalScene(stored), canonicalScene(before));
@@ -121,9 +164,10 @@ try {
   await page.click("[data-studio-action=test]");
   await freeze();
   await probeSuzanneContacts("studio-cold-contacts");
+  await probeAirframeContact("studio-cold");
   assert.deepEqual(errors, []);
   await fs.writeFile(path.join(output, "suzanne-contacts.json"), JSON.stringify({ passed: true, base, receipts }, null, 2));
-  console.log("PASS real Suzanne floor and wall rebounds, fixed walls and exact cold Studio replay");
+  console.log("PASS both Suzanne airframe contacts, floor/wall rebounds and exact cold Studio replay");
 } catch (error) {
   if (page && !page.isClosed()) await page.screenshot({ path: path.join(output, "suzanne-contacts-failure.png") }).catch(() => {});
   await fs.writeFile(path.join(output, "suzanne-contacts-failure.json"), JSON.stringify({ error: error.message, errors, receipts }, null, 2));

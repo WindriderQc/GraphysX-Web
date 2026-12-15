@@ -198,6 +198,7 @@ import {
   setArchiveMeshlightSpecularMap,
   type ArchiveMeshlightSettings,
 } from "./archive-meshlight-material";
+import { applyRoom2ShadowCaster, ROOM2_SHADOW_FAR, ROOM2_SHADOW_KERNEL, ROOM2_SHADOW_LIGHT_TAG, ROOM2_SHADOW_MAP_SIZE, ROOM2_SHADOW_NEAR } from "./archive-room2-shadow";
 import {
   applyArchivePplShader,
   type ArchivePplSettings,
@@ -4733,18 +4734,34 @@ export class AgentWorldRuntime {
         }
         // Cache once on configuration/late asset readiness. Never traverse the world or
         // allocate material lists every frame, and never include separately authored children.
+        let useRoom2Depth = false;
         for (const material of Array.isArray(child.material) ? child.material : [child.material]) {
-          if (!(material instanceof MeshStandardMaterial) || seenMaterials.has(material)) continue;
+          if (!(material instanceof MeshStandardMaterial)) continue;
+          if (material.userData.graphysxArchiveMeshlight?.shadowKernel === ROOM2_SHADOW_KERNEL) useRoom2Depth = true;
+          if (seenMaterials.has(material)) continue;
           seenMaterials.add(material);
           runtime.visualMaterials.push({ material, emissiveIntensity: material.emissiveIntensity });
           if (material.userData.graphysxEnergyUniforms) runtime.energyMaterials.push(material);
           if (material.userData.graphysxPlaygroundUniforms && material.userData.graphysxPlaygroundEffect === "morph") runtime.playgroundMaterials.push(material);
         }
+        applyRoom2ShadowCaster(child, definition.castShadow && useRoom2Depth);
       }
       if (definition.type !== "model" && (child instanceof AmbientLight || child instanceof DirectionalLight || child instanceof PointLight)) {
         child.color.set(definition.material.color);
         child.intensity = definition.intensity;
-        if (child instanceof PointLight) child.distance = definition.distance;
+        if (child instanceof PointLight) {
+          child.distance = definition.distance;
+          const room2 = definition.tags.includes(ROOM2_SHADOW_LIGHT_TAG);
+          child.castShadow = room2 && definition.castShadow;
+          if (room2 && child.shadow.mapSize.x !== ROOM2_SHADOW_MAP_SIZE) {
+            child.shadow.map?.dispose();
+            child.shadow.map = null;
+            child.shadow.mapSize.setScalar(ROOM2_SHADOW_MAP_SIZE);
+            child.shadow.camera.near = ROOM2_SHADOW_NEAR;
+            child.shadow.camera.far = ROOM2_SHADOW_FAR;
+            child.shadow.camera.updateProjectionMatrix();
+          }
+        }
         if (child instanceof DirectionalLight) child.castShadow = definition.castShadow;
         runtime.visualLights.push({ light: child, intensity: definition.intensity });
       }
@@ -5710,6 +5727,7 @@ function resolveArchiveShader(source: AgentWorldMaterial["shader"] | undefined):
   }
   if (source.id !== "archive-meshlight") throw new Error(`Unknown material shader: ${String((source as { id?: unknown }).id)}`);
   if (typeof source.lightColor !== "string" || !source.lightColor.trim()) throw new Error("material.shader.lightColor must be a colour string");
+  if (source.shadowKernel !== undefined && source.shadowKernel !== ROOM2_SHADOW_KERNEL) throw new Error("Unknown archive-meshlight shadow kernel");
   return {
     id: "archive-meshlight",
     parallaxStrength: clamp(source.parallaxStrength, 0, 0.5),
@@ -5717,6 +5735,7 @@ function resolveArchiveShader(source: AgentWorldMaterial["shader"] | undefined):
     specularTexture: source.specularTexture === null ? null : resolveTexture(source.specularTexture),
     lightPosition: sanitizeVector(source.lightPosition, -100000, 100000, "material.shader.lightPosition"),
     lightColor: source.lightColor,
+    ...(source.shadowKernel !== undefined && { shadowKernel: source.shadowKernel }),
   };
 }
 
@@ -6595,6 +6614,8 @@ function disposeObjectTree(root: Object3D): void {
     sourceAgentWorldModelMaterials(child).forEach(disposeMaterial);
   });
   root.traverse((child) => {
+    if (child instanceof PointLight) child.shadow.dispose();
+    if (child instanceof Mesh && child.customDistanceMaterial?.userData.graphysxRoom2ShadowDepth) child.customDistanceMaterial.dispose();
     if (child instanceof ArchiveBillboardCycle) {
       child.dispose();
       return;

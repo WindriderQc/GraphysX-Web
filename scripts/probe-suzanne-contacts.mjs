@@ -4,6 +4,7 @@ import { importBrowserModule } from "../test/support/import-browser-module.mjs";
 
 const { RapierPhysicsEngine } = await importBrowserModule(new URL("../src/physics/rapier-physics-engine.ts", import.meta.url));
 const { scene3dPlayerEntities } = await importBrowserModule(new URL("../src/scene3d-host-scene.ts", import.meta.url));
+const { SUZANNE_AIRFRAME_ID, suzanneAirplaneEntities } = await importBrowserModule(new URL("../src/suzanne-airplane-scene.ts", import.meta.url));
 const [sourceFile, outputFile] = process.argv.slice(2);
 const native = JSON.parse(await readFile(sourceFile ?? new URL("./fixtures/suzanne-contacts.json", import.meta.url), "utf8"));
 assert.equal(native.version, 314);
@@ -26,6 +27,7 @@ const current = {
   ground: { id: "ground", ...floor.physics },
   wall: { id: "wall", ...wall.physics },
 };
+const airframe = JSON.parse(await readFile(new URL("../src/content/suzanne-airframe.json", import.meta.url), "utf8"));
 
 function summarize(samples, wall) {
   const axis = wall ? 0 : 1;
@@ -82,6 +84,57 @@ async function simulate(scenario, tuning) {
   } finally { engine.dispose(); }
 }
 
+function simulateAirframe({ name, start, speed }, mesh, physics, restitution) {
+  const engine = new RapierPhysicsEngine({ gravity: vec([0, 0, 0]) });
+  try {
+    const aircraft = engine.createBody({
+      mode: "dynamic", mass: physics.mass, material: { id: "airframe", friction: physics.friction, restitution },
+      principalInertia: vec(physics.principalInertia), linearDamping: physics.linearDamping, angularDamping: physics.angularDamping,
+      transform: { position: vec([0, 0, 0]), rotation },
+      shapes: [{ kind: "convex", vertices: mesh.positions.map(value => value * scale) }],
+    });
+    const ball = engine.createBody({
+      mode: "dynamic", mass: 1, material: current.ball, principalInertia: vec(current.ball.principalInertia),
+      linearDamping: current.ball.linearDamping, angularDamping: current.ball.angularDamping,
+      transform: { position: scaled(start), rotation }, linearVelocity: scaled(speed),
+      shapes: [{ kind: "sphere", radius: native.radius * scale }],
+    });
+    const contacts = [], linear = vec([0, 0, 0]), angular = vec([0, 0, 0]);
+    const sample = body => {
+      engine.readLinearVelocity(body, linear);
+      engine.readAngularVelocity(body, angular);
+      return { forward: linear.z / scale, spin: Math.hypot(angular.x, angular.y, angular.z) };
+    };
+    for (let tick = 1; tick <= 70; tick++) {
+      engine.step(1 / 60);
+      engine.readContacts(ball, contacts);
+      if (contacts.includes(aircraft)) {
+        return { tick, aircraft: sample(aircraft), ball: sample(ball) };
+      }
+    }
+    throw new Error(`No contact with the aircraft hull for ${name}`);
+  } finally { engine.dispose(); }
+}
+
+function compareAirframe() {
+  const { physics, mesh } = suzanneAirplaneEntities().find(item => item.id === SUZANNE_AIRFRAME_ID);
+  return airframe.impacts.map(scenario => {
+    const { name, impact } = scenario;
+    const newton = {
+      tick: impact.tick,
+      aircraft: { forward: impact.aircraft.velocity[2], spin: Math.hypot(...impact.aircraft.omega) },
+      ball: { forward: impact.ball.velocity[2], spin: Math.hypot(...impact.ball.omega) },
+    };
+    const literal = simulateAirframe(scenario, mesh, physics, airframe.native.elasticity ** 2 / current.ball.restitution);
+    const rapier = simulateAirframe(scenario, mesh, physics, physics.restitution);
+    const speedError = result => Math.abs(result.aircraft.forward - newton.aircraft.forward) + Math.abs(result.ball.forward - newton.ball.forward);
+    assert.ok(Math.abs(rapier.tick - newton.tick) <= 1, `${name} contact tick`);
+    assert.ok(speedError(rapier) < .15 && speedError(rapier) < speedError(literal), `${name} momentum transfer`);
+    assert.ok(Math.abs(rapier.aircraft.spin - newton.aircraft.spin) < .1, `${name} hull spin`);
+    return { name, newton, literal, rapier };
+  });
+}
+
 const cases = [];
 for (const scenario of native.cases) {
   const newton = scenario.samples ? summarize(scenario.samples, scenario.wall) : scenario.newton;
@@ -104,10 +157,12 @@ for (const scenario of native.cases) {
 const byName = name => cases.find(entry => entry.name === name).newton.rebound;
 assert.ok(byName("floor-resolved-id-control") > byName("floor") + .05);
 assert.ok(byName("wall-resolved-id-control") < byName("wall") - .025);
+const aircraft = compareAirframe();
 if (outputFile) await writeFile(outputFile, JSON.stringify({
-  newtonVersion: native.version, scale, groups: native.cases[0].groups, current, cases,
+  newtonVersion: native.version, scale, groups: native.cases[0].groups, current, cases, aircraft,
 }, null, 2) + "\n");
 console.table(cases.map(({ name, newton, rapierBefore, rapierAfter }) => ({
   name, newtonBounce: newton.rebound.toFixed(3), before: rapierBefore?.rebound.toFixed(3), after: rapierAfter?.rebound.toFixed(3),
   newtonSpin: newton.spin.toFixed(3), beforeSpin: rapierBefore?.spin.toFixed(3), afterSpin: rapierAfter?.spin.toFixed(3),
 })));
+console.log(JSON.stringify(aircraft, null, 2));
