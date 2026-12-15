@@ -39,6 +39,7 @@ try{
  await sourceSwitchesReady();
  assert.equal(await page.locator('[data-device-identify]').isDisabled(), true);
  const source = await sceneDocument(page);
+ assert.equal(source.entities.find(entity => entity.id === 'lab-bench-body').visible, false);
  const switches = source.entities.filter(entity => entity.tags?.includes("atmel-source-switch"));
  assert.equal(switches.length, 8);
  for (let i = 0; i < 8; i++) {

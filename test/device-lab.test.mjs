@@ -87,11 +87,14 @@ test('the native Atmel strip ships both textures and reflects the addressed swit
   const visible = Object.fromEntries(deviceBenchCommands(lab.getState())
     .filter(command => command.patch.visible !== undefined).map(command => [command.id, command.patch.visible]));
   assert.equal(visible['lab-atmel-io-strip'], true);
+  assert.equal(visible['lab-bench-body'], false);
   for (let index = 0; index < 8; index++) {
     assert.equal(visible[`lab-atmel-io-${index}-open`], index === 7);
     assert.equal(visible[`lab-atmel-io-${index}-closed`], index !== 7);
   }
   lab.setProfile('atmel-rtc');
-  assert.deepEqual(deviceBenchCommands(lab.getState()).filter(command => command.patch.visible !== undefined),
-    [{ op: 'update', id: 'lab-atmel-io-strip', patch: { visible: false } }]);
+  assert.deepEqual(deviceBenchCommands(lab.getState()).filter(command => command.patch.visible !== undefined), [
+    { op: 'update', id: 'lab-bench-body', patch: { visible: true } },
+    { op: 'update', id: 'lab-atmel-io-strip', patch: { visible: false } },
+  ]);
 });

@@ -9,6 +9,7 @@ export const UNITY_DEVICE_SOURCE = "/assets/ports/unity-device-scenes.json";
 export const DEVICE_IMAGES = { ring: "/assets/device-lab/Circle-Thick-Purple-300x300.png", target: "/assets/device-lab/CenterTarget.png", opened: "/assets/device-lab/OpenedIcon.bmp", closed: "/assets/device-lab/ClosedIc.bmp" };
 export const ATMEL_IO_STRIP = "lab-atmel-io-strip";
 const ATMEL_IO_SCALE = .01;
+const BENCH_BODY = "lab-bench-body";
 export const atmelIoImageId = (index: number, open: boolean) => `lab-atmel-io-${index}-${open ? "open" : "closed"}`;
 
 function atmelIoStrip(): AgentWorldEntityDefinition[] {
@@ -54,7 +55,12 @@ export function buildDeviceBench(): AgentWorldDefinition {
     { id: `lab-servo-base-${id}`, parentId: `lab-servo-${id}`, type: "cylinder", geometry: { radius: .37, height: .55 }, material: { color: "#7b8fe6" } },
     { id: `lab-servo-arm-${id}`, parentId: `lab-servo-${id}`, type: "box", geometry: { width: .17, height: .14, depth: 1.1 }, transform: { position: [0, .4, -.45] }, material: { color: "#f7d48a" } },
   );
-  const bench = entities.map(entity => ({ ...entity, tags: [...(entity.tags ?? []), "device-bench", "current-presentation-adapter"] }));
+  const bench = entities.map(entity => ({
+    ...entity,
+    parentId: entity.parentId ?? (entity.type === "ambient-light" || entity.type === "directional-light" ? undefined : BENCH_BODY),
+    tags: [...(entity.tags ?? []), "device-bench", "current-presentation-adapter"],
+  }));
+  bench.push({ id: BENCH_BODY, type: "group", label: "Banc de simulation", parentId: undefined, tags: ["device-bench", "current-presentation-adapter", "device-indicator"] });
   return { schema: "graphysx.agent-world/v2", id: DEVICE_WORLD, label: "Laboratoire · instantané de simulation", environment: { background: "#101f32", sky: null, ground: { visible: false, grid: false, size: 100, color: "#182a42", gridColor: "#315570" } }, entities: [...bench, ...atmelIoStrip()] };
 }
 /** Patch indicator fields only; never replace a document or the user's authored geometry. */
@@ -69,6 +75,7 @@ export function deviceBenchCommands(state: DeviceLabState): AgentWorldCommand[] 
     ...(["middle", "left", "right", "claw"] as const).map(id => ({
       op: "update" as const, id: `lab-servo-${id}`, patch: { transform: { rotationDegrees: [0, state.meArm[id], 0] as [number, number, number] } },
     })),
+    visibility(BENCH_BODY, !atmel),
     visibility(ATMEL_IO_STRIP, atmel),
   ];
   if (atmel) for (const [index, open] of state.io.entries()) {
