@@ -1,0 +1,129 @@
+{
+  "id": "ballz2015-pickup",
+  "label": "BallZ2015 · ramassage",
+  "source": {
+    "path": "Archive/bckup/BallZ2015.bckup/Anneaux.h",
+    "sha256": "2d4f2f0132823a00dc3ddbe2b6b15e2b700df2707575d1e7a42c3e971d0b9813"
+  },
+  "bindings": [
+    { "path": "Archive/bckup/BallZ2015.bckup/3DScenes.cpp", "sha256": "c3c89299ea0117129972b1266bd47b4c199227bd9bdc9a1a48cfab7fb8a8a740" },
+    { "path": "Archive/bckup/BallZ2015.bckup/Sound.cpp", "sha256": "ff44eeda6e7fc13add77ad293bd823cee6bf17c322244ee33666d03d85adc817" }
+  ],
+  "texture": {
+    "name": "p.dds",
+    "path": "Archive/bckup/BallZ2015.bckup/Media/p.dds",
+    "sha256": "c3360ec03465f328992c491a13fab8aa141b54ffcf129256ec9511ef53143bc2",
+    "url": "/assets/ports/arduino-native/particle-rgba-v1.png",
+    "pngSha256": "8e7317449f793cf179b0d4643eba55514a2f5ada69e528ec7c43d6e13536f032"
+  },
+  "sound": {
+    "id": "coin",
+    "path": "Sounds/coin.wav",
+    "sha256": "c39530645cfa13d03af84f443baf72828c2c3c4f408df34ed42b2f73a155f70b"
+  },
+  "emitters": [
+    {
+      "id": 0,
+      "type": "billboard",
+      "maxParticles": 16,
+      "defaultSize": 0.25,
+      "location": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        1,
+        1,
+        0
+      ],
+      "directional": true,
+      "randomDirectionFactor": [
+        0.5,
+        0.5,
+        0
+      ],
+      "power": 0.15,
+      "lifetimeSeconds": 1,
+      "shape": 0,
+      "textureBinding": "Media\\p.dds",
+      "textureFile": "p.dds",
+      "defaultColor": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "generationSpeedMilliseconds": 100,
+      "gravityEnabled": false,
+      "gravity": [
+        0,
+        0,
+        0
+      ],
+      "particleChange": 1,
+      "blending": 1,
+      "alphaTest": false,
+      "alphaReference": 0,
+      "depthWrite": false,
+      "boxSize": [
+        0,
+        0,
+        0
+      ],
+      "sphereRadius": 0,
+      "looping": false,
+      "keyframes": [
+        {
+          "id": 0,
+          "timeSeconds": 0,
+          "size": [
+            0.25,
+            0.25
+          ],
+          "color": [
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "id": 1,
+          "timeSeconds": 0.75,
+          "size": [
+            0.25,
+            0.25
+          ],
+          "color": [
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "id": 2,
+          "timeSeconds": 1,
+          "size": [
+            0.25,
+            0.25
+          ],
+          "color": [
+            1,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "emitterKeyframes": [],
+      "emitterAnimationDurationSeconds": 0
+    }
+  ],
+  "attractors": [],
+  "deviations": [
+    "The C++ arms the emitter on a hit and resets it. The archive visit replays this cue using the selected anchor.",
+    "The Web version uses normal alpha blending with a short fade. The native degree of fading and random sequence were not measured."
+  ]
+}

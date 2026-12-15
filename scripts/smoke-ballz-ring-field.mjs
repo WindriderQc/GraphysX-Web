@@ -7,6 +7,7 @@ import { canonicalScene, drawStudio, namedSave, readStoredScene, sceneDocument }
 const base = process.env.SMOKE_BASE || "http://127.0.0.1:4209/";
 const output = path.resolve(process.env.SMOKE_ARTIFACTS || "output/playwright/ring-field");
 const fixtures = JSON.parse(await readFile(new URL("../src/content/ballz-ring-field.json", import.meta.url)));
+const pickupId = "ring-pickup";
 await mkdir(output, { recursive: true });
 const profile = await mkdtemp(path.join(output, "ring-profile-"));
 const errors = [];
@@ -23,7 +24,13 @@ async function openBrowser() {
 async function verifyPositions(source) {
   const scene = await sceneDocument(page);
   assert.equal(scene.id, "archive-ring-field-" + source.id);
-  assert.equal(scene.entities.length, source.points.length);
+  assert.equal(scene.entities.length, source.points.length + Number(source.id === "ballz2015"));
+  if (source.id === "ballz2015") {
+    const effect = scene.entities.find(entity => entity.id === pickupId);
+    assert.equal(effect.type, "emitter");
+    assert.equal(effect.emitter.preset, "tv3d-ballz2015-pickup-0");
+    assert.equal(effect.interactions[0].sound, "coin");
+  } else assert.equal(await page.locator("[data-ring-pickup]").isVisible(), false);
   for (const [index, [x, y, z]] of source.points.entries()) {
     const entity = scene.entities.find(e => e.id === "ring-" + (index + 1));
     assert.equal(entity.type, "sphere");
@@ -36,6 +43,50 @@ async function verifyPositions(source) {
 async function capture(name) {
   await drawStudio(page);
   await page.screenshot({ path: path.join(output, name + ".png") });
+}
+
+async function playPickup(anchor, filename) {
+  await page.selectOption("[data-ring-focus]", anchor);
+  const before = await page.evaluate(id => ({
+    started: window.__GRAPHYSX_HOST__.audio.oneShotCount,
+    seed: window.__GRAPHYSX__.query({ ids: [id] })[0].emitter.seed,
+  }), pickupId);
+  await page.click("[data-ring-pickup]");
+  await page.waitForFunction(({ id, started }) => {
+    const emitter = window.__GRAPHYSX__.query({ ids: [id] })[0]?.emitter;
+    return emitter?.liveParticles > 0 && window.__GRAPHYSX_HOST__.audio.oneShotCount === started + 1;
+  }, { id: pickupId, started: before.started });
+  const document = await sceneDocument(page);
+  const effect = document.entities.find(entity => entity.id === pickupId);
+  const target = document.entities.find(entity => entity.id === anchor);
+  assert.deepEqual(effect.transform.position, target.transform.position);
+  assert.notEqual(effect.emitter.seed, before.seed);
+  assert.equal(target.visible, true);
+  if (filename) await capture(filename);
+}
+
+async function finishPickup() {
+  await page.evaluate(() => {
+    window.__GRAPHYSX__.pause(true);
+    window.__GRAPHYSX__.step(3);
+  });
+  await page.waitForFunction(id => window.__GRAPHYSX__.query({ ids: [id] })[0]?.emitter?.completed, pickupId);
+  const receipt = await page.evaluate(id => window.__GRAPHYSX__.query({ ids: [id] })[0].emitter, pickupId);
+  assert.equal(receipt.emittedParticles, 16);
+  assert.equal(receipt.liveParticles, 0);
+}
+
+async function saveAndReopen(name, document) {
+  await namedSave(page, name);
+  const address = page.url();
+  await context.close();
+  context = null;
+  await openBrowser();
+  await page.goto(address);
+  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  await page.waitForFunction(id => window.__GRAPHYSX__?.exportDocument()?.id === id, document.id);
+  assert.deepEqual(canonicalScene(await sceneDocument(page)), canonicalScene(document));
+  assert.deepEqual(canonicalScene(JSON.parse(await readStoredScene(page, name))), canonicalScene(document));
 }
 
 async function focusedRingIsVisible(id) {
@@ -65,6 +116,12 @@ try {
   await verifyPositions(ballz);
   await focusedRingIsVisible("ring-5");
   await capture("ballz2015-ring-field");
+  await playPickup("ring-5", "ballz2015-pickup");
+  await finishPickup();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await playPickup("ring-12", "ballz2015-pickup-390");
+  await finishPickup();
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.selectOption("[data-ring-source]", stockroom.id);
   await verifyPositions(stockroom);
   await capture("stockroom-ring-field");
@@ -89,17 +146,20 @@ try {
   assert.ok(edit.ok, edit.error);
   const edited = await sceneDocument(page);
   assert.equal(edited.entities.find(e => e.id === "ring-1").label, "Anneau personnalisé");
-  const name = "Anneaux QA";
-  await namedSave(page, name);
-  const address = page.url();
-  await context.close();
-  context = null;
-  await openBrowser();
-  await page.goto(address);
+  await saveAndReopen("Anneaux QA", edited);
+
+  await page.goto(new URL("?app=ring-field&intro=0", base).href);
+  await page.locator("[data-ring-pickup]:enabled").waitFor();
+  await playPickup("ring-9");
+  await page.click("[data-ring-studio]");
   await page.locator(".gx-studio-simple:not([hidden])").waitFor();
-  await page.waitForFunction(id => window.__GRAPHYSX__?.exportDocument()?.id === id, edited.id);
-  assert.deepEqual(canonicalScene(await sceneDocument(page)), canonicalScene(edited));
-  assert.deepEqual(canonicalScene(JSON.parse(await readStoredScene(page, name))), canonicalScene(edited));
+  const effectEdit = await page.evaluate(id => window.__GRAPHYSX__.update(id, {
+    emitter: { preset: "tv3d-ballz2015-pickup-0", lifetimeSeconds: 1.25 },
+  }), pickupId);
+  assert.ok(effectEdit.ok, effectEdit.error);
+  const editedPickup = await sceneDocument(page);
+  assert.equal(editedPickup.entities.find(entity => entity.id === pickupId).emitter.lifetimeSeconds, 1.25);
+  await saveAndReopen("Ramassage BallZ QA", editedPickup);
 
   await page.goto(new URL("?app=ring-field&intro=0", base).href);
   await page.locator("[data-ring-focus]:enabled").waitFor();
@@ -111,12 +171,13 @@ try {
   });
   assert.ok(foreign);
   assert.equal(await page.locator("[data-ring-source]").isDisabled(), true);
+  assert.equal(await page.locator("[data-ring-pickup]").isDisabled(), true);
   await page.click("[data-ring-studio]");
   await page.locator(".gx-studio-simple:not([hidden])").waitFor();
   assert.deepEqual((await sceneDocument(page)).entities.map(e => e.id), ["foreign"]);
   assert.deepEqual(errors, []);
-  await writeFile(path.join(output, "ballz-ring-field.json"), JSON.stringify({ passed: true, points: fixtures.map(source => source.points.length) }) + "\n");
-  console.log("PASS 75 source placements, mobile camera, Studio disk reload and same-ID ownership");
+  await writeFile(path.join(output, "ballz-ring-field.json"), JSON.stringify({ passed: true, points: fixtures.map(source => source.points.length), pickup: { emitted: 16, retargeted: true, audioStarted: true, studioReload: true } }) + "\n");
+  console.log("PASS 75 source placements, BallZ2015 pickup replay with the coin, mobile framing, Studio disk reload and same-ID ownership");
 } finally {
   await context?.close();
 }

@@ -16,3 +16,4 @@
 .gx-revival-meter [data-revival-fps]{display:inline-block;min-width:25px;padding:2px 4px;border-radius:3px;background:#edf4f2;text-align:center}.gx-revival-meter progress{width:54px;height:5px;margin:0 8px}
 @media(max-width:740px){.gx-revival-header{inset:12px 12px auto;gap:7px}.gx-revival-header>span{display:none}.gx-revival-header button{font-size:11px}.gx-revival-card{left:12px;right:12px;bottom:12px;width:auto;max-height:43dvh;padding:14px 16px}.gx-revival h1{font-size:22px;margin:6px 0}.gx-revival-eyebrow{font-size:8px}.gx-revival-lead{display:none}.gx-revival-status{font-size:11px;margin:8px 0}.gx-revival-actions{margin:7px 0}.gx-revival details summary{padding:10px 0}.gx-revival-meter{display:none}}
 @media(max-height:460px) and (min-width:741px){.gx-revival-card{max-height:calc(100dvh - 86px);bottom:12px}.gx-revival-header{top:10px}.gx-revival h1{font-size:23px}.gx-revival-lead{display:none}}
+.gx-revival [data-ring-pickup-controls][hidden]{display:none}

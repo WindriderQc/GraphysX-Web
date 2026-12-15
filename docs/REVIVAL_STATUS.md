@@ -182,10 +182,22 @@ positions et permet de le modifier ou de le retrouver dans **Mes créations**.
 | StockRoom | Les deux copies de `Anneaux.xml` sont identiques. La table contient trois points à y = 0,02. Le constructeur d’une version antérieure lit les points d’un fichier de ce nom. Le lien vers cette copie précise reste indéterminé. |
 | Sauvegarde BallZ2015 | Le XML contient 60 points, dont des poses superposées et une à y = −129,116. La boucle XML est commentée dans cette révision. La visite garde tous les enregistrements à leur place. |
 
-La caméra, l’éclairage et le fond servent à l’inspection. La scène complète
-de jeu, les contacts Newton et l’émetteur de ramassage à 16 billboards restent
-à rapprocher dans ce profil. La version dédiée au matériau `ppl.shade` vient
-d’un autre constructeur de `Scene3D/Anneaux.cpp`.
+**Rejouer l’effet de ramassage** démarre l’éclat rouge et le son de pièce
+sur l’anneau cadré du tracé BallZ2015. L’émetteur demande une émission unique,
+16 billboards de 0,25 unité, un intervalle de 100 ms et une durée de vie
+d’une seconde par particule. Le sprite `p.dds` correspond à celui déjà décodé
+dans le projet. Le son `Coin.wav` correspond à l’appel d’indice 2 et à la
+copie de StockRoom. Le Studio conserve l’émetteur et sa position. **Simuler**
+lance l’éclat lors d’une réouverture et l’interaction **Son de pièce** joue
+le son depuis l’objet.
+
+Le Web applique un fondu et son intégrateur de particules. Le jeu natif
+retire un anneau à chaque contact Newton, incrémente le score et ouvre la
+fiche de résultat quand il reste dix des douze anneaux. Ces contacts et ce
+parcours complet restent à rapprocher. Les vues, l’éclairage et le fond
+servent à l’inspection. Le matériau `ppl.shade` vient d’un autre constructeur
+de `Scene3D/Anneaux.cpp`.
+[Paramètres et médias du ramassage](../server/ballz2015-pickup.json)
 [Conversion et empreintes](../scripts/vendor-ballz-ring-field.mjs) · [Parcours Studio](../scripts/smoke-ballz-ring-field.mjs)
 
 ## Dernière passe sur les médias du 11 décembre 2026
