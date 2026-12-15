@@ -1,0 +1,28 @@
+{
+  "schema": "graphysx.atmel-rtc-source/v1",
+  "root": "Codes/TSO/Atmel",
+  "archives": [
+    {
+      "file": "Test.rar",
+      "sha256": "21ed2cb7ede822e27ff4dd2ca19a2059f58d4c8b0c544ca59499869a8fee5f82",
+      "members": [
+        { "path": "Test\\Main.c", "sha256": "45271552646a9b6849392fe40cab49a48a189a6543a8a7203986b2d13dc348e9" },
+        { "path": "Test\\AtmelClk.c", "sha256": "0be9fdba7e743d33795cc6a607f61a0f86118ebd88a24028426688a6f257a747" }
+      ]
+    },
+    {
+      "file": "Atmel PGM.rar",
+      "sha256": "33e35c605158a377b689c81c9ad17cc6d4284fdc719a77c602853dee3ad100a0",
+      "members": [
+        { "path": "Main.c", "sha256": "8cc1e29d8af0a2dc793061a6aa77c9bdaa13f973000bf9cf7471cd44294183e0" }
+      ]
+    }
+  ],
+  "rtc": {
+    "bootClock": "1800",
+    "bootPortP1": 1,
+    "alarmCount": 8,
+    "initialAlarm": { "start": "0900", "stop": "2100", "enabled": true },
+    "baud": 9600
+  }
+}

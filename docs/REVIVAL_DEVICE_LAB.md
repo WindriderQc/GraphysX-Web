@@ -12,7 +12,29 @@ Le **Banc actuel** porte le laboratoire 2D du prototype Web dans une présentati
 | MeArm | `MeArmUnity.ino`, H/A/a/z/x/c/v, angles initiaux 90/90/90/25 | x/c/v ne réaffectaient pas les valeurs dans le firmware. La simulation corrige cette intention. A/a agit sur la LED; potentiomètre, timing et mécanique ne sont pas reproduits. |
 | AtmelCubx | `MainCubx.cpp`, extrait en lecture seule de `AtmelCubx63_2003.rar`, D/E + index brut, S + HHMM, C + adresse ASCII + début/fin HHMM + état | Quatre paires d’alarmes et valeurs initiales viennent du prototype Web; le dialogue natif expose huit alarmes. `AtmelCard.cpp` est un stub. L’exécution électronique reste ouverte. |
 
-Le sonar conserve les **182 angles natifs** (91 aller + 91 retour, pas de 2°), avec des distances synthétiques. Toutes les réponses RX et confirmations sont fabriquées et étiquetées comme telles. L’historique est borné à 20 lignes. Les commandes sont limitées au profil compatible; les mouvements du robot et la lampe MeArm demandent d’armer la simulation. Une perte de focus désarme et libère les entrées. Le clavier est ignoré dans les champs de saisie et les contrôles usuels.
+Le sonar conserve les **182 angles natifs** (91 aller + 91 retour, pas de 2°), avec des distances synthétiques. Les profils historiques de simulation émettent des réponses RX synthétiques, et la carte RTC rejoue le ping défini dans son firmware. L’historique est borné à 20 lignes. Les mouvements du robot et la lampe MeArm demandent d’armer la simulation. Une perte de focus désarme et libère les entrées. Le clavier est ignoré dans les champs de saisie et les contrôles usuels.
+
+## Carte RTC retrouvée
+
+Le profil **Atmel · carte RTC retrouvée** est accessible depuis le panneau
+CubX Atmel ou le [laboratoire de la carte RTC](https://graphysx.specialblend.ca/?app=device-lab&profile=atmel-rtc&intro=0).
+Deux archives TSO contiennent des programmes Atmel distincts. Le profil rejoue
+la révision de mars 2003 de `Test.rar` avec les trames `P` → `T`,
+`S` + `HHMM` et `C` + numéro ASCII + deux heures + état.
+Le programme lit l’octet d’index après D puis laisse la sortie intacte.
+La branche E laisse également la sortie intacte. L’autre révision,
+`Atmel PGM.rar`, contient des handlers D et E dont l’activation dépend
+de la configuration des ports.
+
+L’horloge démarre à 18 h et les huit alarmes suivent les correspondances de
+minute du firmware. Une alarme de début passe le bit P1 correspondant à zéro,
+et l’alarme de fin le remet à un. Le registre de démarrage vaut `0x01`
+selon l’affectation C. Le commentaire décrit l’intention d’éteindre toutes les
+sorties. Le banc expose l’octet écrit et avance l’horloge par pas choisis.
+Le Studio conserve l’état visuel des sorties. La fréquence d’horloge physique,
+le circuit et le firmware COMOK exact restent à qualifier.
+[Empreintes des deux archives et trois sources](../src/content/atmel-rtc-source.json) ·
+[Contrôle en lecture seule](../scripts/audit-atmel-rtc.mjs)
 
 Le moniteur conserve les images originales, leur taille de 145/25 pixels, le déplacement de 50 pixels, la zone morte manette de 0,19 et Y inversé. Les axes clavier sont un ajout actuel; les commandes du moniteur ne pilotent pas le robot. Il est lu à chaque frame partagée; seul son texte est rafraîchi à 10 Hz. Aucun second moteur de rendu ou boucle d’animation.
 

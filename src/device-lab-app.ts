@@ -18,6 +18,8 @@ export function mountDeviceLab(root: HTMLElement, host: PlatformHost, onHome: ()
 
 function mountDeviceBench(root: HTMLElement, host: PlatformHost, onHome: () => void, onStudio: () => void, onView: (view: DeviceView) => void) {
   const { api } = host, lab = new InputDeviceLab(), abort = new AbortController(), keys = new Set<string>(), mouse = new Set<number>();
+  if (new URLSearchParams(location.search).get("profile") === "atmel-rtc") lab.setProfile("atmel-rtc");
+  const initialRtc = lab.getState().rtc;
   const initial = { id: host.world.getClock().worldId, revision: host.world.getClock().revision }, previous = { title: document.title, orbit: host.orbitEnabled };
   let ready = false, foreign = false, creating = false, disposed = false, authored = false, expectedRevision: number | undefined, error = "", lastUi = 0, input: LabInput = labInput(keys, mouse, []);
   const owned = () => ready && !foreign && host.world.getClock().worldId === DEVICE_WORLD;
@@ -25,14 +27,31 @@ function mountDeviceBench(root: HTMLElement, host: PlatformHost, onHome: () => v
   const url = (path: string) => import.meta.env.BASE_URL + path.slice(1);
   const surface = document.createElement("main"); surface.className = "gx-device-lab";
   surface.innerHTML = `<header class="gx-device-header"><button data-device-home>← Accueil</button><span>Archives / Laboratoire</span><button data-device-studio>Ouvrir dans le Studio ↗</button></header>
-    <section class="gx-device-panel"><p class="gx-device-kicker">LES COMMANDES RETROUVÉES</p>${deviceViewLinks("bench")}<h1>Branche ta curiosité.</h1><p>Cinq profils historiques et deux scènes Unity d’origine. Choisis une composition, explore ses commandes puis conserve ton instantané dans le Studio.</p>
+    <section class="gx-device-panel"><p class="gx-device-kicker">LES COMMANDES RETROUVÉES</p>${deviceViewLinks("bench")}<h1>Laboratoire d’entrées</h1><p>Explore les protocoles retrouvés et les deux scènes Unity. Le Studio conserve ton instantané du banc.</p>
     <p class="gx-device-badge">SIMULATION · aucun appareil connecté</p><label class="gx-device-profile">Profil <select data-device-profile>${DEVICE_PROFILES.map(p => `<option value="${p.id}">${p.label}</option>`).join("")}</select></label><p data-device-wire class="gx-device-wire"></p>
     <div class="gx-device-actions"><button data-device-identify>Identifier</button><button data-device-arm aria-pressed="false">Armer la simulation</button><button data-device-frame>Recentrer le banc</button></div>
     <fieldset data-device-robot><legend>Robot et sonar</legend><div class="gx-device-dpad"><button data-device-command="8">↑ Avancer</button><button data-device-command="4">← Gauche</button><button data-device-command="2">■ STOP</button><button data-device-command="6">Droite →</button></div><div class="gx-device-actions"><button data-device-pin aria-pressed="false">Broche 8 : OFF</button><button data-device-sonar>Lire le sonar</button><button data-device-sweep>Balayer 0° → 180° → 0°</button></div><p data-device-distance>Distance simulée : 64 cm</p><svg data-device-radar viewBox="0 0 240 125" role="img" aria-label="Balayage sonar simulé"><path d="M10 120 A110 110 0 0 1 230 120 M120 10 V120 M10 120 H230" fill="none" stroke="#506b8b"/><polyline fill="none" stroke="#58f1bb" stroke-width="2"/></svg></fieldset>
     <fieldset data-device-mearm hidden><legend>MeArm · quatre servos</legend><p>Angles simulés de 0° à 180°. A/a commande la lampe, pas le mouvement du bras.</p>${([['middle','Centre'],['left','Gauche'],['right','Droite'],['claw','Pince']] as const).map(([id,label]) => `<label class="gx-device-servo">${label}<input type="range" min="0" max="180" value="${id === 'claw' ? 25 : 90}" data-device-servo="${id}"><output data-device-angle="${id}">${id === 'claw' ? 25 : 90}°</output></label>`).join("")}<button data-device-led aria-pressed="false">Lampe MeArm : OFF</button></fieldset>
     <fieldset data-device-atmel hidden><legend>AtmelCubx · huit sorties</legend><div class="gx-device-io">${Array.from({ length: 8 }, (_, i) => `<button data-device-io="${i}" aria-pressed="false"><img alt="" src="${url(DEVICE_IMAGES.closed)}">IO ${i}<span>OFF</span></button>`).join("")}</div><div class="gx-device-clock"><label>Horloge <input type="time" data-device-clock value="12:00"></label><button data-device-time>Envoyer l’heure</button></div><p>Quatre paires d’alarmes du prototype Web, adresses 0 / 2 / 4 / 6.</p>${lab.getState().schedules.map((s, i) => `<div class="gx-device-schedule"><span>${s.label}</span><label>Début<input aria-label="${s.label} début" data-device-start="${i}" type="time" value="${s.start.slice(0,2)}:${s.start.slice(2)}"></label><label>Fin<input aria-label="${s.label} fin" data-device-stop="${i}" type="time" value="${s.stop.slice(0,2)}:${s.stop.slice(2)}"></label><button data-device-schedule="${i}" aria-pressed="false">Activer</button></div>`).join("")}</fieldset>
+    <fieldset data-device-rtc hidden>
+      <legend>Carte RTC de mars 2003</legend>
+      <output data-rtc-display class="gx-device-rtc-display" aria-live="polite"></output>
+      <div class="gx-device-io gx-device-pins">${initialRtc.outputs.map((_, i) => `<span data-rtc-pin="${i}"></span>`).join("")}</div>
+      <div class="gx-device-clock"><label>Heure de la carte <input type="time" data-rtc-clock value="18:00"></label><button data-rtc-set>Régler</button></div>
+      <div class="gx-device-actions"><button data-rtc-step="1">+1 min</button><button data-rtc-step="60">+1 h</button></div>
+      <div class="gx-device-schedule">
+        <label class="gx-device-rtc-slot">Alarme <select data-rtc-slot>${initialRtc.alarms.map((_, i) => `<option value="${i}">P1.${i}</option>`).join("")}</select></label>
+        <label>Début <input type="time" data-rtc-start></label>
+        <label>Fin <input type="time" data-rtc-stop></label>
+        <label class="gx-device-rtc-slot"><input type="checkbox" data-rtc-enabled> Active</label>
+        <button data-rtc-program>Programmer l’alarme</button>
+      </div>
+      <details><summary>Essayer les trames D et E</summary><p>Cette révision change les sorties à l’heure des alarmes. D et E laissent le registre intact.</p>
+        <div class="gx-device-actions"><button data-rtc-io="on">Envoyer D</button><button data-rtc-io="off">Envoyer E</button></div>
+      </details>
+    </fieldset>
     <details open><summary>Moniteur d’entrées</summary><div class="gx-device-monitor" tabindex="0" aria-label="Zone du moniteur clavier souris"><div class="gx-device-target"><img src="${url(DEVICE_IMAGES.ring)}" alt=""><img data-device-pointer src="${url(DEVICE_IMAGES.target)}" alt="Position des axes"></div><p data-device-input></p></div><p>Manette : axes + boutons 1–4. Clavier : flèches/WASD, Ctrl, Alt, Shift, Espace. Clique ou place le focus dans le moniteur pour les boutons de souris. Les entrées restent séparées des commandes du robot.</p></details>
-    <details><summary>Traces TX / RX simulées · 9600 bauds</summary><p>Aucune trame ne quitte le navigateur. Les RX et distances ci-dessous sont synthétiques.</p><ol class="gx-device-log" data-device-log></ol></details>
+    <details><summary>Traces TX / RX simulées · 9600 bauds</summary><p>Les traces viennent du banc dans le navigateur. Le profil RTC rejoue les réponses définies par le firmware retrouvé.</p><ol class="gx-device-log" data-device-log></ol></details>
     <details><summary>Origine et adaptations</summary><p>PhysX Robot : trames de quatre octets. Scene3D : cinq octets avec terminaison 04. BallZ18 : détection COMOK et lecture CSV. MeArm : H/A/a/z/x/c/v. AtmelCubx : D/E, S et C retrouvés dans le RAR historique.</p><p>Le banc 3D est une présentation actuelle du laboratoire 2D. Il montre les angles et les sorties; il ne prédit pas la mécanique ou l’électronique. Les corrections MeArm et les valeurs initiales du prototype Web sont documentées. La broche 8 du prototype diffère des broches traitées par le firmware PhysX retrouvé.</p><p>Le Studio reçoit un instantané visuel modifiable et sauvegardable. Les traces, entrées et connexions ne font pas partie de cette scène.</p><p><a href="${url(DEVICE_SOURCE)}" target="_blank" rel="noopener">Consulter les sources et empreintes actuelles</a></p><p><a data-device-provenance-previous href="${url(DEVICE_SOURCE_PREVIOUS)}" target="_blank" rel="noopener">Provenance publiée initialement · conservée à l’identique</a></p></details><p data-device-notice role="status">Chargement des références…</p></section>`;
   root.append(surface); document.title = "Laboratoire d’entrées · GraphysX";
   const el = <T extends HTMLElement = HTMLElement>(s: string) => surface.querySelector<T>(s)!;
@@ -56,9 +75,12 @@ function mountDeviceBench(root: HTMLElement, host: PlatformHost, onHome: () => v
   const render = () => {
     const s = lab.getState(), robot = ["physx-robot", "ballz18-comok", "scene3d"].includes(s.profile);
     el("[data-device-robot]").hidden = !robot; el("[data-device-mearm]").hidden = s.profile !== "mearm"; el("[data-device-atmel]").hidden = s.profile !== "atmel-cubx";
+    el("[data-device-rtc]").hidden = s.profile !== "atmel-rtc";
+    el<HTMLSelectElement>("[data-device-profile]").value = s.profile;
     el("[data-device-wire]").textContent = DEVICE_PROFILES.find(p => p.id === s.profile)!.wire;
     for (const control of surface.querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLSelectElement>("button,input,select")) if (!control.matches("[data-device-home],[data-device-studio]")) control.disabled = !owned();
     el<HTMLButtonElement>("[data-device-identify]").disabled = !owned() || s.profile === "atmel-cubx";
+    el("[data-device-arm]").hidden = s.profile === "atmel-rtc";
     el("[data-device-arm]").textContent = s.armed ? "Désarmer · STOP" : "Armer la simulation"; el("[data-device-arm]").setAttribute("aria-pressed", String(s.armed));
     el("[data-device-pin]").textContent = `Broche 8 : ${s.pinOn ? "ON" : "OFF"}`; el("[data-device-pin]").setAttribute("aria-pressed", String(s.pinOn));
     el("[data-device-led]").textContent = `Lampe MeArm : ${s.meArm.started ? "ON" : "OFF"}`; el("[data-device-led]").setAttribute("aria-pressed", String(s.meArm.started));
@@ -66,6 +88,13 @@ function mountDeviceBench(root: HTMLElement, host: PlatformHost, onHome: () => v
     el("[data-device-radar] polyline").setAttribute("points", s.radar.map(p => `${120 + Math.cos(p.angle * Math.PI / 180) * p.radius},${120 - Math.sin(p.angle * Math.PI / 180) * p.radius}`).join(" "));
     for (const [i, on] of s.io.entries()) { const b = el<HTMLButtonElement>(`[data-device-io="${i}"]`); b.setAttribute("aria-pressed", String(on)); b.querySelector("span")!.textContent = on ? "ON" : "OFF"; b.querySelector("img")!.src = url(on ? DEVICE_IMAGES.opened : DEVICE_IMAGES.closed); }
     for (const [i, schedule] of s.schedules.entries()) { const b = el(`[data-device-schedule="${i}"]`); b.textContent = schedule.enabled ? "Désactiver" : "Activer"; b.setAttribute("aria-pressed", String(schedule.enabled)); }
+    const clock = s.rtc.clock;
+    el("[data-rtc-display]").textContent = `${clock.slice(0, 2)}:${clock.slice(2)} · P1 0x${s.rtc.portP1.toString(16).padStart(2, "0").toUpperCase()}`;
+    for (const [i, on] of s.rtc.outputs.entries()) {
+      const pin = el(`[data-rtc-pin="${i}"]`);
+      pin.textContent = `P1.${i} ${on ? "ON" : "OFF"}`;
+      pin.classList.toggle("gx-device-pin-on", on);
+    }
     for (const id of ["middle", "left", "right", "claw"] as const) { el<HTMLOutputElement>(`[data-device-angle="${id}"]`).value = s.meArm[id] + "°"; el<HTMLInputElement>(`[data-device-servo="${id}"]`).value = String(s.meArm[id]); }
     const log = el("[data-device-log]"); log.replaceChildren(...s.log.map(entry => { const li = document.createElement("li"), text = document.createElement("span"), code = document.createElement("code"); text.textContent = `${entry.at} ${entry.direction} · ${entry.text.slice(0, 240)}`; code.textContent = entry.hex.length > 400 ? entry.hex.slice(0, 400) + "…" : entry.hex; li.append(text, code); return li; }));
     el("[data-device-notice]").textContent = foreign ? "Une autre scène est active. Tu peux la conserver dans le Studio." : error || (!ready ? "Chargement des références…" : "Simulation prête · instantané visuel disponible dans le Studio"); renderInput();
@@ -80,6 +109,23 @@ function mountDeviceBench(root: HTMLElement, host: PlatformHost, onHome: () => v
   for (const b of surface.querySelectorAll<HTMLButtonElement>("[data-device-io]")) b.onclick = () => act(() => lab.toggleIo(Number(b.dataset.deviceIo)));
   for (const b of surface.querySelectorAll<HTMLButtonElement>("[data-device-schedule]")) b.onclick = () => act(() => { const i = Number(b.dataset.deviceSchedule); if (lab.setSchedule(i, el<HTMLInputElement>(`[data-device-start="${i}"]`).value.replace(":", ""), el<HTMLInputElement>(`[data-device-stop="${i}"]`).value.replace(":", ""))) lab.toggleSchedule(i); });
   el("[data-device-time]").onclick = () => act(() => { const [h, m] = el<HTMLInputElement>("[data-device-clock]").value.split(":").map(Number); lab.setTime(h, m); });
+  const rtcSlot = el<HTMLSelectElement>("[data-rtc-slot]");
+  const rtcStart = el<HTMLInputElement>("[data-rtc-start]"), rtcStop = el<HTMLInputElement>("[data-rtc-stop]"), rtcEnabled = el<HTMLInputElement>("[data-rtc-enabled]");
+  const loadRtcAlarm = () => {
+    const alarm = lab.getState().rtc.alarms[Number(rtcSlot.value)];
+    rtcStart.value = alarm.start.slice(0, 2) + ":" + alarm.start.slice(2);
+    rtcStop.value = alarm.stop.slice(0, 2) + ":" + alarm.stop.slice(2);
+    rtcEnabled.checked = alarm.enabled;
+  };
+  loadRtcAlarm();
+  rtcSlot.onchange = loadRtcAlarm;
+  el("[data-rtc-program]").onclick = () => act(() => lab.programRtcAlarm(Number(rtcSlot.value), rtcStart.value.replace(":", ""), rtcStop.value.replace(":", ""), rtcEnabled.checked));
+  el("[data-rtc-set]").onclick = () => act(() => {
+    const [hours, minutes] = el<HTMLInputElement>("[data-rtc-clock]").value.split(":").map(Number);
+    lab.setTime(hours, minutes);
+  });
+  for (const button of surface.querySelectorAll<HTMLButtonElement>("[data-rtc-step]")) button.onclick = () => act(() => lab.advanceRtc(Number(button.dataset.rtcStep)));
+  for (const button of surface.querySelectorAll<HTMLButtonElement>("[data-rtc-io]")) button.onclick = () => act(() => lab.testRtcOutput(Number(rtcSlot.value), button.dataset.rtcIo === "on"));
   for (const slider of surface.querySelectorAll<HTMLInputElement>("[data-device-servo]")) slider.oninput = () => act(() => lab.setServo(slider.dataset.deviceServo as ServoId, Number(slider.value)));
   el("[data-device-led]").onclick = () => act(() => lab.setMeArmStarted(!lab.getState().meArm.started));
   const clear = () => { keys.clear(); mouse.clear(); input = labInput(keys, mouse, []); if (owned()) { lab.setArmed(false); render(); } };
