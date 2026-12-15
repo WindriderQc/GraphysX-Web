@@ -12,7 +12,7 @@
   background: #0b2433f5;
 }
 
-html:not([data-gx-mode="editor"]) .gx-room2-camera {
+html:not([data-gx-editor="visible"]) .gx-room2-camera {
   display: none;
 }
 
