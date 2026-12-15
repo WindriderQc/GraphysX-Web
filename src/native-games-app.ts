@@ -21,7 +21,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
   let source: NativeGamesSource | null = null, unity: Ballz18Source | undefined, selected = new URLSearchParams(location.search).get("profile") ?? "scene3d-suzanne1", creating = false, foreign = false, authored = false, disposed = false, busy = true, generation = 0, notice = "Chargement des sources…", created = false, ready = false, wasPlaying = false, lastPhase: string | undefined;
   const ephemeralEntities = new Set<string>();
   const previous = { title: document.title, orbit: host.orbitEnabled };
-  let flightView = false, cubxView: number | null = null;
+  let flightView = false, cubxView: number | null = null, playAfterLoad = false;
   const surface = document.createElement("section"); surface.className = "gx-native-games"; surface.setAttribute("aria-label", "Petits jeux d’origine");
   surface.innerHTML = `<header class="gx-ng-header"><button data-ng-home>← Accueil</button><span>Archives / Jeux d’origine</span><button data-ng-studio>Ouvrir dans le Studio ↗</button></header>
     <article class="gx-ng-card"><p class="gx-ng-kicker">LES COMPORTEMENTS RETROUVÉS</p><h1>Rejoue les sources.</h1><p>Choisis une version, explore ses règles et sa caméra, puis conserve ta scène dans le Studio.</p>
@@ -77,9 +77,8 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     const race = el<HTMLSelectElement>("[data-ng-race-option]");
     const raceOption = scene3dRaceOption(owned() ? api.rules.get() : null);
     el("[data-ng-race]").hidden = p?.kind !== "collection";
-    race.disabled = !owned() || !ready;
+    race.disabled = !owned() || !ready || authored;
     race.value = raceOption;
-    el("[data-ng-play]").textContent = p?.kind === "collection" && raceOption !== "source" ? "Jouer ce défi" : "Jouer la source";
     let summary = p?.summary ?? "Les sources sont en cours de lecture.";
     if (p?.kind === "collection") {
       summary = cubxView !== null
@@ -114,7 +113,8 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     }, null, 2) : "";
     el("[data-ng-notice]").textContent = foreign ? "Une autre scène est ouverte. Le Studio la conservera." : notice || (authored ? "Scène modifiée. Garde tes changements dans le Studio avant de choisir une autre source." : "Les paramètres, objets masqués et modifications restent éditables et sauvegardables.");
     el<HTMLButtonElement>("[data-ng-play]").disabled = !ready || !owned();
-    el("[data-ng-play]").textContent = p?.kind === "formula" ? "Explorer la formule" : "Jouer la source";
+    el("[data-ng-play]").textContent = p?.kind === "formula" ? "Explorer la formule"
+      : p?.kind === "collection" && raceOption !== "source" ? "Jouer ce défi" : "Jouer la source";
     el<HTMLButtonElement>("[data-ng-frame]").disabled = !owned();
     el("[data-ng-frame]").setAttribute("aria-pressed", String(!flightView && cubxView === null));
     const flightButton = el<HTMLButtonElement>("[data-ng-flight]");
@@ -128,7 +128,13 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     if (cubxButton.textContent !== cubxLabel) cubxButton.textContent = cubxLabel;
     el("[data-ng-math]").hidden = p?.kind !== "formula" || !owned();
   };
-  const choose = async (id: string, raceOption = "source") => {
+  const startRound = () => {
+    notice = "";
+    host.setMode("play");
+    api.pause(false);
+    render();
+  };
+  const choose = async (id: string, raceOption = "source", startWhenReady = false) => {
     if (!source || disposed || foreign || authored) return render();
     const p = source.profiles.find(p => p.id === id); if (!p) return;
     const ticket = ++generation, revision = host.world.getClock().revision; busy = true; ready = false; notice = "Préparation de la composition…"; render();
@@ -149,6 +155,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
         }
       } finally { creating = false; }
       selected = id; flightView = false; cubxView = null; created = true; authored = false; busy = false; notice = ""; ephemeralEntities.clear(); el("[data-ng-retry]").hidden = true;
+      playAfterLoad = startWhenReady;
       host.setMode("scene"); host.setOrbitEnabled(true); api.pause(true);
       const url = new URL(location.href); url.searchParams.set("profile", id); history.replaceState(null, "", url.pathname + url.search);
       frame(); render();
@@ -169,24 +176,21 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
   el("[data-ng-play]").onclick = () => {
     if (!owned() || !ready) return;
     if (api.rules.status()?.phase === "expired") {
+      if (!authored) {
+        void choose(selected, scene3dRaceOption(api.rules.get()), true);
+        return;
+      }
       const reset = api.rules.reset();
       if (!reset.ok) { notice = reset.error ?? "Impossible de relancer le chrono."; render(); return; }
     }
-    notice = ""; host.setMode("play"); api.pause(false); render();
+    startRound();
   };
   el("[data-ng-menu]").onclick = () => { if (owned()) { host.setMode("scene"); api.pause(true); frame(); render(); } };
   el("[data-ng-retry]").onclick = () => { el("[data-ng-retry]").hidden = true; if (source) void choose(selected); else void loadSource(); };
   el<HTMLSelectElement>("[data-ng-profile]").onchange = e => { void choose((e.target as HTMLSelectElement).value); };
   el<HTMLSelectElement>("[data-ng-race-option]").onchange = e => {
-    if (!owned() || !ready || profile()?.kind !== "collection") return;
-    const current = api.rules.get();
-    if (!current) return;
-    const rules = scene3dRaceRules(current, (e.target as HTMLSelectElement).value);
-    if (!rules) return;
-    const installed = api.rules.set(rules);
-    const result = installed.ok ? api.rules.reset() : installed;
-    notice = result.ok ? "" : result.error ?? "Impossible de changer le défi.";
-    render();
+    if (!owned() || !ready || authored || profile()?.kind !== "collection") return;
+    void choose(selected, (e.target as HTMLSelectElement).value);
   };
   el<HTMLSelectElement>("[data-ng-metal03]").onchange = e => {
     if (!owned() || !ready || selected !== "arduino-level3") return;
@@ -234,6 +238,11 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
       const models = api.query({}).filter(e => e.type === "model");
       if (models.some(e => e.asset?.status === "error")) { notice = "Un modèle n’a pas pu être chargé. Réessaie pour retrouver la composition complète."; el("[data-ng-retry]").hidden = false; render(); return; }
       ready = models.every(e => { const o = host.world.getEntityObject(e.id); return e.asset?.status === "ready" && Boolean(o && !new Box3().setFromObject(o).isEmpty()); });
+      if (ready && playAfterLoad) {
+        playAfterLoad = false;
+        startRound();
+        return;
+      }
       if (ready) { frame(); const formula = api.query({ ids: ["native-molecules"] })[0]?.formula; if (formula) for (const key of ["a", "b", "c", "m", "xOffset"] as const) { const input = el<HTMLInputElement>(`[aria-label="Paramètre source ${key}"]`); input.value = String(formula[key]); const csharp = selected === "math-csharp", limit = csharp ? key === "a" ? .1 : key === "b" ? 1 : 10 : 5; input.min = String(-limit); input.max = String(limit); input.parentElement!.hidden = csharp && key === "m"; } render(); }
     }
     const playing = host.mode === "play", run = api.rules.status(), phase = run?.phase;

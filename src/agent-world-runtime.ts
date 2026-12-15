@@ -582,7 +582,7 @@ export type AgentWorldInteraction =
  * `ballz-play.ts` and honoured here at the vocabulary level.
  *
  * `arrowId` names an ordinary (non-physics) entity the runtime keeps anchored at the
- * subject every step — x/z from the body, its own authored y — and yawed to the heading.
+ * subject's centre plus `arrowLift` every step and yawed to the heading.
  * The arrow is cosmetic/logical, never a physics body: it is the "where will I go"
  * pointer, and making the runtime place it is what keeps a keyboard player, a mouse
  * player, and an agent driving `api.steer` perfectly in sync with what the screen shows.
@@ -3826,7 +3826,7 @@ export class AgentWorldRuntime {
     // Arrows anchor AFTER the read-back so the aim indicator stands on the ball's fresh
     // position — anchoring before the step would trail it by one frame at speed.
     if (deltaSeconds > 0) this.updatePathRescue(deltaSeconds);
-    this.placeSteeringArrows();
+    this.placeSteeringArrows(!synchronizeOnly);
     this.placeVehicleWheels();
     if (!synchronizeOnly) this.updateTriggers();
     if (deltaSeconds > 0) this.updateHuntContacts();
@@ -4096,29 +4096,26 @@ export class AgentWorldRuntime {
   }
 
   /**
-   * Anchor every steering arrow at its subject — x/z from the body, the arrow's own authored
-   * y — and yaw it to the heading. Written to the arrow's *definition* as well as its object,
-   * so `state()`, `export()` and the next frame's transform reset all agree with the screen.
-   * A missing arrow entity is skipped silently: the reference is soft by design.
+   * Anchor the steering arrow at its subject's centre plus the configured lift. Live steering
+   * records the pose for export. Initial scene synchronization only places the visual, so
+   * Rapier's float32 read-back cannot overwrite an authored or saved transform on load.
+   * The reference is soft: a missing arrow entity is skipped.
    */
-  private placeSteeringArrows(): void {
+  private placeSteeringArrows(updateDocument = true): void {
     for (const runtime of this.entities.values()) {
       const steering = runtime.definition.steering;
       if (!steering?.arrowId) continue;
       const arrow = this.entities.get(steering.arrowId);
       if (!arrow || arrow.definition.physics) continue;
-      const position = arrow.definition.transform.position;
-      position[0] = runtime.object.position.x;
-      // Full-position anchoring: the original aim indicator is the FireArrow controller
-      // ball INSIDE the shell, so it rides the subject's centre (plus `arrowLift`) — it
-      // follows a jump rather than staying on the floor.
-      position[1] = runtime.object.position.y + steering.arrowLift;
-      position[2] = runtime.object.position.z;
+      const { x, y, z } = runtime.object.position;
       // Heading 0 must point the arrow's authored -Z toward world -Z: object yaw = -heading.
-      const heading = runtime.wander?.headingDegrees ?? steering.headingDegrees;
-      arrow.definition.transform.rotationDegrees[1] = -heading;
-      arrow.object.position.set(position[0], position[1], position[2]);
-      arrow.object.rotation.y = -heading * (Math.PI / 180);
+      const yaw = -(runtime.wander?.headingDegrees ?? steering.headingDegrees);
+      arrow.object.position.set(x, y + steering.arrowLift, z);
+      arrow.object.rotation.y = yaw * (Math.PI / 180);
+      if (updateDocument) {
+        arrow.object.position.toArray(arrow.definition.transform.position);
+        arrow.definition.transform.rotationDegrees[1] = yaw;
+      }
     }
   }
 
