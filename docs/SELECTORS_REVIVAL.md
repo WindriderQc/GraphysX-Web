@@ -62,6 +62,13 @@ hauteur native à l’emplacement de l’Impreza est 41,17, au-dessus du plan
 d’eau à Y=2. La caméra native fixe donne surtout sur le sol. Le relief
 Web de 100 unités rend lisibles les rives et les rides.
 
+**Explorer le relief TV3D** ouvre une visite à part depuis **Origine et
+adaptations**. Les 10 201 hauteurs viennent de `GetHeightArray`. Les 20 000
+triangles suivent la diagonale mesurée par `GetHeight`, avec un écart
+maximal de 0,000026 unité sur 72 positions testées. Le modèle et son
+collider statique s’ouvrent dans le Studio avec l’Impreza. Le terrain est
+référencé par son URL dans les sauvegardes. [Relief TV3D](https://graphysx.specialblend.ca/?app=car-selector&terrain=tv3d&intro=0)
+
 Une translation de présentation réversible de +400 en Y garde toute la chute dans
 l’enveloppe du moteur actuel. Le bouton rejoue le départ natif à [30,100.2,0],
 réfléchi en Z puis translaté, avec Rapier et les réglages véhicule déjà portés.
@@ -112,6 +119,7 @@ vrai redémarrage de navigateur et ne touche pas les scènes sans ce tag.
 
 ```powershell
 node scripts/vendor-archive-selectors.mjs --check --audit-source
+node scripts/vendor-selector-tv3d-terrain.mjs --check
 node --test test/archive-selectors.test.mjs
 node scripts/verify.mjs --wait --checks=archive-selectors,archive-selectors-lifecycle
 node scripts/verify.mjs --wait
@@ -125,8 +133,10 @@ Framework. `garage` charge le terrain et la caméra C++. `witness`
 reproduit l’ordre des passes source avec deux cubes témoins. `isolated`
 omet l’eau dans les captures pour mesurer son effet sur la réfraction. La
 sonde lit le tampon 3D du moteur et écrit ses PNG et DDS à côté de
-l’exécutable. Ces vues servent à comparer l’eau et le terrain avec un
-montage de diagnostic sans le véhicule, le CEGUI ni la boucle Newton.
+l’exécutable. Le mode `garage` exporte aussi la grille Float32
+`native-terrain-f32.bin` dont le dépôt conserve
+[l’empreinte et les octets](../scripts/fixtures/selector-tv3d-terrain.f32le).
+Ces vues servent à comparer l’eau et le terrain avec un montage de diagnostic sans le véhicule, le CEGUI ni la boucle Newton.
 
 `--audit-source` compare les sources dans l’archive locale, en lecture seule.
 `--recover-height` exige Pillow uniquement pour une nouvelle récupération hors ligne ;

@@ -448,8 +448,8 @@
         "datedFinding": "One Impreza/Piste trial works. First-person intent confirms more cars and eventual vehicle/BallZ multiplayer were planned evolution, not completed features missing from this scene; terrain/opponents/network remain unfinished"
       },
       "disposition": "mapped-current",
-      "current": "Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables.",
-      "remaining": "Sémantique pneus/solveur, audio, véhicules orphelins et éventuel réseau ; pas de multijoueur historique attesté comme terminé.",
+      "current": "Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D.",
+      "remaining": "Le réglage du solveur et des pneus reste adapté à Rapier. InitSound est un stub dans les sources retrouvées. Les véhicules orphelins et le code réseau demeurent des pièces de provenance.",
       "implementation": [
         "src/impreza-scene.ts",
         "src/impreza-app.ts"
@@ -516,8 +516,8 @@
         "datedFinding": "Dedicated mode restores the one-Impreza height terrain, recovered water distortion, gravity drop, archived camera and free-camera preview; the archived click callback was empty, so no invented confirmation flow is claimed"
       },
       "disposition": "mapped-current",
-      "current": "Le sélecteur retrouve l’Impreza et ses quatre roues, le relief source, la chute physique et la caméra libre. Le DDS anime le reflet et la réfraction sur le plan d’eau d’origine. Le profil d’eau se sauvegarde dans le Studio.",
-      "remaining": "Le callback de sélection du C++ était vide. La parité du shader, du terrain, de la physique des pneus et des vitres reste à mesurer.",
+      "current": "Le Garage présente l’Impreza, sa chute et les reflets animés. La visite Relief TV3D reprend les 10 201 hauteurs d’origine, les diagonales mesurées et la caméra C++. Les deux visites s’ouvrent dans le Studio.",
+      "remaining": "Le callback de sélection du C++ était vide. Le mélange WebGL et le relief de présentation sont adaptés. La parité des pneus et des vitres reste à mesurer.",
       "implementation": [
         "src/archive-selectors-app.ts",
         "src/archive-selectors-scene.ts",
@@ -1041,7 +1041,7 @@
       },
       "disposition": "mapped-current",
       "current": "Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu, saute depuis le sol et retrouve le rebond, le glissement et l’inertie mesurés avec Newton. Les murs ASCII sont fixes. Le Studio conserve ces réglages. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée.",
-      "remaining": "Le couplage Newton de l’avion et les écarts de souplesse et de frottement entre solveurs restent à établir. Les modes TODO demeurent documentés.",
+      "remaining": "Les parois, le sol et les contacts d’AirplaneLP suivent les mesures Newton dans le port Rapier. La souplesse, le frottement aux limites et la résolution des cas extrêmes gardent les écarts des deux solveurs. Les modes TODO restent documentés.",
       "implementation": [
         "src/archive-suzanne1-scene.ts",
         "src/native-games-scene.ts",
@@ -1087,7 +1087,7 @@
       },
       "disposition": "mapped-current",
       "current": "Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée.",
-      "remaining": "Le couplage Newton de l’avion et les écarts de souplesse et de frottement entre solveurs restent à établir. Les modes TODO demeurent documentés.",
+      "remaining": "Les parois, le sol et les contacts d’AirplaneLP suivent les mesures Newton dans le port Rapier. La souplesse, le frottement aux limites et la résolution des cas extrêmes gardent les écarts des deux solveurs. Les modes TODO restent documentés.",
       "implementation": [
         "src/archive-suzanne2-scene.ts",
         "src/native-games-scene.ts",
