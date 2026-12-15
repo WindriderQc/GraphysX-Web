@@ -43,24 +43,23 @@ export function buildDeviceBench(): AgentWorldDefinition {
   const entities: AgentWorldEntityDefinition[] = [
     { id: "lab-fill", type: "ambient-light", intensity: 1.3, material: { color: "#d5ebff" } },
     { id: "lab-key", type: "directional-light", intensity: 2.5, transform: { position: [4, 10, 6] }, material: { color: "#fff1da" } },
-    { id: "lab-deck", label: "Banc de simulation · adaptation actuelle", type: "box", geometry: { width: 9, height: .35, depth: 6 }, transform: { position: [0, -.2, 0] }, material: { color: "#263d58" } },
-    { id: "lab-robot", label: "Indicateur robot · simulation", type: "group", transform: { position: [0, .1, 1.2] }, tags: ["device-indicator"] },
+    { id: BENCH_BODY, type: "group", label: "Banc de simulation", tags: ["device-indicator"] },
+    { id: "lab-deck", parentId: BENCH_BODY, label: "Banc de simulation · adaptation actuelle", type: "box", geometry: { width: 9, height: .35, depth: 6 }, transform: { position: [0, -.2, 0] }, material: { color: "#263d58" } },
+    { id: "lab-robot", parentId: BENCH_BODY, label: "Indicateur robot · simulation", type: "group", transform: { position: [0, .1, 1.2] }, tags: ["device-indicator"] },
     { id: "lab-chassis", parentId: "lab-robot", type: "box", geometry: { width: 1.6, height: .5, depth: 1.5 }, transform: { position: [0, .3, 0] }, material: { color: "#58dcc4" } },
     { id: "lab-front", parentId: "lab-robot", type: "cone", geometry: { radius: .3, height: .7 }, transform: { position: [0, .65, -.7], rotationDegrees: [-90, 0, 0] }, material: { color: "#ffd179" } },
-    { id: "lab-pin", label: "Broche 8 · intention du prototype Web", type: "sphere", geometry: { radius: .22 }, transform: { position: [0, .8, 1.2] }, material: { color: "#46556c" }, tags: ["device-indicator"] },
+    { id: "lab-pin", parentId: BENCH_BODY, label: "Broche 8 · intention du prototype Web", type: "sphere", geometry: { radius: .22 }, transform: { position: [0, .8, 1.2] }, material: { color: "#46556c" }, tags: ["device-indicator"] },
   ];
-  for (let i = 0; i < 8; i++) entities.push({ id: `lab-io-${i}`, label: `Sortie Atmel ${i}`, type: "cylinder", geometry: { radius: .24, height: .18 }, transform: { position: [-3.5 + i, .12, -2.2] }, material: { color: "#46556c" }, tags: ["device-indicator"] });
+  for (let i = 0; i < 8; i++) entities.push({ id: `lab-io-${i}`, parentId: BENCH_BODY, label: `Sortie Atmel ${i}`, type: "cylinder", geometry: { radius: .24, height: .18 }, transform: { position: [-3.5 + i, .12, -2.2] }, material: { color: "#46556c" }, tags: ["device-indicator"] });
   for (const [i, id] of ["middle", "left", "right", "claw"].entries()) entities.push(
-    { id: `lab-servo-${id}`, label: `Servo ${id} · angle simulé`, type: "group", transform: { position: [-3 + i * 2, .3, -.3], rotationDegrees: [0, 90, 0] }, tags: ["device-indicator"] },
+    { id: `lab-servo-${id}`, parentId: BENCH_BODY, label: `Servo ${id} · angle simulé`, type: "group", transform: { position: [-3 + i * 2, .3, -.3], rotationDegrees: [0, 90, 0] }, tags: ["device-indicator"] },
     { id: `lab-servo-base-${id}`, parentId: `lab-servo-${id}`, type: "cylinder", geometry: { radius: .37, height: .55 }, material: { color: "#7b8fe6" } },
     { id: `lab-servo-arm-${id}`, parentId: `lab-servo-${id}`, type: "box", geometry: { width: .17, height: .14, depth: 1.1 }, transform: { position: [0, .4, -.45] }, material: { color: "#f7d48a" } },
   );
   const bench = entities.map(entity => ({
     ...entity,
-    parentId: entity.parentId ?? (entity.type === "ambient-light" || entity.type === "directional-light" ? undefined : BENCH_BODY),
     tags: [...(entity.tags ?? []), "device-bench", "current-presentation-adapter"],
   }));
-  bench.push({ id: BENCH_BODY, type: "group", label: "Banc de simulation", parentId: undefined, tags: ["device-bench", "current-presentation-adapter", "device-indicator"] });
   return { schema: "graphysx.agent-world/v2", id: DEVICE_WORLD, label: "Laboratoire · instantané de simulation", environment: { background: "#101f32", sky: null, ground: { visible: false, grid: false, size: 100, color: "#182a42", gridColor: "#315570" } }, entities: [...bench, ...atmelIoStrip()] };
 }
 /** Patch indicator fields only; never replace a document or the user's authored geometry. */
