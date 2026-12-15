@@ -54,16 +54,23 @@ properties and the chase camera are modern choices.
 Digital controls reduce the steering limit with speed (`45° / (1 + .035 * speed²)`),
 retaining the source maximum at rest while avoiding instant full-lock at rally speed.
 The rough RacinX field can stop the original low bumper on abrupt relief; it is an
-archived exploratory terrain, not a newly graded modern driving course. The SDK declaration
-for the source tire arguments `.5,.372` is unavailable; `.372` is the applied radius, close to the
-native visual radius .362, without claiming verified SDK argument semantics. The source
-centre-of-mass call `[0,-1,10]` is retained as evidence, not applied outside the chassis.
+archived exploratory terrain. The historical checkout’s
+`Deps/Include/TV3D65/CTVPhysics.h` names the first three wheel parameters after
+the vehicle ID as `fMass`, `fWidth` and `fRadius`. The source uses 25 mass units,
+0.5 width and 0.372 radius. Rapier already uses the 0.372 radius. Its raycast
+wheel has no separate width or rigid-body mass. The manifest pins the SDK header.
+The source centre-of-mass call `[0,-1,10]` is retained as evidence.
 Wheel spin is a rolling phase derived from chassis speed; it is not a recovered drivetrain.
 The source wheel mass 25 is recorded in the manifest; raycast wheels have no separate
 rigid-body mass in the web adapter.
 
-The native texture call misorders its string arguments. Materials bind to their intended
-body/glass/underbody slots, with modern PBR, lighting and corrected web texture orientation.
+TV3D 6.5 confirms the source texture binding on the three mesh groups. Body
+receives `Windows.bmp`, glass receives `Undercarriage.bmp` with a gray second layer
+and additive blending, and the underbody receives `ChassisSTi.bmp`.
+The Windows Direct3D 9 captures held the camera and mesh fixed. Restoring the intended
+texture slots recovered the rally livery. Keeping additive glass still showed the
+rear body art through the cabin. The Web version keeps the intended slots and its
+opaque PBR glass for the restored livery, with corrected web texture orientation.
 Terrain extents interpret `fWidth*256`; the RacinX renderer/collider resamples the retained
 512² field to 128 segments per side. Closed TV3D terrain/tire/render parity is unproven.
 
