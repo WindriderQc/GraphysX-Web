@@ -582,7 +582,7 @@ if (appParam === "quest3") {
     let returnFromApplicationStudio = false;
     let sceneBrowser: SceneBrowser | null = null;
     const openApplication = (id: string): boolean => {
-      if (id !== "make-ten" && id !== "ev3-lab" && id !== "llmx" && id !== "diskx" && id !== "ecosystem" && id !== "netx" && id !== "island" && id !== "creation" && id !== "dna" && id !== "cubx" && id !== "impreza" && id !== "flightx" && id !== "maison" && id !== "playground" && id !== "dominus" && id !== "tracks" && id !== "xml-worlds" && id !== "ballz18" && id !== "zombiekiller" && id !== "sky-selector" && id !== "car-selector" && id !== "blender-level1" && id !== "spline-flight" && id !== "device-lab" && id !== "native-particles" && id !== "native-games") return false;
+      if (id !== "make-ten" && id !== "ev3-lab" && id !== "llmx" && id !== "diskx" && id !== "ecosystem" && id !== "netx" && id !== "island" && id !== "creation" && id !== "dna" && id !== "cubx" && id !== "impreza" && id !== "flightx" && id !== "maison" && id !== "playground" && id !== "dominus" && id !== "tracks" && id !== "ring-field" && id !== "xml-worlds" && id !== "ballz18" && id !== "zombiekiller" && id !== "sky-selector" && id !== "car-selector" && id !== "blender-level1" && id !== "spline-flight" && id !== "device-lab" && id !== "native-particles" && id !== "native-games") return false;
       if (applicationOpen) return true;
       applicationOpen = true;
       requestShowroomInteraction(false);
@@ -750,11 +750,14 @@ if (appParam === "quest3") {
         }).catch((error: unknown) => showStartupError(root, error));
         return true;
       }
-      if (id === "tracks") {
+      if (id === "tracks" || id === "ring-field") {
         showroomEnvironment?.(); showroomEnvironment = null;
-        void import("./archive-tracks-app").then(({ mountArchiveTracks }) => {
+        const load = id === "ring-field"
+          ? import("./archive-ring-field-app").then(module => module.mountRingField)
+          : import("./archive-tracks-app").then(module => module.mountArchiveTracks);
+        void load.then(mount => {
           if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
-          appSurface = mountArchiveTracks(root, host, () => {
+          appSurface = mount(root, host, () => {
             appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
           }, () => {
             appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
@@ -1535,6 +1538,7 @@ if (appParam === "quest3") {
               { app: "zombiekiller", id: "archive-zombiekiller", label: "ZombieKiller · La chasse retrouvée", openLabel: "Jouer à ZombieKiller", summary: "La cage C++, les sphères et les textures retrouvent la chasse de la première reprise web. Protège les humains, puis conserve ton arène dans le Studio.", meta: "14 humains · 10 infectés · tir, contact, infection · règles sauvegardées" },
               { app: "ballz18", id: "archive-ballz18-ai", label: "BallZ18 · Le circuit IA", openLabel: "Rejouer avec BallAI", summary: "Le circuit Blender, la vraie cage de bille et le rival retrouvent le moteur actuel. Boucle trois tours, puis garde ton circuit dans le Studio.", meta: "8 objets d’origine · 7 points Raceline · défi actuel de 3 tours" },
               { app: "xml-worlds", id: "archive-xml-worlds", label: "MyWorld · MyWorld Copy · TestWorld", openLabel: "Explorer les mondes XML", summary: "Trois compositions XML, les deux avions, les primitives et Level2 d’origine. Examine les pièces, distingue les références réparées puis garde ta version dans le Studio.", meta: "19 enregistrements conservés · placements natifs · références non résolues signalées" },
+              { app: "ring-field", id: "archive-ring-field", label: "Anneaux · les tracés de BallZ", openLabel: "Explorer les anneaux", summary: "Compare le tracé chargé par BallZ2015 et les deux tables XML retrouvées. Cadre chaque anneau puis ouvre le tracé dans le Studio.", meta: "12 sommets OBJ · deux tables XML · positions d’origine" },
               { app: "tracks", id: "archive-ballz-tracks", label: "BallZ · pistes et maquettes retrouvées", openLabel: "Explorer les pistes", summary: "Sept maquettes, leurs vrais matériaux et les deux révisions de Slide 1. Explore, compare, essaie une chute physique puis garde ta version dans le Studio.", meta: "TVM d’origine · poses natives conservées · essai physique actuel distinct" },
               { app: "playground", id: "archive-threejs-playground", label: "Three.js Playground · la scène retrouvée", openLabel: "Explorer le Playground", summary: "L’avion GLB, trois planètes, les sphères déformées et le terrain du projet d’origine. Ajuste les réglages puis ouvre ta version dans le Studio.", meta: "9 fichiers d’origine · 16 réglages · animations et sauvegarde dans le même moteur" },
               { app: "dominus", id: "archive-dominus", label: "Dominus · les modèles retrouvés", openLabel: "Explorer Dominus", summary: "Retrouve les 28 placements du catalogue et les 65 modèles d’origine : bâtiments, arbres, personnages et accessoires. Chaque modèle est éditable dans le Studio.", meta: "65 modèles · 2 fichiers binaires nouvellement décodés · placements sources et galerie distincts" },
@@ -1686,7 +1690,7 @@ if (appParam === "quest3") {
     };
     // These applications own their scene from the first frame. Avoid booting the showroom
     // and its cubemap only to discard them when the app mounts.
-    const directSceneApp = (appParam === "make-ten" || appParam === "ev3-lab" || appParam === "creation" || appParam === "dna" || appParam === "cubx" || appParam === "impreza" || appParam === "flightx" || appParam === "maison" || appParam === "sky-selector" || appParam === "car-selector" || appParam === "blender-level1" || appParam === "spline-flight" || appParam === "device-lab" || appParam === "native-particles" || appParam === "native-games") && !editorFirst && !storeScene && !liveSessionRequested;
+    const directSceneApp = (appParam === "make-ten" || appParam === "ev3-lab" || appParam === "creation" || appParam === "dna" || appParam === "cubx" || appParam === "impreza" || appParam === "flightx" || appParam === "maison" || appParam === "sky-selector" || appParam === "car-selector" || appParam === "blender-level1" || appParam === "spline-flight" || appParam === "device-lab" || appParam === "native-particles" || appParam === "native-games" || appParam === "ring-field") && !editorFirst && !storeScene && !liveSessionRequested;
     const host = new PlatformHost(root, {
       world: directSceneApp ? {
         schema: "graphysx.agent-world/v2", id: appParam + "-startup", label: appParam === "make-ten" || appParam === "ev3-lab" ? "KidX" : "GraphysX",

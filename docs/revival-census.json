@@ -1673,13 +1673,22 @@
         "datedFinding": "Ring systems work in races; distinct authored sub-scene is not reconstructed"
       },
       "disposition": "mapped-current",
-      "current": "Le laboratoire ppl.shade reprend le binding du shader de ZRing ; les anneaux de jeu actuels ne prouvent pas l’assemblage Anneaux complet.",
-      "remaining": "Reconstituer la composition du champ, les paramètres/effets et liaisons de textures.",
+      "current": "La visite distincte reprend les 12 sommets OBJ du chargeur actif et les 3 et 60 points des deux tables XML, avec les sphères jaunes de rayon 0,05 et un accès au Studio. Le laboratoire ppl.shade garde le matériau ZRing de Scene3D.",
+      "remaining": "Le jeu complet, le contact Newton et l’émetteur de ramassage du profil à sphères jaunes restent à rapprocher. L’association entre la table StockRoom et un hôte précis reste indéterminée.",
       "implementation": [
+        "src/archive-ring-field-app.ts",
+        "src/content/ballz-ring-field.json",
         "src/archive-ppl-scene.ts",
         "src/archive-ppl-material.ts"
       ],
       "destinations": [
+        {
+          "kind": "route",
+          "id": "?app=ring-field",
+          "entry": "Accueil → Archives → Anneaux · les tracés de BallZ",
+          "file": "src/main.ts",
+          "token": "id === \"ring-field\""
+        },
         {
           "kind": "shelf-scene",
           "id": "archive-ppl-lab",
@@ -1689,6 +1698,8 @@
         }
       ],
       "verification": [
+        "scripts/vendor-ballz-ring-field.mjs",
+        "scripts/smoke-ballz-ring-field.mjs",
         "scripts/smoke-ppl.mjs"
       ]
     },
@@ -1767,8 +1778,8 @@
         "datedFinding": "Room 2 remains a dedicated shadow-mapping visit; the exact 726-vertex/1,200-triangle sky.tvm skydome is separately inspectable and correctly classified as a component rather than a distinct scene; exact HLSL fidelity remains"
       },
       "disposition": "mapped-current",
-      "current": "La salle et la théière d’origine du démonstrateur #23 reprennent leurs échelles, cartes et lumière. Le labo meshlight conserve la comparaison des matériaux.",
-      "remaining": "Le cube de profondeur D3D, son noyau de 25 échantillons et le rendu pixel à pixel restent à qualifier. Le composant sky.tvm garde sa provenance séparée.",
+      "current": "La salle et la théière d’origine reprennent leurs échelles, cartes et lumière. Le filtre Web à 25 échantillons suit le démonstrateur #23. Les deux effets et les six faces HDR du cube ont été exécutés dans TV3D 6.5, avec des captures de contrôle.",
+      "remaining": "Le stockage de profondeur WebGL et l’éclairage du matériau restent adaptés. Le composant sky.tvm garde sa provenance séparée.",
       "implementation": [
         "src/archive-meshlight-scene.ts",
         "src/archive-meshlight-material.ts",
@@ -1928,8 +1939,8 @@
         "datedFinding": "Room 2 Shadow Lab reconstructs the archived room transform, teapot/light composition, DDS maps, point-shadow equivalent, camera, and A/D orbit; exact HLSL parallax/specular math remains"
       },
       "disposition": "mapped-current",
-      "current": "La salle et la théière d’origine du démonstrateur #23 reprennent leurs échelles, cartes et lumière. Le labo meshlight conserve la comparaison des matériaux.",
-      "remaining": "Le cube de profondeur D3D, son noyau de 25 échantillons et le rendu pixel à pixel restent à qualifier. Le composant sky.tvm garde sa provenance séparée.",
+      "current": "La salle et la théière d’origine reprennent leurs échelles, cartes et lumière. Le filtre Web à 25 échantillons suit le démonstrateur #23. Les deux effets et les six faces HDR du cube ont été exécutés dans TV3D 6.5, avec des captures de contrôle.",
+      "remaining": "Le stockage de profondeur WebGL et l’éclairage du matériau restent adaptés. Le composant sky.tvm garde sa provenance séparée.",
       "implementation": [
         "src/archive-meshlight-scene.ts",
         "src/archive-meshlight-material.ts",
