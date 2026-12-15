@@ -148,8 +148,18 @@ try {
   assert.equal(edited.entities.find(e => e.id === "ring-1").label, "Anneau personnalisé");
   await saveAndReopen("Anneaux QA", edited);
 
+  // A cold page can receive the click before Web Audio finishes unlocking.
+  await page.addInitScript(() => {
+    const resume = AudioContext.prototype.resume;
+    AudioContext.prototype.resume = function () {
+      return new Promise((resolve, reject) => {
+        setTimeout(() => resume.call(this).then(resolve, reject), 150);
+      });
+    };
+  });
   await page.goto(new URL("?app=ring-field&intro=0", base).href);
   await page.locator("[data-ring-pickup]:enabled").waitFor();
+  await page.evaluate(() => window.__GRAPHYSX_HOST__.audio.listener.context.suspend());
   await playPickup("ring-9");
   await page.click("[data-ring-studio]");
   await page.locator(".gx-studio-simple:not([hidden])").waitFor();
