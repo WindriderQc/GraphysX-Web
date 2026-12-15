@@ -97,6 +97,7 @@ try {
   await openBrowser();
   await page.goto(address);
   await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  await page.waitForFunction(id => window.__GRAPHYSX__?.exportDocument()?.id === id, edited.id);
   assert.deepEqual(canonicalScene(await sceneDocument(page)), canonicalScene(edited));
   assert.deepEqual(canonicalScene(JSON.parse(await readStoredScene(page, name))), canonicalScene(edited));
 
