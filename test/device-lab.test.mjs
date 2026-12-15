@@ -49,4 +49,52 @@ test('all robot variants retain native frame widths, arm gating, STOP and separa
 test('sonar produces the two inclusive native angular passes without claiming real distances',()=>{const l=new InputDeviceLab();l.readSonar();assert.equal(tx(l),'10 81 00 00');l.sweepSonar();assert.equal(tx(l),'10 82 00 00');const a=l.getState().radar;assert.equal(a.length,182);assert.deepEqual(a.map(p=>p.angle),[...Array.from({length:91},(_,i)=>i*2),...Array.from({length:91},(_,i)=>180-i*2)]);assert.ok(a.slice(0,91).every(p=>p.pass==='forward'));assert.ok(a.slice(91).every(p=>p.pass==='reverse'));assert.ok(a.every(p=>p.radius>=28&&p.radius<=110));});
 test('Atmel keeps raw IO indices, ASCII HHMM frames and validated independent schedule edits',()=>{const l=new InputDeviceLab();l.setProfile('atmel-cubx');for(let i=0;i<8;i++){l.toggleIo(i);assert.equal(tx(l),'44 '+i.toString(16).padStart(2,'0'));l.toggleIo(i);assert.equal(tx(l),'45 '+i.toString(16).padStart(2,'0'));}l.setTime(8,7);assert.equal(tx(l),'53 30 38 30 37');assert.equal(l.setTime(24,0),false);assert.equal(l.setSchedule(3,'2359','0000'),true);l.toggleSchedule(3);assert.equal(tx(l),'43 36 32 33 35 39 30 30 30 30 31');for(const v of ['2460','abcd','123','12:00','2400'])assert.equal(l.setSchedule(0,v,'1200'),false);const before=l.getState().io;for(const i of [-1,8,NaN,.5])l.toggleIo(i);assert.deepEqual(l.getState().io,before);assert.equal(l.sendRobot(8),false);l.identify();assert.equal(l.getState().log[0].direction,'INFO');});
 test('MeArm corrects the three stale native assignments, clamps finite angles and emits LED semantics',()=>{const l=new InputDeviceLab();l.setProfile('mearm');for(const [id,value,frame]of [['middle',90,'7A 30 39 30'],['left',-1,'78 30 30 30'],['right',999,'63 31 38 30'],['claw',30.8,'76 30 33 31']]){l.setServo(id,value);assert.equal(tx(l),frame);}const before=l.getState().meArm;l.setServo('claw',NaN);l.setServo('bad',90);assert.deepEqual(l.getState().meArm,before);assert.equal(l.setMeArmStarted(true),false);l.setArmed(true);assert.equal(l.setMeArmStarted(true),true);assert.equal(tx(l),'41');assert.equal(l.getState().log[0].text,'LED high');l.setProfile('scene3d');assert.equal(l.getState().armed,false);assert.equal(l.getState().meArm.started,false);const state=l.getState();state.io[0]=true;state.meArm.left=170;state.log[0].text='foreign';assert.notDeepEqual(l.getState(),state);for(let i=0;i<40;i++)l.identify();assert.equal(l.getState().log.length,20);});
-test('native pad dead zone and inverted Y, keyboard/mouse merging and editable ordinary bench snapshots',()=>{const pad={connected:true,id:'test',axes:[.189,.5],buttons:[{pressed:true},{pressed:false},{pressed:false},{pressed:true}]};const s=labInput(new Set(['ArrowRight','AltLeft']),new Set([2]),[null,pad]);assert.equal(s.horizontal,1);assert.equal(s.vertical,-.5);assert.deepEqual(s.fire,[true,true,true]);assert.equal(s.jump,true);assert.equal(labInput(new Set(),new Set(),[{...pad,axes:[Infinity,NaN]}]).horizontal,0);const l=new InputDeviceLab(),scene=buildDeviceBench();assert.doesNotThrow(()=>validateStoredSceneDefinition(scene));assert.ok(scene.entities.every(e=>e.tags.includes('current-presentation-adapter')));assert.equal(scene.entities.filter(e=>e.id.startsWith('lab-io-')).length,8);const commands=deviceBenchCommands(l.getState());assert.ok(commands.every(c=>c.op==='update'&&scene.entities.some(e=>e.id===c.id)));const doc=structuredClone(scene);doc.entities.push({id:'authored',type:'box'});assert.doesNotThrow(()=>validateStoredSceneDefinition(doc));});
+test('native pad dead zone and inverted Y, keyboard/mouse merging and editable ordinary bench snapshots', () => {
+  const pad = { connected: true, id: 'test', axes: [.189, .5], buttons: [{ pressed: true }, { pressed: false }, { pressed: false }, { pressed: true }] };
+  const input = labInput(new Set(['ArrowRight', 'AltLeft']), new Set([2]), [null, pad]);
+  assert.equal(input.horizontal, 1);
+  assert.equal(input.vertical, -.5);
+  assert.deepEqual(input.fire, [true, true, true]);
+  assert.equal(input.jump, true);
+  assert.equal(labInput(new Set(), new Set(), [{ ...pad, axes: [Infinity, NaN] }]).horizontal, 0);
+
+  const lab = new InputDeviceLab(), scene = buildDeviceBench();
+  assert.doesNotThrow(() => validateStoredSceneDefinition(scene));
+  const bench = scene.entities.filter(entity => entity.tags.includes('device-bench'));
+  assert.equal(bench.filter(entity => entity.id.startsWith('lab-io-')).length, 8);
+  assert.ok(bench.every(entity => entity.tags.includes('current-presentation-adapter')));
+  assert.ok(deviceBenchCommands(lab.getState()).every(command => command.op === 'update' && scene.entities.some(entity => entity.id === command.id)));
+  const edited = structuredClone(scene);
+  edited.entities.push({ id: 'authored', type: 'box' });
+  assert.doesNotThrow(() => validateStoredSceneDefinition(edited));
+});
+
+test('the native Atmel strip ships both textures and reflects the addressed switch only in its profile', async () => {
+  execFileSync(process.execPath, ['scripts/vendor-atmel-io-controls.mjs', '--check'], { stdio: 'pipe' });
+  const { files } = await productAssetManifest();
+  const scene = buildDeviceBench();
+  const images = scene.entities.filter(entity => entity.tags.includes('atmel-source-image'));
+  assert.equal(images.length, 16);
+  assert.equal(scene.entities.find(entity => entity.id === 'lab-atmel-io-strip').visible, false);
+  for (const image of images) {
+    assert.ok(files.includes(image.asset.url), image.asset.url);
+    assert.equal(image.asset.colorKey, '#ffffff');
+    assert.ok(image.parentId.startsWith('lab-atmel-switch-'));
+  }
+  const lab = new InputDeviceLab();
+  lab.setProfile('atmel-cubx');
+  lab.toggleIo(7);
+  const visible = Object.fromEntries(deviceBenchCommands(lab.getState())
+    .filter(command => command.patch.visible !== undefined).map(command => [command.id, command.patch.visible]));
+  assert.equal(visible['lab-atmel-io-strip'], true);
+  assert.equal(visible['lab-bench-body'], false);
+  for (let index = 0; index < 8; index++) {
+    assert.equal(visible[`lab-atmel-io-${index}-open`], index === 7);
+    assert.equal(visible[`lab-atmel-io-${index}-closed`], index !== 7);
+  }
+  lab.setProfile('atmel-rtc');
+  assert.deepEqual(deviceBenchCommands(lab.getState()).filter(command => command.patch.visible !== undefined), [
+    { op: 'update', id: 'lab-bench-body', patch: { visible: true } },
+    { op: 'update', id: 'lab-atmel-io-strip', patch: { visible: false } },
+  ]);
+});

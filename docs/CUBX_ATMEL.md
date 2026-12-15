@@ -95,6 +95,10 @@ the visible scene in its available viewport, including after a named scene reloa
 
 ## Validation
 
+Le panneau donne accès aux huit commandes IO du chargeur de 2003 dans le
+laboratoire. La scène garde la position des commandes, leurs images d’origine
+et leur état au moment de l’ouverture du Studio. [Commandes 3D](REVIVAL_DEVICE_LAB.md#commandes-3d-atmel-de-2003)
+
 Le panneau donne maintenant accès au [banc de la carte RTC](https://graphysx.specialblend.ca/?app=device-lab&profile=atmel-rtc&intro=0).
 Le laboratoire rejoue le ping, les huit alarmes et le registre de sorties
 de la révision retrouvée dans `Test.rar`. [Source et trames](REVIVAL_DEVICE_LAB.md#carte-rtc-retrouvée)

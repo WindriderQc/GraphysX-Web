@@ -1,8 +1,8 @@
 import type { PlatformHost } from "./platform-host";
-import { Vector3 } from "three";
+import { Raycaster, Vector2, Vector3, type Object3D } from "three";
 import { visibleSceneBounds } from "./visible-scene-bounds";
 import { InputDeviceLab, DEVICE_PROFILES, type DeviceProfileId, type RobotCommand, type ServoId } from "./input-device-lab";
-import { buildDeviceBench, deviceBenchCommands, DEVICE_IMAGES, DEVICE_SOURCE, DEVICE_SOURCE_PREVIOUS, DEVICE_WORLD } from "./device-lab-scene";
+import { ATMEL_IO_STRIP, atmelIoImageId, buildDeviceBench, deviceBenchCommands, DEVICE_IMAGES, DEVICE_SOURCE, DEVICE_SOURCE_PREVIOUS, DEVICE_WORLD } from "./device-lab-scene";
 import { labInput, type LabInput } from "./device-lab-input";
 import { deviceViewLinks, mountUnityDeviceScene, type DeviceView } from "./device-lab-unity-app";
 import "./device-lab.css";
@@ -18,11 +18,17 @@ export function mountDeviceLab(root: HTMLElement, host: PlatformHost, onHome: ()
 
 function mountDeviceBench(root: HTMLElement, host: PlatformHost, onHome: () => void, onStudio: () => void, onView: (view: DeviceView) => void) {
   const { api } = host, lab = new InputDeviceLab(), abort = new AbortController(), keys = new Set<string>(), mouse = new Set<number>();
-  if (new URLSearchParams(location.search).get("profile") === "atmel-rtc") lab.setProfile("atmel-rtc");
+  const initialProfile = new URLSearchParams(location.search).get("profile");
+  if (initialProfile === "atmel-rtc" || initialProfile === "atmel-cubx") lab.setProfile(initialProfile);
   const initialRtc = lab.getState().rtc;
   const initial = { id: host.world.getClock().worldId, revision: host.world.getClock().revision }, previous = { title: document.title, orbit: host.orbitEnabled };
   let ready = false, foreign = false, creating = false, disposed = false, authored = false, expectedRevision: number | undefined, error = "", lastUi = 0, input: LabInput = labInput(keys, mouse, []);
   const owned = () => ready && !foreign && host.world.getClock().worldId === DEVICE_WORLD;
+  const atmelInputsVisible = () => owned() && lab.getState().profile === "atmel-cubx";
+  const atmelImagesReady = () => {
+    const images = api.query({ tag: "atmel-source-image" });
+    return images.length > 0 && images.every(image => image.asset?.status === "ready");
+  };
   const markEdits = () => { if (owned() && expectedRevision !== host.world.getClock().revision) authored = true; };
   const url = (path: string) => import.meta.env.BASE_URL + path.slice(1);
   const surface = document.createElement("main"); surface.className = "gx-device-lab";
@@ -32,7 +38,7 @@ function mountDeviceBench(root: HTMLElement, host: PlatformHost, onHome: () => v
     <div class="gx-device-actions"><button data-device-identify>Identifier</button><button data-device-arm aria-pressed="false">Armer la simulation</button><button data-device-frame>Recentrer le banc</button></div>
     <fieldset data-device-robot><legend>Robot et sonar</legend><div class="gx-device-dpad"><button data-device-command="8">↑ Avancer</button><button data-device-command="4">← Gauche</button><button data-device-command="2">■ STOP</button><button data-device-command="6">Droite →</button></div><div class="gx-device-actions"><button data-device-pin aria-pressed="false">Broche 8 : OFF</button><button data-device-sonar>Lire le sonar</button><button data-device-sweep>Balayer 0° → 180° → 0°</button></div><p data-device-distance>Distance simulée : 64 cm</p><svg data-device-radar viewBox="0 0 240 125" role="img" aria-label="Balayage sonar simulé"><path d="M10 120 A110 110 0 0 1 230 120 M120 10 V120 M10 120 H230" fill="none" stroke="#506b8b"/><polyline fill="none" stroke="#58f1bb" stroke-width="2"/></svg></fieldset>
     <fieldset data-device-mearm hidden><legend>MeArm · quatre servos</legend><p>Angles simulés de 0° à 180°. A/a commande la lampe, pas le mouvement du bras.</p>${([['middle','Centre'],['left','Gauche'],['right','Droite'],['claw','Pince']] as const).map(([id,label]) => `<label class="gx-device-servo">${label}<input type="range" min="0" max="180" value="${id === 'claw' ? 25 : 90}" data-device-servo="${id}"><output data-device-angle="${id}">${id === 'claw' ? 25 : 90}°</output></label>`).join("")}<button data-device-led aria-pressed="false">Lampe MeArm : OFF</button></fieldset>
-    <fieldset data-device-atmel hidden><legend>AtmelCubx · huit sorties</legend><div class="gx-device-io">${Array.from({ length: 8 }, (_, i) => `<button data-device-io="${i}" aria-pressed="false"><img alt="" src="${url(DEVICE_IMAGES.closed)}">IO ${i}<span>OFF</span></button>`).join("")}</div><div class="gx-device-clock"><label>Horloge <input type="time" data-device-clock value="12:00"></label><button data-device-time>Envoyer l’heure</button></div><p>Quatre paires d’alarmes du prototype Web, adresses 0 / 2 / 4 / 6.</p>${lab.getState().schedules.map((s, i) => `<div class="gx-device-schedule"><span>${s.label}</span><label>Début<input aria-label="${s.label} début" data-device-start="${i}" type="time" value="${s.start.slice(0,2)}:${s.start.slice(2)}"></label><label>Fin<input aria-label="${s.label} fin" data-device-stop="${i}" type="time" value="${s.stop.slice(0,2)}:${s.stop.slice(2)}"></label><button data-device-schedule="${i}" aria-pressed="false">Activer</button></div>`).join("")}</fieldset>
+    <fieldset data-device-atmel hidden><legend>AtmelCubx · huit sorties</legend><p>Clique sur une commande 3D de 2003 ou utilise les boutons ci-dessous.</p><div class="gx-device-io">${Array.from({ length: 8 }, (_, i) => `<button data-device-io="${i}" aria-pressed="false"><img alt="" src="${url(DEVICE_IMAGES.closed)}">IO ${i}<span>OFF</span></button>`).join("")}</div><div class="gx-device-clock"><label>Horloge <input type="time" data-device-clock value="12:00"></label><button data-device-time>Envoyer l’heure</button></div><p>Quatre paires d’alarmes du prototype Web, adresses 0 / 2 / 4 / 6.</p>${lab.getState().schedules.map((s, i) => `<div class="gx-device-schedule"><span>${s.label}</span><label>Début<input aria-label="${s.label} début" data-device-start="${i}" type="time" value="${s.start.slice(0,2)}:${s.start.slice(2)}"></label><label>Fin<input aria-label="${s.label} fin" data-device-stop="${i}" type="time" value="${s.stop.slice(0,2)}:${s.stop.slice(2)}"></label><button data-device-schedule="${i}" aria-pressed="false">Activer</button></div>`).join("")}</fieldset>
     <fieldset data-device-rtc hidden>
       <legend>Carte RTC de mars 2003</legend>
       <output data-rtc-display class="gx-device-rtc-display" aria-live="polite"></output>
@@ -59,9 +65,18 @@ function mountDeviceBench(root: HTMLElement, host: PlatformHost, onHome: () => v
     if (!owned()) return;
     const card = el(".gx-device-panel").getBoundingClientRect(), header = el(".gx-device-header").getBoundingClientRect(), compact = innerWidth <= 740;
     const safe = compact ? { x: innerWidth / 2, y: (header.bottom + card.top) / 2, w: innerWidth - 24, h: Math.max(90, card.top - header.bottom - 20) } : { x: (card.right + innerWidth) / 2, y: (header.bottom + innerHeight) / 2, w: innerWidth - card.right - 32, h: innerHeight - header.bottom - 30 };
-    const roots = api.query({ tag: "device-bench" }).filter(e => !e.parentId).flatMap(e => { const object = host.world.getEntityObject(e.id); return object ? [object] : []; }), bounds = visibleSceneBounds(roots);
+    const sourceView = atmelInputsVisible();
+    if (sourceView && !atmelImagesReady()) return;
+    const ids = sourceView ? [ATMEL_IO_STRIP] : api.query({ tag: "device-bench" }).filter(entity => !entity.parentId).map(entity => entity.id);
+    const roots = ids.flatMap(id => {
+      const object = host.world.getEntityObject(id);
+      return object ? [object] : [];
+    });
+    const bounds = visibleSceneBounds(roots);
     if (bounds.isEmpty()) return;
-    const center = bounds.getCenter(new Vector3()), half = bounds.getSize(new Vector3()).multiplyScalar(.5), direction = new Vector3(1, 1.08, 1.5).normalize(), right = new Vector3(direction.z, 0, -direction.x).normalize(), up = new Vector3().crossVectors(direction, right).normalize();
+    const center = bounds.getCenter(new Vector3()), half = bounds.getSize(new Vector3()).multiplyScalar(.5);
+    const direction = sourceView ? new Vector3(0, 0, 1) : new Vector3(1, 1.08, 1.5).normalize();
+    const right = new Vector3(direction.z, 0, -direction.x).normalize(), up = new Vector3().crossVectors(direction, right).normalize();
     const extent = (a: Vector3) => Math.abs(a.x) * half.x + Math.abs(a.y) * half.y + Math.abs(a.z) * half.z;
     const tangent = Math.tan(host.camera.fov * Math.PI / 360), distance = Math.max(8, extent(right) / (tangent * host.camera.aspect * safe.w / innerWidth), extent(up) / (tangent * safe.h / innerHeight)) * 1.13 + extent(direction);
     const dx = (safe.x / innerWidth * 2 - 1) * distance * tangent * host.camera.aspect, dy = (1 - safe.y / innerHeight * 2) * distance * tangent;
@@ -102,11 +117,46 @@ function mountDeviceBench(root: HTMLElement, host: PlatformHost, onHome: () => v
   const act = (fn: () => unknown) => { if (!owned()) return; markEdits(); fn(); const commands = deviceBenchCommands(lab.getState()).filter(c => "id" in c && api.query({ ids: [c.id] })[0]?.tags.includes("device-indicator")); const result = api.transaction(commands); expectedRevision = host.world.getClock().revision; if (!result.ok) error = result.error ?? "Mise à jour impossible"; render(); };
   for (const button of surface.querySelectorAll<HTMLButtonElement>("[data-device-view]")) button.onclick = () => onView(button.dataset.deviceView as DeviceView);
   el("[data-device-home]").onclick = onHome; el("[data-device-studio]").onclick = onStudio; el("[data-device-frame]").onclick = frame;
-  el<HTMLSelectElement>("[data-device-profile]").onchange = e => act(() => lab.setProfile((e.target as HTMLSelectElement).value as DeviceProfileId));
+  el<HTMLSelectElement>("[data-device-profile]").onchange = e => {
+    const previousView = atmelInputsVisible();
+    act(() => lab.setProfile((e.target as HTMLSelectElement).value as DeviceProfileId));
+    if (previousView !== atmelInputsVisible()) frame();
+  };
   el("[data-device-arm]").onclick = () => act(() => lab.setArmed(!lab.getState().armed)); el("[data-device-identify]").onclick = () => act(() => lab.identify());
   for (const b of surface.querySelectorAll<HTMLButtonElement>("[data-device-command]")) b.onclick = () => act(() => lab.sendRobot(Number(b.dataset.deviceCommand) as RobotCommand));
   el("[data-device-pin]").onclick = () => act(() => lab.setPin(!lab.getState().pinOn)); el("[data-device-sonar]").onclick = () => act(() => lab.readSonar()); el("[data-device-sweep]").onclick = () => act(() => lab.sweepSonar());
   for (const b of surface.querySelectorAll<HTMLButtonElement>("[data-device-io]")) b.onclick = () => act(() => lab.toggleIo(Number(b.dataset.deviceIo)));
+  const canvas = host.renderer.domElement;
+  const raycaster = new Raycaster(), pointer = new Vector2();
+  let pressed: { id: number; x: number; y: number } | undefined;
+  const cancelAtmelPress = () => { pressed = undefined; };
+  const atmelPress = (event: PointerEvent) => {
+    if (event.button === 0 && atmelInputsVisible()) pressed = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  };
+  const atmelRelease = (event: PointerEvent) => {
+    const start = pressed;
+    cancelAtmelPress();
+    if (!start || start.id !== event.pointerId || event.button !== 0 || !atmelInputsVisible()) return;
+    if (Math.hypot(start.x - event.clientX, start.y - event.clientY) > 7 || !atmelImagesReady()) return;
+    const rect = canvas.getBoundingClientRect();
+    pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
+    raycaster.setFromCamera(pointer, host.camera);
+    const hits = lab.getState().io.flatMap((open, index) => {
+      const object = host.world.getEntityObject(atmelIoImageId(index, open));
+      if (!object) return [];
+      for (let parent: Object3D | null = object; parent; parent = parent.parent) {
+        if (!parent.visible) return [];
+      }
+      const hit = raycaster.intersectObject(object, true)[0];
+      return hit ? [{ index, distance: hit.point.distanceToSquared(object.getWorldPosition(new Vector3())) }] : [];
+    });
+    // The source quads overlap. Choose the closest centre when a click hits both.
+    hits.sort((first, second) => first.distance - second.distance);
+    if (hits[0]) act(() => lab.toggleIo(hits[0].index));
+  };
+  canvas.addEventListener("pointerdown", atmelPress);
+  canvas.addEventListener("pointerup", atmelRelease);
+  canvas.addEventListener("pointercancel", cancelAtmelPress);
   for (const b of surface.querySelectorAll<HTMLButtonElement>("[data-device-schedule]")) b.onclick = () => act(() => { const i = Number(b.dataset.deviceSchedule); if (lab.setSchedule(i, el<HTMLInputElement>(`[data-device-start="${i}"]`).value.replace(":", ""), el<HTMLInputElement>(`[data-device-stop="${i}"]`).value.replace(":", ""))) lab.toggleSchedule(i); });
   el("[data-device-time]").onclick = () => act(() => { const [h, m] = el<HTMLInputElement>("[data-device-clock]").value.split(":").map(Number); lab.setTime(h, m); });
   const rtcSlot = el<HTMLSelectElement>("[data-rtc-slot]");
@@ -128,7 +178,7 @@ function mountDeviceBench(root: HTMLElement, host: PlatformHost, onHome: () => v
   for (const button of surface.querySelectorAll<HTMLButtonElement>("[data-rtc-io]")) button.onclick = () => act(() => lab.testRtcOutput(Number(rtcSlot.value), button.dataset.rtcIo === "on"));
   for (const slider of surface.querySelectorAll<HTMLInputElement>("[data-device-servo]")) slider.oninput = () => act(() => lab.setServo(slider.dataset.deviceServo as ServoId, Number(slider.value)));
   el("[data-device-led]").onclick = () => act(() => lab.setMeArmStarted(!lab.getState().meArm.started));
-  const clear = () => { keys.clear(); mouse.clear(); input = labInput(keys, mouse, []); if (owned()) { lab.setArmed(false); render(); } };
+  const clear = () => { cancelAtmelPress(); keys.clear(); mouse.clear(); input = labInput(keys, mouse, []); if (owned()) { lab.setArmed(false); render(); } };
   const keydown = (e: KeyboardEvent) => { if (!owned() || /^(INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY)$/.test((e.target as HTMLElement)?.tagName) || e.metaKey) return; keys.add(e.code); if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault(); };
   const keyup = (e: KeyboardEvent) => { keys.delete(e.code); };
   const pointerdown = (e: PointerEvent) => { if (owned()) { mouse.add(e.button); el(".gx-device-monitor").setPointerCapture(e.pointerId); } };
@@ -137,7 +187,10 @@ function mountDeviceBench(root: HTMLElement, host: PlatformHost, onHome: () => v
   const visibility = () => { if (document.hidden) clear(); };
   window.addEventListener("keydown", keydown); window.addEventListener("keyup", keyup); window.addEventListener("blur", clear); document.addEventListener("visibilitychange", visibility);
   el(".gx-device-monitor").addEventListener("pointerdown", pointerdown); el(".gx-device-monitor").addEventListener("contextmenu", contextmenu); window.addEventListener("pointerup", pointerup); window.addEventListener("pointercancel", clear); window.addEventListener("resize", frame);
-  const unsubscribe = host.world.subscribeEvents(e => { if (e.type === "world.loaded" && !creating && e.data.reason === "replace") { foreign = true; clear(); render(); } });
+  const unsubscribe = host.world.subscribeEvents(e => {
+    if (e.type === "asset.ready" && e.entityIds.some(id => id.startsWith("lab-atmel-io-")) && atmelInputsVisible()) frame();
+    if (e.type === "world.loaded" && !creating && e.data.reason === "replace") { foreign = true; clear(); render(); }
+  });
   const frames = host.subscribeFrame(() => { if (disposed || !owned()) return; input = labInput(keys, mouse, navigator.getGamepads?.() ?? []); if (performance.now() - lastUi > 100) { lastUi = performance.now(); renderInput(); } });
   void fetch(url(DEVICE_SOURCE), { signal: abort.signal }).then(async r => { if (!r.ok) throw Error(`Sources HTTP ${r.status}`); return await r.json() as { schema: string }; }).then(source => {
     if (disposed || foreign) return;
@@ -148,6 +201,9 @@ function mountDeviceBench(root: HTMLElement, host: PlatformHost, onHome: () => v
   }).catch((cause: unknown) => { if (!disposed && !foreign) { error = cause instanceof Error ? cause.message : String(cause); render(); } });
   render();
   return { state: () => ({ id: "device-lab", ready: owned(), phase: foreign ? "foreign" : error ? "error" : ready ? "simulation" : "loading", notice: error, coordinateSystem: "Y up; input Y up; current bench in metres", ...lab.getState(), input, entities: owned() ? api.query({ tag: "device-bench" }) : [] }), canLeave: () => { markEdits(); if (!owned() || authored) { error = "Ouvre la scène dans le Studio pour conserver tes modifications avant de changer de composition."; render(); return false; } return true; }, advanceTime: (ms: number) => { if (!Number.isFinite(ms) || ms < 0) throw Error("Non-negative milliseconds required"); if (owned()) { markEdits(); input = labInput(keys, mouse, navigator.getGamepads?.() ?? []); api.step(Math.min(ms / 1000, 30)); expectedRevision = host.world.getClock().revision; renderInput(); } }, dispose: () => {
+    canvas.removeEventListener("pointerdown", atmelPress);
+    canvas.removeEventListener("pointerup", atmelRelease);
+    canvas.removeEventListener("pointercancel", cancelAtmelPress);
     if (disposed) return; const restore = owned(); clear(); disposed = true; abort.abort(); unsubscribe(); frames(); window.removeEventListener("keydown", keydown); window.removeEventListener("keyup", keyup); window.removeEventListener("blur", clear); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("pointerup", pointerup); window.removeEventListener("pointercancel", clear); window.removeEventListener("resize", frame); if (restore) host.setOrbitEnabled(previous.orbit); surface.remove(); document.title = previous.title;
   } };
 }

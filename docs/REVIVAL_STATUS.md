@@ -5,6 +5,17 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## CubZ et commandes Atmel de 2003
+
+La recherche dans 2 351 modèles locaux et 99 modèles des RAR CubX et Atmel
+confirme les noms des huit sélecteurs extérieurs. Les 32 modèles des touches
+internes et `BtnExit.tvm` restent sans correspondance originale vérifiée.
+L’historique Azure demande une session autorisée. [Boutons CubZ](CUBZ_BUTTONS.md)
+
+Le laboratoire retrouve les huit commandes 3D du chargeur Atmel, leurs deux
+bitmaps et les trames D/E. Le panneau CubX les ouvre directement et le Studio
+conserve l’état des commutateurs. [Commandes Atmel de 2003](REVIVAL_DEVICE_LAB.md#commandes-3d-atmel-de-2003)
+
 ## Retrouver l’ensemble du dossier
 
 - [Tout le travail restant](REVIVAL_BACKLOG.md) après BallZ2015, avec les chantiers transversaux et le détail des 54 fiches.

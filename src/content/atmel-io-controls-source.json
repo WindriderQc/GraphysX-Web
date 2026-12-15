@@ -1,0 +1,35 @@
+{
+  "archive": "dump/To Check/AtmelCubx/63_2003/AtmelCubx",
+  "sources": [
+    {
+      "path": "TV3DMoteur.cpp",
+      "sha256": "c35c181b506ab832a9bc955a1676a2099b6fc767b3e74aec082123c3bd9e71ba"
+    },
+    {
+      "path": "MainCubx.cpp",
+      "sha256": "490bc1e89555f249c4025846d6ffdf87c7ec9d39173382ba5c47999d92183d07"
+    }
+  ],
+  "billboard": {
+    "count": 8,
+    "firstX": -500,
+    "spacing": 150,
+    "y": 750,
+    "z": 0,
+    "width": 206,
+    "height": 205,
+    "colorKey": "#ffffff"
+  },
+  "open": {
+    "file": "OpenedIcon.bmp",
+    "textureUrl": "/assets/device-lab/OpenedIcon.bmp",
+    "modelUrl": "/assets/ports/atmel-io-open-v1.json",
+    "sha256": "a7864a792cecb01db9d3fed3161baf93aeca7d2ba99427b5528a7c13367da88a"
+  },
+  "closed": {
+    "file": "ClosedIc.bmp",
+    "textureUrl": "/assets/device-lab/ClosedIc.bmp",
+    "modelUrl": "/assets/ports/atmel-io-closed-v1.json",
+    "sha256": "f37ec3a25c52b81179332e2f650c34f0e33c25595ebb3c658465e2ca58fe7289"
+  }
+}
