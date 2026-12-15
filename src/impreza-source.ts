@@ -17,7 +17,7 @@ export type ImprezaSource = {
     opponents: { id: number; sourcePosition: ImprezaVector }[];
     rings?: { id: number; sourcePosition: ImprezaVector }[];
     ringScale?: number;
-    experimentalWater?: { source: string; height: number; size: number; note: string };
+    experimentalWater?: { source: string; height: number; size: number; bumpSpeed?: [number, number]; note: string };
     limitations: string[];
   }>;
 };

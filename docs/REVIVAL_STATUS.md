@@ -52,7 +52,9 @@ entrées Archives → Studio. Les cinq cubes et panoramas conservent la correcti
 Lost Valley ; le ciel suit le document et le lien explicite vers le garage. Le garage
 retrouve la seule Impreza native, le relief image, une chute physique et la caméra
 libre. L’eau utilise la carte de distorsion signée et les UV mesurés dans TV3D.
-Le mélange des vues reste celui du Web. [Comparaison du rendu](SELECTORS_REVIVAL.md#leau-du-garage) Le callback de confirmation était vide : les commandes
+La visite **Relief TV3D** ouvre dans le Studio les 10 201 hauteurs mesurées et
+leurs triangles. RacinX emploie le même matériau d’eau à sa cote source.
+Le mélange optique suit le rendu Web. [Comparaison du rendu](SELECTORS_REVIVAL.md#leau-du-garage) Le callback de confirmation était vide : les commandes
 actuelles ne sont pas présentées comme des actions natives récupérées. Terrain,
 physique, reflets et timing gardent leurs adaptations documentées.
 

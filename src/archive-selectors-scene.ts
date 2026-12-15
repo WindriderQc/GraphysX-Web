@@ -1,12 +1,31 @@
 import type { AgentWorldDefinition, AgentWorldEntityDefinition } from "./agent-world-runtime";
 import { imprezaVehicle } from "./impreza-scene";
 import { imprezaWebPosition, type ImprezaVector } from "./impreza-source";
-import { selectorHeights, type ArchiveSelectorsSource, type SelectorKind, type SelectorSkyId } from "./archive-selectors-source";
+import {
+  SELECTOR_TV3D_TERRAIN, SELECTOR_TV3D_TERRAIN_URL, selectorHeights,
+  type ArchiveSelectorsSource, type SelectorKind, type SelectorSkyId,
+} from "./archive-selectors-source";
 export const SELECTOR_LIFT = 400;
 export const SELECTOR_CAR = "selector-impreza";
-export const selectorWorldId = (kind: SelectorKind): string => `archive-${kind}`;
+export const selectorWorldId = (kind: SelectorKind, tv3dTerrain = false): string =>
+  `archive-${kind}${tv3dTerrain && kind === "car-selector" ? "-tv3d" : ""}`;
 const groundSamples = new WeakMap<ArchiveSelectorsSource, number[]>();
 export function selectorGroundHeight(source: ArchiveSelectorsSource, x: number, z: number): number {
+  const native = source.car.tv3dHeights;
+  if (native) {
+    const { origin, step, samples } = SELECTOR_TV3D_TERRAIN;
+    const gx = Math.max(0, Math.min(samples - 1, (x - origin) / step));
+    const gz = Math.max(0, Math.min(samples - 1, (-z - origin) / step));
+    const column = Math.min(samples - 2, Math.floor(gx));
+    const row = Math.min(samples - 2, Math.floor(gz));
+    const u = gx - column;
+    const v = gz - row;
+    const i = row * samples + column;
+    const a = native[i]!, b = native[i + 1]!, c = native[i + samples]!, d = native[i + samples + 1]!;
+    // TV3D GetHeight follows the two triangles, which differ from bilinear interpolation.
+    const y = u + v <= 1 ? a + u * (b - a) + v * (c - a) : d + (1 - u) * (c - d) + (1 - v) * (b - d);
+    return SELECTOR_LIFT + y;
+  }
   const { size, heightScale, samples } = source.car.terrain;
   let values = groundSamples.get(source); if (!values) { values = selectorHeights(source); groundSamples.set(source, values); }
   const gx = Math.max(0, Math.min(samples - 1, (x / size + .5) * (samples - 1))), gz = Math.max(0, Math.min(samples - 1, (z / size + .5) * (samples - 1)));
@@ -18,9 +37,12 @@ export function selectorGroundHeight(source: ArchiveSelectorsSource, x: number, 
 /** Keep fitted/following views above the recovered terrain, including intervening hills. */
 export function selectorClearCamera(source: ArchiveSelectorsSource, camera: ImprezaVector, target: ImprezaVector): ImprezaVector {
   let rise = 0;
+  const native = SELECTOR_TV3D_TERRAIN;
+  const min = source.car.tv3dHeights ? native.origin : -source.car.terrain.size / 2;
+  const max = source.car.tv3dHeights ? native.origin + native.step * (native.samples - 1) : -min;
   for (let i = 1; i <= 32; i++) {
     const t = i / 32, point = target.map((v, axis) => v + (camera[axis] - v) * t);
-    if (Math.abs(point[0]) > source.car.terrain.size / 2 || Math.abs(point[2]) > source.car.terrain.size / 2) continue;
+    if (point[0] < min || point[0] > max || -point[2] < min || -point[2] > max) continue;
     rise = Math.max(rise, (selectorGroundHeight(source, point[0], point[2]) + .4 - point[1]) / t);
   }
   return [camera[0], camera[1] + rise, camera[2]];
@@ -43,14 +65,25 @@ export function buildSelectorScene(source: ArchiveSelectorsSource, kind: Selecto
       { id: "selector-camera-aim", label: "CameraAim C++ · masqué", type: "box", visible: false, geometry: { width: 10, height: 10, depth: 10 }, transform: { position: [10, 0, -10] }, tags: ["source-camera-aim"] }],
   };
   const poses = selectorCarPoses(source, false), model = (key: keyof ArchiveSelectorsSource["car"]["models"]) => ({ id: source.car.models[key].id, url: source.car.models[key].url, format: "graphysx-mesh-json" as const });
+  const tv3dTerrain = !!source.car.tv3dHeights;
+  const terrain: AgentWorldEntityDefinition = tv3dTerrain ? {
+    id: "selector-terrain", type: "model", label: "Relief original TV3D · 25 600 × 25 600",
+    transform: { position: [0, SELECTOR_LIFT, 0] },
+    asset: { url: SELECTOR_TV3D_TERRAIN_URL, format: "graphysx-mesh-json" },
+    physics: { mode: "static", collider: "trimesh" },
+    tags: ["archive-selector", "source-tv3d-landscape", "environment-backdrop", "presentation-lift-400"],
+  } : {
+    id: "selector-terrain", label: "height.jpg · terrain du sélecteur", type: "terrain", transform: { position: [0, SELECTOR_LIFT, 0] },
+    terrain: { heights: selectorHeights(source), size: source.car.terrain.size, segments: source.car.terrain.samples - 1, heightScale: source.car.terrain.heightScale, heightOffset: 0, flattenRadius: 0, flattenFalloff: 0 },
+    material: { color: "#ffffff", roughness: 1, texture: { id: "selector-ground", repeat: [10, 10] } },
+    tags: ["archive-selector", "source-height-image", "environment-backdrop", "presentation-lift-400"],
+  };
   return {
-    schema: "graphysx.agent-world/v2", id: selectorWorldId(kind), label: "Garage Impreza · sélecteur C++",
+    schema: "graphysx.agent-world/v2", id: selectorWorldId(kind, tv3dTerrain), label: tv3dTerrain ? "Garage Impreza · Relief TV3D" : "Garage Impreza · sélecteur C++",
     environment: { background: "#b2c9d1", sky, ground: { visible: false, grid: false, size: 100, color: "#788775", gridColor: "#a2b5a1" }, physics: { gravity: [0, -9.81, 0] }, envelope: { cameraFar: 2500, fogNear: 700, fogFar: 2300 },
       lighting: { source: "hdri", hdri: "studio-small-08", intensity: .65, yawDegrees: -25, backgroundIntensity: 1, backgroundBlur: 0 } },
     entities: [...common,
-      { id: "selector-terrain", label: "height.jpg · terrain du sélecteur", type: "terrain", transform: { position: [0, SELECTOR_LIFT, 0] },
-        terrain: { heights: selectorHeights(source), size: source.car.terrain.size, segments: source.car.terrain.samples - 1, heightScale: source.car.terrain.heightScale, heightOffset: 0, flattenRadius: 0, flattenFalloff: 0 },
-        material: { color: "#ffffff", roughness: 1, texture: { id: "selector-ground", repeat: [10, 10] } }, tags: ["archive-selector", "source-height-image", "environment-backdrop", "presentation-lift-400"] },
+      terrain,
       { id: SELECTOR_CAR, label: "Impreza · châssis d’origine", type: "model", asset: model("chassis"), transform: { position: poses[SELECTOR_CAR] }, physics: { mode: "dynamic", mass: source.car.vehicle.mass, collider: "convex-hull" },
         steering: { vehicle: imprezaVehicle(source.car, SELECTOR_CAR) }, tags: ["archive-selector", "selector-car-part", "native-tvm", "settled-preview-adapter"] },
       ...source.car.vehicle.wheels.map(w => ({ id: `${SELECTOR_CAR}-${w.id}`, label: `Impreza · roue ${w.id.toUpperCase()}`, type: "model" as const, asset: model(w.model), transform: { position: poses[`${SELECTOR_CAR}-${w.id}`] }, tags: ["archive-selector", "selector-car-part", "native-tvm"] })),

@@ -184,11 +184,11 @@ Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), 
 
 Source : 3. Implemented legacy scene classes and modes, ligne 74 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D.
 
 - Accueil → Archives → Impreza — [?app=impreza](https://graphysx.specialblend.ca/?app=impreza) ; [branchement](../src/main.ts).
 
-À poursuivre : Sémantique pneus/solveur, audio, véhicules orphelins et éventuel réseau ; pas de multijoueur historique attesté comme terminé.
+À poursuivre : Le réglage du solveur et des pneus reste adapté à Rapier. InitSound est un stub dans les sources retrouvées. Les véhicules orphelins et le code réseau demeurent des pièces de provenance.
 
 Implémentation / données : [src/impreza-scene.ts](../src/impreza-scene.ts), [src/impreza-app.ts](../src/impreza-app.ts).
 
@@ -214,11 +214,11 @@ Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.m
 
 Source : 3. Implemented legacy scene classes and modes, ligne 76 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le sélecteur retrouve l’Impreza et ses quatre roues, le relief source, la chute physique et la caméra libre. Le DDS anime le reflet et la réfraction sur le plan d’eau d’origine. Le profil d’eau se sauvegarde dans le Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le Garage présente l’Impreza, sa chute et les reflets animés. La visite Relief TV3D reprend les 10 201 hauteurs d’origine, les diagonales mesurées et la caméra C++. Les deux visites s’ouvrent dans le Studio.
 
 - Archives → Garage Impreza → Studio — [?app=car-selector](https://graphysx.specialblend.ca/?app=car-selector) ; [branchement](../src/main.ts).
 
-À poursuivre : Le callback de sélection du C++ était vide. La parité du shader, du terrain, de la physique des pneus et des vitres reste à mesurer.
+À poursuivre : Le callback de sélection du C++ était vide. Le mélange WebGL et le relief de présentation sont adaptés. La parité des pneus et des vitres reste à mesurer.
 
 Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors-v2.json](../public/assets/ports/archive-selectors-v2.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md).
 
@@ -446,7 +446,7 @@ Source : 4. Authored BallZ arenas, ligne 109 du recensement. État daté : `PART
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Le couplage Newton de l’avion et les écarts de souplesse et de frottement entre solveurs restent à établir. Les modes TODO demeurent documentés.
+À poursuivre : Les parois, le sol et les contacts d’AirplaneLP suivent les mesures Newton dans le port Rapier. La souplesse, le frottement aux limites et la résolution des cas extrêmes gardent les écarts des deux solveurs. Les modes TODO restent documentés.
 
 Implémentation / données : [src/archive-suzanne1-scene.ts](../src/archive-suzanne1-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/suzanne-airplane-scene.ts](../src/suzanne-airplane-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json), [src/scene3d-cubx-scene.ts](../src/scene3d-cubx-scene.ts).
 
@@ -462,7 +462,7 @@ Source : 4. Authored BallZ arenas, ligne 110 du recensement. État daté : `PART
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne2` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Le couplage Newton de l’avion et les écarts de souplesse et de frottement entre solveurs restent à établir. Les modes TODO demeurent documentés.
+À poursuivre : Les parois, le sol et les contacts d’AirplaneLP suivent les mesures Newton dans le port Rapier. La souplesse, le frottement aux limites et la résolution des cas extrêmes gardent les écarts des deux solveurs. Les modes TODO restent documentés.
 
 Implémentation / données : [src/archive-suzanne2-scene.ts](../src/archive-suzanne2-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/suzanne-airplane-scene.ts](../src/suzanne-airplane-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json), [src/scene3d-cubx-scene.ts](../src/scene3d-cubx-scene.ts).
 

@@ -27,6 +27,8 @@ test("two native CarScene generations remain distinct, portable archive worlds",
   assert.deepEqual(later.entities.find(e => e.id === "impreza-ring-99").transform.position, [990, 3, -990]);
   const water = later.entities.find(e => e.type === "water");
   assert.deepEqual(water.transform.position, [0, 485, 0]); assert.equal(water.visible, false);
+  assert.deepEqual(water.water,{profile:"tv3d-selector",size:4096,rippleScale:16,flowSpeed:.5,opacity:1});
+  assert.ok(water.tags.includes("environment-backdrop"));
 });
 
 test("invalid vehicle documents use the same bounded storage error contract", () => {

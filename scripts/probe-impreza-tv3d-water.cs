@@ -34,6 +34,8 @@ internal static class ImprezaWaterProbe
     [UnmanagedFunctionPointer(CallingConvention.ThisCall)] delegate int Integer(IntPtr self);
     [UnmanagedFunctionPointer(CallingConvention.ThisCall)] delegate float Scalar(IntPtr self);
     [UnmanagedFunctionPointer(CallingConvention.ThisCall)] delegate float Height(IntPtr self, float x, float z);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    [return: MarshalAs(UnmanagedType.I1)] delegate bool HeightArray(IntPtr self, int x, int z, int width, int depth, IntPtr values);
     [UnmanagedFunctionPointer(CallingConvention.ThisCall)] delegate void SetInt(IntPtr self, int value);
     [UnmanagedFunctionPointer(CallingConvention.ThisCall)] delegate void SetPair(IntPtr self, int a, int b);
     [UnmanagedFunctionPointer(CallingConvention.ThisCall)] delegate void SetTriple(IntPtr self, int a, int b, int c);
@@ -114,6 +116,26 @@ internal static class ImprezaWaterProbe
         Api<UnlockTexture>("?UnlockTexture@CTVTextureFactory@@QAEXH_N@Z")(textures, texture, false);
         Api<SetPair>("?SetTexture@CTVMesh@@QAEXHH@Z")(mesh, texture, -1);
         return mesh;
+    }
+
+    private static void SaveTerrainGrid(IntPtr land)
+    {
+        int width = Api<Integer>("?GetLandWidth@CTVLandscape@@QAEHXZ")(land) + 1;
+        int depth = Api<Integer>("?GetLandHeight@CTVLandscape@@QAEHXZ")(land) + 1;
+        if (width != 101 || depth != 101) throw new InvalidOperationException("Unexpected Garage terrain grid");
+        var read = Api<HeightArray>("?GetHeightArray@CTVLandscape@@QAE_NHHHHPAM@Z");
+        var values = new float[width * depth];
+        var data = new byte[values.Length * sizeof(float)];
+        IntPtr buffer = Marshal.AllocHGlobal(data.Length);
+        try
+        {
+            if (!read(land, 0, 0, width, depth, buffer)) throw new InvalidOperationException("TV3D did not return the terrain heights");
+            Marshal.Copy(buffer, values, 0, values.Length);
+            Buffer.BlockCopy(values, 0, data, 0, data.Length);
+            File.WriteAllBytes("native-terrain-f32.bin", data);
+        }
+        finally { Marshal.FreeHGlobal(buffer); }
+        Console.WriteLine("land-grid,{0},{1}", width, depth);
     }
 
     private static int Main(string[] args)
@@ -224,6 +246,7 @@ internal static class ImprezaWaterProbe
                 float width = Api<Scalar>("?GetLandRealWidth@CTVLandscape@@QAEMXZ")(land);
                 float depth = Api<Scalar>("?GetLandRealHeight@CTVLandscape@@QAEMXZ")(land);
                 Console.WriteLine("land-size,{0},{1}", width, depth);
+                SaveTerrainGrid(land);
                 var height = Api<Height>("?GetHeight@CTVLandscape@@QAEMMM@Z");
                 foreach (int x in new[] {-50, 0, 30, 50, 100, 500, 1000, 2000, 4000, 10000})
                     foreach (int z in new[] {-50, 0, 50, 100, 500, 1000, 2000, 4000, 10000})

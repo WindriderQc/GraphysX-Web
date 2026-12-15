@@ -71,7 +71,8 @@ export function buildImprezaWorld(source: ImprezaSource, world: ImprezaWorldId, 
         return { id: `impreza-ring-${ring.id}`, label: `Anneau source ${ring.id + 1} / 100`, type: "model" as const, asset: model("ring"), transform: { position, scale: [native.ringScale!, native.ringScale!, native.ringScale!] as ImprezaVector }, material: { color: "#ffcf35", roughness: .42, metalness: .25 }, tags: ["impreza-source-ring", "native-tvm", "layout-only-no-race"] };
       }),
       ...(native.experimentalWater ? [{ id: "impreza-source-water", label: "Eau C++ · y=85 natif / 485 affiché · masquée", type: "water" as const, visible: false,
-        transform: { position: [0, native.experimentalWater.height + IMPREZA_PRESENTATION_LIFT, 0] as ImprezaVector }, water: { size: native.experimentalWater.size, reflection: false }, tags: ["source-water-out-of-place", "presentation-lift-400"] }] : []),
+        transform: { position: [0, native.experimentalWater.height + IMPREZA_PRESENTATION_LIFT, 0] as ImprezaVector }, water: { profile: "tv3d-selector" as const, size: native.experimentalWater.size, rippleScale: 16, flowSpeed: native.experimentalWater.bumpSpeed?.[0] ?? .5, opacity: 1 },
+        tags: ["source-water-out-of-place", "environment-backdrop", "presentation-lift-400"] }] : []),
     ],
   };
 }

@@ -675,6 +675,7 @@ if (appParam === "quest3") {
         showroomEnvironment?.(); showroomEnvironment = null;
         const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", id);
         const sky = params.get("sky"); if (sky) destination.searchParams.set("sky", sky);
+        if (id === "car-selector" && params.get("terrain") === "tv3d") destination.searchParams.set("terrain", "tv3d");
         if (explicitStore) destination.searchParams.set("store", explicitStore);
         history.replaceState(null, "", destination.pathname + destination.search);
         void import("./archive-selectors-app").then(({ mountArchiveSelectors }) => {

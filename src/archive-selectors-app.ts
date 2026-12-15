@@ -2,7 +2,10 @@ import { Box3, Ray, Raycaster, Vector2, Vector3, type Object3D } from "three";
 import type { PlatformHost } from "./platform-host";
 import type { AgentWorldCommand } from "./agent-world-runtime";
 import { imprezaWebPosition, type ImprezaVector } from "./impreza-source";
-import { SELECTORS_SOURCE_URL, isSelectorSky, validateSelectorsSource, type ArchiveSelectorsSource, type SelectorKind, type SelectorSkyId } from "./archive-selectors-source";
+import {
+  SELECTORS_SOURCE_URL, SELECTOR_TV3D_TERRAIN_URL, isSelectorSky, selectorTv3dHeights, validateSelectorsSource,
+  type ArchiveSelectorsSource, type SelectorKind, type SelectorSkyId,
+} from "./archive-selectors-source";
 import { buildSelectorScene, SELECTOR_CAR, SELECTOR_LIFT, selectorCarPoses, selectorClearCamera, selectorWorldId } from "./archive-selectors-scene";
 import { visibleSceneBounds } from "./visible-scene-bounds";
 import "./archive-selectors.css";
@@ -12,6 +15,14 @@ export function mountArchiveSelectors(root: HTMLElement, host: PlatformHost, kin
   const previous = { title: document.title, orbit: host.orbitEnabled, fov: host.camera.fov, near: host.camera.near, far: host.camera.far };
   const initial = { id: host.world.getClock().worldId, revision: api.state()?.revision };
   const skyMode = kind === "sky-selector", canvas = host.renderer.domElement;
+  const params = new URLSearchParams(location.search);
+  const tv3dTerrain = !skyMode && params.get("terrain") === "tv3d";
+  const title = skyMode ? "Les cinq ciels" : tv3dTerrain ? "Impreza · Relief TV3D" : "Garage Impreza";
+  const comparison = new URLSearchParams({ app: "car-selector", intro: "0" });
+  const requested = params.get("sky");
+  if (isSelectorSky(requested)) comparison.set("sky", requested);
+  if (!tv3dTerrain) comparison.set("terrain", "tv3d");
+  const worldId = selectorWorldId(kind, tv3dTerrain);
   let source: ArchiveSelectorsSource | null = null, disposed = false, loaded = false, creating = false, foreign = false, ready = false;
   let phase: "icons" | "zooming" | "panorama" | "inspect" | "drop" = skyMode ? "icons" : "inspect";
   let pending: SelectorSkyId | null = null, zoomElapsed = 0, panoramaElapsed = 0, orbiting = !reduced.matches, selectionWasPaused = false;
@@ -19,20 +30,25 @@ export function mountArchiveSelectors(root: HTMLElement, host: PlatformHost, kin
   const held = new Set<string>(), forward = new Vector3(), rightward = new Vector3(), movement = new Vector3();
   const from = new Vector3(), fromTarget = new Vector3(), destination = new Vector3(), aim = new Vector3(), position = new Vector3(), target = new Vector3();
   const tuple = (v: Vector3): ImprezaVector => [v.x, v.y, v.z];
-  const owned = () => loaded && !foreign && host.world.getClock().worldId === selectorWorldId(kind);
+  const owned = () => loaded && !foreign && host.world.getClock().worldId === worldId;
   const surface = document.createElement("main"); surface.className = "gx-selectors";
-  surface.innerHTML = `<header class="gx-selectors-header"><button data-selector-home>← Accueil</button><span>Archives / ${skyMode ? "Les cinq ciels" : "Garage Impreza"}</span><button data-selector-studio>Ouvrir dans le Studio ↗</button></header>
-    <section class="gx-selectors-card"><p class="gx-selectors-kicker">${skyMode ? "LES CIELS RETROUVÉS" : "LE GARAGE RETROUVÉ"}</p><h1>${skyMode ? "Choisis ton horizon." : "Une Impreza. Son terrain."}</h1>
-    <p>${skyMode ? "Cinq cubes, cinq ambiances d’origine. Choisis un ciel, explore son panorama puis garde ta scène dans le Studio." : "Retrouve le châssis, les quatre roues et le paysage d’origine. Inspecte la voiture ou rejoue sa chute avant de conserver ta version."}</p>
+  surface.innerHTML = `<header class="gx-selectors-header"><button data-selector-home>← Accueil</button><span>Archives / ${title}</span><button data-selector-studio>Ouvrir dans le Studio ↗</button></header>
+    <section class="gx-selectors-card"><p class="gx-selectors-kicker">${skyMode ? "LES CIELS RETROUVÉS" : "LE GARAGE RETROUVÉ"}</p><h1>${skyMode ? "Choisis ton horizon." : tv3dTerrain ? "Le relief TV3D." : "Une Impreza. Son terrain."}</h1>
+    <p>${skyMode ? "Cinq cubes, cinq ambiances d’origine. Choisis un ciel, explore son panorama puis garde ta scène dans le Studio." : tv3dTerrain ? "Parcours le terrain de 25 600 unités relevé dans le moteur d’origine. La caméra C++ et la chute de l’Impreza permettent de retrouver son échelle." : "Retrouve le châssis, les quatre roues et le paysage d’origine. Inspecte la voiture ou rejoue sa chute avant de conserver ta version."}</p>
     <div data-selector-choices class="gx-selectors-choices"></div>
     <div class="gx-selectors-actions"><button data-selector-frame>Tout voir</button><button data-selector-native>Vue d’origine</button><button data-selector-pause>Animer</button>${skyMode ? "" : '<button data-selector-drop>Rejouer la chute</button><button data-selector-water>Eau Web</button><button data-selector-free>Caméra libre</button>'}</div>
-    <details><summary>Origine et adaptations</summary><p>${skyMode ? "Le C++ dispose cinq cubes de 50 unités sur un cercle de rayon 125. Un clic arrête leur rotation, rapproche la caméra puis active le panorama. Le ciel choisi appartient à cette scène." : "Le sélecteur C++ présentait une seule Impreza. Son clic de confirmation était vide : les commandes d’inspection et l’accès au Studio sont actuels. La chute part de 100,2 unités."}</p><p>${skyMode ? "Le mapping TV3D, les faces polaires et la correction historique de Lost Valley sont conservés. La durée du zoom, le cadrage adapté aux écrans et la balade à 6°/s sont des adaptations." : "Le relief provient de height.jpg, sur une grille de présentation de 129 × 129 avec une hauteur de 22 unités. Le plan d’eau de 4 096 unités utilise le DDS d’origine pour déformer le reflet et la vue sous la surface. Animer lance le mouvement des rides. La lumière, la physique et le mélange des deux vues sont adaptés au Web."}</p><p>Espace : pause · F : cadrer · Échap : arrêter la balade. Les modifications et le ciel sont conservés dans le document du Studio.</p></details>
+    <details><summary>Origine et adaptations</summary><p>${skyMode ? "Le C++ dispose cinq cubes de 50 unités sur un cercle de rayon 125. Un clic arrête leur rotation, rapproche la caméra puis active le panorama. Le ciel choisi appartient à cette scène." : "Le sélecteur C++ présentait une seule Impreza. Son clic de confirmation était vide : les commandes d’inspection et l’accès au Studio sont actuels. La chute part de 100,2 unités."}</p><p>${skyMode ? "Le mapping TV3D, les faces polaires et la correction historique de Lost Valley sont conservés. La durée du zoom, le cadrage adapté aux écrans et la balade à 6°/s sont des adaptations." : tv3dTerrain ? "Le maillage reprend les 10 201 hauteurs et les diagonales mesurées dans TV3D. Le plan d’eau suit les cotes du C++. La lumière et la physique sont adaptées au Web." : "La grille de présentation place l’eau près de la voiture. Animer lance les rides à partir de la carte de distorsion du moteur TV3D. La lumière, la physique et le mélange de l’eau sont adaptés au Web."}</p>${skyMode ? "" : '<a data-selector-terrain target="_blank" rel="noopener"></a>'}<p>Espace : pause · F : cadrer · Échap : arrêter la balade. Les modifications et le ciel sont conservés dans le document du Studio.</p></details>
     <p data-selector-notice role="status">Ouverture des médias d’origine…</p></section>
     <nav class="gx-selectors-panorama" hidden aria-label="Explorer le ciel"><strong data-selector-current></strong><button data-selector-icons>Changer de ciel</button><button data-selector-orbit>Pause de la balade</button><button data-selector-garage>Voir le garage avec ce ciel ↗</button></nav>
     <nav class="gx-selectors-free-bar" hidden><span>Caméra libre · WASD / flèches · Q/E : hauteur · glisser : regarder</span><button data-selector-inspect>Revenir à l’Impreza</button></nav>
     <nav class="gx-selectors-free-controls" hidden aria-label="Déplacer la caméra"><button data-selector-move="KeyW" aria-label="Avancer">↑</button><div><button data-selector-move="KeyA" aria-label="Aller à gauche">←</button><button data-selector-move="KeyS" aria-label="Reculer">↓</button><button data-selector-move="KeyD" aria-label="Aller à droite">→</button></div><div><button data-selector-move="KeyQ" aria-label="Descendre">−</button><button data-selector-move="KeyE" aria-label="Monter">+</button></div></nav>`;
-  root.append(surface); document.title = `${skyMode ? "Les cinq ciels" : "Garage Impreza"} · GraphysX`;
+  root.append(surface); document.title = `${title} · GraphysX`;
   const el = <T extends HTMLElement = HTMLElement>(selector: string) => surface.querySelector<T>(selector)!;
+  if (!skyMode) {
+    const link = el<HTMLAnchorElement>("[data-selector-terrain]");
+    link.href = `?${comparison}`;
+    link.textContent = tv3dTerrain ? "Retour au Garage de présentation ↗" : "Explorer le relief TV3D ↗";
+  }
   const sourceModels = () => skyMode ? source?.skies.map(s => `selector-icon-${s.id}`) ?? [] : [SELECTOR_CAR, ...source?.car.vehicle.wheels.map(w => `${SELECTOR_CAR}-${w.id}`) ?? []];
   const draw = (p: Vector3, t: Vector3) => host.frameView(tuple(p), tuple(t), 0);
   const clearTerrain = (subject = target) => { if (source && !skyMode) position.set(...selectorClearCamera(source, tuple(position), tuple(subject))); };
@@ -192,9 +208,11 @@ export function mountArchiveSelectors(root: HTMLElement, host: PlatformHost, kin
   const frames = host.subscribeFrame(delta => {
     if (disposed || !owned()) return;
     if (!ready) {
-      const models = api.query({ ids: sourceModels() }), failed = models.find(m => m.asset?.status === "error");
+      const ids = sourceModels();
+      if (tv3dTerrain) ids.push("selector-terrain");
+      const models = api.query({ ids }), failed = models.find(m => m.asset?.status === "error");
       if (failed) { error = failed.asset?.error ?? "Modèle indisponible"; render(); return; }
-      if (models.length === 5 && models.every(m => m.asset?.status === "ready")) {
+      if (models.length === ids.length && models.every(m => m.asset?.status === "ready")) {
         ready = true;
         if (dropPending) { dropPending = false; api.pause(false); host.setOrbitEnabled(false); }
         else { if (!skyMode && api.state()?.revision === createdRevision && host.world.getClock().paused) api.step(.8); if (skyMode) api.pause(reduced.matches); render(); frame(); }
@@ -202,10 +220,18 @@ export function mountArchiveSelectors(root: HTMLElement, host: PlatformHost, kin
     }
     cameraTick(delta); if (performance.now() - lastUi > 100) { lastUi = performance.now(); render(); }
   });
-  void fetch(import.meta.env.BASE_URL + SELECTORS_SOURCE_URL.slice(1), { signal: abort.signal }).then(async response => { if (!response.ok) throw Error("Sources HTTP " + response.status); return await response.json() as ArchiveSelectorsSource; }).then(value => {
+  const readSource = async (url: string): Promise<unknown> => {
+    const response = await fetch(import.meta.env.BASE_URL + url.slice(1), { signal: abort.signal });
+    if (!response.ok) throw Error("Sources HTTP " + response.status);
+    return response.json();
+  };
+  void Promise.all([readSource(SELECTORS_SOURCE_URL), tv3dTerrain ? readSource(SELECTOR_TV3D_TERRAIN_URL) : null]).then(([manifest, terrain]) => {
+    const value = manifest as ArchiveSelectorsSource;
     if (disposed || foreign) return;
     if (host.world.getClock().worldId !== initial.id || api.state()?.revision !== initial.revision) { foreign = true; render(); return; }
-    validateSelectorsSource(value); source = value; const requested = new URLSearchParams(location.search).get("sky");
+    validateSelectorsSource(value);
+    if (tv3dTerrain) value.car.tv3dHeights = selectorTv3dHeights(terrain);
+    source = value;
     creating = true;
     try { const result = api.create(buildSelectorScene(source, kind, isSelectorSky(requested) ? requested : "clearblue")); if (!result.ok) throw Error(result.error); } finally { creating = false; }
     loaded = true; api.pause(true); createdRevision = api.state()?.revision; host.setMode("scene"); host.setOrbitEnabled(true); host.applyEnvironment(); lens(skyMode ? 4000 : 2500);

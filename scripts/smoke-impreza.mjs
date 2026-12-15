@@ -109,7 +109,9 @@ try {
       water: api.query({ ids: ["impreza-source-water"] })[0], sky: doc.environment.sky, far: window.__GRAPHYSX_HOST__.camera.far };
   });
   assert.equal(recovered.heights, 512 * 512); assert.deepEqual(recovered.lastRing, [990, 3, -990]);
-  assert.equal(recovered.water.visible, false); assert.equal(recovered.water.position[1], 485); assert.equal(recovered.sky, "winter"); assert.equal(recovered.far, 2500);
+  assert.equal(recovered.water.visible, false); assert.equal(recovered.water.position[1], 485);
+  assert.equal(recovered.water.water.profile, "tv3d-selector"); assert.equal(recovered.water.water.size, 4096);
+  assert.equal(recovered.sky, "winter"); assert.equal(recovered.far, 2500);
   await capture(page, "impreza-racinx-desktop"); await page.click("[data-impreza-overview]"); await capture(page, "impreza-racinx-layout");
   await page.locator(".gx-impreza-provenance summary").click(); await page.click("[data-impreza-drop]"); await ready(page);
   phase = "source-drop";

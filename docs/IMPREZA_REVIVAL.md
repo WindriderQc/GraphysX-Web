@@ -67,9 +67,11 @@ body/glass/underbody slots, with modern PBR, lighting and corrected web texture 
 Terrain extents interpret `fWidth*256`; the RacinX renderer/collider resamples the retained
 512² field to 128 segments per side. Closed TV3D terrain/tire/render parity is unproven.
 
-RacinX's shared water class places water at native y=85, 485m above the terrain. Its water
-entity retains that height, stays hidden and remains editable in Studio. Its old offscreen
-water shader is not claimed as recovered. Engine sound and native networking are absent.
+RacinX's water class uses y=85 in native coordinates and y=485 under the Web presentation
+lift. The terrain lies below that plane, so its Studio entity starts hidden. When shown, it
+uses the full 4096-unit floor, the 16 repeats and the signed DUDV produced by TV3D, with
+the Web reflection and refraction captures. `InitSound()` in the recovered vehicle sources
+is a stub. The archived network source has no complete vehicle multiplayer loop.
 Orphan Jeep/FreeCar/Primera assets, modern oval/hillclimb courses and the separate selector
 prototype are not certified historical vehicle choices or source worlds in this release.
 
