@@ -356,7 +356,7 @@
       "remaining": [
         "ArduinoGUI TV3D height offset and lighting parity remain. The exact Level 3 Metal03 normal path is unresolved. The 60 Hz throttle clock, Rapier contacts and inertia, camera smoothing and finite rescue depth are documented adaptations.",
         "Newton contact softness, static-to-kinetic friction transitions, whole-run timing and native rendering still have engine differences. The isolated Suzanne rebound and spin comparisons are recorded separately.",
-        "The native render uses per-frame integration and the Web port derives the pose from its simulation clock. The Newton body coupling remains open.",
+        "The native render uses per-frame integration and the Web port derives the pose from its simulation clock. Both Suzanne profiles include the separate 2-unit aircraft body with a visible Newton 3.14 vertex-cloud hull. The archived face cooker and whole-run solver equivalence remain open.",
         "Unhosted model studies do not gain invented native modes. ZombieKiller hunt remains a web reconstruction."
       ],
       "verification": [
@@ -536,7 +536,7 @@
       "id": "native-rendering",
       "state": "partial",
       "evidence": "docs/REVIVAL_AND_UX.md",
-      "next": "The Room2 shadow demo has the original TVM shell, SDK-generated teapot, DDS maps, light pose and measured A/D camera orbit. The Studio also offers 15-degree orbit buttons. The cube-depth kernel, source water and remaining shader/sky bindings have explicit renderer differences."
+      "next": "The Room2 shadow demo has the original TVM shell, SDK-generated teapot, DDS maps, light pose, measured A/D orbit and the 25-sample TV3D shadow kernel. WebGL packs the vertex-interpolated radial depth into the Three.js point-shadow atlas. Source water and remaining shader/sky bindings retain their documented renderer differences."
     },
     {
       "id": "prototype-native-fidelity",

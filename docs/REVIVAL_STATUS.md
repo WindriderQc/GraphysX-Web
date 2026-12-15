@@ -31,9 +31,10 @@ est branché dans les deux profils avec sa géométrie TVM et les sept points du
 XML StockRoom retrouvé. Son septième point diffère de la variante BallZ2015.
 Les mesures de la DLL TV3D 6.5 établissent l’avance et la visée du vol. Les
 deux scènes utilisent la corde à 0,1 intervalle et une vitesse nominale de
-5 unités source/s. Le maillage suit la spline et le corps Newton est
-initialisé à (5, 5, 5). L’enveloppe et la chute ont été mesurées avec
-Newton 3.14 sur un sol isolé. Les contacts en jeu restent à qualifier.
+5 unités source/s. Le maillage suit la spline et le corps physique est
+initialisé à (5, 5, 5), avec une enveloppe translucide visible en jeu.
+Les deux Suzanne reprennent l’impact bille-avion, comparé entre Newton
+et Rapier et enregistré dans la scène du Studio.
 [Corps de l’avion](NATIVE_GAMEPLAY_REVIVAL.md#corps-physique-de-lavion).
 La scène s’inspecte via **Vue du trajet** et s’édite dans le Studio. La conduite
 Scene3D retrouve le clic maintenu, le couple progressif, la cage
@@ -85,9 +86,15 @@ reprennent (0, 15, 0). L’entrée reprend la pose initiale de la caméra.
 flèches du Studio tournent par pas de 15° et **Vue de départ** replace la
 caméra. Les commandes sont aussi disponibles sur la scène rouverte depuis
 **Mes créations**. [Mesure de l’orbite](#orbite-room2)
-Le rendu utilise le filtrage d’ombre actuel. Les 25
-échantillons cubiques et la profondeur D3D restent documentés dans la
-source du démonstrateur. La galerie de comparaison meshlight reste disponible.
+Room2 projette les ombres de la salle et de la théière avec le filtre
+TV3D à 25 échantillons. Le passage de profondeur interpole la distance à
+la lumière par sommet et masque l’alpha inférieur à 0,2. Le calcul
+reprend le biais 0,98, les décalages de 0,0001 et la soustraction
+`1 / 7 − 0,001` par échantillon couvert. WebGL stocke les six faces de
+1 024 × 1 024 texels dans l’atlas Three.js et y encode la profondeur radiale.
+L’atlas et son encodage adaptent le cubemap flottant du démonstrateur.
+Les nouvelles compositions sauvegardent le choix du filtre dans le
+matériau. La galerie de comparaison meshlight reste disponible.
 [Source et paramètres épinglés](../scripts/vendor-shadow-room2.mjs)
 
 ### Orbite Room2

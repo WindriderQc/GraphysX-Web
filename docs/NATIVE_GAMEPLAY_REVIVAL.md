@@ -236,7 +236,8 @@ intègre la distance estimée le long de la spline pour retrouver le
 paramètre à partir de son horloge, quelle que soit la cadence de rendu.
 Le modèle pivote de 180° sur son support pour mettre le nez dans le sens
 du déplacement. Six segments jaunes représentent le tracé de référence.
-Le Web utilise encore un avion visuel.
+Le Web affiche la géométrie TVM en vol et une enveloppe translucide pour
+que la position du corps physique soit lisible pendant la partie.
 
 **Vue du trajet** cadre le plateau et le vol avant de jouer. La caméra
 native reprend la main au lancement. Les scènes fraîchement ouvertes à
@@ -261,14 +262,34 @@ Dans la DLL TV3D épinglée, `CTVMesh::SetMatrix` conserve le chemin actif.
 La mise à jour du maillage reprend la position et l’orientation de la
 spline. Le moteur physique dispose de son propre corps.
 
-Sur une copie de Newton 3.14, le test isolé avec les 5 367 sommets du TVM,
-la tolérance source et la boîte du sol de `CLScene::addFloor` a produit
-une enveloppe de 11 sommets. En partant de (5, 5, 5), le corps se pose
-près de (3,75, 1,82, 3,67). Ce banc utilise l’API Newton à nuage de
-sommets et le sol seul. Les contacts avec le plateau et la bille en jeu
-restent à mesurer. La DLL Newton archivée avec l’API de faces demande
-`VCAMP120D.dll`. Le test des deux moteurs dans une même fenêtre bloque
-actuellement à l’initialisation du périphérique Direct3D 9.
+Le banc isolé charge les 5 367 sommets du TVM dans Newton 3.14 avec
+`NewtonCreateConvexHull` et la tolérance de 0,05. L’enveloppe de 11 sommets
+sert de maillage et de collision dans les deux Suzanne. Le chargement
+historique passait par `NewtonCreateConvexHullFromMesh` sur les faces.
+La DLL archivée avec l’ancienne API de faces demande `VCAMP120D.dll`.
+La mesure de chute précédente plaçait le centre physique du sol une unité
+trop haut. `CLPhysGeom::loadBody` le descend de la moitié de l’épaisseur.
+
+La bille de masse 1 et le corps de masse 2 échangent une impulsion et
+prennent du spin. Le banc compare une frappe longitudinale et une frappe
+oblique, sans sol ni gravité. Newton et Rapier détectent les deux impacts
+aux pas 20 et 21. La vitesse longitudinale du corps après le premier
+contact vaut respectivement 0,685 et 0,804 unité/s en frappe longitudinale.
+En frappe oblique, elle vaut 1,087 et 1,345 unité/s. La souplesse et la
+répartition de l’impulsion dépendent encore du solveur.
+[Mesures Newton](../src/content/suzanne-airframe.json).
+
+Les deux jeux créent le corps physique à la pose source, avec sa masse,
+son inertie ramenée à l’échelle Web et son amortissement. Les coefficients
+de contact de Rapier sont réglés pour la paire bille-avion. Le parcours
+navigateur teste un impact dirigé dans chaque jeu puis rejoue le contact
+après sauvegarde et réouverture dans le Studio. La composition XML de
+Suzanne 2 conserve aussi son propre avion `Airplane.x`, chargé à une autre
+position. Les sauvegardes d’une nouvelle composition contiennent
+l’enveloppe et ses réglages.
+[Sonde x86](../scripts/probe-suzanne-airframe-newton.cs) ·
+[Comparaison Rapier](../scripts/probe-suzanne-contacts.mjs) ·
+[Parcours navigateur](../scripts/smoke-suzanne-contacts.mjs).
 
 ## Les helpers d’ArduinoGUI retrouvés
 
