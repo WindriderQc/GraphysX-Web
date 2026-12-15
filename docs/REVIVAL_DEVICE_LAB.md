@@ -14,6 +14,29 @@ Le **Banc actuel** porte le laboratoire 2D du prototype Web dans une présentati
 
 Le sonar conserve les **182 angles natifs** (91 aller + 91 retour, pas de 2°), avec des distances synthétiques. Les profils historiques de simulation émettent des réponses RX synthétiques, et la carte RTC rejoue le ping défini dans son firmware. L’historique est borné à 20 lignes. Les mouvements du robot et la lampe MeArm demandent d’armer la simulation. Une perte de focus désarme et libère les entrées. Le clavier est ignoré dans les champs de saisie et les contrôles usuels.
 
+## Commandes 3D Atmel de 2003
+
+Le panneau d’accueil CubX Atmel ouvre le profil **AtmelCubx** sur les huit
+commandes du chargeur de 2003. Le C++ enregistre huit billboards de
+206 × 205, séparés par 150 unités, de X −500 à X 550 à Y 750. La copie de
+`ClosedIc.bmp` et celle d’`OpenedIcon.bmp` concordent avec les bitmaps
+publiés. Le blanc est la couleur transparente du chargeur.
+
+Un clic sur le modèle bascule l’image et envoie la trame simulée D ou E avec
+l’octet brut 0 à 7, avec les mêmes commandes accessibles au clavier dans le
+panneau. Le cadrage frontal des quads est adapté au navigateur. La disposition,
+les textures et le dernier état des images sont sauvegardables dans le Studio.
+Le banc simule l’application Windows, avec un accusé de réception synthétique.
+Le profil de la carte RTC conserve le comportement D/E distinct du firmware
+retrouvé. [Empreintes et placements](../src/content/atmel-io-controls-source.json)
+
+Le contrôle d’archive confirme les huit branches du clic C++ et les deux
+bitmaps en lecture seule.
+
+```powershell
+node scripts/vendor-atmel-io-controls.mjs --check --datalake=E:/Media/Datalake
+```
+
 ## Carte RTC retrouvée
 
 Le profil **Atmel · carte RTC retrouvée** est accessible depuis le panneau

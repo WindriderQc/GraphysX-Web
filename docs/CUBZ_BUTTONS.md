@@ -137,6 +137,19 @@ node scripts/vendor-cubz-button-references.mjs --archive=C:/Users/Yanik/codes/Gr
 
 ## Current, deliberately reconstructed actions
 
+La recherche dans le contenu des modèles a couvert 2 351 fichiers locaux
+en ASCII et en UTF-16. La lecture décompressée de 99 modèles dans les deux
+RAR CubX et Atmel a retrouvé `Btn1` à `Btn8` dans `CubXBtns.max`.
+Ces noms appartiennent aux huit volumes de sélection extérieurs dont les
+TVM sont déjà disponibles dans le même RAR. Les 32 touches internes et
+`BtnExit.tvm` gardent leur statut de références à retrouver. Le contrôleur
+et son gestionnaire de menu restent les preuves de la répartition en huit
+groupes et de la visibilité de la sortie.
+
+Le panneau voisin **CubX Atmel** rend accessibles les huit commandes IO de
+2003. Les tailles, positions, bitmaps et envois D/E de ces commandes sont
+établis par le chargeur Atmel. [Reprise des commandes IO](REVIVAL_DEVICE_LAB.md#commandes-3d-atmel-de-2003)
+
 La passe du 15 décembre a comparé les nouvelles copies de sauvegarde, 17
 conteneurs lisibles et les noms récupérables du ZIP Unity tronqué. Les 33
 modèles restent sans correspondance. Les huit cubes sélectionnent bien les
