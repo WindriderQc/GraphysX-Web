@@ -18,14 +18,17 @@ assert.equal(digest(readFileSync(new URL("../public/assets/audio/ballz2015/coin.
 assert.equal(digest(readFileSync(new URL("../public/assets/textures/suzanne1/particle.dds", import.meta.url))), pickup.texture.sha256);
 assert.equal(digest(readFileSync(new URL("../public" + pickup.texture.url, import.meta.url))), pickup.texture.pngSha256);
 
-for (const [file, sha256] of [...course.sources, [course.arena.path, course.arena.sha256], [course.arrow.path, course.arrow.sha256]]) {
+const { arena, arrow } = course;
+for (const [file, sha256] of [...course.sources, [arena.path, arena.sha256], [arena.texture.path, arena.texture.sha256], [arrow.path, arrow.sha256]]) {
   assert.equal(digest(readFileSync(path.join(archive, course.archive, file))), sha256, file);
 }
 assert.equal(digest(readFileSync(path.join(stockroom, course.activeXml.path))), course.activeXml.sha256);
-assert.equal(digest(readFileSync(new URL("../public" + course.arrow.url, import.meta.url))), course.arrow.sha256);
-const surface = readFileSync(new URL("../public" + course.arena.url, import.meta.url));
-assert.equal(digest(surface), course.arena.portableSha256);
-assert.equal(JSON.parse(surface).sourceSha256, course.arena.sha256);
+for (const { url, sha256 } of [arrow, arena.texture]) {
+  assert.equal(digest(readFileSync(new URL("../public" + url, import.meta.url))), sha256);
+}
+const surface = readFileSync(new URL("../public" + arena.url, import.meta.url));
+assert.equal(digest(surface), arena.portableSha256);
+assert.equal(JSON.parse(surface).sourceSha256, arena.sha256);
 const backup = "Archive/bckup/BallZ2015.bckup/Media";
 const cases = [
   { id: "ballz2015", file: `${backup}/Suzanne1.obj`, root: archive, sha256: "79bbed2a175ee6e56e5e54eb12d21ab1bd7c23d8a22aa10e580bbfa3aef74f38", count: 12 },

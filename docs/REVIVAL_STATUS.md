@@ -202,7 +202,8 @@ meilleurs temps nommés, en secondes entières, dans le navigateur.
 Le formulaire natif charge le XML StockRoom avec l’avion et Zack. Pour
 le parcours Web, le support physique est `Suzanne1.blend.x`, retrouvé dans
 l’autre XML de la sauvegarde BallZ2015. Son maillage à l’échelle native
-passe sous les douze positions OBJ. La caméra, l’éclairage et les
+passe sous les douze positions OBJ et garde la texture `Suzanne1UV.png`
+d’origine. La caméra, l’éclairage et les
 commandes souris, clavier et tactiles suivent le moteur actuel. Le
 fondu de l’éclat utilise aussi le moteur Web. Le Studio reprend le
 parcours avec ses règles et les douze anneaux prêts à jouer.

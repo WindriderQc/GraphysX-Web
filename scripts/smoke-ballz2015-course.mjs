@@ -109,6 +109,7 @@ try {
 
   await page.click("[data-course-studio]");
   await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  assert.equal(await page.locator(".gx-ring-field").count(), 0);
   const studio = await sceneDocument(page);
   assert.equal(studio.id, started.id);
   assert.deepEqual(studio.rules, started.rules);

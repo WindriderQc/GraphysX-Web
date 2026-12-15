@@ -9,7 +9,14 @@
   width: min(250px, calc(100% - 32px));
   text-align: right;
 }
-.gx-ballz2015-toolbar p { font-size: 13px; }
+.gx-ballz2015-toolbar p {
+  margin: 0 0 7px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: #e7f3ef;
+  background: #102936f5;
+  font-size: 13px;
+}
 .gx-ballz2015-toolbar p:empty { display: none; }
 :root[data-gx-mode="play"]:has(.gx-ballz2015-toolbar:not([hidden])) .gx-bz-hint { display: none; }
 .gx-ballz2015-records {
