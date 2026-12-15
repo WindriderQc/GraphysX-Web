@@ -1470,8 +1470,8 @@ if (appParam === "quest3") {
             {
               id: "archive-shadow-room2",
               label: "Salle d’ombres Room2",
-              summary: "La salle Room2 et la théière du démonstrateur TV3D, avec son point lumineux d’origine.",
-              meta: "HLSL #23 · scène éditable",
+              summary: "Explore la salle et la théière du démonstrateur TV3D avec sa caméra d’origine.",
+              meta: "HLSL #23 · orbite A/D · scène éditable",
               open: async () => {
                 const { composeShadowRoom2, frameShadowRoom2 } = await import("./archive-shadow-room2-scene");
                 if (nestorBlockedByLiveSession()) return;
@@ -1810,7 +1810,20 @@ if (appParam === "quest3") {
       });
     }
     let welcomeSyncQueued = false;
-    host.world.subscribeEvents(() => {
+    let disposeRoom2Camera: (() => void) | undefined;
+    host.world.subscribeEvents(event => {
+      if (event.type === "world.loaded") {
+        const isRoom2 = event.data.worldId === "archive-shadow-room2";
+        if (!isRoom2 || event.data.reason === "replace") {
+          disposeRoom2Camera?.();
+          disposeRoom2Camera = undefined;
+        }
+        if (isRoom2 && !disposeRoom2Camera) {
+          void import("./archive-shadow-room2-scene").then(({ SHADOW_ROOM2_ID, mountShadowRoom2Camera }) => {
+            if (!disposeRoom2Camera && host.world.getClock().worldId === SHADOW_ROOM2_ID) disposeRoom2Camera = mountShadowRoom2Camera(root, host);
+          }).catch((error: unknown) => showStartupError(root, error));
+        }
+      }
       if (welcomeSyncQueued) return;
       welcomeSyncQueued = true;
       queueMicrotask(() => {

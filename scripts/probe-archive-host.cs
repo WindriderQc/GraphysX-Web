@@ -16,6 +16,11 @@ internal static class ArchiveHostProbe {
         }
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Point {
+        public float X, Y, Z;
+    }
+
     [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
     private static extern IntPtr LoadLibraryExW(string file, IntPtr handle, uint flags);
     [DllImport("kernel32.dll", ExactSpelling=true, SetLastError=true)]
@@ -45,6 +50,10 @@ internal static class ArchiveHostProbe {
     private delegate void SetFloat(IntPtr instance, float value);
     [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
     private delegate void Pose(IntPtr actor, float x, float y, float z);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate void Mode(IntPtr instance, int mode);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate IntPtr Orbit(IntPtr instance, out Point result, ref Point center, float radius, float horizontal, float vertical);
     [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
     private delegate IntPtr BoneName(IntPtr actor, int index);
     [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
@@ -84,12 +93,38 @@ internal static class ArchiveHostProbe {
         }
     }
 
+    private static void Room2Camera() {
+        IntPtr engine = Marshal.AllocHGlobal(4), math = Marshal.AllocHGlobal(4);
+        Import<Construct>("??0CTVEngine@@QAE@XZ")(engine);
+        Import<Construct>("??0CTVMathLibrary@@QAE@XZ")(math);
+        try {
+            Import<Mode>("?SetAngleSystem@CTVEngine@@QAEXW4cCONST_TV_ANGLE@@@Z")(engine, 1);
+            var orbit = Import<Orbit>("?MoveAroundPoint@CTVMathLibrary@@QAE?AUcTV_3DVECTOR@@PAU2@MMM@Z");
+            var center = new Point { Y = 20 };
+            Console.WriteLine("yawDegrees,x,y,z");
+            foreach (float angle in new[] { 0.01f, 30.01f, -29.99f, 90f, 180f, 270f }) {
+                Point position;
+                orbit(math, out position, ref center, 50, angle, 0);
+                Console.WriteLine("{0:R},{1:R},{2:R},{3:R}", angle, position.X, position.Y, position.Z);
+            }
+        } finally {
+            Import<Proc>("??1CTVMathLibrary@@QAE@XZ")(math);
+            Import<Proc>("??1CTVEngine@@QAE@XZ")(engine);
+            Marshal.FreeHGlobal(math);
+            Marshal.FreeHGlobal(engine);
+        }
+    }
+
     private static int Main(string[] args) {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         string scratch = AppDomain.CurrentDomain.BaseDirectory;
         Environment.CurrentDirectory = scratch;
         module = LoadLibraryExW(Path.Combine(scratch, "TV3D65.dll"), IntPtr.Zero, 0x900);
         if (module == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
+        if (args.Length == 1 && args[0] == "room2-camera") {
+            Room2Camera();
+            return 0;
+        }
         IntPtr window = CreateWindowExW(0, "STATIC", "StockRoom actor probe", 0x80000000, 0, 0, 64, 64, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
         if (window == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
         IntPtr engine = Marshal.AllocHGlobal(4), scene = Marshal.AllocHGlobal(4);

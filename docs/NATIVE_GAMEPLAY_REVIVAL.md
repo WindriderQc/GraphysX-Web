@@ -236,8 +236,7 @@ intègre la distance estimée le long de la spline pour retrouver le
 paramètre à partir de son horloge, quelle que soit la cadence de rendu.
 Le modèle pivote de 180° sur son support pour mettre le nez dans le sens
 du déplacement. Six segments jaunes représentent le tracé de référence.
-Le vol est visuel. La masse et la position initiale C++ restent documentées
-pour une reprise du couplage Newton.
+Le Web utilise encore un avion visuel.
 
 **Vue du trajet** cadre le plateau et le vol avant de jouer. La caméra
 native reprend la main au lancement. Les scènes fraîchement ouvertes à
@@ -251,6 +250,25 @@ La vérification par rapport aux fichiers conservés
 s’exécute avec `node scripts/vendor-suzanne-airplane.mjs --check --audit-source`.
 L’option `--stockroom=<répertoire>` permet d’indiquer une copie du StockRoom.
 [Relevé du vol](../src/content/suzanne-airplane.json).
+
+### Corps physique de l’avion
+
+`Scene3D/GamePlayScreen.cpp` crée AirplaneLP à (5, 5, 5) avant de lui
+assigner sa spline. Le corps Newton a une masse de 2 et une enveloppe convexe
+générée à partir des triangles du TVM, avec une tolérance de 0,05.
+`GraphysX_1/DynamicMesh.cpp` transmet la matrice Newton au maillage.
+Dans la DLL TV3D épinglée, `CTVMesh::SetMatrix` conserve le chemin actif.
+La mise à jour du maillage reprend la position et l’orientation de la
+spline. Le moteur physique dispose de son propre corps.
+
+Sur une copie de Newton 3.14, le test isolé avec les 5 367 sommets du TVM,
+la tolérance source et la boîte du sol de `CLScene::addFloor` a produit
+une enveloppe de 11 sommets. En partant de (5, 5, 5), le corps se pose
+près de (3,75, 1,82, 3,67). Ce banc utilise l’API Newton à nuage de
+sommets et le sol seul. Les contacts avec le plateau et la bille en jeu
+restent à mesurer. La DLL Newton archivée avec l’API de faces demande
+`VCAMP120D.dll`. Le test des deux moteurs dans une même fenêtre bloque
+actuellement à l’initialisation du périphérique Direct3D 9.
 
 ## Les helpers d’ArduinoGUI retrouvés
 

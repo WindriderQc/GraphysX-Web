@@ -536,7 +536,7 @@
       "id": "native-rendering",
       "state": "partial",
       "evidence": "docs/REVIVAL_AND_UX.md",
-      "next": "The Room2 shadow demo has the original TVM shell, SDK-generated teapot, DDS maps and source light pose. Its cube-depth kernel, source water and remaining shader/sky bindings still have explicit renderer differences."
+      "next": "The Room2 shadow demo has the original TVM shell, SDK-generated teapot, DDS maps, light pose and measured A/D camera orbit. The Studio also offers 15-degree orbit buttons. The cube-depth kernel, source water and remaining shader/sky bindings have explicit renderer differences."
     },
     {
       "id": "prototype-native-fidelity",

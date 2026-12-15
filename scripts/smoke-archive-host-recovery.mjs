@@ -83,6 +83,25 @@ async function waitForRoom2Materials() {
   });
 }
 
+const room2Pose = () => page.evaluate(() => {
+  const host = window.__GRAPHYSX_HOST__;
+  return { position: host.camera.position.toArray(), target: host.orbitTarget.toArray() };
+});
+
+async function checkRoom2Orbit() {
+  // Direct TV3D MoveAroundPoint capture with the demo's 0.01° starting yaw and two 15° steps.
+  const left = page.getByRole("button", { name: "Orbite Room2 à gauche" });
+  await left.click();
+  await left.click();
+  const measured = await room2Pose();
+  const native = [25.0075531, 20, -43.2969];
+  assert.ok(Math.max(...measured.position.map((value, i) => Math.abs(value - native[i]))) < .0001, JSON.stringify(measured));
+  assert.deepEqual(measured.target, [0, 0, 0]);
+  await page.getByRole("button", { name: "Vue de départ" }).click();
+  assert.deepEqual((await room2Pose()).position.map(Math.round), [0, 20, 20]);
+  return measured;
+}
+
 try {
   await openBrowser();
   for (const number of [1, 2]) {
@@ -123,6 +142,12 @@ try {
   await page.click(".gx-go-archive");
   await page.click('[data-scene-id="archive-shadow-room2"]');
   await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  const room2Controls = page.getByRole("group", { name: "Caméra Room2" });
+  await room2Controls.waitFor();
+  await page.click('[data-studio-action="undo"]');
+  await room2Controls.waitFor({ state: "detached" });
+  await page.click('[data-studio-action="redo"]');
+  await room2Controls.waitFor();
   await waitForRoom2Materials();
   const shadowScene = await sceneDocument(page);
   assert.equal(shadowScene.id, "archive-shadow-room2");
@@ -138,6 +163,27 @@ try {
   assert.deepEqual(light.transform.position, [0,15,0]);
   assert.equal(light.castShadow, true);
   await capture("shadow-room2");
+  const room2Orbit = await checkRoom2Orbit();
+  const orbitKey = async (key, sign) => {
+    await page.keyboard.down(key);
+    try {
+      await page.waitForFunction(direction => window.__GRAPHYSX_HOST__.camera.position.x * direction > 5, sign);
+    } finally {
+      await page.keyboard.up(key);
+    }
+  };
+  await orbitKey("a", 1);
+  await capture("shadow-room2-orbit");
+  await page.getByRole("button", { name: "Vue de départ" }).click();
+  await orbitKey("d", -1);
+  const beforeInput = await room2Pose();
+  const objectSearch = page.getByRole("searchbox", { name: "Trouver un objet", exact: true });
+  await objectSearch.press("a");
+  assert.equal(await objectSearch.inputValue(), "a");
+  const afterInput = await room2Pose();
+  assert.ok(Math.max(...afterInput.position.map((value, i) => Math.abs(value - beforeInput.position[i]))) < .0001);
+  assert.deepEqual(canonicalScene(await sceneDocument(page)), canonicalScene(shadowScene), "Camera moves must never modify the scene");
+  await objectSearch.fill("");
   await saveAndReopen("Salle Room2", "archive-shadow-room2");
   await waitForRoom2Materials();
   await capture("shadow-room2-cold");
@@ -154,10 +200,18 @@ try {
     return (right - left) * innerWidth / 2;
   });
   assert.ok(teapotWidth > 144, "The reopened Room2 camera must keep the teapot readable: " + teapotWidth);
-  receipts.push({ room2: true, roomTriangles: 56, teapotTriangles: 2256, savedRoom2: true, teapotWidth });
+  await checkRoom2Orbit();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Orbite Room2 à droite" }).click();
+  assert.ok((await room2Pose()).position[0] < -12);
+  await capture("shadow-room2-mobile-orbit");
+  await page.goto(new URL("?intro=0", base).href);
+  await page.locator(".gx-welcome--center").waitFor();
+  assert.equal(await page.locator(".gx-room2-camera").count(), 0);
+  receipts.push({ room2: true, roomTriangles: 56, teapotTriangles: 2256, savedRoom2: true, teapotWidth, room2Orbit });
   assert.deepEqual(errors, []);
   await writeFile(path.join(output, "host-recovery.json"), JSON.stringify({ passed: true, base, receipts }, null, 2));
-  console.log("PASS Room2 archive entry, original teapot and material maps, light and cold Studio reopen");
+  console.log("PASS Room2 source model, materials, A/D orbit, touch controls and cold Studio reopen");
 } catch (error) {
   if (page && !page.isClosed()) await capture("host-recovery-failure").catch(() => {});
   throw error;
