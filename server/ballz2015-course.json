@@ -1,0 +1,88 @@
+{
+  "id": "ballz2015",
+  "archive": "Archive/bckup/BallZ2015.bckup",
+  "sources": [
+    [
+      "Anneaux.h",
+      "2d4f2f0132823a00dc3ddbe2b6b15e2b700df2707575d1e7a42c3e971d0b9813"
+    ],
+    [
+      "3DScenes.cpp",
+      "c3c89299ea0117129972b1266bd47b4c199227bd9bdc9a1a48cfab7fb8a8a740"
+    ],
+    [
+      "3DObject.cpp",
+      "2333ee21159da9e5925a319cfd0de907ceba96d278807b18d533ba1bdfe7bf18"
+    ],
+    [
+      "CLBallZ.cpp",
+      "7464e128ef72e56e5cef910b098c810ae63f8c431083e9b04c2c20b7a781fb0f"
+    ],
+    [
+      "Displayer.cpp",
+      "73e4a195aa7d57d51425b35a0f1e6396d48a2a49b4b47a8e5c2480f22e3cd0fc"
+    ],
+    [
+      "HighScoreForm.h",
+      "1619a50d640f3646fc756723bbae1ad23ffb6a3d2a3fa7b892ff120b7d87d7c3"
+    ],
+    [
+      "MainForm.h",
+      "37eb2edc5911198ad5bcf3ded2462a36422604e2c727b12f139d8ed8f7bcb7a6"
+    ],
+    [
+      "Media/Suzanne1.xml",
+      "3e7424e371346b88da44fbbff1506dea2bb3bc18b76bc792ce41c01f4fa5228e"
+    ]
+  ],
+  "activeXml": {
+    "path": "Suzanne1.xml",
+    "sha256": "b800a23e57d9fbba18dfa4d9ab080b348b86dafa72febe946e191bfca5110474"
+  },
+  "arena": {
+    "path": "Media/Suzanne1.blend.x",
+    "sha256": "6fd678dadd802012e200ec94b2253be2f38976bf16935cfd4ec236f5840774fc",
+    "asset": "archive-xml-suzanne-level",
+    "url": "/assets/ports/archive-xml-suzanne-level.json",
+    "portableSha256": "9aff1291dc20c1b206e28e1c80a24ffe62d3412f5979104d3cf184aeca917ed7",
+    "texture": {
+      "path": "Media/Suzanne1UV.png",
+      "url": "/assets/textures/Suzanne1UV.png",
+      "sha256": "1826ee3f5e7dd6d15003a5fde3c1083b31aceb048ff6b8643670b7a4333c867c"
+    }
+  },
+  "arrow": {
+    "path": "Media/FireArrow800.JPG",
+    "sha256": "748394f0d3d5308f410f71a7ec0f5e888ee8f708654ad140a73cd026cfcb569f",
+    "url": "/assets/textures/ball/FireArrow800.jpg",
+    "asset": "archive-ballfire"
+  },
+  "player": {
+    "position": [
+      -2,
+      1.5,
+      -2
+    ],
+    "radius": 0.1,
+    "mass": 5,
+    "aimRadiusMultiplier": 0.85,
+    "maximumTorque": 0.5
+  },
+  "rings": {
+    "count": 12,
+    "radius": 0.05,
+    "toFinish": 2
+  },
+  "records": {
+    "file": "HighScores.xml",
+    "slots": 4,
+    "timeUnit": "seconds",
+    "order": "ascending"
+  },
+  "notes": [
+    "The launcher reads the StockRoom XML with the plane and a Zack billboard. The archived BallZ2015 Media XML binds Suzanne1.blend.x. The Web course combines that exact surface with the active OBJ ring positions.",
+    "Both Newton colliders are spheres. The native rules increment the score per contact and open the result when ten rings remain. The Rapier-backed course tests the sum of the two radii.",
+    "The Web keeps four named times in browser storage. The archived form explicitly used placeholder scores on a fresh installation.",
+    "Camera, support choice, controls, transparencies and the completion dialog are adapted for the Web."
+  ]
+}

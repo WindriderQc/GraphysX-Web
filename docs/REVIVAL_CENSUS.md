@@ -713,14 +713,14 @@ Contrôles liés : [archive-prototypes.test.mjs](../test/archive-prototypes.test
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 150 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La visite reprend les 12 sommets OBJ et les 3 et 60 points des deux tables XML. L’effet de ramassage BallZ2015 rejoue l’éclat rouge et le son de pièce sur l’anneau choisi, avec un émetteur modifiable et sauvegardable dans le Studio. Le laboratoire ppl.shade garde le matériau ZRing de Scene3D.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La visite reprend les 12 sommets OBJ et les 3 et 60 points des deux tables XML. BallZ2015 rejoue l’éclat et le son sur l’anneau choisi. Le parcours combine le maillage Suzanne de la sauvegarde avec les contacts sphériques, la fiche des quatre temps après deux anneaux et le Studio. Le laboratoire ppl.shade garde le matériau ZRing de Scene3D.
 
 - Accueil → Archives → Anneaux · les tracés de BallZ — [?app=ring-field](https://graphysx.specialblend.ca/?app=ring-field) ; [branchement](../src/main.ts).
 - Accueil → Archives — `archive-ppl-lab` ; [branchement](../src/main.ts).
 
-À poursuivre : Le jeu complet et ses contacts Newton restent à rapprocher. Le fondu et l’intégrateur de particules sont des adaptations Web. L’association entre la table StockRoom et un hôte précis reste indéterminée.
+À poursuivre : Le support du parcours vient de l’autre XML BallZ2015. Certains objets du host natif, dont la formation et l’ascenseur, restent à intégrer. Le fondu, l’intégrateur et les commandes sont des adaptations Web. L’association entre la table StockRoom à trois points et un hôte précis reste indéterminée.
 
-Implémentation / données : [src/archive-ring-field-app.ts](../src/archive-ring-field-app.ts), [src/content/ballz-ring-field.json](../src/content/ballz-ring-field.json), [server/ballz2015-pickup.json](../server/ballz2015-pickup.json), [src/archive-ppl-scene.ts](../src/archive-ppl-scene.ts), [src/archive-ppl-material.ts](../src/archive-ppl-material.ts).
+Implémentation / données : [src/archive-ring-field-app.ts](../src/archive-ring-field-app.ts), [src/content/ballz-ring-field.json](../src/content/ballz-ring-field.json), [server/ballz2015-pickup.json](../server/ballz2015-pickup.json), [server/ballz2015-course.json](../server/ballz2015-course.json), [src/ballz2015-course-app.ts](../src/ballz2015-course-app.ts), [src/archive-ppl-scene.ts](../src/archive-ppl-scene.ts), [src/archive-ppl-material.ts](../src/archive-ppl-material.ts).
 
 Contrôles liés : [vendor-ballz-ring-field.mjs](../scripts/vendor-ballz-ring-field.mjs), [smoke-ballz-ring-field.mjs](../scripts/smoke-ballz-ring-field.mjs), [native-particles.test.mjs](../test/native-particles.test.mjs), [smoke-ppl.mjs](../scripts/smoke-ppl.mjs).
 
