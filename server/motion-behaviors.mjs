@@ -1,6 +1,6 @@
 /** Shared document/runtime validation for source animation and kinematic flight. */
 export const MOTION_FIELDS = Object.freeze({
-  keyframes: Object.freeze(["id", "type", "durationSeconds", "startSeconds", "loop", "positions", "rotations", "scales", "visibility"]),
+  keyframes: Object.freeze(["id", "type", "durationSeconds", "startSeconds", "loop", "positions", "rotations", "scales", "visibility", "carryContacts"]),
   flight: Object.freeze(["id", "type", "speed", "rollRateDegrees", "pitchUpDegrees", "pitchDownDegrees", "forwardAxis"]),
 });
 
@@ -20,6 +20,8 @@ export function validateMotionBehavior(behavior) {
   if (!Number.isFinite(behavior.durationSeconds) || behavior.durationSeconds <= 0 || behavior.durationSeconds > 3600) throw new Error("keyframes.durationSeconds must be > 0 and <= 3600");
   if (behavior.startSeconds !== undefined && (!Number.isFinite(behavior.startSeconds) || behavior.startSeconds < 0 || behavior.startSeconds > 1e9)) throw new Error("Invalid keyframes.startSeconds");
   if (behavior.loop !== undefined && typeof behavior.loop !== "boolean") throw new Error("keyframes.loop must be boolean");
+  if (behavior.carryContacts !== undefined && typeof behavior.carryContacts !== "boolean") throw new Error("keyframes.carryContacts must be boolean");
+  if (behavior.carryContacts && !behavior.positions?.length && !behavior.rotations?.length) throw new Error("keyframes.carryContacts requires position or rotation keys");
   if (!behavior.positions?.length && !behavior.rotations?.length && !behavior.scales?.length && !behavior.visibility?.length) throw new Error("Keyframes require a position, rotation, scale or visibility track");
   for (const [name, width] of [["positions", 4], ["rotations", 5], ["scales", 4]]) {
     const keys = behavior[name];

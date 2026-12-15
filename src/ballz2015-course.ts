@@ -1,6 +1,7 @@
 import type { AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 import { BALLZ2015_PICKUP_PRESET } from "./agent-world-native-particles";
 import source from "../server/ballz2015-course.json";
+import { ballz2015HostEntities } from "./ballz2015-host-scene";
 
 export const BALLZ2015_BALL = "ballz2015-ball";
 export const BALLZ2015_AIM = "ballz2015-ball-aim";
@@ -55,6 +56,7 @@ export function buildBallz2015Course(rings: AgentWorldEntityDefinition[]): Agent
         emitter: { preset: BALLZ2015_PICKUP_PRESET, enabled: false },
         interactions: [{ id: "coin", type: "play-sound", label: "Son de pièce", sound: "coin", positional: false }],
       },
+      ...ballz2015HostEntities(),
     ],
     rules: {
       schema: "graphysx.agent-rules/v1", subjectId: BALLZ2015_BALL,

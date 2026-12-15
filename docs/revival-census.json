@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-census/v1",
-  "reviewed": "2026-12-13",
+  "reviewed": "2026-12-15",
   "source": {
     "path": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
     "date": "2026-07-18",
@@ -9,6 +9,48 @@
     "snapshot": "test/fixtures/revival/census-2026-07-18.md"
   },
   "scope": "Source-to-product reconciliation, not a completion score, full historical fidelity, or acceptance of every route on this revision.",
+  "backlog": [
+    {
+      "title": "1. CubZ et lignée CubX",
+      "work": "Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. Certaines touches étaient sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Retrouver aussi la lignée exacte des seize acteurs CubX, les réglages du screensaver, l’horloge, l’alphabet et les commandes domotiques.",
+      "references": ["CUBZ_BUTTONS.md", "CUBX_ATMEL.md"]
+    },
+    {
+      "title": "2. Fichiers et compositions encore à retrouver",
+      "work": "Chercher ArcheChinois.TVM pour MyWorld Copy et bush1.X pour Bushx1 et ses deux copies de TestWorld. Relier chacun des trois XML à sa version de chargeur et à son contexte physique. Chercher e1impact.dds sous Resources/space_textures/Sprite, les copies Machina de clumpy_blurry.dds et flash3.dds, Metal03_normal.bmp sans suffixe pour ArduinoGUI Level 3, et NoteMgrGUI.layout avec ses éventuels callbacks, données et règles de persistance. Retrouver l’assemblage de CommonRoom1 avec sky.tvm et l’hôte de la table StockRoom à trois anneaux. Conserver les remplacements identifiés dans les visites tant que les sources correspondantes manquent.",
+      "references": ["XML_WORLDS_REVIVAL.md", "EMITTER_ANIMATION_REVIVAL.md", "NATIVE_GAMEPLAY_REVIVAL.md", "REVIVAL_STATUS.md"]
+    },
+    {
+      "title": "3. BallZ2015 après ce lot",
+      "work": "Recouper les autres objets construits par le host avec le formulaire réellement lancé, notamment les boîtes de test, les objets de décor et le chargement StockRoom avec Zack et l’avion. Retrouver des séquences BigWay sauvegardées et le flux natif d’enregistrement des poses si une révision les fournit. Qualifier les butées et l’accrochage Newton, les extrêmes de contact, le fondu du ramassage, le rendu TV3D du feu et la conduite. Le plateau, son pied, les huit poses de départ et les huit images du feu sont dans le parcours Web.",
+      "references": ["REVIVAL_STATUS.md", "PROTOTYPES_REVIVAL.md"]
+    },
+    {
+      "title": "4. Règles, HUD, caméras et petits jeux",
+      "work": "Relier les anciennes destinations de course, vérifier les helpers de score, caméra et fin de course, puis les contrôleurs et poses manquants des arènes ASCII et des pistes de 2011. Qualifier les deux Suzanne sur les contacts extrêmes, BallZ18 sur le solveur, les seuils de passage et les matières, et ArduinoGUI sur Newton, le décalage de hauteur, la lumière et la matière du Level 3. Chercher un hôte et des acteurs ZombieKiller natifs aboutis. Les squelettes Zombie.cpp, TODO, stubs et contrôles commentés restent des pistes à recouper dans d’autres révisions.",
+      "references": ["NATIVE_GAMEPLAY_REVIVAL.md", "BALLZ18_REVIVAL.md", "ZOMBIEKILLER_REVIVAL.md"]
+    },
+    {
+      "title": "5. Impreza, RacinX et FlightX",
+      "work": "Mesurer pneus, adhérence, suspensions et vitres, recouper les véhicules orphelins, les entrées audio et réseau et les modes portés de RacinX. Retrouver et qualifier les tracés FlightX, le pilotage et les quatre formes de vol avec une réception humaine. Le relief et l’eau du Garage disposent déjà de mesures TV3D. Le mélange optique Web, les matériaux et les écarts de conduite restent à qualifier.",
+      "references": ["IMPREZA_REVIVAL.md", "SELECTORS_REVIVAL.md", "FLIGHTX_REVIVAL.md", "FLIGHTX_MODES.md"]
+    },
+    {
+      "title": "6. Scènes, éditeurs et fidélité visuelle",
+      "work": "Comparer les commandes et formats de l’éditeur Scene3D, les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus au-delà des 28 poses de la grille d’éditeur et recouper les anciens aperçus avec leurs modèles actuels. La galerie de 65 modèles est déjà disponible.",
+      "references": ["REVIVAL_AND_UX.md", "PROTOTYPES_REVIVAL.md", "PREVIEWS.md", "EMITTER_ANIMATION_REVIVAL.md"]
+    },
+    {
+      "title": "7. Matériel et protocoles",
+      "work": "Retrouver le firmware COMOK exact, qualifier les réponses, timings et transports réels de SerialComm, ArduinoCtrl et des cinq profils du laboratoire, puis valider Atmel et MeArm sur banc autorisé. Mesurer broches, sonar, alarmes, horloge et mécanique sur le matériel correspondant. Le parcours Studio conserve la scène et les réglages de la simulation.",
+      "references": ["REVIVAL_DEVICE_LAB.md", "UNITY_DEVICE_SCENES.md", "CUBX_ATMEL.md"]
+    },
+    {
+      "title": "8. Recherche d’archives et suivi des lots",
+      "work": "Inventorier les autres sauvegardes et révisions compressées, les médias renommés et les dépôts historiques accessibles, dont Azure DevOps avec accès autorisé. Comparer noms et empreintes pour écarter les doublons déjà indexés. Les copies connues de CubXScene.rar et AtmelCubx63_2003.rar ont déjà été comparées. Pour chaque nouvelle source, consigner la provenance et le lien avec une fiche, intégrer au Studio quand le contenu s’y prête, puis vérifier la sauvegarde, le navigateur et la révision servie après déploiement. Consulter les originaux en lecture seule.",
+      "references": ["REVIVAL_STATUS.md", "REVIVAL_AND_UX.md"]
+    }
+  ],
   "records": [
     {
       "id": "archive-census-01",
@@ -584,7 +626,7 @@
       },
       "disposition": "mapped-current",
       "current": "Le menu CubZ garde la rotation centrale et 32 touches Web sur ses panneaux. Le bouton de retour utilise le maillage fleche.TVM et reprend le rôle de la flèche Atmel.",
-      "remaining": "Les 33 TVM Btn1 à Btn32 et BtnExit ainsi que leurs actions d’origine restent sans source confirmée après les recherches dans le code, les conteneurs, les exécutables et les révisions Git accessibles.",
+      "remaining": "Retrouver les 33 TVM Btn1 à Btn32 et BtnExit dans une autre copie, puis établir les liens de clic là où ils existaient. Certaines touches n’avaient pas d’action. Le code, les conteneurs, les exécutables et les révisions Git examinés ont déjà été dépouillés.",
       "implementation": [
         "src/cubz-menu-scene.ts",
         "src/cubz-menu-app.ts"
@@ -1673,14 +1715,17 @@
         "datedFinding": "Ring systems work in races; distinct authored sub-scene is not reconstructed"
       },
       "disposition": "mapped-current",
-      "current": "La visite reprend les 12 sommets OBJ et les 3 et 60 points des deux tables XML. BallZ2015 rejoue l’éclat et le son sur l’anneau choisi. Le parcours combine le maillage Suzanne de la sauvegarde avec les contacts sphériques, la fiche des quatre temps après deux anneaux et le Studio. Le laboratoire ppl.shade garde le matériau ZRing de Scene3D.",
-      "remaining": "Le support du parcours vient de l’autre XML BallZ2015. Certains objets du host natif, dont la formation et l’ascenseur, restent à intégrer. Le fondu, l’intégrateur et les commandes sont des adaptations Web. L’association entre la table StockRoom à trois points et un hôte précis reste indéterminée.",
+      "current": "La visite reprend les 12 sommets OBJ et les 3 et 60 points des deux tables XML. BallZ2015 rejoue l’éclat et le son sur l’anneau choisi. Le parcours combine le maillage Suzanne de la sauvegarde avec les contacts sphériques et la fiche des quatre temps après deux anneaux. Le plateau sur glissière, les huit cubes et le feu à huit images sont visibles en jeu et dans Explorer la scène, puis sauvegardables dans le Studio. Le laboratoire ppl.shade garde le matériau ZRing de Scene3D.",
+      "remaining": "Rapprocher les autres objets du host, les éventuels trajets BigWay sauvegardés et le flux de pose. Qualifier le déclenchement et les butées Newton, le fondu et le rendu TV3D. Le support vient de l’autre XML BallZ2015. L’association entre la table StockRoom à trois points et un hôte précis reste indéterminée.",
       "implementation": [
         "src/archive-ring-field-app.ts",
         "src/content/ballz-ring-field.json",
         "server/ballz2015-pickup.json",
         "server/ballz2015-course.json",
         "src/ballz2015-course-app.ts",
+        "server/ballz2015-host.json",
+        "src/ballz2015-host-scene.ts",
+        "src/ballz2015-host-explorer.ts",
         "src/archive-ppl-scene.ts",
         "src/archive-ppl-material.ts"
       ],
@@ -1703,6 +1748,8 @@
       "verification": [
         "scripts/vendor-ballz-ring-field.mjs",
         "scripts/smoke-ballz-ring-field.mjs",
+        "scripts/vendor-ballz2015-host.mjs",
+        "scripts/smoke-ballz2015-host.mjs",
         "test/native-particles.test.mjs",
         "scripts/smoke-ppl.mjs"
       ]

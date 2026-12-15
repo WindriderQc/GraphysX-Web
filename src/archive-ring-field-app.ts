@@ -54,6 +54,7 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
     <label class="gx-revival-model-picker">Cadrage<select data-ring-focus></select></label>
     <div class="gx-revival-actions" data-ring-pickup-controls hidden>
       <button type="button" data-ring-play>Jouer BallZ2015</button><button type="button" data-ring-records>Records</button>
+      <button type="button" data-ring-host>Explorer la scène</button>
       <button type="button" data-ring-pickup>Rejouer l’effet de ramassage</button>
     </div>
     <p class="gx-revival-status" data-ring-status role="status"></p>
@@ -72,6 +73,7 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
   const status = surface.querySelector<HTMLElement>("[data-ring-status]")!;
   const pickupButton = surface.querySelector<HTMLButtonElement>("[data-ring-pickup]")!;
   const playButton = surface.querySelector<HTMLButtonElement>("[data-ring-play]")!;
+  const hostButton = surface.querySelector<HTMLButtonElement>("[data-ring-host]")!;
   picker.replaceChildren(...sources.map(entry => new Option(labels[entry.id], entry.id)));
 
   const frame = (fullViewport = false) => {
@@ -159,7 +161,7 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
     surface.querySelector<HTMLElement>("[data-ring-pickup-controls]")!.hidden = !hasPickup;
     surface.querySelector<HTMLElement>("[data-ring-pickup-note]")!.hidden = !hasPickup;
     surface.querySelector<HTMLElement>("[data-ring-course-note]")!.hidden = !hasPickup;
-    pickupButton.disabled = playButton.disabled = !hasPickup;
+    pickupButton.disabled = playButton.disabled = hostButton.disabled = !hasPickup;
     status.textContent = `${entry.points.length} anneaux · ${entry.file.split("/").at(-1)}`;
     host.applyEnvironment();
     api.pause(true);
@@ -171,15 +173,17 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
     owned = false;
     replaying = false;
     course.abandon();
-    picker.disabled = focus.disabled = pickupButton.disabled = playButton.disabled = true;
+    picker.disabled = focus.disabled = pickupButton.disabled = playButton.disabled = hostButton.disabled = true;
     status.textContent = "Une autre scène est ouverte. Le Studio la conservera.";
     host.cancelCameraMove();
   });
-  playButton.addEventListener("click", () => {
+  const launchCourse = (explore: boolean) => {
     if (!owned || source.id !== "ballz2015") return;
     replaying = false;
-    course.start(buildBallz2015Course(ringEntities(source)));
-  });
+    course.start(buildBallz2015Course(ringEntities(source)), explore);
+  };
+  playButton.addEventListener("click", () => launchCourse(false));
+  hostButton.addEventListener("click", () => launchCourse(true));
   surface.querySelector("[data-ring-records]")!.addEventListener("click", course.showRecords);
   const stopReplay = host.subscribeFrame(() => {
     if (!replaying || !owned) return;

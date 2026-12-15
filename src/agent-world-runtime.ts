@@ -3798,11 +3798,17 @@ export class AgentWorldRuntime {
       }
     }
     for (const runtime of this.entities.values()) {
-      // Triggers follow their transform for the same reason kinematic bodies do: a gate that
-      // bobs or rides a spline has to carry its detection volume with it.
-      const mode = runtime.definition.physics?.mode;
-      if ((mode === "kinematic" || mode === "trigger") && runtime.body) {
-        this.physicsWorld.writeTransform(runtime.body, { position: runtime.object.position, rotation: runtime.object.quaternion });
+      const { definition, object, body } = runtime;
+      const mode = definition.physics?.mode;
+      if ((mode === "kinematic" || mode === "trigger") && body) {
+        const transform = { position: object.position, rotation: object.quaternion };
+        // Rapier derives friction and contact velocity from a kinematic target during a step.
+        // Pose sync and non-contact animation keep their immediate collider placement.
+        if (mode === "kinematic" && deltaSeconds > 0 && definition.behaviors.some(behavior => behavior.type === "keyframes" && behavior.carryContacts)) {
+          this.physicsWorld.writeKinematicTarget(body, transform);
+        } else {
+          this.physicsWorld.writeTransform(body, transform);
+        }
       }
     }
     // Steering and fields act before the solver: a force applied after the step would not be

@@ -1,15 +1,37 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-12-13",
+  "updated": "2026-12-15",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
     "date": "2026-07-18",
     "distinctRecords": 54,
     "currentCompletionScore": false,
-    "reconciliation": "docs/revival-census.json"
+    "reconciliation": "docs/revival-census.json",
+    "backlog": "docs/REVIVAL_BACKLOG.md"
   },
   "experiences": [
+    {
+      "id": "ballz2015-host",
+      "phase": "ported",
+      "fidelity": "source-with-explicit-adapters",
+      "route": "?app=ring-field",
+      "evidence": "server/ballz2015-host.json",
+      "implementation": "src/ballz2015-host-scene.ts",
+      "discovered": [
+        "The working-tree snapshot has a diagonal Newton slider and velocity request, with the contact binding and gate transition commented.",
+        "The eight flyers start with two identical path poses per actor and zero requested speed.",
+        "The flame cycles through eight source JPEGs at ten frames per second."
+      ],
+      "remaining": [
+        "Qualify the native gate and contact sequence, search for saved BigWay paths and reconcile other host objects."
+      ],
+      "verification": [
+        "scripts/vendor-ballz2015-host.mjs",
+        "scripts/smoke-ballz2015-host.mjs",
+        "scripts/smoke-ballz2015-course.mjs"
+      ]
+    },
     {
       "id": "threejs-playground",
       "phase": "ported",

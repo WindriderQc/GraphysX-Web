@@ -1,7 +1,10 @@
 .gx-ring-field [hidden] { display: none; }
 .gx-ring-field [data-ring-play] { flex-basis: calc(65% - 7px); background: #aee4d1; color: #102b34; }
 .gx-ring-field [data-ring-play]:hover { background: #c4f3e1; }
-.gx-ring-field [data-ring-pickup] { flex-basis: 100%; }
+.gx-ring-field :is([data-ring-pickup], [data-ring-host]) { flex-basis: calc(50% - 7px); }
+.gx-ballz2015-preview header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gx-ballz2015-preview header h1 { margin: 0; }
+.gx-ballz2015-preview header button { flex: none; }
 .gx-ballz2015-toolbar {
   position: absolute;
   right: 16px;

@@ -1,0 +1,158 @@
+{
+  "schema": "graphysx.ballz2015-host/v1",
+  "archive": "Archive/bckup/BallZ2015.bckup",
+  "sources": [
+    [
+      "3DScenes.cpp",
+      "c3c89299ea0117129972b1266bd47b4c199227bd9bdc9a1a48cfab7fb8a8a740"
+    ],
+    [
+      "3DObject.cpp",
+      "2333ee21159da9e5925a319cfd0de907ceba96d278807b18d533ba1bdfe7bf18"
+    ],
+    [
+      "BigWay.h",
+      "351482b0509e49a5ded20c13377261c4341fbffac04a0772363a3172bbbca6e8"
+    ],
+    [
+      "BigWay.cpp",
+      "e680094fb71338f44ef8f48939116751c2ebd047e677fe2e0260e27a6cdb0830"
+    ],
+    [
+      "MainForm.h",
+      "37eb2edc5911198ad5bcf3ded2462a36422604e2c727b12f139d8ed8f7bcb7a6"
+    ],
+    [
+      "SplineFollow.h",
+      "07b43cc69f28440b3d2ee377a2810f528d4f5ba0b3909674d7aea41cd1167e2b"
+    ],
+    [
+      "stdafx.h",
+      "721ad1b879f02878440267d215cca84a251bf4b0fdac7530a780ee895169103c"
+    ]
+  ],
+  "elevator": {
+    "position": [
+      0,
+      -10,
+      9
+    ],
+    "size": [
+      10,
+      0.5,
+      10
+    ],
+    "footPosition": [
+      0,
+      -12,
+      9
+    ],
+    "footSize": [
+      3,
+      1,
+      3
+    ],
+    "axis": [
+      0,
+      2,
+      3
+    ],
+    "requestedVelocity": [
+      0,
+      0,
+      3
+    ],
+    "gateZ": 40,
+    "upperTurnY": 14,
+    "lowerTurnY": -10
+  },
+  "formation": {
+    "count": 8,
+    "firstPosition": [
+      -25,
+      0,
+      20
+    ],
+    "spacing": 5,
+    "cubeSize": 1.5,
+    "leaderColor": "#00ff00",
+    "initialCopiesPerActor": 2,
+    "loop": false,
+    "initialPathSpeed": 0
+  },
+  "fire": {
+    "position": [
+      5,
+      5,
+      0
+    ],
+    "width": 8,
+    "height": 6,
+    "framesPerSecond": 10,
+    "rotationAtCenter": false,
+    "frames": [
+      {
+        "path": "Media/Flames/flame1.jpg",
+        "sha256": "29ddef427249e12ca4a5d94b0f352e4a1eea479979b5a6d8700e25cc306d40f7",
+        "textureUrl": "/assets/ports/ballz2015-host-v1/flame1.jpg",
+        "modelUrl": "/assets/ports/ballz2015-host-v1/flame1.json"
+      },
+      {
+        "path": "Media/Flames/flame2.jpg",
+        "sha256": "9ceb15ff95c601f052147f759440790261cfd82b4719fa7e01ccae5bdbaf0746",
+        "textureUrl": "/assets/ports/ballz2015-host-v1/flame2.jpg",
+        "modelUrl": "/assets/ports/ballz2015-host-v1/flame2.json"
+      },
+      {
+        "path": "Media/Flames/flame3.jpg",
+        "sha256": "81034437ecac4cc608dab3317fff00461d573e92bb0f829e871d43bffc7d8e0b",
+        "textureUrl": "/assets/ports/ballz2015-host-v1/flame3.jpg",
+        "modelUrl": "/assets/ports/ballz2015-host-v1/flame3.json"
+      },
+      {
+        "path": "Media/Flames/flame4.jpg",
+        "sha256": "017ec6ffc4af187ab032bb4aeab05fcae3faaeeeba4a9fc802a861ee702cde9c",
+        "textureUrl": "/assets/ports/ballz2015-host-v1/flame4.jpg",
+        "modelUrl": "/assets/ports/ballz2015-host-v1/flame4.json"
+      },
+      {
+        "path": "Media/Flames/flame5.jpg",
+        "sha256": "b377ba21336e29aa3904b3b5142b7ecc7b150519024ea293bbf4eed9f9265a14",
+        "textureUrl": "/assets/ports/ballz2015-host-v1/flame5.jpg",
+        "modelUrl": "/assets/ports/ballz2015-host-v1/flame5.json"
+      },
+      {
+        "path": "Media/Flames/flame6.jpg",
+        "sha256": "fb5ccee93e15e7cc2ff24ceb0f3d4bfc7172731d8db40c1593f0230656dfca94",
+        "textureUrl": "/assets/ports/ballz2015-host-v1/flame6.jpg",
+        "modelUrl": "/assets/ports/ballz2015-host-v1/flame6.json"
+      },
+      {
+        "path": "Media/Flames/flame7.jpg",
+        "sha256": "1b7023ad339f132c4f90b9a1724153c0b6d6dc7e8d94b35ff4104496f823e0a4",
+        "textureUrl": "/assets/ports/ballz2015-host-v1/flame7.jpg",
+        "modelUrl": "/assets/ports/ballz2015-host-v1/flame7.json"
+      },
+      {
+        "path": "Media/Flames/flame8.jpg",
+        "sha256": "feaf487a465b001c4aa08e5a7ae92e2bba4846679b09cb718fdc9c27878de2fd",
+        "textureUrl": "/assets/ports/ballz2015-host-v1/flame8.jpg",
+        "modelUrl": "/assets/ports/ballz2015-host-v1/flame8.json"
+      }
+    ]
+  },
+  "reusedTextures": [
+    {
+      "path": "Media/Damier.jpg",
+      "id": "checker",
+      "url": "/assets/textures/Damier.jpg",
+      "sha256": "c3fb43cddbfb21b9469e4c2042904bda289e90192bd7c97153b0ea40e1fd9c84"
+    },
+    {
+      "path": "Media/Zack.jpg",
+      "id": "zack",
+      "url": "/assets/textures/suzanne1/Zack.jpg",
+      "sha256": "363bbf6f93a8db592f2f82dc41d35a32d6b3db4864f5918f6428e49c7d0006bd"
+    }
+  ]
+}

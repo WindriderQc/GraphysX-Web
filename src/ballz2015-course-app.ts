@@ -1,6 +1,8 @@
 import { AudioContext, Vector3 } from "three";
 import type { AgentWorldDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 import { BALLZ2015_AIM, BALLZ2015_ARENA, BALLZ2015_BALL, BALLZ2015_BURST } from "./ballz2015-course";
+import { BALLZ2015_FALL_Y, BALLZ2015_FIRE_TAG } from "./ballz2015-host-scene";
+import { mountBallz2015HostPreview } from "./ballz2015-host-explorer";
 import { ballz2015Records, type Ballz2015Record } from "./ballz2015-records";
 import type { PlatformHost } from "./platform-host";
 import courseStyles from "./ballz2015-course.css?inline";
@@ -10,7 +12,7 @@ type CourseActions = {
   showInspector(visible: boolean): void;
   onStudio(): void;
 };
-type CoursePhase = "loading" | "playing" | "results";
+type CoursePhase = "loading" | "preview" | "playing" | "results";
 const timeLabel = (seconds: number) => `${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, "0")} s`;
 
 export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, actions: CourseActions) {
@@ -18,6 +20,7 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
   let template: AgentWorldDefinition | null = null;
   let inspector: AgentWorldDefinition | null = null;
   let phase: CoursePhase | null = null;
+  let exploreOnLoad = false;
   let picked = 0;
   let recordTime: number | null = null;
   let dialogRequest = 0;
@@ -116,6 +119,7 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
     phase = null;
     inspector = template = null;
     closeRecords();
+    preview.hide();
     toolbar.hidden = true;
     actions.showInspector(true);
   };
@@ -126,7 +130,7 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
     host.applyEnvironment();
     abandon();
   };
-  const begin = (definition: AgentWorldDefinition) => {
+  const begin = (definition: AgentWorldDefinition, explore = false) => {
     if (!actions.replace(definition)) return;
     if (!unbindPresentation) {
       const removeRestart = host.bindPresentationRestart(replay);
@@ -136,12 +140,14 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
     closeRecords();
     template = definition;
     phase = "loading";
+    exploreOnLoad = explore;
     picked = 0;
     host.setMode("scene");
     api.pause(true);
     host.setOrbitEnabled(false);
     host.applyEnvironment();
     actions.showInspector(false);
+    preview.hide();
     toolbar.hidden = false;
     status.textContent = "Chargement de Suzanne…";
   };
@@ -157,13 +163,15 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
       if (entity.id === BALLZ2015_BURST && entity.emitter) return { ...entity, emitter: { ...entity.emitter, enabled: false } };
       return entity;
     });
+    if (phase === "preview") preview.frame(true);
     if (!actions.replace({ ...snapshot, entities })) return;
     host.setMode("scene");
     api.pause(true);
-    host.frameView([8, 11, 14], [0, .4, 0], 0);
+    if (phase !== "preview") host.frameView([8, 11, 14], [0, .4, 0], 0);
     actions.onStudio();
   };
   const replay = () => { if (template) begin(template); };
+  const preview = mountBallz2015HostPreview(surface, host, { back: leave, play: replay, studio: openStudio });
   const dismiss = () => { if (phase === "results") leave(); else closeRecords(); };
   toolbar.querySelector("button")!.addEventListener("click", leave);
   restart.addEventListener("click", replay);
@@ -175,14 +183,26 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
     if (!phase) return;
     if (phase === "loading") {
       const asset = api.query({ ids: [BALLZ2015_ARENA] })[0]?.asset?.status;
-      if (asset === "error") status.textContent = "Le maillage de Suzanne est indisponible. Reviens aux tracés pour réessayer.";
-      if (asset !== "ready") return;
+      const flames = api.query({ tag: BALLZ2015_FIRE_TAG }).filter(entity => entity.type === "model");
+      if (asset === "error" || flames.some(entity => entity.asset?.status === "error")) {
+        status.textContent = "Un média de la scène est indisponible. Reviens aux tracés pour réessayer.";
+        return;
+      }
+      if (asset !== "ready" || flames.some(entity => entity.asset?.status !== "ready")) return;
+      if (exploreOnLoad) {
+        phase = "preview";
+        toolbar.hidden = true;
+        host.setOrbitEnabled(true);
+        preview.show();
+        return;
+      }
       phase = "playing";
       status.textContent = "Ramasse deux anneaux · clic maintenu ou flèches";
       host.setMode("play");
       api.pause(false);
       return;
     }
+    if (phase === "preview") return;
     const emitter = api.query({ ids: [BALLZ2015_BURST] })[0]?.emitter;
     if (phase === "results") {
       if ((!emitter?.enabled || emitter.completed) && !api.state()?.paused) api.pause(true);
@@ -207,23 +227,24 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
     } else {
       const ball = api.query({ ids: [BALLZ2015_BALL] })[0];
       const spawn = template?.rules?.spawn?.position;
-      if (ball && ball.position[1] < -3 && spawn) api.update(ball.id, { transform: { position: spawn } });
+      if (ball && ball.position[1] < BALLZ2015_FALL_Y && spawn) api.update(ball.id, { transform: { position: spawn } });
     }
   });
 
   return {
-    start(definition: AgentWorldDefinition) {
+    start(definition: AgentWorldDefinition, explore = false) {
       if (phase) return;
       inspector = api.exportDocument();
       if (!inspector) return;
       void AudioContext.getContext().resume().catch(() => undefined);
-      begin(definition);
+      begin(definition, explore);
     },
     showRecords: () => showRecords(),
     abandon,
     dispose() {
       unsubscribe();
       abandon();
+      preview.dispose();
       toolbar.remove();
       dialog.remove();
       style.remove();
