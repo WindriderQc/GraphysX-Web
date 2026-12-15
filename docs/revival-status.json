@@ -178,7 +178,8 @@
         "Five source sky sets, exact ring/cube layout and local spin; LostValley prior web exports preserve the owner-reported compass correction.",
         "The car selector contains one Impreza and an empty confirmation callback. Source free camera is restored through current time-based controls.",
         "Original height/ground JPEG and uncompressed RGBA DDS are byte-identical.",
-        "The C++ water plane and original DDS drive WebGL distortion, reflection and refraction. Both optical views and their animated result are covered by the browser test."
+        "A native Direct3D9 capture measured the Garage terrain at 25600x25600. The original TV3D DLL exported the signed V8U8 DUDV with all nine mip levels and exposed the floor UV coordinates.",
+        "The Web uses the exact native DUDV and UV inset with an adapted blend. The browser test verifies the separate reflection and refraction targets and visible ripples."
       ],
       "remaining": [
         "Native terrain sampling, Newton tire and solver response, and pixel-level TV3D water shader equivalence."

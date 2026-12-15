@@ -1,0 +1,142 @@
+{
+  "schema": "graphysx.tv3d-water-reference/v1",
+  "native": {
+    "engine": "TrueVision3D 6.5, 2009-11-11 build",
+    "dll": "common/TV3D65.dll",
+    "sha256": "6ff85701fda2a3bda6ef7abd8e907368e846e99546847606833f3bcd7df69463",
+    "source": "Yanik C++ BCKUP/CubXSolution/Water.cpp",
+    "width": 960,
+    "height": 640,
+    "device": "Direct3D9 HAL",
+    "initialCamera": {
+      "position": [
+        75,
+        100,
+        50
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "fov": 45,
+      "near": 0.1,
+      "far": 1000
+    },
+    "water": {
+      "height": 2,
+      "clipPlaneHeight": 2.75,
+      "nominalRepeat": [
+        16,
+        16
+      ],
+      "bumpSpeed": [
+        0.5,
+        0.5
+      ],
+      "addFloorVertices": [
+        [
+          -2048,
+          2,
+          -2048,
+          0.016,
+          0.016
+        ],
+        [
+          -2048,
+          2,
+          2048,
+          0.016,
+          15.984
+        ],
+        [
+          2048,
+          2,
+          -2048,
+          15.984,
+          0.016
+        ],
+        [
+          2048,
+          2,
+          2048,
+          15.984,
+          15.984
+        ]
+      ]
+    },
+    "heightmap": {
+      "precision": 256,
+      "chunks": [
+        100,
+        100
+      ],
+      "dimensions": [
+        25600,
+        25600
+      ],
+      "heightAtOrigin": 41.05729,
+      "heightAtCarSpawn": 41.1744766,
+      "initialTerrainOnlyCaptureStatic": true
+    },
+    "conversion": {
+      "input": "/assets/selectors/car/distortiontexture.dds",
+      "inputSha256": "05deaec71cbf27313102c6a2f0cf389b65b4e9d10219991a7a47410a6eb292df",
+      "amplitude": 150,
+      "reduceMipAmplitude": true,
+      "output": "/assets/selectors/car/tv3d-water-dudv-150.dds",
+      "format": "D3DFMT_V8U8",
+      "width": 256,
+      "height": 256,
+      "mipLevels": 9,
+      "bytes": 174890,
+      "sha256": "7685df8be78be8cdd1667722dd0067e6a3c3354fe5606dc5a8d4760825deb29b"
+    },
+    "witness": {
+      "camera": {
+        "position": [
+          65,
+          15,
+          15
+        ],
+        "target": [
+          65,
+          2,
+          -1
+        ]
+      },
+      "above": [
+        63,
+        6,
+        -1
+      ],
+      "below": [
+        67,
+        0,
+        -1
+      ],
+      "pixels": {
+        "drawWaterInCaptures": {
+          "reflection": {
+            "red": 5849,
+            "green": 0
+          },
+          "refraction": {
+            "red": 4856,
+            "green": 0
+          }
+        },
+        "omitWaterInCaptures": {
+          "reflection": {
+            "red": 5849,
+            "green": 0
+          },
+          "refraction": {
+            "red": 0,
+            "green": 5946
+          }
+        }
+      }
+    }
+  }
+}

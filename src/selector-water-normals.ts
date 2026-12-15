@@ -1,78 +1,75 @@
-import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from "three";
-import { decodeDds } from "./dds-decode";
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGFormat } from "three";
 import { isHeadless } from "./headless";
 
-export const SELECTOR_WATER_DDS = "/assets/selectors/car/distortiontexture.dds";
-export const SELECTOR_WATER_AMPLITUDE = 150;
 export const SELECTOR_WATER_CLIP_OFFSET = 0.75;
-const DDS_SIZE = 256;
+const SOURCE_DUDV = "/assets/selectors/car/tv3d-water-dudv-150.dds";
+const SIZE = 256;
+const MIP_LEVELS = 9;
+const DDS_HEADER_BYTES = 128;
+const V8U8 = 0x00080000;
 
-/** Reconstruct the wrapped luminance gradients used by TV3D's D3DX normal-map input. */
-export function decodeSelectorWaterNormals(buffer: ArrayBuffer) {
-  const { width, height, pixels } = decodeDds(buffer);
-  const luminance = new Float32Array(width * height);
-  for (let i = 0; i < luminance.length; i++) {
-    const offset = i * 4;
-    luminance[i] = (pixels[offset]! * 0.299 + pixels[offset + 1]! * 0.587 + pixels[offset + 2]! * 0.114) / 255;
+function mipmaps(source?: ArrayBuffer) {
+  const levels = [];
+  let offset = DDS_HEADER_BYTES;
+  for (let size = SIZE; size >= 1; size >>= 1) {
+    const length = size * size * 2;
+    // GL_RG8 stores the two signed Direct3D channels with an unsigned bias. Decode the
+    // zero point after hardware filtering; each mip is supplied by TV3D's own conversion.
+    const data = source
+      ? Uint8Array.from(new Int8Array(source, offset, length), value => value + 128)
+      : new Uint8Array(length).fill(128);
+    levels.push({ width: size, height: size, data });
+    offset += length;
   }
-  const sample = (x: number, y: number) => luminance[((y + height) % height) * width + (x + width) % width]!;
-  const data = new Uint8Array(pixels.length);
-  const scale = SELECTOR_WATER_AMPLITUDE / 6;
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const du = (sample(x - 1, y - 1) + sample(x - 1, y) + sample(x - 1, y + 1)
-        - sample(x + 1, y - 1) - sample(x + 1, y) - sample(x + 1, y + 1)) * scale;
-      const dv = (sample(x - 1, y - 1) + sample(x, y - 1) + sample(x + 1, y - 1)
-        - sample(x - 1, y + 1) - sample(x, y + 1) - sample(x + 1, y + 1)) * scale;
-      const invLength = 1 / Math.hypot(du, dv, 1);
-      const i = (y * width + x) * 4;
-      data[i] = Math.round((du * invLength + 1) * 127.5);
-      data[i + 1] = Math.round((dv * invLength + 1) * 127.5);
-      data[i + 2] = Math.round((invLength + 1) * 127.5);
-      data[i + 3] = 255;
-    }
-  }
-  return { data, width, height };
+  if (source && source.byteLength !== offset) throw new Error("Unexpected TV3D water mip payload length");
+  return levels;
 }
 
-// All instances share the same immutable data map, including after a Studio load or rebuild.
+function readDudv(source: ArrayBuffer) {
+  const header = new DataView(source, 0, DDS_HEADER_BYTES);
+  if (
+    header.getUint32(0, true) !== 0x20534444 || header.getUint32(4, true) !== 124
+    || header.getUint32(12, true) !== SIZE || header.getUint32(16, true) !== SIZE
+    || header.getUint32(28, true) !== MIP_LEVELS || header.getUint32(76, true) !== 32
+    || header.getUint32(80, true) !== V8U8 || header.getUint32(88, true) !== 16
+    || header.getUint32(92, true) !== 0xff || header.getUint32(96, true) !== 0xff00
+  ) throw new Error("Invalid TV3D water V8U8 texture");
+  return mipmaps(source);
+}
+
+// All surfaces share one data texture, including across a Studio load or rebuild.
 let normals: DataTexture | undefined;
 let loading = false;
 
 export function selectorWaterNormalsTexture(): DataTexture {
   if (!normals) {
-    // WebGL allocates immutable storage at the first render. Keep the placeholder and
-    // the decoded image at the same size so the late upload can reuse that storage.
-    const size = isHeadless() ? 1 : DDS_SIZE;
-    const flatNormals = new Uint8Array(size * size * 4).fill(255);
-    for (let i = 0; i < flatNormals.length; i += 4) {
-      flatNormals[i] = 128;
-      flatNormals[i + 1] = 128;
-    }
-    normals = new DataTexture(flatNormals, size, size);
-    normals.name = "TV3D selector water normals";
+    // The placeholder and upload must have identical GL dimensions, formats and mip counts.
+    const levels = isHeadless() ? [{ width: 1, height: 1, data: new Uint8Array([128, 128]) }] : mipmaps();
+    const base = levels[0]!;
+    normals = new DataTexture(base.data, base.width, base.height, RGFormat);
+    normals.mipmaps = levels;
+    normals.name = "TV3D signed water slopes";
     normals.wrapS = normals.wrapT = RepeatWrapping;
     normals.magFilter = LinearFilter;
     normals.minFilter = LinearMipmapLinearFilter;
-    normals.generateMipmaps = true;
     normals.needsUpdate = true;
   }
   const texture = normals;
   if (!isHeadless() && !loading && !texture.userData.sourceUrl) {
     loading = true;
-    void fetch(SELECTOR_WATER_DDS)
+    void fetch(SOURCE_DUDV)
       .then((response) => {
-        if (!response.ok) throw new Error("Selector water DDS request failed: " + response.status);
+        if (!response.ok) throw new Error("TV3D water DUDV request failed: " + response.status);
         return response.arrayBuffer();
       })
-      .then((bytes) => {
-        const image = decodeSelectorWaterNormals(bytes);
-        if (image.width !== DDS_SIZE || image.height !== DDS_SIZE) throw new Error("Unexpected selector water DDS size");
-        texture.image = image;
-        texture.userData.sourceUrl = SELECTOR_WATER_DDS;
+      .then((source) => {
+        const levels = readDudv(source);
+        texture.mipmaps = levels;
+        texture.image = levels[0]!;
+        texture.userData.sourceUrl = SOURCE_DUDV;
         texture.needsUpdate = true;
       })
-      .catch((error: unknown) => console.warn("Couldn't load the selector water normal map", error))
+      .catch((error: unknown) => console.warn("Couldn't load the TV3D water DUDV", error))
       .finally(() => { loading = false; });
   }
   return texture;

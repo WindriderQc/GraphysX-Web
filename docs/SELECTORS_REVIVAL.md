@@ -56,8 +56,11 @@ Le fichier `height.jpg` 512 × 512 reste intact. La fixture conserve l’identit
 décodée et une grille de 129 × 129 valeurs : pixels sources les plus proches,
 moyenne RGB arrondie, lignes retournées pour la réflexion Z, **sans étirement** de
 la plage des pixels. Le terrain actuel fait 100 × 100 avec une hauteur de 22 unités.
-La sémantique exacte de `PRECISION_LOWEST`/des paramètres TV3D n’est pas établie ;
-ce relief est donc une interprétation reproductible du média source.
+Le relief présenté est à l’échelle Web. La sonde TV3D a mesuré 25 600 × 25 600
+unités avec les 100 × 100 secteurs et `PRECISION_LOWEST = 256` du C++. La
+hauteur native à l’emplacement de l’Impreza est 41,17, au-dessus du plan
+d’eau à Y=2. La caméra native fixe donne surtout sur le sol. Le relief
+Web de 100 unités rend lisibles les rives et les rides.
 
 Une translation de présentation réversible de +400 en Y garde toute la chute dans
 l’enveloppe du moteur actuel. Le bouton rejoue le départ natif à [30,100.2,0],
@@ -81,15 +84,18 @@ Le DDS RGBA32 de 256 × 256 reste identique à l’archive. Dans le DLL TV3D
 `common/TV3D65.dll` (SHA-256
 `6ff85701fda2a3bda6ef7abd8e907368e846e99546847606833f3bcd7df69463`),
 `LoadDUDVTexture` transmet la luminance et l’amplitude à
-`D3DXComputeNormalMap`. GraphysX calcule des normales par différences centrées
-sur une grille 3 × 3 à bords périodiques. Il échantillonne ces normales pour
-déplacer les deux vues WebGL, avec le ciel et la géométrie au-dessus du plan
-dans le reflet et la géométrie sous le plan dans la réfraction.
-[Référence DirectX sur le calcul des normales](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3dxcomputenormalmap)
+`D3DXComputeNormalMap`. La sonde exécutée avec cette DLL et le pilote DirectX 9
+exporte le [DDS V8U8 signé](../public/assets/selectors/car/tv3d-water-dudv-150.dds)
+produit par le moteur. Les neuf niveaux de détail et les bornes UV 0,016 et
+15,984 mesurées sur `AddFloor` alimentent maintenant le shader WebGL.
+[Mesures et empreintes](../scripts/fixtures/selector-water-tv3d.json)
 
-Les deux captures alternent dans le budget d’une passe auxiliaire par frame.
-Le mélange, l’intensité visuelle de la distorsion et le filtrage sont des
-adaptations. Le résultat TV3D pixel à pixel reste à mesurer. **Animer** lance
+Dans la scène témoin, les deux captures du C++ contenaient le reflet du cube
+rouge lorsque l’eau se dessinait elle-même dans ses surfaces. En omettant
+l’eau des captures TV3D, la réfraction retrouvait le cube vert immergé.
+GraphysX utilise ces captures séparées et conserve son mélange WebGL et
+son éclairage. Les passes alternent dans le budget d’une passe auxiliaire
+par image. **Animer** lance
 les rides depuis l’aperçu posé. **Eau Web** rend disponible la variante de
 2000 unités. Le profil et la visibilité se sauvegardent dans le Studio.
 Les scènes antérieures peuvent toujours charger leur ancien plan texturé.
@@ -110,6 +116,17 @@ node --test test/archive-selectors.test.mjs
 node scripts/verify.mjs --wait --checks=archive-selectors,archive-selectors-lifecycle
 node scripts/verify.mjs --wait
 ```
+
+La [sonde x86](../scripts/probe-impreza-tv3d-water.cs) s’exécute dans un
+dossier de travail avec le DDS, `height.jpg`, `ground.jpg`, le DLL TV3D
+épinglé et `d3dx9_42.dll` et `D3DCompiler_42.dll` de
+`Archive/GNet/Deps`. Compiler avec `csc.exe /platform:x86` du .NET
+Framework. `garage` charge le terrain et la caméra C++. `witness`
+reproduit l’ordre des passes source avec deux cubes témoins. `isolated`
+omet l’eau dans les captures pour mesurer son effet sur la réfraction. La
+sonde lit le tampon 3D du moteur et écrit ses PNG et DDS à côté de
+l’exécutable. Ces vues servent à comparer l’eau et le terrain avec un
+montage de diagnostic sans le véhicule, le CEGUI ni la boucle Newton.
 
 `--audit-source` compare les sources dans l’archive locale, en lecture seule.
 `--recover-height` exige Pillow uniquement pour une nouvelle récupération hors ligne ;
