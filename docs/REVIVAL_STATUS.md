@@ -100,6 +100,14 @@ Les nouvelles compositions sauvegardent le choix du filtre dans le
 matériau. La galerie de comparaison meshlight reste disponible.
 [Source et paramètres épinglés](../scripts/vendor-shadow-room2.mjs)
 
+Le 14 décembre, une sonde x86 a chargé les deux effets, les deux cartes DDS
+et `room2.tvm` dans TV3D 6.5 sur Direct3D 9. Les six faces de profondeur HDR
+de 1 024 × 1 024 ont été rendues. Sur des captures directes du tampon 960 × 640,
+désactiver uniquement `SubFactor` change 189 118 pixels à la pose initiale
+et 132 368 en orbite, avec un seuil de trois niveaux sur un canal RVB.
+La théière projette une silhouette comparable dans la visite Web. La lumière
+et le contraste de la version Web restent adaptés à sa présentation.
+
 ### Orbite Room2
 
 Le démonstrateur initialise la caméra à (0, 20, −20), puis appelle
@@ -154,6 +162,31 @@ provenance et leur rôle de remplacement.
 La recherche ciblée dans les copies `Datalake/dump` et `StockRoom` a aussi
 couvert `NoteMgrGUI.layout` et des variantes de noms DOS. Elle n’a trouvé
 aucun de ces cinq fichiers en clair.
+
+La passe du 14 décembre a aussi inspecté 584 fichiers de modèles et effets
+pour les noms recherchés et les en-têtes DDS embarqués. Elle confirme
+`e1impact.dds` comme référence dans `shot2.TVP` et n’a relevé aucune DDS
+embarquée. Les cinq ZIP imbriqués au CRC invalide ont livré dix noms
+d’entrées, aucun des médias recherchés. Le contrôle CRC demeure invalide
+et ces entrées servent uniquement à la recherche de noms.
+
+## Les tracés d’anneaux de BallZ
+
+**Archives → Anneaux · les tracés de BallZ** permet de comparer trois sources
+et de cadrer chaque sphère. Le Studio reprend le tracé sélectionné avec ses
+positions et permet de le modifier ou de le retrouver dans **Mes créations**.
+
+| Source | Composition retrouvée |
+| --- | --- |
+| BallZ2015 | Le constructeur actif charge `Media/Suzanne1.obj`. Le chargeur tinyobj modifié garde les 12 sommets du tracé `NurbsPath`, même en l’absence de faces. Chaque sommet place une sphère jaune de rayon 0,05. |
+| StockRoom | Les deux copies de `Anneaux.xml` sont identiques. La table contient trois points à y = 0,02. Le constructeur d’une version antérieure lit les points d’un fichier de ce nom. Le lien vers cette copie précise reste indéterminé. |
+| Sauvegarde BallZ2015 | Le XML contient 60 points, dont des poses superposées et une à y = −129,116. La boucle XML est commentée dans cette révision. La visite garde tous les enregistrements à leur place. |
+
+La caméra, l’éclairage et le fond servent à l’inspection. La scène complète
+de jeu, les contacts Newton et l’émetteur de ramassage à 16 billboards restent
+à rapprocher dans ce profil. La version dédiée au matériau `ppl.shade` vient
+d’un autre constructeur de `Scene3D/Anneaux.cpp`.
+[Conversion et empreintes](../scripts/vendor-ballz-ring-field.mjs) · [Parcours Studio](../scripts/smoke-ballz-ring-field.mjs)
 
 ## Dernière passe sur les médias du 11 décembre 2026
 

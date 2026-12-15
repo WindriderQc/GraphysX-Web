@@ -78,7 +78,8 @@ const result = {
   schema: "graphysx.impreza-source/v1", generator: "scripts/vendor-impreza-worlds.mjs", originals, models,
   coordinateBoundary: "Native LH metres to Web RH metres: [x,y,-z]. Model payloads preserve native origins; terrain rows reverse along Z. No scene-scale normalization.",
   vehicle: { source: "AtmelCubx/AtmelCubx/Vehicule.cpp", mass: 1500, wheelMass: 25, enginePower: 3000,
-    tireSizeArguments: [.5, .372], tireArgumentMeaning: "SDK declaration unavailable; original argument order retained without asserting width/radius labels",
+    tireSizeArguments: [.5, .372], tireArgumentMeaning: "Width, then radius in CTVPhysics::AddVehicleWheelEx",
+    tireSdk: { source: "Deps/Include/TV3D65/CTVPhysics.h", sha256: "002f2e74eebb6d1722ed74079fbdb36ecc5d221f94472d67080e37f64351dba7" },
     suspensionSource: { height: .5, length: 1, shock: 40, spring: 300 }, centreOfMassCall: [0, -1, 10],
     wheels: [
       { id: "fl", model: "leftWheel", sourcePosition: [-.8, -.5, 1.25], steering: true, driven: false },

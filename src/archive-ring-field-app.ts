@@ -1,0 +1,150 @@
+import { Box3, Vector3 } from "three";
+import type { AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
+import type { ArchiveRevivalApplication } from "./archive-revival-app";
+import sources from "./content/ballz-ring-field.json";
+import type { PlatformHost } from "./platform-host";
+import "./archive-revival.css";
+
+const labels: Record<string, string> = {
+  ballz2015: "BallZ2015 · tracé OBJ actif",
+  stockroom: "StockRoom · table XML",
+  draft: "Sauvegarde · brouillon XML",
+};
+const radius = .05;
+const tag = "ballz-ring-field";
+const idFor = (index: number) => `ring-${index + 1}`;
+const tuple = (v: Vector3) => v.toArray() as AgentWorldVector3;
+
+export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: () => void, onStudio: () => void): ArchiveRevivalApplication {
+  const { api } = host;
+  const previous = { title: document.title, orbit: host.orbitEnabled };
+  const requested = new URL(location.href).searchParams.get("field");
+  let source = sources.find(entry => entry.id === requested) ?? sources[0];
+  let replacing = false;
+  let owned = false;
+  document.title = "Anneaux de BallZ · GraphysX";
+  host.setOrbitEnabled(true);
+  host.cancelCameraMove();
+
+  const surface = document.createElement("div");
+  surface.className = "gx-revival";
+  surface.innerHTML = `<header class="gx-revival-header">
+    <button type="button" data-ring-home>← Accueil</button><span>Archives / BallZ</span>
+    <button type="button" data-ring-studio>Ouvrir dans le Studio ↗</button>
+  </header>
+  <section class="gx-revival-card" aria-labelledby="ring-field-title">
+    <h1 id="ring-field-title">Les anneaux de BallZ</h1>
+    <label class="gx-revival-model-picker">Tracé d’origine<select data-ring-source></select></label>
+    <label class="gx-revival-model-picker">Cadrage<select data-ring-focus></select></label>
+    <p class="gx-revival-status" data-ring-status role="status"></p>
+    <details><summary>Origine et adaptations</summary>
+      <p class="gx-revival-help">BallZ2015 lit les sommets de Suzanne1.obj et place une sphère jaune à chaque point. L’ancienne classe lit Anneaux.xml. Les deux tables retrouvées restent distinctes.</p>
+      <p class="gx-revival-help">Le Studio reprend les positions et le rayon de 0,05 unité. Les vues, l’éclairage et le fond servent à l’inspection.</p>
+    </details>
+  </section>`;
+  root.append(surface);
+  const card = surface.querySelector<HTMLElement>(".gx-revival-card")!;
+  const picker = surface.querySelector<HTMLSelectElement>("[data-ring-source]")!;
+  const focus = surface.querySelector<HTMLSelectElement>("[data-ring-focus]")!;
+  const status = surface.querySelector<HTMLElement>("[data-ring-status]")!;
+  picker.replaceChildren(...sources.map(entry => new Option(labels[entry.id], entry.id)));
+
+  const frame = (fullViewport = false) => {
+    if (!owned) return;
+    const points = api.query({ tag, ids: focus.value ? [focus.value] : undefined });
+    const bounds = new Box3();
+    for (const entity of points) bounds.expandByPoint(new Vector3(...entity.position));
+    if (bounds.isEmpty()) return;
+    bounds.expandByScalar(radius);
+    const center = bounds.getCenter(new Vector3());
+    const half = bounds.getSize(new Vector3()).multiplyScalar(.5);
+    const direction = new Vector3(.85, .55, 1).normalize();
+    const right = new Vector3(direction.z, 0, -direction.x).normalize();
+    const up = direction.clone().cross(right);
+    const extent = (axis: Vector3) => Math.abs(axis.x) * half.x + Math.abs(axis.y) * half.y + Math.abs(axis.z) * half.z;
+    const cardRect = card.getBoundingClientRect();
+    const top = surface.querySelector("header")!.getBoundingClientRect().bottom + 12;
+    const mobile = matchMedia("(max-width:740px)").matches;
+    const region = fullViewport ? { left: 0, top: 0, width: innerWidth, height: innerHeight }
+      : mobile ? { left: 12, top, width: innerWidth - 24, height: Math.max(40, cardRect.top - top - 12) }
+      : { left: cardRect.right + 20, top, width: Math.max(80, innerWidth - cardRect.right - 44), height: Math.max(40, innerHeight - top - 24) };
+    const tangent = Math.tan(host.camera.fov * Math.PI / 360);
+    const aspect = host.camera.aspect;
+    const distance = Math.max(.6, 1.18 * Math.max(extent(right) / (tangent * aspect * region.width / innerWidth),
+      extent(up) / (tangent * region.height / innerHeight)) + extent(direction));
+    const x = (region.left + region.width / 2) / innerWidth * 2 - 1;
+    const y = 1 - (region.top + region.height / 2) / innerHeight * 2;
+    const target = center.clone().addScaledVector(right, -x * distance * tangent * aspect).addScaledVector(up, -y * distance * tangent);
+    host.frameView(tuple(target.clone().addScaledVector(direction, distance)), tuple(target), 0);
+    host.requestRender();
+  };
+
+  const show = (entry: typeof source) => {
+    const entities = entry.points.map(([x, y, z], index): AgentWorldEntityDefinition => ({
+      id: idFor(index), type: "sphere", label: `Anneau ${index + 1}`,
+      transform: { position: [x, y, -z] }, geometry: { radius, radialSegments: 24 },
+      material: { color: "#ffff00", roughness: .33, emissive: "#9e7a00", emissiveIntensity: .42 },
+      physics: { mode: "static" }, tags: [tag, `ring-source-${entry.id}`],
+    }));
+    replacing = true;
+    let result;
+    try {
+      result = api.create({
+        schema: "graphysx.agent-world/v2", id: `archive-ring-field-${entry.id}`, label: labels[entry.id],
+        environment: {
+          background: "#101f2c", ground: { visible: false, grid: false, size: 8, color: "#233c50", gridColor: "#53708a" },
+          lighting: { source: "studio", intensity: .65, yawDegrees: 0, backgroundIntensity: 0, backgroundBlur: 0 },
+        },
+        entities,
+      });
+    } finally { replacing = false; }
+    if (!result.ok) {
+      picker.value = source.id;
+      status.textContent = result.error ?? "Impossible d’ouvrir ce tracé.";
+      return;
+    }
+    source = entry;
+    owned = true;
+    picker.value = entry.id;
+    focus.replaceChildren(new Option("Vue d’ensemble", ""), ...entry.points.map((_, index) => new Option(`Anneau ${index + 1}`, idFor(index))));
+    focus.disabled = false;
+    status.textContent = `${entry.points.length} anneaux · ${entry.file.split("/").at(-1)}`;
+    host.applyEnvironment();
+    api.pause(true);
+    frame();
+  };
+  const resize = () => frame();
+  const unsubscribe = host.world.subscribeEvents(event => {
+    if (event.type !== "world.loaded" || event.data.reason !== "replace" || replacing) return;
+    owned = false;
+    picker.disabled = focus.disabled = true;
+    status.textContent = "Une autre scène est ouverte. Le Studio la conservera.";
+    host.cancelCameraMove();
+  });
+  picker.addEventListener("change", () => {
+    const entry = sources.find(candidate => candidate.id === picker.value);
+    if (!entry || !owned) return;
+    show(entry);
+    const location = new URL(window.location.href);
+    location.searchParams.set("field", source.id);
+    history.replaceState(history.state, "", location);
+  });
+  focus.addEventListener("change", resize);
+  surface.querySelector("details")!.addEventListener("toggle", resize);
+  window.addEventListener("resize", resize);
+  surface.querySelector("[data-ring-home]")!.addEventListener("click", onHome);
+  surface.querySelector("[data-ring-studio]")!.addEventListener("click", () => { frame(true); onStudio(); });
+  show(source);
+  const state = () => ({ id: "ring-field", ready: owned, source: source.id, points: source.points.length });
+  return {
+    state, advanceTime: state,
+    dispose: () => {
+      window.removeEventListener("resize", resize);
+      unsubscribe();
+      if (owned) host.cancelCameraMove();
+      host.setOrbitEnabled(previous.orbit);
+      document.title = previous.title;
+      surface.remove();
+    },
+  };
+}
