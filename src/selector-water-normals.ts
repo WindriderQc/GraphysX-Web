@@ -5,6 +5,7 @@ import { isHeadless } from "./headless";
 export const SELECTOR_WATER_DDS = "/assets/selectors/car/distortiontexture.dds";
 export const SELECTOR_WATER_AMPLITUDE = 150;
 export const SELECTOR_WATER_CLIP_OFFSET = 0.75;
+const DDS_SIZE = 256;
 
 /** Reconstruct the wrapped luminance gradients used by TV3D's D3DX normal-map input. */
 export function decodeSelectorWaterNormals(buffer: ArrayBuffer) {
@@ -40,7 +41,15 @@ let loading = false;
 
 export function selectorWaterNormalsTexture(): DataTexture {
   if (!normals) {
-    normals = new DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1);
+    // WebGL allocates immutable storage at the first render. Keep the placeholder and
+    // the decoded image at the same size so the late upload can reuse that storage.
+    const size = isHeadless() ? 1 : DDS_SIZE;
+    const flatNormals = new Uint8Array(size * size * 4).fill(255);
+    for (let i = 0; i < flatNormals.length; i += 4) {
+      flatNormals[i] = 128;
+      flatNormals[i + 1] = 128;
+    }
+    normals = new DataTexture(flatNormals, size, size);
     normals.name = "TV3D selector water normals";
     normals.wrapS = normals.wrapT = RepeatWrapping;
     normals.magFilter = LinearFilter;
@@ -49,7 +58,7 @@ export function selectorWaterNormalsTexture(): DataTexture {
     normals.needsUpdate = true;
   }
   const texture = normals;
-  if (!isHeadless() && !loading && texture.image.width === 1) {
+  if (!isHeadless() && !loading && !texture.userData.sourceUrl) {
     loading = true;
     void fetch(SELECTOR_WATER_DDS)
       .then((response) => {
@@ -57,7 +66,10 @@ export function selectorWaterNormalsTexture(): DataTexture {
         return response.arrayBuffer();
       })
       .then((bytes) => {
-        texture.image = decodeSelectorWaterNormals(bytes);
+        const image = decodeSelectorWaterNormals(bytes);
+        if (image.width !== DDS_SIZE || image.height !== DDS_SIZE) throw new Error("Unexpected selector water DDS size");
+        texture.image = image;
+        texture.userData.sourceUrl = SELECTOR_WATER_DDS;
         texture.needsUpdate = true;
       })
       .catch((error: unknown) => console.warn("Couldn't load the selector water normal map", error))

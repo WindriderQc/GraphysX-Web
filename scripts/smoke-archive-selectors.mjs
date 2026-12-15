@@ -19,7 +19,8 @@ const step=ms=>page.evaluate(ms=>window.advanceTime(ms),ms);
 const waitForWater = () => page.waitForFunction(() => {
  const water = window.__GRAPHYSX_HOST__.world.getEntityObject('selector-native-water')?.children[0];
  const u = water?.material.uniforms;
- return u?.normalSampler.value.image.width === 256 && u.mirrorReady.value === 1 && u.refractReady.value === 1;
+ return u?.normalSampler.value.userData.sourceUrl === '/assets/selectors/car/distortiontexture.dds'
+  && u.normalSampler.value.image.width === 256 && u.mirrorReady.value === 1 && u.refractReady.value === 1;
 });
 async function checkWaterOptics() {
  await live();
