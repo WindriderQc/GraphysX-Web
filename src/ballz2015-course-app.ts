@@ -63,7 +63,7 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
       return row;
     }));
   };
-  const closeRecords = () => { dialogRequest++; dialog.close(); };
+  const closeRecords = () => { dialogRequest++; recordTime = null; dialog.close(); };
   const showRecords = (finish?: { elapsedSeconds: number; desynced: boolean }) => {
     const request = ++dialogRequest;
     const seconds = finish ? Math.floor(finish.elapsedSeconds + 1e-7) : null;
@@ -143,7 +143,7 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
     const entities = snapshot.entities.map(entity => {
       if (collected.has(entity.id!)) return { ...entity, visible: true };
       if (entity.id === BALLZ2015_BALL) return { ...entity, transform: ball?.transform };
-      if (entity.id === BALLZ2015_BURST) return { ...entity, emitter: { ...entity.emitter, enabled: false } };
+      if (entity.id === BALLZ2015_BURST && entity.emitter) return { ...entity, emitter: { ...entity.emitter, enabled: false } };
       return entity;
     });
     if (!actions.replace({ ...snapshot, entities })) return;
@@ -175,7 +175,7 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
     }
     const emitter = api.query({ ids: [BALLZ2015_BURST] })[0]?.emitter;
     if (phase === "results") {
-      if (emitter?.completed && !api.state()?.paused) api.pause(true);
+      if ((!emitter?.enabled || emitter.completed) && !api.state()?.paused) api.pause(true);
       return;
     }
     const run = api.rules.status();
@@ -183,11 +183,11 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
     for (const [index, id] of run.collected.slice(picked).entries()) {
       const ring = host.world.getEntityObject(id);
       if (!ring || !emitter) continue;
-      api.update(BALLZ2015_BURST, {
+      const burst = api.update(BALLZ2015_BURST, {
         transform: { position: ring.getWorldPosition(position).toArray() as AgentWorldVector3 },
-        emitter: { seed: picked + index + 2, enabled: true },
+        emitter: { preset: emitter.preset, seed: picked + index + 2, enabled: true },
       });
-      api.interact(BALLZ2015_BURST, "coin");
+      if (burst.ok) api.interact(BALLZ2015_BURST, "coin");
     }
     picked = run.collected.length;
     if (run.phase === "complete") {

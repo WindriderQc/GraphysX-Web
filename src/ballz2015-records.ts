@@ -24,7 +24,7 @@ export async function ballz2015Records(candidate?: Ballz2015Record) {
   });
   try {
     return await new Promise<{ records: Ballz2015Record[]; placed: boolean }>((resolve, reject) => {
-      const tx = db.transaction(store, candidate ? "readwrite" : "readonly");
+      const tx = candidate ? db.transaction(store, "readwrite", { durability: "strict" }) : db.transaction(store, "readonly");
       const table = tx.objectStore(store);
       const request = table.get("best");
       let records: Ballz2015Record[] = [];
