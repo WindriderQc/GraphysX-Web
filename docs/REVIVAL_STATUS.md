@@ -187,7 +187,8 @@ sur l’anneau cadré du tracé BallZ2015. L’émetteur demande une émission u
 16 billboards de 0,25 unité, un intervalle de 100 ms et une durée de vie
 d’une seconde par particule. Le sprite `p.dds` correspond à celui déjà décodé
 dans le projet. Le son `Coin.wav` correspond à l’appel d’indice 2 et à la
-copie de StockRoom. Le Studio conserve l’émetteur et sa position. **Simuler**
+copie de StockRoom. Au premier clic, le son attend que le navigateur active
+l’audio. Le Studio conserve l’émetteur et sa position. **Simuler**
 lance l’éclat lors d’une réouverture et l’interaction **Son de pièce** joue
 le son depuis l’objet.
 
