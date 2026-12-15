@@ -26,7 +26,7 @@ const framed=async()=>{
 const reach=async selectors=>{assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);for(const s of selectors){const e=page.locator(s);await e.scrollIntoViewIfNeeded();const b=await e.boundingBox();assert.ok(b&&b.width>=24&&b.height>=44,s+' target');assert.ok(b.x>=0&&b.x+b.width<=await page.evaluate(()=>innerWidth),s+' width');assert.ok(await e.evaluate(el=>{const r=el.getBoundingClientRect();return el===document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)||el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),s+' unobscured');}};
 try{
  context=await launchPersistentSmokeContext(profile,{viewport:{width:1440,height:960},reducedMotion:'reduce'});await attach();await open();
- assert.equal(await page.locator('[data-fx-preset] option').count(),34);assert.equal(await page.evaluate(()=>window.__GRAPHYSX__.emitters().length),76);
+ assert.equal(await page.locator('[data-fx-preset] option').count(),34);assert.equal(await page.evaluate(()=>window.__GRAPHYSX__.emitters().length),77);
  for(const p of source.readable){
   await choose(p.id);const app=await state();assert.equal(app.emitters.length,p.emitters.length);const doc=await sceneDocument(page);assert.equal(doc.entities.filter(e=>e.type==='emitter').length,64);assert.equal(doc.entities.filter(e=>e.emitter?.enabled).length,p.emitters.length);
   let corners=await framed();for(const seconds of [.65,1,2,3]){await page.evaluate(dt=>window.__GRAPHYSX__.step(dt),seconds);corners+=await framed();}assert.ok(corners>0,p.id+' must render live billboards');

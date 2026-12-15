@@ -59,8 +59,8 @@ test('all 13 decoded DDS textures retain their pinned RGBA pixels and ship in th
  assert.deepEqual(native.filter(p=>!p.native.textureUrl).map(p=>p.native.emitter.textureFile),['e1impact.dds']);
 });
 
-test('76 exact API presets preserve eight curated defaults, source emitter fields, normalized keys and 600-particle budgets',()=>{
- assert.equal(presets.length,76);assert.equal(native.length,68);assert.deepEqual(presets.slice(0,8).map(p=>p.id),['campfire','fireball','ember-smoke','spark-burst','plasma-trail','energy-orb','firetrail','shockwave']);
+test('77 exact API presets preserve eight curated defaults, source emitter fields, normalized keys and 600-particle budgets',()=>{
+ assert.equal(presets.length,77);assert.equal(native.length,69);assert.deepEqual(presets.slice(0,8).map(p=>p.id),['campfire','fireball','ember-smoke','spark-burst','plasma-trail','energy-orb','firetrail','shockwave']);
  assert.equal(config('campfire',{rate:2000,maxParticles:10,lifetimeSeconds:2}).rate,5);
  for(const p of native){const e=p.native.emitter,c=config(p.id);assert.equal(c.rate,1000/Math.max(1,e.generationSpeedMilliseconds));assert.equal(c.maxParticles,Math.min(600,e.maxParticles));assert.equal(c.lifetimeSeconds,e.lifetimeSeconds);assert.equal(c.speed,e.power);assert.deepEqual(c.direction,[e.direction[0],e.direction[1],-e.direction[2]]);assert.deepEqual(c.gravity,e.gravityEnabled?[e.gravity[0],e.gravity[1],-e.gravity[2]]:[0,0,0]);assert.ok(e.keyframes.every(k=>k.size.every(n=>n===k.size[0])));assert.ok(!e.compiledSupplement||e.compiledSupplement.billboardHeight===e.defaultSize);
   for(let i=0;i<e.keyframes.length;i++){assert.equal(p.keyframes[i].t,e.keyframes[i].timeSeconds/e.lifetimeSeconds);assert.equal(p.keyframes[i].size,e.keyframes[i].size[0]);}
@@ -77,6 +77,31 @@ test('ordinary v2 scene contains all source groups; exact native preset IDs vali
 test('native one-shots start empty, finish their finite source emission, and remain fixed-step deterministic',()=>{
  const id='tv3d-explosion_01-0',a=system(id,{seed:34}),b=system(id,{seed:34});assert.equal(a.activeCount,0);assert.ok(!a.points.geometry.boundingBox.isEmpty(),'Cold Studio framing must know the future extent before any particle spawns');
  try{a.update(.5);for(let i=0;i<60;i++)b.update(1/120);assert.equal(a.emittedCount,10);assert.deepEqual(points(a),points(b));a.update(5);assert.equal(a.emittedCount,10);assert.equal(a.activeCount,0);assert.equal(a.completed,true);a.update(5);assert.equal(a.emittedCount,10);}finally{a.dispose();b.dispose();}
+});
+
+test('BallZ2015 pickup uses the archived sprite and a single paced emission', async () => {
+  const id = 'tv3d-ballz2015-pickup-0';
+  const descriptor = native.find(p => p.id === id);
+  const { files } = await productAssetManifest();
+  assert.equal(descriptor.native.textureKind, 'source');
+  assert.ok(files.includes(descriptor.native.textureUrl));
+  const sprite = pngRGBA(readFileSync('public' + descriptor.native.textureUrl));
+  assert.deepEqual([sprite.width, sprite.height], [108, 108]);
+  assert.equal(digest(sprite.pixels), 'b2e5be529f78c55b4b8176885d6b9c856d6cff29b830aea0e25c59e943daee71');
+  assert.deepEqual(descriptor.keyframes[0], { t: 0, size: .25, color: [1, 0, 0], alpha: 1 });
+  const pickup = system(id, {});
+  try {
+    assert.equal(pickup.emittedCount, 0);
+    pickup.update(.05);
+    assert.equal(pickup.emittedCount, 0);
+    pickup.update(.45);
+    assert.equal(pickup.emittedCount, 5);
+    assert.equal(pickup.activeCount, 5);
+    pickup.update(3);
+    assert.equal(pickup.emittedCount, 16);
+    assert.equal(pickup.activeCount, 0);
+    assert.equal(pickup.completed, true);
+  } finally { pickup.dispose(); }
 });
 
 test('native loop, disabled emission, seed reset and native/curated hot switching retain correct pool/buffer ownership',()=>{

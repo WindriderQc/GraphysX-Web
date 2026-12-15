@@ -1,4 +1,6 @@
 import { Box3, Vector3 } from "three";
+import { BALLZ2015_PICKUP_PRESET } from "./agent-world-native-particles";
+import { nativeParticleTravelBounds, resolveAgentWorldEmitter } from "./agent-world-particles";
 import type { AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 import type { ArchiveRevivalApplication } from "./archive-revival-app";
 import sources from "./content/ballz-ring-field.json";
@@ -14,6 +16,7 @@ const radius = .05;
 const tag = "ballz-ring-field";
 const idFor = (index: number) => `ring-${index + 1}`;
 const tuple = (v: Vector3) => v.toArray() as AgentWorldVector3;
+const pickupId = "ring-pickup";
 
 export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: () => void, onStudio: () => void): ArchiveRevivalApplication {
   const { api } = host;
@@ -22,6 +25,7 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
   let source = sources.find(entry => entry.id === requested) ?? sources[0];
   let replacing = false;
   let owned = false;
+  let replaying = false;
   document.title = "Anneaux de BallZ · GraphysX";
   host.setOrbitEnabled(true);
   host.cancelCameraMove();
@@ -36,10 +40,12 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
     <h1 id="ring-field-title">Les anneaux de BallZ</h1>
     <label class="gx-revival-model-picker">Tracé d’origine<select data-ring-source></select></label>
     <label class="gx-revival-model-picker">Cadrage<select data-ring-focus></select></label>
+    <div class="gx-revival-actions" data-ring-pickup-controls hidden><button type="button" data-ring-pickup>Rejouer l’effet de ramassage</button></div>
     <p class="gx-revival-status" data-ring-status role="status"></p>
     <details><summary>Origine et adaptations</summary>
       <p class="gx-revival-help">BallZ2015 lit les sommets de Suzanne1.obj et place une sphère jaune à chaque point. L’ancienne classe lit Anneaux.xml. Les deux tables retrouvées restent distinctes.</p>
       <p class="gx-revival-help">Le Studio reprend les positions et le rayon de 0,05 unité. Les vues, l’éclairage et le fond servent à l’inspection.</p>
+      <p class="gx-revival-help" data-ring-pickup-note hidden>Le tracé BallZ2015 permet de rejouer l’éclat rouge et le son de pièce sur l’anneau choisi. Dans le Studio, l’émetteur peut être modifié et relancé avec Simuler.</p>
     </details>
   </section>`;
   root.append(surface);
@@ -47,6 +53,7 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
   const picker = surface.querySelector<HTMLSelectElement>("[data-ring-source]")!;
   const focus = surface.querySelector<HTMLSelectElement>("[data-ring-focus]")!;
   const status = surface.querySelector<HTMLElement>("[data-ring-status]")!;
+  const pickupButton = surface.querySelector<HTMLButtonElement>("[data-ring-pickup]")!;
   picker.replaceChildren(...sources.map(entry => new Option(labels[entry.id], entry.id)));
 
   const frame = (fullViewport = false) => {
@@ -56,6 +63,12 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
     for (const entity of points) bounds.expandByPoint(new Vector3(...entity.position));
     if (bounds.isEmpty()) return;
     bounds.expandByScalar(radius);
+    if (replaying) {
+      const effect = api.query({ ids: [pickupId] })[0];
+      if (effect?.emitter) {
+        bounds.union(nativeParticleTravelBounds(resolveAgentWorldEmitter(effect.emitter)).translate(new Vector3(...effect.position)));
+      }
+    }
     const center = bounds.getCenter(new Vector3());
     const half = bounds.getSize(new Vector3()).multiplyScalar(.5);
     const direction = new Vector3(.85, .55, 1).normalize();
@@ -86,6 +99,13 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
       material: { color: "#ffff00", roughness: .33, emissive: "#9e7a00", emissiveIntensity: .42 },
       physics: { mode: "static" }, tags: [tag, `ring-source-${entry.id}`],
     }));
+    const hasPickup = entry.id === "ballz2015";
+    if (hasPickup) entities.push({
+      id: pickupId, type: "emitter", label: "Ramassage · BallZ2015",
+      transform: entities[0].transform,
+      emitter: { preset: BALLZ2015_PICKUP_PRESET },
+      interactions: [{ id: "coin", label: "Son de pièce", type: "play-sound", sound: "coin", positional: false }],
+    });
     replacing = true;
     let result;
     try {
@@ -105,9 +125,13 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
     }
     source = entry;
     owned = true;
+    replaying = false;
     picker.value = entry.id;
     focus.replaceChildren(new Option("Vue d’ensemble", ""), ...entry.points.map((_, index) => new Option(`Anneau ${index + 1}`, idFor(index))));
     focus.disabled = false;
+    surface.querySelector<HTMLElement>("[data-ring-pickup-controls]")!.hidden = !hasPickup;
+    surface.querySelector<HTMLElement>("[data-ring-pickup-note]")!.hidden = !hasPickup;
+    pickupButton.disabled = !hasPickup;
     status.textContent = `${entry.points.length} anneaux · ${entry.file.split("/").at(-1)}`;
     host.applyEnvironment();
     api.pause(true);
@@ -117,9 +141,40 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
   const unsubscribe = host.world.subscribeEvents(event => {
     if (event.type !== "world.loaded" || event.data.reason !== "replace" || replacing) return;
     owned = false;
-    picker.disabled = focus.disabled = true;
+    replaying = false;
+    picker.disabled = focus.disabled = pickupButton.disabled = true;
     status.textContent = "Une autre scène est ouverte. Le Studio la conservera.";
     host.cancelCameraMove();
+  });
+  const stopReplay = host.subscribeFrame(() => {
+    if (!replaying || !owned) return;
+    const emitter = api.query({ ids: [pickupId] })[0]?.emitter;
+    if (!emitter || emitter.completed) {
+      replaying = false;
+      api.pause(true);
+      status.textContent = `${source.points.length} anneaux · Effet terminé`;
+    }
+  });
+  pickupButton.addEventListener("click", () => {
+    if (!owned || source.id !== "ballz2015") return;
+    const targetId = focus.value || idFor(0);
+    const target = host.world.getEntityObject(targetId);
+    const emitter = api.query({ ids: [pickupId] })[0]?.emitter;
+    if (!target || !emitter) return;
+    const result = api.update(pickupId, {
+      transform: { position: tuple(target.getWorldPosition(new Vector3())) },
+      emitter: { preset: emitter.preset, seed: emitter.seed % 2147483646 + 1 },
+    });
+    if (!result.ok) {
+      status.textContent = result.error ?? "Impossible de relancer l’effet.";
+      return;
+    }
+    focus.value = targetId;
+    replaying = true;
+    status.textContent = `${source.points.length} anneaux · Effet en cours`;
+    api.interact(pickupId, "coin");
+    frame();
+    api.pause(false);
   });
   picker.addEventListener("change", () => {
     const entry = sources.find(candidate => candidate.id === picker.value);
@@ -133,15 +188,19 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
   surface.querySelector("details")!.addEventListener("toggle", resize);
   window.addEventListener("resize", resize);
   surface.querySelector("[data-ring-home]")!.addEventListener("click", onHome);
-  surface.querySelector("[data-ring-studio]")!.addEventListener("click", () => { frame(true); onStudio(); });
+  surface.querySelector("[data-ring-studio]")!.addEventListener("click", () => { frame(true); if (owned && replaying) api.pause(true); onStudio(); });
   show(source);
   const state = () => ({ id: "ring-field", ready: owned, source: source.id, points: source.points.length });
   return {
     state, advanceTime: state,
     dispose: () => {
       window.removeEventListener("resize", resize);
+      stopReplay();
       unsubscribe();
-      if (owned) host.cancelCameraMove();
+      if (owned) {
+        if (replaying) api.pause(true);
+        host.cancelCameraMove();
+      }
       host.setOrbitEnabled(previous.orbit);
       document.title = previous.title;
       surface.remove();

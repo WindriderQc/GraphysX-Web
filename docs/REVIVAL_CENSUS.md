@@ -713,16 +713,16 @@ Contrôles liés : [archive-prototypes.test.mjs](../test/archive-prototypes.test
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 150 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La visite distincte reprend les 12 sommets OBJ du chargeur actif et les 3 et 60 points des deux tables XML, avec les sphères jaunes de rayon 0,05 et un accès au Studio. Le laboratoire ppl.shade garde le matériau ZRing de Scene3D.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La visite reprend les 12 sommets OBJ et les 3 et 60 points des deux tables XML. L’effet de ramassage BallZ2015 rejoue l’éclat rouge et le son de pièce sur l’anneau choisi, avec un émetteur modifiable et sauvegardable dans le Studio. Le laboratoire ppl.shade garde le matériau ZRing de Scene3D.
 
 - Accueil → Archives → Anneaux · les tracés de BallZ — [?app=ring-field](https://graphysx.specialblend.ca/?app=ring-field) ; [branchement](../src/main.ts).
 - Accueil → Archives — `archive-ppl-lab` ; [branchement](../src/main.ts).
 
-À poursuivre : Le jeu complet, le contact Newton et l’émetteur de ramassage du profil à sphères jaunes restent à rapprocher. L’association entre la table StockRoom et un hôte précis reste indéterminée.
+À poursuivre : Le jeu complet et ses contacts Newton restent à rapprocher. Le fondu et l’intégrateur de particules sont des adaptations Web. L’association entre la table StockRoom et un hôte précis reste indéterminée.
 
-Implémentation / données : [src/archive-ring-field-app.ts](../src/archive-ring-field-app.ts), [src/content/ballz-ring-field.json](../src/content/ballz-ring-field.json), [src/archive-ppl-scene.ts](../src/archive-ppl-scene.ts), [src/archive-ppl-material.ts](../src/archive-ppl-material.ts).
+Implémentation / données : [src/archive-ring-field-app.ts](../src/archive-ring-field-app.ts), [src/content/ballz-ring-field.json](../src/content/ballz-ring-field.json), [server/ballz2015-pickup.json](../server/ballz2015-pickup.json), [src/archive-ppl-scene.ts](../src/archive-ppl-scene.ts), [src/archive-ppl-material.ts](../src/archive-ppl-material.ts).
 
-Contrôles liés : [vendor-ballz-ring-field.mjs](../scripts/vendor-ballz-ring-field.mjs), [smoke-ballz-ring-field.mjs](../scripts/smoke-ballz-ring-field.mjs), [smoke-ppl.mjs](../scripts/smoke-ppl.mjs).
+Contrôles liés : [vendor-ballz-ring-field.mjs](../scripts/vendor-ballz-ring-field.mjs), [smoke-ballz-ring-field.mjs](../scripts/smoke-ballz-ring-field.mjs), [native-particles.test.mjs](../test/native-particles.test.mjs), [smoke-ppl.mjs](../scripts/smoke-ppl.mjs).
 
 <a id="archive-census-48"></a>
 ## 48. Voie Lactée / Milky Way

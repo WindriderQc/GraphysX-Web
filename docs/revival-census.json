@@ -1673,11 +1673,12 @@
         "datedFinding": "Ring systems work in races; distinct authored sub-scene is not reconstructed"
       },
       "disposition": "mapped-current",
-      "current": "La visite distincte reprend les 12 sommets OBJ du chargeur actif et les 3 et 60 points des deux tables XML, avec les sphères jaunes de rayon 0,05 et un accès au Studio. Le laboratoire ppl.shade garde le matériau ZRing de Scene3D.",
-      "remaining": "Le jeu complet, le contact Newton et l’émetteur de ramassage du profil à sphères jaunes restent à rapprocher. L’association entre la table StockRoom et un hôte précis reste indéterminée.",
+      "current": "La visite reprend les 12 sommets OBJ et les 3 et 60 points des deux tables XML. L’effet de ramassage BallZ2015 rejoue l’éclat rouge et le son de pièce sur l’anneau choisi, avec un émetteur modifiable et sauvegardable dans le Studio. Le laboratoire ppl.shade garde le matériau ZRing de Scene3D.",
+      "remaining": "Le jeu complet et ses contacts Newton restent à rapprocher. Le fondu et l’intégrateur de particules sont des adaptations Web. L’association entre la table StockRoom et un hôte précis reste indéterminée.",
       "implementation": [
         "src/archive-ring-field-app.ts",
         "src/content/ballz-ring-field.json",
+        "server/ballz2015-pickup.json",
         "src/archive-ppl-scene.ts",
         "src/archive-ppl-material.ts"
       ],
@@ -1700,6 +1701,7 @@
       "verification": [
         "scripts/vendor-ballz-ring-field.mjs",
         "scripts/smoke-ballz-ring-field.mjs",
+        "test/native-particles.test.mjs",
         "scripts/smoke-ppl.mjs"
       ]
     },
