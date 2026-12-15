@@ -1,8 +1,10 @@
 import { AudioContext, Box3, Vector3 } from "three";
 import { BALLZ2015_PICKUP_PRESET } from "./agent-world-native-particles";
 import { nativeParticleTravelBounds, resolveAgentWorldEmitter } from "./agent-world-particles";
-import type { AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
+import type { AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 import type { ArchiveRevivalApplication } from "./archive-revival-app";
+import { buildBallz2015Course } from "./ballz2015-course";
+import { mountBallz2015Course } from "./ballz2015-course-app";
 import sources from "./content/ballz-ring-field.json";
 import type { PlatformHost } from "./platform-host";
 import "./archive-revival.css";
@@ -18,6 +20,15 @@ const idFor = (index: number) => `ring-${index + 1}`;
 const tuple = (v: Vector3) => v.toArray() as AgentWorldVector3;
 const pickupId = "ring-pickup";
 
+function ringEntities(entry: typeof sources[number]): AgentWorldEntityDefinition[] {
+  return entry.points.map(([x, y, z], index) => ({
+    id: idFor(index), type: "sphere", label: `Anneau ${index + 1}`,
+    transform: { position: [x, y, -z] }, geometry: { radius, radialSegments: 24 },
+    material: { color: "#ffff00", roughness: .33, emissive: "#9e7a00", emissiveIntensity: .42 },
+    physics: { mode: "static" }, tags: [tag, `ring-source-${entry.id}`],
+  }));
+}
+
 export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: () => void, onStudio: () => void): ArchiveRevivalApplication {
   const { api } = host;
   const previous = { title: document.title, orbit: host.orbitEnabled };
@@ -26,12 +37,13 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
   let replacing = false;
   let owned = false;
   let replaying = false;
+  let courseActive = false;
   document.title = "Anneaux de BallZ · GraphysX";
   host.setOrbitEnabled(true);
   host.cancelCameraMove();
 
   const surface = document.createElement("div");
-  surface.className = "gx-revival";
+  surface.className = "gx-revival gx-ring-field";
   surface.innerHTML = `<header class="gx-revival-header">
     <button type="button" data-ring-home>← Accueil</button><span>Archives / BallZ</span>
     <button type="button" data-ring-studio>Ouvrir dans le Studio ↗</button>
@@ -40,24 +52,30 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
     <h1 id="ring-field-title">Les anneaux de BallZ</h1>
     <label class="gx-revival-model-picker">Tracé d’origine<select data-ring-source></select></label>
     <label class="gx-revival-model-picker">Cadrage<select data-ring-focus></select></label>
-    <div class="gx-revival-actions" data-ring-pickup-controls hidden><button type="button" data-ring-pickup>Rejouer l’effet de ramassage</button></div>
+    <div class="gx-revival-actions" data-ring-pickup-controls hidden>
+      <button type="button" data-ring-play>Jouer BallZ2015</button><button type="button" data-ring-records>Records</button>
+      <button type="button" data-ring-pickup>Rejouer l’effet de ramassage</button>
+    </div>
     <p class="gx-revival-status" data-ring-status role="status"></p>
     <details><summary>Origine et adaptations</summary>
       <p class="gx-revival-help">BallZ2015 lit les sommets de Suzanne1.obj et place une sphère jaune à chaque point. L’ancienne classe lit Anneaux.xml. Les deux tables retrouvées restent distinctes.</p>
       <p class="gx-revival-help">Le Studio reprend les positions et le rayon de 0,05 unité. Les vues, l’éclairage et le fond servent à l’inspection.</p>
       <p class="gx-revival-help" data-ring-pickup-note hidden>Le tracé BallZ2015 permet de rejouer l’éclat rouge et le son de pièce sur l’anneau choisi. Dans le Studio, l’émetteur peut être modifié et relancé avec Simuler.</p>
+      <p class="gx-revival-help" data-ring-course-note hidden>Joue sur le maillage Suzanne de la sauvegarde. Maintiens le clic vers un anneau ou utilise les flèches. Deux contacts ouvrent la fiche des records.</p>
     </details>
   </section>`;
   root.append(surface);
+  const header = surface.querySelector("header")!;
   const card = surface.querySelector<HTMLElement>(".gx-revival-card")!;
   const picker = surface.querySelector<HTMLSelectElement>("[data-ring-source]")!;
   const focus = surface.querySelector<HTMLSelectElement>("[data-ring-focus]")!;
   const status = surface.querySelector<HTMLElement>("[data-ring-status]")!;
   const pickupButton = surface.querySelector<HTMLButtonElement>("[data-ring-pickup]")!;
+  const playButton = surface.querySelector<HTMLButtonElement>("[data-ring-play]")!;
   picker.replaceChildren(...sources.map(entry => new Option(labels[entry.id], entry.id)));
 
   const frame = (fullViewport = false) => {
-    if (!owned) return;
+    if (!owned || courseActive) return;
     const points = api.query({ tag, ids: focus.value ? [focus.value] : undefined });
     const bounds = new Box3();
     for (const entity of points) bounds.expandByPoint(new Vector3(...entity.position));
@@ -76,7 +94,7 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
     const up = direction.clone().cross(right);
     const extent = (axis: Vector3) => Math.abs(axis.x) * half.x + Math.abs(axis.y) * half.y + Math.abs(axis.z) * half.z;
     const cardRect = card.getBoundingClientRect();
-    const top = surface.querySelector("header")!.getBoundingClientRect().bottom + 12;
+    const top = header.getBoundingClientRect().bottom + 12;
     const mobile = matchMedia("(max-width:740px)").matches;
     const region = fullViewport ? { left: 0, top: 0, width: innerWidth, height: innerHeight }
       : mobile ? { left: 12, top, width: innerWidth - 24, height: Math.max(40, cardRect.top - top - 12) }
@@ -92,13 +110,27 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
     host.requestRender();
   };
 
+  const replace = (definition: AgentWorldDefinition) => {
+    replacing = true;
+    try {
+      const result = api.create(definition);
+      if (!result.ok) status.textContent = result.error ?? "Impossible d’ouvrir cette scène.";
+      return result.ok;
+    } finally { replacing = false; }
+  };
+  const course = mountBallz2015Course(surface, host, {
+    replace, onStudio,
+    showInspector(visible) {
+      courseActive = !visible;
+      header.hidden = card.hidden = !visible;
+      if (visible && owned && api.state()?.world.id === `archive-ring-field-${source.id}`) {
+        host.setOrbitEnabled(true);
+        frame();
+      }
+    },
+  });
   const show = (entry: typeof source) => {
-    const entities = entry.points.map(([x, y, z], index): AgentWorldEntityDefinition => ({
-      id: idFor(index), type: "sphere", label: `Anneau ${index + 1}`,
-      transform: { position: [x, y, -z] }, geometry: { radius, radialSegments: 24 },
-      material: { color: "#ffff00", roughness: .33, emissive: "#9e7a00", emissiveIntensity: .42 },
-      physics: { mode: "static" }, tags: [tag, `ring-source-${entry.id}`],
-    }));
+    const entities = ringEntities(entry);
     const hasPickup = entry.id === "ballz2015";
     if (hasPickup) entities.push({
       id: pickupId, type: "emitter", label: "Ramassage · BallZ2015",
@@ -106,21 +138,15 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
       emitter: { preset: BALLZ2015_PICKUP_PRESET },
       interactions: [{ id: "coin", label: "Son de pièce", type: "play-sound", sound: "coin", positional: false }],
     });
-    replacing = true;
-    let result;
-    try {
-      result = api.create({
+    if (!replace({
         schema: "graphysx.agent-world/v2", id: `archive-ring-field-${entry.id}`, label: labels[entry.id],
         environment: {
           background: "#101f2c", ground: { visible: false, grid: false, size: 8, color: "#233c50", gridColor: "#53708a" },
           lighting: { source: "studio", intensity: .65, yawDegrees: 0, backgroundIntensity: 0, backgroundBlur: 0 },
         },
         entities,
-      });
-    } finally { replacing = false; }
-    if (!result.ok) {
+    })) {
       picker.value = source.id;
-      status.textContent = result.error ?? "Impossible d’ouvrir ce tracé.";
       return;
     }
     source = entry;
@@ -131,7 +157,8 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
     focus.disabled = false;
     surface.querySelector<HTMLElement>("[data-ring-pickup-controls]")!.hidden = !hasPickup;
     surface.querySelector<HTMLElement>("[data-ring-pickup-note]")!.hidden = !hasPickup;
-    pickupButton.disabled = !hasPickup;
+    surface.querySelector<HTMLElement>("[data-ring-course-note]")!.hidden = !hasPickup;
+    pickupButton.disabled = playButton.disabled = !hasPickup;
     status.textContent = `${entry.points.length} anneaux · ${entry.file.split("/").at(-1)}`;
     host.applyEnvironment();
     api.pause(true);
@@ -142,10 +169,17 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
     if (event.type !== "world.loaded" || event.data.reason !== "replace" || replacing) return;
     owned = false;
     replaying = false;
-    picker.disabled = focus.disabled = pickupButton.disabled = true;
+    course.abandon();
+    picker.disabled = focus.disabled = pickupButton.disabled = playButton.disabled = true;
     status.textContent = "Une autre scène est ouverte. Le Studio la conservera.";
     host.cancelCameraMove();
   });
+  playButton.addEventListener("click", () => {
+    if (!owned || source.id !== "ballz2015") return;
+    replaying = false;
+    course.start(buildBallz2015Course(ringEntities(source)));
+  });
+  surface.querySelector("[data-ring-records]")!.addEventListener("click", course.showRecords);
   const stopReplay = host.subscribeFrame(() => {
     if (!replaying || !owned) return;
     const emitter = api.query({ ids: [pickupId] })[0]?.emitter;
@@ -206,10 +240,11 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
       stopReplay();
       unsubscribe();
       if (owned) {
-        if (replaying) api.pause(true);
+        if (replaying || courseActive) api.pause(true);
         host.cancelCameraMove();
       }
       owned = false;
+      course.dispose();
       host.setOrbitEnabled(previous.orbit);
       document.title = previous.title;
       surface.remove();

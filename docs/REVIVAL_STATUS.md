@@ -192,14 +192,27 @@ l’audio. Le Studio conserve l’émetteur et sa position. **Simuler**
 lance l’éclat lors d’une réouverture et l’interaction **Son de pièce** joue
 le son depuis l’objet.
 
-Le Web applique un fondu et son intégrateur de particules. Le jeu natif
-retire un anneau à chaque contact Newton, incrémente le score et ouvre la
-fiche de résultat quand il reste dix des douze anneaux. Ces contacts et ce
-parcours complet restent à rapprocher. Les vues, l’éclairage et le fond
-servent à l’inspection. Le matériau `ppl.shade` vient d’un autre constructeur
-de `Scene3D/Anneaux.cpp`.
+**Jouer BallZ2015** place la bille de rayon 0,1 et de masse 5 au départ
+déclaré par le C++. Le contact compare la distance des centres à la somme
+des rayons, 0,15 unité, comme pour les deux sphères Newton. Un anneau
+ramassé disparaît, ajoute un point et déclenche son et éclat. La fiche
+s’ouvre quand il reste dix des douze anneaux. Elle conserve les quatre
+meilleurs temps nommés, en secondes entières, dans le navigateur.
+
+Le formulaire natif charge le XML StockRoom avec l’avion et Zack. Pour
+le parcours Web, le support physique est `Suzanne1.blend.x`, retrouvé dans
+l’autre XML de la sauvegarde BallZ2015. Son maillage à l’échelle native
+passe sous les douze positions OBJ. La caméra, l’éclairage et les
+commandes souris, clavier et tactiles suivent le moteur actuel. Le
+fondu de l’éclat utilise aussi le moteur Web. Le Studio reprend le
+parcours avec ses règles et les douze anneaux prêts à jouer.
+
+Les autres objets construits par le host BallZ2015, dont la formation
+et l’ascenseur, restent à intégrer. Le matériau `ppl.shade` de l’étude
+des anneaux vient d’un autre constructeur, dans `Scene3D/Anneaux.cpp`.
 [Paramètres et médias du ramassage](../server/ballz2015-pickup.json)
-[Conversion et empreintes](../scripts/vendor-ballz-ring-field.mjs) · [Parcours Studio](../scripts/smoke-ballz-ring-field.mjs)
+[Sources du parcours et de la fiche des records](../server/ballz2015-course.json)
+[Conversion et empreintes](../scripts/vendor-ballz-ring-field.mjs) · [Parcours jouable et Studio](../scripts/smoke-ballz2015-course.mjs)
 
 ## Dernière passe sur les médias du 11 décembre 2026
 

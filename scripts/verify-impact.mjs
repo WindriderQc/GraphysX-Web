@@ -59,7 +59,7 @@ const RULES = [
   { match: /^scripts\/(?:audit-cubz-buttons|vendor-cubz-button-references)\.mjs$/, checks: [], label: "read-only CubZ source verification and export", deploy: false },
   { match: /^(?:src\/archive-xml-worlds-(?:app|scene)\.ts|public\/assets\/ports\/archive-xml-(?:worlds(?:-v2)?|dominus-bush-v1)\.json|scripts\/(?:archive-xml-source|vendor-xml-worlds)\.mjs)$/, checks: [...family("xml-worlds"), "studio-simple", "my-creations", "roundtrip"], label: "archived XML documents and Studio handoff", deploy: true },
   { match: /^scripts\/vendor-archive-alternatives\.mjs$/, checks: [...family("xml-worlds", "native-gameplay"), "product-assets"], label: "archived XML bush and ArduinoGUI relief conversion", deploy: false },
-  { match: /^(?:src\/archive-ring-field-app\.ts|src\/content\/ballz-ring-field\.json|server\/ballz2015-pickup\.json)$/, checks: ["ballz-ring-field", "studio-simple", "roundtrip"], label: "recovered BallZ ring placements, pickup cue and Studio handoff", deploy: true },
+  { match: /^(?:src\/(?:archive-ring-field-app\.ts|ballz2015-(?:course(?:-app)?\.ts|course\.css|records\.ts)|content\/ballz-ring-field\.json)|server\/ballz2015-(?:pickup|course)\.json)$/, checks: ["ballz-ring-field", "ballz2015-course", "studio-simple", "roundtrip"], label: "recovered BallZ ring placements, course, records and Studio handoff", deploy: true },
   { match: /^public\/assets\/ports\/arduino-native\/(?:Metal03_[ABC]_normal\.bmp|metal03-variants-v1\.json)$/, checks: ["native-gameplay-arduino-effects", "product-assets"], label: "ArduinoGUI Level 3 archived relief assets", deploy: true },
   // The native descriptor file is the archived preset adapter. The shared emitter
   // solver and scene validation keep their own coverage rules.

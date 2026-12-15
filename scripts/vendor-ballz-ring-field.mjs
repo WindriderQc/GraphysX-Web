@@ -7,6 +7,7 @@ const option = (name, fallback) => process.argv.find(arg => arg.startsWith(`--${
 const archive = option("archive", "C:/Users/Yanik/codes/GraphysX");
 const stockroom = option("stockroom", "E:/Media/Datalake/StockRoom");
 const pickup = JSON.parse(readFileSync(new URL("../server/ballz2015-pickup.json", import.meta.url), "utf8"));
+const course = JSON.parse(readFileSync(new URL("../server/ballz2015-course.json", import.meta.url), "utf8"));
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
 
 for (const pin of [pickup.source, ...pickup.bindings, pickup.texture]) {
@@ -17,6 +18,14 @@ assert.equal(digest(readFileSync(new URL("../public/assets/audio/ballz2015/coin.
 assert.equal(digest(readFileSync(new URL("../public/assets/textures/suzanne1/particle.dds", import.meta.url))), pickup.texture.sha256);
 assert.equal(digest(readFileSync(new URL("../public" + pickup.texture.url, import.meta.url))), pickup.texture.pngSha256);
 
+for (const [file, sha256] of [...course.sources, [course.arena.path, course.arena.sha256], [course.arrow.path, course.arrow.sha256]]) {
+  assert.equal(digest(readFileSync(path.join(archive, course.archive, file))), sha256, file);
+}
+assert.equal(digest(readFileSync(path.join(stockroom, course.activeXml.path))), course.activeXml.sha256);
+assert.equal(digest(readFileSync(new URL("../public" + course.arrow.url, import.meta.url))), course.arrow.sha256);
+const surface = readFileSync(new URL("../public" + course.arena.url, import.meta.url));
+assert.equal(digest(surface), course.arena.portableSha256);
+assert.equal(JSON.parse(surface).sourceSha256, course.arena.sha256);
 const backup = "Archive/bckup/BallZ2015.bckup/Media";
 const cases = [
   { id: "ballz2015", file: `${backup}/Suzanne1.obj`, root: archive, sha256: "79bbed2a175ee6e56e5e54eb12d21ab1bd7c23d8a22aa10e580bbfa3aef74f38", count: 12 },
@@ -40,4 +49,4 @@ const output = new URL("../src/content/ballz-ring-field.json", import.meta.url);
 const generated = JSON.stringify(sources, null, 2) + "\n";
 if (process.argv.includes("--check")) assert.equal(readFileSync(output, "utf8").replaceAll("\r\n", "\n"), generated);
 else writeFileSync(output, generated);
-console.log("Verified 12 OBJ positions, 63 XML positions, pickup source, sprite and coin sample.");
+console.log("Verified 12 OBJ positions, 63 XML positions, pickup media, course sources and Suzanne mesh.");

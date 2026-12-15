@@ -1,0 +1,42 @@
+.gx-ring-field [hidden] { display: none; }
+.gx-ring-field [data-ring-play] { flex-basis: calc(65% - 7px); background: #aee4d1; color: #102b34; }
+.gx-ring-field [data-ring-play]:hover { background: #c4f3e1; }
+.gx-ring-field [data-ring-pickup] { flex-basis: 100%; }
+.gx-ballz2015-toolbar {
+  position: absolute;
+  right: 16px;
+  bottom: max(52px, env(safe-area-inset-bottom));
+  width: min(250px, calc(100% - 32px));
+  text-align: right;
+}
+.gx-ballz2015-toolbar p { font-size: 13px; }
+.gx-ballz2015-toolbar p:empty { display: none; }
+.gx-ballz2015-records {
+  width: min(430px, calc(100% - 24px));
+  padding: clamp(16px, 5vw, 26px);
+  border: 1px solid #799b9b;
+  border-radius: 16px;
+  color: #e7f3ef;
+  background: #102936;
+  pointer-events: auto;
+}
+.gx-ballz2015-records::backdrop { background: #07151d9e; }
+.gx-ballz2015-records h2 { margin: 0; font-size: clamp(21px, 5vw, 28px); }
+.gx-ballz2015-records p, .gx-ballz2015-records ol { font-size: 14px; line-height: 1.5; }
+.gx-ballz2015-records ol { padding-left: 24px; }
+.gx-ballz2015-records ol:empty, .gx-ballz2015-records p:empty { display: none; }
+.gx-ballz2015-records li { padding: 6px 0; overflow-wrap: anywhere; }
+.gx-ballz2015-records li span { float: right; margin-left: 12px; color: #aee4d1; font-variant-numeric: tabular-nums; }
+.gx-ballz2015-records form { display: grid; gap: 8px; }
+.gx-ballz2015-records label { display: grid; gap: 4px; font-size: 13px; }
+.gx-ballz2015-records input {
+  min-height: 44px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #799b9b;
+  border-radius: 8px;
+  color: inherit;
+  background: #183743;
+  font: inherit;
+}
+.gx-ballz2015-record-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
