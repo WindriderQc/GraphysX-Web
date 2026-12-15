@@ -95,7 +95,7 @@ test('the JPEG, two SDK DDS decodes and three reconstructions ship with independ
 });
 
 test('SDK source presets, the remaining diagnostic and all saved reconstruction IDs coexist',()=>{
- const originals=presets.filter(p=>p.native?.textureKind==='missing'),alternatives=presets.filter(p=>p.native?.textureKind==='reconstructed');assert.equal(originals.length,1);assert.equal(alternatives.length,4);assert.equal(presets.length,76);
+ const originals=presets.filter(p=>p.native?.textureKind==='missing'),alternatives=presets.filter(p=>p.native?.textureKind==='reconstructed');assert.equal(originals.length,1);assert.equal(alternatives.length,4);assert.equal(presets.length,77);
  assert.equal(originals[0].native.emitter.textureFile,'e1impact.dds');
  assert.equal(originals[0].native.textureUrl,null);
  assert.equal(originals[0].sprite,'native:missing');
