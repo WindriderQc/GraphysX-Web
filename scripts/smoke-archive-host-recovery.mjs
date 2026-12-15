@@ -177,11 +177,13 @@ try {
   await page.getByRole("button", { name: "Vue de départ" }).click();
   await orbitKey("d", -1);
   const beforeInput = await room2Pose();
-  await page.getByRole("searchbox", { name: "Trouver un objet…" }).press("a");
+  const objectSearch = page.getByRole("searchbox", { name: "Trouver un objet", exact: true });
+  await objectSearch.press("a");
+  assert.equal(await objectSearch.inputValue(), "a");
   const afterInput = await room2Pose();
   assert.ok(Math.max(...afterInput.position.map((value, i) => Math.abs(value - beforeInput.position[i]))) < .0001);
   assert.deepEqual(canonicalScene(await sceneDocument(page)), canonicalScene(shadowScene), "Camera moves must never modify the scene");
-  await page.getByRole("searchbox", { name: "Trouver un objet…" }).fill("");
+  await objectSearch.fill("");
   await saveAndReopen("Salle Room2", "archive-shadow-room2");
   await waitForRoom2Materials();
   await capture("shadow-room2-cold");
