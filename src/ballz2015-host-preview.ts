@@ -1,0 +1,111 @@
+import { Vector3 } from "three";
+import type { AgentWorldVector3 } from "./agent-world-runtime";
+import { BALLZ2015_BALL } from "./ballz2015-course";
+import { BALLZ2015_FIRE_TAG, BALLZ2015_FORMATION_TAG, BALLZ2015_LIFT, BALLZ2015_LIFT_HALF_HEIGHT, BALLZ2015_LIFT_TAG } from "./ballz2015-host-scene";
+import type { PlatformHost } from "./platform-host";
+import { visibleSceneBounds } from "./visible-scene-bounds";
+
+export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHost, actions: { back(): void; play(): void; studio(): void }) {
+  const { api } = host;
+  const panel = document.createElement("section");
+  panel.className = "gx-revival-card gx-ballz2015-preview";
+  panel.hidden = true;
+  panel.setAttribute("aria-labelledby", "ballz2015-host-title");
+  panel.innerHTML = `
+    <header>
+      <h1 id="ballz2015-host-title">Scène BallZ2015</h1>
+      <button type="button" data-host-back>← Tracés</button>
+    </header>
+    <label class="gx-revival-model-picker">Cadrage<select data-host-view>
+      <option value="${BALLZ2015_LIFT_TAG}">Ascenseur</option>
+      <option value="${BALLZ2015_FORMATION_TAG}">Formation de huit</option>
+      <option value="${BALLZ2015_FIRE_TAG}">Feu animé</option>
+    </select></label>
+    <div class="gx-revival-actions">
+      <button type="button" data-host-toggle>Animer</button>
+      <button type="button" data-host-ride>Embarquer la bille</button>
+    </div>
+    <div class="gx-revival-actions">
+      <button type="button" data-host-play>Jouer</button>
+      <button type="button" data-host-studio>Ouvrir dans le Studio ↗</button>
+    </div>`;
+  surface.append(panel);
+  const picker = panel.querySelector("select")!;
+  const toggle = panel.querySelector<HTMLButtonElement>("[data-host-toggle]")!;
+  const ride = panel.querySelector<HTMLButtonElement>("[data-host-ride]")!;
+  const tuple = (vector: Vector3) => vector.toArray() as AgentWorldVector3;
+
+  const frame = (full = false) => {
+    if (panel.hidden) return;
+    const objects = api.query({ tag: picker.value }).flatMap(({ id }) => {
+      const object = host.world.getEntityObject(id);
+      return object ? [object] : [];
+    });
+    const bounds = visibleSceneBounds(objects);
+    if (bounds.isEmpty()) return;
+    const center = bounds.getCenter(new Vector3());
+    const half = bounds.getSize(new Vector3()).multiplyScalar(.5);
+    const direction = (picker.value === BALLZ2015_FORMATION_TAG ? new Vector3(.12, .4, 1) : new Vector3(.95, .62, 1)).normalize();
+    const right = new Vector3(direction.z, 0, -direction.x).normalize();
+    const up = direction.clone().cross(right);
+    const extent = (axis: Vector3) => Math.abs(axis.x) * half.x + Math.abs(axis.y) * half.y + Math.abs(axis.z) * half.z;
+    const mobile = innerWidth <= 740;
+    const card = panel.getBoundingClientRect();
+    const left = full || mobile ? 12 : card.right + 16;
+    const rightEdge = innerWidth - 16;
+    const top = 20;
+    const bottom = full || !mobile ? innerHeight - 24 : Math.max(top + 48, card.top - 12);
+    const tanV = Math.tan(host.camera.fov * Math.PI / 360);
+    const tanH = tanV * innerWidth / innerHeight;
+    const usableWidth = Math.max(80, rightEdge - left) / innerWidth;
+    const usableHeight = (bottom - top) / innerHeight;
+    const distance = Math.max(3, 1.13 * Math.max(extent(right) / (tanH * usableWidth),
+      extent(up) / (tanV * usableHeight)) + extent(direction));
+    const centerX = (left + rightEdge) / innerWidth - 1;
+    const centerY = 1 - (top + bottom) / innerHeight;
+    const target = center.clone().addScaledVector(right, -centerX * tanH * distance).addScaledVector(up, -centerY * tanV * distance);
+    host.frameView(tuple(target.clone().addScaledVector(direction, distance)), tuple(target), 0);
+    host.requestRender();
+  };
+  const resize = () => frame();
+  const animate = (active: boolean) => {
+    api.pause(!active);
+    toggle.textContent = active ? "Pause" : "Animer";
+  };
+
+  picker.addEventListener("change", () => {
+    ride.hidden = picker.value !== BALLZ2015_LIFT_TAG;
+    frame();
+  });
+  toggle.addEventListener("click", () => animate(Boolean(api.state()?.paused)));
+  ride.addEventListener("click", () => {
+    const floor = host.world.getEntityObject(BALLZ2015_LIFT);
+    const ball = api.query({ ids: [BALLZ2015_BALL] })[0];
+    if (!floor || !ball?.physics) return;
+    const position = floor.getWorldPosition(new Vector3());
+    position.y += BALLZ2015_LIFT_HALF_HEIGHT + ball.geometry.radius + .035;
+    const moved = api.update(BALLZ2015_BALL, {
+      transform: { position: tuple(position) },
+      physics: { mode: "dynamic", linearVelocity: [0, 0, 0], angularVelocity: [0, 0, 0] },
+    });
+    if (moved.ok) animate(true);
+  });
+  panel.querySelector("[data-host-back]")!.addEventListener("click", actions.back);
+  panel.querySelector("[data-host-play]")!.addEventListener("click", actions.play);
+  panel.querySelector("[data-host-studio]")!.addEventListener("click", actions.studio);
+  window.addEventListener("resize", resize);
+  return {
+    show() {
+      panel.hidden = false;
+      toggle.textContent = "Animer";
+      ride.hidden = picker.value !== BALLZ2015_LIFT_TAG;
+      frame();
+    },
+    hide() { panel.hidden = true; },
+    frame,
+    dispose() {
+      window.removeEventListener("resize", resize);
+      panel.remove();
+    },
+  };
+}

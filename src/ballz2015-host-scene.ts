@@ -1,0 +1,94 @@
+import type { AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
+import type { KeyframeTrackBehavior } from "./agent-world-motion";
+import source from "../server/ballz2015-host.json";
+
+export const BALLZ2015_LIFT = "ballz2015-lift-floor";
+export const BALLZ2015_LIFT_TAG = "ballz2015-lift";
+export const BALLZ2015_FORMATION_TAG = "ballz2015-formation";
+export const BALLZ2015_FIRE_TAG = "ballz2015-fire";
+export const BALLZ2015_LIFT_HALF_HEIGHT = source.elevator.size[1] / 2;
+export const BALLZ2015_FALL_Y = source.elevator.footPosition[1] - 3;
+
+const reflect = ([x, y, z]: number[]): AgentWorldVector3 => [x, y, -z];
+const dimensions = ([width, height, depth]: number[]) => ({ width, height, depth });
+const [checker, zack] = source.reusedTextures;
+
+function elevator(): AgentWorldEntityDefinition[] {
+  const lift = source.elevator;
+  const start = reflect(lift.position);
+  const [axisX, axisY, axisZ] = lift.axis;
+  const travel = (lift.gateZ - lift.position[2]) / axisZ;
+  const delta = reflect([axisX * travel, axisY * travel, axisZ * travel]);
+  const end: AgentWorldVector3 = [start[0] + delta[0], start[1] + delta[1], start[2] + delta[2]];
+  const requestedAlongAxis = lift.axis.reduce((sum, value, index) => sum + value * lift.requestedVelocity[index], 0);
+  const travelSeconds = travel * lift.axis.reduce((sum, value) => sum + value ** 2, 0) / requestedAlongAxis;
+  // The archived controller leaves the platform stationary. Give each end a landing
+  // before returning along the resolved slider line at the projected source speed.
+  const landing = 1;
+  const duration = 2 * (landing + travelSeconds);
+  const motion: KeyframeTrackBehavior = {
+    id: "ballz2015-slider-travel", type: "keyframes", durationSeconds: duration, loop: true, carryContacts: true,
+    positions: [[0, ...start], [landing, ...start], [landing + travelSeconds, ...end],
+      [2 * landing + travelSeconds, ...end], [duration, ...start]],
+  };
+  const rotation = Math.atan2(delta[2], delta[1]) * 180 / Math.PI;
+  const rails = [-1, 1].map((side, index): AgentWorldEntityDefinition => ({
+    id: `ballz2015-lift-guide-${index + 1}`, type: "box", label: "Guide de la glissière",
+    transform: {
+      position: [side * (lift.size[0] / 2 + .14), (start[1] + end[1]) / 2, (start[2] + end[2]) / 2],
+      rotationDegrees: [rotation, 0, 0],
+    },
+    geometry: { width: .11, height: Math.hypot(...delta), depth: .11 },
+    material: { color: "#619eab", roughness: .4, metalness: .5 },
+    castShadow: false, tags: [BALLZ2015_LIFT_TAG],
+  }));
+  const tile = { color: "#ffffff", texture: { id: checker.id, repeat: [1, 1] as [number, number] } };
+  return [
+    {
+      id: BALLZ2015_LIFT, type: "box", label: "ElevatorFloor · plateau sur glissière",
+      geometry: dimensions(lift.size), transform: { position: start }, material: tile,
+      physics: { mode: "kinematic", friction: .98, restitution: 0 },
+      behaviors: [motion], tags: [BALLZ2015_LIFT_TAG],
+    },
+    {
+      id: "ballz2015-lift-foot", type: "box", label: "ElevatorFoot · pied d’origine",
+      geometry: dimensions(lift.footSize), transform: { position: reflect(lift.footPosition) }, material: tile,
+      physics: { mode: "static", material: "ground" }, tags: [BALLZ2015_LIFT_TAG],
+    },
+    ...rails,
+  ];
+}
+
+function formation(): AgentWorldEntityDefinition[] {
+  const { count, firstPosition: [x, y, z], spacing, cubeSize, leaderColor } = source.formation;
+  return Array.from({ length: count }, (_, index) => ({
+    id: `ballz2015-flyer-${index + 1}`, type: "box", label: `Flyer${index}${index === 0 ? " · meneur" : ""}`,
+    transform: { position: reflect([x + index * spacing, y, z]) },
+    geometry: { width: cubeSize, height: cubeSize, depth: cubeSize },
+    material: { color: index === 0 ? leaderColor : "#ffffff", texture: { id: zack.id, repeat: [1, 1] } },
+    physics: { mode: "static", material: "wall" }, tags: [BALLZ2015_FORMATION_TAG],
+  }));
+}
+
+function fire(): AgentWorldEntityDefinition[] {
+  const { frames, framesPerSecond, position } = source.fire;
+  const holder = "ballz2015-flame";
+  const duration = frames.length / framesPerSecond;
+  return [
+    { id: holder, type: "group", label: "Flame · 8 images à 10 i/s", transform: { position: reflect(position) }, tags: [BALLZ2015_FIRE_TAG] },
+    ...frames.map((frame, index): AgentWorldEntityDefinition => {
+      const visibility: [number, boolean][] = index === 0 ? [[0, true]] : [[0, false], [index / framesPerSecond, true]];
+      if (index < frames.length - 1) visibility.push([(index + 1) / framesPerSecond, false]);
+      return {
+        id: `ballz2015-flame-frame-${index + 1}`, parentId: holder, type: "model", label: `Flame${index + 1}`,
+        asset: { url: frame.modelUrl, format: "graphysx-mesh-json", colorKey: "#000000", colorKeyTolerance: .07, alphaTest: .5 },
+        visible: index === 0, castShadow: false, receiveShadow: false, tags: [BALLZ2015_FIRE_TAG],
+        behaviors: [{ id: `ballz2015-flame-clock-${index + 1}`, type: "keyframes", durationSeconds: duration, loop: true, visibility }],
+      };
+    }),
+  ];
+}
+
+export function ballz2015HostEntities(): AgentWorldEntityDefinition[] {
+  return [...elevator(), ...formation(), ...fire()];
+}

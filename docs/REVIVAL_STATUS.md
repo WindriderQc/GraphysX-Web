@@ -7,6 +7,7 @@ Les commits et descriptions de PR conservent les résultats de validation et de 
 
 ## Retrouver l’ensemble du dossier
 
+- [Tout le travail restant](REVIVAL_BACKLOG.md) après BallZ2015, avec les chantiers transversaux et le détail des 54 fiches.
 - [Audit des sources natives](legacy-revival-audit.json) et [bilan de reprise](REVIVAL_AND_UX.md) : projets C++/C#, doublons par empreinte, références aux médias et rapprochements connus. Cet inventaire reste daté ; il ne certifie pas une équivalence complète du produit.
 - [CubZ](CUBZ_MENU.md), [boutons internes](CUBZ_BUTTONS.md) et [CubX/Atmel](CUBX_ATMEL.md) : modèles, pivots, animations, actions reconstruites et limites matérielles.
 - [Impreza](IMPREZA_REVIVAL.md), [FlightX](FLIGHTX_REVIVAL.md) et [modes de vol](FLIGHTX_MODES.md) : modèles, comportements, pistes et différences avec les moteurs natifs.
@@ -208,12 +209,37 @@ commandes souris, clavier et tactiles suivent le moteur actuel. Le
 fondu de l’éclat utilise aussi le moteur Web. Le Studio reprend le
 parcours avec ses règles et les douze anneaux prêts à jouer.
 
-Les autres objets construits par le host BallZ2015, dont la formation
-et l’ascenseur, restent à intégrer. Le matériau `ppl.shade` de l’étude
-des anneaux vient d’un autre constructeur, dans `Scene3D/Anneaux.cpp`.
+**Explorer la scène** cadre l’ascenseur, la formation de huit ou le feu.
+**Animer** lance le mouvement et **Embarquer la bille** permet d’essayer
+le contact avec le plateau. **Ouvrir dans le Studio** repart des poses
+de départ et conserve les objets et leurs comportements. Le parcours
+jouable embarque les mêmes éléments.
+
+- **Ascenseur.** `3DScenes.cpp` construit le plateau et le pied en damier
+  et fixe le plateau à la glissière Newton d’axe (0, 2, 3). La sauvegarde
+  conserve la consigne de vitesse (0, 0, 3), avec le branchement du
+  contact et le passage à GATE1 commentés. L’aller-retour Web suit l’axe
+  jusqu’à Z = 40 en coordonnées source, à la vitesse projetée sur cet axe,
+  avec une seconde d’arrêt à chaque extrémité. Les guides visibles et le
+  départ en aperçu sont des ajouts Web. Le cycle complet reste à mesurer
+  dans Newton.
+- **Formation.** Les huit cubes sont espacés de cinq unités et gardent
+  `Zack.jpg` ainsi que le meneur vert. Les deux poses initiales de chaque
+  cube sont identiques et la vitesse initiale vaut zéro. Les éventuels
+  trajets enregistrés par l’outil de poses BigWay restent à retrouver.
+- **Feu.** Les huit JPEG d’origine à fond noir jouent à 10 images/s, sur
+  une emprise de 8 × 6 au point source (5, 5, 0). Deux plans croisés
+  rendent le feu lisible autour de la scène. Le modèle source utilisait
+  un billboard TV3D. Les clés de visibilité tournent aussi après
+  sauvegarde et réouverture dans le Studio.
+
+Le rapprochement des autres objets et formulaires du host reste ouvert.
+Le matériau `ppl.shade` de l’étude des anneaux vient du constructeur
+`Scene3D/Anneaux.cpp`.
 [Paramètres et médias du ramassage](../server/ballz2015-pickup.json)
 [Sources du parcours et de la fiche des records](../server/ballz2015-course.json)
 [Conversion et empreintes](../scripts/vendor-ballz-ring-field.mjs) · [Parcours jouable et Studio](../scripts/smoke-ballz2015-course.mjs)
+[Sources et empreintes des trois éléments](../server/ballz2015-host.json) · [Contact, cadence et réouverture](../scripts/smoke-ballz2015-host.mjs)
 
 ## Dernière passe sur les médias du 11 décembre 2026
 

@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-12-13. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2026-12-15. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -248,7 +248,7 @@ Source : 3. Implemented legacy scene classes and modes, ligne 78 du recensement.
 
 - Accueil → Archives → CubZ — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
 
-À poursuivre : Les 33 TVM Btn1 à Btn32 et BtnExit ainsi que leurs actions d’origine restent sans source confirmée après les recherches dans le code, les conteneurs, les exécutables et les révisions Git accessibles.
+À poursuivre : Retrouver les 33 TVM Btn1 à Btn32 et BtnExit dans une autre copie, puis établir les liens de clic là où ils existaient. Certaines touches n’avaient pas d’action. Le code, les conteneurs, les exécutables et les révisions Git examinés ont déjà été dépouillés.
 
 Implémentation / données : [src/cubz-menu-scene.ts](../src/cubz-menu-scene.ts), [src/cubz-menu-app.ts](../src/cubz-menu-app.ts).
 
@@ -713,16 +713,16 @@ Contrôles liés : [archive-prototypes.test.mjs](../test/archive-prototypes.test
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 150 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La visite reprend les 12 sommets OBJ et les 3 et 60 points des deux tables XML. BallZ2015 rejoue l’éclat et le son sur l’anneau choisi. Le parcours combine le maillage Suzanne de la sauvegarde avec les contacts sphériques, la fiche des quatre temps après deux anneaux et le Studio. Le laboratoire ppl.shade garde le matériau ZRing de Scene3D.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La visite reprend les 12 sommets OBJ et les 3 et 60 points des deux tables XML. BallZ2015 rejoue l’éclat et le son sur l’anneau choisi. Le parcours combine le maillage Suzanne de la sauvegarde avec les contacts sphériques et la fiche des quatre temps après deux anneaux. Le plateau sur glissière, les huit cubes et le feu à huit images sont visibles en jeu et dans Explorer la scène, puis sauvegardables dans le Studio. Le laboratoire ppl.shade garde le matériau ZRing de Scene3D.
 
 - Accueil → Archives → Anneaux · les tracés de BallZ — [?app=ring-field](https://graphysx.specialblend.ca/?app=ring-field) ; [branchement](../src/main.ts).
 - Accueil → Archives — `archive-ppl-lab` ; [branchement](../src/main.ts).
 
-À poursuivre : Le support du parcours vient de l’autre XML BallZ2015. Certains objets du host natif, dont la formation et l’ascenseur, restent à intégrer. Le fondu, l’intégrateur et les commandes sont des adaptations Web. L’association entre la table StockRoom à trois points et un hôte précis reste indéterminée.
+À poursuivre : Rapprocher les autres objets du host, les éventuels trajets BigWay sauvegardés et le flux de pose. Qualifier le déclenchement et les butées Newton, le fondu et le rendu TV3D. Le support vient de l’autre XML BallZ2015. L’association entre la table StockRoom à trois points et un hôte précis reste indéterminée.
 
-Implémentation / données : [src/archive-ring-field-app.ts](../src/archive-ring-field-app.ts), [src/content/ballz-ring-field.json](../src/content/ballz-ring-field.json), [server/ballz2015-pickup.json](../server/ballz2015-pickup.json), [server/ballz2015-course.json](../server/ballz2015-course.json), [src/ballz2015-course-app.ts](../src/ballz2015-course-app.ts), [src/archive-ppl-scene.ts](../src/archive-ppl-scene.ts), [src/archive-ppl-material.ts](../src/archive-ppl-material.ts).
+Implémentation / données : [src/archive-ring-field-app.ts](../src/archive-ring-field-app.ts), [src/content/ballz-ring-field.json](../src/content/ballz-ring-field.json), [server/ballz2015-pickup.json](../server/ballz2015-pickup.json), [server/ballz2015-course.json](../server/ballz2015-course.json), [src/ballz2015-course-app.ts](../src/ballz2015-course-app.ts), [server/ballz2015-host.json](../server/ballz2015-host.json), [src/ballz2015-host-scene.ts](../src/ballz2015-host-scene.ts), [src/ballz2015-host-preview.ts](../src/ballz2015-host-preview.ts), [src/archive-ppl-scene.ts](../src/archive-ppl-scene.ts), [src/archive-ppl-material.ts](../src/archive-ppl-material.ts).
 
-Contrôles liés : [vendor-ballz-ring-field.mjs](../scripts/vendor-ballz-ring-field.mjs), [smoke-ballz-ring-field.mjs](../scripts/smoke-ballz-ring-field.mjs), [native-particles.test.mjs](../test/native-particles.test.mjs), [smoke-ppl.mjs](../scripts/smoke-ppl.mjs).
+Contrôles liés : [vendor-ballz-ring-field.mjs](../scripts/vendor-ballz-ring-field.mjs), [smoke-ballz-ring-field.mjs](../scripts/smoke-ballz-ring-field.mjs), [vendor-ballz2015-host.mjs](../scripts/vendor-ballz2015-host.mjs), [smoke-ballz2015-host.mjs](../scripts/smoke-ballz2015-host.mjs), [native-particles.test.mjs](../test/native-particles.test.mjs), [smoke-ppl.mjs](../scripts/smoke-ppl.mjs).
 
 <a id="archive-census-48"></a>
 ## 48. Voie Lactée / Milky Way

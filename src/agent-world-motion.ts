@@ -6,6 +6,8 @@ export type KeyframeTrackBehavior = {
   /** Seconds within the clip, followed by a local position or quaternion. */
   positions?: [number, number, number, number][];
   rotations?: [number, number, number, number, number][];
+  /** Give a kinematic collider surface velocity when the track advances. */
+  carryContacts?: boolean;
   scales?: [number, number, number, number][];
   /** Discrete, local visibility. At a key's exact time its value takes effect. */
   visibility?: [number, boolean][];

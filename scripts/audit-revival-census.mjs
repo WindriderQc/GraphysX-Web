@@ -35,11 +35,41 @@ export function renderCensus(census){
  return out.join('\n').trimEnd()+'\n';
 }
 
+export function renderBacklog(census) {
+ const mapped = census.records.filter(record => record.destinations.length).length;
+ const cell = value => value.replaceAll('|', '\\|');
+ const out = [
+  '# Tout le travail restant sur la reprise GraphysX',
+  '',
+  `État du ${census.reviewed}, après le lot BallZ2015. **${mapped}/${census.records.length} fiches historiques ont une destination actuelle.** Chaque fiche garde les écarts de fidélité, les recherches ou les validations encore ouverts. Le nombre de fiches reliées mesure la couverture du catalogue. Pour les sources, les accès et les contrôles, consulter le [recensement complet](REVIVAL_CENSUS.md).`,
+  '',
+  '## Chantiers après BallZ2015',
+  '',
+ ];
+ for (const {title, work, references} of census.backlog) {
+  out.push(`### ${title}`, '', `${work} ${references.map(file => `[${file}](${file})`).join(' · ')}`, '');
+ }
+ out.push('## Travail restant dans les 54 fiches', '',
+  '| Fiche source | Reste à faire ou à qualifier |', '| --- | --- |');
+ for (const {id, number, name, remaining} of census.records) {
+  out.push(`| [${number}. ${cell(name)}](REVIVAL_CENSUS.md#${id}) | ${cell(remaining)} |`);
+ }
+ return out.join('\n') + '\n';
+}
+
 export async function auditCensus(census,{archive}={}){
  assert.equal(census.schema,'graphysx.revival-census/v1');assert.equal(census.records.length,54);
  const snapshot=canonicalText(await fs.readFile(path.join(root,census.source.snapshot),'utf8'));
  assert.equal(sha(snapshot),census.source.canonicalSha256,'Census snapshot changed');
  const originals=parseCensus(snapshot);assert.equal(originals.length,54);assert.equal(new Set(originals.map(r=>r.name)).size,54);
+ assert.ok(census.backlog.length > 0, 'An actionable backlog must accompany the source records');
+ for (const {title, work, references} of census.backlog) {
+  assert.ok(title.trim() && work.trim() && references.length);
+  for (const file of references) {
+   assert.ok(/^[\w-]+\.md$/.test(file), file);
+   await fs.access(path.join(root, 'docs', file));
+  }
+ }
  for(const [i,r] of census.records.entries()){
   assert.equal(r.number,i+1);assert.equal(r.id,'archive-census-'+String(i+1).padStart(2,'0'));assert.equal(r.name,originals[i].name);assert.deepEqual(r.original,originals[i]);
   assert.ok(['mapped-current','source-only'].includes(r.disposition));assert.equal(r.disposition==='mapped-current',r.destinations.length>0);assert.ok(r.current&&r.remaining&&r.implementation.length);
@@ -57,7 +87,10 @@ export async function auditCensus(census,{archive}={}){
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const census=JSON.parse(await fs.readFile(path.join(root,'docs/revival-census.json'),'utf8'));
  const archive=process.argv.find(a=>a.startsWith('--archive='))?.slice(10),result=await auditCensus(census,{archive});
- const report=renderCensus(census),file=path.join(root,'docs/REVIVAL_CENSUS.md');
- if(process.argv.includes('--write'))await fs.writeFile(file,report);else assert.equal(canonicalText(await fs.readFile(file,'utf8')),report,'Run node scripts/audit-revival-census.mjs --write');
+ for (const [name, report] of [['REVIVAL_CENSUS.md', renderCensus(census)], ['REVIVAL_BACKLOG.md', renderBacklog(census)]]) {
+  const file = path.join(root, 'docs', name);
+  if (process.argv.includes('--write')) await fs.writeFile(file, report);
+  else assert.equal(canonicalText(await fs.readFile(file, 'utf8')), report, `${name}: run node scripts/audit-revival-census.mjs --write`);
+ }
  console.log(JSON.stringify(result));
 }
