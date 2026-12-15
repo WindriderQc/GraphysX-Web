@@ -14,7 +14,7 @@ export const BALLZ2015_FALL_Y = source.elevator.footPosition[1] - 3;
 
 const reflect = ([x, y, z]: number[]): AgentWorldVector3 => [x, y, -z];
 const dimensions = ([width, height, depth]: number[]) => ({ width, height, depth });
-const [checker, zack, spheres, twoWay, logo] = source.reusedTextures;
+const [checker, zack, spheres, twoWay] = source.reusedTextures;
 
 function elevator(): AgentWorldEntityDefinition[] {
   const lift = source.elevator;
@@ -126,7 +126,7 @@ function sceneProps(): AgentWorldEntityDefinition[] {
       transform: { position: reflect(shader.position) }, geometry: dimensions([shader.size, shader.size, shader.size]),
       physics: { mode: "kinematic" },
       material: {
-        color: "#ffffff", texture: { id: logo.id }, normalTexture: { id: "ballz2015-cube-normal" },
+        color: "#ffffff", texture: { id: shader.diffuse.id }, normalTexture: { id: "ballz2015-cube-normal" },
         shader: { id: "archive-ppl", bumpAmount: shader.bumpAmount, lightPosition: reflect(shader.lightPosition) },
       },
       behaviors: [{ type: "spin", axis: "y", speedDegrees: -shader.degreesPerUpdate * 60 }],

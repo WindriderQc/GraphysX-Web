@@ -48,7 +48,11 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
     if (bounds.isEmpty()) return;
     const center = bounds.getCenter(new Vector3());
     const half = bounds.getSize(new Vector3()).multiplyScalar(.5);
-    const direction = (picker.value === BALLZ2015_FORMATION_TAG ? new Vector3(.12, .4, 1) : new Vector3(.95, .62, 1)).normalize();
+    const direction = (
+      picker.value === BALLZ2015_FORMATION_TAG ? new Vector3(.12, .4, 1) :
+      picker.value === BALLZ2015_BOXES_TAG ? new Vector3(.3, .41, -1) :
+      new Vector3(.95, .62, 1)
+    ).normalize();
     const right = new Vector3(direction.z, 0, -direction.x).normalize();
     const up = direction.clone().cross(right);
     const extent = (axis: Vector3) => Math.abs(axis.x) * half.x + Math.abs(axis.y) * half.y + Math.abs(axis.z) * half.z;

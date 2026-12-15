@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { decodeDds } from "../src/dds-decode.ts";
+import { encodeRgbaPng } from "./vendor-emitter-animation.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const source = JSON.parse(await readFile(new URL("../server/ballz2015-host.json", import.meta.url), "utf8"));
@@ -23,6 +25,16 @@ for (const texture of source.reusedTextures) {
   await archiveFile(texture.path, texture.sha256);
   assert.equal(sha256(await readFile(publicFile(texture.url))), texture.sha256, texture.url);
 }
+const cubeDiffuse = source.props.shader.diffuse;
+const archivedLogo = source.reusedTextures.find(texture => texture.id === cubeDiffuse.sourceId);
+assert.ok(archivedLogo, "Missing archived ShadedCube diffuse source");
+// Decode the original top mip to PNG so both maps use the same upload orientation on the Web box.
+const dds = await readFile(publicFile(archivedLogo.url));
+const { width: logoWidth, height: logoHeight, pixels } = decodeDds(Uint8Array.from(dds).buffer);
+const diffusePng = encodeRgbaPng(logoWidth, logoHeight, Buffer.from(pixels));
+if (check) assert.deepEqual(await readFile(publicFile(cubeDiffuse.url)), diffusePng, cubeDiffuse.url);
+else await writeFile(publicFile(cubeDiffuse.url), diffusePng);
+
 const cubeNormal = source.props.shader.normal;
 const originalNormal = await archiveFile(cubeNormal.path, cubeNormal.sha256);
 if (check) {
@@ -59,4 +71,4 @@ for (const [index, frame] of frames.entries()) {
     await writeFile(publicFile(frame.modelUrl), text);
   }
 }
-console.log(`Verified BallZ2015 host sources, ${source.reusedTextures.length} reused textures, the cube normal map and ${frames.length} original flame frames.`);
+console.log(`Verified BallZ2015 host sources, ${source.reusedTextures.length} reused textures, both cube maps and ${frames.length} original flame frames.`);

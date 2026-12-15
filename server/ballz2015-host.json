@@ -167,6 +167,11 @@
       "lightPosition": [0, 0, -10],
       "bumpAmount": 0.01,
       "degreesPerUpdate": 0.25,
+      "diffuse": {
+        "sourceId": "common-tv3dlogo-diffuse",
+        "id": "ballz2015-cube-diffuse",
+        "url": "/assets/ports/ballz2015-host-v1/cube-diffuse.png"
+      },
       "normal": {
         "path": "Media/cubenormal.png",
         "url": "/assets/ports/ballz2015-host-v1/cubenormal.png",

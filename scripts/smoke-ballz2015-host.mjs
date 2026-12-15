@@ -88,6 +88,7 @@ try {
   assert.equal(shadedCube.material.shader.id, "archive-ppl");
   assert.deepEqual(shadedCube.material.shader.lightPosition, [0, 0, 10]);
   assert.equal(shadedCube.material.shader.bumpAmount, .01);
+  assert.equal(shadedCube.material.texture.id, "ballz2015-cube-diffuse");
   assert.equal(shadedCube.material.normalTexture.id, "ballz2015-cube-normal");
   assert.deepEqual(entity("ballz2015-zack").transform.position, [-20, 3, 30]);
   await page.selectOption("[data-host-view]", "ballz2015-boxes");
