@@ -1,5 +1,5 @@
 import type { ImprezaSource, ImprezaVector } from "./impreza-source";
-export const SELECTORS_SOURCE_URL = "/assets/ports/archive-selectors.json";
+export const SELECTORS_SOURCE_URL = "/assets/ports/archive-selectors-v2.json";
 export const SELECTOR_SKY_IDS = ["clearblue", "skyx", "clearnight", "lostvalley", "winter"] as const;
 export type SelectorSkyId = typeof SELECTOR_SKY_IDS[number];
 export type SelectorKind = "sky-selector" | "car-selector";
@@ -12,7 +12,7 @@ export type ArchiveSelectorsSource = {
     models: Pick<ImprezaSource["models"], "chassis" | "leftWheel" | "rightWheel">; vehicle: ImprezaSource["vehicle"];
     spawn: ImprezaVector; quantity: number; selectionCallback: "empty"; camera: Camera;
     terrain: { heightmap: string; texture: string; size: number; heightScale: number; width: number; height: number; samples: number; encodedHeights: string };
-    water: { height: number; extent: [number, number, number, number]; distortionTexture: string; repeat: [number, number] };
+    water: { height: number; extent: [number, number, number, number]; distortionTexture: string; repeat: [number, number]; amplitude?: number; clipOffset?: number; bumpSpeed?: [number, number] };
   };
 };
 export const isSelectorSky = (value: unknown): value is SelectorSkyId => typeof value === "string" && SELECTOR_SKY_IDS.some(id => id === value);

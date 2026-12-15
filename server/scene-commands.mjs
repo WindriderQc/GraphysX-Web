@@ -79,7 +79,7 @@ export const FIELDS = Object.freeze({
   ]),
   water: Object.freeze([
     "size", "color", "sunColor", "sunDirection", "distortionScale", "rippleScale", "flowSpeed", "opacity", "reflectance",
-    "tintStrength", "tintDistance", "specularStrength", "reflection", "reflectionResolution",
+    "tintStrength", "tintDistance", "specularStrength", "reflection", "reflectionResolution", "profile",
   ]),
   flock: Object.freeze([
     "preset", "count", "bounds", "radius", "size", "separation", "alignment", "cohesion", "separationDistance",
@@ -585,6 +585,7 @@ function validateWater(value, label) {
     "specularStrength", "reflectionResolution",
   ]) if (value[key] !== undefined) requireFinite(value[key], `${label}.${key}`);
   if (value.reflection !== undefined) requireBoolean(value.reflection, `${label}.reflection`);
+  if (value.profile != null && value.profile !== "tv3d-selector") reject(`Unknown ${label}.profile: ${String(value.profile)}`);
 }
 
 function validateFlock(value, label) {

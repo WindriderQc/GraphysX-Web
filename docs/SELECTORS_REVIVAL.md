@@ -8,7 +8,7 @@ Ils ne sont pas classés comme nouveaux jeux.
 
 ## Sources et médias
 
-Le [manifeste produit](../public/assets/ports/archive-selectors.json) et la
+Le [manifeste produit](../public/assets/ports/archive-selectors-v2.json) et la
 [fixture d’empreintes](../scripts/fixtures/selectors-sources.json) relient
 56 fichiers natifs et 40 médias/conversions déjà présents dans le produit.
 Les sources principales sont `CubXSolution/3DScenes.cpp`, `CLSkybox.cpp`,
@@ -68,9 +68,32 @@ Le cadrage d’inspection et le suivi de chute dégagent les collines entre le s
 et la caméra ; ce placement actuel ne modifie ni le relief ni les poses sauvegardées.
 La caméra libre et la commande de vue native gardent leur contrôle explicite.
 
-Le plan d’eau natif fait 4096 × 4096 à Y=2, avec le DDS RGBA32 d’origine répété
-16 fois. Il est conservé comme comparaison texturée. Les reflets animés par défaut
-utilisent l’eau actuelle (2000 unités) ; **le DUDV/réfraction TV3D n’est pas reproduit**.
+### L’eau du garage
+
+Le 14 décembre 2026, le plan natif de 4096 × 4096 à Y=2 est devenu la vue par
+défaut du Garage. `Water.cpp` crée deux surfaces de rendu, charge le DDS avec
+une amplitude de 150, le répète 16 fois par axe et règle le déplacement des
+rides à 0,5 sur les deux axes. Le plan optique se trouve 0,75 unité au-dessus
+du plan visible. `Scene.cpp` et `Area.cpp` appellent les deux passes avant le
+rendu principal. Les réglages figurent dans le [manifeste du sélecteur](../public/assets/ports/archive-selectors-v2.json).
+
+Le DDS RGBA32 de 256 × 256 reste identique à l’archive. Dans le DLL TV3D
+`common/TV3D65.dll` (SHA-256
+`6ff85701fda2a3bda6ef7abd8e907368e846e99546847606833f3bcd7df69463`),
+`LoadDUDVTexture` transmet la luminance et l’amplitude à
+`D3DXComputeNormalMap`. GraphysX calcule des normales par différences centrées
+sur une grille 3 × 3 à bords périodiques. Il échantillonne ces normales pour
+déplacer les deux vues WebGL, avec le ciel et la géométrie au-dessus du plan
+dans le reflet et la géométrie sous le plan dans la réfraction.
+[Référence DirectX sur le calcul des normales](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3dxcomputenormalmap)
+
+Les deux captures alternent dans le budget d’une passe auxiliaire par frame.
+Le mélange, l’intensité visuelle de la distorsion et le filtrage sont des
+adaptations. Le résultat TV3D pixel à pixel reste à mesurer. **Animer** lance
+les rides depuis l’aperçu posé. **Eau Web** rend disponible la variante de
+2000 unités. Le profil et la visibilité se sauvegardent dans le Studio.
+Les scènes antérieures peuvent toujours charger leur ancien plan texturé.
+
 Le rendu des vitres, l’éclairage, les collisions et les pneus ne sont pas certifiés
 équivalents au moteur natif.
 
@@ -93,7 +116,7 @@ node scripts/verify.mjs --wait
 le contrôle CI utilise la fixture conservée et ne dépend pas de Python.
 
 Les deux réceptions navigateur couvrent le vrai clic 3D, le zoom à chaque frame,
-les cinq choix, le passage garage, le DDS décodé, une chute physique, les commandes
+les cinq choix, le passage garage, la distorsion issue du DDS, les deux captures d’eau, une chute physique, les commandes
 libres et leur relâchement, les écrans 320/390/844, les modifications et la sauvegarde
 exacte des deux scènes après redémarrage du processus. Les réponses retardées ne doivent remplacer
 ni un monde étranger de même ID, ni une modification faite avant leur arrivée,

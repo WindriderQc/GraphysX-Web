@@ -205,7 +205,7 @@ Source : 3. Implemented legacy scene classes and modes, ligne 75 du recensement.
 
 À poursuivre : Comparer le timing et le rendu TV3D natifs. La durée de zoom, la balade à 6 degrés/s et le cadrage sont des adaptations ; Lost Valley conserve la correction des directions historiques.
 
-Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors.json](../public/assets/ports/archive-selectors.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md).
+Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors-v2.json](../public/assets/ports/archive-selectors-v2.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md).
 
 Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.mjs), [smoke-archive-selectors.mjs](../scripts/smoke-archive-selectors.mjs), [smoke-archive-selectors-lifecycle.mjs](../scripts/smoke-archive-selectors-lifecycle.mjs).
 
@@ -214,13 +214,13 @@ Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.m
 
 Source : 3. Implemented legacy scene classes and modes, ligne 76 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le sélecteur distinct retrouve une seule Impreza et ses quatre roues, height.jpg, Ground.jpg, le DDS et le plan d’eau source, une chute physique et la caméra libre ; accès au Studio avec sauvegarde.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le sélecteur retrouve l’Impreza et ses quatre roues, le relief source, la chute physique et la caméra libre. Le DDS anime le reflet et la réfraction sur le plan d’eau d’origine. Le profil d’eau se sauvegarde dans le Studio.
 
 - Archives → Garage Impreza → Studio — [?app=car-selector](https://graphysx.specialblend.ca/?app=car-selector) ; [branchement](../src/main.ts).
 
-À poursuivre : Le callback natif reste vide. Précision du terrain, physique/pneus, vitres et DUDV/réfraction TV3D ne sont pas certifiés équivalents ; les choix actuels sont documentés.
+À poursuivre : Le callback de sélection du C++ était vide. La parité du shader, du terrain, de la physique des pneus et des vitres reste à mesurer.
 
-Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors.json](../public/assets/ports/archive-selectors.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md).
+Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors-v2.json](../public/assets/ports/archive-selectors-v2.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md).
 
 Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.mjs), [smoke-archive-selectors.mjs](../scripts/smoke-archive-selectors.mjs), [smoke-archive-selectors-lifecycle.mjs](../scripts/smoke-archive-selectors-lifecycle.mjs).
 

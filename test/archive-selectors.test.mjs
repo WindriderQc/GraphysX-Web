@@ -7,7 +7,7 @@ import {build} from 'vite';
 import {validateStoredSceneDefinition} from '../server/scene-commands.mjs';
 import {productAssetManifest} from '../scripts/product-assets.mjs';
 const read=file=>JSON.parse(readFileSync(new URL('../'+file,import.meta.url),'utf8'));
-const source=read('public/assets/ports/archive-selectors.json'),evidence=read('scripts/fixtures/selectors-sources.json');
+const source=read('public/assets/ports/archive-selectors-v2.json'),evidence=read('scripts/fixtures/selectors-sources.json');
 const result=await build({configFile:false,logLevel:'silent',build:{write:false,minify:false,lib:{entry:path.resolve('src/archive-selectors-scene.ts'),formats:['es'],fileName:'selector-contract'}}});
 const chunk=(Array.isArray(result)?result:[result]).flatMap(r=>r.output).find(o=>o.type==='chunk');
 const {buildSelectorScene,selectorGroundHeight,selectorCarPoses,selectorClearCamera}=await import('data:text/javascript;base64,'+Buffer.from(chunk.code).toString('base64'));
@@ -43,8 +43,21 @@ it('keeps a single real Impreza with all four wheels, native source media and di
  assert.equal(world.environment.sky,'lostvalley');assert.equal(source.car.selectionCallback,'empty');
  const parts=world.entities.filter(e=>e.tags?.includes('selector-car-part'));assert.equal(parts.length,5);assert.equal(parts[0].physics.mass,1500);assert.equal(parts[0].steering.vehicle.wheels.length,4);
  assert.equal(new Set(parts.map(e=>e.asset.url)).size,3);
- const water=world.entities.find(e=>e.id==='selector-native-water');assert.equal(water.mesh.positions.length,12);assert.deepEqual(water.material.texture,{id:'selector-water-dudv',repeat:[16,16]});
- assert.equal(Math.max(...water.mesh.positions),2048);assert.equal(Math.min(...water.mesh.positions),-2048);assert.ok(water.tags.includes('environment-backdrop'));
+ const water=world.entities.find(e=>e.id==='selector-native-water');
+ assert.equal(water.type,'water');
+ assert.notEqual(water.visible,false);
+ assert.deepEqual(water.transform.position,[0,402,0]);
+ assert.equal(water.water.profile,'tv3d-selector');
+ assert.equal(water.water.size,4096);
+ assert.equal(water.water.rippleScale,16);
+ assert.equal(water.water.flowSpeed,.5);
+ assert.ok(water.tags.includes('environment-backdrop'));
+ assert.equal(world.entities.find(e=>e.id==='selector-modern-water').visible,false);
+ const previousManifest=readFileSync(new URL('../public/assets/ports/archive-selectors.json',import.meta.url),'utf8').replace(/\r\n/g,'\n');
+ assert.equal(hash(previousManifest),'2499855caf28c728f11a6bec2742537f3817ca47f64032b309d10d5996b14e42','the immutable previous selector manifest retains its original bytes');
+ assert.deepEqual(source.car.water,{height:2,extent:[-2048,-2048,2048,2048],distortionTexture:'/assets/selectors/car/distortiontexture.dds',repeat:[16,16],amplitude:150,clipOffset:.75,bumpSpeed:[.5,.5]});
+ water.water.profile='unknown';
+ assert.throws(()=>validateStoredSceneDefinition(world),/water.profile/);
  assert.ok(world.entities.find(e=>e.id==='selector-terrain').tags.includes('environment-backdrop'));
 });
 it('retains source image identity and sampled terrain heights without stretching the pixel range',()=>{
@@ -66,5 +79,5 @@ it('keeps an inspection/follow camera above intervening native height samples',(
 });
 it('publishes all five model payloads, both raw car images, the original DDS and complete source metadata',async()=>{
  const {files}=await productAssetManifest();for(const s of source.skies)assert.ok(files.includes(s.icon.url),s.icon.url);
- for(const a of evidence.assets)assert.ok(files.includes(a.url),a.url);assert.ok(files.includes('/assets/ports/archive-selectors.json'));
+ for(const a of evidence.assets)assert.ok(files.includes(a.url),a.url);assert.ok(files.includes('/assets/ports/archive-selectors-v2.json'));
 });

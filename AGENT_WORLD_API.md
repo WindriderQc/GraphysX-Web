@@ -716,6 +716,12 @@ gx.spawn({
 
 `reflection` re-renders the scene from the mirrored camera every frame it is visible — a real second scene pass. It is an opt-out flag rather than a host setting precisely so the cost is a scene-authoring decision: `gx.update("lake", { water: { reflection: false } })` swaps in a single lit plane with the same ripple normals. `reflectionResolution` defaults to 256 and is capped at 1024.
 
+The Garage Impreza document uses `water.profile: "tv3d-selector"` for the historic DDS and
+paired reflection and refraction views. In this profile, `size` supports up to 4096 units,
+`rippleScale` sets the repeats across the plane, and `flowSpeed` scrolls both axes in
+tiles per second. The profile persists through scene export and reload. Setting
+`profile: null` selects the ordinary water shader.
+
 ## Flocks and force fields
 
 `flock` is a self-steering population — Reynolds separation/alignment/cohesion in one instanced draw call, capped at 240 members, with `sphere` or `box` bounds. `gx.flocks()` lists the presets; `state()` reports live `memberCount` / `leadPosition` / `averageSpeed` so a stalled flock is visible without watching it.

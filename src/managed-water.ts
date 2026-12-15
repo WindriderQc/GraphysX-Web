@@ -29,6 +29,8 @@ export type ManagedWaterOptions = {
   textureWidth?: number;
   textureHeight?: number;
   clipBias?: number;
+  /** Add a refracted view. The optical plane can sit above the visible surface. */
+  refractionPlaneOffset?: number;
   alpha?: number;
   time?: number;
   waterNormals?: Texture;
@@ -53,6 +55,9 @@ export type ManagedWaterOptions = {
 export class ManagedWater extends Mesh<BufferGeometry, ShaderMaterial> {
   readonly isWater = true;
   readonly reflectionRenderTarget: WebGLRenderTarget;
+  readonly refractionRenderTarget: WebGLRenderTarget | null;
+  private nextRefraction = false;
+  private refreshBoth = false;
   private reflectionRefreshEnabled = true;
   private disposed = false;
 
@@ -73,7 +78,8 @@ export class ManagedWater extends Mesh<BufferGeometry, ShaderMaterial> {
     const side = options.side ?? FrontSide;
     const fog = options.fog ?? false;
 
-    const mirrorPlane = new Plane();
+    const clip = new Plane();
+    const opticalWorldPosition = new Vector3();
     const normal = new Vector3();
     const mirrorWorldPosition = new Vector3();
     const cameraWorldPosition = new Vector3();
@@ -84,9 +90,17 @@ export class ManagedWater extends Mesh<BufferGeometry, ShaderMaterial> {
     const target = new Vector3();
     const q = new Vector4();
     const textureMatrix = new Matrix4();
+    const refractionMatrix = new Matrix4();
     const mirrorCamera = new PerspectiveCamera();
-
+    const refractCamera = new PerspectiveCamera();
+    // Other surfaces may appear in an optical capture, but must not start nested passes.
+    mirrorCamera.userData.graphysxWaterPass = true;
+    refractCamera.userData.graphysxWaterPass = true;
+    const refractionBackground = new Color(0, 0, 0.1906);
+    const refractionPlaneOffset = options.refractionPlaneOffset;
     this.reflectionRenderTarget = new WebGLRenderTarget(textureWidth, textureHeight);
+    const refractTarget = refractionPlaneOffset === undefined ? null : new WebGLRenderTarget(textureWidth, textureHeight);
+    this.refractionRenderTarget = refractTarget;
 
     const uniforms = UniformsUtils.merge([
       UniformsLib.fog,
@@ -94,6 +108,10 @@ export class ManagedWater extends Mesh<BufferGeometry, ShaderMaterial> {
       {
         normalSampler: { value: null },
         mirrorSampler: { value: null },
+        refractSampler: { value: null },
+        refractionMatrix: { value: new Matrix4() },
+        mirrorReady: { value: 0 },
+        refractReady: { value: 0 },
         alpha: { value: 1 },
         time: { value: 0 },
         size: { value: 1 },
@@ -108,6 +126,7 @@ export class ManagedWater extends Mesh<BufferGeometry, ShaderMaterial> {
 
     this.material = new ShaderMaterial({
       name: "MirrorShader",
+      defines: refractTarget ? { WATER_REFRACTION: 1 } : {},
       uniforms,
       vertexShader: /* glsl */ `
         uniform mat4 textureMatrix;
@@ -115,6 +134,11 @@ export class ManagedWater extends Mesh<BufferGeometry, ShaderMaterial> {
 
         varying vec4 mirrorCoord;
         varying vec4 worldPosition;
+        #ifdef WATER_REFRACTION
+          uniform mat4 refractionMatrix;
+          varying vec4 refractCoord;
+          varying vec2 surfaceUv;
+        #endif
 
         #include <common>
         #include <fog_pars_vertex>
@@ -124,6 +148,10 @@ export class ManagedWater extends Mesh<BufferGeometry, ShaderMaterial> {
         void main() {
           mirrorCoord = modelMatrix * vec4( position, 1.0 );
           worldPosition = mirrorCoord.xyzw;
+          #ifdef WATER_REFRACTION
+            refractCoord = refractionMatrix * worldPosition;
+            surfaceUv = uv;
+          #endif
           mirrorCoord = textureMatrix * mirrorCoord;
           vec4 mvPosition = modelViewMatrix * vec4( position, 1.0 );
           gl_Position = projectionMatrix * mvPosition;
@@ -148,6 +176,13 @@ export class ManagedWater extends Mesh<BufferGeometry, ShaderMaterial> {
 
         varying vec4 mirrorCoord;
         varying vec4 worldPosition;
+        #ifdef WATER_REFRACTION
+          uniform sampler2D refractSampler;
+          uniform float mirrorReady;
+          uniform float refractReady;
+          varying vec4 refractCoord;
+          varying vec2 surfaceUv;
+        #endif
 
         vec4 getNoise( vec2 uv ) {
           vec2 uv0 = ( uv / 103.0 ) + vec2(time / 17.0, time / 29.0);
@@ -179,8 +214,13 @@ export class ManagedWater extends Mesh<BufferGeometry, ShaderMaterial> {
 
         void main() {
           #include <logdepthbuf_fragment>
-          vec4 noise = getNoise( worldPosition.xz * size );
-          vec3 surfaceNormal = normalize( noise.xzy * vec3( 1.5, 1.0, 1.5 ) );
+          #ifdef WATER_REFRACTION
+            vec3 sourceNormal = texture2D( normalSampler, surfaceUv * size + vec2( time ) ).xyz * 2.0 - 1.0;
+            vec3 surfaceNormal = normalize( vec3( sourceNormal.x * 0.28, max( 0.45, sourceNormal.z ), -sourceNormal.y * 0.28 ) );
+          #else
+            vec4 noise = getNoise( worldPosition.xz * size );
+            vec3 surfaceNormal = normalize( noise.xzy * vec3( 1.5, 1.0, 1.5 ) );
+          #endif
 
           vec3 diffuseLight = vec3(0.0);
           vec3 specularLight = vec3(0.0);
@@ -190,14 +230,25 @@ export class ManagedWater extends Mesh<BufferGeometry, ShaderMaterial> {
           sunLight( surfaceNormal, eyeDirection, 100.0, 2.0, 0.5, diffuseLight, specularLight );
 
           float distance = length(worldToEye);
-          vec2 distortion = surfaceNormal.xz * ( 0.001 + 1.0 / distance ) * distortionScale;
-          vec3 reflectionSample = vec3( texture2D( mirrorSampler, mirrorCoord.xy / mirrorCoord.w + distortion ) );
+          #ifdef WATER_REFRACTION
+            vec2 distortion = sourceNormal.xy * ( 0.012 * distortionScale );
+            vec3 reflectionSample = mix( waterColor, texture2D( mirrorSampler, mirrorCoord.xy / max( mirrorCoord.w, 0.0001 ) + distortion ).rgb, mirrorReady );
+            vec3 refractionSample = mix( waterColor, texture2D( refractSampler, refractCoord.xy / max( refractCoord.w, 0.0001 ) - distortion ).rgb, refractReady );
+          #else
+            vec2 distortion = surfaceNormal.xz * ( 0.001 + 1.0 / distance ) * distortionScale;
+            vec3 reflectionSample = vec3( texture2D( mirrorSampler, mirrorCoord.xy / mirrorCoord.w + distortion ) );
+          #endif
 
           float theta = max( dot( eyeDirection, surfaceNormal ), 0.0 );
           float rf0 = 0.3;
           float reflectance = rf0 + ( 1.0 - rf0 ) * pow( ( 1.0 - theta ), 5.0 );
           vec3 scatter = max( 0.0, dot( surfaceNormal, eyeDirection ) ) * waterColor;
-          vec3 albedo = mix( ( sunColor * diffuseLight * 0.3 + scatter ) * getShadowMask(), ( vec3( 0.1 ) + reflectionSample * 0.9 + reflectionSample * specularLight ), reflectance);
+          #ifdef WATER_REFRACTION
+            vec3 transmission = mix( refractionSample, waterColor, 0.28 ) * vec3( 0.78, 0.95, 1.0 );
+            vec3 albedo = mix( transmission, reflectionSample, reflectance ) + 0.12 * specularLight;
+          #else
+            vec3 albedo = mix( ( sunColor * diffuseLight * 0.3 + scatter ) * getShadowMask(), ( vec3( 0.1 ) + reflectionSample * 0.9 + reflectionSample * specularLight ), reflectance);
+          #endif
           vec3 outgoingLight = albedo;
           gl_FragColor = vec4( outgoingLight, alpha );
 
@@ -212,6 +263,8 @@ export class ManagedWater extends Mesh<BufferGeometry, ShaderMaterial> {
 
     this.material.uniforms.mirrorSampler.value = this.reflectionRenderTarget.texture;
     this.material.uniforms.textureMatrix.value = textureMatrix;
+    this.material.uniforms.refractSampler.value = refractTarget?.texture ?? null;
+    this.material.uniforms.refractionMatrix.value = refractionMatrix;
     this.material.uniforms.alpha.value = alpha;
     this.material.uniforms.time.value = time;
     this.material.uniforms.normalSampler.value = normalSampler;
@@ -221,11 +274,38 @@ export class ManagedWater extends Mesh<BufferGeometry, ShaderMaterial> {
     this.material.uniforms.distortionScale.value = distortionScale;
     this.material.uniforms.eye.value = eye;
 
-    this.onBeforeRender = (renderer, scene, camera) => {
-      if (this.disposed || !(camera instanceof PerspectiveCamera)) return;
+    function projectToTexture(matrix: Matrix4, camera: PerspectiveCamera) {
+      matrix.set(
+        0.5, 0, 0, 0.5,
+        0, 0.5, 0, 0.5,
+        0, 0, 0.5, 0.5,
+        0, 0, 0, 1,
+      );
+      matrix.multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
+    }
 
-      // Fresnel/specular direction can follow the camera even on a frame where the more
-      // expensive planar reflection is deliberately re-used.
+    function clipAtWater(camera: PerspectiveCamera, planeNormal: Vector3) {
+      clip.setFromNormalAndCoplanarPoint(planeNormal, opticalWorldPosition);
+      clip.applyMatrix4(camera.matrixWorldInverse);
+      clipPlane.set(clip.normal.x, clip.normal.y, clip.normal.z, clip.constant);
+
+      // Lengyel's oblique near plane clips one half-space before either target is sampled.
+      const projection = camera.projectionMatrix;
+      q.x = (Math.sign(clipPlane.x) + projection.elements[8]) / projection.elements[0];
+      q.y = (Math.sign(clipPlane.y) + projection.elements[9]) / projection.elements[5];
+      q.z = -1;
+      q.w = (1 + projection.elements[10]) / projection.elements[14];
+      clipPlane.multiplyScalar(2 / clipPlane.dot(q));
+      projection.elements[2] = clipPlane.x;
+      projection.elements[6] = clipPlane.y;
+      projection.elements[10] = clipPlane.z + 1 - clipBias;
+      projection.elements[14] = clipPlane.w;
+      camera.projectionMatrixInverse.copy(projection).invert();
+    }
+
+    this.onBeforeRender = (renderer, scene, camera) => {
+      if (this.disposed || !(camera instanceof PerspectiveCamera) || camera.userData.graphysxWaterPass) return;
+
       eye.setFromMatrixPosition(camera.matrixWorld);
       if (!this.reflectionRefreshEnabled) return;
 
@@ -234,71 +314,76 @@ export class ManagedWater extends Mesh<BufferGeometry, ShaderMaterial> {
       rotationMatrix.extractRotation(this.matrixWorld);
       normal.set(0, 0, 1).applyMatrix4(rotationMatrix);
       view.subVectors(mirrorWorldPosition, cameraWorldPosition);
-
-      // Avoid rendering when the mirror is facing away.
       if (view.dot(normal) > 0) return;
+      opticalWorldPosition.copy(mirrorWorldPosition).addScaledVector(normal, refractionPlaneOffset ?? 0);
 
-      view.reflect(normal).negate().add(mirrorWorldPosition);
-      rotationMatrix.extractRotation(camera.matrixWorld);
-      lookAtPosition.set(0, 0, -1).applyMatrix4(rotationMatrix).add(cameraWorldPosition);
-      target.subVectors(mirrorWorldPosition, lookAtPosition).reflect(normal).negate().add(mirrorWorldPosition);
-
-      mirrorCamera.position.copy(view);
-      mirrorCamera.up.set(0, 1, 0).applyMatrix4(rotationMatrix).reflect(normal);
-      mirrorCamera.lookAt(target);
-      mirrorCamera.far = camera.far;
-      mirrorCamera.updateMatrixWorld();
-      mirrorCamera.projectionMatrix.copy(camera.projectionMatrix);
-
-      textureMatrix.set(
-        0.5, 0, 0, 0.5,
-        0, 0.5, 0, 0.5,
-        0, 0, 0.5, 0.5,
-        0, 0, 0, 1,
-      );
-      textureMatrix.multiply(mirrorCamera.projectionMatrix);
-      textureMatrix.multiply(mirrorCamera.matrixWorldInverse);
-
-      mirrorPlane.setFromNormalAndCoplanarPoint(normal, mirrorWorldPosition);
-      mirrorPlane.applyMatrix4(mirrorCamera.matrixWorldInverse);
-      clipPlane.set(mirrorPlane.normal.x, mirrorPlane.normal.y, mirrorPlane.normal.z, mirrorPlane.constant);
-
-      const projectionMatrix = mirrorCamera.projectionMatrix;
-      q.x = (Math.sign(clipPlane.x) + projectionMatrix.elements[8]) / projectionMatrix.elements[0];
-      q.y = (Math.sign(clipPlane.y) + projectionMatrix.elements[9]) / projectionMatrix.elements[5];
-      q.z = -1;
-      q.w = (1 + projectionMatrix.elements[10]) / projectionMatrix.elements[14];
-      clipPlane.multiplyScalar(2 / clipPlane.dot(q));
-      projectionMatrix.elements[2] = clipPlane.x;
-      projectionMatrix.elements[6] = clipPlane.y;
-      projectionMatrix.elements[10] = clipPlane.z + 1 - clipBias;
-      projectionMatrix.elements[14] = clipPlane.w;
-
+      // The running host alternates the captures in the existing auxiliary pass budget.
+      // A requested still frame needs both textures immediately.
+      const captureReflection = !refractTarget || !this.nextRefraction || this.refreshBoth;
+      const captureRefraction = refractTarget && (this.nextRefraction || this.refreshBoth);
       const currentRenderTarget = renderer.getRenderTarget();
+      const currentCubeFace = renderer.getActiveCubeFace();
+      const currentMipmapLevel = renderer.getActiveMipmapLevel();
       const currentXrEnabled = renderer.xr.enabled;
       const currentShadowAutoUpdate = renderer.shadowMap.autoUpdate;
+      const currentBackground = scene.background;
       this.visible = false;
       renderer.xr.enabled = false;
       renderer.shadowMap.autoUpdate = false;
 
-      try {
-        renderer.setRenderTarget(this.reflectionRenderTarget);
+      const renderView = (target: WebGLRenderTarget, viewCamera: PerspectiveCamera) => {
+        renderer.setRenderTarget(target);
         renderer.state.buffers.depth.setMask(true);
         if (!renderer.autoClear) renderer.clear();
-        renderer.render(scene, mirrorCamera);
+        renderer.render(scene, viewCamera);
+      };
+
+      try {
+        if (captureReflection) {
+          view.subVectors(opticalWorldPosition, cameraWorldPosition).reflect(normal).negate().add(opticalWorldPosition);
+          rotationMatrix.extractRotation(camera.matrixWorld);
+          lookAtPosition.set(0, 0, -1).applyMatrix4(rotationMatrix).add(cameraWorldPosition);
+          target.subVectors(opticalWorldPosition, lookAtPosition).reflect(normal).negate().add(opticalWorldPosition);
+          mirrorCamera.position.copy(view);
+          mirrorCamera.up.set(0, 1, 0).applyMatrix4(rotationMatrix).reflect(normal);
+          mirrorCamera.lookAt(target);
+          mirrorCamera.layers.mask = camera.layers.mask;
+          mirrorCamera.far = camera.far;
+          mirrorCamera.updateMatrixWorld();
+          mirrorCamera.projectionMatrix.copy(camera.projectionMatrix);
+          projectToTexture(textureMatrix, mirrorCamera);
+          clipAtWater(mirrorCamera, normal);
+          renderView(this.reflectionRenderTarget, mirrorCamera);
+          this.material.uniforms.mirrorReady.value = 1;
+        }
+        if (captureRefraction) {
+          camera.matrixWorld.decompose(refractCamera.position, refractCamera.quaternion, refractCamera.scale);
+          refractCamera.layers.mask = camera.layers.mask;
+          refractCamera.far = camera.far;
+          refractCamera.updateMatrixWorld();
+          refractCamera.projectionMatrix.copy(camera.projectionMatrix);
+          projectToTexture(refractionMatrix, refractCamera);
+          clipAtWater(refractCamera, normal.negate());
+          scene.background = refractionBackground;
+          renderView(refractTarget, refractCamera);
+          this.material.uniforms.refractReady.value = 1;
+        }
+        this.nextRefraction = !this.nextRefraction;
       } finally {
         this.visible = true;
+        scene.background = currentBackground;
         renderer.xr.enabled = currentXrEnabled;
         renderer.shadowMap.autoUpdate = currentShadowAutoUpdate;
-        renderer.setRenderTarget(currentRenderTarget);
+        renderer.setRenderTarget(currentRenderTarget, currentCubeFace, currentMipmapLevel);
         if (camera.viewport !== undefined) renderer.state.viewport(camera.viewport);
       }
     };
   }
 
-  /** Allow or skip the reflection pass for the next host render without changing scene data. */
-  setReflectionRefreshEnabled(enabled: boolean): void {
+  /** Allow or skip optical captures for the next host render without changing scene data. */
+  setReflectionRefreshEnabled(enabled: boolean, refreshBoth = false): void {
     this.reflectionRefreshEnabled = enabled && !this.disposed;
+    this.refreshBoth = refreshBoth;
   }
 
   /** Release all resources owned by this water mesh. Safe to call more than once. */
@@ -308,8 +393,10 @@ export class ManagedWater extends Mesh<BufferGeometry, ShaderMaterial> {
     this.reflectionRefreshEnabled = false;
     this.onBeforeRender = () => undefined;
     this.reflectionRenderTarget.dispose();
-    // Detach the owned render-target texture without touching caller-owned normalSampler.
+    this.refractionRenderTarget?.dispose();
+    // Detach owned targets without touching the caller-owned normalSampler.
     this.material.uniforms.mirrorSampler.value = null;
+    this.material.uniforms.refractSampler.value = null;
     this.material.dispose();
   }
 }

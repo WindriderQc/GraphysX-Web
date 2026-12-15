@@ -16,6 +16,95 @@ const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 const freeze=()=>page.evaluate(()=>window.__GRAPHYSX_HOST__.setFramesSuspended(true));
 const live=()=>page.evaluate(()=>window.__GRAPHYSX_HOST__.setFramesSuspended(false));
 const step=ms=>page.evaluate(ms=>window.advanceTime(ms),ms);
+const waitForWater = () => page.waitForFunction(() => {
+ const water = window.__GRAPHYSX_HOST__.world.getEntityObject('selector-native-water')?.children[0];
+ const u = water?.material.uniforms;
+ return u?.normalSampler.value.userData.sourceUrl === '/assets/selectors/car/distortiontexture.dds'
+  && u.normalSampler.value.image.width === 256 && u.mirrorReady.value === 1 && u.refractReady.value === 1;
+});
+async function checkWaterOptics() {
+ await live();
+ await waitForWater();
+ const readPhase = () => page.evaluate(() => window.__GRAPHYSX_HOST__.world.getEntityObject('selector-native-water').children[0].material.uniforms.time.value);
+ const phase = await readPhase();
+ await step(500);
+ assert.ok(Math.abs(await readPhase() - phase - .25) < 1e-6, 'a half-second advances the source flow by one quarter tile');
+ const optics = await page.evaluate(async () => {
+  const h = window.__GRAPHYSX_HOST__, api = window.__GRAPHYSX__;
+  const surface = h.world.getEntityObject('selector-native-water').children[0];
+  const u = surface.material.uniforms;
+  const probe = (id, position, color) => ({ op: 'spawn', entity: {
+   id, type: 'box', transform: {position}, geometry: {width: 2, height: 1.25, depth: 2},
+   material: {color: '#000000', emissive: color, emissiveIntensity: 2},
+  } });
+  const ids = ['reflection-probe', 'refraction-probe'];
+  const placed = api.transaction([
+   probe(ids[0], [63, 406, 1], '#ff0000'),
+   probe(ids[1], [67, 400, 1], '#00ff00'),
+  ]);
+  if (!placed.ok) throw Error(placed.error);
+  h.frameView([65, 415, -15], [65, 402, 1], 0);
+  const draw = () => new Promise(resolve => {
+   const done = h.subscribeAfterRender(() => {
+    done();
+    const gl = h.renderer.getContext();
+    // Both colored probes sit alongside the optical axis. Include their full distortion range.
+    const width = Math.min(480, gl.drawingBufferWidth), height = Math.min(360, gl.drawingBufferHeight);
+    const x = Math.floor((gl.drawingBufferWidth - width) / 2), y = Math.floor((gl.drawingBufferHeight - height) / 2);
+    const pixels = new Uint8Array(width * height * 4);
+    gl.readPixels(x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    resolve(pixels);
+   });
+   h.requestRender();
+  });
+  h.setRenderOnDemand(true);
+  function read(target) {
+   const pixels = new Uint8Array(target.width * target.height * 4);
+   h.renderer.readRenderTargetPixels(target, 0, 0, target.width, target.height, pixels);
+   let red = 0, green = 0;
+   for (let i = 0; i < pixels.length; i += 4) {
+    const [r, g, b] = [pixels[i], pixels[i + 1], pixels[i + 2]];
+    if (r > 170 && g < 55 && b < 55) red++;
+    if (g > 170 && r < 55 && b < 55) green++;
+   }
+   return {red, green};
+  }
+  let result, removed;
+  try {
+   const before = await draw();
+   // The paused scene and camera are fixed while the shader samples a different DDS phase.
+   u.time.value += .25;
+   const after = await draw();
+   let animatedPixels = 0;
+   for (let i = 0; i < before.length; i += 4) {
+    const delta = Math.max(Math.abs(before[i] - after[i]), Math.abs(before[i + 1] - after[i + 1]), Math.abs(before[i + 2] - after[i + 2]));
+    animatedPixels += Number(delta >= 4);
+   }
+   result = {
+    animatedPixels,
+    extent: surface.geometry.parameters.width,
+    repeat: u.size.value,
+    normalSampleCount: new Set(u.normalSampler.value.image.data.filter((_, i) => i % 4 === 0)).size,
+    reflected: read(surface.reflectionRenderTarget),
+    refracted: read(surface.refractionRenderTarget),
+   };
+  } finally {
+   removed = api.transaction(ids.map(id => ({op: 'remove', id})));
+   h.setRenderOnDemand(false);
+  }
+  if (!removed.ok) throw Error(removed.error);
+  return result;
+ });
+ assert.equal(optics.extent,4096);
+ assert.equal(optics.repeat,16);
+ assert.ok(optics.animatedPixels>150,'changing only the DDS phase shifts the actual rendered water pixels: '+JSON.stringify(optics));
+ assert.ok(optics.normalSampleCount>50,'the original DDS is sampled as signed slopes');
+ assert.ok(optics.reflected.red>30&&optics.reflected.green===0,JSON.stringify(optics));
+ assert.ok(optics.refracted.green>30&&optics.refracted.red===0,JSON.stringify(optics));
+ await page.click('[data-selector-frame]');
+ await freeze();
+ return optics;
+}
 // Project actual decoded mesh vertices rather than trusting a requested camera pose.
 const projected=ids=>page.evaluate(ids=>{const h=window.__GRAPHYSX_HOST__,v=h.camera.position.clone(),points=[];for(const id of ids)h.world.getEntityObject(id)?.traverse(o=>{const p=o.geometry?.attributes.position;if(p)for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).project(h.camera);points.push([v.x,v.y,v.z]);}});return {minX:Math.min(...points.map(p=>p[0])),maxX:Math.max(...points.map(p=>p[0])),minY:Math.min(...points.map(p=>p[1])),maxY:Math.max(...points.map(p=>p[1]))};},ids);
 try{
@@ -37,8 +126,17 @@ try{
  await page.click('[data-selector-orbit]');await step(200);assert.ok(distance(still,(await state()).camera.position)>.1);receipts.push({nativeSkyIcons:5,actualCubeClick:true,perRenderZoom:zoom.length,allPanoramas:true,orbitToggle:true});console.log('PASS five native panoramas, actual cube click and per-render zoom');
  await page.click('[data-selector-garage]');await ready();assert.equal(new URL(page.url()).searchParams.get('sky'),'winter');assert.equal((await state()).activeSky,'winter');await freeze();
  const parts=(await state()).entities.filter(e=>e.tags.includes('selector-car-part'));assert.equal(parts.length,5);assert.ok(parts.every(p=>p.asset.status==='ready'));assert.equal((await state()).nativeCarConfirmation,false);
- await screenshot('car-selector');await page.click('[data-selector-water]');assert.equal((await state()).entities.find(e=>e.id==='selector-native-water').visible,true);assert.equal((await state()).entities.find(e=>e.id==='selector-modern-water').visible,false);
- await page.waitForFunction(()=>{let found=false;window.__GRAPHYSX_HOST__.world.getEntityObject('selector-native-water').traverse(o=>{for(const m of Array.isArray(o.material)?o.material:[o.material])if(m?.map?.isCompressedTexture&&m.map.mipmaps[0]?.width===256)found=true;});return found;});await screenshot('car-native-water');await page.click('[data-selector-water]');
+ assert.equal((await state()).entities.find(e=>e.id==='selector-native-water').visible,true);
+ const optics=await checkWaterOptics();receipts.push({sourceWater:optics});
+ await screenshot('car-native-water');await live();await page.click('[data-selector-native]');
+ await page.waitForFunction(()=>{const p=window.__GRAPHYSX_HOST__.camera.position;return Math.hypot(p.x-75,p.y-500,p.z+50)<.01;});
+ await screenshot('car-native-water-original-view');
+ await page.click('[data-selector-frame]');await page.click('[data-selector-water]');
+ assert.equal((await state()).entities.find(e=>e.id==='selector-native-water').visible,false);
+ assert.equal((await state()).entities.find(e=>e.id==='selector-modern-water').visible,true);
+ await screenshot('car-selector');await page.click('[data-selector-water]');
+ assert.equal((await state()).entities.find(e=>e.id==='selector-native-water').visible,true);
+ console.log('PASS DDS-derived ripples and clipped reflection/refraction targets',JSON.stringify(optics));
  await page.evaluate(()=>{const a=window.__GRAPHYSX__;const r=a.spawn({id:'keep-selector-prop',type:'box',transform:{position:[29,407,5]},material:{color:'#d08d60'}});if(!r.ok)throw Error(r.error);});
  await live();await page.click('[data-selector-drop]');await ready();await freeze();const high=(await state()).entities.find(e=>e.id==='selector-impreza').position[1];assert.ok(high>490);await step(1000);const falling=(await state()).entities.find(e=>e.id==='selector-impreza');assert.ok(falling.position[1]<high-3&&falling.physics.linearVelocity[1]<-5,'real solver performs native-height drop');
  await step(5000);const low=(await state()).entities.find(e=>e.id==='selector-impreza');assert.ok(low.position[1]>399&&low.position[1]<425,'car lands on recovered terrain');assert.ok((await state()).camera.target.every((v,i)=>Math.abs(v-low.position[i])<.01),'drop camera follows actual physical body');assert.equal(await page.evaluate(()=>window.__GRAPHYSX__.query({ids:['keep-selector-prop']}).length),1);
@@ -50,6 +148,7 @@ try{
  await page.click('[data-selector-studio]');await page.locator('.gx-studio-simple:not([hidden])').waitFor();assert.equal(await page.locator('.gx-selectors').count(),0);assert.equal(await page.evaluate(()=>window.__GRAPHYSX__.state().paused),true);
  await page.evaluate(()=>{const r=window.__GRAPHYSX__.update('keep-selector-prop',{material:{color:'#9d684a'}});if(!r.ok)throw Error(r.error);});const expected=await sceneDocument(page);await namedSave(page,'Native selectors QA');const savedUrl=page.url();await screenshot('car-studio');await context.close();context=null;
  context=await launchPersistentSmokeContext(profile,{viewport:{width:1440,height:960},reducedMotion:'reduce'});page=await attach(context);await page.goto(savedUrl);await page.locator('.gx-studio-simple:not([hidden])').waitFor();await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).studio?.savedName==='Native selectors QA');await page.waitForFunction(()=>window.__GRAPHYSX__.query({tag:'selector-car-part'}).every(e=>e.asset.status==='ready'));
+ await waitForWater();
  const reopened=await sceneDocument(page);assert.deepEqual(canonicalScene(reopened),canonicalScene(expected),'disk process restart preserves full edited source scene and sky');await fs.writeFile(path.join(output,'saved-document.json'),JSON.stringify(expected));await fs.writeFile(path.join(output,'reopened-document.json'),JSON.stringify(reopened));
  const box=await projected(['selector-impreza']);assert.ok(box.maxX-box.minX>.12&&box.maxY-box.minY>.12,'cold Studio frames real car rather than 4096-unit water');await screenshot('car-cold-studio');receipts.push({editedSave:true,diskProcessRestart:true,exactDocument:true,coldCarFraming:box});console.log('PASS exact edited document after disk restart and cold Studio framing');
  await page.goto(new URL('?app=sky-selector&intro=0',base).href);await ready();await page.focus('[data-sky-id="lostvalley"]');await page.keyboard.press('Enter');assert.equal((await state()).activeSky,'lostvalley');await page.click('[data-selector-studio]');await page.locator('.gx-studio-simple:not([hidden])').waitFor();
@@ -60,7 +159,7 @@ try{
  for(const kind of ['sky-selector','car-selector'])for(const viewport of [{width:390,height:844},{width:320,height:720},{width:844,height:390}]){
   context=await browser.newContext({viewport,reducedMotion:'reduce'});page=await attach(context);await page.goto(new URL('?app='+kind+'&intro=0',base).href);await ready();await screenshot(kind+'-'+viewport.width);await reachable(['[data-selector-home]','[data-selector-studio]','[data-selector-frame]','[data-selector-native]']);
   if(kind==='sky-selector'){assert.equal((await state()).paused,true);await page.click('[data-sky-id="lostvalley"]');assert.equal((await state()).phase,'panorama');assert.equal((await state()).orbiting,false);await reachable(['[data-selector-icons]','[data-selector-orbit]','[data-selector-garage]']);await screenshot('panorama-'+viewport.width);}
-  else{await page.click('[data-selector-free]');await reachable(['[data-selector-inspect]','[data-selector-move="KeyW"]','[data-selector-move="KeyE"]']);const rect=await page.locator('[data-selector-move="KeyW"]').boundingBox();await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);await page.mouse.down();await page.waitForTimeout(100);assert.ok((await state()).held.includes('KeyW'));await page.mouse.up();assert.deepEqual((await state()).held,[]);await screenshot('free-camera-'+viewport.width);}
+  else{if(viewport.width===390){await live();await waitForWater();await reachable(['[data-selector-water]']);await freeze();}await page.click('[data-selector-free]');await reachable(['[data-selector-inspect]','[data-selector-move="KeyW"]','[data-selector-move="KeyE"]']);const rect=await page.locator('[data-selector-move="KeyW"]').boundingBox();await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);await page.mouse.down();await page.waitForTimeout(100);assert.ok((await state()).held.includes('KeyW'));await page.mouse.up();assert.deepEqual((await state()).held,[]);await screenshot('free-camera-'+viewport.width);}
   receipts.push({kind,viewport,reachable:true,reducedMotion:true});await context.close();context=null;
  }
  assert.deepEqual(errors,[]);await fs.writeFile(path.join(output,'archive-selectors.json'),JSON.stringify({passed:true,errors,receipts},null,2));console.log('PASS source selectors, Studio persistence, 320/390/844 layouts and input release');

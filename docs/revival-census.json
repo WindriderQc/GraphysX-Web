@@ -485,7 +485,7 @@
       "implementation": [
         "src/archive-selectors-app.ts",
         "src/archive-selectors-scene.ts",
-        "public/assets/ports/archive-selectors.json",
+        "public/assets/ports/archive-selectors-v2.json",
         "docs/SELECTORS_REVIVAL.md"
       ],
       "destinations": [
@@ -516,12 +516,12 @@
         "datedFinding": "Dedicated mode restores the one-Impreza height terrain, recovered water distortion, gravity drop, archived camera and free-camera preview; the archived click callback was empty, so no invented confirmation flow is claimed"
       },
       "disposition": "mapped-current",
-      "current": "Le sélecteur distinct retrouve une seule Impreza et ses quatre roues, height.jpg, Ground.jpg, le DDS et le plan d’eau source, une chute physique et la caméra libre ; accès au Studio avec sauvegarde.",
-      "remaining": "Le callback natif reste vide. Précision du terrain, physique/pneus, vitres et DUDV/réfraction TV3D ne sont pas certifiés équivalents ; les choix actuels sont documentés.",
+      "current": "Le sélecteur retrouve l’Impreza et ses quatre roues, le relief source, la chute physique et la caméra libre. Le DDS anime le reflet et la réfraction sur le plan d’eau d’origine. Le profil d’eau se sauvegarde dans le Studio.",
+      "remaining": "Le callback de sélection du C++ était vide. La parité du shader, du terrain, de la physique des pneus et des vitres reste à mesurer.",
       "implementation": [
         "src/archive-selectors-app.ts",
         "src/archive-selectors-scene.ts",
-        "public/assets/ports/archive-selectors.json",
+        "public/assets/ports/archive-selectors-v2.json",
         "docs/SELECTORS_REVIVAL.md"
       ],
       "destinations": [
