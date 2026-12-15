@@ -62,9 +62,10 @@ runtime has not been executed to certify its matrix multiplication or timestep b
 
 Shared `flight.forwardAxis` accepts `"x"` or `"-z"`; omitted values preserve existing +X
 worlds. Runtime and storage share validation. W/S moves forward/back; arrows operate
-the source Z/X rotation channels. Space adds down-pitch, rather than drag. R resets
-attitude in place and **Retour au départ** resets position separately; the source calls
-`SetMatrix(identity)` for R, so this separation is a disclosed adapter.
+the source Z/X rotation channels. Space adds down-pitch. R and **R · retour au départ**
+restore both position and attitude in the source visit, matching the two parts of the
+C++ `SetMatrix(identity)` reset in the Web scene's lifted coordinates.
+**Redresser sur place** retains the separate Studio convenience.
 
 ## Boundaries and qualification
 
