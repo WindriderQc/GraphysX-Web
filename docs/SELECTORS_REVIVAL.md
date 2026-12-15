@@ -8,7 +8,7 @@ Ils ne sont pas classés comme nouveaux jeux.
 
 ## Sources et médias
 
-Le [manifeste produit](../public/assets/ports/archive-selectors.json) et la
+Le [manifeste produit](../public/assets/ports/archive-selectors-v2.json) et la
 [fixture d’empreintes](../scripts/fixtures/selectors-sources.json) relient
 56 fichiers natifs et 40 médias/conversions déjà présents dans le produit.
 Les sources principales sont `CubXSolution/3DScenes.cpp`, `CLSkybox.cpp`,
@@ -75,7 +75,7 @@ défaut du Garage. `Water.cpp` crée deux surfaces de rendu, charge le DDS avec
 une amplitude de 150, le répète 16 fois par axe et règle le déplacement des
 rides à 0,5 sur les deux axes. Le plan optique se trouve 0,75 unité au-dessus
 du plan visible. `Scene.cpp` et `Area.cpp` appellent les deux passes avant le
-rendu principal. Les réglages figurent dans le [manifeste du sélecteur](../public/assets/ports/archive-selectors.json).
+rendu principal. Les réglages figurent dans le [manifeste du sélecteur](../public/assets/ports/archive-selectors-v2.json).
 
 Le DDS RGBA32 de 256 × 256 reste identique à l’archive. Dans le DLL TV3D
 `common/TV3D65.dll` (SHA-256

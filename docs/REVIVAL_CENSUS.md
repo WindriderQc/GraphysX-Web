@@ -205,7 +205,7 @@ Source : 3. Implemented legacy scene classes and modes, ligne 75 du recensement.
 
 À poursuivre : Comparer le timing et le rendu TV3D natifs. La durée de zoom, la balade à 6 degrés/s et le cadrage sont des adaptations ; Lost Valley conserve la correction des directions historiques.
 
-Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors.json](../public/assets/ports/archive-selectors.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md).
+Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors-v2.json](../public/assets/ports/archive-selectors-v2.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md).
 
 Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.mjs), [smoke-archive-selectors.mjs](../scripts/smoke-archive-selectors.mjs), [smoke-archive-selectors-lifecycle.mjs](../scripts/smoke-archive-selectors-lifecycle.mjs).
 
@@ -220,7 +220,7 @@ Source : 3. Implemented legacy scene classes and modes, ligne 76 du recensement.
 
 À poursuivre : Le callback de sélection du C++ était vide. La parité du shader, du terrain, de la physique des pneus et des vitres reste à mesurer.
 
-Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors.json](../public/assets/ports/archive-selectors.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md).
+Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors-v2.json](../public/assets/ports/archive-selectors-v2.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md).
 
 Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.mjs), [smoke-archive-selectors.mjs](../scripts/smoke-archive-selectors.mjs), [smoke-archive-selectors-lifecycle.mjs](../scripts/smoke-archive-selectors-lifecycle.mjs).
 

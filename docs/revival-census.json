@@ -485,7 +485,7 @@
       "implementation": [
         "src/archive-selectors-app.ts",
         "src/archive-selectors-scene.ts",
-        "public/assets/ports/archive-selectors.json",
+        "public/assets/ports/archive-selectors-v2.json",
         "docs/SELECTORS_REVIVAL.md"
       ],
       "destinations": [
@@ -521,7 +521,7 @@
       "implementation": [
         "src/archive-selectors-app.ts",
         "src/archive-selectors-scene.ts",
-        "public/assets/ports/archive-selectors.json",
+        "public/assets/ports/archive-selectors-v2.json",
         "docs/SELECTORS_REVIVAL.md"
       ],
       "destinations": [

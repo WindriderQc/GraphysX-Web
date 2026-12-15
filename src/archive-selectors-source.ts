@@ -1,5 +1,5 @@
 import type { ImprezaSource, ImprezaVector } from "./impreza-source";
-export const SELECTORS_SOURCE_URL = "/assets/ports/archive-selectors.json";
+export const SELECTORS_SOURCE_URL = "/assets/ports/archive-selectors-v2.json";
 export const SELECTOR_SKY_IDS = ["clearblue", "skyx", "clearnight", "lostvalley", "winter"] as const;
 export type SelectorSkyId = typeof SELECTOR_SKY_IDS[number];
 export type SelectorKind = "sky-selector" | "car-selector";
