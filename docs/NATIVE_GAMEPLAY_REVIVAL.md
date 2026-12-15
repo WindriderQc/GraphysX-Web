@@ -274,9 +274,12 @@ La bille de masse 1 et le corps de masse 2 échangent une impulsion et
 prennent du spin. Le banc compare une frappe longitudinale et une frappe
 oblique, sans sol ni gravité. Newton et Rapier détectent les deux impacts
 aux pas 20 et 21. La vitesse longitudinale du corps après le premier
-contact vaut respectivement 0,685 et 0,804 unité/s en frappe longitudinale.
-En frappe oblique, elle vaut 1,087 et 1,345 unité/s. La souplesse et la
-répartition de l’impulsion dépendent encore du solveur.
+contact vaut respectivement 0,685 et 0,654 unité/s en frappe longitudinale.
+En frappe oblique, elle vaut 1,087 et 1,121 unité/s. Le port utilise une
+restitution effective de 0,12 pour rapprocher ces impulsions du relevé.
+Le passage direct de la valeur Newton 0,4 donnait 0,804 et 1,345 unité/s
+dans Rapier. La souplesse et la répartition de l’impulsion dépendent
+encore du solveur.
 [Mesures Newton](../src/content/suzanne-airframe.json).
 
 Les deux jeux créent le corps physique à la pose source, avec sa masse,

@@ -84,50 +84,54 @@ async function simulate(scenario, tuning) {
   } finally { engine.dispose(); }
 }
 
-function compareAirframe() {
-  const entity = suzanneAirplaneEntities().find(item => item.id === SUZANNE_AIRFRAME_ID);
-  const { physics, mesh } = entity;
-  return airframe.impacts.map(({ name, start, speed, impact }) => {
-    const engine = new RapierPhysicsEngine({ gravity: vec([0, 0, 0]) });
-    try {
-      const aircraft = engine.createBody({
-        mode: "dynamic", mass: physics.mass, material: { id: "airframe", ...physics },
-        principalInertia: vec(physics.principalInertia), linearDamping: physics.linearDamping, angularDamping: physics.angularDamping,
-        transform: { position: vec([0, 0, 0]), rotation },
-        shapes: [{ kind: "convex", vertices: mesh.positions.map(value => value * scale) }],
-      });
-      const ball = engine.createBody({
-        mode: "dynamic", mass: 1, material: current.ball, principalInertia: vec(current.ball.principalInertia),
-        linearDamping: current.ball.linearDamping, angularDamping: current.ball.angularDamping,
-        transform: { position: scaled(start), rotation }, linearVelocity: scaled(speed),
-        shapes: [{ kind: "sphere", radius: native.radius * scale }],
-      });
-      const contacts = [], linear = vec([0, 0, 0]), angular = vec([0, 0, 0]);
-      const sample = body => {
-        engine.readLinearVelocity(body, linear);
-        engine.readAngularVelocity(body, angular);
-        return { forward: linear.z / scale, spin: Math.hypot(angular.x, angular.y, angular.z) };
-      };
-      for (let tick = 1; tick <= 70; tick++) {
-        engine.step(1 / 60);
-        engine.readContacts(ball, contacts);
-        if (contacts.includes(aircraft)) {
-          const rapier = { tick, aircraft: sample(aircraft), ball: sample(ball) };
-          const result = { name, newton: {
-            tick: impact.tick,
-            aircraft: { forward: impact.aircraft.velocity[2], spin: Math.hypot(...impact.aircraft.omega) },
-            ball: { forward: impact.ball.velocity[2], spin: Math.hypot(...impact.ball.omega) },
-          }, rapier };
-          assert.ok(rapier.aircraft.forward > 0 && rapier.aircraft.spin > 0, `${name} must transfer motion and spin`);
-          assert.ok(Math.abs(rapier.tick - result.newton.tick) <= 1, `${name} contact tick`);
-          assert.ok(Math.abs(rapier.aircraft.forward - result.newton.aircraft.forward) < .3, `${name} hull speed`);
-          assert.ok(Math.abs(rapier.aircraft.spin - result.newton.aircraft.spin) < .6, `${name} hull spin`);
-          assert.ok(Math.abs(rapier.ball.forward - result.newton.ball.forward) < .55, `${name} ball speed`);
-          return result;
-        }
+function simulateAirframe({ name, start, speed }, mesh, physics, restitution) {
+  const engine = new RapierPhysicsEngine({ gravity: vec([0, 0, 0]) });
+  try {
+    const aircraft = engine.createBody({
+      mode: "dynamic", mass: physics.mass, material: { id: "airframe", friction: physics.friction, restitution },
+      principalInertia: vec(physics.principalInertia), linearDamping: physics.linearDamping, angularDamping: physics.angularDamping,
+      transform: { position: vec([0, 0, 0]), rotation },
+      shapes: [{ kind: "convex", vertices: mesh.positions.map(value => value * scale) }],
+    });
+    const ball = engine.createBody({
+      mode: "dynamic", mass: 1, material: current.ball, principalInertia: vec(current.ball.principalInertia),
+      linearDamping: current.ball.linearDamping, angularDamping: current.ball.angularDamping,
+      transform: { position: scaled(start), rotation }, linearVelocity: scaled(speed),
+      shapes: [{ kind: "sphere", radius: native.radius * scale }],
+    });
+    const contacts = [], linear = vec([0, 0, 0]), angular = vec([0, 0, 0]);
+    const sample = body => {
+      engine.readLinearVelocity(body, linear);
+      engine.readAngularVelocity(body, angular);
+      return { forward: linear.z / scale, spin: Math.hypot(angular.x, angular.y, angular.z) };
+    };
+    for (let tick = 1; tick <= 70; tick++) {
+      engine.step(1 / 60);
+      engine.readContacts(ball, contacts);
+      if (contacts.includes(aircraft)) {
+        return { tick, aircraft: sample(aircraft), ball: sample(ball) };
       }
-      throw new Error(`No contact with the aircraft hull for ${name}`);
-    } finally { engine.dispose(); }
+    }
+    throw new Error(`No contact with the aircraft hull for ${name}`);
+  } finally { engine.dispose(); }
+}
+
+function compareAirframe() {
+  const { physics, mesh } = suzanneAirplaneEntities().find(item => item.id === SUZANNE_AIRFRAME_ID);
+  return airframe.impacts.map(scenario => {
+    const { name, impact } = scenario;
+    const newton = {
+      tick: impact.tick,
+      aircraft: { forward: impact.aircraft.velocity[2], spin: Math.hypot(...impact.aircraft.omega) },
+      ball: { forward: impact.ball.velocity[2], spin: Math.hypot(...impact.ball.omega) },
+    };
+    const literal = simulateAirframe(scenario, mesh, physics, airframe.native.elasticity ** 2 / current.ball.restitution);
+    const rapier = simulateAirframe(scenario, mesh, physics, physics.restitution);
+    const speedError = result => Math.abs(result.aircraft.forward - newton.aircraft.forward) + Math.abs(result.ball.forward - newton.ball.forward);
+    assert.ok(Math.abs(rapier.tick - newton.tick) <= 1, `${name} contact tick`);
+    assert.ok(speedError(rapier) < .15 && speedError(rapier) < speedError(literal), `${name} momentum transfer`);
+    assert.ok(Math.abs(rapier.aircraft.spin - newton.aircraft.spin) < .1, `${name} hull spin`);
+    return { name, newton, literal, rapier };
   });
 }
 

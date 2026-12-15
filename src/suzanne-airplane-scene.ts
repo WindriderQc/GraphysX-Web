@@ -54,9 +54,10 @@ export function suzanneAirplaneEntities(): AgentWorldEntityDefinition[] {
       material: { color: "#6ac8d4", roughness: .68, opacity: .68 },
       physics: {
         mode: "dynamic", collider: "convex-hull", mass: body.mass, principalInertia: [inertia, inertia, inertia],
-        // Rapier mixes by geometric mean. Match the measured default/ball pair
-        // against the player coefficients set in scene3dPlayerEntities.
-        friction: body.kineticFriction ** 2 / .8, restitution: body.elasticity ** 2 / .5,
+        // The geometric-mean pair uses the player coefficients from
+        // scene3dPlayerEntities. The 0.12 restitution matches the two measured
+        // impulses more closely than using Newton's 0.4 solver input directly.
+        friction: body.kineticFriction ** 2 / .8, restitution: .12 ** 2 / .5,
         linearDamping: body.damping, angularDamping: body.damping,
       },
       castShadow: false, tags: ["suzanne-airframe"],
