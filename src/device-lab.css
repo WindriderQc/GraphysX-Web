@@ -6,4 +6,5 @@
 .gx-device-pins span { padding: 4px 2px; border-radius: 4px; background: #293d54; font-size: 11px; text-align: center; }
 .gx-device-pins .gx-device-pin-on { color: #b6ffe9; background: #225a51; }
 .gx-device-rtc-slot { grid-column: 1 / -1; }
-.gx-device-lab input[type="checkbox"] { vertical-align: middle; min-height: 0; }
+.gx-device-rtc-enabled { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.gx-device-rtc-enabled input[type="checkbox"] { width: 16px; min-height: 0; accent-color: #66e0ca; }

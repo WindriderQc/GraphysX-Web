@@ -43,7 +43,7 @@ function mountDeviceBench(root: HTMLElement, host: PlatformHost, onHome: () => v
         <label class="gx-device-rtc-slot">Alarme <select data-rtc-slot>${initialRtc.alarms.map((_, i) => `<option value="${i}">P1.${i}</option>`).join("")}</select></label>
         <label>Début <input type="time" data-rtc-start></label>
         <label>Fin <input type="time" data-rtc-stop></label>
-        <label class="gx-device-rtc-slot"><input type="checkbox" data-rtc-enabled> Active</label>
+        <label class="gx-device-rtc-slot gx-device-rtc-enabled"><input type="checkbox" data-rtc-enabled> Active</label>
         <button data-rtc-program>Programmer l’alarme</button>
       </div>
       <details><summary>Essayer les trames D et E</summary><p>Cette révision change les sorties à l’heure des alarmes. D et E laissent le registre intact.</p>
