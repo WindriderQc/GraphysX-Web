@@ -418,9 +418,9 @@ effets et les mesures de déplacement. [Relevé des jeux d’origine](../public/
 
 ## Comportements encore à vérifier ou à porter
 
-- `GamePlayScreen.h` décrit « tous les anneaux », «5/10 tours» et «2/5 minutes» dans
-  un commentaire TODO. Le callback Start de SelectRace ne transfère pas ces options.
-  Ces choix ne sont pas annoncés comme des modes natifs achevés.
+- Les variantes du commentaire TODO qui dévient de la maquette retrouvée, dont
+  cinq tours et deux minutes, restent des pistes. Le C++ retrouvait sa règle
+  des deux anneaux en lançant la partie.
 - Le décalage de hauteur, l’équation d’éclairage TV3D et la parité des
   contacts et de l’inertie Newton en conduite restent à qualifier.
 - Les projectiles et les autres interactions spécifiques des anciens hosts restent
@@ -438,6 +438,15 @@ Les collisions reposent sur les volumes v2 ; les zones C++ reproduisent l’AABB
 des boîtes tournées de LapChecker, pas une ligne orientée inventée.
 
 ## Jouer, modifier et retrouver sa scène
+
+Quatre maquettes CEGUI ont été retrouvées dans `Debug/GUI/layouts` de la copie
+BallZ2015. **Set Race** nomme exactement le ramassage intégral, dix tours
+chronométrés avec anneaux et le score libre de cinq minutes. Son callback Start
+lançait le jeu avec la règle du C++. Le sélecteur Suzanne offre désormais ces
+trois variantes Web avec les volumes originaux. Le ramassage compte tous les
+anneaux du plateau. Dix tours utilisent le passage demi-tour puis arrivée. Le
+chrono libre affiche le score à 300 secondes. Les règles se sauvegardent dans
+le Studio. [Maquettes et empreintes](../src/content/scene3d-layout-sources.json)
 
 1. Choisir une source, puis **Jouer la source**. La vue d’ensemble facilite la visite ;
    la caméra native prend la main pendant le jeu. **C** bascule en caméra libre.

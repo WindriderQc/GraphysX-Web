@@ -41,7 +41,7 @@ export function renderBacklog(census) {
  const out = [
   '# Tout le travail restant sur la reprise GraphysX',
   '',
-  `État du ${census.reviewed}, après le lot BallZ2015. **${mapped}/${census.records.length} fiches historiques ont une destination actuelle.** Chaque fiche garde les écarts de fidélité, les recherches ou les validations encore ouverts. Le nombre de fiches reliées mesure la couverture du catalogue. Pour les sources, les accès et les contrôles, consulter le [recensement complet](REVIVAL_CENSUS.md).`,
+  `État du ${census.reviewed}, après la [passe sur les huit chantiers](REVIVAL_STATUS.md#passe-sur-les-huit-chantiers-du-15-décembre-2026). **${mapped}/${census.records.length} fiches historiques ont une destination actuelle.** Chaque fiche garde les écarts de fidélité, les recherches ou les validations encore ouverts. Le nombre de fiches reliées mesure la couverture du catalogue. Pour les sources, les accès et les contrôles, consulter le [recensement complet](REVIVAL_CENSUS.md).`,
   '',
   '## Chantiers après BallZ2015',
   '',

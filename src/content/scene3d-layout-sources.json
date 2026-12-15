@@ -1,0 +1,15 @@
+{
+  "schema": "graphysx.scene3d-layout-sources/v1",
+  "root": "dump/BallZ2015/Debug/GUI/layouts",
+  "files": [
+    { "path": "MainMenuScreen.layout", "sha256": "4eb4ec9c0690cd0627e8dbe7e0b188d799ebf800c6c9861d426a41e52debb1b8" },
+    { "path": "SetRaceScreen.layout", "sha256": "0ab4e1077533b747afd992d2e2309f6485da86a8e42fd1d0ee34b31be3e92180" },
+    { "path": "AfterRaceScreen.layout", "sha256": "07519989deefec879592923cdc5846d85c9929e2c092b4a38a7eab021f7058a3" },
+    { "path": "EditorScreen.layout", "sha256": "417b50f5dbbf979f76333b3d4df94c3e7612fd473ef1d38d1eec5c096e4ec823" }
+  ],
+  "raceOptions": [
+    { "id": "rings", "label": "Collect All Rings - chrono" },
+    { "id": "laps", "label": "10 Laps - chrono & rings", "laps": 10 },
+    { "id": "timed", "label": "Free for All - 5 min", "seconds": 300 }
+  ]
+}

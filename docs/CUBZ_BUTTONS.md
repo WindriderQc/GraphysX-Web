@@ -137,6 +137,14 @@ node scripts/vendor-cubz-button-references.mjs --archive=C:/Users/Yanik/codes/Gr
 
 ## Current, deliberately reconstructed actions
 
+La passe du 15 décembre a comparé les nouvelles copies de sauvegarde, 17
+conteneurs lisibles et les noms récupérables du ZIP Unity tronqué. Les 33
+modèles restent sans correspondance. Les huit cubes sélectionnent bien les
+niveaux 1 à 8 dans le code C++, avec quatre clés par niveau. Les actions
+spécifiques des clés gardent le statut de références à établir. Le panneau
+CubX ouvre le banc fondé sur le firmware de la carte retrouvé séparément.
+[Résultats de la passe](REVIVAL_STATUS.md#passe-sur-les-huit-chantiers-du-15-décembre-2026)
+
 The topology and numbering below follow the C++; the themes, artwork, placements
 and destinations do **not** claim to be recovered historical meanings.
 

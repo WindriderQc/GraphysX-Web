@@ -21,10 +21,11 @@
       "discovered": [
         "The working-tree snapshot has a diagonal Newton slider and velocity request, with the contact binding and gate transition commented.",
         "The eight flyers start with two identical path poses per actor and zero requested speed.",
-        "The flame cycles through eight source JPEGs at ten frames per second."
+        "The flame cycles through eight source JPEGs at ten frames per second.",
+        "The host also builds a ten-box column, the 21-box TrianglePile and TestKinematic as dynamic cubes. The Zack billboard and the shaded cube retain their source textures and poses."
       ],
       "remaining": [
-        "Qualify the native gate and contact sequence, search for saved BigWay paths and reconcile other host objects."
+        "Qualify the native gate and contact sequence, search for saved BigWay paths and reconcile the remaining StockRoom form objects."
       ],
       "verification": [
         "scripts/vendor-ballz2015-host.mjs",
@@ -554,7 +555,7 @@
       "id": "device-integration",
       "state": "hardware-unverified",
       "evidence": "docs/REVIVAL_DEVICE_LAB.md",
-      "next": "Five profiles and native command evidence are available in simulation. Hardware reception, firmware equivalence and mechanics need a separate authorized session."
+      "next": "The Atmel RTC simulator traces the ping, clock, eight alarms and output latch of the recovered Test.rar firmware. Exact COMOK firmware, physical reception and mechanics remain open."
     },
     {
       "id": "native-rendering",
