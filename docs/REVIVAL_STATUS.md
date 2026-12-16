@@ -10,7 +10,9 @@ Les commits et descriptions de PR conservent les résultats de validation et de 
 La recherche dans 2 351 modèles locaux et 99 modèles des RAR CubX et Atmel
 confirme les noms des huit sélecteurs extérieurs. Les 32 modèles des touches
 internes et `BtnExit.tvm` restent sans correspondance originale vérifiée.
-L’historique Azure demande une session autorisée. [Boutons CubZ](CUBZ_BUTTONS.md)
+L’accès au dépôt Azure a confirmé que ses neuf commits sont déjà dans la copie
+locale. CubZ est resté une maquette, avec des touches sans action.
+[Historique Azure vérifié](CUBZ_BUTTONS.md#historique-azure-vérifié)
 
 Le laboratoire retrouve les huit commandes 3D du chargeur Atmel, leurs deux
 bitmaps et les trames D/E. Le panneau CubX les ouvre directement et le Studio
@@ -150,10 +152,9 @@ de CubZ. Les 32 touches conservent les actions Web. Les 33 fichiers nommés
 Le contrôle des variantes Atmel retrouve l’inscription des touches dans un
 bloc commenté. Le brouillon CubZ confirme les chemins et les niveaux.
 Le gestionnaire conserve un champ `Action` sans affectation dans l’inscription.
-Le concepteur se souvient que certaines touches restaient sans action. On
+Le concepteur décrit CubZ comme une maquette avec des touches sans action. On
 consigne une action historique lorsqu’une source établit son affectation.
 Le menu et le Studio affichent désormais les noms TVM attestés.
-Le dépôt Azure historique demande un accès authentifié.
 [Sources des boutons](CUBZ_BUTTONS.md#registration-and-click-evidence-checked-on-december-14)
 
 ## Variantes d’archives du 13 décembre 2026
@@ -459,6 +460,7 @@ Ce suivi n’autorise aucune suppression de l’archive historique.
 | Sauvegardes | Les 17 listes lisibles ont donné 1 885 entrées. `Unity Projects.zip` fait 4 294 967 295 octets et son index central est illisible. La lecture des en-têtes locaux a récupéré 14 602 noms et vérifié le CRC de cinq membres BallZ18, dont quatre scènes. `Level01.unity` et `MainMenu.unity` de ce ZIP diffèrent de leurs copies extraites. Dans Level01, les poses de la caméra, des deux déclencheurs, du repère et du cube concordent. |
 
 La copie `dump/BallZ2015` contient un raccourci historique vers `C:\Media`.
-Le chemin est absent du poste actuel. Le dépôt Azure historique demande encore
-une authentification. Les lectures de conteneurs et de sauvegardes se font
-sans réparation ni extraction sur place.
+Le chemin est absent du poste actuel. La [comparaison authentifiée du dépôt
+Azure](CUBZ_BUTTONS.md#historique-azure-vérifié) a depuis recoupé sa branche avec
+la copie locale. Les lectures de conteneurs et de sauvegardes se font sans
+réparation ni extraction sur place.

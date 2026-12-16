@@ -10,6 +10,23 @@
     "reconciliation": "docs/revival-census.json",
     "backlog": "docs/REVIVAL_BACKLOG.md"
   },
+  "azureCubzHistory": {
+    "date": "2026-12-15",
+    "readOnly": true,
+    "ref": "refs/heads/master",
+    "tip": "e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d",
+    "matchesLocalCopy": true,
+    "visibleBranches": 1,
+    "visibleTags": 0,
+    "visiblePushTips": 5,
+    "reachableRevisions": 9,
+    "distinctPaths": 1990,
+    "distinctModelAndObjectBlobs": 126,
+    "inspectedZipArchives": 1,
+    "confirmedInternalMeshes": 0,
+    "confirmedExitMesh": false,
+    "evidence": "docs/CUBZ_BUTTONS.md#historique-azure-vérifié"
+  },
   "experiences": [
     {
       "id": "ballz2015-host",

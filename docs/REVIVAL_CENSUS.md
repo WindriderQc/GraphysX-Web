@@ -248,7 +248,7 @@ Source : 3. Implemented legacy scene classes and modes, ligne 78 du recensement.
 
 - Accueil → Archives → CubZ — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
 
-À poursuivre : Retrouver les 33 TVM Btn1 à Btn32 et BtnExit dans une autre copie, puis établir les liens de clic là où ils existaient. Certaines touches n’avaient pas d’action. Le code, les conteneurs, les exécutables et les révisions Git examinés ont déjà été dépouillés.
+À poursuivre : Retrouver les modèles Btn1.tvm à Btn32.tvm et BtnExit.tvm. CubZ est resté une maquette avec des touches sans action. Reprendre les liens de clic établis par les sources. Les neuf commits Azure sont déjà dans la copie locale examinée.
 
 Implémentation / données : [src/cubz-menu-scene.ts](../src/cubz-menu-scene.ts), [src/cubz-menu-app.ts](../src/cubz-menu-app.ts).
 

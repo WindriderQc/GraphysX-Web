@@ -6,7 +6,7 @@
 
 ### 1. CubZ et lignée CubX
 
-Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. Certaines touches étaient sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Retrouver aussi la lignée exacte des seize acteurs CubX, les réglages du screensaver, l’horloge, l’alphabet et les commandes domotiques. [CUBZ_BUTTONS.md](CUBZ_BUTTONS.md) · [CUBX_ATMEL.md](CUBX_ATMEL.md)
+Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. CubZ est resté une maquette avec des touches sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Retrouver aussi la lignée exacte des seize acteurs CubX, les réglages du screensaver, l’horloge, l’alphabet et les commandes domotiques. [CUBZ_BUTTONS.md](CUBZ_BUTTONS.md) · [CUBX_ATMEL.md](CUBX_ATMEL.md)
 
 ### 2. Fichiers et compositions encore à retrouver
 
@@ -34,7 +34,7 @@ Deux variantes Atmel sont retrouvées. Le banc de la carte RTC rejoue le ping, l
 
 ### 8. Recherche d’archives et suivi des lots
 
-Inventorier les autres sauvegardes et révisions compressées, les médias renommés et les dépôts historiques accessibles, dont Azure DevOps avec accès autorisé. Comparer noms et empreintes pour écarter les doublons déjà indexés. Les copies connues de CubXScene.rar et AtmelCubx63_2003.rar ont déjà été comparées. Pour chaque nouvelle source, consigner la provenance et le lien avec une fiche, intégrer au Studio quand le contenu s’y prête, puis vérifier la sauvegarde, le navigateur et la révision servie après déploiement. Consulter les originaux en lecture seule. [REVIVAL_STATUS.md](REVIVAL_STATUS.md) · [REVIVAL_AND_UX.md](REVIVAL_AND_UX.md)
+Inventorier les autres sauvegardes, révisions compressées et médias renommés. Comparer noms et empreintes pour écarter les doublons déjà indexés. Les neuf commits de la branche Azure master concordent avec la copie locale. Les copies connues de CubXScene.rar et AtmelCubx63_2003.rar ont déjà été comparées. Pour chaque nouvelle source, consigner la provenance et le lien avec une fiche, intégrer au Studio quand le contenu s’y prête, puis vérifier la sauvegarde, le navigateur et la révision servie après déploiement. Consulter les originaux en lecture seule. [REVIVAL_STATUS.md](REVIVAL_STATUS.md) · [REVIVAL_AND_UX.md](REVIVAL_AND_UX.md)
 
 ## Travail restant dans les 54 fiches
 
@@ -55,7 +55,7 @@ Inventorier les autres sauvegardes et révisions compressées, les médias renom
 | [13. Skybox Selector](REVIVAL_CENSUS.md#archive-census-13) | Comparer le timing et le rendu TV3D natifs. La durée de zoom, la balade à 6 degrés/s et le cadrage sont des adaptations ; Lost Valley conserve la correction des directions historiques. |
 | [14. Car Selector](REVIVAL_CENSUS.md#archive-census-14) | Le callback de sélection du C++ était vide. Le mélange WebGL et le relief de présentation sont adaptés. La parité des pneus et des vitres reste à mesurer. |
 | [15. CubX Hub World](REVIVAL_CENSUS.md#archive-census-15) | Lignée des seize acteurs, horloge/alphabet exacts, interactions domotiques et réception matérielle. |
-| [16. CubZ Animated Cube Menu](REVIVAL_CENSUS.md#archive-census-16) | Retrouver les 33 TVM Btn1 à Btn32 et BtnExit dans une autre copie, puis établir les liens de clic là où ils existaient. Certaines touches n’avaient pas d’action. Le code, les conteneurs, les exécutables et les révisions Git examinés ont déjà été dépouillés. |
+| [16. CubZ Animated Cube Menu](REVIVAL_CENSUS.md#archive-census-16) | Retrouver les modèles Btn1.tvm à Btn32.tvm et BtnExit.tvm. CubZ est resté une maquette avec des touches sans action. Reprendre les liens de clic établis par les sources. Les neuf commits Azure sont déjà dans la copie locale examinée. |
 | [17. FlightX Pipe Flight](REVIVAL_CENSUS.md#archive-census-17) | Parcours originaux, réglages fins et réception humaine des modes. |
 | [18. Notes Manager](REVIVAL_CENSUS.md#archive-census-18) | NoteMgrGUI.layout demeure introuvable dans les racines inspectées. Aucun modèle natif de texte, édition, suppression ou persistance n’a été établi. |
 | [19. CubX Screensaver](REVIVAL_CENSUS.md#archive-census-19) | Comparer l’animation/settings et les différentes familles d’acteurs d’origine. |

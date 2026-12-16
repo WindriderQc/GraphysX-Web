@@ -12,7 +12,7 @@
   "backlog": [
     {
       "title": "1. CubZ et lignée CubX",
-      "work": "Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. Certaines touches étaient sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Retrouver aussi la lignée exacte des seize acteurs CubX, les réglages du screensaver, l’horloge, l’alphabet et les commandes domotiques.",
+      "work": "Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. CubZ est resté une maquette avec des touches sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Retrouver aussi la lignée exacte des seize acteurs CubX, les réglages du screensaver, l’horloge, l’alphabet et les commandes domotiques.",
       "references": ["CUBZ_BUTTONS.md", "CUBX_ATMEL.md"]
     },
     {
@@ -47,7 +47,7 @@
     },
     {
       "title": "8. Recherche d’archives et suivi des lots",
-      "work": "Inventorier les autres sauvegardes et révisions compressées, les médias renommés et les dépôts historiques accessibles, dont Azure DevOps avec accès autorisé. Comparer noms et empreintes pour écarter les doublons déjà indexés. Les copies connues de CubXScene.rar et AtmelCubx63_2003.rar ont déjà été comparées. Pour chaque nouvelle source, consigner la provenance et le lien avec une fiche, intégrer au Studio quand le contenu s’y prête, puis vérifier la sauvegarde, le navigateur et la révision servie après déploiement. Consulter les originaux en lecture seule.",
+      "work": "Inventorier les autres sauvegardes, révisions compressées et médias renommés. Comparer noms et empreintes pour écarter les doublons déjà indexés. Les neuf commits de la branche Azure master concordent avec la copie locale. Les copies connues de CubXScene.rar et AtmelCubx63_2003.rar ont déjà été comparées. Pour chaque nouvelle source, consigner la provenance et le lien avec une fiche, intégrer au Studio quand le contenu s’y prête, puis vérifier la sauvegarde, le navigateur et la révision servie après déploiement. Consulter les originaux en lecture seule.",
       "references": ["REVIVAL_STATUS.md", "REVIVAL_AND_UX.md"]
     }
   ],
@@ -630,7 +630,7 @@
       },
       "disposition": "mapped-current",
       "current": "Le menu CubZ garde la rotation centrale et 32 touches Web sur ses panneaux. Le bouton de retour utilise le maillage fleche.TVM et reprend le rôle de la flèche Atmel.",
-      "remaining": "Retrouver les 33 TVM Btn1 à Btn32 et BtnExit dans une autre copie, puis établir les liens de clic là où ils existaient. Certaines touches n’avaient pas d’action. Le code, les conteneurs, les exécutables et les révisions Git examinés ont déjà été dépouillés.",
+      "remaining": "Retrouver les modèles Btn1.tvm à Btn32.tvm et BtnExit.tvm. CubZ est resté une maquette avec des touches sans action. Reprendre les liens de clic établis par les sources. Les neuf commits Azure sont déjà dans la copie locale examinée.",
       "implementation": [
         "src/cubz-menu-scene.ts",
         "src/cubz-menu-app.ts"
