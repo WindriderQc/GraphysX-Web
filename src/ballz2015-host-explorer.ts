@@ -1,4 +1,4 @@
-import { Vector3 } from "three";
+import { Vector3, type Object3D } from "three";
 import type { AgentWorldVector3 } from "./agent-world-runtime";
 import { BALLZ2015_BALL } from "./ballz2015-course";
 import { mountBigWay } from "./ballz2015-bigway-panel";
@@ -92,9 +92,29 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
 
   const bigWay = mountBigWay(host, animate, frame);
   panel.append(bigWay.panel);
+  const occluderLayers = new Map<Object3D, number>();
+  const clearFormationFocus = () => {
+    for (const [object, mask] of occluderLayers) object.layers.mask = mask;
+    occluderLayers.clear();
+  };
   const syncView = () => {
+    clearFormationFocus();
+    const formation = picker.value === BALLZ2015_FORMATION_TAG;
     ride.hidden = picker.value !== BALLZ2015_LIFT_TAG;
-    bigWay.panel.hidden = picker.value !== BALLZ2015_FORMATION_TAG;
+    bigWay.panel.hidden = !formation;
+    if (formation) {
+      // Keep the moving platform and shader cube from covering the pose editor's subjects.
+      // Layers affect the preview alone, leaving the scene document and physics intact.
+      for (const tag of [BALLZ2015_LIFT_TAG, BALLZ2015_SHADER_TAG]) {
+        for (const { id } of api.query({ tag })) {
+          host.world.getEntityObject(id)?.traverse(object => {
+            if (occluderLayers.has(object)) return;
+            occluderLayers.set(object, object.layers.mask);
+            object.layers.mask = 0;
+          });
+        }
+      }
+    }
     frame();
   };
   picker.addEventListener("change", syncView);
@@ -124,11 +144,13 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
     },
     hide() {
       panel.hidden = true;
+      clearFormationFocus();
       bigWay.close();
     },
     frame,
     snapshot: bigWay.snapshot,
     dispose() {
+      clearFormationFocus();
       bigWay.close();
       window.removeEventListener("resize", resize);
       panel.remove();

@@ -248,6 +248,8 @@ jouable embarque les mêmes éléments.
   les cubes, enregistre leurs huit positions et rotations ensemble, puis
   rejoue la séquence. Dans l’aperçu Web, une seconde sépare les poses
   et les cubes animés utilisent des corps cinématiques.
+  Le cadrage Formation masque le plateau et le cube au shader pendant
+  la visite. Leurs modèles et leurs comportements restent dans la scène.
   `Simulate Formation` construit les chemins dans le C++ avec une vitesse
   initiale de zéro et aucun réglage actif de la cadence. Le Studio
   conserve les huit pistes avec la scène et les relit après réouverture.

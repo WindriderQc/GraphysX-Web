@@ -65,6 +65,10 @@ const formationTracks = scene => scene.entities
   .toSorted((first, second) => first.id.localeCompare(second.id))
   .map(entity => entity.behaviors?.find(behavior => behavior.id === bigWayId));
 const movedPosition = [-23, 3, -16];
+const formationOccluderMasks = () => page.evaluate(() => {
+  const { world } = window.__GRAPHYSX_HOST__;
+  return ["ballz2015-lift-floor", "ballz2015-shader"].map(id => world.getEntityObject(id).layers.mask);
+});
 
 async function placeCube(index, position, rotationY = 0) {
   await page.selectOption("[data-bigway-flyer]", String(index));
@@ -100,6 +104,8 @@ try {
   await openBrowser();
   await openPreview();
   const original = await sceneDocument(page);
+  const normalLayers = await formationOccluderMasks();
+  assert.ok(normalLayers.every(mask => mask !== 0));
   const entity = id => original.entities.find(value => value.id === id);
   const lift = entity("ballz2015-lift-floor");
   const foot = entity("ballz2015-lift-foot");
@@ -211,9 +217,11 @@ try {
   assert.ok(stops.returning[2] > -39);
   closeEnough(stops.returning[1] + 10 + (stops.returning[2] + 9) * (2 / 3), 0);
   await page.selectOption("[data-host-view]", "ballz2015-formation");
+  assert.deepEqual(await formationOccluderMasks(), [0, 0]);
   await capture("ballz2015-formation");
   assert.deepEqual(await flameCycle(), expectedCycle);
   await page.selectOption("[data-host-view]", "ballz2015-fire");
+  assert.deepEqual(await formationOccluderMasks(), normalLayers);
   await capture("ballz2015-fire");
 
   await page.selectOption("[data-host-view]", bigWayPreview);
@@ -273,6 +281,7 @@ try {
   assert.equal(edited.ok, true);
   const authored = await sceneDocument(page);
   assert.equal(authored.id, original.id);
+  assert.deepEqual(await formationOccluderMasks(), normalLayers);
   assert.deepEqual(authored.entities.find(entity => entity.id === textId).transform.position, [.25, 10, 0]);
   assert.deepEqual(authored.entities.find(value => value.id === lift.id).behaviors, lift.behaviors);
   assert.equal(authored.entities.filter(value => value.tags?.includes("ballz2015-formation")).length, 8);
