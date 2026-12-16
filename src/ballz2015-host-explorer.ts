@@ -1,6 +1,7 @@
 import { Vector3 } from "three";
 import type { AgentWorldVector3 } from "./agent-world-runtime";
 import { BALLZ2015_BALL } from "./ballz2015-course";
+import { mountBigWay } from "./ballz2015-bigway-panel";
 import {
   BALLZ2015_BOXES_TAG, BALLZ2015_FIRE_TAG, BALLZ2015_FORMATION_TAG, BALLZ2015_LIFT, BALLZ2015_LIFT_HALF_HEIGHT,
   BALLZ2015_LIFT_TAG, BALLZ2015_POSITION_TEXT, BALLZ2015_SHADER_TAG, BALLZ2015_STOCKROOM_PLANE, BALLZ2015_STOCKROOM_ZACK,
@@ -52,6 +53,7 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
       return object ? [object] : [];
     });
     const bounds = visibleSceneBounds(objects);
+    if (picker.value === BALLZ2015_FORMATION_TAG) bounds.union(bigWay.bounds());
     if (bounds.isEmpty()) return;
     const center = bounds.getCenter(new Vector3());
     const half = bounds.getSize(new Vector3()).multiplyScalar(.5);
@@ -88,10 +90,14 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
     toggle.textContent = active ? "Pause" : "Animer";
   };
 
-  picker.addEventListener("change", () => {
+  const bigWay = mountBigWay(host, animate, frame);
+  panel.insertBefore(bigWay.panel, panel.lastElementChild);
+  const syncView = () => {
     ride.hidden = picker.value !== BALLZ2015_LIFT_TAG;
+    bigWay.panel.hidden = picker.value !== BALLZ2015_FORMATION_TAG;
     frame();
-  });
+  };
+  picker.addEventListener("change", syncView);
   toggle.addEventListener("click", () => animate(Boolean(api.state()?.paused)));
   ride.addEventListener("click", () => {
     const floor = host.world.getEntityObject(BALLZ2015_LIFT);
@@ -113,12 +119,17 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
     show() {
       panel.hidden = false;
       toggle.textContent = "Animer";
-      ride.hidden = picker.value !== BALLZ2015_LIFT_TAG;
-      frame();
+      bigWay.open();
+      syncView();
     },
-    hide() { panel.hidden = true; },
+    hide() {
+      panel.hidden = true;
+      bigWay.close();
+    },
     frame,
+    snapshot: bigWay.snapshot,
     dispose() {
+      bigWay.close();
       window.removeEventListener("resize", resize);
       panel.remove();
     },

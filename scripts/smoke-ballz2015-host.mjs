@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { applySmokeTimeout, launchPersistentSmokeContext } from "./smoke-harness.mjs";
 import { canonicalScene, drawStudio, namedSave, readStoredScene, sceneDocument } from "./studio-smoke-helpers.mjs";
 
@@ -13,7 +14,7 @@ const errors = [];
 let context, page;
 
 async function openBrowser(viewport = { width: 1280, height: 800 }) {
-  context = await launchPersistentSmokeContext(profile, { viewport, reducedMotion: "reduce" });
+  context = await launchPersistentSmokeContext(profile, { viewport, reducedMotion: "reduce", acceptDownloads: true });
   page = applySmokeTimeout(context.pages()[0] ?? await context.newPage());
   page.on("pageerror", error => errors.push(error.message));
   page.on("response", response => { if (response.status() >= 400) errors.push(response.status() + " " + response.url()); });
@@ -56,6 +57,42 @@ const flight = JSON.parse(await readFile(new URL("./fixtures/prototypes/ballz201
 const textId = "ballz2015-position-text";
 const airplaneId = "ballz2015-stockroom-airplane";
 const magicianId = "ballz2015-stockroom-magician";
+const bigWayId = "ballz2015-bigway";
+const bigWayPreview = "ballz2015-formation";
+const fixturePath = fileURLToPath(new URL("./fixtures/prototypes/bigway-serialization-example.xml", import.meta.url));
+const formationTracks = scene => scene.entities
+  .filter(entity => entity.tags?.includes(bigWayPreview))
+  .map(entity => entity.behaviors?.find(behavior => behavior.id === bigWayId));
+const movedPosition = [-23, 3, -16];
+
+async function placeCube(index, position, rotationY = 0) {
+  await page.selectOption("[data-bigway-flyer]", String(index));
+  for (const [axis, value] of ["X", "Y", "Z"].map((axis, index) => [axis, position[index]])) {
+    await page.getByRole("spinbutton", { name: "Position " + axis, exact: true }).fill(String(value));
+  }
+  await page.getByRole("spinbutton", { name: "Rotation Y", exact: true }).fill(String(rotationY));
+  await page.getByRole("button", { name: "Placer le cube", exact: true }).click();
+  const scene = await sceneDocument(page);
+  assert.deepEqual(scene.entities.find(value => value.id === "ballz2015-flyer-" + (index + 1)).transform.position, position);
+}
+
+async function proveBigWayMotion(elapsed) {
+  const pose = await page.evaluate(({ id, elapsed }) => {
+    const { api, world } = window.__GRAPHYSX_HOST__;
+    api.pause(true);
+    const first = world.getEntityObject("ballz2015-flyer-1");
+    const second = world.getEntityObject("ballz2015-flyer-2");
+    const track = api.exportDocument().entities.find(entity => entity.id === "ballz2015-flyer-1")
+      .behaviors.find(behavior => behavior.id === id);
+    const seconds = track.startSeconds + elapsed - world.getClock().elapsedSeconds;
+    if (!(seconds > 0)) throw new Error("The BigWay clip has already passed the sample");
+    api.step(seconds);
+    return { position: first.position.toArray(), turn: first.quaternion.y, secondY: second.position.y };
+  }, { id: bigWayId, elapsed });
+  [-24, 1.5, -18].forEach((expected, index) => closeEnough(pose.position[index], expected, .08));
+  closeEnough(pose.turn, Math.sin(Math.PI / 12), .02);
+  closeEnough(pose.secondY, 0, .05);
+}
 
 try {
   await openBrowser();
@@ -176,6 +213,57 @@ try {
   await page.selectOption("[data-host-view]", "ballz2015-fire");
   await capture("ballz2015-fire");
 
+  await page.selectOption("[data-host-view]", bigWayPreview);
+  await page.locator(".gx-bigway summary").click();
+  const bigWayStatus = page.locator("[data-bigway-status]");
+  await bigWayStatus.getByText(/^2 poses/).waitFor();
+  assert.ok(await page.locator("[data-bigway-play]").isDisabled());
+  assert.ok(await page.locator("[data-bigway-export]").isDisabled());
+  await placeCube(0, movedPosition, 60);
+  await page.click("[data-bigway-capture]");
+  await bigWayStatus.getByText(/^3 poses/).waitFor();
+  await placeCube(1, [-20, 2, -20]);
+  await page.click("[data-bigway-capture]");
+  await bigWayStatus.getByText(/^4 poses/).waitFor();
+  await page.locator("[data-bigway-play]").evaluate(button => {
+    button.click();
+    window.__GRAPHYSX__.pause(true);
+  });
+  await proveBigWayMotion(1.5);
+  await capture("bigway-pose-preview");
+  const downloadReady = page.waitForEvent("download");
+  await page.click("[data-bigway-export]");
+  const download = await downloadReady;
+  assert.equal(download.suggestedFilename(), "Formation-BigWay.xml");
+  const exportedXml = path.join(output, "bigway-export.xml");
+  await download.saveAs(exportedXml);
+  const xml = await readFile(exportedXml, "utf8");
+  assert.match(xml, /<m_Vector3 x="-23" y="3" z="16" \/>/);
+  const exportedTurns = xml.match(/<Orientations>[\s\S]*?<\/Orientations>/g);
+  assert.equal(exportedTurns?.length, 8);
+  const firstFlyerYaw = [...exportedTurns[0].matchAll(/y="([^"]+)"/g)].map(match => Number(match[1]));
+  assert.equal(firstFlyerYaw.length, 4);
+  closeEnough(firstFlyerYaw[3], -60);
+
+  const beforeInvalid = canonicalScene(await sceneDocument(page));
+  const upload = page.locator("[data-bigway-file]");
+  await upload.setInputFiles({ name: "MyWorld.xml", mimeType: "application/xml", buffer: Buffer.from("<CScene3D />") });
+  await bigWayStatus.getByText("Format XML BigWay attendu.").waitFor();
+  assert.deepEqual(canonicalScene(await sceneDocument(page)), beforeInvalid);
+  await upload.setInputFiles(fixturePath);
+  await bigWayStatus.getByText(/^3 poses/).waitFor();
+  assert.deepEqual((await sceneDocument(page)).entities.find(value => value.id === "ballz2015-flyer-1").transform.position, [-25, 0, -20]);
+  await page.locator("[data-bigway-play]").evaluate(button => {
+    button.click();
+    window.__GRAPHYSX__.pause(true);
+  });
+  const nativePaths = formationTracks(await sceneDocument(page));
+  assert.equal(nativePaths.length, 8);
+  assert.deepEqual(nativePaths[0].positions.at(-1), [2, -23, 3, -15]);
+  assert.deepEqual(nativePaths[0].rotations.at(-1).slice(1).map(value => value || 0), [0, 0, 0, 1]);
+  await upload.setInputFiles(exportedXml);
+  await bigWayStatus.getByText(/^4 poses/).waitFor();
+
   await page.click("[data-host-studio]");
   await page.locator(".gx-studio-simple:not([hidden])").waitFor();
   const edited = await page.evaluate(id => window.__GRAPHYSX__.update(id, { transform: { position: [.25, 10, 0] } }), textId);
@@ -185,6 +273,11 @@ try {
   assert.deepEqual(authored.entities.find(entity => entity.id === textId).transform.position, [.25, 10, 0]);
   assert.deepEqual(authored.entities.find(value => value.id === lift.id).behaviors, lift.behaviors);
   assert.equal(authored.entities.filter(value => value.tags?.includes("ballz2015-formation")).length, 8);
+  const authoredTracks = formationTracks(authored);
+  assert.ok(authoredTracks.every(track => track?.startSeconds === 0 && track.loop === false && track.positions.length === 4));
+  assert.deepEqual(authoredTracks[0].positions.at(-1), [3, ...movedPosition]);
+  assert.deepEqual(authoredTracks[1].positions.at(-1), [3, -20, 2, -20]);
+  closeEnough(authoredTracks[0].rotations.at(-1)[2], .5);
   await namedSave(page, "Mécanismes BallZ2015 QA");
   const studioUrl = page.url();
   assert.deepEqual(canonicalScene(JSON.parse(await readStoredScene(page, "Mécanismes BallZ2015 QA"))), canonicalScene(authored));
@@ -198,8 +291,13 @@ try {
   await page.waitForFunction(ids => ids.every(id => window.__GRAPHYSX__.query({ ids: [id] })[0]?.asset?.status === "ready"), [textId, airplaneId]);
   await page.waitForFunction(() => window.__GRAPHYSX__.query({ tag: "ballz2015-fire" })
     .filter(entity => entity.type === "model").every(entity => entity.asset.status === "ready"));
+  await proveBigWayMotion(1.5);
   assert.deepEqual(await flameCycle(), expectedCycle);
   await openPreview();
+  await page.selectOption("[data-host-view]", bigWayPreview);
+  await page.locator(".gx-bigway summary").click();
+  await page.getByRole("button", { name: "Placer le cube", exact: true }).waitFor();
+  await capture("bigway-formation-390");
   await page.selectOption("[data-host-view]", "ballz2015-fire");
   await capture("ballz2015-fire-390");
   await page.click("[data-host-back]");
@@ -209,8 +307,9 @@ try {
     passed: true, flyerCount: flyers.length, sourceDynamicBoxes: boxes.length, frameSequence: [1, 2, 3, 4, 5, 6, 7, 8, 1],
     riderDisplaced: true, sliderReturned: true, studioAfterRestart: true,
     stockroomFlight: true, stockroomMagician: true, nativePositionText: drawnText, editedPositionTextReopened: true,
+    bigWay: { synchronizedCubes: authoredTracks.length, poses: 4, rotations: true, legacyFixtureImported: true, xmlReimported: true, playedAfterReopen: true },
   }) + "\n");
-  console.log("PASS BallZ2015 StockRoom flight and panel, TV3D position text, slider and flame cycle, and edited cold Studio reload");
+  console.log("PASS BallZ2015 BigWay capture, native XML import and editable Studio reload, StockRoom flight and panel, slider and flame cycle");
 } finally {
   await context?.close();
 }

@@ -244,8 +244,13 @@ jouable embarque les mêmes éléments.
   dans Newton.
 - **Formation.** Les huit cubes sont espacés de cinq unités et gardent
   `Zack.jpg` ainsi que le meneur vert. Les deux poses initiales de chaque
-  cube sont identiques et la vitesse initiale vaut zéro. Les éventuels
-  trajets enregistrés par l’outil de poses BigWay restent à retrouver.
+  cube sont identiques. Dans **Formation de huit → Poses BigWay**, place
+  les cubes, enregistre leurs huit positions et rotations ensemble, puis
+  rejoue la séquence. Chaque pose dure une seconde dans l’aperçu Web.
+  `Simulate Formation` construit les chemins dans le C++ avec une vitesse
+  initiale de zéro et aucun réglage actif de la cadence. Le Studio
+  conserve les huit pistes avec la scène et les relit après réouverture.
+  **Jouer** depuis l’explorateur emporte aussi ces pistes dans le parcours.
 - **Feu.** Les huit JPEG d’origine à fond noir jouent à 10 images/s, sur
   une emprise de 8 × 6 au point source (5, 5, 0). Deux plans croisés
   rendent le feu lisible autour de la scène. Le modèle source utilisait
@@ -269,7 +274,16 @@ avant le suivi de la spline à 4 unités source/s. **Texte 3D** cadre
 le C++. La sonde utilise la version installée de cette police. Avion, panneaux
 et texte font partie de la scène éditable et sauvegardable dans le Studio.
 
-Les trajets BigWay sauvegardés et l’exécutable associé à ce XML restent à retrouver.
+Les commandes **Save Point**, **Simulate Formation**, **Save Formation** et
+**Load Formation** sont actives dans le formulaire d’origine. Les deux
+commandes XML pointent vers `C:\test\MyWorld.xml`. Le lecteur Web accepte
+la liste `ArrayOfM_Flyer` et ses positions, avec les rotations optionnelles
+prévues par le lecteur C++. Il conserve les rotations dans les nouveaux
+exports. Le fichier d’exemple provient d’une sonde .NET et contient des
+poses de test. Les copies vérifiées de `MyWorld.xml` décrivent des
+compositions de scène. Les trajets BigWay enregistrés à l’époque et
+l’exécutable associé au XML StockRoom V1_3 restent à retrouver.
+[Contrôle des sources et du format BigWay](../scripts/vendor-ballz2015-bigway.mjs)
 [Sonde native](../scripts/probe-archive-host.cs) · [Contrôle des sources](../scripts/vendor-ballz2015-stockroom.mjs)
 Le matériau `ppl.shade` de l’étude des anneaux vient du constructeur
 `Scene3D/Anneaux.cpp`.
