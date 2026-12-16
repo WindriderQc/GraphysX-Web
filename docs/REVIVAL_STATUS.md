@@ -212,8 +212,15 @@ ramassé disparaît, ajoute un point et déclenche son et éclat. La fiche
 s’ouvre quand il reste dix des douze anneaux. Elle conserve les quatre
 meilleurs temps nommés, en secondes entières, dans le navigateur.
 
-Le formulaire natif charge le XML StockRoom avec l’avion et Zack. Pour
-le parcours Web, le support physique est `Suzanne1.blend.x`, retrouvé dans
+Le formulaire conservé ouvre `StockRoom/Suzanne1.xml`. Le document enregistre
+`Airplane.x` et `Suzanne1.Magician` dans sa table V1_3. Le code de 2016
+corrobore les types 6 (maillage X) et 1 (billboard). La version de
+`SceneBuilder` du dossier BallZ2015 interprète ces deux codes comme CUSTOM
+et SPHERE. Le port suit la table du XML pour l’assemblage et reprend le
+trajet mesuré du C++.
+[Sources et empreintes StockRoom](../src/content/ballz2015-stockroom.json)
+
+Pour le parcours Web, le support physique est `Suzanne1.blend.x`, retrouvé dans
 l’autre XML de la sauvegarde BallZ2015. Son maillage à l’échelle native
 passe sous les douze positions OBJ et garde la texture `Suzanne1UV.png`
 d’origine. La caméra, l’éclairage et les
@@ -251,9 +258,19 @@ unité, une pile triangulaire de 21 cubes et l’objet dynamique nommé
 `TestKinematic`. Les masses et poses sont conservées. Le cube de taille 10
 utilise la carte normale `cubenormal.png`, le diffuse TV3D et le réglage de
 relief 0,01. Son quart de degré par mise à jour est joué à 60 mises à jour/s
-dans le Web. Le panneau Zack utilise l’image source sur un plan vertical.
-L’assemblage du formulaire StockRoom et les trajets BigWay sauvegardés
-restent à rapprocher.
+dans le Web. Les deux panneaux Zack utilisent l’image source sur des plans
+verticaux. Celui de la scène C++ part de (−20, 0, −30). Celui du XML part de
+(40, 0, 40) et mesure 8 × 6. La sonde TV3D confirme son pivot au pied du plan.
+
+**Avion · StockRoom** cadre le modèle X, placé par le XML à (−5, 2, 15)
+avant le suivi de la spline à 4 unités source/s. **Texte 3D** cadre
+`POS: 0, 10, 0` à (0, 10, 0). La DLL TV3D 6.5 a produit 5 426 sommets et
+4 540 triangles avec Times New Roman, taille 32 et extrusion 0,2, comme dans
+le C++. La sonde utilise la version installée de cette police. Avion, panneaux
+et texte font partie de la scène éditable et sauvegardable dans le Studio.
+
+Les trajets BigWay sauvegardés et l’exécutable associé à ce XML restent à retrouver.
+[Sonde native](../scripts/probe-archive-host.cs) · [Contrôle des sources](../scripts/vendor-ballz2015-stockroom.mjs)
 Le matériau `ppl.shade` de l’étude des anneaux vient du constructeur
 `Scene3D/Anneaux.cpp`.
 [Paramètres et médias du ramassage](../server/ballz2015-pickup.json)

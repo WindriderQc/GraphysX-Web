@@ -14,7 +14,7 @@ Chercher ArcheChinois.TVM pour MyWorld Copy et bush1.X pour Bushx1 et ses deux c
 
 ### 3. BallZ2015 après ce lot
 
-Les piles d’essai, le panneau Zack et le cube éclairé utilisent leurs poses et textures sources. Rapprocher le texte 3D, les autres objets du formulaire réellement lancé et le chargement StockRoom avec l’avion. Retrouver des séquences BigWay sauvegardées et le flux natif d’enregistrement des poses si une révision les fournit. Qualifier les butées et l’accrochage Newton, le fondu du ramassage, le rendu TV3D du feu et la conduite. [REVIVAL_STATUS.md](REVIVAL_STATUS.md) · [PROTOTYPES_REVIVAL.md](PROTOTYPES_REVIVAL.md)
+Les piles d’essai, les deux panneaux Zack, le cube éclairé et le texte 3D reprennent les poses sources. L’avion de StockRoom suit la spline mesurée. Retrouver l’exécutable qui accompagnait le XML V1_3, les séquences BigWay sauvegardées et le flux natif d’enregistrement des poses. Qualifier les butées et l’accrochage Newton, le fondu du ramassage, le rendu TV3D du feu et la conduite. [REVIVAL_STATUS.md](REVIVAL_STATUS.md) · [PROTOTYPES_REVIVAL.md](PROTOTYPES_REVIVAL.md)
 
 ### 4. Règles, HUD, caméras et petits jeux
 
@@ -86,7 +86,7 @@ Inventorier les autres sauvegardes, révisions compressées et médias renommés
 | [44. TestWorld](REVIVAL_CENSUS.md#archive-census-44) | bush1.X manque à l’entrée Bushx1 et à ses deux copies. Les champs du XML source et le contexte physique encore indéterminé restent documentés. |
 | [45. ObjectLibrary Catalog Grid](REVIVAL_CENSUS.md#archive-census-45) | Ne pas présenter le sous-ensemble Dominus comme l’intégralité du catalogue ou un village terminé. |
 | [46. Spline Flight Path](REVIVAL_CENSUS.md#archive-census-46) | Le port conserve une caméra Web et une horloge qui peut se positionner directement sur la spline. Le couplage Newton et l’exécution complète du formulaire natif restent sans équivalence. |
-| [47. Anneaux / Ring Field](REVIVAL_CENSUS.md#archive-census-47) | Rapprocher les autres objets du formulaire StockRoom, les trajets BigWay sauvegardés et le flux de pose. Qualifier le déclenchement, les butées Newton, le fondu et le rendu TV3D. L’hôte de la table StockRoom à trois points reste indéterminé. |
+| [47. Anneaux / Ring Field](REVIVAL_CENSUS.md#archive-census-47) | Retrouver l’exécutable du XML V1_3, les trajets BigWay sauvegardés et le flux de pose. Qualifier le déclenchement, les butées Newton, le fondu et le rendu TV3D. L’hôte de la table StockRoom à trois points reste indéterminé. |
 | [48. Voie Lactée / Milky Way](REVIVAL_CENSUS.md#archive-census-48) | Matériaux/éclairage modernes et regroupement de présentation explicités. |
 | [49. Common Room](REVIVAL_CENSUS.md#archive-census-49) | L’hôte CommonRoom1/sky.tvm et son assemblage ne sont pas établis. |
 | [50. Common Room 2 / Sky Space](REVIVAL_CENSUS.md#archive-census-50) | Le stockage de profondeur WebGL et l’éclairage du matériau restent adaptés. Le composant sky.tvm garde sa provenance séparée. |

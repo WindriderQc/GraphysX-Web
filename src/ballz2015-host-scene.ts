@@ -1,6 +1,7 @@
 import type { AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 import type { KeyframeTrackBehavior } from "./agent-world-motion";
 import source from "../server/ballz2015-host.json";
+import stockroom from "./content/ballz2015-stockroom.json";
 
 export const BALLZ2015_LIFT = "ballz2015-lift-floor";
 export const BALLZ2015_LIFT_TAG = "ballz2015-lift";
@@ -9,6 +10,10 @@ export const BALLZ2015_FIRE_TAG = "ballz2015-fire";
 export const BALLZ2015_BOXES_TAG = "ballz2015-boxes";
 export const BALLZ2015_SHADER_TAG = "ballz2015-shader";
 export const BALLZ2015_ZACK_TAG = "ballz2015-zack";
+export const BALLZ2015_STOCKROOM_PLANE = "ballz2015-stockroom-airplane";
+export const BALLZ2015_STOCKROOM_ZACK = "ballz2015-stockroom-magician";
+export const BALLZ2015_POSITION_TEXT = "ballz2015-position-text";
+export const BALLZ2015_HOST_ASSET_TAG = "ballz2015-host-asset";
 export const BALLZ2015_LIFT_HALF_HEIGHT = source.elevator.size[1] / 2;
 export const BALLZ2015_FALL_Y = source.elevator.footPosition[1] - 3;
 
@@ -85,7 +90,7 @@ function fire(): AgentWorldEntityDefinition[] {
       return {
         id: `ballz2015-flame-frame-${index + 1}`, parentId: holder, type: "model", label: `Flame${index + 1}`,
         asset: { url: frame.modelUrl, format: "graphysx-mesh-json", colorKey: "#000000", colorKeyTolerance: .07, alphaTest: .5 },
-        visible: index === 0, castShadow: false, receiveShadow: false, tags: [BALLZ2015_FIRE_TAG],
+        visible: index === 0, castShadow: false, receiveShadow: false, tags: [BALLZ2015_FIRE_TAG, BALLZ2015_HOST_ASSET_TAG],
         behaviors: [{ id: `ballz2015-flame-clock-${index + 1}`, type: "keyframes", durationSeconds: duration, loop: true, visibility }],
       };
     }),
@@ -93,7 +98,47 @@ function fire(): AgentWorldEntityDefinition[] {
 }
 
 export function ballz2015HostEntities(): AgentWorldEntityDefinition[] {
-  return [...elevator(), ...formation(), ...fire(), ...sceneProps()];
+  return [...elevator(), ...formation(), ...fire(), ...sceneProps(), ...stockroomAssembly()];
+}
+
+function stockroomAssembly(): AgentWorldEntityDefinition[] {
+  const { objects: [airplane, magician], flight, positionText } = stockroom;
+  const pathId = "ballz2015-stockroom-flight";
+  const carrierId = "ballz2015-stockroom-carrier";
+  const [panelX, panelY, panelZ] = magician.position;
+  const [width, height] = magician.scale;
+  return [
+    {
+      id: pathId, label: "Spline BallZ2015", type: "spline", visible: false,
+      path: { ...flight.path, points: flight.path.points as AgentWorldVector3[] },
+    },
+    {
+      id: carrierId, label: "Airplane · pose StockRoom et trajet", type: "group",
+      transform: { position: reflect(airplane.position) },
+      behaviors: [{
+        id: "ballz2015-stockroom-spline-follow", type: "follow-spline", splineId: pathId,
+        speed: flight.speed, loop: flight.path.closed, orientToPath: flight.orientToPath, lookAheadNodes: flight.lookAheadNodes,
+      }],
+    },
+    {
+      id: BALLZ2015_STOCKROOM_PLANE, label: "Airplane.x · StockRoom", type: "model", parentId: carrierId,
+      asset: { ...flight.asset, format: "graphysx-mesh-json" },
+      transform: { position: flight.pivotOffset as AgentWorldVector3, rotationDegrees: [0, 180, 0], scale: airplane.scale as AgentWorldVector3 },
+      visible: airplane.enabled, tags: [BALLZ2015_STOCKROOM_PLANE, BALLZ2015_HOST_ASSET_TAG],
+    },
+    {
+      id: BALLZ2015_STOCKROOM_ZACK, label: magician.name, type: "plane",
+      transform: { position: reflect([panelX, panelY + height / 2, panelZ]), rotationDegrees: [90, 0, 0] },
+      geometry: { width, depth: height }, material: { color: "#ffffff", texture: { id: zack.id }, side: "double" },
+      visible: magician.enabled, tags: [BALLZ2015_STOCKROOM_ZACK],
+    },
+    {
+      id: BALLZ2015_POSITION_TEXT, label: positionText.text, type: "model",
+      transform: { position: reflect(positionText.position) },
+      asset: { url: positionText.url, format: "graphysx-mesh-json" },
+      tags: [BALLZ2015_POSITION_TEXT, BALLZ2015_HOST_ASSET_TAG],
+    },
+  ];
 }
 
 function sceneProps(): AgentWorldEntityDefinition[] {
