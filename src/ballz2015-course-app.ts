@@ -152,8 +152,9 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
     status.textContent = "Chargement de Suzanne…";
   };
   const openStudio = () => {
-    const snapshot = api.exportDocument();
-    if (!template || !snapshot) return;
+    const document = api.exportDocument();
+    if (!template || !document) return;
+    const snapshot = phase === "preview" ? preview.snapshot(document) : document;
     const collected = new Set(api.rules.status()?.collected);
     const entities = snapshot.entities.map(entity => {
       if (collected.has(entity.id!)) return { ...entity, visible: true };
@@ -171,7 +172,11 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
     actions.onStudio();
   };
   const replay = () => { if (template) begin(template); };
-  const preview = mountBallz2015HostPreview(surface, host, { back: leave, play: replay, studio: openStudio });
+  const preview = mountBallz2015HostPreview(surface, host, {
+    back: leave,
+    play: () => { if (template) begin(preview.snapshot(template)); },
+    studio: openStudio,
+  });
   const dismiss = () => { if (phase === "results") leave(); else closeRecords(); };
   toolbar.querySelector("button")!.addEventListener("click", leave);
   restart.addEventListener("click", replay);

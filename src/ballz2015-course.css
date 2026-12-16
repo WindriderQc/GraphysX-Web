@@ -3,8 +3,28 @@
 .gx-ring-field [data-ring-play]:hover { background: #c4f3e1; }
 .gx-ring-field :is([data-ring-pickup], [data-ring-host]) { flex-basis: calc(50% - 7px); }
 .gx-ballz2015-preview header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.gx-ballz2015-preview header h1 { margin: 0; }
+.gx-ballz2015-preview header h1 { margin: 0; font-size: clamp(20px, 2vw, 26px); }
 .gx-ballz2015-preview header button { flex: none; }
+.gx-bigway { margin: 10px 0; }
+.gx-bigway summary { min-height: 44px; box-sizing: border-box; align-content: center; cursor: pointer; color: #aee4d1; }
+.gx-bigway form { display: grid; gap: 8px; }
+.gx-bigway .gx-revival-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gx-bigway fieldset { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 4px 0 0; border: 0; margin: 0; }
+.gx-bigway label { display: grid; gap: 4px; font-size: 12px; }
+.gx-bigway input:not([type="file"]), .gx-bigway select {
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid #5d808f;
+  border-radius: 7px;
+  padding: 6px;
+  font: inherit;
+  color: inherit;
+  background: #183743;
+}
+.gx-bigway p { margin: 6px 0; font-size: 12px; }
+.gx-bigway button { min-height: 44px; }
 .gx-ballz2015-toolbar {
   position: absolute;
   right: 16px;
