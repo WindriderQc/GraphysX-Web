@@ -47,7 +47,7 @@ export async function mountCubzMenu(root: HTMLElement, host: PlatformHost, onExi
       <div class="gx-cubz-secondary"><button type="button" data-cubz-saver>Animation d’attente</button><button type="button" data-cubz-reset>Revenir aux huit blocs</button></div>
       <button type="button" class="gx-cubz-studio" data-cubz-studio>Emporter cette pose dans le Studio ↗</button>
       <p class="gx-cubz-note" role="status" data-cubz-note></p>
-      <details class="gx-cubz-source"><summary>Sources des boutons</summary><p>Le C++ inscrit 32 touches, quatre par bloc. Le gestionnaire conservé règle leur visibilité. Les maillages TVM internes et leurs actions de clic restent à retrouver.</p><p><code>${CUBZ_EXIT_FILENAME}</code> désigne la sortie commune aux huit blocs. Dans Atmel, le clic sur <code>fleche.TVM</code> ramenait au menu ${CUBZ_ATMEL_RETURN_LEVEL}. CubZ reprend cette flèche et referme les pétales avant le retour.</p></details>
+      <details class="gx-cubz-source"><summary>Sources des boutons</summary><p>Le C++ prévoit 32 emplacements, quatre par bloc. Certaines touches de la maquette restaient sans action. Les maillages TVM d’origine des touches internes restent à retrouver.</p><p><code>${CUBZ_EXIT_FILENAME}</code> désigne la sortie commune aux huit blocs. Dans Atmel, le clic sur <code>fleche.TVM</code> ramenait au menu ${CUBZ_ATMEL_RETURN_LEVEL}. CubZ reprend cette flèche et referme les pétales avant le retour.</p></details>
       <p class="gx-cubz-help">Glisse pour tourner autour · molette pour zoomer<br>La flèche du panneau supérieur referme le cube.</p>
     </section>`;
   const find = <T extends HTMLElement = HTMLElement>(selector: string): T => surface.querySelector<T>(selector)!;

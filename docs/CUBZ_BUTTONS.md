@@ -114,15 +114,14 @@ member is declared in its header and has no assignment in that registration.
 no click binding from `BtnExit.tvm` to that method. The independent Atmel
 host binds `fleche.TVM` to level 0.
 
-The original author recalls that some buttons had no action. The 32 slots
-establish the menu's layout. A historical action is recorded for a slot when
-a source establishes its binding.
+The original author describes CubZ as a prototype menu with some slots left
+unassigned. The 32 slots establish its layout. A historical action is recorded
+for a slot when a source establishes its binding.
 
 The additional checkout search covered 8,463 file paths, five binary files
 and 1,914 paths from the offline Git index. A separate scan recovered 16
 local entry names from the seven damaged or partially listed ZIP copies.
-These searches found no matching internal model. The historical Azure Git
-remote requires authentication, so its tree remains outside this pass.
+These searches found no matching internal model.
 
 The [button references](../src/content/cubz-button-references.json) pin the
 load paths, menu numbering, visibility registration and Atmel return level.
@@ -134,6 +133,20 @@ three pinned C++ files in read-only mode.
 ```powershell
 node scripts/vendor-cubz-button-references.mjs --archive=C:/Users/Yanik/codes/GraphysX --check
 ```
+
+## Historique Azure vérifié
+
+La consultation authentifiée du 15 décembre 2026 montre une seule branche,
+`master`, et aucun tag. Les cinq pointes visibles dans les envois appartiennent
+aux neuf commits de la copie locale dont la tête est
+`e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d`.
+
+La lecture de ces neuf arbres couvre 1 990 chemins Git distincts. Le contrôle
+a porté sur 126 objets Git de modèles ou de compilation, avec une recherche en
+ASCII et en UTF-16. L’unique ZIP contient une canette 3DS et sa texture.
+L’acteur `StockRoom/CubXScreensaver.tva` porte la même empreinte que
+[l’animation déjà intégrée](CUBZ_MENU.md).
+Les 32 TVM internes et `BtnExit.tvm` restent sans modèle confirmé dans ce dépôt.
 
 ## Current, deliberately reconstructed actions
 
