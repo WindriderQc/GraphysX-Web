@@ -364,8 +364,9 @@ shows the model collider policy in its Physics section and forces `static` when 
 ### Serializable joints
 
 Top-level `joints` connect two physics entities by stable ID. At least one body must be dynamic;
-trigger bodies and unresolved entities are rejected. Anchors are local to each body. Revolute axes
-are expressed in body A's local space, and rope length is the maximum anchor separation.
+trigger bodies and unresolved entities are rejected. Anchors are local to each body. Revolute and
+prismatic axes are expressed in body A's local space. A prismatic joint permits translation on that
+axis and keeps contact between the joined bodies. Rope length is the maximum anchor separation.
 
 ```js
 gx.addJoint({
@@ -386,7 +387,7 @@ Fixed joints may optionally set `frameRotationDegreesA` and `frameRotationDegree
 set a positive `length`. `state()` and `render_game_to_text()` report normalized joint definitions
 plus `active`; `export()` retains the definitions without renderer or Rapier handles. Entity
 transform rebuilds reconnect their joints, removing an entity removes its connected joints, and
-removing physics from a connected entity is rejected. All three joint mutations participate in
+removing physics from a connected entity is rejected. Joint mutations participate in
 revision checks, transactions, undo, the async bridge, and document export/reload.
 
 An entity with `type: "agent"` is a visible participant with a serializable role, status, perception radius, and semantic capability list. This describes who or what is present in a shared spatial explanation; it does not run arbitrary scripts or create a second AI runtime.
@@ -548,8 +549,9 @@ Optional `cruiseSpeed` (0.1..10000m/s) adds velocity feedback toward that desire
 speed, braking lateral momentum through ordinary steering. Omit it for the source
 constant-thrust pursuit. Clear the pilot with `waypoints: null` to restore manual control.
 
-Physics also accepts optional `linearDamping` and `angularDamping` (0..100).
-Omitted fields retain the existing0.08 defaults. These opt-in fields, the path and
+Physics accepts optional `linearDamping` and `angularDamping` (0..100), with defaults of 0.08
+for dynamic bodies. `gravityScale` (0..10, default 1) multiplies scene gravity on one body.
+These opt-in fields, the path and
 controller survive ordinary scene export/storage; live thrust/turn never do.
 
 ### Continuous controls (`steerLive()` and `setSlowdownLive()`)

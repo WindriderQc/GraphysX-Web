@@ -1,0 +1,1589 @@
+{
+  "schema": "graphysx.ballz2015-slider-newton/v1",
+  "version": 314,
+  "physicsHz": 120,
+  "controlHz": 60,
+  "solver": "Newton user joint with the five archived sliding-constraint rows",
+  "nativeBuiltIn": "Asserts unconditionally in dgBilateralConstraint::SetPivotAndPinDir",
+  "bundledDebugDependency": "VCAMP120D.DLL",
+  "sources": [
+    {
+      "root": "archive",
+      "path": "Archive/bckup/3DScenes.cpp",
+      "sha256": "2fb0a6388d1275c4ac545cf38a47e1086ee38bfaf6f656ea98cdea761f68e445"
+    },
+    {
+      "root": "archive",
+      "path": "Archive/bckup/BallZ2015.vcxproj",
+      "sha256": "cd165ddc02f7007ca7a43065438db8676b563bf1b3435a13bb8d5530e20fcb01"
+    },
+    {
+      "root": "archive",
+      "path": "Archive/bckup/BallZ2015.bckup/3DScenes.cpp",
+      "sha256": "c3c89299ea0117129972b1266bd47b4c199227bd9bdc9a1a48cfab7fb8a8a740"
+    },
+    {
+      "root": "archive",
+      "path": "Archive/bckup/BallZ2015.bckup/3DObject.cpp",
+      "sha256": "2333ee21159da9e5925a319cfd0de907ceba96d278807b18d533ba1bdfe7bf18"
+    },
+    {
+      "root": "archive",
+      "path": "Archive/bckup/BallZ2015.bckup/Scene.cpp",
+      "sha256": "0f247c90f0aa556ad83304e5907ccb56723d24a5d48edf6b9a12f07178f69c00"
+    },
+    {
+      "root": "archive",
+      "path": "Archive/bckup/BallZ2015.bckup/TV3DMoteur.h",
+      "sha256": "00e977235aad7d617a38b5cf86908ba9f8ed37f3d3a9cdf9dae1ac7368a58985"
+    },
+    {
+      "root": "archive",
+      "path": "Archive/Newton.bckup/source/physics/dgSlidingConstraint.cpp",
+      "sha256": "70b37a3e601b76559045de55520cd51b096d7f31b580a82207e56c5cdf937888"
+    },
+    {
+      "root": "archive",
+      "path": "Archive/Newton.bckup/source/physics/dgContact.cpp",
+      "sha256": "1caf90841c69b9ffde1dcabe3da999df491b52b797a26c2ea6e165b56add280b"
+    },
+    {
+      "root": "dump",
+      "path": "Debug/newton_d.dll",
+      "sha256": "bc32a3cd2b1162df555dba6df0966719f13ab36dbb6ea1c3633142ce8dfde310"
+    },
+    {
+      "root": "historical",
+      "path": "Deps/Lib/newton_d.dll",
+      "sha256": "49fdf2624411d06bd76beff4684987b918ec683e3cc50f7702bf488c4421e7dd"
+    },
+    {
+      "root": "historical",
+      "path": "Deps/Include/Newton/newton/Newton.h",
+      "sha256": "5aa1527231bb8cb7ee9a6b2d0b955d36179fb40bfc6ae78928d16aa109eb0b76"
+    },
+    {
+      "root": "historical",
+      "path": "Deps/Include/Newton/physics/dgBilateralConstraint.cpp",
+      "sha256": "8a460f8b44e1e94d51f3f196bc8876a2f2f5b793400a315cfd56ca8ee85e0c99"
+    }
+  ],
+  "cases": [
+    {
+      "name": "empty",
+      "bound": false,
+      "radius": 0,
+      "mass": 0,
+      "start": [
+        0,
+        -10,
+        9
+      ],
+      "initialBall": null,
+      "damping": 0.1045,
+      "firstBallContact": null,
+      "firstFootContact": null,
+      "firstDrive": null,
+      "lastDrive": null,
+      "gateTick": null,
+      "contactCallbacks": 0,
+      "minY": -10,
+      "maxZ": 9,
+      "samples": [
+        {
+          "tick": 0,
+          "platform": {
+            "position": [
+              0,
+              -10,
+              9
+            ],
+            "velocity": [
+              0,
+              0,
+              0
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 60,
+          "platform": {
+            "position": [
+              0,
+              -10,
+              9
+            ],
+            "velocity": [
+              0,
+              0,
+              0
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 120,
+          "platform": {
+            "position": [
+              0,
+              -10,
+              9
+            ],
+            "velocity": [
+              0,
+              0,
+              0
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 240,
+          "platform": {
+            "position": [
+              0,
+              -10,
+              9
+            ],
+            "velocity": [
+              0,
+              0,
+              0
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "snapshot-top",
+      "bound": false,
+      "radius": 0.1,
+      "mass": 5,
+      "start": [
+        0,
+        -10,
+        9
+      ],
+      "initialBall": [
+        0,
+        -9.615,
+        9
+      ],
+      "damping": 0.1045,
+      "firstBallContact": 11,
+      "firstFootContact": 82,
+      "firstDrive": null,
+      "lastDrive": null,
+      "gateTick": null,
+      "contactCallbacks": 0,
+      "minY": -11.2759542,
+      "maxZ": 9,
+      "samples": [
+        {
+          "tick": 0,
+          "platform": {
+            "position": [
+              0,
+              -10,
+              9
+            ],
+            "velocity": [
+              0,
+              0,
+              0
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              -9.615,
+              9
+            ],
+            "velocity": [
+              0,
+              0,
+              0
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 11,
+          "platform": {
+            "position": [
+              0,
+              -10.0054054,
+              8.991892
+            ],
+            "velocity": [
+              0,
+              -0.6486158,
+              -0.9729222
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              -9.656124,
+              8.999025
+            ],
+            "velocity": [
+              0,
+              -0.4944128,
+              -0.1169974
+            ],
+            "omega": [
+              9.878904,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 60,
+          "platform": {
+            "position": [
+              0,
+              -10.7130184,
+              7.930479
+            ],
+            "velocity": [
+              0,
+              -2.7812297,
+              -4.171852
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              -10.36317,
+              8.886454
+            ],
+            "velocity": [
+              0,
+              -2.7812762,
+              -0.441085
+            ],
+            "omega": [
+              37.51899,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 82,
+          "platform": {
+            "position": [
+              0,
+              -11.2724981,
+              7.091259
+            ],
+            "velocity": [
+              0,
+              0.4147232,
+              0.6220751
+            ],
+            "omega": [
+              0.0000048,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              -3e-7,
+              -10.909709,
+              8.797113
+            ],
+            "velocity": [
+              -0.0000393,
+              1.9687073,
+              -0.0105752
+            ],
+            "omega": [
+              0.8349328,
+              0,
+              -0.0033527
+            ]
+          }
+        },
+        {
+          "tick": 120,
+          "platform": {
+            "position": [
+              0,
+              -11.1563616,
+              7.265464
+            ],
+            "velocity": [
+              0,
+              -0.9272341,
+              -1.3908562
+            ],
+            "omega": [
+              5e-7,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              -0.0000115,
+              -10.8086538,
+              8.792613
+            ],
+            "velocity": [
+              0.0000019,
+              -0.5231506,
+              -0.1782669
+            ],
+            "omega": [
+              14.7376318,
+              0,
+              0.0000758
+            ]
+          }
+        },
+        {
+          "tick": 240,
+          "platform": {
+            "position": [
+              0,
+              -11.2506943,
+              7.1239405
+            ],
+            "velocity": [
+              0,
+              0,
+              0
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              -0.0000136,
+              -10.9009113,
+              8.765149
+            ],
+            "velocity": [
+              0.000008,
+              -0.0001782,
+              -0.0131126
+            ],
+            "omega": [
+              -0.1315329,
+              -0.0000028,
+              -0.0000792
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "snapshot-side",
+      "bound": false,
+      "radius": 0.1,
+      "mass": 5,
+      "start": [
+        0,
+        -10,
+        9
+      ],
+      "initialBall": [
+        0,
+        -10,
+        3.69999981
+      ],
+      "damping": 0.1045,
+      "firstBallContact": 10,
+      "firstFootContact": null,
+      "firstDrive": null,
+      "lastDrive": null,
+      "gateTick": null,
+      "contactCallbacks": 0,
+      "minY": -10,
+      "maxZ": 12.9794168,
+      "samples": [
+        {
+          "tick": 0,
+          "platform": {
+            "position": [
+              0,
+              -10,
+              9
+            ],
+            "velocity": [
+              0,
+              0,
+              0
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              -10,
+              3.6999998
+            ],
+            "velocity": [
+              0,
+              0,
+              3
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 10,
+          "platform": {
+            "position": [
+              0,
+              -9.982121,
+              9.026817
+            ],
+            "velocity": [
+              0,
+              2.145375,
+              3.2180638
+            ],
+            "omega": [
+              -2e-7,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              -10.0359745,
+              3.9397697
+            ],
+            "velocity": [
+              0,
+              -0.6786961,
+              2.32982
+            ],
+            "omega": [
+              -9.4653,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 60,
+          "platform": {
+            "position": [
+              0,
+              -9.1772175,
+              10.2341757
+            ],
+            "velocity": [
+              0,
+              1.7403704,
+              2.610553
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              -11.1028194,
+              4.8138747
+            ],
+            "velocity": [
+              0,
+              -4.2465262,
+              1.8899939
+            ],
+            "omega": [
+              -7.678433,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 120,
+          "platform": {
+            "position": [
+              0,
+              -8.40928,
+              11.38608
+            ],
+            "velocity": [
+              0,
+              1.3539635,
+              2.0309465
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              -14.1268158,
+              5.6478324
+            ],
+            "velocity": [
+              0,
+              -7.650492,
+              1.4703684
+            ],
+            "omega": [
+              -5.9736304,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 240,
+          "platform": {
+            "position": [
+              0,
+              -7.347054,
+              12.9794168
+            ],
+            "velocity": [
+              0,
+              0.8194796,
+              1.2292224
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              -24.3473282,
+              6.80138
+            ],
+            "velocity": [
+              0,
+              -12.3589277,
+              0.8899336
+            ],
+            "omega": [
+              -3.6155121,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "linked-ride",
+      "bound": true,
+      "radius": 0.02,
+      "mass": 1,
+      "start": [
+        0,
+        -10,
+        9
+      ],
+      "initialBall": [
+        0,
+        -9.695,
+        9
+      ],
+      "damping": 0.1045,
+      "firstBallContact": 11,
+      "firstFootContact": null,
+      "firstDrive": 12,
+      "lastDrive": 1058,
+      "gateTick": null,
+      "contactCallbacks": 956,
+      "minY": -10.0036583,
+      "maxZ": 29.7707329,
+      "samples": [
+        {
+          "tick": 0,
+          "platform": {
+            "position": [
+              0,
+              -10,
+              9
+            ],
+            "velocity": [
+              0,
+              0,
+              0
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              -9.695,
+              9
+            ],
+            "velocity": [
+              0,
+              0,
+              0
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 11,
+          "platform": {
+            "position": [
+              0,
+              -10.001833,
+              8.9972515
+            ],
+            "velocity": [
+              0,
+              -0.2199134,
+              -0.3298696
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              -9.7330885,
+              8.997815
+            ],
+            "velocity": [
+              0,
+              -0.1301257,
+              -0.2621494
+            ],
+            "omega": [
+              4.8523507,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 12,
+          "platform": {
+            "position": [
+              0,
+              -10.0036583,
+              8.994514
+            ],
+            "velocity": [
+              0,
+              0,
+              3
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              -9.73485,
+              8.99564
+            ],
+            "velocity": [
+              0,
+              -0.2113324,
+              -0.2610548
+            ],
+            "omega": [
+              4.8320894,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 60,
+          "platform": {
+            "position": [
+              0,
+              -9.546444,
+              9.714869
+            ],
+            "velocity": [
+              0,
+              0,
+              3
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              -9.277369,
+              9.511947
+            ],
+            "velocity": [
+              0,
+              1.2687617,
+              1.3763815
+            ],
+            "omega": [
+              -26.1511917,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 120,
+          "platform": {
+            "position": [
+              0,
+              -8.918206,
+              10.6830664
+            ],
+            "velocity": [
+              0,
+              0,
+              3
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              -8.649065,
+              10.2085066
+            ],
+            "velocity": [
+              0,
+              1.2820607,
+              1.3688222
+            ],
+            "omega": [
+              -26.0291882,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 240,
+          "platform": {
+            "position": [
+              0,
+              -7.6481347,
+              12.6108875
+            ],
+            "velocity": [
+              0,
+              0,
+              3
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              -7.378972,
+              11.5932083
+            ],
+            "velocity": [
+              0,
+              1.2951437,
+              1.3561697
+            ],
+            "omega": [
+              -25.8146763,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 480,
+          "platform": {
+            "position": [
+              0,
+              -5.090521,
+              16.45677
+            ],
+            "velocity": [
+              0,
+              0,
+              3
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              -4.820442,
+              14.3291464
+            ],
+            "velocity": [
+              0,
+              1.3098024,
+              1.3426101
+            ],
+            "omega": [
+              -25.68265,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 2400,
+          "platform": {
+            "position": [
+              0,
+              3.8471193,
+              29.7707329
+            ],
+            "velocity": [
+              0,
+              0,
+              0
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              -176.0767,
+              23.5150471
+            ],
+            "velocity": [
+              0,
+              -19.5020123,
+              0.0049114
+            ],
+            "omega": [
+              -0.0952818,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "linked-gate",
+      "bound": true,
+      "radius": 0.02,
+      "mass": 1,
+      "start": [
+        0,
+        10.4000015,
+        39.6
+      ],
+      "initialBall": [
+        0,
+        10.7050018,
+        39.6
+      ],
+      "damping": 0.1045,
+      "firstBallContact": 11,
+      "firstFootContact": null,
+      "firstDrive": 12,
+      "lastDrive": 40,
+      "gateTick": 42,
+      "contactCallbacks": 467,
+      "minY": 3.73338985,
+      "maxZ": 40.44799,
+      "samples": [
+        {
+          "tick": 0,
+          "platform": {
+            "position": [
+              0,
+              10.4000015,
+              39.6
+            ],
+            "velocity": [
+              0,
+              0,
+              0
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              10.7050018,
+              39.6
+            ],
+            "velocity": [
+              0,
+              0,
+              0
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 11,
+          "platform": {
+            "position": [
+              0,
+              10.3981686,
+              39.5972481
+            ],
+            "velocity": [
+              0,
+              -0.219917,
+              -0.3298676
+            ],
+            "omega": [
+              -1e-7,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              10.666913,
+              39.5978127
+            ],
+            "velocity": [
+              0,
+              -0.1301316,
+              -0.2621453
+            ],
+            "omega": [
+              4.8522725,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 12,
+          "platform": {
+            "position": [
+              0,
+              10.3963432,
+              39.59451
+            ],
+            "velocity": [
+              0,
+              0,
+              3
+            ],
+            "omega": [
+              -1e-7,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              10.6651516,
+              39.59564
+            ],
+            "velocity": [
+              0,
+              -0.2113383,
+              -0.2610507
+            ],
+            "omega": [
+              4.832011,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 42,
+          "platform": {
+            "position": [
+              0,
+              10.66667,
+              40.0234032
+            ],
+            "velocity": [
+              0,
+              1.2610702,
+              1.8774744
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              10.9356737,
+              39.9021
+            ],
+            "velocity": [
+              0,
+              1.2620534,
+              1.3788392
+            ],
+            "omega": [
+              -26.1957874,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 60,
+          "platform": {
+            "position": [
+              0,
+              10.8226786,
+              40.253582
+            ],
+            "velocity": [
+              0,
+              0.841935,
+              1.2394267
+            ],
+            "omega": [
+              1e-7,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              11.0915661,
+              40.071312
+            ],
+            "velocity": [
+              0,
+              0.8412057,
+              0.9115108
+            ],
+            "omega": [
+              -17.3220921,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 120,
+          "platform": {
+            "position": [
+              0,
+              10.9248323,
+              40.3980255
+            ],
+            "velocity": [
+              0,
+              -0.3622495,
+              -0.5563052
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              11.1934433,
+              40.17726
+            ],
+            "velocity": [
+              0,
+              -0.3626624,
+              -0.4113123
+            ],
+            "omega": [
+              7.6905045,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 240,
+          "platform": {
+            "position": [
+              0,
+              9.65627,
+              38.4876633
+            ],
+            "velocity": [
+              0,
+              -2.0217936,
+              -3.0366015
+            ],
+            "omega": [
+              -1e-7,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              9.924635,
+              38.7635231
+            ],
+            "velocity": [
+              0,
+              -2.0219338,
+              -2.2488682
+            ],
+            "omega": [
+              42.1316566,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 480,
+          "platform": {
+            "position": [
+              0,
+              3.7333899,
+              29.6003819
+            ],
+            "velocity": [
+              0,
+              -3.6293068,
+              -5.444317
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          },
+          "ball": {
+            "position": [
+              0,
+              4.001623,
+              32.1728325
+            ],
+            "velocity": [
+              0,
+              -3.629303,
+              -4.039967
+            ],
+            "omega": [
+              75.38679,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "unloaded-gate",
+      "bound": false,
+      "radius": 0,
+      "mass": 0,
+      "start": [
+        0,
+        -10,
+        9
+      ],
+      "initialBall": null,
+      "damping": 0.1045,
+      "firstBallContact": null,
+      "firstFootContact": null,
+      "firstDrive": 0,
+      "lastDrive": 1800,
+      "gateTick": 1802,
+      "contactCallbacks": 0,
+      "minY": -10,
+      "maxZ": 43.8835068,
+      "samples": [
+        {
+          "tick": 0,
+          "platform": {
+            "position": [
+              0,
+              -10,
+              9
+            ],
+            "velocity": [
+              0,
+              0,
+              3
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 60,
+          "platform": {
+            "position": [
+              0,
+              -9.330921,
+              10.044569
+            ],
+            "velocity": [
+              0,
+              0,
+              3
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 120,
+          "platform": {
+            "position": [
+              0,
+              -8.653577,
+              11.083622
+            ],
+            "velocity": [
+              0,
+              0,
+              3
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 240,
+          "platform": {
+            "position": [
+              0,
+              -7.2869673,
+              13.1537838
+            ],
+            "velocity": [
+              0,
+              0,
+              3
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 480,
+          "platform": {
+            "position": [
+              0,
+              -4.538947,
+              17.2842484
+            ],
+            "velocity": [
+              0,
+              0,
+              3
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 1802,
+          "platform": {
+            "position": [
+              0,
+              10.6189213,
+              40.0218964
+            ],
+            "velocity": [
+              0,
+              1.4182581,
+              2.0294938
+            ],
+            "omega": [
+              1e-7,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 2520,
+          "platform": {
+            "position": [
+              0,
+              13.2556248,
+              43.8835068
+            ],
+            "velocity": [
+              0,
+              0.068102,
+              0.1020709
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "lower-foot",
+      "bound": false,
+      "radius": 0,
+      "mass": 0,
+      "start": [
+        0,
+        -9.833333,
+        9.25
+      ],
+      "initialBall": null,
+      "damping": 0.1045,
+      "firstBallContact": null,
+      "firstFootContact": 107,
+      "firstDrive": null,
+      "lastDrive": null,
+      "gateTick": null,
+      "contactCallbacks": 0,
+      "minY": -11.2572565,
+      "maxZ": 9.25,
+      "samples": [
+        {
+          "tick": 0,
+          "platform": {
+            "position": [
+              0,
+              -9.833333,
+              9.25
+            ],
+            "velocity": [
+              0,
+              -2,
+              -3
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 60,
+          "platform": {
+            "position": [
+              0,
+              -10.7158289,
+              7.9262533
+            ],
+            "velocity": [
+              0,
+              -1.5559512,
+              -2.3339224
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 107,
+          "platform": {
+            "position": [
+              0,
+              -11.2551918,
+              7.117216
+            ],
+            "velocity": [
+              0,
+              0.2477912,
+              0.3716809
+            ],
+            "omega": [
+              -3e-7,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 120,
+          "platform": {
+            "position": [
+              0,
+              -11.22912,
+              7.156324
+            ],
+            "velocity": [
+              0,
+              0.2346721,
+              0.3520031
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 240,
+          "platform": {
+            "position": [
+              0,
+              -11.0450125,
+              7.432482
+            ],
+            "velocity": [
+              0,
+              0.1420331,
+              0.2130491
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tick": 360,
+          "platform": {
+            "position": [
+              0,
+              -10.93358,
+              7.5996294
+            ],
+            "velocity": [
+              0,
+              0.0859646,
+              0.1289471
+            ],
+            "omega": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

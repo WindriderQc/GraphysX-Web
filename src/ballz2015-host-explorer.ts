@@ -1,12 +1,15 @@
 import { Vector3, type Object3D } from "three";
-import type { AgentWorldVector3 } from "./agent-world-runtime";
-import { BALLZ2015_BALL } from "./ballz2015-course";
+import type { AgentWorldCommand, AgentWorldVector3 } from "./agent-world-runtime";
 import { mountBigWay } from "./ballz2015-bigway-panel";
 import {
-  BALLZ2015_BOXES_TAG, BALLZ2015_FIRE_TAG, BALLZ2015_FORMATION_TAG, BALLZ2015_LIFT, BALLZ2015_LIFT_HALF_HEIGHT,
+  BALLZ2015_BOXES_TAG, BALLZ2015_FIRE_TAG, BALLZ2015_FORMATION_TAG,
   BALLZ2015_LIFT_TAG, BALLZ2015_POSITION_TEXT, BALLZ2015_SHADER_TAG, BALLZ2015_STOCKROOM_PLANE, BALLZ2015_STOCKROOM_ZACK,
   BALLZ2015_ZACK_TAG,
 } from "./ballz2015-host-scene";
+import {
+  BALLZ2015_LIFT, BALLZ2015_LIFT_FOOT, BALLZ2015_LIFT_TEST_BALL, BALLZ2015_LIFT_TEST_DRIVER,
+  ballz2015LiftPhysics, ballz2015LiftTrial,
+} from "./ballz2015-slider";
 import type { PlatformHost } from "./platform-host";
 import { visibleSceneBounds } from "./visible-scene-bounds";
 
@@ -34,16 +37,23 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
     </select></label>
     <div class="gx-revival-actions">
       <button type="button" data-host-toggle>Animer</button>
-      <button type="button" data-host-ride>Embarquer la bille</button>
     </div>
     <div class="gx-revival-actions">
       <button type="button" data-host-play>Jouer</button>
       <button type="button" data-host-studio>Ouvrir dans le Studio ↗</button>
+    </div>
+    <div data-host-lift hidden>
+      <div class="gx-revival-actions">
+        <button type="button" data-host-ride>Déposer la bille</button>
+        <button type="button" data-host-gate>Tester la porte haute</button>
+      </div>
+      <p data-host-lift-status role="status"></p>
     </div>`;
   surface.append(panel);
   const picker = panel.querySelector("select")!;
   const toggle = panel.querySelector<HTMLButtonElement>("[data-host-toggle]")!;
-  const ride = panel.querySelector<HTMLButtonElement>("[data-host-ride]")!;
+  const liftControls = panel.querySelector<HTMLElement>("[data-host-lift]")!;
+  const liftStatus = panel.querySelector<HTMLElement>("[data-host-lift-status]")!;
   const tuple = (vector: Vector3) => vector.toArray() as AgentWorldVector3;
 
   const frame = (full = false) => {
@@ -100,7 +110,7 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
   const syncView = () => {
     clearFormationFocus();
     const formation = picker.value === BALLZ2015_FORMATION_TAG;
-    ride.hidden = picker.value !== BALLZ2015_LIFT_TAG;
+    liftControls.hidden = picker.value !== BALLZ2015_LIFT_TAG;
     bigWay.panel.hidden = !formation;
     if (formation) {
       // Keep the moving platform and shader cube from covering the pose editor's subjects.
@@ -119,18 +129,29 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
   };
   picker.addEventListener("change", syncView);
   toggle.addEventListener("click", () => animate(Boolean(api.state()?.paused)));
-  ride.addEventListener("click", () => {
-    const floor = host.world.getEntityObject(BALLZ2015_LIFT);
-    const ball = api.query({ ids: [BALLZ2015_BALL] })[0];
-    if (!floor || !ball?.physics) return;
-    const position = floor.getWorldPosition(new Vector3());
-    position.y += BALLZ2015_LIFT_HALF_HEIGHT + ball.geometry.radius + .035;
-    const moved = api.update(BALLZ2015_BALL, {
-      transform: { position: tuple(position) },
-      physics: { mode: "dynamic", linearVelocity: [0, 0, 0], angularVelocity: [0, 0, 0] },
-    });
-    if (moved.ok) animate(true);
-  });
+  const startLiftTrial = (linked: boolean) => {
+    const { platformPosition, ball } = ballz2015LiftTrial(linked);
+    const physics = ballz2015LiftPhysics(linked);
+    const commands: AgentWorldCommand[] = api.query({ ids: [BALLZ2015_LIFT_TEST_BALL, BALLZ2015_LIFT_TEST_DRIVER] })
+      .map(({ id }) => ({ op: "remove", id }));
+    commands.push(
+      { op: "update", id: BALLZ2015_LIFT, patch: { transform: { position: platformPosition, rotationDegrees: [0, 0, 0] }, physics: physics.platform } },
+      { op: "update", id: BALLZ2015_LIFT_FOOT, patch: { physics: physics.foot } },
+      { op: "spawn", entity: ball },
+    );
+    const result = api.transaction(commands);
+    if (!result.ok) {
+      liftStatus.textContent = "Impossible de préparer l’essai de la glissière.";
+      return;
+    }
+    liftStatus.textContent = linked
+      ? "La bille d’essai déclenche la montée jusqu’à la coupure de la commande."
+      : "La bille du montage exerce son poids sur le plateau et son pied.";
+    animate(true);
+    frame();
+  };
+  panel.querySelector("[data-host-ride]")!.addEventListener("click", () => startLiftTrial(false));
+  panel.querySelector("[data-host-gate]")!.addEventListener("click", () => startLiftTrial(true));
   panel.querySelector("[data-host-back]")!.addEventListener("click", actions.back);
   panel.querySelector("[data-host-play]")!.addEventListener("click", actions.play);
   panel.querySelector("[data-host-studio]")!.addEventListener("click", actions.studio);
@@ -139,6 +160,7 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
     show() {
       panel.hidden = false;
       toggle.textContent = "Animer";
+      liftStatus.textContent = "";
       bigWay.open();
       syncView();
     },

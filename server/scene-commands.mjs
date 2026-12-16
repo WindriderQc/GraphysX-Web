@@ -115,7 +115,7 @@ export const FIELDS = Object.freeze({
     "headingDegrees", "force", "speedCap", "turnRateDegrees", "kickImpulse", "jumpImpulse", "arrowId", "arrowLift", "vehicle",
   ]),
   physics: Object.freeze([
-    "linearDamping", "angularDamping", "principalInertia",
+    "linearDamping", "angularDamping", "principalInertia", "gravityScale",
     "mode", "mass", "material", "friction", "restitution", "linearVelocity", "angularVelocity", "collider",
   ]),
   behaviors: Object.freeze({
@@ -152,7 +152,7 @@ export const ENUMS = Object.freeze({
   physicsMaterials: Object.freeze(["default", "wall", "finish", "ground", "ball", "human"]),
   colliders: Object.freeze(["auto", "convex-hull", "trimesh"]),
   axes: Object.freeze(["x", "y", "z"]),
-  jointTypes: Object.freeze(["fixed", "revolute", "rope"]),
+  jointTypes: Object.freeze(["fixed", "revolute", "rope", "prismatic"]),
   lightingSources: Object.freeze(["sky", "studio", "hdri"]),
   flockBounds: Object.freeze(["sphere", "box"]),
   crowdRoles: Object.freeze(["wander", "pursue"]),
@@ -738,6 +738,7 @@ function validatePhysics(value, label, entity) {
   if (value.mass !== undefined) requireFinite(value.mass, `${label}.mass`, ...LIMITS.physics.mass);
   if (value.principalInertia != null) requireVector(value.principalInertia, 3, `${label}.principalInertia`, ...LIMITS.physics.principalInertia);
   for (const key of ["linearDamping", "angularDamping"]) if (value[key] !== undefined) requireFinite(value[key], `${label}.${key}`, 0, 100);
+  if (value.gravityScale !== undefined) requireFinite(value.gravityScale, `${label}.gravityScale`, 0, 10);
   if (value.material !== undefined && !ENUMS.physicsMaterials.includes(value.material)) {
     reject(`Unsupported ${label}.material: ${String(value.material)}`);
   }
@@ -1144,7 +1145,7 @@ function validateGraph(definition) {
       if (joint.type === "rope") requireFinite(joint.length, `joint ${joint.id}.length`, ...LIMITS.joint.length);
       else if (joint.length !== undefined) reject(`Only rope joints accept length: ${joint.id}`);
       if (joint.axis !== undefined) {
-        if (joint.type !== "revolute") reject(`Only revolute joints accept axis: ${joint.id}`);
+        if (joint.type !== "revolute" && joint.type !== "prismatic") reject(`Only revolute and prismatic joints accept axis: ${joint.id}`);
         requireVector(joint.axis, 3, `joint ${joint.id}.axis`, ...LIMITS.joint.axis);
         if (Math.hypot(...joint.axis) === 0) reject(`Joint ${joint.id} axis cannot be zero`);
       }

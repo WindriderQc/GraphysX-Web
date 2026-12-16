@@ -36,7 +36,8 @@
       "evidence": "server/ballz2015-host.json",
       "implementation": "src/ballz2015-host-scene.ts",
       "discovered": [
-        "The working-tree snapshot has a diagonal Newton slider and velocity request, with the contact binding and gate transition commented.",
+        "The later snapshot leaves the diagonal slider passive. The sibling project binds the smaller ball to contact-driven motion. At GATE1 the controller stops requesting velocity without imposing a hard stop.",
+        "Newton 3.14 reaches an assertion when creating the built-in slider frame. An isolated probe rebuilt the five archived constraint rows in Newton. Rapier now constrains the plate physically, receives ball impulses against the lower foot, and reproduces the contact-driven cutoff in the upper-gate trial.",
         "The eight flyers start with two identical path poses per actor and zero requested speed.",
         "The original form captures all eight poses and reads and writes the ArrayOfM_Flyer XML list. The Web explorer restores those commands and previews the eight tracks at one second between poses. Studio saves the tracks and the Web XML writer preserves optional rotations.",
         "The flame cycles through eight source JPEGs at ten frames per second.",
@@ -45,10 +46,12 @@
         "The TV3D probe supplies the extruded position text and confirms the StockRoom billboard's bottom-centre pivot. The scene preserves both panels and the measured BallZ2015 flight."
       ],
       "remaining": [
-        "Qualify the native gate and contact sequence, find an original BigWay recording alongside the recovered XML format, and identify the executable that accompanied the V1_3 StockRoom XML."
+        "Find the runnable native slider revision and compare its full ride. Side travel and sustained rider contact still differ in the bench. Find an original BigWay recording and identify the executable that accompanied the V1_3 StockRoom XML."
       ],
       "verification": [
         "scripts/vendor-ballz2015-host.mjs",
+        "scripts/audit-ballz2015-slider.mjs",
+        "scripts/probe-ballz2015-slider-rapier.mjs",
         "scripts/vendor-ballz2015-bigway.mjs",
         "scripts/vendor-ballz2015-stockroom.mjs",
         "scripts/smoke-ballz2015-host.mjs",

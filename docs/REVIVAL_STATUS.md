@@ -229,19 +229,17 @@ fondu de l’éclat utilise aussi le moteur Web. Le Studio reprend le
 parcours avec ses règles et les douze anneaux prêts à jouer.
 
 **Explorer la scène** cadre l’ascenseur, la formation de huit ou le feu.
-**Animer** lance le mouvement et **Embarquer la bille** permet d’essayer
-le contact avec le plateau. **Ouvrir dans le Studio** repart des poses
+**Animer** lance la simulation. **Déposer la bille** et **Tester la porte
+haute** rejouent les deux montages de la glissière. **Ouvrir dans le Studio** repart des poses
 de départ et conserve les objets et leurs comportements. Le parcours
 jouable embarque les mêmes éléments.
 
-- **Ascenseur.** `3DScenes.cpp` construit le plateau et le pied en damier
-  et fixe le plateau à la glissière Newton d’axe (0, 2, 3). La sauvegarde
-  conserve la consigne de vitesse (0, 0, 3), avec le branchement du
-  contact et le passage à GATE1 commentés. L’aller-retour Web suit l’axe
-  jusqu’à Z = 40 en coordonnées source, à la vitesse projetée sur cet axe,
-  avec une seconde d’arrêt à chaque extrémité. Les guides visibles et le
-  départ en aperçu sont des ajouts Web. Le cycle complet reste à mesurer
-  dans Newton.
+- **Ascenseur.** Le plateau de masse 0,5 suit la glissière physique d’axe
+  source (0, 2, 3). La grosse bille pousse le plateau jusque sur son pied.
+  Le montage de la petite bille utilise la commande au contact du C++
+  voisin. À Z = 40 en coordonnées source, la commande se coupe et le plateau
+  continue sur son élan. Le Studio conserve le montage et la position de départ
+  de l’essai. [Mesures de la glissière](PROTOTYPES_REVIVAL.md#la-glissière-de-ballz2015).
 - **Formation.** Les huit cubes sont espacés de cinq unités et gardent
   `Zack.jpg` ainsi que le meneur vert. Les deux poses initiales de chaque
   cube sont identiques. Dans **Formation de huit → Poses BigWay**, place

@@ -2,6 +2,7 @@ import type { AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldVector
 import { BALLZ2015_PICKUP_PRESET } from "./agent-world-native-particles";
 import source from "../server/ballz2015-course.json";
 import { ballz2015HostEntities } from "./ballz2015-host-scene";
+import { ballz2015LiftJoint } from "./ballz2015-slider";
 
 export const BALLZ2015_BALL = "ballz2015-ball";
 export const BALLZ2015_AIM = "ballz2015-ball-aim";
@@ -58,6 +59,7 @@ export function buildBallz2015Course(rings: AgentWorldEntityDefinition[]): Agent
       },
       ...ballz2015HostEntities(),
     ],
+    joints: [ballz2015LiftJoint],
     rules: {
       schema: "graphysx.agent-rules/v1", subjectId: BALLZ2015_BALL,
       spawn: { entityId: BALLZ2015_BALL, position: spawn },

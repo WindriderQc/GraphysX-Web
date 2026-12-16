@@ -82,6 +82,7 @@ import { isHeadless } from "./headless";
 import { validateVehicleDefinition } from "../server/vehicle-definition.mjs";
 import { validateWanderDefinition, type WanderDefinition } from "../server/steering-wander.mjs";
 import { WanderSteering } from "./agent-world-wander";
+import { BALLZ2015_LIFT, BALLZ2015_LIFT_JOINT, BALLZ2015_LIFT_TEST_DRIVER, Ballz2015SliderDrive } from "./ballz2015-slider";
 import type { PhysicsVehicleDefinition, PhysicsVehicleReadout } from "./physics/physics-engine";
 
 import {
@@ -405,6 +406,8 @@ export type AgentWorldPhysics = {
   angularVelocity?: AgentWorldVector3;
   linearDamping?: number;
   angularDamping?: number;
+  /** Multiplier on scene gravity for this body. Defaults to 1. */
+  gravityScale?: number;
   /** Model entities only. Trimeshes are static; moving models use a convex hull. */
   collider?: AgentWorldColliderKind;
 };
@@ -415,12 +418,12 @@ export type AgentWorldPhysics = {
  */
 export type AgentWorldJointDefinition = {
   id: string;
-  type: "fixed" | "revolute" | "rope";
+  type: "fixed" | "revolute" | "rope" | "prismatic";
   bodyA: string;
   bodyB: string;
   anchorA?: AgentWorldVector3;
   anchorB?: AgentWorldVector3;
-  /** Revolute joints only; normalized by the runtime. */
+  /** Revolute and prismatic joints only. The runtime normalizes the axis. */
   axis?: AgentWorldVector3;
   /** Fixed joints only; local frame orientation for body A/B. */
   frameRotationDegreesA?: AgentWorldVector3;
@@ -1455,6 +1458,7 @@ type ResolvedAgentWorldPhysics = {
   angularVelocity: AgentWorldVector3;
   linearDamping?: number;
   angularDamping?: number;
+  gravityScale?: number;
   collider: AgentWorldColliderKind;
 };
 
@@ -1553,6 +1557,7 @@ export const GRAPHYSX_AGENT_CAPABILITIES = [
   "physics.joint.fixed",
   "physics.joint.revolute",
   "physics.joint.rope",
+  "physics.joint.prismatic",
   "physics.collider.convex-hull",
   "physics.collider.trimesh",
   "spline.path",
@@ -1658,6 +1663,7 @@ export class AgentWorldRuntime {
    */
   private transientEntityScopes = new Map<string, Set<string>>();
   private joints = new Map<string, RuntimeJoint>();
+  private readonly ballz2015SliderDrive = new Ballz2015SliderDrive();
   private readonly savedWorlds = new Map<string, AgentWorldDefinition>();
   private readonly splineChordClocks = new WeakMap<AgentWorldFollowSplineBehavior, {
     path: Required<AgentWorldSplinePath>;
@@ -3814,7 +3820,11 @@ export class AgentWorldRuntime {
     // Steering and fields act before the solver: a force applied after the step would not be
     // integrated until the next one, which is a one-frame lag that shows up as jitter on a
     // fast attractor — and as mushy controls on a steered ball.
-    if (deltaSeconds > 0) { this.updateHuntSteering(); this.applySteering(deltaSeconds); }
+    if (deltaSeconds > 0) {
+      this.updateHuntSteering();
+      this.applySteering(deltaSeconds);
+      this.driveBallz2015Slider();
+    }
     this.applyForceFields();
     if (deltaSeconds > 0) this.physicsWorld.step(deltaSeconds, { fixedTimeStep: 1 / 60, maxSubSteps: 4 });
     for (const runtime of this.entities.values()) {
@@ -4190,6 +4200,16 @@ export class AgentWorldRuntime {
    * calls and a subtraction rather than a normal matrix, because that handles non-uniform
    * scale without a special case.
    */
+  private driveBallz2015Slider(): void {
+    const joint = this.joints.get(BALLZ2015_LIFT_JOINT);
+    if (!joint?.handle || joint.definition.bodyA !== BALLZ2015_LIFT) return;
+    const platform = this.entities.get(BALLZ2015_LIFT);
+    const ball = this.entities.get(BALLZ2015_LIFT_TEST_DRIVER);
+    if (platform?.body && ball?.body) {
+      this.ballz2015SliderDrive.step(this.physicsWorld, platform.body, ball.body, platform.object.position.z);
+    }
+  }
+
   private applyForceFields(): void {
     const fields = this.forceFieldActive;
     fields.length = 0;
@@ -5978,6 +5998,9 @@ function resolvePhysics(
   if (!(material in PHYSICS_MATERIAL_PRESETS)) throw new Error(`Unsupported physics material: ${String(material)}`);
   const requestedMass = source.mass ?? 1;
   if (!Number.isFinite(requestedMass) || requestedMass < 0 || requestedMass > 100000) throw new Error("Physics mass must be between 0 and 100000");
+  if (source.gravityScale !== undefined && (!Number.isFinite(source.gravityScale) || source.gravityScale < 0 || source.gravityScale > 10)) {
+    throw new Error("Physics gravityScale must be between 0 and 10");
+  }
   const inertia = source.principalInertia ?? undefined;
   if (inertia !== undefined && (!Array.isArray(inertia) || inertia.length !== 3
     || inertia.some(value => !Number.isFinite(value) || value < 1e-8 || value > 1e12))) {
@@ -5994,6 +6017,7 @@ function resolvePhysics(
     angularVelocity: sanitizeVector(source.angularVelocity ?? [0, 0, 0], -10000, 10000, "physics.angularVelocity"),
     ...(source.linearDamping !== undefined ? { linearDamping: clamp(source.linearDamping, 0, 100) } : {}),
     ...(source.angularDamping !== undefined ? { angularDamping: clamp(source.angularDamping, 0, 100) } : {}),
+    ...(source.gravityScale !== undefined ? { gravityScale: source.gravityScale } : {}),
     collider,
   };
 }
@@ -6078,6 +6102,7 @@ function createPhysicsBody(
       material: physicsMaterialDefinition(physics),
       linearDamping: physics.mode === "dynamic" ? physics.linearDamping ?? 0.08 : 0,
       angularDamping: physics.mode === "dynamic" ? physics.angularDamping ?? 0.08 : 0,
+      gravityScale: physics.gravityScale,
       allowSleep: physics.mode !== "trigger",
       transform: transformFromDefinition(definition.transform),
       shapes,
@@ -6198,7 +6223,7 @@ function resolveJoint(source: AgentWorldJointDefinition, entities: Map<string, R
   if (!source?.id?.trim()) throw new Error("Joint id is required");
   const id = source.id.trim();
   validateStableId(id, "joint id");
-  if (!(["fixed", "revolute", "rope"] as const).includes(source.type)) throw new Error(`Unsupported joint type: ${String(source.type)}`);
+  if (!(["fixed", "revolute", "rope", "prismatic"] as const).includes(source.type)) throw new Error(`Unsupported joint type: ${String(source.type)}`);
   validateStableId(source.bodyA, "joint bodyA");
   validateStableId(source.bodyB, "joint bodyB");
   if (source.bodyA === source.bodyB) throw new Error(`Joint ${id} requires two different bodies`);
@@ -6217,7 +6242,8 @@ function resolveJoint(source: AgentWorldJointDefinition, entities: Map<string, R
   const frameRotationDegreesB = sanitizeVector(source.frameRotationDegreesB ?? [0, 0, 0], -360000, 360000, `joint ${id} frameRotationDegreesB`);
   const rawAxis = sanitizeVector(source.axis ?? [0, 1, 0], -1, 1, `joint ${id} axis`);
   const axisLength = Math.hypot(...rawAxis);
-  if (source.type === "revolute" && axisLength === 0) throw new Error(`Joint ${id} axis cannot be zero`);
+  const usesAxis = source.type === "revolute" || source.type === "prismatic";
+  if (usesAxis && axisLength === 0) throw new Error(`Joint ${id} axis cannot be zero`);
   const axis = axisLength > 0
     ? rawAxis.map((value) => value / axisLength) as AgentWorldVector3
     : [0, 1, 0] as AgentWorldVector3;
@@ -6225,7 +6251,7 @@ function resolveJoint(source: AgentWorldJointDefinition, entities: Map<string, R
     ? clampPositive(source.length, 0.001, 10000, `joint ${id} length`)
     : 0;
   if (source.type !== "rope" && source.length !== undefined) throw new Error(`Only rope joints accept length: ${id}`);
-  if (source.type !== "revolute" && source.axis !== undefined) throw new Error(`Only revolute joints accept axis: ${id}`);
+  if (!usesAxis && source.axis !== undefined) throw new Error(`Only revolute and prismatic joints accept axis: ${id}`);
   if (source.type !== "fixed" && (source.frameRotationDegreesA !== undefined || source.frameRotationDegreesB !== undefined)) {
     throw new Error(`Only fixed joints accept frame rotations: ${id}`);
   }
@@ -6253,7 +6279,9 @@ function physicsJointDefinition(source: ResolvedAgentWorldJoint): PhysicsJointDe
   const anchorOnFirst = vectorFromTuple(source.anchorA);
   const anchorOnSecond = vectorFromTuple(source.anchorB);
   if (source.type === "rope") return { kind: "rope", anchorOnFirst, anchorOnSecond, length: source.length };
-  if (source.type === "revolute") return { kind: "revolute", anchorOnFirst, anchorOnSecond, axis: vectorFromTuple(source.axis) };
+  if (source.type === "revolute" || source.type === "prismatic") {
+    return { kind: source.type, anchorOnFirst, anchorOnSecond, axis: vectorFromTuple(source.axis) };
+  }
   const quaternion = (rotationDegrees: AgentWorldVector3) => {
     const radians = rotationDegrees.map((value) => value * Math.PI / 180) as AgentWorldVector3;
     return new Quaternion().setFromEuler(new Euler(...radians));
@@ -6517,7 +6545,7 @@ function serializeJoint(joint: ResolvedAgentWorldJoint): AgentWorldJointDefiniti
     anchorB: [...joint.anchorB] as AgentWorldVector3,
   };
   if (joint.type === "rope") return { ...base, type: "rope", length: joint.length };
-  if (joint.type === "revolute") return { ...base, type: "revolute", axis: [...joint.axis] as AgentWorldVector3 };
+  if (joint.type === "revolute" || joint.type === "prismatic") return { ...base, axis: [...joint.axis] as AgentWorldVector3 };
   return {
     ...base,
     type: "fixed",

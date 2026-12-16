@@ -75,6 +75,7 @@ export interface PhysicsBodyDefinition {
   angularVelocity?: PhysicsVector3;
   linearDamping?: number;
   angularDamping?: number;
+  gravityScale?: number;
   allowSleep?: boolean;
 }
 
@@ -92,7 +93,7 @@ export type PhysicsJointDefinition =
       frameOnSecond: PhysicsQuaternion;
     }
   | {
-      kind: "revolute";
+      kind: "revolute" | "prismatic";
       anchorOnFirst: PhysicsVector3;
       anchorOnSecond: PhysicsVector3;
       axis: PhysicsVector3;

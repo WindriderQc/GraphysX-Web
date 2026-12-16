@@ -65,6 +65,26 @@ const formationTracks = scene => scene.entities
   .toSorted((first, second) => first.id.localeCompare(second.id))
   .map(entity => entity.behaviors?.find(behavior => behavior.id === bigWayId));
 const movedPosition = [-23, 3, -16];
+const sliderId = "ballz2015-slider-joint";
+const sliderPlatform = "ballz2015-lift-floor";
+const slideAxis = position => position[1] + 10 + (position[2] + 9) * (2 / 3);
+
+async function beginLiftTrial(button) {
+  await page.locator(button).evaluate(element => {
+    element.click();
+    window.__GRAPHYSX__.pause(true);
+  });
+}
+
+async function stepLift(seconds, ballId) {
+  return page.evaluate(({ seconds, ballId, platformId }) => {
+    const { api, world } = window.__GRAPHYSX_HOST__;
+    api.step(seconds);
+    const platform = world.getEntityObject(platformId);
+    const ball = ballId && world.getEntityObject(ballId);
+    return { floor: platform.position.toArray(), rotation: platform.quaternion.toArray(), ...(ballId && { ball: ball?.position.toArray() }) };
+  }, { seconds, ballId, platformId: sliderPlatform });
+}
 const formationOccluderMasks = () => page.evaluate(() => {
   const { world } = window.__GRAPHYSX_HOST__;
   return ["ballz2015-lift-floor", "ballz2015-shader"].map(id => world.getEntityObject(id).layers.mask);
@@ -111,8 +131,15 @@ try {
   const foot = entity("ballz2015-lift-foot");
   assert.deepEqual(lift.transform.position, [0, -10, -9]);
   assert.deepEqual([lift.geometry.width, lift.geometry.height, lift.geometry.depth], [10, .5, 10]);
-  assert.equal(lift.physics.mode, "kinematic");
-  assert.equal(lift.behaviors[0].carryContacts, true);
+  assert.equal(lift.physics.mode, "dynamic");
+  assert.equal(lift.physics.mass, .5);
+  assert.equal(lift.physics.gravityScale, 0);
+  assert.deepEqual(lift.behaviors, []);
+  const sliderJoint = original.joints.find(value => value.id === sliderId);
+  assert.equal(sliderJoint.type, "prismatic");
+  assert.equal(sliderJoint.bodyA, lift.id);
+  assert.equal(sliderJoint.bodyB, foot.id);
+  assert.deepEqual(sliderJoint.anchorB, [0, 2, 0]);
   assert.equal(lift.material.texture.id, "checker");
   assert.deepEqual(foot.transform.position, [0, -12, -9]);
   assert.deepEqual([foot.geometry.width, foot.geometry.height, foot.geometry.depth], [3, 1, 3]);
@@ -182,40 +209,24 @@ try {
   await page.selectOption("[data-host-view]", "ballz2015-lift");
   const firstFire = entity("ballz2015-flame-frame-1");
   assert.equal(firstFire.behaviors[0].durationSeconds, .8);
-  const [,, arrival, departure] = lift.behaviors[0].positions;
-  assert.deepEqual(arrival.slice(1), [0, 10.666666666666668, -40]);
-
-  await page.click("[data-host-ride]");
-  const riding = await page.evaluate(() => {
-    const { api, world } = window.__GRAPHYSX_HOST__;
-    const pose = id => world.getEntityObject(id).position.toArray();
-    api.pause(true);
-    api.step(2);
-    const floor = pose("ballz2015-lift-floor");
-    const ball = pose("ballz2015-ball");
-    const rotation = world.getEntityObject("ballz2015-lift-floor").quaternion.toArray();
-    return { floor, ball, rotation };
-  });
-  assert.ok(riding.floor[1] > -9);
-  closeEnough(riding.floor[0], 0);
-  closeEnough(riding.floor[1] + 10 + (riding.floor[2] + 9) * (2 / 3), 0);
-  assert.deepEqual(riding.rotation, [0, 0, 0, 1]);
-  closeEnough(riding.ball[1] - riding.floor[1], .35, .06);
-  assert.ok(riding.ball[2] < -9.35, "the moving platform displaces the sphere along the track");
+  const idle = await stepLift(2);
+  idle.floor.forEach((value, index) => closeEnough(value, lift.transform.position[index], .02));
+  await beginLiftTrial("[data-host-ride]");
+  const loaded = await stepLift(2, "ballz2015-lift-test-ball");
+  closeEnough(loaded.floor[1], -11.25, .06);
+  closeEnough(slideAxis(loaded.floor), 0, .05);
+  closeEnough(Math.hypot(...loaded.rotation.slice(0, 3)), 0, .04);
+  closeEnough(loaded.ball[1] - loaded.floor[1], .35, .06);
   await capture("ballz2015-slider");
 
-  const stops = await page.evaluate(({ arrival, departure }) => {
-    const { api, world } = window.__GRAPHYSX_HOST__;
-    const lift = world.getEntityObject("ballz2015-lift-floor");
-    api.step(arrival - world.getClock().elapsedSeconds + .23);
-    const atGate = lift.position.toArray();
-    api.step(departure - world.getClock().elapsedSeconds + .8);
-    return { atGate, returning: lift.position.toArray() };
-  }, { arrival: arrival[0], departure: departure[0] });
-  closeEnough(stops.atGate[2], -40);
-  closeEnough(stops.atGate[1], arrival[2]);
-  assert.ok(stops.returning[2] > -39);
-  closeEnough(stops.returning[1] + 10 + (stops.returning[2] + 9) * (2 / 3), 0);
+  await beginLiftTrial("[data-host-gate]");
+  const overrun = await stepLift(.5, "ballz2015-lift-test-driver");
+  assert.ok(overrun.floor[2] < -40.12 && overrun.floor[2] > -40.61, "the platform coasts after the gate cutoff");
+  closeEnough(slideAxis(overrun.floor), 0, .05);
+  assert.ok(overrun.ball[1] > overrun.floor[1] + .23);
+  await capture("ballz2015-slider-gate");
+  const weighted = await stepLift(2);
+  assert.ok(weighted.floor[2] > -39, "the rider can push the released platform back down the incline");
   await page.selectOption("[data-host-view]", "ballz2015-formation");
   assert.deepEqual(await formationOccluderMasks(), [0, 0]);
   await capture("ballz2015-formation");
@@ -284,6 +295,8 @@ try {
   assert.deepEqual(await formationOccluderMasks(), normalLayers);
   assert.deepEqual(authored.entities.find(entity => entity.id === textId).transform.position, [.25, 10, 0]);
   assert.deepEqual(authored.entities.find(value => value.id === lift.id).behaviors, lift.behaviors);
+  assert.deepEqual(authored.joints.find(value => value.id === sliderId), sliderJoint);
+  assert.ok(authored.entities.find(value => value.id === "ballz2015-lift-test-driver"));
   assert.equal(authored.entities.filter(value => value.tags?.includes("ballz2015-formation")).length, 8);
   const authoredTracks = formationTracks(authored);
   assert.ok(authored.entities.filter(entity => entity.tags?.includes(bigWayPreview)).every(entity => entity.physics.mode === "kinematic"));
@@ -304,6 +317,8 @@ try {
   await page.waitForFunction(ids => ids.every(id => window.__GRAPHYSX__.query({ ids: [id] })[0]?.asset?.status === "ready"), [textId, airplaneId]);
   await page.waitForFunction(() => window.__GRAPHYSX__.query({ tag: "ballz2015-fire" })
     .filter(entity => entity.type === "model").every(entity => entity.asset.status === "ready"));
+  const reopenedLift = await stepLift(.5);
+  assert.ok(reopenedLift.floor[2] < -40.12, "the saved joint and gate trial still move in a new browser");
   await proveBigWayMotion(1.5);
   assert.deepEqual(await flameCycle(), expectedCycle);
   await openPreview();
@@ -323,11 +338,12 @@ try {
   assert.deepEqual(errors, []);
   await writeFile(path.join(output, "ballz2015-host.json"), JSON.stringify({
     passed: true, flyerCount: flyers.length, sourceDynamicBoxes: boxes.length, frameSequence: [1, 2, 3, 4, 5, 6, 7, 8, 1],
-    riderDisplaced: true, sliderReturned: true, studioAfterRestart: true,
+    slider: { idle: true, lowerFoot: loaded.floor, gateOverrun: overrun.floor, weightAfterRelease: weighted.floor, savedGateReplayed: true },
+    studioAfterRestart: true,
     stockroomFlight: true, stockroomMagician: true, nativePositionText: drawnText, editedPositionTextReopened: true,
     bigWay: { synchronizedCubes: authoredTracks.length, poses: 4, rotations: true, legacyFixtureImported: true, xmlReimported: true, playedAfterReopen: true, courseHandoff: true },
   }) + "\n");
-  console.log("PASS BallZ2015 BigWay capture, native XML import and editable Studio reload, StockRoom flight and panel, slider and flame cycle");
+  console.log("PASS BallZ2015 dynamic slider contacts and gate cutoff, BigWay XML and cold Studio replay, StockRoom and flame cycle");
 } finally {
   await context?.close();
 }

@@ -198,7 +198,8 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     const joint = this.world.createImpulseJoint(data, firstBody, secondBody, true);
     // Jointed bodies commonly meet at their anchor. Letting their colliders solve that
     // intentional contact as a penetration can lock an otherwise free hinge in place.
-    joint.setContactsEnabled(false);
+    // A sliding body can run into its fixed support at the end of travel.
+    joint.setContactsEnabled(definition.kind === "prismatic");
     const handle = Object.freeze({}) as PhysicsJointHandle;
     this.joints.set(handle, { joint, first, second });
     return handle;
@@ -654,10 +655,11 @@ function createJointData(definition: PhysicsJointDefinition) {
       toRapierVector(definition.anchorOnSecond),
     );
   }
-  assertVector(definition.axis, "Revolute joint axis");
+  assertVector(definition.axis, "Joint axis");
   const axisLength = Math.hypot(definition.axis.x, definition.axis.y, definition.axis.z);
-  if (axisLength === 0) throw new Error("Revolute joint axis cannot be zero");
-  return RAPIER.JointData.revolute(
+  if (axisLength === 0) throw new Error("Joint axis cannot be zero");
+  const createJoint = definition.kind === "prismatic" ? RAPIER.JointData.prismatic : RAPIER.JointData.revolute;
+  return createJoint(
     toRapierVector(definition.anchorOnFirst),
     toRapierVector(definition.anchorOnSecond),
     { x: definition.axis.x / axisLength, y: definition.axis.y / axisLength, z: definition.axis.z / axisLength },
@@ -690,6 +692,7 @@ function prepareBody(definition: PhysicsBodyDefinition, allowSleep: boolean) {
     .setRotation(transform.rotation)
     .setLinearDamping(coefficient(definition.linearDamping ?? (dynamic ? 0.08 : 0), "Linear damping"))
     .setAngularDamping(coefficient(definition.angularDamping ?? (dynamic ? 0.08 : 0), "Angular damping"))
+    .setGravityScale(nonNegative(definition.gravityScale ?? 1, "Gravity scale"))
     .setCanSleep(trigger ? false : allowSleep && (definition.allowSleep ?? true));
 
   const inertia = dynamic ? definition.principalInertia : undefined;
