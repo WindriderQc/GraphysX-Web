@@ -43,6 +43,13 @@ internal static class ArchiveHostProbe {
     [return: MarshalAs(UnmanagedType.I1)]
     private delegate bool LoadActor(IntPtr actor, [MarshalAs(UnmanagedType.LPStr)] string filename, [MarshalAs(UnmanagedType.I1)] bool textures, [MarshalAs(UnmanagedType.I1)] bool materials);
     [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate void CreateText(IntPtr mesh, [MarshalAs(UnmanagedType.LPStr)] string text,
+        [MarshalAs(UnmanagedType.LPStr)] string font, float fontSize, float extrusion, float deviation,
+        [MarshalAs(UnmanagedType.I1)] bool bold, [MarshalAs(UnmanagedType.I1)] bool underline);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate IntPtr CreateBillboard(IntPtr scene, int texture, float x, float y, float z, float width, float height,
+        [MarshalAs(UnmanagedType.LPStr)] string name, [MarshalAs(UnmanagedType.I1)] bool rotationAtCenter);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
     private delegate int Count(IntPtr instance);
     [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
     private delegate float GetFloat(IntPtr instance);
@@ -71,15 +78,38 @@ internal static class ArchiveHostProbe {
         return Marshal.GetDelegateForFunctionPointer(method, typeof(T)) as T;
     }
 
+    private static IntPtr MeshBuilder(IntPtr scene, string name) {
+        IntPtr mesh = Import<CreateActor>("?CreateMeshBuilder@CTVScene@@QAEPAVCTVMesh@@PBD@Z")(scene, name);
+        if (mesh == IntPtr.Zero) throw new InvalidOperationException("Could not create " + name);
+        return mesh;
+    }
+
     private static void Teapot(IntPtr scene) {
-        IntPtr mesh = Import<CreateActor>("?CreateMeshBuilder@CTVScene@@QAEPAVCTVMesh@@PBD@Z")(scene, "SourceTeapot");
-        if (mesh == IntPtr.Zero) throw new InvalidOperationException("Could not create the teapot mesh.");
+        IntPtr mesh = MeshBuilder(scene, "SourceTeapot");
         Import<Proc>("?CreateTeapot@CTVMesh@@QAEXXZ")(mesh);
+        DumpMesh(mesh);
+    }
+
+    private static void BallzPositionText(IntPtr scene) {
+        IntPtr mesh = MeshBuilder(scene, "BallzPositionText");
+        Import<CreateText>("?Create3DText@CTVMesh@@QAEXPBD0MMM_N1@Z")(mesh,
+            "POS: 0, 10, 0", "Times New Roman", 32, 0.2f, 0, false, false);
+        DumpMesh(mesh);
+    }
+
+    private static void StockRoomPanel(IntPtr scene) {
+        IntPtr mesh = Import<CreateBillboard>("?CreateBillboard@CTVScene@@QAEPAVCTVMesh@@HMMMMMPBD_N@Z")(
+            scene, -1, 40, 0, 40, 8, 6, "Suzanne1.Magician", false);
+        if (mesh == IntPtr.Zero) throw new InvalidOperationException("Could not create the StockRoom billboard.");
+        DumpMesh(mesh);
+    }
+
+    private static void DumpMesh(IntPtr mesh) {
         int vertices = Import<Count>("?GetVertexCount@CTVMesh@@QAEHXZ")(mesh);
         int triangles = Import<Count>("?GetTriangleCount@CTVMesh@@QAEHXZ")(mesh);
         var getVertex = Import<ReadVertex>("?GetVertex@CTVMesh@@QAEHHPAM000000000PAH@Z");
         var getTriangle = Import<ReadTriangle>("?GetTriangleInfo@CTVMesh@@QAEXHPAH000@Z");
-        if (vertices <= 0 || triangles <= 0) throw new InvalidOperationException("The TV3D teapot has no geometry.");
+        if (vertices <= 0 || triangles <= 0) throw new InvalidOperationException("The TV3D mesh has no geometry.");
         Console.WriteLine("mesh,{0},{1}", vertices, triangles);
         for (int i = 0; i < vertices; i++) {
             float x,y,z,nx,ny,nz,u,v,u2,v2; int color;
@@ -134,6 +164,16 @@ internal static class ArchiveHostProbe {
             Import<Construct>("??0CTVScene@@QAE@XZ")(scene);
             if (args.Length == 1 && args[0] == "teapot") {
                 Teapot(scene);
+                Import<Proc>("??1CTVScene@@QAE@XZ")(scene);
+                return 0;
+            }
+            if (args.Length == 1 && args[0] == "ballz-position-text") {
+                BallzPositionText(scene);
+                Import<Proc>("??1CTVScene@@QAE@XZ")(scene);
+                return 0;
+            }
+            if (args.Length == 1 && args[0] == "ballz-stockroom-panel") {
+                StockRoomPanel(scene);
                 Import<Proc>("??1CTVScene@@QAE@XZ")(scene);
                 return 0;
             }

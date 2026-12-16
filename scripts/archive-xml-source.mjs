@@ -11,10 +11,16 @@ const vector=(body,name,fallback)=>{const m=body.match(new RegExp('<'+name+'\\b(
 export function parseArchivedXml(xml){
  assert.ok(typeof xml==='string'&&xml.length>0&&xml.length<1_000_000,'Invalid archive XML size');
  assert.ok(!/<!DOCTYPE|<!ENTITY/i.test(xml),'External XML declarations are not supported');
- assert.ok(/<CScene3D\b/.test(xml)&&/<\/CScene3D>/.test(xml),'Expected the archived CScene3D schema');
+ const root=xml.match(/<(C?Scene3D)\b/)?.[1];
+ assert.ok(root&&xml.includes('</'+root+'>'),'Expected an archived Scene3D schema');
  const header=child(xml,'Actions')||child(xml,'ActionsHeader');assert.ok(header,'Missing per-document action table');
- const actions=Object.fromEntries([...header.matchAll(/\b(\d+)\s*=\s*([A-Z][A-Z0-9_]*)/g)].map(m=>[m[1],m[2]]));
- const matches=[...xml.matchAll(/<Object3D\b([^>]*)>([\s\S]*?)<\/Object3D>/g)];assert.ok(matches.length>0&&matches.length<=512);assert.equal(matches.length,(xml.match(/<Object3D\b/g)??[]).length,'Unclosed source record');
+ // StockRoom's header lists geometries and physics materials after the object types.
+ const objectTypes=root==='Scene3D'?header.split(/\r\n|\r|\n/,1)[0]:header;
+ const actions=Object.fromEntries([...objectTypes.matchAll(/\b(\d+)\s*=\s*([A-Z][A-Z0-9_]*)/g)].map(m=>[m[1],m[2]]));
+ const tag=root==='Scene3D'?'Obj3D':'Object3D';
+ const matches=[...xml.matchAll(new RegExp('<'+tag+'\\b([^>]*)>([\\s\\S]*?)<\\/'+tag+'>','g'))];
+ assert.ok(matches.length>0&&matches.length<=512);
+ assert.equal(matches.length,(xml.match(new RegExp('<'+tag+'\\b','g'))??[]).length,'Unclosed source record');
  const objects=matches.map(([,attributes,body],index)=>{
   const a=attrs(attributes),type=num(a.Type??child(body,'Type'),-1);assert.ok(actions[type],'Unmapped source type '+type);
   return {index,type,action:actions[type],name:a.Name??child(body,'Name'),enabled:bool(a.Enabled??child(body,'bEnable'),true),mass:num(a.masse??child(body,'masse'),0),meshControlled:bool(a.MeshControlled??child(body,'MeshControlled'),false),newtonMaterial:num(a.NewtonMat??child(body,'iNewtonMat'),-1),position:vector(body,'Pos',[0,0,0]),rotation:vector(body,'Rot',[0,0,0]),scale:vector(body,'Scale',[1,1,1]),pathToMesh:child(body,'PathToMesh'),textureName:child(body,'TextureName')};

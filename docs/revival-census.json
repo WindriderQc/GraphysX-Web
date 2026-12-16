@@ -22,7 +22,7 @@
     },
     {
       "title": "3. BallZ2015 après ce lot",
-      "work": "Les piles d’essai, le panneau Zack et le cube éclairé utilisent leurs poses et textures sources. Rapprocher le texte 3D, les autres objets du formulaire réellement lancé et le chargement StockRoom avec l’avion. Retrouver des séquences BigWay sauvegardées et le flux natif d’enregistrement des poses si une révision les fournit. Qualifier les butées et l’accrochage Newton, le fondu du ramassage, le rendu TV3D du feu et la conduite.",
+      "work": "Les piles d’essai, les deux panneaux Zack, le cube éclairé et le texte 3D reprennent les poses sources. L’avion de StockRoom suit la spline mesurée. Retrouver l’exécutable qui accompagnait le XML V1_3, les séquences BigWay sauvegardées et le flux natif d’enregistrement des poses. Qualifier les butées et l’accrochage Newton, le fondu du ramassage, le rendu TV3D du feu et la conduite.",
       "references": ["REVIVAL_STATUS.md", "PROTOTYPES_REVIVAL.md"]
     },
     {
@@ -1722,8 +1722,8 @@
         "datedFinding": "Ring systems work in races; distinct authored sub-scene is not reconstructed"
       },
       "disposition": "mapped-current",
-      "current": "Les trois tracés gardent 12, 3 et 60 positions. Le parcours Suzanne combine contacts sphériques, éclat et son de pièce et fiche des quatre temps. La glissière, la formation, le feu, les cubes d’essai, Zack et ShadedCube sont dans le jeu et dans Explorer la scène, puis sauvegardables dans le Studio.",
-      "remaining": "Rapprocher les autres objets du formulaire StockRoom, les trajets BigWay sauvegardés et le flux de pose. Qualifier le déclenchement, les butées Newton, le fondu et le rendu TV3D. L’hôte de la table StockRoom à trois points reste indéterminé.",
+      "current": "Les trois tracés gardent 12, 3 et 60 positions. Le parcours Suzanne combine contacts sphériques, éclat et son de pièce et fiche des quatre temps. La glissière, la formation, le feu, les cubes d’essai et ShadedCube rejoignent les deux panneaux Zack, l’avion StockRoom et le texte 3D TV3D. Ils sont jouables ou cadrables dans Explorer la scène et sauvegardables dans le Studio.",
+      "remaining": "Retrouver l’exécutable du XML V1_3, les trajets BigWay sauvegardés et le flux de pose. Qualifier le déclenchement, les butées Newton, le fondu et le rendu TV3D. L’hôte de la table StockRoom à trois points reste indéterminé.",
       "implementation": [
         "src/archive-ring-field-app.ts",
         "src/content/ballz-ring-field.json",
@@ -1731,6 +1731,7 @@
         "server/ballz2015-course.json",
         "src/ballz2015-course-app.ts",
         "server/ballz2015-host.json",
+        "src/content/ballz2015-stockroom.json",
         "src/ballz2015-host-scene.ts",
         "src/ballz2015-host-explorer.ts",
         "src/archive-ppl-scene.ts",
@@ -1756,6 +1757,7 @@
         "scripts/vendor-ballz-ring-field.mjs",
         "scripts/smoke-ballz-ring-field.mjs",
         "scripts/vendor-ballz2015-host.mjs",
+        "scripts/vendor-ballz2015-stockroom.mjs",
         "scripts/smoke-ballz2015-host.mjs",
         "test/native-particles.test.mjs",
         "scripts/smoke-ppl.mjs"

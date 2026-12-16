@@ -35,6 +35,25 @@ it('uses the startup Airplane.x binding and the seven BallZ2015 nodes with the m
  assert.deepEqual(plane.transform.position,source.spline.planeOffset);assert.deepEqual(plane.transform.rotationDegrees,[0,180,0]);assert.ok(Math.abs(plane.asset.fitSize-5.49649)<.001);
  assert.match(source.spline.activation,/calls AddInteractions after BuildScene/);assert.match(source.spline.planeBinding,/Airplane\.x/);
 });
+it('keeps the saved StockRoom object types and the TV3D text geometry in the release', async () => {
+  execFileSync(process.execPath, ['scripts/vendor-ballz2015-stockroom.mjs', '--check'], { stdio: 'pipe' });
+  const assembly = read('src/content/ballz2015-stockroom.json');
+  assert.deepEqual(assembly.objects.map(({ name, action, position }) => [name, action, position]), [
+    ['Airplane', 'XMESH', [-5, 2, 15]], ['Suzanne1.Magician', 'BILLBOARD', [40, 0, 40]],
+  ]);
+  assert.deepEqual(assembly.flight.path.points, source.spline.points);
+  const geometry = read('public' + assembly.positionText.url);
+  const [text] = geometry.meshes;
+  assert.equal(geometry.bounds, undefined, 'The mesh must retain its original text baseline');
+  assert.equal(text.positions.length / 3, 5426);
+  assert.equal(text.indices.length / 3, 4540);
+  assert.equal(text.normals.length, text.positions.length);
+  assert.deepEqual(text.materials[0].color, [0, 0, 1, 1]);
+  const { files } = await productAssetManifest();
+  assert.ok(files.includes(assembly.positionText.url));
+  assert.ok(files.includes(assembly.flight.asset.url));
+});
+
 it('rebases one follower for restart on arbitrary existing clock without resetting the world',()=>{
  const scene=buildPrototypeScene(source,'spline-flight'),path=scene.entities.find(e=>e.type==='spline').path;
  const length=prototypePathLength(path,.1);for(const seconds of [0,1,19.75,10000]){const phase=restartSplinePhase(seconds,4,length);assert.ok(phase>=0&&phase<1);const fraction=(phase+seconds*4/length)%1;assert.ok(Math.min(fraction,1-fraction)<1e-10);}

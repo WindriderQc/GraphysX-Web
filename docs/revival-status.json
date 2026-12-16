@@ -39,13 +39,16 @@
         "The working-tree snapshot has a diagonal Newton slider and velocity request, with the contact binding and gate transition commented.",
         "The eight flyers start with two identical path poses per actor and zero requested speed.",
         "The flame cycles through eight source JPEGs at ten frames per second.",
-        "The host also builds a ten-box column, the 21-box TrianglePile and TestKinematic as dynamic cubes. The Zack billboard and the shaded cube retain their source textures and poses."
+        "The host also builds a ten-box column, the 21-box TrianglePile and TestKinematic as dynamic cubes. The Zack billboard and the shaded cube retain their source textures and poses.",
+        "The StockRoom XML defines Airplane.x and Suzanne1.Magician. The V1_3 type table resolves both objects. The other preserved SceneBuilder version uses different numeric types.",
+        "The TV3D probe supplies the extruded position text and confirms the StockRoom billboard's bottom-centre pivot. The scene preserves both panels and the measured BallZ2015 flight."
       ],
       "remaining": [
-        "Qualify the native gate and contact sequence, search for saved BigWay paths and reconcile the remaining StockRoom form objects."
+        "Qualify the native gate and contact sequence, search for saved BigWay paths and identify the executable that accompanied the V1_3 StockRoom XML."
       ],
       "verification": [
         "scripts/vendor-ballz2015-host.mjs",
+        "scripts/vendor-ballz2015-stockroom.mjs",
         "scripts/smoke-ballz2015-host.mjs",
         "scripts/smoke-ballz2015-course.mjs"
       ]

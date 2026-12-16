@@ -73,9 +73,11 @@ aucun avion. La visite conserve cette ligne séparément de la boucle turquoise.
 `CLBallZScene::AddInteractions` lit ce XML et cherche un objet nommé `Airplane`.
 Il crée `CLSplineFollow(...,true)` puis règle la vitesse à4. Le contrôleur utilise
 `cTV_PATH_SPLINE`, boucle, orientation de mesh par défaut et vitesse constante
-confirmées dans les en-têtes du SDK. Le constructeur de `MainForm.h` charge
-`StockRoom/Suzanne1.xml` et appelle `AddInteractions` après `BuildScene`. Le XML
-lie l’objet `Airplane` à **`StockRoom/Airplane/Airplane.x`**. Les deux copies
+confirmées dans les en-têtes du SDK. Le constructeur de `MainForm.h` référence
+`StockRoom/Suzanne1.xml` et appelle `AddInteractions` après `BuildScene`. La table
+V1_3 du XML lie l’objet `Airplane` à **`StockRoom/Airplane/Airplane.x`**. La
+copie de `SceneBuilder` utilise une autre numérotation. Le lot StockRoom
+retient la table du document et le suivi mesuré. Les deux copies
 du XML et les trois copies vérifiées du modèle ont des empreintes identiques
 par fichier. La visite utilise le modèle X déjà décodé, avec ses 29 298 sommets,
 ses textures et son pivot d’origine. Le relevé épingle les fichiers établissant

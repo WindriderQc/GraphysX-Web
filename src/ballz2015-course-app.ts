@@ -1,7 +1,7 @@
 import { AudioContext, Vector3 } from "three";
 import type { AgentWorldDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 import { BALLZ2015_AIM, BALLZ2015_ARENA, BALLZ2015_BALL, BALLZ2015_BURST } from "./ballz2015-course";
-import { BALLZ2015_FALL_Y, BALLZ2015_FIRE_TAG } from "./ballz2015-host-scene";
+import { BALLZ2015_FALL_Y, BALLZ2015_HOST_ASSET_TAG } from "./ballz2015-host-scene";
 import { mountBallz2015HostPreview } from "./ballz2015-host-explorer";
 import { ballz2015Records, type Ballz2015Record } from "./ballz2015-records";
 import type { PlatformHost } from "./platform-host";
@@ -183,12 +183,12 @@ export function mountBallz2015Course(surface: HTMLElement, host: PlatformHost, a
     if (!phase) return;
     if (phase === "loading") {
       const asset = api.query({ ids: [BALLZ2015_ARENA] })[0]?.asset?.status;
-      const flames = api.query({ tag: BALLZ2015_FIRE_TAG }).filter(entity => entity.type === "model");
-      if (asset === "error" || flames.some(entity => entity.asset?.status === "error")) {
+      const models = api.query({ tag: BALLZ2015_HOST_ASSET_TAG });
+      if (asset === "error" || models.some(entity => entity.asset?.status === "error")) {
         status.textContent = "Un média de la scène est indisponible. Reviens aux tracés pour réessayer.";
         return;
       }
-      if (asset !== "ready" || flames.some(entity => entity.asset?.status !== "ready")) return;
+      if (asset !== "ready" || models.some(entity => entity.asset?.status !== "ready")) return;
       if (exploreOnLoad) {
         phase = "preview";
         toolbar.hidden = true;

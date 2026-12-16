@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { applySmokeTimeout, launchPersistentSmokeContext } from "./smoke-harness.mjs";
 import { canonicalScene, drawStudio, namedSave, readStoredScene, sceneDocument } from "./studio-smoke-helpers.mjs";
@@ -52,6 +52,10 @@ async function flameCycle() {
   });
 }
 const expectedCycle = [[1], [2], [3], [4], [5], [6], [7], [8], [1]];
+const flight = JSON.parse(await readFile(new URL("./fixtures/prototypes/ballz2015-motion.json", import.meta.url), "utf8"));
+const textId = "ballz2015-position-text";
+const airplaneId = "ballz2015-stockroom-airplane";
+const magicianId = "ballz2015-stockroom-magician";
 
 try {
   await openBrowser();
@@ -91,6 +95,40 @@ try {
   assert.equal(shadedCube.material.texture.id, "ballz2015-cube-diffuse");
   assert.equal(shadedCube.material.normalTexture.id, "ballz2015-cube-normal");
   assert.deepEqual(entity("ballz2015-zack").transform.position, [-20, 3, 30]);
+  assert.deepEqual(entity(magicianId).transform.position, [40, 3, -40]);
+  assert.equal(entity(magicianId).material.texture.id, "zack");
+  const carrier = entity(entity(airplaneId).parentId);
+  assert.deepEqual(carrier.transform.position, [-5, 2, -15]);
+  assert.equal(entity(airplaneId).asset.id, "archive-suzanne2-airplane");
+  assert.deepEqual(entity(entity(airplaneId).parentId).behaviors[0], {
+    id: "ballz2015-stockroom-spline-follow", type: "follow-spline",
+    splineId: "ballz2015-stockroom-flight", speed: 4, loop: true, orientToPath: true, lookAheadNodes: .1,
+  });
+  assert.equal(entity(textId).label, "POS: 0, 10, 0");
+  assert.deepEqual(entity(textId).transform.position, [0, 10, 0]);
+  await page.selectOption("[data-host-view]", textId);
+  await capture("ballz2015-native-position-text");
+  const drawnText = await page.evaluate(id => {
+    const object = window.__GRAPHYSX_HOST__.world.getEntityObject(id);
+    const mesh = object.getObjectByProperty("isMesh", true);
+    const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+    return { vertices: mesh.geometry.getAttribute("position").count, triangles: mesh.geometry.index.count / 3, color: material.color.getHexString() };
+  }, textId);
+  assert.deepEqual(drawnText, { vertices: 5426, triangles: 4540, color: "0000ff" });
+  await page.selectOption("[data-host-view]", magicianId);
+  await capture("ballz2015-stockroom-zack");
+  const sample = flight.positionSamples[1];
+  const animated = await page.evaluate(({ id, seconds }) => {
+    const { api, world } = window.__GRAPHYSX_HOST__;
+    api.step(seconds);
+    return world.getEntityObject(id).position.toArray();
+  }, { id: carrier.id, seconds: sample.seconds });
+  const native = [sample.position[0], sample.position[1], -sample.position[2]];
+  assert.ok(Math.hypot(...animated.map((value, axis) => value - native[axis])) < .35, "The StockRoom plane follows the measured TV3D flight");
+  await page.selectOption("[data-host-view]", airplaneId);
+  await capture("ballz2015-stockroom-flight");
+
+  await openPreview();
   await page.selectOption("[data-host-view]", "ballz2015-boxes");
   await capture("ballz2015-source-piles");
   await page.selectOption("[data-host-view]", "ballz2015-shader");
@@ -140,8 +178,11 @@ try {
 
   await page.click("[data-host-studio]");
   await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  const edited = await page.evaluate(id => window.__GRAPHYSX__.update(id, { transform: { position: [.25, 10, 0] } }), textId);
+  assert.equal(edited.ok, true);
   const authored = await sceneDocument(page);
   assert.equal(authored.id, original.id);
+  assert.deepEqual(authored.entities.find(entity => entity.id === textId).transform.position, [.25, 10, 0]);
   assert.deepEqual(authored.entities.find(value => value.id === lift.id).behaviors, lift.behaviors);
   assert.equal(authored.entities.filter(value => value.tags?.includes("ballz2015-formation")).length, 8);
   await namedSave(page, "Mécanismes BallZ2015 QA");
@@ -154,6 +195,7 @@ try {
   await page.locator(".gx-studio-simple:not([hidden])").waitFor();
   await page.waitForFunction(id => window.__GRAPHYSX__?.exportDocument()?.id === id, authored.id);
   assert.deepEqual(canonicalScene(await sceneDocument(page)), canonicalScene(authored));
+  await page.waitForFunction(ids => ids.every(id => window.__GRAPHYSX__.query({ ids: [id] })[0]?.asset?.status === "ready"), [textId, airplaneId]);
   await page.waitForFunction(() => window.__GRAPHYSX__.query({ tag: "ballz2015-fire" })
     .filter(entity => entity.type === "model").every(entity => entity.asset.status === "ready"));
   assert.deepEqual(await flameCycle(), expectedCycle);
@@ -166,8 +208,9 @@ try {
   await writeFile(path.join(output, "ballz2015-host.json"), JSON.stringify({
     passed: true, flyerCount: flyers.length, sourceDynamicBoxes: boxes.length, frameSequence: [1, 2, 3, 4, 5, 6, 7, 8, 1],
     riderDisplaced: true, sliderReturned: true, studioAfterRestart: true,
+    stockroomFlight: true, stockroomMagician: true, nativePositionText: drawnText, editedPositionTextReopened: true,
   }) + "\n");
-  console.log("PASS BallZ2015 slide axis, carriage contact, source formation and flame cycle, and cold Studio reload");
+  console.log("PASS BallZ2015 StockRoom flight and panel, TV3D position text, slider and flame cycle, and edited cold Studio reload");
 } finally {
   await context?.close();
 }

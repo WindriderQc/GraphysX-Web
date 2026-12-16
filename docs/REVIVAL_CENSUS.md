@@ -713,16 +713,16 @@ Contrôles liés : [archive-prototypes.test.mjs](../test/archive-prototypes.test
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 150 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les trois tracés gardent 12, 3 et 60 positions. Le parcours Suzanne combine contacts sphériques, éclat et son de pièce et fiche des quatre temps. La glissière, la formation, le feu, les cubes d’essai, Zack et ShadedCube sont dans le jeu et dans Explorer la scène, puis sauvegardables dans le Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les trois tracés gardent 12, 3 et 60 positions. Le parcours Suzanne combine contacts sphériques, éclat et son de pièce et fiche des quatre temps. La glissière, la formation, le feu, les cubes d’essai et ShadedCube rejoignent les deux panneaux Zack, l’avion StockRoom et le texte 3D TV3D. Ils sont jouables ou cadrables dans Explorer la scène et sauvegardables dans le Studio.
 
 - Accueil → Archives → Anneaux · les tracés de BallZ — [?app=ring-field](https://graphysx.specialblend.ca/?app=ring-field) ; [branchement](../src/main.ts).
 - Accueil → Archives — `archive-ppl-lab` ; [branchement](../src/main.ts).
 
-À poursuivre : Rapprocher les autres objets du formulaire StockRoom, les trajets BigWay sauvegardés et le flux de pose. Qualifier le déclenchement, les butées Newton, le fondu et le rendu TV3D. L’hôte de la table StockRoom à trois points reste indéterminé.
+À poursuivre : Retrouver l’exécutable du XML V1_3, les trajets BigWay sauvegardés et le flux de pose. Qualifier le déclenchement, les butées Newton, le fondu et le rendu TV3D. L’hôte de la table StockRoom à trois points reste indéterminé.
 
-Implémentation / données : [src/archive-ring-field-app.ts](../src/archive-ring-field-app.ts), [src/content/ballz-ring-field.json](../src/content/ballz-ring-field.json), [server/ballz2015-pickup.json](../server/ballz2015-pickup.json), [server/ballz2015-course.json](../server/ballz2015-course.json), [src/ballz2015-course-app.ts](../src/ballz2015-course-app.ts), [server/ballz2015-host.json](../server/ballz2015-host.json), [src/ballz2015-host-scene.ts](../src/ballz2015-host-scene.ts), [src/ballz2015-host-explorer.ts](../src/ballz2015-host-explorer.ts), [src/archive-ppl-scene.ts](../src/archive-ppl-scene.ts), [src/archive-ppl-material.ts](../src/archive-ppl-material.ts).
+Implémentation / données : [src/archive-ring-field-app.ts](../src/archive-ring-field-app.ts), [src/content/ballz-ring-field.json](../src/content/ballz-ring-field.json), [server/ballz2015-pickup.json](../server/ballz2015-pickup.json), [server/ballz2015-course.json](../server/ballz2015-course.json), [src/ballz2015-course-app.ts](../src/ballz2015-course-app.ts), [server/ballz2015-host.json](../server/ballz2015-host.json), [src/content/ballz2015-stockroom.json](../src/content/ballz2015-stockroom.json), [src/ballz2015-host-scene.ts](../src/ballz2015-host-scene.ts), [src/ballz2015-host-explorer.ts](../src/ballz2015-host-explorer.ts), [src/archive-ppl-scene.ts](../src/archive-ppl-scene.ts), [src/archive-ppl-material.ts](../src/archive-ppl-material.ts).
 
-Contrôles liés : [vendor-ballz-ring-field.mjs](../scripts/vendor-ballz-ring-field.mjs), [smoke-ballz-ring-field.mjs](../scripts/smoke-ballz-ring-field.mjs), [vendor-ballz2015-host.mjs](../scripts/vendor-ballz2015-host.mjs), [smoke-ballz2015-host.mjs](../scripts/smoke-ballz2015-host.mjs), [native-particles.test.mjs](../test/native-particles.test.mjs), [smoke-ppl.mjs](../scripts/smoke-ppl.mjs).
+Contrôles liés : [vendor-ballz-ring-field.mjs](../scripts/vendor-ballz-ring-field.mjs), [smoke-ballz-ring-field.mjs](../scripts/smoke-ballz-ring-field.mjs), [vendor-ballz2015-host.mjs](../scripts/vendor-ballz2015-host.mjs), [vendor-ballz2015-stockroom.mjs](../scripts/vendor-ballz2015-stockroom.mjs), [smoke-ballz2015-host.mjs](../scripts/smoke-ballz2015-host.mjs), [native-particles.test.mjs](../test/native-particles.test.mjs), [smoke-ppl.mjs](../scripts/smoke-ppl.mjs).
 
 <a id="archive-census-48"></a>
 ## 48. Voie Lactée / Milky Way
