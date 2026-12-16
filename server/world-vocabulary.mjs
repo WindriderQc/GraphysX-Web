@@ -127,6 +127,7 @@ const describe = {
   pixels: { width: "Integer texel columns.", height: "Integer texel rows.", rgba: "Flat RGBA unsigned byte array, exactly width*height*4 entries, bottom row first." },
   physics: {
     linearDamping: "Optional linear damping0..100; unchanged default0.08.", angularDamping: "Optional angular damping0..100; unchanged default0.08.",
+    gravityScale: "Optional body gravity multiplier from 0 to 10. Defaults to 1.",
     principalInertia: "Optional three positive moments about the local body axes in mass × world-unit². Affects dynamic bodies. Null uses the collider geometry.",
     mode: "static never moves; dynamic falls and collides; kinematic moves by behaviors; trigger only notices crossings.",
     mass: "Kilograms, dynamic bodies.", material: "Named friction/restitution preset.", friction: "0..1.", restitution: "Bounciness 0..1.",
@@ -196,7 +197,7 @@ const describe = {
     "toggle-visibility": "Flip `visible` on `targetIds`.", "apply-impulse": "Push dynamic `targetIds` by `impulse` [x,y,z] newton-seconds.",
     "play-sound": "Play `sound` (id or URL) at the entity or at `targetIds`.",
   },
-  joint: { type: "fixed, revolute (needs `axis`) or rope (needs `length`).", bodyA: "Existing physics entity id.", bodyB: "Existing physics entity id.", anchorA: "Local [x,y,z] on A.", anchorB: "Local [x,y,z] on B.", axis: "Revolute hinge axis.", length: "Rope maximum separation." },
+  joint: { type: "fixed, revolute or prismatic (use `axis`), or rope (needs `length`).", bodyA: "Existing physics entity id.", bodyB: "Existing physics entity id.", anchorA: "Local [x,y,z] on A.", anchorB: "Local [x,y,z] on B.", axis: "Local hinge or sliding axis.", length: "Rope maximum separation." },
 };
 
 /** `[minimum, maximum]` for a field, looked up in the validator's LIMITS table; null when unbounded. */

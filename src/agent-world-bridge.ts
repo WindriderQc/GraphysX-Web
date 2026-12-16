@@ -53,7 +53,7 @@ const TOOL_SUMMARIES: Record<string, string> = {
   create: "Replace the active world with a complete v2 definition.",
   spawn: "Create one typed 3D entity.",
   update: "Patch an entity by stable ID.",
-  addJoint: "Add a fixed, revolute/hinge, or rope constraint between two physics entities.",
+  addJoint: "Add a fixed, revolute/hinge, prismatic slider, or rope constraint between two physics entities.",
   updateJoint: "Patch a scene-authored joint by stable ID; the runtime rebuilds it atomically.",
   removeJoint: "Remove a scene-authored joint by stable ID without removing its bodies.",
   select: "Select stable entity IDs in the shared human/agent editor.",

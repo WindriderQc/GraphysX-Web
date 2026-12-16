@@ -1,10 +1,9 @@
 import type { AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
-import type { KeyframeTrackBehavior } from "./agent-world-motion";
 import source from "../server/ballz2015-host.json";
 import stockroom from "./content/ballz2015-stockroom.json";
+import { BALLZ2015_LIFT, BALLZ2015_LIFT_FOOT, BALLZ2015_LIFT_TAG, ballz2015LiftPhysics, liftPositionAtNativeZ } from "./ballz2015-slider";
 
-export const BALLZ2015_LIFT = "ballz2015-lift-floor";
-export const BALLZ2015_LIFT_TAG = "ballz2015-lift";
+export { BALLZ2015_LIFT, BALLZ2015_LIFT_TAG, BALLZ2015_LIFT_HALF_HEIGHT, BALLZ2015_FALL_Y } from "./ballz2015-slider";
 export const BALLZ2015_FORMATION_TAG = "ballz2015-formation";
 export const BALLZ2015_FIRE_TAG = "ballz2015-fire";
 export const BALLZ2015_BOXES_TAG = "ballz2015-boxes";
@@ -14,8 +13,6 @@ export const BALLZ2015_STOCKROOM_PLANE = "ballz2015-stockroom-airplane";
 export const BALLZ2015_STOCKROOM_ZACK = "ballz2015-stockroom-magician";
 export const BALLZ2015_POSITION_TEXT = "ballz2015-position-text";
 export const BALLZ2015_HOST_ASSET_TAG = "ballz2015-host-asset";
-export const BALLZ2015_LIFT_HALF_HEIGHT = source.elevator.size[1] / 2;
-export const BALLZ2015_FALL_Y = source.elevator.footPosition[1] - 3;
 
 const reflect = ([x, y, z]: number[]): AgentWorldVector3 => [x, y, -z];
 const dimensions = ([width, height, depth]: number[]) => ({ width, height, depth });
@@ -24,21 +21,9 @@ const [checker, zack, spheres, twoWay] = source.reusedTextures;
 function elevator(): AgentWorldEntityDefinition[] {
   const lift = source.elevator;
   const start = reflect(lift.position);
-  const [axisX, axisY, axisZ] = lift.axis;
-  const travel = (lift.gateZ - lift.position[2]) / axisZ;
-  const delta = reflect([axisX * travel, axisY * travel, axisZ * travel]);
-  const end: AgentWorldVector3 = [start[0] + delta[0], start[1] + delta[1], start[2] + delta[2]];
-  const requestedAlongAxis = lift.axis.reduce((sum, value, index) => sum + value * lift.requestedVelocity[index], 0);
-  const travelSeconds = travel * lift.axis.reduce((sum, value) => sum + value ** 2, 0) / requestedAlongAxis;
-  // The archived controller leaves the platform stationary. Give each end a landing
-  // before returning along the resolved slider line at the projected source speed.
-  const landing = 1;
-  const duration = 2 * (landing + travelSeconds);
-  const motion: KeyframeTrackBehavior = {
-    id: "ballz2015-slider-travel", type: "keyframes", durationSeconds: duration, loop: true, carryContacts: true,
-    positions: [[0, ...start], [landing, ...start], [landing + travelSeconds, ...end],
-      [2 * landing + travelSeconds, ...end], [duration, ...start]],
-  };
+  const end = liftPositionAtNativeZ(lift.gateZ);
+  const delta = end.map((value, axis) => value - start[axis]);
+  const physics = ballz2015LiftPhysics();
   const rotation = Math.atan2(delta[2], delta[1]) * 180 / Math.PI;
   const rails = [-1, 1].map((side, index): AgentWorldEntityDefinition => ({
     id: `ballz2015-lift-guide-${index + 1}`, type: "box", label: "Guide de la glissière",
@@ -55,13 +40,12 @@ function elevator(): AgentWorldEntityDefinition[] {
     {
       id: BALLZ2015_LIFT, type: "box", label: "ElevatorFloor · plateau sur glissière",
       geometry: dimensions(lift.size), transform: { position: start }, material: tile,
-      physics: { mode: "kinematic", friction: .98, restitution: 0 },
-      behaviors: [motion], tags: [BALLZ2015_LIFT_TAG],
+      physics: physics.platform, tags: [BALLZ2015_LIFT_TAG],
     },
     {
-      id: "ballz2015-lift-foot", type: "box", label: "ElevatorFoot · pied d’origine",
+      id: BALLZ2015_LIFT_FOOT, type: "box", label: "ElevatorFoot · pied d’origine",
       geometry: dimensions(lift.footSize), transform: { position: reflect(lift.footPosition) }, material: tile,
-      physics: { mode: "static", material: "ground" }, tags: [BALLZ2015_LIFT_TAG],
+      physics: physics.foot, tags: [BALLZ2015_LIFT_TAG],
     },
     ...rails,
   ];

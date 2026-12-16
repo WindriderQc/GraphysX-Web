@@ -102,6 +102,48 @@ conservés. Une sauvegarde conserve les paramètres et le décalage, sans captur
 le temps écoulé de la simulation. Les poses de caméra sont une présentation,
 avec cadrage froid calculé à partir de la géométrie réelle dans le Studio.
 
+## La glissière de BallZ2015
+
+La sauvegarde `Archive/bckup/BallZ2015.bckup/3DScenes.cpp` crée un plateau
+de 10 × 0,5 × 10, de masse 0,5, sans gravité et guidé suivant (0, 2, 3).
+Sa bille a un rayon de 0,1 et une masse de 5. Le contact mécanique est actif.
+Le branchement qui déclencherait la commande au contact est commenté.
+Le fichier voisin `Archive/bckup/3DScenes.cpp`, référencé par son projet
+Visual Studio, branche le contact pour une bille de rayon 0,02 et de masse 1.
+Les deux contrôleurs contiennent la consigne (0, 0, 3) en GATE0 et cessent
+de la demander quand le plateau franchit Z = 40. La consigne de GATE1
+est commentée. Le changement de sens à y = 14 reste dans le code. Le plateau
+atteint y ≈ 10,67 à la porte haute.
+
+La DLL Debug du dossier de jeu demande `VCAMP120D.DLL`. Le SDK Newton 3.14
+conservé avec le dépôt historique se charge. Sa création de glissière
+atteint une assertion inconditionnelle dans `dgBilateralConstraint::SetPivotAndPinDir`.
+La sonde reconstruit donc le repère et les cinq lignes de contrainte de
+`dgSlidingConstraint` avec l’API de joints personnalisés du même solveur.
+Les contacts et les positions ci-dessous proviennent de ce montage de laboratoire.
+
+| Essai | Newton à 120 Hz | Rapier dans le Web à 60 Hz |
+| --- | --- | --- |
+| Bille lourde déposée | Le plateau touche le pied à 0,683 s et descend à y = −11,276. | Contact à 0,700 s et descente à y = −11,276. |
+| Choc latéral | Le plateau est poussé vers le haut. Au bout de 2 s, Z = 12,98. | Le plateau est poussé dans le même sens. Au bout de 2 s, Z = 11,64. |
+| Petite bille placée près de la porte | Coupure à 0,350 s et inertie jusqu’à Z = 40,45. | Coupure à 0,333 s et inertie jusqu’à Z = 40,31. |
+| Commande d’essai sans bille | Le plateau franchit la porte et continue jusqu’à Z = 43,88 après la coupure. | Même séquence. Z = 43,92 à la fin de l’essai. |
+| Descente sans bille vers le pied | Contact à 0,892 s et minimum y = −11,257. | Contact à 0,900 s et minimum y = −11,269. |
+
+Le plateau Rapier conserve sa masse, son axe et les collisions avec le pied.
+La friction et l’amortissement du banc Web reprennent la réponse mesurée.
+Sur le trajet entier avec la petite bille, celle-ci quitte le plateau plus
+tôt sous Rapier. L’essai de la porte commence à Z = 39,6 pour montrer la
+coupure de la commande et le recul sous le poids de la bille. Les essais
+sont accessibles dans **Archives → Anneaux → Explorer la scène → Ascenseur**.
+Le Studio sauvegarde la glissière et rejoue l’essai depuis sa pose de départ.
+Les scènes Web sauvegardées avec l’ancienne piste aller-retour gardent cette piste.
+
+[Source et scènes de mesure](../scripts/fixtures/prototypes/ballz2015-slider-newton.json) ·
+[Sonde Newton](../scripts/probe-ballz2015-slider-newton.cs) ·
+[Comparaison Rapier](../scripts/probe-ballz2015-slider-rapier.mjs) ·
+[Contrôle navigateur](../scripts/smoke-ballz2015-host.mjs).
+
 ## Vérification et travail restant
 
 Les contrats source/géométrie sont dans
