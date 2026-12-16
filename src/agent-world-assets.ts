@@ -241,7 +241,7 @@ export type AgentWorldModelCollisionRequest = {
  * Distance is euclidean across RGB so a texture that was resaved through a lossy codec, and
  * whose key colour therefore drifted a little, still keys out cleanly.
  */
-async function loadColorKeyedTexture(url: string, colorKey: string, tolerance: number): Promise<Texture> {
+export async function loadColorKeyedTexture(url: string, colorKey: string, tolerance: number): Promise<Texture> {
   const image = await new Promise<HTMLImageElement>((resolveImage, rejectImage) => {
     const element = new Image();
     element.onload = () => resolveImage(element);

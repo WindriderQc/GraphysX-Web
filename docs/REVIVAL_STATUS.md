@@ -224,9 +224,11 @@ Pour le parcours Web, le support physique est `Suzanne1.blend.x`, retrouvé dans
 l’autre XML de la sauvegarde BallZ2015. Son maillage à l’échelle native
 passe sous les douze positions OBJ et garde la texture `Suzanne1UV.png`
 d’origine. La caméra, l’éclairage et les
-commandes souris, clavier et tactiles suivent le moteur actuel. Le
-fondu de l’éclat utilise aussi le moteur Web. Le Studio reprend le
-parcours avec ses règles et les douze anneaux prêts à jouer.
+commandes souris, clavier et tactiles suivent le moteur actuel. Le Studio
+reprend le parcours avec ses règles et les douze anneaux prêts à jouer.
+Le fondu de l’éclat reste une adaptation Web. Sur le poste de test,
+`Init3DWindowed` échoue avant le premier rendu. Le test Direct3D9 minimal
+renvoie lui aussi `0x8876086A`. La courbe d’opacité native reste à mesurer.
 
 **Explorer la scène** cadre l’ascenseur, la formation de huit ou le feu.
 **Animer** lance la simulation. **Déposer la bille** et **Tester la porte
@@ -252,11 +254,12 @@ jouable embarque les mêmes éléments.
   initiale de zéro et aucun réglage actif de la cadence. Le Studio
   conserve les huit pistes avec la scène et les relit après réouverture.
   **Jouer** depuis l’explorateur emporte aussi ces pistes dans le parcours.
-- **Feu.** Les huit JPEG d’origine à fond noir jouent à 10 images/s, sur
-  une emprise de 8 × 6 au point source (5, 5, 0). Deux plans croisés
-  rendent le feu lisible autour de la scène. Le modèle source utilisait
-  un billboard TV3D. Les clés de visibilité tournent aussi après
-  sauvegarde et réouverture dans le Studio.
+- **Feu.** Un seul panneau de 8 × 6 suit la caméra, avec son pied ancré
+  au point source (5, 5, 0). Les huit JPEG d’origine bouclent à 10 images/s.
+  Le C++ active le détourage noir, le mélange alpha et le test alpha. Le
+  Web garde sa tolérance de détourage JPEG de 0,07. Le Studio sauvegarde
+  et rejoue le panneau animé. Les anciens documents retrouvent toujours
+  les maillages des huit images à leurs URL d’origine dans le Web.
 
 **Piles d’essai**, **Cube au shader TV3D** et **Panneau Zack** cadrent trois
 autres parties du montage C++. Le programme donne dix cubes espacés d’une

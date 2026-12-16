@@ -40,13 +40,14 @@
         "Newton 3.14 reaches an assertion when creating the built-in slider frame. An isolated probe rebuilt the five archived constraint rows in Newton. Rapier now constrains the plate physically, receives ball impulses against the lower foot, and reproduces the contact-driven cutoff in the upper-gate trial.",
         "The eight flyers start with two identical path poses per actor and zero requested speed.",
         "The original form captures all eight poses and reads and writes the ArrayOfM_Flyer XML list. The Web explorer restores those commands and previews the eight tracks at one second between poses. Studio saves the tracks and the Web XML writer preserves optional rotations.",
-        "The flame cycles through eight source JPEGs at ten frames per second.",
+        "A single camera-facing 8 × 6 flame plays the eight original black-keyed JPEGs at 10 fps. Its base is anchored at (5, 5, 0), following the C++ billboard call. Studio saves the cycle and the release preserves the old frame model URLs.",
         "The host also builds a ten-box column, the 21-box TrianglePile and TestKinematic as dynamic cubes. The Zack billboard and the shaded cube retain their source textures and poses.",
         "The StockRoom XML defines Airplane.x and Suzanne1.Magician. The V1_3 type table resolves both objects. The other preserved SceneBuilder version uses different numeric types.",
         "The TV3D probe supplies the extruded position text and confirms the StockRoom billboard's bottom-centre pivot. The scene preserves both panels and the measured BallZ2015 flight."
       ],
       "remaining": [
-        "Find the runnable native slider revision and compare its full ride. Side travel and sustained rider contact still differ in the bench. Find an original BigWay recording and identify the executable that accompanied the V1_3 StockRoom XML."
+        "Find the runnable native slider revision and compare its full ride. Side travel and sustained rider contact still differ in the bench. Find an original BigWay recording and identify the executable that accompanied the V1_3 StockRoom XML.",
+        "Measure the original pickup opacity curve and compare TV3D colour-key filtering. The latest native probe cannot initialize Direct3D9, and a minimal windowed device returns 0x8876086A."
       ],
       "verification": [
         "scripts/vendor-ballz2015-host.mjs",

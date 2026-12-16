@@ -62,27 +62,17 @@ function formation(): AgentWorldEntityDefinition[] {
   }));
 }
 
-function fire(): AgentWorldEntityDefinition[] {
-  const { frames, framesPerSecond, position } = source.fire;
-  const holder = "ballz2015-flame";
-  const duration = frames.length / framesPerSecond;
-  return [
-    { id: holder, type: "group", label: "Flame · 8 images à 10 i/s", transform: { position: reflect(position) }, tags: [BALLZ2015_FIRE_TAG] },
-    ...frames.map((frame, index): AgentWorldEntityDefinition => {
-      const visibility: [number, boolean][] = index === 0 ? [[0, true]] : [[0, false], [index / framesPerSecond, true]];
-      if (index < frames.length - 1) visibility.push([(index + 1) / framesPerSecond, false]);
-      return {
-        id: `ballz2015-flame-frame-${index + 1}`, parentId: holder, type: "model", label: `Flame${index + 1}`,
-        asset: { url: frame.modelUrl, format: "graphysx-mesh-json", colorKey: "#000000", colorKeyTolerance: .07, alphaTest: .5 },
-        visible: index === 0, castShadow: false, receiveShadow: false, tags: [BALLZ2015_FIRE_TAG, BALLZ2015_HOST_ASSET_TAG],
-        behaviors: [{ id: `ballz2015-flame-clock-${index + 1}`, type: "keyframes", durationSeconds: duration, loop: true, visibility }],
-      };
-    }),
-  ];
+function fire(): AgentWorldEntityDefinition {
+  const { frames, framesPerSecond, position, width, height } = source.fire;
+  return {
+    id: "ballz2015-flame", type: "group", label: `Flame · ${frames.length} images à ${framesPerSecond} i/s`,
+    transform: { position: reflect(position), scale: [width, height, 1] },
+    billboardCycle: "tv3d-ballz2015-fire", tags: [BALLZ2015_FIRE_TAG],
+  };
 }
 
 export function ballz2015HostEntities(): AgentWorldEntityDefinition[] {
-  return [...elevator(), ...formation(), ...fire(), ...sceneProps(), ...stockroomAssembly()];
+  return [...elevator(), ...formation(), fire(), ...sceneProps(), ...stockroomAssembly()];
 }
 
 function stockroomAssembly(): AgentWorldEntityDefinition[] {
