@@ -13,6 +13,7 @@ export function mountBigWay(host: PlatformHost, animate: (active: boolean) => vo
   panel.hidden = true;
   panel.innerHTML = [
     "<summary>Poses BigWay</summary>",
+    '<p data-bigway-status role="status"></p>',
     '<form data-bigway-place>',
     '<label>Cube <select data-bigway-flyer>' + BIGWAY_IDS.map((_, index) => '<option value="' + index + '">Cube ' + (index + 1) + "</option>").join("") + "</select></label>",
     ...["Position", "Rotation"].map(kind =>
@@ -29,7 +30,6 @@ export function mountBigWay(host: PlatformHost, animate: (active: boolean) => vo
     '<button type="button" data-bigway-export>Exporter le XML</button>',
     "</div>",
     '<input type="file" accept=".xml,application/xml,text/xml" data-bigway-file hidden>',
-    '<p data-bigway-status role="status"></p>',
   ].join("");
 
   const picker = panel.querySelector<HTMLSelectElement>("[data-bigway-flyer]")!;

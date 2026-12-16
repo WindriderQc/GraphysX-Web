@@ -58,7 +58,7 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
     const center = bounds.getCenter(new Vector3());
     const half = bounds.getSize(new Vector3()).multiplyScalar(.5);
     const direction = (
-      picker.value === BALLZ2015_FORMATION_TAG ? new Vector3(.12, .4, 1) :
+      picker.value === BALLZ2015_FORMATION_TAG ? new Vector3(.12, 1.25, 1) :
       picker.value === BALLZ2015_BOXES_TAG ? new Vector3(.3, .41, -1) :
       picker.value === BALLZ2015_POSITION_TEXT || picker.value === BALLZ2015_STOCKROOM_ZACK ? new Vector3(.08, .16, 1) :
       new Vector3(.95, .62, 1)
@@ -91,7 +91,7 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
   };
 
   const bigWay = mountBigWay(host, animate, frame);
-  panel.insertBefore(bigWay.panel, panel.lastElementChild);
+  panel.append(bigWay.panel);
   const syncView = () => {
     ride.hidden = picker.value !== BALLZ2015_LIFT_TAG;
     bigWay.panel.hidden = picker.value !== BALLZ2015_FORMATION_TAG;

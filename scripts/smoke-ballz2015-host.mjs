@@ -62,6 +62,7 @@ const bigWayPreview = "ballz2015-formation";
 const fixturePath = fileURLToPath(new URL("./fixtures/prototypes/bigway-serialization-example.xml", import.meta.url));
 const formationTracks = scene => scene.entities
   .filter(entity => entity.tags?.includes(bigWayPreview))
+  .toSorted((first, second) => first.id.localeCompare(second.id))
   .map(entity => entity.behaviors?.find(behavior => behavior.id === bigWayId));
 const movedPosition = [-23, 3, -16];
 
