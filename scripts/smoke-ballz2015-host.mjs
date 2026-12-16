@@ -84,6 +84,7 @@ async function proveBigWayMotion(elapsed) {
     const second = world.getEntityObject("ballz2015-flyer-2");
     const track = api.exportDocument().entities.find(entity => entity.id === "ballz2015-flyer-1")
       .behaviors.find(behavior => behavior.id === id);
+    if (!track) throw new Error("Missing BigWay track. " + document.querySelector("[data-bigway-status]")?.textContent);
     const seconds = track.startSeconds + elapsed - world.getClock().elapsedSeconds;
     if (!(seconds > 0)) throw new Error("The BigWay clip has already passed the sample");
     api.step(seconds);
@@ -116,6 +117,7 @@ try {
     assert.deepEqual([flyer.geometry.width, flyer.geometry.height, flyer.geometry.depth], [1.5, 1.5, 1.5]);
     assert.equal(flyer.material.texture.id, "zack");
     assert.equal(flyer.material.color, index === 0 ? "#00ff00" : "#ffffff");
+    assert.equal(flyer.physics.mode, "static");
   }
   assert.deepEqual(entity("ballz2015-flame").transform.position, [5, 5, 0]);
   const boxes = original.entities.filter(value => value.tags?.includes("ballz2015-boxes"));
@@ -274,6 +276,7 @@ try {
   assert.deepEqual(authored.entities.find(value => value.id === lift.id).behaviors, lift.behaviors);
   assert.equal(authored.entities.filter(value => value.tags?.includes("ballz2015-formation")).length, 8);
   const authoredTracks = formationTracks(authored);
+  assert.ok(authored.entities.filter(entity => entity.tags?.includes(bigWayPreview)).every(entity => entity.physics.mode === "kinematic"));
   assert.ok(authoredTracks.every(track => track?.startSeconds === 0 && track.loop === false && track.positions.length === 4));
   assert.deepEqual(authoredTracks[0].positions.at(-1), [3, ...movedPosition]);
   assert.deepEqual(authoredTracks[1].positions.at(-1), [3, -20, 2, -20]);
@@ -298,16 +301,21 @@ try {
   await page.locator(".gx-bigway summary").click();
   await page.getByRole("button", { name: "Placer le cube", exact: true }).waitFor();
   await capture("bigway-formation-390");
+  await page.locator("[data-bigway-file]").setInputFiles(fixturePath);
+  await page.getByText(/^3 poses/).waitFor();
   await page.selectOption("[data-host-view]", "ballz2015-fire");
   await capture("ballz2015-fire-390");
-  await page.click("[data-host-back]");
+  await page.click("[data-host-play]");
+  await page.getByText("Ramasse deux anneaux · clic maintenu ou flèches", { exact: true }).waitFor();
+  assert.deepEqual(formationTracks(await sceneDocument(page)), nativePaths.map(track => ({ ...track, startSeconds: 0 })));
+  await page.click("[data-course-back]");
   await page.locator("[data-ring-host]").waitFor();
   assert.deepEqual(errors, []);
   await writeFile(path.join(output, "ballz2015-host.json"), JSON.stringify({
     passed: true, flyerCount: flyers.length, sourceDynamicBoxes: boxes.length, frameSequence: [1, 2, 3, 4, 5, 6, 7, 8, 1],
     riderDisplaced: true, sliderReturned: true, studioAfterRestart: true,
     stockroomFlight: true, stockroomMagician: true, nativePositionText: drawnText, editedPositionTextReopened: true,
-    bigWay: { synchronizedCubes: authoredTracks.length, poses: 4, rotations: true, legacyFixtureImported: true, xmlReimported: true, playedAfterReopen: true },
+    bigWay: { synchronizedCubes: authoredTracks.length, poses: 4, rotations: true, legacyFixtureImported: true, xmlReimported: true, playedAfterReopen: true, courseHandoff: true },
   }) + "\n");
   console.log("PASS BallZ2015 BigWay capture, native XML import and editable Studio reload, StockRoom flight and panel, slider and flame cycle");
 } finally {

@@ -89,7 +89,10 @@ export function mountBigWay(host: PlatformHost, animate: (active: boolean) => vo
         commands.push({ op: "detach-behavior", id, behaviorId: BIGWAY_BEHAVIOR });
       }
       if (pose) commands.push({ op: "update", id, patch: { transform: pose[index] } });
-      if (clip) commands.push({ op: "attach-behavior", id, behavior: bigWayTrack(clip[index], start) });
+      if (clip) {
+        if (entity.physics?.mode === "static") commands.push({ op: "update", id, patch: { physics: { mode: "kinematic" } } });
+        commands.push({ op: "attach-behavior", id, behavior: bigWayTrack(clip[index], start) });
+      }
     });
     const result = api.transaction(commands);
     if (!result.ok) throw new Error(result.error ?? "La formation n’a pas pu être modifiée.");
@@ -135,6 +138,7 @@ export function mountBigWay(host: PlatformHost, animate: (active: boolean) => vo
     if (!paths) return;
     editWorld(null, paths);
     animate(true);
+    report();
     frame();
   }));
   panel.querySelector("[data-bigway-import]")!.addEventListener("click", () => file.click());
@@ -208,6 +212,7 @@ export function mountBigWay(host: PlatformHost, animate: (active: boolean) => vo
           return {
             ...entity,
             transform: { ...entity.transform, ...clips[index][0] },
+            physics: entity.physics?.mode === "static" ? { ...entity.physics, mode: "kinematic" } : entity.physics,
             behaviors: [...(entity.behaviors ?? []).filter(behavior => behavior.id !== BIGWAY_BEHAVIOR), bigWayTrack(clips[index])],
           };
         }),
