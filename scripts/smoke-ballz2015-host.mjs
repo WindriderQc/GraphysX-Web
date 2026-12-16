@@ -36,10 +36,14 @@ const closeEnough = (actual, expected, tolerance = 1e-5) => assert.ok(
 );
 
 async function flameCycle() {
+  await page.waitForFunction(() => Boolean(window.__GRAPHYSX_HOST__?.world.getEntityObject("ballz2015-flame")
+    ?.children.find(object => object.isSprite)?.material.map));
   return page.evaluate(() => {
     const { api, world } = window.__GRAPHYSX_HOST__;
-    const current = () => Array.from({ length: 8 }, (_, index) => index + 1)
-      .filter(index => world.getEntityObject("ballz2015-flame-frame-" + index).visible);
+    const fire = world.getEntityObject("ballz2015-flame");
+    const sprites = fire.children.filter(object => object.isSprite);
+    const [sprite] = sprites;
+    const current = () => sprite.material.map.name;
     api.pause(true);
     const now = world.getClock().elapsedSeconds;
     const start = (Math.floor(now / .8) + 1) * .8 + .025;
@@ -49,10 +53,19 @@ async function flameCycle() {
       api.step(.1);
       frames.push(current());
     }
-    return frames;
+    return {
+      frames, spriteCount: sprites.length, pivot: sprite.center.toArray(),
+      bounds: [sprite.boundingBox.min.toArray(), sprite.boundingBox.max.toArray()],
+      alphaTest: sprite.material.alphaTest, depthWrite: sprite.material.depthWrite,
+      position: fire.position.toArray().map(value => value + 0), scale: fire.scale.toArray(),
+    };
   });
 }
-const expectedCycle = [[1], [2], [3], [4], [5], [6], [7], [8], [1]];
+const expectedCycle = {
+  frames: [1, 2, 3, 4, 5, 6, 7, 8, 1].map(index => `/assets/ports/ballz2015-host-v1/flame${index}.jpg`),
+  spriteCount: 1, pivot: [.5, 0], bounds: [[-.5, 0, 0], [.5, 1, 0]],
+  alphaTest: 128 / 255, depthWrite: true, position: [5, 5, 0], scale: [8, 6, 1],
+};
 const flight = JSON.parse(await readFile(new URL("./fixtures/prototypes/ballz2015-motion.json", import.meta.url), "utf8"));
 const textId = "ballz2015-position-text";
 const airplaneId = "ballz2015-stockroom-airplane";
@@ -207,8 +220,9 @@ try {
   await page.selectOption("[data-host-view]", "ballz2015-shader");
   await capture("ballz2015-source-cube-shader");
   await page.selectOption("[data-host-view]", "ballz2015-lift");
-  const firstFire = entity("ballz2015-flame-frame-1");
-  assert.equal(firstFire.behaviors[0].durationSeconds, .8);
+  const fire = entity("ballz2015-flame");
+  assert.equal(fire.billboardCycle, "tv3d-ballz2015-fire");
+  assert.equal(original.entities.filter(value => value.tags?.includes("ballz2015-fire")).length, 1);
   const idle = await stepLift(2);
   idle.floor.forEach((value, index) => closeEnough(value, lift.transform.position[index], .02));
   await beginLiftTrial("[data-host-ride]");
@@ -234,6 +248,8 @@ try {
   await page.selectOption("[data-host-view]", "ballz2015-fire");
   assert.deepEqual(await formationOccluderMasks(), normalLayers);
   await capture("ballz2015-fire");
+  await page.evaluate(() => window.__GRAPHYSX_HOST__.frameView([19, 8, 0], [5, 8, 0], 0));
+  await capture("ballz2015-fire-side");
 
   await page.selectOption("[data-host-view]", bigWayPreview);
   await page.locator(".gx-bigway summary").click();
@@ -315,8 +331,6 @@ try {
   await page.waitForFunction(id => window.__GRAPHYSX__?.exportDocument()?.id === id, authored.id);
   assert.deepEqual(canonicalScene(await sceneDocument(page)), canonicalScene(authored));
   await page.waitForFunction(ids => ids.every(id => window.__GRAPHYSX__.query({ ids: [id] })[0]?.asset?.status === "ready"), [textId, airplaneId]);
-  await page.waitForFunction(() => window.__GRAPHYSX__.query({ tag: "ballz2015-fire" })
-    .filter(entity => entity.type === "model").every(entity => entity.asset.status === "ready"));
   const reopenedLift = await stepLift(.5);
   assert.ok(reopenedLift.floor[2] < -40.12, "the saved joint and gate trial still move in a new browser");
   await proveBigWayMotion(1.5);
@@ -329,6 +343,7 @@ try {
   await page.locator("[data-bigway-file]").setInputFiles(fixturePath);
   await page.getByText(/^3 poses/).waitFor();
   await page.selectOption("[data-host-view]", "ballz2015-fire");
+  assert.deepEqual(await flameCycle(), expectedCycle);
   await capture("ballz2015-fire-390");
   await page.click("[data-host-play]");
   await page.getByText("Ramasse deux anneaux · clic maintenu ou flèches", { exact: true }).waitFor();

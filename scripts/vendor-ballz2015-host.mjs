@@ -20,7 +20,8 @@ async function archiveFile(name, sha) {
   return bytes;
 }
 
-for (const [name, sha] of source.sources) await archiveFile(name, sha);
+const nativeSources = new Map();
+for (const [name, sha] of source.sources) nativeSources.set(name, (await archiveFile(name, sha)).toString("latin1"));
 for (const texture of source.reusedTextures) {
   await archiveFile(texture.path, texture.sha256);
   assert.equal(sha256(await readFile(publicFile(texture.url))), texture.sha256, texture.url);
@@ -44,12 +45,19 @@ if (check) {
   await writeFile(publicFile(cubeNormal.url), originalNormal);
 }
 
-const { width, height, frames } = source.fire;
+const { position: [x, y, z], width, height, frames, framesPerSecond, rotationAtCenter } = source.fire;
+const sceneCpp = nativeSources.get("3DScenes.cpp");
+assert.ok(sceneCpp.includes("LoadTexture(FullPath, FullName, -1, -1, cTV_COLORKEY_BLACK)"), "BallZ2015 flame key colour");
+assert.ok(sceneCpp.includes(`CreateTextureCycle(${frames.length}, iFlamesTex, ${framesPerSecond}, "Flames")`), "BallZ2015 flame rate");
+assert.ok(sceneCpp.includes(`BILLBOARD, "Flame", NULL, iFlamesTexCycle, cTV_3DVECTOR(${x}, ${y}, ${z}), cTV_3DVECTOR(${width}, ${height}, 0)`), "BallZ2015 flame pose");
+assert.match(sceneCpp, /SetBlendingMode\(cTV_BLEND_ALPHA\);\s+clSceneStaff->cl3DObjMgr->VecObjects\.back\(\)->Mesh->SetAlphaTest\(true\);/);
+assert.ok(nativeSources.get("3DObject.cpp").includes(
+  `CreateBillboard(Texture, Pos.x, Pos.y, Pos.z, Scale.x, Scale.y, name, ${rotationAtCenter})`,
+), "BallZ2015 flame pivot");
 const half = width / 2;
 for (const [index, frame] of frames.entries()) {
   const original = await archiveFile(frame.path, frame.sha256);
-  // Studio can replay the original frames without an application-specific renderer.
-  // Two crossing quads keep the cutout visible from every fixed inspection angle.
+  // Preserve the crossed-quad models for Studio documents saved before the sprite port.
   const model = {
     source: source.archive + "/" + frame.path,
     meshes: [{

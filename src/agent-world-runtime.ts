@@ -76,7 +76,7 @@ import {
   assertAuthoredWorldEntityNamespaces,
 } from "../server/host-entity-id-policy.mjs";
 import { assertBillboardCycle, assertWorldDefinition, WORLD_ENTITY_TYPES } from "../server/scene-document.mjs";
-import { ArchiveBillboardCycle } from "./archive-billboard-cycle";
+import { ArchiveBillboardCycle, type ArchiveBillboardCycleId } from "./archive-billboard-cycle";
 import { PathRescue } from "./path-rescue";
 import { isHeadless } from "./headless";
 import { validateVehicleDefinition } from "../server/vehicle-definition.mjs";
@@ -710,7 +710,7 @@ export type AgentWorldEntityDefinition = {
   type: AgentWorldEntityType;
   parentId?: string;
   /** A camera-facing texture cycle, carried by a regular scene group. */
-  billboardCycle?: "tv3d-fire";
+  billboardCycle?: ArchiveBillboardCycleId;
   transform?: Partial<AgentWorldTransform>;
   material?: Partial<AgentWorldMaterial>;
   /**
@@ -1001,7 +1001,7 @@ export type AgentWorldEntityState = {
   id: string;
   label: string;
   type: AgentWorldEntityType;
-  billboardCycle?: "tv3d-fire";
+  billboardCycle?: ArchiveBillboardCycleId;
   parentId: string | null;
   position: AgentWorldVector3;
   rotationDegrees: AgentWorldVector3;
@@ -1367,7 +1367,7 @@ type ResolvedEntity = {
   label: string;
   type: AgentWorldEntityType;
   parentId: string | null;
-  billboardCycle?: "tv3d-fire";
+  billboardCycle?: ArchiveBillboardCycleId;
   transform: AgentWorldTransform;
   material: AgentWorldMaterial;
   modelMaterialOverrides: AgentWorldModelMaterialOverrides;
@@ -5201,7 +5201,7 @@ function createEntityObject(definition: ResolvedEntity): Object3D {
   if (definition.type === "mesh") return createInlineMeshObject(definition);
   if (definition.type === "group") {
     const group = new Group();
-    if (definition.billboardCycle) group.add(new ArchiveBillboardCycle());
+    if (definition.billboardCycle) group.add(new ArchiveBillboardCycle(definition.billboardCycle));
     return group;
   }
   if (definition.type === "agent") return createAgentAvatar(definition);

@@ -20,9 +20,10 @@ export function assertWorldDefinition(definition) {
 }
 
 export function assertBillboardCycle(entity) {
-  if (entity.billboardCycle !== undefined && (entity.type !== "group" || entity.billboardCycle !== "tv3d-fire")) {
-    throw new Error("A TV3D billboard cycle needs a group entity");
-  }
+  const cycle = entity.billboardCycle;
+  if (cycle === undefined) return;
+  if (entity.type !== "group") throw new Error("A TV3D billboard cycle needs a group entity");
+  if (cycle !== "tv3d-fire" && cycle !== "tv3d-ballz2015-fire") throw new Error("Unknown TV3D billboard cycle");
 }
 
 const RULES_SCHEMA = "graphysx.agent-rules/v1";
