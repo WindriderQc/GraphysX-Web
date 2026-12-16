@@ -113,6 +113,7 @@ try {
         if (action === "provenance") {
           const source = page.locator(".gx-cubz-source");
           assert.equal(await source.evaluate(details => details.open), true);
+          assert.match(await source.locator("p").first().textContent(), /Certaines touches de la maquette restaient sans action/);
           assert.deepEqual(await source.locator("code").allTextContents(), ["BtnExit.tvm", "fleche.TVM"]);
         }
         if (["front", "back", "top", "frame"].includes(action)) {
