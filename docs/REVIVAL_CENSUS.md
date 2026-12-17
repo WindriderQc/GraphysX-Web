@@ -141,7 +141,7 @@ Source : 2. ArduinoGUI screen flow, ligne 63 du recensement. État daté : `PART
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Le banc Newton couvre l’inertie, le rebond, le roulement et les contacts successifs. Les sorties de jonction et les tours complets restent à qualifier. L’éclairage ponctuel reprend l’effet de portée mesuré en TV3D. Le décalage de hauteur et la normale Metal03 exacte du Level 3 restent à retrouver.
+À poursuivre : Le banc Newton couvre l’inertie, le rebond, le roulement et quatre tours sur les Levels 1 et 2. Le rejeu diagonal du Level 1 peut encore manquer l’arrivée. Les collisions bille-humains et le tour complet du Level 3 restent à qualifier. L’éclairage ponctuel reprend l’effet de portée mesuré en TV3D. Le décalage de hauteur et la normale Metal03 exacte du Level 3 restent à retrouver.
 
 Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [src/arduino-game-effects.ts](../src/arduino-game-effects.ts), [src/arduino-records.ts](../src/arduino-records.ts), [src/agent-world-wander.ts](../src/agent-world-wander.ts), [src/native-ball-mouse-drive.ts](../src/native-ball-mouse-drive.ts), [public/assets/ports/arduino-native/controls-v1.json](../public/assets/ports/arduino-native/controls-v1.json), [public/assets/ports/arduino-native/materials-v1.json](../public/assets/ports/arduino-native/materials-v1.json), [public/assets/ports/native-gameplay-v5.json](../public/assets/ports/native-gameplay-v5.json).
 
@@ -384,7 +384,7 @@ Source : 4. Authored BallZ arenas, ligne 105 du recensement. État daté : `PART
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux → ArduinoGUI Level 1 — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Qualifier le suivi TV3D et les tours complets. Le banc sur 390 pas reproduit le roulement avec un départ au centre d’une case à 0,174 unité près. À la jonction d’origine, Newton et Rapier font sortir la bille sur des côtés différents.
+À poursuivre : Qualifier le suivi TV3D et le rejeu diagonal. La bille retrouve sa sortie à la jonction d’origine. Les deux tours principaux se terminent sous Newton et Rapier avec les mêmes points de souris.
 
 Implémentation / données : [src/archive-ballz-levels.ts](../src/archive-ballz-levels.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [src/native-games-app.ts](../src/native-games-app.ts), [src/ballz-play.ts](../src/ballz-play.ts), [src/content/arduino-arenas.json](../src/content/arduino-arenas.json), [public/assets/ports/native-gameplay-v5.json](../public/assets/ports/native-gameplay-v5.json), [docs/NATIVE_GAMEPLAY_REVIVAL.md](../docs/NATIVE_GAMEPLAY_REVIVAL.md).
 
@@ -400,7 +400,7 @@ Source : 4. Authored BallZ arenas, ligne 106 du recensement. État daté : `PART
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level2` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux → ArduinoGUI Level 2 — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Mesurer les collisions bille-humains et les tours complets. Le banc sur 390 pas donne 0,127 unité d’écart maximal en partant du centre d’une case. La réception à la jonction d’origine peut dévier vers un autre côté.
+À poursuivre : Mesurer les collisions bille-humains en course. Le collider arrondi ramène la sortie de la jonction au pas 89, contre 90 dans Newton. Les deux tours principaux se terminent avec les mêmes points de souris.
 
 Implémentation / données : [src/archive-ballz-levels.ts](../src/archive-ballz-levels.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [src/native-games-app.ts](../src/native-games-app.ts), [src/ballz-play.ts](../src/ballz-play.ts), [src/content/arduino-arenas.json](../src/content/arduino-arenas.json), [public/assets/ports/native-gameplay-v5.json](../public/assets/ports/native-gameplay-v5.json), [docs/NATIVE_GAMEPLAY_REVIVAL.md](../docs/NATIVE_GAMEPLAY_REVIVAL.md).
 

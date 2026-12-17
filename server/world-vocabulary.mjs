@@ -130,6 +130,7 @@ const describe = {
     linearDamping: "Optional linear damping0..100; unchanged default0.08.", angularDamping: "Optional angular damping0..100; unchanged default0.08.",
     gravityScale: "Optional body gravity multiplier from 0 to 10. Defaults to 1.",
     principalInertia: "Optional three positive moments about the local body axes in mass × world-unit². Affects dynamic bodies. Null uses the collider geometry.",
+    boxEdgeRadius: "Corner radius in local geometry units for a static box collider. Zero uses sharp edges. Rounding preserves the box's outer bounds.",
     mode: "static never moves; dynamic falls and collides; kinematic moves by behaviors; trigger only notices crossings.",
     mass: "Kilograms, dynamic bodies.", material: "Named friction/restitution preset.", friction: "0..1.", restitution: "Bounciness 0..1.",
     linearVelocity: "Initial m/s.", angularVelocity: "Initial rad/s.", collider: "Models: auto, convex-hull, or static trimesh. Inline meshes: explicit convex-hull or static trimesh; auto is refused.",

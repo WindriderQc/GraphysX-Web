@@ -27,7 +27,7 @@
     },
     {
       "title": "4. Règles, HUD, caméras et petits jeux",
-      "work": "Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Qualifier les contacts extrêmes de Suzanne, le solveur et les matières de BallZ18, ainsi que les sorties de jonction, les collisions bille-humains et les tours complets d’ArduinoGUI. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. Chercher un hôte et des acteurs ZombieKiller natifs aboutis.",
+      "work": "Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Qualifier les contacts extrêmes de Suzanne, le solveur et les matières de BallZ18, ainsi que les collisions bille-humains et le tour complet du Level 3 d’ArduinoGUI. Les deux premiers Levels reprennent les sorties de jonction mesurées sur Newton. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. Chercher un hôte et des acteurs ZombieKiller natifs aboutis.",
       "references": ["NATIVE_GAMEPLAY_REVIVAL.md", "BALLZ18_REVIVAL.md", "ZOMBIEKILLER_REVIVAL.md"]
     },
     {
@@ -363,7 +363,7 @@
       },
       "disposition": "mapped-current",
       "current": "Les trois profils ArduinoGUI retrouvent les vingt anneaux, leurs jetons, leur jet rouge, le score et le record par niveau, le tracé du dernier tour, la caméra orbitale, la piste et le sauvetage AirplaneLP. Les sols reprennent leurs textures à 6 × 6, et les dix humains du Level 2 retrouvent leurs flammes, la fumée et leurs déplacements. La bille vise au sol et roule par couple progressif pendant le clic. Le panneau Arduino pilote le robot PhysXRobot, accessible au laboratoire en simulation.",
-      "remaining": "Le banc Newton couvre l’inertie, le rebond, le roulement et les contacts successifs. Les sorties de jonction et les tours complets restent à qualifier. L’éclairage ponctuel reprend l’effet de portée mesuré en TV3D. Le décalage de hauteur et la normale Metal03 exacte du Level 3 restent à retrouver.",
+      "remaining": "Le banc Newton couvre l’inertie, le rebond, le roulement et quatre tours sur les Levels 1 et 2. Le rejeu diagonal du Level 1 peut encore manquer l’arrivée. Les collisions bille-humains et le tour complet du Level 3 restent à qualifier. L’éclairage ponctuel reprend l’effet de portée mesuré en TV3D. Le décalage de hauteur et la normale Metal03 exacte du Level 3 restent à retrouver.",
       "implementation": [
         "src/ballz-level-scene.ts",
         "src/native-games-scene.ts",
@@ -933,7 +933,7 @@
       },
       "disposition": "mapped-current",
       "current": "ArduinoGUI sur la grille ClearBlue de 106 blocs T. La bille peut sortir par les bords ouverts. Le sélecteur, les jetons, le suivi, les tours continus et le score par pourcentage sont distincts du défi Archive Cup.",
-      "remaining": "Qualifier le suivi TV3D et les tours complets. Le banc sur 390 pas reproduit le roulement avec un départ au centre d’une case à 0,174 unité près. À la jonction d’origine, Newton et Rapier font sortir la bille sur des côtés différents.",
+      "remaining": "Qualifier le suivi TV3D et le rejeu diagonal. La bille retrouve sa sortie à la jonction d’origine. Les deux tours principaux se terminent sous Newton et Rapier avec les mêmes points de souris.",
       "implementation": [
         "src/archive-ballz-levels.ts",
         "src/native-games-scene.ts",
@@ -985,7 +985,7 @@
       },
       "disposition": "mapped-current",
       "current": "ArduinoGUI sur 140 blocs Z sous LostValley. Les dix humains se déplacent sans foule supplémentaire. Le sélecteur, le HUD de jetons et les tours continus avec score et suivi sont séparés de la Cup.",
-      "remaining": "Mesurer les collisions bille-humains et les tours complets. Le banc sur 390 pas donne 0,127 unité d’écart maximal en partant du centre d’une case. La réception à la jonction d’origine peut dévier vers un autre côté.",
+      "remaining": "Mesurer les collisions bille-humains en course. Le collider arrondi ramène la sortie de la jonction au pas 89, contre 90 dans Newton. Les deux tours principaux se terminent avec les mêmes points de souris.",
       "implementation": [
         "src/archive-ballz-levels.ts",
         "src/native-games-scene.ts",

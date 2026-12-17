@@ -104,6 +104,7 @@ describe("the published world vocabulary", () => {
     assert.deepEqual(field("entity", "decay").range, [0, 4]);
     assert.deepEqual(field("physics", "mass").range, [0, 100_000]);
     assert.deepEqual(field("physics", "principalInertia").range, [1e-8, 1e12]);
+    assert.deepEqual(field("physics", "boxEdgeRadius").range, [0, 10_000]);
     assert.deepEqual(field("dayNight", "cycleSeconds").range, [5, 86_400]);
     assert.deepEqual(field("dayNight", "phaseOffset").range, [0, 1]);
     assert.deepEqual(field("envelope", "fogFar").range, [0, 100_000]);

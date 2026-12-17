@@ -46,7 +46,7 @@ interface PhysicsShapePlacement {
 
 export type PhysicsShapeDefinition = PhysicsShapePlacement & (
   | { kind: "sphere"; radius: number }
-  | { kind: "box"; halfExtents: PhysicsVector3 }
+  | { kind: "box"; halfExtents: PhysicsVector3; edgeRadius?: number }
   /** Canonical cylinder/cone axis is local +Y. A zero top radius describes a cone. */
   | { kind: "cylinder"; radiusTop: number; radiusBottom: number; height: number; segments?: number }
   /** Infinite plane whose canonical normal is local +Y. */
