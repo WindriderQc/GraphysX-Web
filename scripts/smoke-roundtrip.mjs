@@ -201,14 +201,16 @@ try {
       check("receiveShadow(true)", "flags", true, { state: s2.receiveShadow, object: mesh2 ? mesh2.receiveShadow : undefined }, { before: false });
     }
 
-    // ================= LIGHT: intensity / distance =================
+    // ================= LIGHT: intensity / distance / decay =================
     {
       const before = stateOf("pl1");
-      api.update("pl1", { intensity: 2.5, distance: 25 });
+      api.update("pl1", { intensity: 2.5, distance: 25, decay: 0 });
       const s = stateOf("pl1");
       const o = objectOf("pl1");
-      check("intensity", "light", 2.5, { state: s.intensity, object: o && o.isLight ? o.intensity : undefined }, { before: before.intensity });
-      check("distance", "light", 25, { state: s.distance, object: o && o.isPointLight ? o.distance : undefined }, { before: before.distance });
+      const light = o?.children.find(child => child.isPointLight);
+      check("intensity", "light", 2.5, { state: s.intensity, object: light?.intensity }, { before: before.intensity });
+      check("distance", "light", 25, { state: s.distance, object: light?.distance }, { before: before.distance });
+      check("decay", "light", 0, { state: s.decay, export: exportOf("pl1", api.exportDocument()).decay, object: light?.decay }, { before: before.decay });
       // The origin marker sphere: `marker:false` is how a composed scene keeps the light
       // without the lightbulb. Object-observable (a Mesh child of the light group), and
       // left false through the reload section so the only-when-false serialization is
@@ -610,7 +612,7 @@ try {
       box1: (e) => e.material.color,
       geo1: (e) => e.geometry.width,
       geo2: (e) => e.geometry.tube,
-      pl1: (e) => [e.intensity, e.marker],
+      pl1: (e) => [e.intensity, e.distance, e.decay, e.marker],
       em1: (e) => e.emitter.rate,
       terr1: (e) => e.terrain.heightScale,
       wat1: (e) => e.water.color,

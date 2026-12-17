@@ -27,7 +27,7 @@
     },
     {
       "title": "4. Règles, HUD, caméras et petits jeux",
-      "work": "Le sélecteur Suzanne propose les trois choix de la maquette CEGUI comme variantes Web. Relier les autres destinations, vérifier les helpers de score, caméra et fin de course, puis les contrôleurs et poses manquants des arènes ASCII et des pistes de 2011. Qualifier les contacts extrêmes de Suzanne, le solveur et les matières de BallZ18, et ArduinoGUI sur Newton, la lumière et la matière du Level 3. Chercher un hôte et des acteurs ZombieKiller natifs aboutis.",
+      "work": "Le sélecteur Suzanne propose les trois choix de la maquette CEGUI comme variantes Web. Relier les autres destinations, vérifier les helpers de score, caméra et fin de course, puis les contrôleurs et poses manquants des arènes ASCII et des pistes de 2011. Qualifier les contacts extrêmes de Suzanne, le solveur et les matières de BallZ18, ainsi que les sorties de jonction, les collisions bille-humains et les tours complets d’ArduinoGUI. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. Chercher un hôte et des acteurs ZombieKiller natifs aboutis.",
       "references": ["NATIVE_GAMEPLAY_REVIVAL.md", "BALLZ18_REVIVAL.md", "ZOMBIEKILLER_REVIVAL.md"]
     },
     {
@@ -363,7 +363,7 @@
       },
       "disposition": "mapped-current",
       "current": "Les trois profils ArduinoGUI retrouvent les vingt anneaux, leurs jetons, leur jet rouge, le score et le record par niveau, le tracé du dernier tour, la caméra orbitale, la piste et le sauvetage AirplaneLP. Les sols reprennent leurs textures à 6 × 6, et les dix humains du Level 2 retrouvent leurs flammes, la fumée et leurs déplacements. La bille vise au sol et roule par couple progressif pendant le clic. Le panneau Arduino pilote le robot PhysXRobot, accessible au laboratoire en simulation.",
-      "remaining": "Les contacts et l’inertie Newton, le décalage de hauteur et l’éclairage TV3D restent à qualifier. Le chemin exact de la normale Metal03 du Level 3 est introuvable dans l’archive inspectée. Le port cale la rampe de couple sur 60 mises à jour par seconde et cadence les virages sur Rapier.",
+      "remaining": "Le banc Newton couvre l’inertie, le rebond, le roulement et les contacts successifs. Les sorties de jonction et les tours complets restent à qualifier. L’éclairage ponctuel reprend l’effet de portée mesuré en TV3D. Le décalage de hauteur et la normale Metal03 exacte du Level 3 restent à retrouver.",
       "implementation": [
         "src/ballz-level-scene.ts",
         "src/native-games-scene.ts",
@@ -933,7 +933,7 @@
       },
       "disposition": "mapped-current",
       "current": "ArduinoGUI sur la grille ClearBlue de 106 blocs T. La bille peut sortir par les bords ouverts. Le sélecteur, les jetons, le suivi, les tours continus et le score par pourcentage sont distincts du défi Archive Cup.",
-      "remaining": "Comparer le suivi TV3D et les contacts successifs en course. Le saut Web vérifie le contact à 60 Hz, sans reproduire le compteur global du callback Newton.",
+      "remaining": "Qualifier le suivi TV3D et les tours complets. Le banc sur 390 pas reproduit le roulement avec un départ au centre d’une case à 0,174 unité près. À la jonction d’origine, Newton et Rapier font sortir la bille sur des côtés différents.",
       "implementation": [
         "src/archive-ballz-levels.ts",
         "src/native-games-scene.ts",
@@ -985,7 +985,7 @@
       },
       "disposition": "mapped-current",
       "current": "ArduinoGUI sur 140 blocs Z sous LostValley. Les dix humains se déplacent sans foule supplémentaire. Le sélecteur, le HUD de jetons et les tours continus avec score et suivi sont séparés de la Cup.",
-      "remaining": "Mesurer les collisions bille-humains et le rendu des lumières TV3D en situation. Le banc Newton couvre la bille contre sol et mur.",
+      "remaining": "Mesurer les collisions bille-humains et les tours complets. Le banc sur 390 pas donne 0,127 unité d’écart maximal en partant du centre d’une case. La réception à la jonction d’origine peut dévier vers un autre côté.",
       "implementation": [
         "src/archive-ballz-levels.ts",
         "src/native-games-scene.ts",
@@ -1036,8 +1036,8 @@
         "datedFinding": "Exact 20×19 M/r layout, 20 checkpoints, `$` spawn, four posts, three laps, source 0.3-radius BallZ, NightSky, Alien02 floor and archived best time are live; the Metal03 texture family survives but has no proven Level 3 binding, while camera/light/handling remain"
       },
       "disposition": "mapped-current",
-      "current": "ArduinoGUI sous NightSky sur 178 plateformes et un sol carré de 20 unités. Les 20 anneaux surélevés, le saut, les portes, le score et la caméra se conservent dans le Studio. La Cup reste une course Web.",
-      "remaining": "Retrouver Metal03_normal.bmp sans suffixe et mesurer le relief TV3D, le suivi après changement de grille et les contacts sur les arêtes.",
+      "current": "ArduinoGUI sous NightSky sur 178 plateformes et un sol carré de 20 unités. Les 20 anneaux surélevés, le saut, les portes, le score, la caméra et les lampes à portée TV3D se conservent dans le Studio. Le rejeu du départ d’origine s’écarte au plus de 0,214 unité de Newton sur 390 pas. La Cup reste une course Web.",
+      "remaining": "Metal03_normal.bmp sans suffixe manque dans les copies et les 153 conteneurs inspectés. Le relief exact, le suivi après changement de grille et les tours complets restent à qualifier.",
       "implementation": [
         "src/archive-level3-scene.ts",
         "src/native-games-scene.ts",

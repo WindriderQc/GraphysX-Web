@@ -92,6 +92,7 @@ const describe = {
     physics: "Rigid body: `mode` static|dynamic|kinematic|trigger, mass, material, friction, restitution, velocities.",
     intensity: "Lights only: brightness (point lights read well between 2 and 8).",
     distance: "Point lights only: range in metres.",
+    decay: "Point-light distance exponent. Defaults to 2 for inverse square. Use 0 for a range-only fade.",
     marker: "Point lights only: draw the small bulb sphere (default true).",
     visible: "Hidden entities still exist and can be toggled.",
     castShadow: "Mesh casts shadows.",
@@ -250,7 +251,7 @@ export function buildWorldVocabulary({ descriptors = {} } = {}) {
       ...(type === "model" ? { requires: ["asset"] } : {}),
       ...(type === "mesh" ? { requires: ["mesh"], collider: "Explicit convex-hull, or static trimesh; auto is refused." } : {}),
       ...(type === "sound" ? { requires: ["sound.source"] } : {}),
-      ...(type.endsWith("-light") ? { fields: ["intensity", ...(type === "point-light" ? ["distance", "marker"] : [])] } : {}),
+      ...(type.endsWith("-light") ? { fields: ["intensity", ...(type === "point-light" ? ["distance", "decay", "marker"] : [])] } : {}),
     };
   }
 

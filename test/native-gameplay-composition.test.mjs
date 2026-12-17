@@ -13,7 +13,7 @@ import {validateStoredSceneDefinition} from '../server/scene-commands.mjs';
 import {productAssetManifest} from '../scripts/product-assets.mjs';
 const out=await fs.mkdtemp(path.join(tmpdir(),'graphysx-native-gameplay-contract-'));
 await build({configFile:false,publicDir:false,logLevel:'silent',ssr:{noExternal:true},build:{ssr:true,outDir:out,minify:false,rollupOptions:{input:{contract:'test/fixtures/native-gameplay-contract-entry.ts'},output:{format:'es',entryFileNames:'[name].mjs'}}}});
-const {composeNativeGame,parseLevelAscii,AgentWorldRuntime,createAgentWorldApi,sampleRescuePath}=await import(pathToFileURL(path.join(out,'contract.mjs')).href);
+const {composeNativeGame,parseLevelAscii,AgentWorldRuntime,createAgentWorldApi,sampleRescuePath,advanceNativeBallThrottle}=await import(pathToFileURL(path.join(out,'contract.mjs')).href);
 after(async()=>{const relative=path.relative(path.resolve(tmpdir()),path.resolve(out));assert.ok(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative)&&path.basename(out).startsWith('graphysx-native-gameplay-contract-'));await fs.rm(out,{recursive:true,force:true});});
 const source=JSON.parse(await fs.readFile('public/assets/ports/native-gameplay-v5.json')),unity=JSON.parse(await fs.readFile('public/assets/ports/archive-ballz18.json'));
 const tv3dFlight = JSON.parse(await fs.readFile('scripts/fixtures/suzanne-airplane/tv3d-motion.json', 'utf8'));
@@ -127,7 +127,7 @@ test('ArduinoGUI reproduces the pinned grids without Cup boundaries, second crow
   assert.ok(!d.entities.some(e => ['terrain','crowd'].includes(e.type) || e.tags?.includes('start')));
   const lamps = d.entities.filter(e => e.type === 'point-light').sort((a,b) => a.id.localeCompare(b.id));
   assert.deepEqual(lamps.map(e => e.transform.position), [native([8,20,8]), native([32,20,32])]);
-  assert.ok(lamps.every(e => e.distance === 40*scale));
+  assert.ok(lamps.every(e => e.distance === 40*scale && e.decay === 0 && e.intensity === .0052));
   const blocks = d.entities.filter(e => e.tags?.includes(index === 2 ? 'platform' : 'wall'));
   assert.equal(blocks.length, [106,140,178][index]);
   const positions = new Set(blocks.map(e => {
@@ -183,6 +183,56 @@ test('ArduinoGUI composes and serializes the source floor, walls and gate colors
 
 test('ArduinoGUI contacts reproduce the archived Newton probe at both scales', () => {
  execFileSync(process.execPath, ['scripts/probe-suzanne-contacts.mjs', 'scripts/fixtures/arduino-contacts.json'], { stdio: 'pipe' });
+});
+
+test('ArduinoGUI follows the archived Newton course replay away from the start seam', async () => {
+ const baseline = JSON.parse(await fs.readFile('scripts/fixtures/arduino-course-newton.json', 'utf8'));
+ for (const { level, size: [width, depth], start, samples } of baseline.runs) {
+  const scene = compose(`arduino-level${level}`);
+  const { subjectId } = scene.rules;
+  const player = scene.entities.find(entity => entity.id === subjectId);
+  const scale = player.geometry.radius / .3;
+  const [x, y, z] = start;
+  const centered = x !== 5;
+  const spawn = [(x - width / 2) * scale, y * scale, (z - depth / 2) * scale];
+  if (!centered) assert.deepEqual(player.transform.position, spawn);
+  const { arrowId, ...steering } = player.steering;
+  assert.ok(arrowId);
+  const scenery = scene.entities.filter(entity => /^ballz-floor$|^archive-level3-floor$/.test(entity.id)
+   || entity.tags?.some(tag => tag === 'wall' || tag === 'platform'));
+  const runtime = new AgentWorldRuntime({
+   schema: 'graphysx.agent-world/v2', id: 'newton-course', label: 'ArduinoGUI collision replay',
+   environment: { ground: { visible: false }, physics: scene.environment.physics },
+   entities: [...scenery, { ...player, steering, transform: { ...player.transform, position: spawn } }],
+  });
+  const api = createAgentWorldApi(runtime);
+  api.pause(true);
+  const expected = new Map(samples.map(([step, ...position]) => [step, position]));
+  let throttle = 0;
+  let step = 0;
+  try {
+   for (const { ticks, held, heading } of baseline.phases) {
+    for (let frame = 0; frame < ticks; frame++) {
+     throttle = advanceNativeBallThrottle(throttle, held, baseline.dt);
+     assert.ok(api.steerLive(subjectId, { headingDegrees: heading, thrust: throttle, turn: 0 }).ok);
+     assert.ok(api.step(baseline.dt).ok);
+     step++;
+     if (!expected.has(step)) continue;
+     const [nx, ny, nz] = expected.get(step);
+     const pose = runtime.getEntityObject(subjectId).position;
+     const error = Math.hypot(pose.x / scale + width / 2 - nx, pose.y / scale - ny, pose.z / scale + depth / 2 - nz);
+     // Levels 1 and 2 can leave the wall on different sides after the
+     // authored start on a seam. Still check settling before input.
+     if (centered || level === 3 || step <= 60) {
+      const tolerance = step <= 60 ? .1 : .3;
+      assert.ok(error < tolerance, `Level ${level}, start ${start}, tick ${step}: ${error} > ${tolerance}`);
+     }
+    }
+   }
+  } finally {
+   runtime.dispose();
+  }
+ }
 });
 
 test('ArduinoGUI only launches from the floor or a platform, including earlier Level 3 saves', () => {

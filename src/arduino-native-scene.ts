@@ -138,13 +138,14 @@ export function composeArduinoRules(
       return withArduinoMaterial(entity, levelIndex);
     });
 
-  // BallZScreen.onEntry creates pointlight1/2. Retain the Web exposure
-  // used by the NightSky board, scaled for Three's inverse-square falloff.
+  // TV3D's offset-bump pass uses a range fade even when CLLight changes
+  // the attenuation coefficients. Keep Three's range fade and match the
+  // previous Web exposure at the authored height: 2.08 / 20².
   for (const [index, coordinate] of [8, 32].entries()) {
     entities.push({
       id: `arduino-point-${index + 1}`, label: `pointlight${index + 1}`, type: "point-light",
       transform: { position: native([coordinate, 20, coordinate]) }, distance: 40 * scale,
-      intensity: 2.08 * scale ** 2, marker: false, material: { color: "#ffffff" },
+      intensity: .0052, decay: 0, marker: false, material: { color: "#ffffff" },
       tags: ["lighting", "source-position", "adapted-exposure"],
     });
   }

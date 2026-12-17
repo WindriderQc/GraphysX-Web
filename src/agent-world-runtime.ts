@@ -767,6 +767,8 @@ export type AgentWorldEntityDefinition = {
   physics?: AgentWorldPhysics;
   intensity?: number;
   distance?: number;
+  /** Point-light distance exponent. Defaults to 2 (inverse square). */
+  decay?: number;
   /**
    * Point lights only: whether to draw the small emissive sphere at the light's origin.
    * Defaults to true — the marker is how an author finds an invisible thing to select —
@@ -812,6 +814,7 @@ export type AgentWorldEntityPatch = {
   tags?: string[];
   intensity?: number;
   distance?: number;
+  decay?: number;
   /** Point lights only: show or hide the origin marker sphere. */
   marker?: boolean;
   physics?: Partial<AgentWorldPhysics> | null;
@@ -1012,6 +1015,7 @@ export type AgentWorldEntityState = {
   geometry: Required<NonNullable<AgentWorldEntityDefinition["geometry"]>>;
   intensity: number;
   distance: number;
+  decay?: number;
   marker: boolean;
   visible: boolean;
   castShadow: boolean;
@@ -1391,6 +1395,7 @@ type ResolvedEntity = {
   physics: ResolvedAgentWorldPhysics | null;
   intensity: number;
   distance: number;
+  decay: number;
   marker: boolean;
   visible: boolean;
   castShadow: boolean;
@@ -2965,6 +2970,10 @@ export class AgentWorldRuntime {
     if (patch.tags) definition.tags = uniqueStrings(patch.tags);
     if (patch.intensity !== undefined) definition.intensity = clamp(patch.intensity, 0, 100);
     if (patch.distance !== undefined) definition.distance = clamp(patch.distance, 0, 1000);
+    if (patch.decay !== undefined) {
+      if (definition.type !== "point-light") throw new Error("Only point lights accept decay");
+      definition.decay = clamp(patch.decay, 0, 4);
+    }
     if (patch.marker !== undefined) definition.marker = patch.marker === true;
     if (patch.physics !== undefined) {
       if (patch.physics === null && [...this.joints.values()].some((joint) => joint.definition.bodyA === id || joint.definition.bodyB === id)) {
@@ -4778,6 +4787,7 @@ export class AgentWorldRuntime {
         child.intensity = definition.intensity;
         if (child instanceof PointLight) {
           child.distance = definition.distance;
+          child.decay = definition.decay;
           const room2 = definition.tags.includes(ROOM2_SHADOW_LIGHT_TAG);
           child.castShadow = room2 && definition.castShadow;
           if (room2 && child.shadow.mapSize.x !== ROOM2_SHADOW_MAP_SIZE) {
@@ -4931,6 +4941,7 @@ export class AgentWorldRuntime {
       physics,
       intensity: clamp(source.intensity ?? 1, 0, 100),
       distance: clamp(source.distance ?? 0, 0, 1000),
+      decay: clamp(source.decay ?? 2, 0, 4),
       marker: source.marker ?? true,
       visible: source.visible ?? true,
       castShadow: source.castShadow ?? true,
@@ -5056,6 +5067,7 @@ export class AgentWorldRuntime {
       ...(runtime.definition.mesh ? { mesh: { vertexCount: runtime.definition.mesh.positions.length / 3, triangleCount: runtime.definition.mesh.indices.length / 3, materialCount: runtime.definition.mesh.materials?.length ?? 1 } } : {}),
       intensity: runtime.definition.intensity,
       distance: runtime.definition.distance,
+      ...(runtime.definition.type === "point-light" ? { decay: runtime.definition.decay } : {}),
       marker: runtime.definition.marker,
       visible: runtime.object.visible,
       castShadow: runtime.definition.castShadow,
@@ -5314,7 +5326,7 @@ function createEntityObject(definition: ResolvedEntity): Object3D {
   }
   if (definition.type === "point-light") {
     const group = new Group();
-    const light = new PointLight(definition.material.color, definition.intensity, definition.distance);
+    const light = new PointLight(definition.material.color, definition.intensity, definition.distance, definition.decay);
     const marker = new Mesh(
       new SphereGeometry(0.12, 12, 8),
       new MeshStandardMaterial({ color: definition.material.color, emissive: definition.material.emissive, emissiveIntensity: Math.max(1, definition.material.emissiveIntensity) })
@@ -6521,6 +6533,7 @@ function serializeEntity(definition: ResolvedEntity): AgentWorldEntityDefinition
     ...(definition.physics ? { physics: serializePhysics(definition.physics) } : {}),
     intensity: definition.intensity,
     distance: definition.distance,
+    ...(definition.type === "point-light" && definition.decay !== 2 ? { decay: definition.decay } : {}),
     // Only emitted when false, so ordinary authored documents stay unchanged.
     ...(definition.marker === false ? { marker: false } : {}),
     visible: definition.visible,
