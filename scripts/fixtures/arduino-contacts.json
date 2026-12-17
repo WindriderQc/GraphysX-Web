@@ -1,0 +1,246 @@
+{
+  "host": "ArduinoGUI",
+  "version": 314,
+  "radius": 0.3,
+  "inertia": 0.0105000008,
+  "dt": 0.0166666675,
+  "cases": [
+    {
+      "name": "floor",
+      "wall": false,
+      "resolveElasticityIds": false,
+      "damping": {
+        "linear": 0.1045,
+        "angular": [
+          0.1045,
+          0.1045,
+          0.1045
+        ]
+      },
+      "initialPosition": [
+        0,
+        1.3,
+        0
+      ],
+      "initialVelocity": [
+        0,
+        0,
+        0
+      ],
+      "surfacePosition": [
+        0,
+        -1,
+        0
+      ],
+      "surfaceSize": [
+        12,
+        2,
+        12
+      ],
+      "gravity": 9.81,
+      "groups": {
+        "default": 0,
+        "ball": 1,
+        "human": 2,
+        "finish": 3,
+        "ground": 4,
+        "wall": 5
+      },
+      "sampleCount": 73,
+      "newton": {
+        "rebound": 0.3710829970420956,
+        "spin": 0.0
+      }
+    },
+    {
+      "name": "floor-oblique",
+      "wall": false,
+      "resolveElasticityIds": false,
+      "damping": {
+        "linear": 0.1045,
+        "angular": [
+          0.1045,
+          0.1045,
+          0.1045
+        ]
+      },
+      "initialPosition": [
+        0,
+        1.3,
+        0
+      ],
+      "initialVelocity": [
+        2.5,
+        0,
+        0
+      ],
+      "surfacePosition": [
+        0,
+        -1,
+        0
+      ],
+      "surfaceSize": [
+        12,
+        2,
+        12
+      ],
+      "gravity": 9.81,
+      "groups": {
+        "default": 0,
+        "ball": 1,
+        "human": 2,
+        "finish": 3,
+        "ground": 4,
+        "wall": 5
+      },
+      "sampleCount": 73,
+      "newton": {
+        "rebound": 0.3710829970420956,
+        "spin": 7.153143
+      }
+    },
+    {
+      "name": "wall",
+      "wall": true,
+      "resolveElasticityIds": false,
+      "damping": {
+        "linear": 0.1045,
+        "angular": [
+          0.1045,
+          0.1045,
+          0.1045
+        ]
+      },
+      "initialPosition": [
+        -1.3,
+        0.5,
+        0
+      ],
+      "initialVelocity": [
+        4,
+        0,
+        0
+      ],
+      "surfacePosition": [
+        0.5,
+        0.5,
+        0
+      ],
+      "surfaceSize": [
+        1,
+        4,
+        64
+      ],
+      "gravity": 0,
+      "groups": {
+        "default": 0,
+        "ball": 1,
+        "human": 2,
+        "finish": 3,
+        "ground": 4,
+        "wall": 5
+      },
+      "sampleCount": 73,
+      "newton": {
+        "rebound": 0.3997562640523469,
+        "spin": 0.0
+      }
+    },
+    {
+      "name": "wall-oblique",
+      "wall": true,
+      "resolveElasticityIds": false,
+      "damping": {
+        "linear": 0.1045,
+        "angular": [
+          0.1045,
+          0.1045,
+          0.1045
+        ]
+      },
+      "initialPosition": [
+        -1.3,
+        0.5,
+        0
+      ],
+      "initialVelocity": [
+        4,
+        0,
+        2.5
+      ],
+      "surfacePosition": [
+        0.5,
+        0.5,
+        0
+      ],
+      "surfaceSize": [
+        1,
+        4,
+        64
+      ],
+      "gravity": 0,
+      "groups": {
+        "default": 0,
+        "ball": 1,
+        "human": 2,
+        "finish": 3,
+        "ground": 4,
+        "wall": 5
+      },
+      "sampleCount": 73,
+      "newton": {
+        "rebound": 0.3997562640523469,
+        "spin": 7.68806934
+      }
+    },
+    {
+      "name": "wall-glancing",
+      "wall": true,
+      "resolveElasticityIds": false,
+      "damping": {
+        "linear": 0.1045,
+        "angular": [
+          0.1045,
+          0.1045,
+          0.1045
+        ]
+      },
+      "initialPosition": [
+        -0.7,
+        0.5,
+        0
+      ],
+      "initialVelocity": [
+        1.15,
+        0,
+        16
+      ],
+      "surfacePosition": [
+        0.5,
+        0.5,
+        0
+      ],
+      "surfaceSize": [
+        1,
+        4,
+        64
+      ],
+      "gravity": 0,
+      "groups": {
+        "default": 0,
+        "ball": 1,
+        "human": 2,
+        "finish": 3,
+        "ground": 4,
+        "wall": 5
+      },
+      "sampleCount": 73,
+      "newton": {
+        "rebound": 0.40301480603539935,
+        "spin": 21.5162659
+      }
+    }
+  ],
+  "traceSha256": "fa35d082bff590c777a5bd8a3877ad76db3f7b281285a0c2beb5cff60e14e3a8",
+  "dllSha256": "49fdf2624411d06bd76beff4684987b918ec683e3cc50f7702bf488c4421e7dd"
+}

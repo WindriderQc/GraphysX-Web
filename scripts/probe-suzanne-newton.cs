@@ -12,6 +12,7 @@ internal static class SuzanneNewtonProbe
     private const float Radius = .3f;
     private const float Gravity = 9.81f;
     private const float Inertia = .7f * (Radius * Radius + Radius * Radius) / 12f;
+    private static bool arduino;
     private enum Material { Default, Wall, Finish, Ground, Ball, Human }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -86,10 +87,15 @@ internal static class SuzanneNewtonProbe
             var finishId = NewtonMaterialCreateGroupID(world);
             var groundId = NewtonMaterialCreateGroupID(world);
             var wallId = NewtonMaterialCreateGroupID(world);
-            NewtonMaterialSetDefaultElasticity(world,
-                resolveElasticityIds ? wallId : (int)Material.Wall,
-                resolveElasticityIds ? ballId : (int)Material.Ball, .3f);
-            NewtonMaterialSetDefaultFriction(world, wallId, ballId, 1.1f, .8f);
+            // ArduinoGUI constructs CLSceneEditor without calling loadPhysmat.
+            // Use distinct groups with untouched pairs. IDs are probe-local.
+            if (!arduino)
+            {
+                NewtonMaterialSetDefaultElasticity(world,
+                    resolveElasticityIds ? wallId : (int)Material.Wall,
+                    resolveElasticityIds ? ballId : (int)Material.Ball, .3f);
+                NewtonMaterialSetDefaultFriction(world, wallId, ballId, 1.1f, .8f);
+            }
 
             var size = wall ? new Vector(1, 4, 64) : new Vector(12, 2, 12);
             var surfacePosition = wall ? new Vector(.5f, .5f, 0) : new Vector(0, -1, 0);
@@ -133,8 +139,9 @@ internal static class SuzanneNewtonProbe
         finally { NewtonDestroy(world); }
     }
 
-    private static void Main()
+    private static void Main(string[] args)
     {
+        arduino = Array.IndexOf(args, "--arduino") >= 0;
         var version = NewtonWorldGetVersion();
         if (version != 314) throw new InvalidOperationException("Expected the archived Newton 3.14 build.");
         var cases = new[]
@@ -144,6 +151,12 @@ internal static class SuzanneNewtonProbe
             Run("wall-glancing", true, 16, false, 1.15f, -.7f),
             Run("floor-resolved-id-control", false, 0, true), Run("wall-resolved-id-control", true, 0, true)
         };
-        Console.WriteLine(new JavaScriptSerializer().Serialize(new { version, radius = Radius, inertia = Inertia, dt = Tick, cases }));
+        if (arduino)
+        {
+            Array.Resize(ref cases, 5);
+            Console.WriteLine(new JavaScriptSerializer().Serialize(new { host = "ArduinoGUI", version, radius = Radius, inertia = Inertia, dt = Tick, cases }));
+        }
+        else
+            Console.WriteLine(new JavaScriptSerializer().Serialize(new { version, radius = Radius, inertia = Inertia, dt = Tick, cases }));
     }
 }

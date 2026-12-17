@@ -48,12 +48,8 @@ const ALLOWLIST = [
     reason: "A scene-store HTTP route (POST /assets/import), not a public file. Shares the /assets prefix by coincidence.",
   },
   {
-    prefix: "/assets/references/",
-    reason:
-      "RaceDefinition.referenceImage. The strings ship (archive-level3-scene value-imports race-definitions "
-      + "for ARCHIVE_LEVEL3_ROWS) but the only consumer is prototype-app's archive-reference figure, which is "
-      + "?host=legacy. 1.5 MB of screenshots the default route never requests; pruning them is the manifest "
-      + "doing its job. If a default-host surface ever renders referenceImage, delete this entry.",
+    exact: "/assets/references/Suzanne1.png",
+    reason: "Only the legacy prototype renders this reference. The three ArduinoGUI captures ship in the selector.",
   },
 ];
 

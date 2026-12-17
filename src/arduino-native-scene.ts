@@ -3,7 +3,7 @@ import type { AgentWorldRulesDefinition } from "./agent-world-rules";
 import motion from "./content/arduino-human-motion.json";
 import evidence from "./content/arduino-native.json";
 import airplane from "./content/suzanne-airplane.json";
-import { NATIVE_BALL_MAX_TORQUE } from "./native-ball-mouse-drive";
+import { NATIVE_BALL_MAX_TORQUE, NATIVE_BALL_REFERENCE_HZ } from "./native-ball-mouse-drive";
 
 export const ARDUINO_RESCUE_PLANE = "arduino-airplane";
 export const ARDUINO_CONTROLS_SOURCE = "/assets/ports/arduino-native/controls-v1.json";
@@ -18,6 +18,20 @@ export const ARDUINO_METAL03_VARIANTS = ["a", "b", "c"].map(variant => ({
 const FINISH_RED = "#ff0000";
 const HALFWAY_BLUE = "#0000ff";
 const FLOOR_REPEAT: [number, number] = [6, 6];
+
+// PhysGeom::matrix_setMass uses the radius on each axis. CLSceneEditor
+// never calls loadPhysmat, so both pairs retain the Newton defaults.
+export function arduinoContacts(scale: number) {
+  const inertia = .7 * 2 * (.3 * scale) ** 2 / 12;
+  const ball = {
+    mode: "dynamic" as const, material: "ball" as const, mass: 1,
+    principalInertia: [inertia, inertia, inertia] as AgentWorldVector3,
+    linearDamping: motion.nativeProbe.linearDamping, angularDamping: motion.nativeProbe.angularDamping,
+    friction: .5, restitution: .4,
+  };
+  const surface = { mode: "static" as const, friction: .5, restitution: .4 };
+  return { ball, ground: { ...surface, material: "ground" as const }, wall: { ...surface, material: "wall" as const } };
+}
 
 function withArduinoMaterial(entity: AgentWorldEntityDefinition, levelIndex: number): AgentWorldEntityDefinition {
   const { id, material, tags } = entity;
@@ -42,9 +56,6 @@ function withArduinoMaterial(entity: AgentWorldEntityDefinition, levelIndex: num
       material: { color: "#ffffff", roughness: .54, metalness: .02, texture: { id: "two-way" } },
       tags: [...tags, ARDUINO_METAL03_TAG],
     };
-  }
-  if (tags?.includes("gate-post") || (levelIndex === 2 && tags?.includes("post"))) {
-    return { ...entity, material: { color: tags.includes("finish") ? FINISH_RED : HALFWAY_BLUE, roughness: .48 } };
   }
   return entity;
 }
@@ -82,24 +93,61 @@ export function composeArduinoRules(
   const player = definition.entities.find(entity => entity.id === subject);
   const arrow = player?.steering?.arrowId;
   const radius = .3 * scale;
+  const contacts = arduinoContacts(scale);
   // The continuous ArduinoGUI sessions have no countdown. Leaving these
   // generated race glyphs in place makes the play layer's teardown look like
   // an authored visibility edit and prevents the source from restarting.
+  // The Cup adds containment scenery, solid posts and a second crowd. The
+  // source has visual posts only and its ten Level 2 humans are individual bodies.
+  const cupTags = new Set(["collectible", "countdown", "platform-top", "post", "gate-post", "start", "pylon", "terrain", "plinth"]);
   const entities = definition.entities.filter(entity =>
-    !entity.tags?.some(tag => tag === "collectible" || tag === "countdown" || tag === "platform-top")
+    !entity.tags?.some(tag => cupTags.has(tag)) && entity.id !== "ballz-humans" && entity.type !== "point-light"
     && entity.id !== half && entity.id !== finish && entity.id !== `${half}-glow` && entity.id !== `${finish}-glow`)
     .map(entity => {
       if (entity.id === "ballz-lap-display") return { ...entity, visible: false };
+      if (entity.tags?.includes("wall") && entity.transform?.position) {
+        const [x, , z] = entity.transform.position;
+        return withArduinoMaterial({
+          ...entity, transform: { position: [x, scale / 2, z] },
+          physics: contacts.wall,
+          geometry: { width: scale, height: scale, depth: scale },
+        }, levelIndex);
+      }
+      if (entity.id === "archive-level3-floor" || entity.id === "ballz-floor") {
+        // addFloor(size.x) is square even on the 19-row map. PhysGeom
+        // creates a two-unit box one unit below the plane.
+        return withArduinoMaterial({
+          ...entity, transform: { position: native([width / 2, -1, width / 2]) },
+          geometry: { width: width * scale, height: 2 * scale, depth: width * scale },
+          physics: contacts.ground,
+        }, levelIndex);
+      }
+      if (entity.tags?.includes("platform")) {
+        return withArduinoMaterial({ ...entity, physics: contacts.ground }, levelIndex);
+      }
       if (entity.id === subject) return {
         ...entity, transform: { ...entity.transform, position: spawn },
-        geometry: { radius, radialSegments: 32 }, physics: { ...entity.physics, mode: "dynamic" as const, mass: 1 },
-        ...(entity.steering && { steering: { ...entity.steering, driveMode: "torque" as const, force: NATIVE_BALL_MAX_TORQUE * scale ** 2 } }),
+        geometry: { radius, radialSegments: 32 }, physics: contacts.ball,
+        ...(entity.steering && { steering: {
+          ...entity.steering, driveMode: "torque" as const, force: NATIVE_BALL_MAX_TORQUE * scale ** 2,
+          jumpImpulse: 275 * scale / NATIVE_BALL_REFERENCE_HZ,
+        } }),
       };
       if (entity.parentId === subject && entity.type === "model") return { ...entity, asset: { id: "archive-suzanne2-super-cage", fitSize: 2 * radius } };
       if (entity.id === arrow) return { ...entity, asset: { id: "archive-ballfire", fitSize: 1.8 * radius }, transform: { ...entity.transform, position: spawn } };
       return withArduinoMaterial(entity, levelIndex);
     });
 
+  // BallZScreen.onEntry creates pointlight1/2. Retain the Web exposure
+  // used by the NightSky board, scaled for Three's inverse-square falloff.
+  for (const [index, coordinate] of [8, 32].entries()) {
+    entities.push({
+      id: `arduino-point-${index + 1}`, label: `pointlight${index + 1}`, type: "point-light",
+      transform: { position: native([coordinate, 20, coordinate]) }, distance: 40 * scale,
+      intensity: 2.08 * scale ** 2, marker: false, material: { color: "#ffffff" },
+      tags: ["lighting", "source-position", "adapted-exposure"],
+    });
+  }
   if (levelIndex === 2) {
     // The NightSky probe and distance-attenuated point lamps leave the
     // arrow surfaces too dark in PBR. The archived screenshot has a bright
@@ -130,14 +178,12 @@ export function composeArduinoRules(
       geometry: { width: (Math.abs(dx) + .1 * Math.abs(dz) / length) * scale, height: 10 * scale, depth: (Math.abs(dz) + .1 * Math.abs(dx) / length) * scale },
       material: { opacity: 0 }, castShadow: false, physics: { mode: "trigger" }, tags: ["native-lap-zone"],
     });
-    // Level 3 already supplies both endpoint towers. The other base boards
-    // have a tower at the lowercase cell and use the gate itself at F/H.
-    if (levelIndex < 2) {
+    // BuildASCIIScene calls addMesh (no Newton body) at each cell center.
+    for (const [index, point] of [a, b].entries()) {
       const isFinish = id === finish;
-      const [x, , z] = a;
       entities.push({
-        id: `${id}-post`, type: "cylinder", label: isFinish ? "Tour d’arrivée" : "Tour de demi-tour",
-        transform: { position: native([x, 1, z]) },
+        id: `${id}-post-${index + 1}`, type: "cylinder", label: isFinish ? "Tour d’arrivée" : "Tour de demi-tour",
+        transform: { position: native(point) },
         geometry: { radius: .2 * scale, height: 2 * scale, radialSegments: 8 },
         material: { color: isFinish ? FINISH_RED : HALFWAY_BLUE, roughness: .48 },
         tags: ["gate-post", isFinish ? "finish" : "half"],

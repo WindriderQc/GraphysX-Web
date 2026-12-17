@@ -22,7 +22,7 @@ import { ARCHIVE_LEVEL3_ROWS } from "./race-definitions";
  *
  * Faithful: exact 20×19 bytes and census, authored spawn, 20 elevated checkpoints, two
  * endpoint-defined gates and four posts, 0.3-radius recovered BallZ appearance, Alien02
- * diffuse + normal floor, arrow tops over Alien02 sides, NightSky, 3 laps and archived best.
+ * diffuse + normal floor, arrow tops over Alien02 sides, NightSky, three Cup laps.
  * Adapted: the old renderer's two very dim point lights receive the exposure values already
  * recorded in classic-level-style; PBR/friction and steering use the shared BallZ adapter.
  */
@@ -263,9 +263,9 @@ export const ARCHIVE_LEVEL3_PROVENANCE = {
   levelList: "StockRoom/levelList.xml: bAddFloor=true, SkyDay=NightSky, nbrTour=3, ScoreBest=158507.313",
   screenshot: "StockRoom/screenShotLevel3.png (sha256 0a9c776f9b8d11e1cc45a81c0d779989a7080d508512482974e98da11ca0caeb)",
   census: { columns: COLUMNS, rows: ROWS, platforms: solidCells.length, checkpoints: ringCells.length, posts: 4, gates: 2 },
-  bestTimeMs: 158507.313,
-  faithful: "ASCII placement, raised platform/floor relationship, textures, normal map, sky, LINE endpoints, spawn, ball radius and laps",
-  adapted: "PBR exposure, Rapier materials and shared BallZ steering",
+  scoreBest: 158507.313,
+  faithful: "ASCII placement, raised platform/floor relationship, textures, normal map, sky, LINE endpoints, spawn marker and ball radius",
+  adapted: "Three Cup laps and mandatory rings, PBR exposure, Rapier materials and shared BallZ steering",
 } as const;
 
 export function composeArchiveLevel3(api: GraphysXAgentWorldApi) {

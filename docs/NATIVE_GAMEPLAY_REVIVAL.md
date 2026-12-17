@@ -294,6 +294,97 @@ l’enveloppe et ses réglages.
 [Comparaison Rapier](../scripts/probe-suzanne-contacts.mjs) ·
 [Parcours navigateur](../scripts/smoke-suzanne-contacts.mjs).
 
+## Arènes ASCII 25 à 27
+
+Les trois variantes passent par le même hôte. Les différences viennent du XML
+et des grilles. Les [empreintes et grilles](../src/content/arduino-arenas.json)
+complètent les [entrées C# et C++](../src/content/arduino-native.json) de
+`e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d` sans modifier les manifestes publiés.
+Le contrôle de `StockRoom/levelList.xml`, `Level{1,2,3}_base.ASCII` et
+`screenShotLevel{1,2,3}.png` inclut la copie indépendante de
+`E:/Media/Datalake/Tech/StockRoom`. Les trois captures 784 × 562 portent
+le rendu, les FPS et le filigrane. Elles ne montrent pas la colonne de jetons.
+
+Dans `ArduinoGUI/ArduinoGUI`, `Program.cs` lance `ArduinoGUI_Load`.
+`ScreenSys/FormTv.cs` enchaîne rendu et mise à jour sur `Application.Idle`.
+`ScreenList.cs` relie Intro, Math et BallZ. `IntroScreen.cs:99–101,150–154`
+ouvre `FormLevels.cs:27–63`. `LevelList.cs` lit le XML et prévoit des valeurs
+de repli. La sélection boucle, affiche le ciel, `Nbr Lap: 3`, `Nbr Human:`
+et `Best Score:`. Le clic sur la capture sélectionne l’index. Le Studio Web
+utilise la liste des profils et le clic démarre le niveau. L’image initiale
+du Designer est une ressource, le fichier ci-dessous vient du XML.
+
+| Fiche et ciel | Grille et blocs | Humains | Best Score | H → h en X,Z | F → f en X,Z |
+|---|---|---:|---:|---|---|
+| 25 ClearBlue | 20 × 20, 106 T | 0 | 29815.1465 | (18.5,1.5) → (15.5,4.5) | (4.5,15.5) → (1.5,15.5) |
+| 26 LostValley | 20 × 20, 140 Z | 10 | 122428.984 | (18.5,1.5) → (15.5,3.5) | (4.5,15.5) → (1.5,15.5) |
+| 27 NightSky | 20 × 19, 178 M/$/r | 0 | 158507.313 | (18.5,1.5) → (10.5,6.5) | (6.5,12.5) → (1.5,12.5) |
+
+### Composition et boucle active
+
+- `ScreenSys/BallZScreen.cs:35–144` appelle `GfxNet/scEditor.cpp` puis
+  `GraphysX/SceneEditor.cpp:502–759`. `SceneNET.cpp:65–83` expose taille et
+  marqueurs. Les centres sont à (colonne + 0,5, 0,5, ligne + 0,5). Les 20
+  anneaux ont Y = 0,7 pour R et 1,65 pour r. Les quatre cylindres visuels
+  de rayon 0,2, hauteur 2 et huit côtés passent par `addMesh`. Le port retire
+  le cadre de la Cup, ses collisions de poteaux et sa foule supplémentaire.
+  Le sol carré de côté 20 a sa boîte en (10,−1,10), hauteur 2
+  (`PhysGeom.cpp:85,118`). Le Web centre X et Z sur la demi-grille puis
+  multiplie les trois axes par 2,4, 2,4 ou 1 selon le niveau. Chaque ouverture
+  repart d’une grille neuve. Le maximum de `mapSize` peut rester à 20 lignes
+  après `clearScene` dans un éditeur natif réutilisé.
+- La bille part en (5,2,5) même sur les grilles marquées @ ou $. La piste
+  en (30,0,15) mesure 24 × 0,1 × 4 avec un lacet de 90°. Les dix canettes
+  s’empilent en `[5, 0.5 + i, 7.5]` pour i de 0 à 9. Les lampes en (8,20,8) et
+  (32,20,32) portent à 40. `GfxNet/Entities.cpp` et `GraphysX/Light.cpp`
+  reçoivent les gris diffus 20, ambiant 10 et spéculaire 1, atténuation (0,1,0).
+  Les lampes Three.js blanches à 2,08 × échelle² et la clé NightSky restent
+  des choix d’exposition.
+- `BallZScreen.cs:181–217` avance la scène, vérifie la chute, puis appelle
+  RingSys, LChecker et Cam_alignWith. `RingSys.cpp:91–165` garde les prises
+  entre les tours. `LapChecker.h:33` initialise le demi-tour à faux.
+  `LapChecker.cpp:14–86` et `Tools.cpp:85–94` testent strictement les trois
+  axes de la boîte englobante de chaque volume masqué (0,1 × 10 × longueur),
+  centré entre ses poteaux et orienté vers le second. H puis F suffisent,
+  même à zéro anneau. `TV3DMoteur.cpp:187` alimente `Clock.cpp` en temps réel.
+  Les deux horodatages entiers sont soustraits, depuis la création du contrôleur
+  ou le dernier F valide. Le C# divise le pourcentage flottant par les ms en
+  double précision, multiplie par 10⁸ et conserve le maximum en simple précision.
+  `Lap Completed` va à la console. Aucun test de victoire ne lit `nbrTour`.
+  `tvScreen.cs:51` traite n pour quitter. Le Web revient aux sources avec N
+  et protège une scène modifiée. La Cup exige trois tours et vingt anneaux.
+  Ses anciens seuils en ms restent figés pour les médailles Web.
+- `Camera.cpp:43–78` prend le relais de la pose (0,10,−10) vers (10,5,10)
+  avec pitch −(15 + 40 × distance/rayon). C suspend le suivi en caméra libre.
+  `SceneEditor.cpp:176` ne lance pas le panneau de `Displayer.cpp` (Score,
+  Lap, Speed provisoire et Time commenté). Le rendu actif de `RingSys.cpp`
+  dessine les 20 ZTokenFree/Picked à 5 px de droite dès Y = 20, côté hauteur/24,
+  et BallZ! en rouge à 5 px en bas à gauche, gras 32. Le checkout historique
+  remplace Turok par CRUSHED. La police HTML et le décalage tactile sont adaptés.
+  Time, Score, Record local, Lap et Dernier tour sont des aides Web.
+
+### Contacts ArduinoGUI
+
+`SceneEditor.cpp` définit `loadPhysmat` sans appel retrouvé dans cet hôte.
+Le banc conserve donc les paires Newton par défaut. Dans un dossier isolé,
+compiler `scripts/probe-suzanne-newton.cs` en x86 avec System.Web.Extensions
+et la copie de `Deps/Lib/newton_d.dll`, puis exécuter avec `--arduino`.
+Les [cinq mesures Newton 3.14](../scripts/fixtures/arduino-contacts.json)
+incluent les SHA-256 de la DLL et de la sortie JSON. Rayon 0,3, masse 1,
+inertie 0,0105 par axe (`PhysGeom::matrix_setMass`), amortissement 0,1045,
+pas de 1/60 s. Chute de 1 sous 9,81 et impacts horizontaux sans gravité.
+Le rapport des vitesses normales passe de 0,371 sur le sol et 0,400 à 0,403
+au mur à 0,399 sous Rapier. Aux deux échelles, les écarts restent sous 0,03
+et 0,6 rad/s au premier rebond, y compris à vitesse tangentielle 16.
+Rejouer avec `node scripts/probe-suzanne-contacts.mjs scripts/fixtures/arduino-contacts.json`.
+
+`ZombieKiller.cpp` relie Espace à la force verticale 275 sur un pas.
+Le Web utilise une impulsion de 275 × échelle / 60 sur contact au sol ou
+plateforme, vitesse verticale ≤ 0,2. Il ne reprend pas le compteur statique
+de `zk_groundContactProcess`. L’appel de création sur B est commenté.
+Les contacts en chaîne, les arêtes, le rythme réel du rendu et le jeu
+complet sur TV3D restent à comparer. Le banc Newton ne lance pas Direct3D.
+
 ## Les helpers d’ArduinoGUI retrouvés
 
 Le dépôt historique du Datalake, à la révision `e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d`,
@@ -364,8 +455,8 @@ préexistant de nom de police dans la copie de travail de `RingSys.cpp` est cons
   en quittant. Le Web enregistre le maximum en simple précision dès le tour
   valide, par niveau, dans IndexedDB. Deux onglets comparent leur score dans une
   transaction. Le record est visible avant le départ et à la reprise dans le
-  Studio. Les chiffres fournis par l’archive restent dans les détails de la
-  source. Le record personnel appartient à ce navigateur et les sauvegardes de
+  Studio. La capture du sélecteur affiche les chiffres de l’archive.
+  Le record personnel appartient à ce navigateur et les sauvegardes de
   scènes restent portables.
 - Relancer un profil ArduinoGUI recrée ses anneaux et ses tours. Les chiffres
   du compte à rebours du défi Web sont retirés de ces sessions libres, ce qui

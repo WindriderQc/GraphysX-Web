@@ -30,6 +30,28 @@ const probeArduino = () => page.evaluate(() => {
  const {center, radius} = rules.presentation.camera.orbit;
  return { ball, target: h.orbitTarget.toArray(), camera: h.camera.position.toArray(), center, radius };
 });
+async function checkRingDisplay(id) {
+ await page.waitForFunction(() => document.querySelectorAll('.gx-bz-arduino img').length === 20);
+ const display = await page.evaluate(async () => {
+  const root = document.querySelector('.gx-bz-arduino');
+  const images = [...root.querySelectorAll('img')];
+  await Promise.all(images.map(img => img.decode()));
+  const boxes = images.map(img => img.getBoundingClientRect());
+  const first = boxes[0], last = boxes.at(-1);
+  const title = root.querySelector('strong');
+  const obstacles = [...document.querySelectorAll('.gx-bz-hud,[data-ng-menu],.gx-bz-touch-btn,.gx-display-settings>summary')]
+   .map(el => el.getBoundingClientRect()).filter(r => r.width);
+  return {
+   title: title.textContent, width: innerWidth, height: innerHeight,
+   top: first.top, right: innerWidth-first.right, bottom: last.bottom,
+   visible: boxes.every((r,i) => r.width > 0 && r.height > 0 && r.x === first.x && (!i || r.y >= boxes[i-1].bottom-.1)),
+   overlap: [...boxes,title.getBoundingClientRect()].some(r => obstacles.some(o => r.right>o.left && r.left<o.right && r.top<o.bottom && r.bottom>o.top)),
+  };
+ });
+ assert.equal(display.title,'BallZ!');
+ assert.ok(display.visible && !display.overlap && display.top === 20 && Math.abs(display.right-5)<1 && display.bottom<=display.height,JSON.stringify(display));
+ receipts.push({profile:id,ringDisplay:display});
+}
 // Real trigger volumes and the shared Rapier stepping path. This is a functional crossing
 // probe, not a claim that keyboard driving completed the whole course.
 const cross=async id=>page.evaluate(id=>{const a=window.__GRAPHYSX__,r=a.rules.get(),subject=r.subjectId,target=a.query({ids:[id]})[0];if(!target)throw Error('Missing trigger '+id);const p=target.position;for(const point of [[p[0]+200,p[1]+30,p[2]+200],p]){const x=a.update(subject,{transform:{position:point}});if(!x.ok)throw Error(x.error);a.step(.05);}return a.rules.status();},id);
@@ -307,6 +329,14 @@ try{
   assert.equal(d.rules.completion,id.startsWith('scene3d')?'collectibles':'manual');
   if(id.startsWith('scene3d')){assert.equal(d.rules.collectibles.targetCount,2);assert.equal(d.rules.collectibles.requiredToFinish,false);assert.equal(d.rules.checkpoints.length,1);assert.equal(d.rules.presentation.lastLapTrace,true);}
   if(id.startsWith('math')){const f=d.entities.find(e=>e.id==='native-molecules').formula;assert.equal(f.layout,'native-grid');assert.equal(f.lanes*f.perLane,10000);assert.equal(f.a,0);assert.equal(f.b,0);assert.equal(f.c,0);assert.equal(f.m,id==='math-cpp'?0:1);}
+  if (id.startsWith('arduino')) {
+   const level = Number(id.at(-1)), card = page.locator('[data-ng-arena]');
+   await card.locator('img').evaluate(img => img.decode());
+   assert.equal(await card.locator('img').getAttribute('src'), `/assets/references/screenShotLevel${level}.png`);
+   assert.ok((await card.textContent()).includes(['ClearBlue','LostValley','NightSky'][level-1]));
+   assert.equal(await card.locator('[data-ng-counts]').textContent(), `Nbr Lap: 3 · Nbr Human: ${level === 2 ? 10 : 0}`);
+   assert.equal(await card.locator('[data-ng-archived-record]').textContent(), 'Best Score: '+[29815.1465,122428.984,158507.313][level-1]);
+  }
   await shot(id+'-overview');
   if (id.startsWith('scene3d')) await flightOverview(id + '-flight-overview');
   else assert.equal(await page.locator('[data-ng-flight]').isVisible(), false);
@@ -319,6 +349,7 @@ try{
    near(orbit.target, orbit.ball);
    assert.ok(orbit.camera[1] > 0 && Math.hypot(...orbit.camera.map((n,i)=>n-orbit.center[i])) > orbit.radius*.98);
    await page.waitForFunction(() => document.querySelector('[data-gx-ring-tokens]')?.getAttribute('aria-label') === '0 / 20 anneaux');
+   await checkRingDisplay(id);
    if (id === 'arduino-level2') {
     await page.waitForFunction(() => window.__GRAPHYSX_HOST__.world.getEntityObject('arduino-human-1-flame').children[0].material.map.image?.width === 2048);
     const pixels = await page.evaluate(() => {
@@ -353,7 +384,13 @@ try{
    await probeSuzanneMouseDrive(id + '-mouse-drive');
    await probeSuzanneTrace(id + '-last-lap-trace');
   }
-  await page.click('[data-ng-menu]');await drawStudio(page);assert.equal((await state()).phase,'menu');
+  if (id.startsWith('arduino')) {
+   await page.keyboard.press('n');
+   await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).application.phase==='menu');
+   await settle();
+   assert.equal(await page.locator('.gx-bz-arduino').count(),0);
+  } else await page.click('[data-ng-menu]');
+  await drawStudio(page);assert.equal((await state()).phase,'menu');
   if (id.startsWith('scene3d')) assert.deepEqual((await state()).run.lastLapTrace, { lap: 1, samples: 4, visible: false });
   receipts.push({profile:id,completion:d.rules.completion,camera:p.actual,sourceFov:p.fov});
  }
@@ -488,7 +525,9 @@ try{
  await page.locator('[data-gx-source-studio]').click();await page.locator('.gx-studio-simple:not([hidden])').waitFor();
  assert.equal(await page.evaluate(() => window.__GRAPHYSX__.rules.status().lastLapTrace.visible), false);
  receipts.push({exactAuthoredSave:true,newBrowserProcess:true,sourceHudAndCameraFromSavedDocument:true,lastLapTraceStudioOption:true});
- await open('arduino-level2');
+ for (const level of [1,2,3]) {
+ const profileId = 'arduino-level'+level;
+ await open(profileId);
  await page.click('[data-ng-studio]');
  await enterCompleteStudio(page);
  const arduinoInspector = page.locator('[data-gx-game-rules]');
@@ -497,16 +536,16 @@ try{
  const arduinoSaved = await sceneDocument(page);
  assert.equal(arduinoSaved.rules.presentation.camera.fov,68);
  assert.equal(arduinoSaved.rules.presentation.camera.mode,'arena-orbit');
- assert.equal(arduinoSaved.entities.filter(e=>e.billboardCycle==='tv3d-fire').length,10);
+ assert.equal(arduinoSaved.entities.filter(e=>e.billboardCycle==='tv3d-fire').length,level===2?10:0);
  await page.locator('.gx-ed-toolbar').getByRole('button',{name:'Mode simple',exact:true}).click();
- await namedSave(page,'BallZ 2017 · Caméra et flammes');
+ await namedSave(page,'BallZ 2017 · Caméra '+level);
  const arduinoUrl = page.url();
  await context.close();
  context = await launchPersistentSmokeContext(profile,{viewport:{width:1280,height:900},reducedMotion:'reduce'});
  await attach();
  await page.goto(arduinoUrl);
  await page.locator('.gx-studio-simple:not([hidden])').waitFor();
- await page.waitForFunction(()=>window.__GRAPHYSX__?.exportDocument().id==='native-gameplay-arduino-level2');
+ await page.waitForFunction(id=>window.__GRAPHYSX__?.exportDocument().id==='native-gameplay-'+id,profileId);
  assert.deepEqual(canonicalScene(await sceneDocument(page)),canonicalScene(arduinoSaved));
  await page.click('[data-studio-action=test]');
  await page.locator('[data-gx-ring-tokens]').waitFor();
@@ -515,8 +554,33 @@ try{
  assert.equal((await probe()).fov,68);
  const coldOrbit = await probeArduino();
  near(coldOrbit.target,coldOrbit.ball);
- await shot('arduino-cold-test');
- receipts.push({arduinoColdSave:true,originalFlames:10,sourceOrbit:true,editedFov:68});
+ await checkRingDisplay(profileId+'-cold');
+ await shot('arduino-cold-test-'+level);
+ const coldRules = arduinoSaved.rules;
+ assert.equal((await cross(coldRules.finish.triggerId)).lap,0);
+ await cross(coldRules.checkpoints[0].triggerId);
+ const emptyLap = await cross(coldRules.finish.triggerId);
+ assert.equal(emptyLap.lastLap.score,0);
+ assert.equal(emptyLap.phase,'running');
+ await cross('arduino-ring-01');
+ await cross(coldRules.checkpoints[0].triggerId);
+ const scoredLap = await cross(coldRules.finish.triggerId);
+ assert.ok(scoredLap.lastLap.score>0 && scoredLap.lap===2);
+ receipts.push({profile:profileId,arduinoColdSave:true,sourceOrbit:true,editedFov:68,emptyLap:0,score:scoredLap.lastLap.score});
+ }
+ for (const [width,height] of [[320,760],[844,390]]) {
+  await page.setViewportSize({width,height});
+  await open('arduino-level1');
+  await reach(['[data-ng-arena]']);
+  await page.click('[data-ng-arena]');
+  await page.locator('.gx-bz-arduino').waitFor();
+  await page.selectOption('.gx-bz-control-mode','touch');
+  await reach(['[data-ng-menu]','.gx-bz-touch-up','.gx-bz-touch-jump']);
+  await checkRingDisplay('arduino-level1-touch');
+  await shot('arduino-touch-'+width);
+  await page.selectOption('.gx-bz-control-mode','auto');
+ }
+ await page.setViewportSize({width:1280,height:900});
  await open('math-csharp');await page.getByLabel('Paramètre source c',{exact:true}).fill('10');await page.getByLabel('Paramètre source c',{exact:true}).press('Tab');assert.equal((await sceneDocument(page)).entities.find(e=>e.id==='native-molecules').formula.c,10);await page.click('[data-ng-studio]');await enterCompleteStudio(page);await page.locator('.gx-ed-row').filter({has:page.locator('.gx-ed-row-id',{hasText:/^native-molecules$/})}).click();await page.getByLabel('Studio formule a',{exact:true}).fill('.01');await page.getByLabel('Studio formule a',{exact:true}).press('Tab');assert.equal((await sceneDocument(page)).entities.find(e=>e.id==='native-molecules').formula.a,.01);await shot('formula-studio');
  const mathDocument=await sceneDocument(page);await page.locator('.gx-ed-toolbar').getByRole('button',{name:'Mode simple',exact:true}).click();await namedSave(page,'Mes molécules sources');assert.deepEqual(canonicalScene(JSON.parse(await readStoredScene(page,'Mes molécules sources'))),canonicalScene(mathDocument));const mathUrl=page.url();await context.close();context=await launchPersistentSmokeContext(profile,{viewport:{width:1280,height:900},reducedMotion:'reduce'});await attach();await page.goto(mathUrl);await page.locator('.gx-studio-simple:not([hidden])').waitFor();await page.waitForFunction(()=>window.__GRAPHYSX__?.exportDocument().id==='native-gameplay-math-csharp');await page.evaluate(()=>{window.__GRAPHYSX__.pause(true);window.__GRAPHYSX_HOST__.setRenderOnDemand(true);});assert.deepEqual(canonicalScene(await sceneDocument(page)),canonicalScene(mathDocument));await page.click('[data-studio-action=test]');await page.locator('[data-gx-source-studio]').waitFor();await drawStudio(page);near((await probe()).actual,mathDocument.rules.presentation.camera.position);await shot('math-cold-test');await page.locator('[data-gx-source-studio]').click();await page.locator('.gx-studio-simple:not([hidden])').waitFor();receipts.push({nativeFormulaExactSave:true,newBrowserProcess:true,nonPlayerStudioTest:true});
  await page.setViewportSize({width:390,height:844});await open('scene3d-suzanne1');await flightOverview('mobile-flight-overview');

@@ -164,7 +164,7 @@ const pass =
   !out.fatal &&
   out.composed?.ok === true &&
   out.composed?.provenance?.census?.platforms === 178 &&
-  out.composed?.provenance?.bestTimeMs === 158507.313 &&
+  out.composed?.provenance?.scoreBest === 158507.313 &&
   out.census?.total === 389 && out.census?.platforms === 178 && out.census?.tops === 178 &&
   out.census?.checkpoints === 20 && out.census?.posts === 4 && out.census?.gates === 2 &&
   out.census?.sourceFloor === true && near(out.census?.floorY, -0.06) &&

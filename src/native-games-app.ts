@@ -8,6 +8,7 @@ import { ARDUINO_CONTROLS_SOURCE, ARDUINO_MATERIALS_SOURCE, ARDUINO_METAL03_TAG,
 import { BALLZ18_SOURCE, type Ballz18Source } from "./ballz18-scene";
 import { SUZANNE_AIRPLANE_ID, SUZANNE_FLIGHT_TAG, suzanneAirplaneEvidence } from "./suzanne-airplane-scene";
 import arduinoEvidence from "./content/arduino-native.json";
+import arenas from "./content/arduino-arenas.json";
 import { ARDUINO_PROFILES, arduinoProfile } from "./arduino-profiles";
 import { arduinoRecord, arduinoRecordLabel, refreshArduinoRecord } from "./arduino-records";
 import { isScene3dSuzanne } from "./scene3d-gameplay-extras";
@@ -27,12 +28,16 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     <article class="gx-ng-card"><p class="gx-ng-kicker">LES COMPORTEMENTS RETROUVÉS</p><h1>Rejoue les sources.</h1><p>Choisis une version, explore ses règles et sa caméra, puis conserve ta scène dans le Studio.</p>
     <label>Version retrouvée<select data-ng-profile aria-label="Version d’origine"></select></label>
     <label data-ng-race hidden>Défi<select data-ng-race-option>${SCENE3D_RACE_OPTIONS.map(option => `<option value="${option.id}">${option.label}</option>`).join("")}</select></label>
+    <button data-ng-arena hidden title="Jouer la source" aria-label="Jouer depuis la capture d’origine">
+      <img alt="" width="784" height="562"><span><b></b><span data-ng-counts></span><span data-ng-archived-record></span></span>
+    </button>
     <p data-ng-summary></p><p data-ng-record hidden></p><button class="gx-ng-primary" data-ng-play>Jouer la source</button>
     <div class="gx-ng-views"><button data-ng-frame>Vue d’ensemble</button><button data-ng-flight hidden>Vue du trajet</button><button data-ng-cubx hidden>Voir CubX</button></div><button data-ng-retry hidden>Réessayer le chargement</button>
     <label data-ng-metal03-controls hidden>Relief des blocs<select data-ng-metal03 aria-label="Relief des blocs"><option value="">Texture seule</option>${ARDUINO_METAL03_VARIANTS.map(variant=>`<option value="${variant.id}">${variant.label}</option>`).join("")}</select></label>
     <div data-ng-math hidden><label>Formule<select data-ng-formula aria-label="Formule source"><option value="parabola">Parabole · ax² + bx + c</option><option value="slope">Pente · mx + b</option></select></label><div class="gx-ng-parameters"></div><p>X reste sans effet, comme dans les équations retrouvées.</p></div>
-    <p data-ng-notice role="status"></p><details><summary>Origine et adaptations</summary><p data-ng-camera></p><p data-ng-archived-record hidden></p><p>Les règles et la caméra sont enregistrées dans le document. Les variantes Suzanne du sélecteur CEGUI retrouvé utilisent les règles Web sur la composition source. Le code C++ lançait son épreuve de deux anneaux.</p><a href="${NATIVE_GAMES_SOURCE}" target="_blank" rel="noopener">Voir les sources et leurs empreintes ↗</a>
+    <p data-ng-notice role="status"></p><details><summary>Origine et adaptations</summary><p data-ng-camera></p><p>Les règles et la caméra sont enregistrées dans le document. Les variantes Suzanne du sélecteur CEGUI retrouvé utilisent les règles Web sur la composition source. Le code C++ lançait son épreuve de deux anneaux.</p><a href="${NATIVE_GAMES_SOURCE}" target="_blank" rel="noopener">Voir les sources et leurs empreintes ↗</a>
     <div data-ng-arduino-sources hidden>
+      <p>Le sélecteur affichait trois tours. La partie continue après le troisième. Les jetons et BallZ! viennent du jeu. Le Web ajoute le chrono, les tours et les scores à l’écran. Best Score indique les points de l’archive.</p>
       <p><a href="${ARDUINO_MATERIALS_SOURCE}" target="_blank" rel="noopener">Matériaux d’origine et adaptations TV3D ↗</a></p>
       <p data-ng-metal03-source hidden><a href="${ARDUINO_METAL03_VARIANTS_SOURCE}" target="_blank" rel="noopener">Provenance des variantes Metal03 ↗</a></p>
       <p><a href="${ARDUINO_CONTROLS_SOURCE}" target="_blank" rel="noopener">Commandes d’origine ↗</a></p>
@@ -98,18 +103,26 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     if (!metal03Select.disabled) {
       metal03Select.value = api.query({tag:ARDUINO_METAL03_TAG})[0]?.material?.normalTexture?.id ?? "";
     }
-    const record = el("[data-ng-record]"), archivedRecord = el("[data-ng-archived-record]");
-    record.hidden = archivedRecord.hidden = !localProfile;
+    const record = el("[data-ng-record]"), arena = el<HTMLButtonElement>("[data-ng-arena]");
+    record.hidden = arena.hidden = !localProfile;
+    arena.disabled = !ready || !owned();
+    el("[data-ng-menu]").textContent = localProfile ? "Sources · N" : "Sources";
     if (localProfile) {
       record.textContent = arduinoRecordLabel(localProfile);
-      const archived = arduinoEvidence.levels[ARDUINO_PROFILES.indexOf(localProfile)].archivedBest;
-      archivedRecord.textContent = `Record de l’archive : ${archived.toFixed(2)}`;
+      const index = ARDUINO_PROFILES.indexOf(localProfile);
+      const { sky, laps, screenshot } = arenas.levels[index];
+      const { humanCount, archivedBest } = arduinoEvidence.levels[index];
+      const image = el<HTMLImageElement>("[data-ng-arena] img");
+      if (image.getAttribute("src") !== screenshot.url) image.src = screenshot.url;
+      el("[data-ng-arena] b").textContent = `Archive · ${sky}`;
+      el("[data-ng-counts]").textContent = `Nbr Lap: ${laps} · Nbr Human: ${humanCount}`;
+      el("[data-ng-archived-record]").textContent = `Best Score: ${archivedBest}`;
     }
     el("[data-ng-camera]").textContent = p?.cameraNote ?? "";
     el("[data-ng-evidence]").textContent = p ? JSON.stringify({
       sources: p.sources, rules: api.rules.get(), archiveFindings: source?.findings,
       ...(p.kind === "collection" ? { airplane: suzanneAirplaneEvidence, cubx: suzanneCubxEvidence } : {}),
-      ...(p.kind === "lap-score" ? { revision: arduinoEvidence.revision, files: arduinoEvidence.sources } : {}),
+      ...(localProfile ? { revision: arduinoEvidence.revision, files: [...arduinoEvidence.sources, ...arenas.sources], capture: arenas.levels[ARDUINO_PROFILES.indexOf(localProfile)].screenshot } : {}),
     }, null, 2) : "";
     el("[data-ng-notice]").textContent = foreign ? "Une autre scène est ouverte. Le Studio la conservera." : notice || (authored ? "Scène modifiée. Garde tes changements dans le Studio avant de choisir une autre source." : "Les paramètres, objets masqués et modifications restent éditables et sauvegardables.");
     el<HTMLButtonElement>("[data-ng-play]").disabled = !ready || !owned();
@@ -185,7 +198,21 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     }
     startRound();
   };
-  el("[data-ng-menu]").onclick = () => { if (owned()) { host.setMode("scene"); api.pause(true); frame(); render(); } };
+  el("[data-ng-arena]").onclick = () => el<HTMLButtonElement>("[data-ng-play]").click();
+  el("[data-ng-menu]").onclick = () => {
+    if (!owned()) return;
+    if (arduinoProfile(selected) && !authored) {
+      void choose(selected);
+      return;
+    }
+    host.setMode("scene"); api.pause(true); frame(); render();
+  };
+  window.addEventListener("keydown", event => {
+    if (event.key !== "n" || event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
+        host.mode !== "play" || !arduinoProfile(selected) || !owned() ||
+        (event.target instanceof HTMLElement && event.target.closest("input,textarea,select,[contenteditable],[role=dialog]"))) return;
+    el<HTMLButtonElement>("[data-ng-menu]").click();
+  }, { signal: abort.signal });
   el("[data-ng-retry]").onclick = () => { el("[data-ng-retry]").hidden = true; if (source) void choose(selected); else void loadSource(); };
   el<HTMLSelectElement>("[data-ng-profile]").onchange = e => { void choose((e.target as HTMLSelectElement).value); };
   el<HTMLSelectElement>("[data-ng-race-option]").onchange = e => {

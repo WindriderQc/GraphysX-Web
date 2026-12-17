@@ -43,10 +43,20 @@ export function composeNativeGame(api: GraphysXAgentWorldApi, source: NativeGame
   else if (profile.base === "suzanne2") assertCreated(composeSuzanne2(api));
   else if (profile.base === "level3") assertCreated(composeArchiveLevel3(api));
   else if (profile.base === "ballz18") { if (!ballz18) throw Error("Missing Unity source"); assertCreated(api.create(buildBallz18(ballz18))); }
-  else { const original = ARCHIVE_BALLZ_LEVELS[profile.base === "archive1" ? 0 : 1]; composeBallzLevel(api, parseLevelAscii({ id: original.id, label: original.label, cellSize: original.cellSize, rows: toPlatformRows(original) })); }
+  else {
+    const original = ARCHIVE_BALLZ_LEVELS[profile.base === "archive1" ? 0 : 1];
+    // The Cup closes open edges. BallZScreen lets the ball fall to call AirplaneLP.
+    composeBallzLevel(api, parseLevelAscii({
+      id: original.id, label: original.label, cellSize: original.cellSize,
+      rows: toPlatformRows({ ...original, frame: false }),
+    }));
+  }
   const definition = api.export() as AgentWorldDefinition;
   const rules = definition.rules as AgentWorldRulesDefinition;
   const presentation: NonNullable<AgentWorldRulesDefinition["presentation"]> = { sourceId: profile.id, hud: { fields: ["time", "score", "lap", "speed"], speed: "placeholder" }, camera: { mode: "fixed", position: [0, 24, 0], fov: 60 } };
+  // Portrait overviews and Studio fitting stand farther back than the native play
+  // camera. Keep the recovered board visible through the port's modern fog.
+  const environment = { ...definition.environment, envelope: { ...definition.environment?.envelope, cameraFar: Math.max(2000, definition.environment?.envelope?.cameraFar ?? 0), fogNear: 1000, fogFar: 1600 } };
   let entities = definition.entities;
   const authored: AgentWorldRulesDefinition = { ...rules, completion: "manual", presentation };
   delete authored.timer;
@@ -66,7 +76,9 @@ export function composeNativeGame(api: GraphysXAgentWorldApi, source: NativeGame
     presentation.lastLapTrace = true;
   } else if (profile.kind === "lap-score") {
     const index = profile.base === "archive1" ? 0 : profile.base === "archive2" ? 1 : 2;
-    entities = composeArduinoRules(definition, authored, index, ARCHIVE_BALLZ_LEVELS[index]?.cellSize ?? 1);
+    const scale = ARCHIVE_BALLZ_LEVELS[index]?.cellSize ?? 1;
+    environment.physics = { ...environment.physics, gravity: [0, -9.81 * scale, 0] };
+    entities = composeArduinoRules(definition, authored, index, scale);
   } else if (profile.kind === "laps") {
     presentation.countdown = { delaySeconds: .5, intervalSeconds: 1, audioEntityId: "ballz18-audio" };
     presentation.hud = { fields: ["time", "last-lap"], clock: "lap" };
@@ -77,8 +89,5 @@ export function composeNativeGame(api: GraphysXAgentWorldApi, source: NativeGame
       entities = entities.map(e => e.id === "ballz18-finish" ? { ...e, transform: { position: v(pose.position), rotationDegrees: v([euler.x, euler.y, euler.z].map(n => n * 180 / Math.PI)), scale: v(pose.scale) } } : e);
     }
   }
-  // Portrait overviews and Studio fitting stand farther back than the native play
-  // camera. Keep the recovered board visible through the port's modern fog.
-  const environment = { ...definition.environment, envelope: { ...definition.environment?.envelope, cameraFar: Math.max(2000, definition.environment?.envelope?.cameraFar ?? 0), fogNear: 1000, fogFar: 1600 } };
   assertCreated(api.create({ ...definition, environment, id: "native-gameplay-" + profile.id, label: profile.label, entities, rules: authored }));
 }

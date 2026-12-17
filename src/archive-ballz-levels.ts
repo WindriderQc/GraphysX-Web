@@ -20,20 +20,14 @@ import type { GraphysXAgentWorldApi } from "./agent-world-runtime";
  *
  * ## Where the layouts come from
  *
- * The authoritative bytes are three StockRoom files — `Level1_base.ASCII`, `Level2_base.ASCII`,
- * `Level3_base.ASCII` — plus `levelList.xml`, which live on the external Datalake
- * (`E:/Media/Datalake/Tech/StockRoom`) and are in **neither repository**. What both repos hold
- * is the workshop's verified transcription (`GraphysX/web-prototype/src/race-definitions.ts`,
- * `classic-level-style.ts`) and, crucially, an exact **symbol census** asserted by
- * `GraphysX/web-prototype/tools/verify-classic-suzanne-fidelity.mjs`. So the honest provenance
- * claim is not "these are the archive bytes" — it is "these are the archive layouts, and their
- * symbol census is independently recorded and re-asserted here". `scripts/smoke-archive-levels.mjs`
- * checks every grid below against that census before it will pass, so a typo in a transcription
- * is a red build rather than a silent corruption of the record.
+ * StockRoom in GraphysX e113a1a0 contains the XML, all three ASCII grids
+ * and captures. scripts/vendor-arduino-native.py pins them. The Cup uses
+ * these layouts with its own rules. BallZScreen's continuous sessions are
+ * composed separately in arduino-native-scene.ts.
  *
  * ## The 2015 alphabet, and what each symbol becomes
  *
- * | archive | meaning (per `Scene.cpp::BuildASCIIScene`)            | platform tile |
+ * | archive | Cup interpretation                                    | platform tile |
  * |---------|------------------------------------------------------|---------------|
  * | `T`/`Z` | level-specific solid one-unit cube                    | `#` wall      |
  * | `.`     | empty floor                                           | `.` floor     |
@@ -42,8 +36,8 @@ import type { GraphysXAgentWorldApi } from "./agent-world-runtime";
  * | `F`/`f` | the two posts of the finish line                      | `F` + recovered companion entity |
  * | `H`/`h` | the two posts of the halfway line                     | `H` + recovered companion entity |
  *
- * `M`/`r`/`$` (Level 3's alphabet) are **not** in this table on purpose; see
- * `ARCHIVE_BALLZ_NOT_REVIVED` below.
+ * Level 3's M/r/$ alphabet is composed by archive-level3-scene.ts.
+ * The C# host always spawns at (5, 2, 5), independently of @ and $.
  */
 
 /** How an archive symbol grid is translated. Declared as data so the smoke can re-derive it. */
@@ -60,10 +54,7 @@ export type ArchiveProvenance = {
   scene: string;
   /** Authoritative source files, by their archive-relative path. */
   sourcePaths: readonly string[];
-  /**
-   * Where the bytes actually are. Recorded rather than implied: they are on the external
-   * Datalake, so no SHA is quoted here — quoting one we cannot recompute would be theatre.
-   */
+  /** Pinned source of the XML, grid and screenshot. */
   sourceLocation: string;
   /** The transcription this module was built from, in the read-only workshop. */
   transcribedFrom: readonly string[];
@@ -113,40 +104,23 @@ export type ArchiveBallzLevel = {
   deviations: readonly { code: string; detail: string }[];
 };
 
-/**
- * Shared between both levels: the finish and halfway *lines* of the 2015 courses are each
- * defined by a pair of posts (`F`+`f`, `H`+`h`), and `race-definitions.ts` averages the pair's
- * z to get a lap line spanning the whole arena. A platform grid still expresses the trigger
- * as one uppercase cell, so the line-to-local-trigger deviation remains. The materialiser now
- * restores each lowercase archived cell as its source-shaped solid cylinder; those companions
- * are scene entities because the editable grid has no non-trigger post tile.
- */
+// These differences describe Archive Cup relative to the C# host.
 const GATE_DEVIATIONS = [
   {
     code: "gate-line-collapsed-to-cell",
-    detail:
-      "The archive finish and halfway gates are lines across the arena defined by two posts each. " +
-      "The platform grid has one `F` and one `H` cell, so each gate sits on its uppercase post's " +
-      "archived cell and the crossing is local instead of arena-wide.",
-  },
-  // `laps-reduced-to-one` was recorded here while `composeBallzLevel` hardcoded `laps: 1`.
-  // The materialiser now reads this module's `levelListFacts.laps`, so a classic level runs
-  // its archived `nbrTour` = 3 tours and the deviation no longer exists to record.
-  {
-    code: "ball-feel-not-recovered",
-    detail:
-      "The 2015 ball is mass 1250 under gravity -25 with torque steering and a per-frame angular brake " +
-      "(RECUPERATION_LEDGER §2). The platform ball is mass 1.6 under -9.81 with impulse steering. The " +
-      "layout is recovered; the handling is the platform's own and is not claimed as archive feel.",
+    detail: "The Cup uses the uppercase gate cell and a solid companion. ArduinoGUI checks the bounding box between two visual posts.",
   },
   {
-    code: "best-time-as-medal-reference",
-    detail:
-      "`levelList.xml` carries a real `ScoreBest` per level. The win panel's medal scale now judges " +
-      "against it (`ballz-play.ts::archiveReferenceMs`), so the archived time does real work — but it " +
-      "is presented as a medal threshold rather than displayed as the recovered figure itself. " +
-      "(This entry previously claimed the time was shown nowhere; that went stale when the scoreboard " +
-      "landed, and is corrected rather than silently dropped.)",
+    code: "cup-steering",
+    detail: "The Cup uses shared Rapier steering. ArduinoGUI uses a unit-mass ball and click-held torque.",
+  },
+  {
+    code: "web-medal-reference",
+    detail: "Cup medal targets retain the old Web thresholds. StockRoom ScoreBest measures points per timed lap.",
+  },
+  {
+    code: "cup-finish",
+    detail: "The Cup requires all twenty rings and three laps. ArduinoGUI uses the cumulative ring percentage in continuous laps.",
   },
 ] as const;
 
@@ -168,8 +142,7 @@ const CLASSIC_MAPPING = (solid: string): ArchiveSymbolMapping[] => [
  * threaded down both flanks of it. The route this produces on the platform is a genuine lap:
  * you start at the bottom-left, work the ring chain up through the diamond's shoulders, take
  * the halfway gate in the far top-right corner, and come back down to a finish two cells from
- * where you started. That shape is the archive's, not ours — it is a three-lap course and the
- * finish sits beside the start because that is what a lap line is.
+ * where you started. The Cup applies its three-lap rule to this layout.
  */
 const ARCHIVE_LEVEL_1: ArchiveBallzLevel = {
   id: "archive-ballz-level1",
@@ -212,7 +185,7 @@ const ARCHIVE_LEVEL_1: ArchiveBallzLevel = {
     scene: "Archive Level 1 — ASCII (GraphysX 2015 classic set)",
     sourcePaths: ["StockRoom/Level1_base.ASCII", "StockRoom/levelList.xml", "StockRoom/screenShotLevel1.png"],
     sourceLocation:
-      "E:/Media/Datalake/Tech/StockRoom — external Datalake, present in neither repository. No SHA is quoted because none can be recomputed from here.",
+      "GraphysX e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d / StockRoom",
     transcribedFrom: [
       "GraphysX/web-prototype/src/race-definitions.ts::archiveLevel1",
       "GraphysX/web-prototype/src/classic-level-style.ts::stockroom-level1",
@@ -229,7 +202,7 @@ const ARCHIVE_LEVEL_1: ArchiveBallzLevel = {
       floorNormals: "\\Texture\\Alien\\Alien01_B_normal.bmp",
       laps: 3,
       humans: 0,
-      scoreBestMs: 29815.1465,
+      scoreBest: 29815.1465,
     },
   },
   fidelity: {
@@ -245,11 +218,10 @@ const ARCHIVE_LEVEL_1: ArchiveBallzLevel = {
     inferred: [
       "The one-cell containment frame around the authored grid (22x22 shipped, 20x20 authored). Authored purely so the ball cannot leave the collider; nothing inside it is invented.",
       "cellSize 2.4. The archive's 1-unit cell has no meaning against this platform's fixed gravity, so it is chosen for feel and checked by eye.",
-      "The rings being *required* to open the finish. `levelList.xml` records a 10-second ring bonus, i.e. rings were optional time in the archive; the platform's rules block makes collectibles a gate. A recovered layout, a platform rule.",
+      "Three laps and all twenty rings are Cup requirements.",
     ],
     deliberatelyAbsent: [
-      "The archived best time and the 10-second ring bonus — no scoreboard/bonus field is reachable from a grid level.",
-      "The 2015 ball tuning (mass 1250, gravity -25, torque steering, angular brake).",
+      "Continuous percentage scoring and the C# host’s AirplaneLP rescue belong to the separate ArduinoGUI profile.",
     ],
   },
   deviations: [
@@ -267,11 +239,6 @@ const ARCHIVE_LEVEL_1: ArchiveBallzLevel = {
         "`composeBallzLevel` aligns the floor checker as `width / 20`, which is exactly one square per cell " +
         "at 20 wide. The added frame makes this level 22 wide, so its checker runs 1.1 squares per cell and " +
         "no longer pins to the grid. Cosmetic, and the price of not overwriting authored cells.",
-    },
-    {
-      code: "rings-required-not-bonus",
-      detail:
-        "Archive rings were a 10-second time bonus; here all twenty must be collected before the finish counts.",
     },
   ],
 };
@@ -322,7 +289,7 @@ const ARCHIVE_LEVEL_2: ArchiveBallzLevel = {
     scene: "Archive Level 2 — ASCII (GraphysX 2015 classic set)",
     sourcePaths: ["StockRoom/Level2_base.ASCII", "StockRoom/levelList.xml", "StockRoom/screenShotLevel2.png"],
     sourceLocation:
-      "E:/Media/Datalake/Tech/StockRoom — external Datalake, present in neither repository. No SHA is quoted because none can be recomputed from here.",
+      "GraphysX e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d / StockRoom",
     transcribedFrom: [
       "GraphysX/web-prototype/src/race-definitions.ts::archiveLevel2",
       "GraphysX/web-prototype/src/classic-level-style.ts::stockroom-level2",
@@ -339,7 +306,7 @@ const ARCHIVE_LEVEL_2: ArchiveBallzLevel = {
       floorNormals: "(none)",
       laps: 3,
       humans: 10,
-      scoreBestMs: 122428.984,
+      scoreBest: 122428.984,
     },
   },
   fidelity: {
@@ -354,12 +321,11 @@ const ARCHIVE_LEVEL_2: ArchiveBallzLevel = {
     ],
     inferred: [
       "cellSize 2.4, chosen for feel; the archive's 1-unit cell has no meaning against this platform's fixed gravity.",
-      "The rings being *required* to open the finish rather than a 10-second time bonus.",
+      "Three laps and all twenty rings are Cup requirements.",
     ],
     deliberatelyAbsent: [
+      "Continuous percentage scoring and the C# host’s AirplaneLP rescue belong to the separate ArduinoGUI profile.",
       "The archive's human spawn scatter — the ten `iNumHuman` proxies ARE placed now (a wandering crowd, honoured from this record; the old no-crowd-vocabulary claim went stale at crowd-r1), but their archived positions/seed are unrecoverable, so where they stand is the crowd system's own.",
-      "The ring bonus — rings gate completion here instead.",
-      "The 2015 ball tuning.",
     ],
   },
   deviations: [
@@ -371,10 +337,6 @@ const ARCHIVE_LEVEL_2: ArchiveBallzLevel = {
         "crowd (no pursuers) confined to the arena. What remains deviated is placement: the archived " +
         "scatter and seed are unrecoverable, so positions are the crowd system's own. (This entry was " +
         "`humans-absent` and claimed no crowd vocabulary existed; stale since crowd-r1, honoured now.)",
-    },
-    {
-      code: "rings-required-not-bonus",
-      detail: "Archive rings were a 10-second time bonus; here all twenty must be collected before the finish counts.",
     },
   ],
 };

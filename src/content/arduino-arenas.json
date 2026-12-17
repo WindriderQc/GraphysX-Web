@@ -1,0 +1,214 @@
+{
+  "revision": "e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d",
+  "levels": [
+    {
+      "sky": "ClearBlue",
+      "laps": 3,
+      "screenshot": {
+        "url": "/assets/references/screenShotLevel1.png",
+        "bytes": 139473,
+        "sha256": "b2f75a550e5a73959af54c9cccc919149f7f59fee08b90a0d5a9e185ff155aad"
+      },
+      "rows": [
+        "........TTTTTTTTTTTT",
+        "..................HT",
+        "...................T",
+        "............R......T",
+        "........R..R...h...T",
+        "T...TTT..RR..TTT...T",
+        "T....TTT....TTT....T",
+        "T...R.TTT..TTT.....T",
+        "T....R.TTTTTT.R....T",
+        "T.....R.TTTT.R.....T",
+        "T.....R.TTTT.R.....T",
+        "T....R.TTTTTT.R....T",
+        "T.....TTT..TTT.R...T",
+        "T....TTT....TTT....T",
+        "T...TTT..RR..TTT....",
+        "Tf..F...R..R........",
+        "T......R............",
+        "T..@................",
+        "T...................",
+        "TTTTTTTTTTT........."
+      ]
+    },
+    {
+      "sky": "LostValley",
+      "laps": 3,
+      "screenshot": {
+        "url": "/assets/references/screenShotLevel2.png",
+        "bytes": 262758,
+        "sha256": "af99da2ea1d34665c4d94947b910cef26322cd23349e87e5bbc15e992a194d13"
+      },
+      "rows": [
+        "ZZZZZZZZZZZZZZZZZZZZ",
+        "Z.................HZ",
+        "Z.....R..ZZ..R.....Z",
+        "Z....Z...ZZ...Zh...Z",
+        "Z....Z.R.ZZ.R.Z....Z",
+        "Z....Z...ZZ...Z....Z",
+        "Z....Z.R.ZZ.R.Z....Z",
+        "Z....Z........Z....Z",
+        "Z....Z.R.RR.R.Z....Z",
+        "Z....ZZZZZZZZZZ....Z",
+        "Z....ZZZZZZZZZZ....Z",
+        "Z....Z.R.RR.R.Z....Z",
+        "Z....Z........Z....Z",
+        "Z....Z.R.ZZ.R.Z....Z",
+        "Z....Z...ZZ...Z....Z",
+        "Zf..FZ.R.ZZ.R.Z....Z",
+        "Z....Z...ZZ...Z....Z",
+        "Z..@..R..ZZ..R.....Z",
+        "Z..................Z",
+        "ZZZZZZZZZZZZZZZZZZZZ"
+      ]
+    },
+    {
+      "sky": "NightSky",
+      "laps": 3,
+      "screenshot": {
+        "url": "/assets/references/screenShotLevel3.png",
+        "bytes": 143640,
+        "sha256": "0a9c776f9b8d11e1cc45a81c0d779989a7080d508512482974e98da11ca0caeb"
+      },
+      "rows": [
+        "....................",
+        "..................H.",
+        "..MMMMMMMM.MMMMMMM..",
+        "..MMMrrMMM.MMMMMMM..",
+        "..MMrrrrMM.MMMMMMM..",
+        "..MMrrrrMM.MMMMMMM..",
+        "..MMMrrMMMh.........",
+        "..MMMMMMMM....MMMM..",
+        "..............MMrM..",
+        "..MMMM........MMrM..",
+        "..MMMM........MrMM..",
+        "..MMMM........MrMM..",
+        ".fMMMMF.....MMMMrM..",
+        "..MMMM.MMMMMMMMMrM..",
+        "..MMMM.MMMMMMMrMMM..",
+        "..MM$M.MMMMMrMMMMM..",
+        "..MMMM.MMMMMMMMMMM..",
+        "....................",
+        "...................."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "path": "ArduinoGUI/ArduinoGUI/Program.cs",
+      "bytes": 1169,
+      "sha256": "6a3f8e1ab58667017a7a79189f7c911777fcd51d22d90df62fc1c59d26b83239"
+    },
+    {
+      "path": "ArduinoGUI/ArduinoGUI/ArduinoGUI.cs",
+      "bytes": 9046,
+      "sha256": "dd113c0e1b623a28839756b22a44ae7345d13ecacacb66d16c33447ac077091b"
+    },
+    {
+      "path": "ArduinoGUI/ArduinoGUI/FormLevels.cs",
+      "bytes": 2134,
+      "sha256": "4fb353f4e0f633fb7cc60e014c726652fa2020c49120be140c344a062cca5348"
+    },
+    {
+      "path": "ArduinoGUI/ArduinoGUI/FormLevels.Designer.cs",
+      "bytes": 8584,
+      "sha256": "747b766b29e251a2abc3105bb95fb80df45efe9a2a22f605700cfcb89192d558"
+    },
+    {
+      "path": "ArduinoGUI/ArduinoGUI/Level.cs",
+      "bytes": 1388,
+      "sha256": "ec37e402b19ea74510978e676e5da213987f97b19a257422fdca1504155f5b63"
+    },
+    {
+      "path": "ArduinoGUI/ArduinoGUI/ScreenSys/ScreenList.cs",
+      "bytes": 2496,
+      "sha256": "875b0e0925bb53a7050e07807f332d130ad4b72903fab53b67151ad476bf264c"
+    },
+    {
+      "path": "ArduinoGUI/ArduinoGUI/ScreenSys/FormTv.cs",
+      "bytes": 4678,
+      "sha256": "878be742d513a2febce67a8355b174fd20ab947f16661140bea7c0a0df490528"
+    },
+    {
+      "path": "ArduinoGUI/ArduinoGUI/ScreenSys/FormTv.Designer.cs",
+      "bytes": 2124,
+      "sha256": "e8a2e3f0f837b17cc2bc02e714f75c08dcc9ff3ebcb6f4e23551d59964be23d5"
+    },
+    {
+      "path": "ArduinoGUI/ArduinoGUI/ScreenSys/IntroScreen.cs",
+      "bytes": 5530,
+      "sha256": "ad6e514615196d5fe60a011ec795c4ad6b2891e89c57623e3de5c5e06b85e3b0"
+    },
+    {
+      "path": "ArduinoGUI/ArduinoGUI/ScreenSys/tvScreen.cs",
+      "bytes": 3145,
+      "sha256": "1629cc5121127b40d62cf7f796c85c1697c314438c8a97123b8e14b356bf2567"
+    },
+    {
+      "path": "GfxNet/SceneNET.cpp",
+      "bytes": 4271,
+      "sha256": "050836bb1f56f10ef2f5c50b0958e03136f830f240051249cfab279c30e3ae54"
+    },
+    {
+      "path": "GfxNet/Entities.cpp",
+      "bytes": 1650,
+      "sha256": "f4b8b63c79959d07fb5f7aa18336b1339fbb6d8a1d44bdd1f8d9b0b06265fe14"
+    },
+    {
+      "path": "GraphysX/Light.cpp",
+      "bytes": 1965,
+      "sha256": "91429657502791fd534ff37fe8f6c5e690823f99df53f6f6fec3f44d6e0099d4"
+    },
+    {
+      "path": "GraphysX/Displayer.cpp",
+      "bytes": 1626,
+      "sha256": "a23956799806d3be9f92fad17be46ae683d557c70b57efa87319247777a51a84"
+    },
+    {
+      "path": "GraphysX/ZombieKiller.cpp",
+      "bytes": 5915,
+      "sha256": "c10382da1202410a676d0b4a58a5871f3a465e1a5410e9d4e249abd5befab4db"
+    },
+    {
+      "path": "GfxNet/GfxNet.cpp",
+      "bytes": 2014,
+      "sha256": "7f418fb6693d9030d3f5cae4c048767e4d790963de5dad05efa1ed4cc86f72bc"
+    },
+    {
+      "path": "GraphysX/TV3DMoteur.cpp",
+      "bytes": 11046,
+      "sha256": "88f96bfe6a5f0126ff0396e66bf70137c91dc1968d1fbc694e60afccf0712539"
+    },
+    {
+      "path": "GraphysX/GfxEnum.h",
+      "bytes": 947,
+      "sha256": "728a8e4e0eb20f13b28ed3dba7d56c422381998d184f13a6dc3bd0df18b66114"
+    },
+    {
+      "path": "GraphysX/GraphysXdef.h",
+      "bytes": 1739,
+      "sha256": "7ce6fbd4a0ef46316541baf54e739198f887e3432186f3c715b312453200418b"
+    },
+    {
+      "path": "GraphysX/PhysMatCache.cpp",
+      "bytes": 1839,
+      "sha256": "7c7897615d1efa41d374c4bcfe6ea612cc4363bcc1d9e32d4d6e338944a17bb0"
+    },
+    {
+      "path": "GraphysX/PhysMatCache.h",
+      "bytes": 645,
+      "sha256": "c10a96ad6e3b44b63e47be6f9d0758ba11600fe72bdd7974a9437a5afa0ef1fe"
+    },
+    {
+      "path": "GraphysX/STSceneParam.h",
+      "bytes": 554,
+      "sha256": "b09c8379b8b6aceea08f0133d79fc84c783c4fa0cd6c6d88fea22fa67c97af89"
+    },
+    {
+      "path": "GraphysX/LapChecker.h",
+      "bytes": 1145,
+      "sha256": "519e0d410ef193cd55c8d3769b10600f92f49140c9fb1e75c3f7fc9337ecbf66"
+    }
+  ]
+}

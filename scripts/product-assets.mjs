@@ -101,6 +101,8 @@ export async function productAssetManifest() {
   wanted.add("/assets/ports/native-gameplay-v5.json");
   wanted.add("/assets/ports/archive-zombiekiller.json");
   for (const url of await filesUnder("/assets/ports/arduino-native")) wanted.add(url);
+  const arenas = JSON.parse(await readFile(path.join(ROOT, "src/content/arduino-arenas.json"), "utf8"));
+  for (const { screenshot } of arenas.levels) wanted.add(screenshot.url);
   for (const texture of nativeParticles.textures) wanted.add(texture.url);
   for (const texture of nativeParticles.reconstructedTextures) wanted.add(texture.url);
   // The XR adapter uses same-origin generic input profiles, never a required model CDN.
