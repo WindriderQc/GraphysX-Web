@@ -5,6 +5,16 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Arènes ASCII 25 à 27 du 16 décembre 2026
+
+**Petits jeux → ArduinoGUI** propose les trois captures de sélection et les
+scores en points du XML. Le jeu affiche les jetons à droite et BallZ! à gauche.
+Les tours continuent après le troisième. La Cup garde ses trois tours, ses
+vingt anneaux obligatoires et ses seuils de médaille Web. La restauration
+reprend les bords ouverts, les poteaux visuels, les deux lampes, le sol carré
+et le saut au sol. Le [relevé C# et C++](NATIVE_GAMEPLAY_REVIVAL.md#arènes-ascii-25-à-27)
+sépare les cinq essais Newton des limites de rendu et de conduite en course.
+
 ## CubZ et commandes Atmel de 2003
 
 La recherche dans 2 351 modèles locaux et 99 modèles des RAR CubX et Atmel

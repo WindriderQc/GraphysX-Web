@@ -11,7 +11,6 @@ assert.equal(native.version, 314);
 const scale = 2.4;
 const rotation = { x: 0, y: 0, z: 0, w: 1 };
 const vec = ([x, y, z]) => ({ x, y, z });
-const scaled = (tuple, factor = scale) => vec(tuple.map(value => value * factor));
 const coefficients = (id, friction, restitution) => ({ id, friction, restitution });
 
 const previous = {
@@ -49,15 +48,14 @@ function summarize(samples, wall) {
   };
 }
 
-async function simulate(scenario, tuning) {
-  // The probe uses equivalent gravity at x2.4 to isolate contact response.
-  // The playable scenes keep their authored gravity.
-  const engine = new RapierPhysicsEngine({ gravity: { x: 0, y: -scenario.gravity * scale, z: 0 } });
+async function simulate(scenario, tuning, units = scale) {
+  const scaled = (tuple, factor = units) => vec(tuple.map(value => value * factor));
+  const engine = new RapierPhysicsEngine({ gravity: { x: 0, y: -scenario.gravity * units, z: 0 } });
   try {
     engine.createBody({
       mode: "static", material: scenario.wall ? tuning.wall : tuning.ground,
       transform: { position: scaled(scenario.surfacePosition), rotation },
-      shapes: [{ kind: "box", halfExtents: scaled(scenario.surfaceSize, scale / 2) }],
+      shapes: [{ kind: "box", halfExtents: scaled(scenario.surfaceSize, units / 2) }],
     });
     const ball = engine.createBody({
       mode: "dynamic", mass: 1, material: tuning.ball,
@@ -65,12 +63,12 @@ async function simulate(scenario, tuning) {
       linearDamping: tuning.ball.linearDamping, angularDamping: tuning.ball.angularDamping,
       transform: { position: scaled(scenario.initialPosition), rotation },
       linearVelocity: scaled(scenario.initialVelocity),
-      shapes: [{ kind: "sphere", radius: native.radius * scale }],
+      shapes: [{ kind: "sphere", radius: native.radius * units }],
     });
     const samples = [];
     const pose = { position: vec([0, 0, 0]), rotation: { ...rotation } };
     const velocity = vec([0, 0, 0]), omega = vec([0, 0, 0]), contacts = [];
-    const nativeUnits = value => [value.x, value.y, value.z].map(component => component / scale);
+    const nativeUnits = value => [value.x, value.y, value.z].map(component => component / units);
     const count = scenario.samples?.length ?? scenario.sampleCount;
     for (let step = 0; step < count; step++) {
       if (step > 0) engine.step(1 / 60);
@@ -85,6 +83,7 @@ async function simulate(scenario, tuning) {
 }
 
 function simulateAirframe({ name, start, speed }, mesh, physics, restitution) {
+  const scaled = tuple => vec(tuple.map(value => value * scale));
   const engine = new RapierPhysicsEngine({ gravity: vec([0, 0, 0]) });
   try {
     const aircraft = engine.createBody({
@@ -135,34 +134,54 @@ function compareAirframe() {
   });
 }
 
-const cases = [];
-for (const scenario of native.cases) {
-  const newton = scenario.samples ? summarize(scenario.samples, scenario.wall) : scenario.newton;
-  const rapierBefore = scenario.resolveElasticityIds ? null : await simulate(scenario, previous);
-  const rapierAfter = scenario.resolveElasticityIds ? null : await simulate(scenario, current);
-  if (rapierAfter) {
-    const reboundError = Math.abs(rapierAfter.rebound - newton.rebound);
-    assert.ok(reboundError < .035 && reboundError < Math.abs(rapierBefore.rebound - newton.rebound),
-      `${scenario.name} rebound differs from the Newton probe: ${reboundError}`);
-    if (newton.tangentRetention !== null) {
-      assert.ok(Math.abs(rapierAfter.tangentRetention - newton.tangentRetention) < .025, scenario.name + " tangential speed");
-      assert.ok(Math.abs(rapierAfter.spin - newton.spin) < .8, scenario.name + " angular speed");
-    }
-    if (newton.apexOverRest !== null) {
-      assert.ok(Math.abs(rapierAfter.apexOverRest - newton.apexOverRest) < .02, scenario.name + " rebound height");
+if (native.host === "ArduinoGUI") {
+  const { arduinoContacts } = await importBrowserModule(new URL("../src/arduino-native-scene.ts", import.meta.url));
+  const rows = [];
+  for (const units of [1, 2.4]) {
+    const tuning = arduinoContacts(units);
+    for (const [id, params] of Object.entries(tuning)) params.id = id;
+    for (const scenario of native.cases) {
+      const reference = scenario.samples ? summarize(scenario.samples, scenario.wall) : scenario.newton;
+      const actual = await simulate(scenario, tuning, units);
+      assert.ok(Math.abs(reference.rebound - actual.rebound) < .03, scenario.name + " rebound");
+      assert.ok(Math.abs(reference.spin - actual.spin) < .6, scenario.name + " spin");
+      rows.push({ units, name: scenario.name, bounce: reference.rebound, rapier: actual.rebound, spin: reference.spin, rapierSpin: actual.spin });
     }
   }
-  cases.push({ name: scenario.name, newton, rapierBefore, rapierAfter });
+  console.table(rows);
+  if (outputFile) await writeFile(outputFile, JSON.stringify(rows, null, 2) + "\n");
+} else await compareSuzanne();
+
+async function compareSuzanne() {
+  const cases = [];
+  for (const scenario of native.cases) {
+    const newton = scenario.samples ? summarize(scenario.samples, scenario.wall) : scenario.newton;
+    const rapierBefore = scenario.resolveElasticityIds ? null : await simulate(scenario, previous);
+    const rapierAfter = scenario.resolveElasticityIds ? null : await simulate(scenario, current);
+    if (rapierAfter) {
+      const reboundError = Math.abs(rapierAfter.rebound - newton.rebound);
+      assert.ok(reboundError < .035 && reboundError < Math.abs(rapierBefore.rebound - newton.rebound),
+        `${scenario.name} rebound differs from the Newton probe: ${reboundError}`);
+      if (newton.tangentRetention !== null) {
+        assert.ok(Math.abs(rapierAfter.tangentRetention - newton.tangentRetention) < .025, scenario.name + " tangential speed");
+        assert.ok(Math.abs(rapierAfter.spin - newton.spin) < .8, scenario.name + " angular speed");
+      }
+      if (newton.apexOverRest !== null) {
+        assert.ok(Math.abs(rapierAfter.apexOverRest - newton.apexOverRest) < .02, scenario.name + " rebound height");
+      }
+    }
+    cases.push({ name: scenario.name, newton, rapierBefore, rapierAfter });
+  }
+  const byName = name => cases.find(entry => entry.name === name).newton.rebound;
+  assert.ok(byName("floor-resolved-id-control") > byName("floor") + .05);
+  assert.ok(byName("wall-resolved-id-control") < byName("wall") - .025);
+  const aircraft = compareAirframe();
+  if (outputFile) await writeFile(outputFile, JSON.stringify({
+    newtonVersion: native.version, scale, groups: native.cases[0].groups, current, cases, aircraft,
+  }, null, 2) + "\n");
+  console.table(cases.map(({ name, newton, rapierBefore, rapierAfter }) => ({
+    name, newtonBounce: newton.rebound.toFixed(3), before: rapierBefore?.rebound.toFixed(3), after: rapierAfter?.rebound.toFixed(3),
+    newtonSpin: newton.spin.toFixed(3), beforeSpin: rapierBefore?.spin.toFixed(3), afterSpin: rapierAfter?.spin.toFixed(3),
+  })));
+  console.log(JSON.stringify(aircraft, null, 2));
 }
-const byName = name => cases.find(entry => entry.name === name).newton.rebound;
-assert.ok(byName("floor-resolved-id-control") > byName("floor") + .05);
-assert.ok(byName("wall-resolved-id-control") < byName("wall") - .025);
-const aircraft = compareAirframe();
-if (outputFile) await writeFile(outputFile, JSON.stringify({
-  newtonVersion: native.version, scale, groups: native.cases[0].groups, current, cases, aircraft,
-}, null, 2) + "\n");
-console.table(cases.map(({ name, newton, rapierBefore, rapierAfter }) => ({
-  name, newtonBounce: newton.rebound.toFixed(3), before: rapierBefore?.rebound.toFixed(3), after: rapierAfter?.rebound.toFixed(3),
-  newtonSpin: newton.spin.toFixed(3), beforeSpin: rapierBefore?.spin.toFixed(3), afterSpin: rapierAfter?.spin.toFixed(3),
-})));
-console.log(JSON.stringify(aircraft, null, 2));

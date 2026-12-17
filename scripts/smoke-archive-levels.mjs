@@ -115,6 +115,7 @@ try {
       archiveRows: [...level.archiveRows],
       platformRows: mod.toPlatformRows(level),
       declaredCensus: level.provenance.census,
+      facts: level.provenance.levelListFacts,
       deviationCodes: level.deviations.map((d) => d.code),
       faithful: level.fidelity.faithful.length,
       inferred: level.fidelity.inferred.length,
@@ -126,6 +127,9 @@ try {
   for (const record of records) {
     console.log(`\n# ${record.id} — ${record.label}`);
     const expected = EXPECTED_CENSUS[record.id];
+    check("XML ScoreBest is points, distinct from the Cup timer",
+      record.facts.scoreBest === (record.id === "archive-ballz-level1" ? 29815.1465 : 122428.984)
+      && !("scoreBestMs" in record.facts) && record.deviationCodes.includes("web-medal-reference"));
 
     // --- the record itself ---------------------------------------------------------------
     const counts = {};
@@ -380,7 +384,7 @@ try {
     check("the finish does not count before the rings are collected", run.earlyPhase === "running", run.earlyPhase);
     check("all twenty rings collect and hide themselves", run.collected === 20 && run.hiddenRings === 20, { collected: run.collected, hidden: run.hiddenRings, seen: run.ringsSeen });
     check("the halfway gate registers as the ordered checkpoint", run.checkpointAfterHalf >= 1, run.checkpointAfterHalf);
-    check("the archived nbrTour = 3 is honoured", run.lapsRequired === 3, run.lapsRequired);
+    check("the Cup uses the XML selector count of three laps", run.lapsRequired === 3, run.lapsRequired);
     check("the first tour banks a lap without winning", run.lapAfterFirstTour === 1 && run.phaseAfterFirstTour === "running", { lap: run.lapAfterFirstTour, phase: run.phaseAfterFirstTour });
     check("rings stay collected across laps", run.collectedAtEnd === 20, run.collectedAtEnd);
     check("the level completes: rings, then three tours of halfway -> finish", run.phase === "complete", run);

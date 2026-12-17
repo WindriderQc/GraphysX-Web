@@ -1377,8 +1377,8 @@ if (appParam === "quest3") {
           },
         });
         const archiveCup: ArchiveCupCourse[] = [
-          gridRound("archive-ballz-level1", "Level 1: Alien Landing", "Alien floor · 3 laps · recovered ScoreBest"),
-          gridRound("archive-ballz-level2", "Level 2: Checkerboard Crowd", "Checkerboard · wandering crowd · recovered ScoreBest"),
+          gridRound("archive-ballz-level1", "Level 1: Alien Landing", "Alien floor · 3 laps · 20 rings"),
+          gridRound("archive-ballz-level2", "Level 2: Checkerboard Crowd", "Checkerboard · 3 laps · 20 rings"),
           composedRound("archive-level3-v2"),
           composedRound("archive-great-slide"),
           composedRound("archive-map1", "graphysx-archive-map1"),

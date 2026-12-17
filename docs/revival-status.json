@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-12-15",
+  "updated": "2026-12-16",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -391,6 +391,8 @@
         "Both Suzanne hosts bind AirplaneLP to a looping constant-speed spline at native parameter 5. The tracked StockRoom XML and two matching copies establish the seven authored points. Its last point (30, 10, 0) differs from BallZ2015 (5, 10, 0). Both scenes use the StockRoom path and its editable yellow guide.",
         "A TV3D 6.5 mesh rendered on the StockRoom route confirms a uniform Catmull-Rom loop, nominal five source units per second and a forward chord of 0.1 node for pacing and heading. The Web follower integrates the recovered chord estimate and retains the editable path.",
         "Unity Level01 Main Camera is fixed at its serialized pose/FOV; CameraFollow.cs is not attached.",
+        "ArduinoGUI #25–27 use the XML selector captures, open source edges, square floor, two point lights and non-solid gate posts. The live RingSys display has twenty tokens and BallZ! The Web stats supplement it. ScoreBest is points. Only Archive Cup enforces three laps and twenty rings.",
+        "The five Newton 3.14 ArduinoGUI ball probes use default pairs, unlike Suzanne. At both scales the rebound ratio error stays below 0.03 and the angular speed error below 0.6 rad/s. The authored inertia, gravity and jump are scaled together.",
         "The historical ArduinoGUI checkout contains the previously opaque GfxNet and C++ helpers. All three levels now use the source ring percentage, millisecond lap score, center-based zones, orbital camera and AirplaneLP rescue. Original runway, Coke cylinders, token art and Level 2 flame humans are Studio entities or saved presentation.",
         "The Level 2 humans emit the shared StockRoom particle.dds as white smoke. All three profiles restart the original red ring effect at the accepted pickup. A TV3D DLL probe verified the default gravity and alpha settings.",
         "The Level 2 humans spawn at random points and wander under the original horizontal force. TV3D degree-mode yaw is bounded at 40 degrees every 21 updates. The local Studio scene stores the seed for each actor and the Web integrates the drive on its 60 Hz simulation clock.",
@@ -405,7 +407,7 @@
         "StockRoom intro and looped Piano have matching bytes across two archive copies. Only their editable source descriptors persist in a Studio save."
       ],
       "remaining": [
-        "ArduinoGUI TV3D height offset and lighting parity remain. The exact Level 3 Metal03 normal path is unresolved. The 60 Hz throttle clock, Rapier contacts and inertia, camera smoothing and finite rescue depth are documented adaptations.",
+        "ArduinoGUI TV3D height offset and lighting parity remain. The exact Level 3 Metal03 normal path is unresolved. The 60 Hz input clock, ground contact gate, camera smoothing and finite rescue depth are documented adaptations.",
         "Newton contact softness, static-to-kinetic friction transitions, whole-run timing and native rendering still have engine differences. The isolated Suzanne rebound and spin comparisons are recorded separately.",
         "The native render uses per-frame integration and the Web port derives the pose from its simulation clock. Both Suzanne profiles include the separate 2-unit aircraft body with a visible Newton 3.14 vertex-cloud hull. The archived face cooker and whole-run solver equivalence remain open.",
         "Unhosted model studies do not gain invented native modes. ZombieKiller hunt remains a web reconstruction."
@@ -418,6 +420,8 @@
         "scripts/vendor-native-gameplay.mjs",
         "scripts/vendor-arduino-native.py",
         "scripts/vendor-suzanne-airplane.mjs",
+        "scripts/fixtures/arduino-contacts.json",
+        "scripts/probe-suzanne-newton.cs",
         "scripts/probe-suzanne-contacts.mjs",
         "scripts/smoke-suzanne-contacts.mjs",
         "test/native-gameplay-composition.test.mjs",

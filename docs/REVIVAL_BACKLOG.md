@@ -1,6 +1,6 @@
 # Tout le travail restant sur la reprise GraphysX
 
-État du 2026-12-15, après la [passe sur les huit chantiers](REVIVAL_STATUS.md#passe-sur-les-huit-chantiers-du-15-décembre-2026). **54/54 fiches historiques ont une destination actuelle.** Chaque fiche garde les écarts de fidélité, les recherches ou les validations encore ouverts. Le nombre de fiches reliées mesure la couverture du catalogue. Pour les sources, les accès et les contrôles, consulter le [recensement complet](REVIVAL_CENSUS.md).
+État du 2026-12-16, après la [passe sur les huit chantiers](REVIVAL_STATUS.md#passe-sur-les-huit-chantiers-du-15-décembre-2026). **54/54 fiches historiques ont une destination actuelle.** Chaque fiche garde les écarts de fidélité, les recherches ou les validations encore ouverts. Le nombre de fiches reliées mesure la couverture du catalogue. Pour les sources, les accès et les contrôles, consulter le [recensement complet](REVIVAL_CENSUS.md).
 
 ## Chantiers après BallZ2015
 
@@ -64,9 +64,9 @@ Inventorier les autres sauvegardes, révisions compressées et médias renommés
 | [22. BallZ / Blender Level 1 Prototype](REVIVAL_CENSUS.md#archive-census-22) | Rendu Blender Internal et composition ou contrôleur de jeu sans équivalence établie. |
 | [23. Maison Explorer](REVIVAL_CENSUS.md#archive-census-23) | Caméra de visite/éclairage actuels ; garder l’étude de volumes distincte des compositions retrouvées. |
 | [24. Unity Arena Archive](REVIVAL_CENSUS.md#archive-census-24) | Rendu/éclairage du moteur Unity adaptés. |
-| [25. Archive Level 1 — ASCII](REVIVAL_CENSUS.md#archive-census-25) | Helpers de score/caméra et solveur natif non établis ; la conversion de grille reste celle déjà documentée. |
-| [26. Archive Level 2 — ASCII](REVIVAL_CENSUS.md#archive-census-26) | Acteurs/hôtes exacts, helpers C#, lumière et parité du solveur restent à rapprocher. |
-| [27. Archive Level 3 — ASCII](REVIVAL_CENSUS.md#archive-census-27) | Caméra/lumière/handling et affectations de matières non prouvées. |
+| [25. Archive Level 1 — ASCII](REVIVAL_CENSUS.md#archive-census-25) | Comparer le suivi TV3D et les contacts successifs en course. Le saut Web vérifie le contact à 60 Hz, sans reproduire le compteur global du callback Newton. |
+| [26. Archive Level 2 — ASCII](REVIVAL_CENSUS.md#archive-census-26) | Mesurer les collisions bille-humains et le rendu des lumières TV3D en situation. Le banc Newton couvre la bille contre sol et mur. |
+| [27. Archive Level 3 — ASCII](REVIVAL_CENSUS.md#archive-census-27) | Retrouver Metal03_normal.bmp sans suffixe et mesurer le relief TV3D, le suivi après changement de grille et les contacts sur les arêtes. |
 | [28. BallZ18 Level 01 — AI Circuit](REVIVAL_CENSUS.md#archive-census-28) | Conserver les écarts explicites : Rapier60Hz/PhysX50Hz, coefficients de contact, rayon de passage, ciel procédural et shader bois. Le verrou de départ et l’arrivée décalée sont réparés ; trois tours et classement du rival sont des adaptations actuelles. |
 | [29. Suzanne 1](REVIVAL_CENSUS.md#archive-census-29) | Les parois, le sol et les contacts d’AirplaneLP suivent les mesures Newton dans le port Rapier. La souplesse, le frottement aux limites et la résolution des cas extrêmes gardent les écarts des deux solveurs. Les modes TODO restent documentés. |
 | [30. Suzanne 2](REVIVAL_CENSUS.md#archive-census-30) | Les parois, le sol et les contacts d’AirplaneLP suivent les mesures Newton dans le port Rapier. La souplesse, le frottement aux limites et la résolution des cas extrêmes gardent les écarts des deux solveurs. Les modes TODO restent documentés. |

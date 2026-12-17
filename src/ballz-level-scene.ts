@@ -847,10 +847,8 @@ export function composeBallzLevel(api: GraphysXAgentWorldApi, level: AgentLevelS
   // ports need and could not have said before. Hand-painted courses now choose whether this
   // checkpoint and their rings are requirements; the grid and its rule vocabulary travel as
   // one level document instead of relying on a hardcoded materialiser policy.
-  // The archive's `levelList.xml` sets `nbrTour` = 3 for the classic levels: a course is run
-  // three times around, not once. A level whose recovered facts carry a lap count gets it —
-  // the rules engine re-arms the ordered checkpoints each lap while collected rings stay
-  // collected, which is exactly the classic structure. Hand-painted levels use `level.race`.
+  // The Cup makes the selector's nbrTour a finish requirement. The
+  // separate C# profiles remove that cap and score continuous laps.
   const rules: AgentWorldRulesDefinition | undefined =
     finishId || ringIds.length > 0
       ? {

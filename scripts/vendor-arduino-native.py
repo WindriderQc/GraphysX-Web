@@ -76,6 +76,35 @@ def run(archive, check):
         })
     assert len(levels) == 3
 
+    # Keep this supplement separate from the immutable native-gameplay manifests.
+    selector = []
+    for index, settings in enumerate(settings_list, 1):
+        assert settings.findtext("ASCIIFilePath") == f"..\\StockRoom\\Level{index}_base.ASCII"
+        filename = settings.findtext("Screenshot")
+        assert filename == f"screenShotLevel{index}.png"
+        capture = read("StockRoom/" + filename)
+        url = "/assets/references/" + filename
+        assert (ROOT / ("public" + url)).read_bytes() == capture
+        selector.append({
+            "sky": settings.findtext("SkyDay"), "laps": int(settings.findtext("nbrTour")),
+            "screenshot": {"url": url, **fingerprint(capture)},
+            "rows": read(f"StockRoom/Level{index}_base.ASCII").decode("ascii").splitlines(),
+        })
+    flow = [
+        "ArduinoGUI/ArduinoGUI/" + name + ".cs" for name in (
+            "Program", "ArduinoGUI", "FormLevels", "FormLevels.Designer", "Level",
+            "ScreenSys/ScreenList", "ScreenSys/FormTv", "ScreenSys/FormTv.Designer",
+            "ScreenSys/IntroScreen", "ScreenSys/tvScreen",
+        )
+    ] + ["GfxNet/SceneNET.cpp", "GfxNet/Entities.cpp", "GraphysX/Light.cpp",
+         "GraphysX/Displayer.cpp", "GraphysX/ZombieKiller.cpp", "GfxNet/GfxNet.cpp",
+         "GraphysX/TV3DMoteur.cpp", "GraphysX/GfxEnum.h", "GraphysX/GraphysXdef.h",
+         "GraphysX/PhysMatCache.cpp", "GraphysX/PhysMatCache.h", "GraphysX/STSceneParam.h",
+         "GraphysX/LapChecker.h"]
+    arenas = {"revision": REVISION, "levels": selector,
+              "sources": [{"path": file, **fingerprint(read(file))} for file in flow]}
+    output("src/content/arduino-arenas.json", (json.dumps(arenas, indent=2) + "\n").encode())
+
     media = {}
     for filename in ("ZTokenFree.png", "ZTokenPicked.png", "COKE.jpg", "airportRunway.jpg", "Zorro.png", "ball_Normal.png"):
         file = f"StockRoom/{filename}"

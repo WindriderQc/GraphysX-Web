@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-census/v1",
-  "reviewed": "2026-12-15",
+  "reviewed": "2026-12-16",
   "source": {
     "path": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
     "date": "2026-07-18",
@@ -932,12 +932,17 @@
         "datedFinding": "Exact 20×20 T layout, 20 R checkpoints, @ spawn, four posts, three laps, source 0.3-radius BallZ, ClearBlue, Alien01_B floor and archived best time are live; camera/light/handling remain"
       },
       "disposition": "mapped-current",
-      "current": "La composition ASCII existante reçoit aussi un profil ArduinoGUI distinct : tours continus, score adapté et pose d’entrée C# sauvegardés.",
-      "remaining": "Helpers de score/caméra et solveur natif non établis ; la conversion de grille reste celle déjà documentée.",
+      "current": "ArduinoGUI sur la grille ClearBlue de 106 blocs T. La bille peut sortir par les bords ouverts. Le sélecteur, les jetons, le suivi, les tours continus et le score par pourcentage sont distincts du défi Archive Cup.",
+      "remaining": "Comparer le suivi TV3D et les contacts successifs en course. Le saut Web vérifie le contact à 60 Hz, sans reproduire le compteur global du callback Newton.",
       "implementation": [
         "src/archive-ballz-levels.ts",
         "src/native-games-scene.ts",
-        "public/assets/ports/native-gameplay-v2.json"
+        "src/arduino-native-scene.ts",
+        "src/native-games-app.ts",
+        "src/ballz-play.ts",
+        "src/content/arduino-arenas.json",
+        "public/assets/ports/native-gameplay-v5.json",
+        "docs/NATIVE_GAMEPLAY_REVIVAL.md"
       ],
       "destinations": [
         {
@@ -950,7 +955,7 @@
         {
           "kind": "route",
           "id": "?app=native-games",
-          "entry": "Jeux ou Archives → Petits jeux · les versions d’origine",
+          "entry": "Jeux ou Archives → Petits jeux → ArduinoGUI Level 1",
           "file": "src/main.ts",
           "token": "id === \"native-games\""
         }
@@ -960,7 +965,10 @@
         "scripts/smoke-archive-cup.mjs",
         "test/native-gameplay.test.mjs",
         "scripts/smoke-native-gameplay.mjs",
-        "scripts/smoke-native-gameplay-lifecycle.mjs"
+        "scripts/smoke-native-gameplay-lifecycle.mjs",
+        "scripts/smoke-native-gameplay-arduino-effects.mjs",
+        "test/native-gameplay-composition.test.mjs",
+        "scripts/vendor-arduino-native.py"
       ]
     },
     {
@@ -976,12 +984,17 @@
         "datedFinding": "Exact 20×20 Z layout, 20 R checkpoints, @ spawn, four posts, three laps, source 0.3-radius BallZ, LostValley, checker/Wood03 materials, ten human proxies and archived best time are live; exact humans/camera/light/handling remain"
       },
       "disposition": "mapped-current",
-      "current": "La composition ASCII existante reçoit aussi le deuxième profil ArduinoGUI, sans victoire de trois tours inventée.",
-      "remaining": "Acteurs/hôtes exacts, helpers C#, lumière et parité du solveur restent à rapprocher.",
+      "current": "ArduinoGUI sur 140 blocs Z sous LostValley. Les dix humains se déplacent sans foule supplémentaire. Le sélecteur, le HUD de jetons et les tours continus avec score et suivi sont séparés de la Cup.",
+      "remaining": "Mesurer les collisions bille-humains et le rendu des lumières TV3D en situation. Le banc Newton couvre la bille contre sol et mur.",
       "implementation": [
         "src/archive-ballz-levels.ts",
         "src/native-games-scene.ts",
-        "public/assets/ports/native-gameplay-v2.json"
+        "src/arduino-native-scene.ts",
+        "src/native-games-app.ts",
+        "src/ballz-play.ts",
+        "src/content/arduino-arenas.json",
+        "public/assets/ports/native-gameplay-v5.json",
+        "docs/NATIVE_GAMEPLAY_REVIVAL.md"
       ],
       "destinations": [
         {
@@ -994,7 +1007,7 @@
         {
           "kind": "route",
           "id": "?app=native-games",
-          "entry": "Jeux ou Archives → Petits jeux · les versions d’origine",
+          "entry": "Jeux ou Archives → Petits jeux → ArduinoGUI Level 2",
           "file": "src/main.ts",
           "token": "id === \"native-games\""
         }
@@ -1004,7 +1017,10 @@
         "scripts/smoke-archive-cup.mjs",
         "test/native-gameplay.test.mjs",
         "scripts/smoke-native-gameplay.mjs",
-        "scripts/smoke-native-gameplay-lifecycle.mjs"
+        "scripts/smoke-native-gameplay-lifecycle.mjs",
+        "scripts/smoke-native-gameplay-arduino-effects.mjs",
+        "test/native-gameplay-composition.test.mjs",
+        "scripts/vendor-arduino-native.py"
       ]
     },
     {
@@ -1020,10 +1036,17 @@
         "datedFinding": "Exact 20×19 M/r layout, 20 checkpoints, `$` spawn, four posts, three laps, source 0.3-radius BallZ, NightSky, Alien02 floor and archived best time are live; the Metal03 texture family survives but has no proven Level 3 binding, while camera/light/handling remain"
       },
       "disposition": "mapped-current",
-      "current": "Level3 est composé dans le moteur v2 et accessible dans les jeux.",
-      "remaining": "Caméra/lumière/handling et affectations de matières non prouvées.",
+      "current": "ArduinoGUI sous NightSky sur 178 plateformes et un sol carré de 20 unités. Les 20 anneaux surélevés, le saut, les portes, le score et la caméra se conservent dans le Studio. La Cup reste une course Web.",
+      "remaining": "Retrouver Metal03_normal.bmp sans suffixe et mesurer le relief TV3D, le suivi après changement de grille et les contacts sur les arêtes.",
       "implementation": [
-        "src/archive-level3-scene.ts"
+        "src/archive-level3-scene.ts",
+        "src/native-games-scene.ts",
+        "src/arduino-native-scene.ts",
+        "src/native-games-app.ts",
+        "src/ballz-play.ts",
+        "src/content/arduino-arenas.json",
+        "public/assets/ports/native-gameplay-v5.json",
+        "docs/NATIVE_GAMEPLAY_REVIVAL.md"
       ],
       "destinations": [
         {
@@ -1032,10 +1055,24 @@
           "entry": "Accueil → Jeux / BallZ / Archive Cup",
           "file": "src/main.ts",
           "token": "\"archive-level3-v2\""
+        },
+        {
+          "kind": "route",
+          "id": "?app=native-games",
+          "entry": "Jeux ou Archives → Petits jeux → ArduinoGUI Level 3",
+          "file": "src/main.ts",
+          "token": "id === \"native-games\""
         }
       ],
       "verification": [
-        "scripts/smoke-level3.mjs"
+        "scripts/smoke-level3.mjs",
+        "scripts/smoke-archive-cup.mjs",
+        "test/native-gameplay.test.mjs",
+        "scripts/smoke-native-gameplay.mjs",
+        "scripts/smoke-native-gameplay-lifecycle.mjs",
+        "scripts/smoke-native-gameplay-arduino-effects.mjs",
+        "test/native-gameplay-composition.test.mjs",
+        "scripts/vendor-arduino-native.py"
       ]
     },
     {

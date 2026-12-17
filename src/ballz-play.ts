@@ -177,6 +177,7 @@ export function mountBallzPlay(
   const status = document.createElement("div");
   status.className = "gx-bz-status";
   const ringTokens = rules?.presentation?.hud?.ringTokens ? document.createElement("div") : null;
+  const ringDisplay = recordProfile && ringTokens ? document.createElement("div") : null;
   let displayedTokens = "";
   if (ringTokens) {
     ringTokens.className = "gx-bz-ring-tokens";
@@ -310,7 +311,16 @@ export function mountBallzPlay(
     actions.append(agentButton);
   }
   hud.append(course, status, hint, actions);
-  if (ringTokens) hud.insertBefore(ringTokens, hint);
+  if (ringTokens && ringDisplay) {
+    // CLRingSys::render draws outside the score panel. Keep the token strip
+    // anchored to the viewport even when the Web stats wrap to another line.
+    const title = document.createElement("strong");
+    title.textContent = "BallZ!";
+    ringDisplay.className = "gx-bz-arduino";
+    ringDisplay.append(title, ringTokens);
+    container.append(ringDisplay);
+    hud.classList.add("gx-bz-arduino-stats");
+  } else if (ringTokens) hud.insertBefore(ringTokens, hint);
   // Play is a place you can leave. Without this the only way out of a game is a page reload,
   // which is the sort of dead end that makes a mode feel like a trap rather than a surface.
   if (onExit) {
@@ -511,6 +521,7 @@ export function mountBallzPlay(
     menuPaused = false;
     api.pause(false);
     hud.remove();
+    ringDisplay?.remove();
     pauseOverlay.remove();
     const worldId = api.state()?.world.id ?? "";
     const levelId = worldId.startsWith("ballz-level-") ? worldId.slice("ballz-level-".length) : null;
@@ -550,6 +561,7 @@ export function mountBallzPlay(
     if (menuPaused) api.pause(false);
     ghostSession?.dispose();
     hud.remove();
+    ringDisplay?.remove();
     pauseOverlay.remove();
     delete container.dataset.gxControlMode;
     container.querySelector(".gx-bz-win")?.remove();
@@ -1331,6 +1343,14 @@ const BALLZ_PLAY_CSS = `
 .gx-bz-source-hud :is(.gx-bz-status,.gx-bz-hint){white-space:normal;text-align:center;overflow-wrap:anywhere}
 .gx-bz-ring-tokens{display:flex;justify-content:center;flex-wrap:wrap;gap:2px;max-width:100%}
 .gx-bz-ring-tokens img{width:clamp(11px,2.65vw,22px);height:auto;aspect-ratio:1;object-fit:contain}
+.gx-bz-arduino{position:absolute;inset:0;z-index:6;pointer-events:none}
+.gx-bz-arduino ~ .gx-bz-touch .gx-bz-touch-jump{left:calc(100vw - 120px - 4.2vh)}
+.gx-bz-arduino strong{position:absolute;left:5px;bottom:5px;font:900 32px/1 Impact,var(--gx-font);color:#bf0000;text-shadow:0 0 3px white,0 1px 4px #000}
+.gx-bz-arduino .gx-bz-ring-tokens{position:absolute;right:5px;top:20px;height:83.333%;flex-flow:column nowrap;justify-content:start;gap:0}
+.gx-bz-arduino .gx-bz-ring-tokens img{height:5%;width:auto;min-height:0}
+.gx-bz-hud.gx-bz-arduino-stats{min-width:0;max-width:calc(100% - 24px - 8.34vh)}
+[data-gx-control-mode="touch"] .gx-bz-arduino strong{bottom:156px}
+@media(pointer:coarse){[data-gx-control-mode="auto"] .gx-bz-arduino strong{bottom:156px}}
 .gx-bz-source-hud :is(button,select){min-height:44px}
 .gx-bz-source-hud>strong{color:var(--gx-ink);font-size:12px;text-align:center}
 .gx-bz-control-mode{max-width:145px;padding:4px 6px;border:1px solid var(--gx-accent-ring);border-radius:5px;background:rgba(10,22,30,.8);color:var(--gx-ink-soft);font:10px/1 var(--gx-font)}

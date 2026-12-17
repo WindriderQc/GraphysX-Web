@@ -13,7 +13,7 @@ export type ClassicLevelStyle = {
     ascii: string;
     screenshot: string;
     sky: "clearblue" | "lostvalley" | "clearnight" | "nightsky";
-    scoreBestMs: number;
+    scoreBest: number;
     laps: 3;
     humans: number;
   };
@@ -124,7 +124,7 @@ export const CLASSIC_LEVEL_STYLES: Record<ClassicLevelStyleId, ClassicLevelStyle
       ascii: "StockRoom/Level1_base.ASCII",
       screenshot: "StockRoom/screenShotLevel1.png",
       sky: "clearblue",
-      scoreBestMs: 29815.1465,
+      scoreBest: 29815.1465,
       laps: 3,
       humans: 0
     },
@@ -192,7 +192,7 @@ export const CLASSIC_LEVEL_STYLES: Record<ClassicLevelStyleId, ClassicLevelStyle
       ascii: "StockRoom/Level2_base.ASCII",
       screenshot: "StockRoom/screenShotLevel2.png",
       sky: "lostvalley",
-      scoreBestMs: 122428.984,
+      scoreBest: 122428.984,
       laps: 3,
       humans: 10
     },
@@ -259,7 +259,7 @@ export const CLASSIC_LEVEL_STYLES: Record<ClassicLevelStyleId, ClassicLevelStyle
       ascii: "StockRoom/Level3_base.ASCII",
       screenshot: "StockRoom/screenShotLevel3.png",
       sky: "nightsky",
-      scoreBestMs: 158507.313,
+      scoreBest: 158507.313,
       laps: 3,
       humans: 0
     },

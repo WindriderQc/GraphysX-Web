@@ -105,6 +105,48 @@ test('the two CubX markers in each Suzanne use the full pinned actor and an edit
  assert.equal(compose('arduino-level3').entities.some(entity => entity.tags?.includes('scene3d-cubx-actor')), false);
 });
 
+test('ArduinoGUI reproduces the pinned grids without Cup boundaries, second crowd or solid posts', async () => {
+ const arenas = JSON.parse(await fs.readFile('src/content/arduino-arenas.json'));
+ const manifest = await productAssetManifest();
+ assert.equal(arenas.revision, source.arduino.revision);
+ for (const [index, { sky, rows, screenshot, laps }] of arenas.levels.entries()) {
+  const d = compose(`arduino-level${index + 1}`);
+  const scale = index === 2 ? 1 : 2.4;
+  assert.deepEqual(d.environment.physics.gravity, [0,-9.81*scale,0]);
+  const native = ([x,y,z]) => [(x-10)*scale, y*scale, (z-rows.length/2)*scale];
+  assert.equal(laps, 3);
+  assert.equal(d.rules.laps, undefined);
+  assert.equal(d.environment.sky, sky.toLowerCase());
+  assert.ok(manifest.files.includes(screenshot.url));
+  const bytes = await fs.readFile('public' + screenshot.url);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), screenshot.sha256);
+  const floor = d.entities.find(e => ['ballz-floor','archive-level3-floor'].includes(e.id));
+  assert.equal(floor.geometry.width, 20*scale);
+  assert.equal(floor.geometry.depth, 20*scale);
+  assert.equal(floor.transform.position[2], index === 2 ? .5 : 0);
+  assert.ok(!d.entities.some(e => ['terrain','crowd'].includes(e.type) || e.tags?.includes('start')));
+  const lamps = d.entities.filter(e => e.type === 'point-light').sort((a,b) => a.id.localeCompare(b.id));
+  assert.deepEqual(lamps.map(e => e.transform.position), [native([8,20,8]), native([32,20,32])]);
+  assert.ok(lamps.every(e => e.distance === 40*scale));
+  const blocks = d.entities.filter(e => e.tags?.includes(index === 2 ? 'platform' : 'wall'));
+  assert.equal(blocks.length, [106,140,178][index]);
+  const positions = new Set(blocks.map(e => {
+   assert.equal(e.geometry.height, scale);
+   assert.equal(e.physics.material, index === 2 ? 'ground' : 'wall');
+   return e.transform.position.map(v => v.toFixed(4)).join();
+  }));
+  for (const [z,row] of rows.entries()) for (const [x,tile] of [...row].entries()) {
+   if ('TZM$r'.includes(tile)) assert.ok(positions.has(native([x+.5,.5,z+.5]).map(v => v.toFixed(4)).join()));
+  }
+  const posts = d.entities.filter(e => e.tags?.includes('gate-post'));
+  assert.ok(posts.every(e => !e.physics && e.geometry.radialSegments === 8));
+  assert.deepEqual(new Set(posts.map(e => e.transform.position)), new Set(['H','h','F','f'].map(k => native(source.arduino.levels[index].gates[k]))));
+  assert.deepEqual(d.rules.spawn.position, native([5,2,5]));
+  assert.deepEqual(d.rules.presentation.camera.position, native([0,10,-10]));
+  assert.deepEqual(d.rules.presentation.camera.target, native([10,5,10]));
+ }
+});
+
 test('ArduinoGUI composes and serializes the source floor, walls and gate colors on all three boards', () => {
  const boards = [
   { floor: 'classic-alien01', normal: 'classic-alien01-normal', wall: 'two-way' },
@@ -137,6 +179,60 @@ test('ArduinoGUI composes and serializes the source floor, walls and gate colors
    assert.equal(gate.physics.mode, 'trigger');
   }
  }
+});
+
+test('ArduinoGUI contacts reproduce the archived Newton probe at both scales', () => {
+ execFileSync(process.execPath, ['scripts/probe-suzanne-contacts.mjs', 'scripts/fixtures/arduino-contacts.json'], { stdio: 'pipe' });
+});
+
+test('ArduinoGUI only launches from the floor or a platform, including earlier Level 3 saves', () => {
+ for (const level of [1,2,3]) {
+  const {entities, rules, environment} = compose('arduino-level'+level);
+  const player = entities.find(e => e.id === rules.subjectId);
+  const scale = level === 3 ? 1 : 2.4;
+  assert.equal(player.steering.jumpImpulse, 275*scale/60);
+  const {arrowId: _arrow, ...steering} = player.steering;
+  const runtime = new AgentWorldRuntime({
+   schema:'graphysx.agent-world/v2', id:'arduino-jump', label:'ArduinoGUI jump',
+   environment:{ground:{visible:false},physics:environment.physics},
+   rules:{schema:'graphysx.agent-rules/v1',subjectId:player.id,completion:'manual',
+    presentation:{...rules.presentation,hud:{fields:['time']},lastLapTrace:false}},
+   entities:[
+    {...player,steering,transform:{position:[0,3,0]}},
+    {id:'surface',type:'box',tags:level===3?['platform']:[],transform:{position:[0,-.5,0]},
+     geometry:{width:10,height:1,depth:10},physics:{mode:'static',material:level===3?'wall':'ground'}},
+   ],
+  });
+  const api = createAgentWorldApi(runtime);
+  const jump = () => {
+   assert.ok(api.steer(player.id,{jump:1}).ok);
+   return api.query({ids:[player.id]})[0].physics.linearVelocity[1];
+  };
+  try {
+   api.pause(true);
+   assert.equal(jump(),0);
+   assert.ok(api.step(4).ok);
+   const impulse = jump();
+   assert.ok(Math.abs(impulse-player.steering.jumpImpulse)<.2);
+   api.step(1/60);
+   assert.ok(jump()<impulse);
+  } finally { runtime.dispose(); }
+ }
+});
+
+test('the open edge of Level 1 lets a rolling ball fall into the rescue path', () => {
+ const d = compose('arduino-level1'), id = d.rules.subjectId;
+ const ball = d.entities.find(e => e.id === id);
+ ball.transform.position = [-12,.74,-22];
+ ball.physics.linearVelocity = [0,0,-6];
+ const runtime = new AgentWorldRuntime(d);
+ const api = createAgentWorldApi(runtime);
+ try {
+  api.pause(true);
+  for(let i=0;i<240 && !api.rules.status().rescue.active;i++) api.step(1/60);
+  assert.ok(api.rules.status().rescue.active);
+  assert.ok(api.query({ids:[id]})[0].position[2]<-24);
+ } finally {runtime.dispose();}
 });
 
 test('the open rescue spline matches TV3D samples and the catch preserves the current run', () => {

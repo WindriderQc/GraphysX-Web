@@ -3238,11 +3238,15 @@ export class AgentWorldRuntime {
     const kicked = body ? clamp(input.kick ?? 0, 0, 1) : 0;
     let jumped = body ? clamp(input.jump ?? 0, 0, 1) : 0;
     const rules = this.rules;
+    const source = rules?.presentation?.sourceId;
     if (jumped && body && rules?.subjectId === id && !this.validatingCommands
-      && (rules.hunt || (steering.driveMode === "torque" && isScene3dSuzanne(rules.presentation?.sourceId)))) {
+      && (rules.hunt || (steering.driveMode === "torque" && (isScene3dSuzanne(source) || arduinoProfile(source))))) {
       const contacts: Parameters<PhysicsEngine["readContacts"]>[1] = [];
       this.physicsWorld.readContacts(body, contacts);
-      const grounded = contacts.some(contact => contact === this.groundBody || [...this.entities.values()].some(entity => entity.body === contact && entity.definition.physics?.material === "ground"));
+      const grounded = contacts.some(contact => contact === this.groundBody || [...this.entities.values()].some(entity =>
+        entity.body === contact && (entity.definition.physics?.material === "ground" ||
+          // Earlier Level 3 saves used the Cup wall material on the raised walkways.
+          (source === "arduino-level3" && entity.definition.tags.includes("platform")))));
       this.physicsWorld.readLinearVelocity(body, this.physicsScratch.linearVelocity);
       if (!grounded || this.physicsScratch.linearVelocity.y > .2) jumped = 0;
     }

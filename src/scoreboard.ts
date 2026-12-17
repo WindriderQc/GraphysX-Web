@@ -143,7 +143,7 @@ export class ScoreboardStore {
 //
 // `ScoreboardStore` above is keyed on a legacy `RaceDefinition` (champion time, ring list),
 // which a platform grid level does not have. Levels are keyed by their library id and carry
-// at most one reference time — the archive's `ScoreBest` where one was recovered — so this
+// at most one Web reference time, so this
 // store keeps its own shape rather than forging fake RaceDefinitions.
 // ---------------------------------------------------------------------------
 
@@ -171,8 +171,7 @@ export type LevelFinishSummary = {
 };
 
 /**
- * Medal thresholds against a reference time (the archive's recovered `ScoreBest` for that
- * level). The ratios mirror the legacy Level.cs scale: gold hugs the reference the way
+ * Medal thresholds against the Cup's own reference time. The ratios mirror the legacy Level.cs scale: gold hugs the reference the way
  * `getMedalThresholds` hugs the champion (×1.1), silver and bronze widen the way target
  * (~×1.35 of a champion run) and ×1.45-of-target did.
  */

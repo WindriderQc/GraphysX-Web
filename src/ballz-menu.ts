@@ -16,8 +16,8 @@ import { BALLZ_BALL_PRESETS, loadBallzBallPreset, saveBallzBallPreset } from "./
 /** The courses that make up the game, in play order. Ids resolve against the level library. */
 const BALLZ_COURSES = [
   { id: "first-course", title: "First Course", tagline: "learn the arrow — rings, ice, a hazard" },
-  { id: "archive-ballz-level1", title: "Level 1 — T Course", tagline: "the 2011 archive course · 20 rings · 3 tours" },
-  { id: "archive-ballz-level2", title: "Level 2 — Z Maze", tagline: "the 2011 archive course · 3 tours" },
+  { id: "archive-ballz-level1", title: "Level 1 — T Course", tagline: "StockRoom · 20 rings · 3 tours" },
+  { id: "archive-ballz-level2", title: "Level 2 — Z Maze", tagline: "StockRoom · 3 tours" },
 ] as const;
 
 /** The level ids the shelf should NOT list generically — they live inside the game's menu. */
