@@ -21,6 +21,11 @@ const FLOOR_REPEAT: [number, number] = [6, 6];
 // Level 1 uses Newton's documented tolerance. Level 2's Z-block contacts
 // match the native release timing more closely with a 0.0013-unit radius.
 const ARDUINO_WALL_EDGE_RADII = [1 / 1024, .0013] as const;
+const LEVEL_ONE_LIP_RADIUS = .001225;
+const LEVEL_ONE_LIP_REBOUND = .375;
+// Newton's .1045 is normalized to a loss of .00209 per 60 Hz step.
+// The Level 1 equivalent is calibrated against the measured roll and lap replays.
+const LEVEL_ONE_DAMPING = .1175;
 
 // PhysGeom::matrix_setMass uses the radius on each axis. CLSceneEditor
 // never calls loadPhysmat, so both pairs retain the Newton defaults.
@@ -110,12 +115,22 @@ export function composeArduinoRules(
       if (entity.id === "ballz-lap-display") return { ...entity, visible: false };
       if (entity.tags?.includes("wall") && entity.transform?.position) {
         const [x, , z] = entity.transform.position;
+        // Both T blocks under the start share a northern lip. Their measured
+        // vertical bounce is weaker than the side-wall impacts on the track.
+        const startLip = levelIndex === 0
+          && Math.abs(z - spawn[2] - scale / 2) < 1e-6
+          && Math.abs(Math.abs(x - spawn[0]) - scale / 2) < 1e-6;
         return withArduinoMaterial({
           ...entity, transform: { position: [x, scale / 2, z] },
           // A tiny inset-rounded Rapier collider reproduces the outward
           // landing normals measured at the original T/Z block joins.
           physics: levelIndex < 2
-            ? { ...contacts.wall, boxEdgeRadius: ARDUINO_WALL_EDGE_RADII[levelIndex] * scale }
+            ? {
+              ...contacts.wall,
+              boxEdgeRadius: (startLip ? LEVEL_ONE_LIP_RADIUS : ARDUINO_WALL_EDGE_RADII[levelIndex]) * scale,
+              // Rapier combines the two authored coefficients by geometric mean.
+              ...(startLip && { restitution: LEVEL_ONE_LIP_REBOUND ** 2 / contacts.ball.restitution }),
+            }
             : contacts.wall,
           geometry: { width: scale, height: scale, depth: scale },
         }, levelIndex);
@@ -134,7 +149,10 @@ export function composeArduinoRules(
       }
       if (entity.id === subject) return {
         ...entity, transform: { ...entity.transform, position: spawn },
-        geometry: { radius, radialSegments: 32 }, physics: contacts.ball,
+        geometry: { radius, radialSegments: 32 },
+        physics: levelIndex === 0
+          ? { ...contacts.ball, linearDamping: LEVEL_ONE_DAMPING, angularDamping: LEVEL_ONE_DAMPING }
+          : contacts.ball,
         ...(entity.steering && { steering: {
           ...entity.steering, driveMode: "torque" as const, force: NATIVE_BALL_MAX_TORQUE * scale ** 2,
           jumpImpulse: 275 * scale / NATIVE_BALL_REFERENCE_HZ,

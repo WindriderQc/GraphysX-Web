@@ -115,7 +115,7 @@ function inside(position, gate) {
 // The shared controller aims at floor points, just like the original C++
 // mouse drive. A recording stores the absolute point and the held button.
 // During replay each engine aims from its own ball position to that point.
-export async function runArduinoLap(driver, course, waypoints, recordedPicks) {
+export async function runArduinoLap(driver, course, waypoints, recordedPicks, { finishTailTicks = 0 } = {}) {
   let state = { position: course.start, velocity: [0, 0, 0] };
   let waypoint = 0;
   const positions = [], picks = [], gateTicks = [];
@@ -137,7 +137,7 @@ export async function runArduinoLap(driver, course, waypoints, recordedPicks) {
       if (gate && inside(state.position, gate)) gateTicks.push(tick);
       if (state.position[1] < -5) break;
       if (recordedPicks) continue;
-      if (gateTicks.length === LAP_SEQUENCE.length) break;
+      if (gateTicks.length === LAP_SEQUENCE.length && tick - gateTicks[2] >= finishTailTicks) break;
       const [x, z] = waypoints[waypoint];
       if (tick > 60 && Math.hypot(state.position[0] - x, state.position[2] - z) < .48) {
         waypoint = Math.min(waypoint + 1, waypoints.length - 1);

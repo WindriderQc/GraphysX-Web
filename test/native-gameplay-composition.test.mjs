@@ -20,6 +20,7 @@ const {composeNativeGame,parseLevelAscii,AgentWorldRuntime,createAgentWorldApi,s
 after(async()=>{const relative=path.relative(path.resolve(tmpdir()),path.resolve(out));assert.ok(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative)&&path.basename(out).startsWith('graphysx-native-gameplay-contract-'));await fs.rm(out,{recursive:true,force:true});});
 const source=JSON.parse(await fs.readFile('public/assets/ports/native-gameplay-v6.json')),unity=JSON.parse(await fs.readFile('public/assets/ports/archive-ballz18.json'));
 const fullLaps = JSON.parse(await fs.readFile('scripts/fixtures/arduino-full-laps.json', 'utf8'));
+const diagonalLap = JSON.parse(await fs.readFile('scripts/fixtures/arduino-level1-diagonal.json', 'utf8'));
 const lapRuntime = { AgentWorldRuntime, createAgentWorldApi, advanceNativeBallThrottle };
 const tv3dFlight = JSON.parse(await fs.readFile('scripts/fixtures/suzanne-airplane/tv3d-motion.json', 'utf8'));
 function compose(id){const runtime=new AgentWorldRuntime({schema:'graphysx.agent-world/v2',id:'source-contract',label:'Source contract',entities:[]}),base=createAgentWorldApi(runtime),api=new Proxy(base,{get(target,key){if(key==='levels')throw Error('Native selection must not access personal level storage');return target[key];}});try{composeNativeGame(api,source,source.profiles.find(p=>p.id===id),unity);return api.exportDocument();}finally{runtime.dispose();}}
@@ -204,7 +205,12 @@ test('ArduinoGUI reproduces the pinned grids without Cup boundaries, second crow
   const positions = new Set(blocks.map(e => {
    assert.equal(e.geometry.height, scale);
    assert.equal(e.physics.material, index === 2 ? 'ground' : 'wall');
-   assert.equal(e.physics.boxEdgeRadius, index === 2 ? undefined : scale * fullLaps.edgeRadiusSourceUnits[index + 1]);
+   const [x, , z] = e.transform.position.map(value => value / scale);
+   const startLip = index === 0 && Math.abs(z + 4.5) < 1e-8
+    && (Math.abs(x + 5.5) < 1e-8 || Math.abs(x + 4.5) < 1e-8);
+   const edgeRadius = startLip ? .001225 : fullLaps.edgeRadiusSourceUnits[index + 1];
+   assert.equal(e.physics.boxEdgeRadius, edgeRadius === undefined ? undefined : scale * edgeRadius);
+   assert.equal(e.physics.restitution, startLip ? .3515625 : .4);
    return e.transform.position.map(v => v.toFixed(4)).join();
   }));
   for (const [z,row] of rows.entries()) for (const [x,tile] of [...row].entries()) {
@@ -285,6 +291,20 @@ test('ArduinoGUI leaves the original start seam and completes both full lap rout
  }
 });
 
+test('ArduinoGUI Level 1 completes the diagonal lap with the original recorded mouse picks', async context => {
+ const course = courseFromScene(compose('arduino-level1'));
+ assert.deepEqual(course.start, diagonalLap.start);
+ assert.equal(TICK_SECONDS, 1 / diagonalLap.tickHz);
+ const result = await runArduinoLap(createRapierLapDriver(course, lapRuntime), course, diagonalLap.waypoints, diagonalLap.picks);
+ const [start, , finish] = diagonalLap.gateTicks;
+ assert.equal(result.positions.length, diagonalLap.picks.length);
+ assert.equal(result.gateTicks.length, 3, `Diagonal replay gates ${result.gateTicks}`);
+ assert.ok(Math.abs(result.seconds - (finish - start) * TICK_SECONDS) < .7, `Diagonal lap took ${result.seconds} seconds`);
+ // The old replay struck the corner at (5, 13) on this tick.
+ assert.ok(result.positions[2198][0] < 4.7, 'The diagonal must clear the inside corner on the return leg');
+ context.diagnostic(JSON.stringify({ diagonal: result.seconds, gates: result.gateTicks, atCorner: result.positions[2198] }));
+});
+
 if (process.env.GRAPHYSX_NEWTON_LAP_PROBE) {
  test('ArduinoGUI replays two native mouse tapes on each board with improved junction contacts', async context => {
   const executable = path.resolve(process.env.GRAPHYSX_NEWTON_LAP_PROBE);
@@ -308,6 +328,22 @@ if (process.env.GRAPHYSX_NEWTON_LAP_PROBE) {
      rounded: rounded.seconds, before, after }));
    }
   }
+ });
+
+ test('the archived Newton DLL reproduces the complete Level 1 diagonal recording', async context => {
+  const course = courseFromScene(compose('arduino-level1'));
+  const grid = path.join(process.env.GRAPHYSX_NEWTON_ARCHIVE, 'StockRoom', 'Level1_base.ASCII');
+  const native = await runArduinoLap(
+   await createNewtonLapDriver(process.env.GRAPHYSX_NEWTON_LAP_PROBE, grid, course),
+   course, diagonalLap.waypoints, undefined, { finishTailTicks: diagonalLap.finishTailTicks },
+  );
+  assert.deepEqual(native.gateTicks, diagonalLap.gateTicks);
+  assert.deepEqual(native.picks, diagonalLap.picks);
+  const replay = await runArduinoLap(createRapierLapDriver(course, lapRuntime), course, diagonalLap.waypoints, native.picks);
+  const errors = compareLapPositions(native, replay);
+  assert.equal(replay.gateTicks.length, 3);
+  assert.ok(errors.rms < .3 && errors.peak < .7, `Diagonal position errors ${JSON.stringify(errors)}`);
+  context.diagnostic(JSON.stringify({ newton: native.seconds, rapier: replay.seconds, ...errors }));
  });
 }
 

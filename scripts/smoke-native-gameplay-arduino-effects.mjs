@@ -74,7 +74,7 @@ async function inspectMaterials(page, level, capture = true, archivedNormal = nu
       floorNormalRepeat: floor.normalMap?.repeat.toArray() ?? null,
       wallDiffuse: [...new Set(walls.map(({ id }) => filename(material(id).map)))],
       wallNormal: [...new Set(walls.map(({ id }) => filename(material(id).normalMap)))],
-      wallEdgeRadii: [...new Set(walls.map(wall => wall.physics?.boxEdgeRadius ?? 0))],
+      wallEdgeRadii: [...new Set(walls.map(wall => wall.physics?.boxEdgeRadius ?? 0))].sort((a, b) => a - b),
       walls: walls.length,
       lights: entities.filter(entity => /^arduino-point-[12]$/.test(entity.id)).map(({ id }) => {
         const light = world.getEntityObject(id).children.find(child => child.isPointLight);
@@ -89,7 +89,7 @@ async function inspectMaterials(page, level, capture = true, archivedNormal = nu
   assert.deepEqual(actual.floorNormalRepeat, expect.floorNormal ? [6, 6] : null);
   assert.deepEqual(actual.wallDiffuse, [expect.diffuse]);
   assert.deepEqual(actual.wallNormal, [expect.wallNormal]);
-  assert.deepEqual(actual.wallEdgeRadii, [[2.4 / 1024], [2.4 * .0013], [0]][level - 1]);
+  assert.deepEqual(actual.wallEdgeRadii, [[2.4 / 1024, 2.4 * .001225], [2.4 * .0013], [0]][level - 1]);
   assert.deepEqual(actual.posts, ["0000ff", "0000ff", "ff0000", "ff0000"]);
   const range = level === 3 ? 40 : 96;
   assert.deepEqual(actual.lights, Array.from({ length: 2 }, () => ({ distance: range, decay: 0, intensity: .0052 })));

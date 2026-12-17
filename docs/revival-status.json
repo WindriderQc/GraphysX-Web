@@ -398,6 +398,7 @@
         "The five Newton 3.14 ArduinoGUI ball probes use default pairs, unlike Suzanne. At both scales the rebound ratio error stays below 0.03 and the angular speed error below 0.6 rad/s. The authored inertia, gravity and jump are scaled together.",
         "The 390-step Newton and Rapier runs use the same three ASCII grids. Moving the test start from a seam to the middle of a cell keeps maximum position errors below 0.19 source units on all three boards. The authored Level 3 start stays within 0.22; the Levels 1 and 2 seam runs choose different edges.",
         "Native Newton contact normals tilt outward at the Levels 1 and 2 start seams. Inset rounded Rapier colliders recreate the release and preserve each block's outer dimensions. Four full laps replaying the same floor picks finish, with lower RMS position error on both boards. Studio saves the collider radius.",
+        "The exact 2,355-pick Level 1 diagonal recording now reaches the finish. Recalibrating the two start-lip contacts and the ball's damping raises clearance at the inside corner and reduces the diagonal RMS position error from 1.29 to 0.13 source units. The east and west recordings still complete.",
         "The TV3D 6.5 Level 3 witness confirms the missing normal load and the offset-bump shader's 40-unit light range. Web point lamps use range falloff with their exposure anchored at 20 units. The value round-trips through Studio.",
         "The historical ArduinoGUI checkout contains the previously opaque GfxNet and C++ helpers. All three levels now use the source ring percentage, millisecond lap score, center-based zones, orbital camera and AirplaneLP rescue. Original runway, Coke cylinders, token art and Level 2 flame humans are Studio entities or saved presentation.",
         "The Level 2 humans emit the shared StockRoom particle.dds as white smoke. All three profiles restart the original red ring effect at the accepted pickup. A TV3D DLL probe verified the default gravity and alpha settings.",
@@ -415,7 +416,7 @@
       "remaining": [
         "No launch into 999, Map1 or Level1 loader, hardware controller trace or native camera and Newton parity recording has been verified for 2011.",
         "Metal03_normal.bmp remains unlocated after checking working copies, Git objects and 153 archive containers. The three StockRoom variants are selectable. TV3D height offset, PBR exposure and the shape of the range falloff differ.",
-        "The Level 1 diagonal probe still misses the finish when replaying a recorded mouse tape. Ball–human collisions, rescue timing and a Level 3 full-lap comparison remain to qualify. The 60 Hz input clock, ground contact gate, camera smoothing and finite rescue depth are documented adaptations.",
+        "Ball–human collisions, rescue timing and a Level 3 full-lap comparison remain to qualify. The 60 Hz input clock, ground contact gate, camera smoothing and finite rescue depth are documented adaptations.",
         "Newton contact softness, static-to-kinetic friction transitions, whole-run timing and native rendering still have engine differences. The isolated Suzanne rebound and spin comparisons are recorded separately.",
         "The Suzanne aircraft first touches the floor at tick 55 but the rebound, oblique and tail impulses, in-step orientation and later contacts still differ. The archived C++ solver build is independent from the newer Windows DLL.",
         "Unhosted model studies do not gain invented native modes. ZombieKiller hunt remains a web reconstruction."
@@ -433,6 +434,7 @@
         "scripts/fixtures/arduino-contacts.json",
         "scripts/fixtures/arduino-course-newton.json",
         "scripts/fixtures/arduino-full-laps.json",
+        "scripts/fixtures/arduino-level1-diagonal.json",
         "scripts/arduino-lap-replay.mjs",
         "scripts/probe-suzanne-newton.cs",
         "scripts/probe-suzanne-contacts.mjs",

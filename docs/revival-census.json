@@ -363,7 +363,7 @@
       },
       "disposition": "mapped-current",
       "current": "Les trois profils ArduinoGUI retrouvent les vingt anneaux, leurs jetons, leur jet rouge, le score et le record par niveau, le tracé du dernier tour, la caméra orbitale, la piste et le sauvetage AirplaneLP. Les sols reprennent leurs textures à 6 × 6, et les dix humains du Level 2 retrouvent leurs flammes, la fumée et leurs déplacements. La bille vise au sol et roule par couple progressif pendant le clic. Le panneau Arduino pilote le robot PhysXRobot, accessible au laboratoire en simulation.",
-      "remaining": "Le banc Newton couvre l’inertie, le rebond, le roulement et quatre tours sur les Levels 1 et 2. Le rejeu diagonal du Level 1 peut encore manquer l’arrivée. Les collisions bille-humains et le tour complet du Level 3 restent à qualifier. L’éclairage ponctuel reprend l’effet de portée mesuré en TV3D. Le décalage de hauteur et la normale Metal03 exacte du Level 3 restent à retrouver.",
+      "remaining": "Le banc Newton couvre l’inertie, le rebond, le roulement et cinq tours sur les Levels 1 et 2. Les collisions bille-humains et le tour complet du Level 3 restent à qualifier. L’éclairage ponctuel reprend l’effet de portée mesuré en TV3D. Le décalage de hauteur et la normale Metal03 exacte du Level 3 restent à retrouver.",
       "implementation": [
         "src/ballz-level-scene.ts",
         "src/native-games-scene.ts",
@@ -933,7 +933,7 @@
       },
       "disposition": "mapped-current",
       "current": "ArduinoGUI sur la grille ClearBlue de 106 blocs T. La bille peut sortir par les bords ouverts. Le sélecteur, les jetons, le suivi, les tours continus et le score par pourcentage sont distincts du défi Archive Cup.",
-      "remaining": "Qualifier le suivi TV3D et le rejeu diagonal. La bille retrouve sa sortie à la jonction d’origine. Les deux tours principaux se terminent sous Newton et Rapier avec les mêmes points de souris.",
+      "remaining": "Qualifier le suivi TV3D. La bille retrouve sa sortie à la jonction d’origine. Les tours est, ouest et diagonal se terminent sous Newton et Rapier avec les mêmes points de souris. Sur la diagonale, les temps mesurés sont 29,87 s et 29,93 s.",
       "implementation": [
         "src/archive-ballz-levels.ts",
         "src/native-games-scene.ts",
