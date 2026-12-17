@@ -10,6 +10,10 @@
 .gx-ng-views{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}.gx-ng-views button[aria-pressed=true]{background:#315865;border-color:#96c9c0}
 .gx-ng-card button[data-ng-arena]{display:flex;width:100%;gap:12px;align-items:center;margin-top:12px;padding:8px;text-align:left;font-size:12px;background:#0c202c}
 .gx-ng-card button[data-ng-arena]:hover{border-color:#a8dfce}
+@media(max-width:739px){
+  :root[data-gx-mode="play"] body:has(.gx-bz-level0) .gx-display-settings{top:auto;bottom:172px}
+  :root[data-gx-mode="play"] body:has(.gx-bz-level0) .gx-display-panel{top:auto;bottom:100%;max-height:calc(100dvh - 240px);overflow:auto}
+}
 [data-ng-arena] img{width:36%;height:auto;border-radius:5px}
 [data-ng-arena] span{display:block}
 [data-ng-arena] b{color:#a8dfce}

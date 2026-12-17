@@ -209,7 +209,7 @@ const ok =
   out.shelf?.listed === true &&
   out.shelf?.thumbnailLoaded === true &&
   /Gravity Run/.test(out.shelf?.label ?? "") &&
-  /exact recovered mesh/.test(out.shelf?.meta ?? "") &&
+  /Level 0.*2 portes Web.*essai C\+\+ dans Petits jeux/.test(out.shelf?.meta ?? "") &&
   out.loaded?.mode === "play" &&
   out.loaded?.paused === false &&
   /Great Slide/.test(out.loaded?.hudCourse ?? "") &&

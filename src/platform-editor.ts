@@ -1242,7 +1242,7 @@ export class PlatformEditor {
     if (camera?.target || !rules.subjectId) controls.push(look.row);
     controls.push(this.field("Champ de vision", fov));
     const note = document.createElement("p"); note.className = "gx-ed-hint";
-    note.textContent = "manual : les tours continuent. collectibles : la cible d’anneaux termine la partie. goals : les objectifs et les tours du document. Ces modifications seront sauvegardées avec ta scène.";
+    note.textContent = "manual : la session reste ouverte. collectibles : la cible d’anneaux termine la partie. goals : les objectifs et les tours du document. Ces modifications seront sauvegardées avec ta scène.";
     controls.push(note, this.chip("Appliquer règles et caméra", () => {
       const current = this.deps.api.rules.get(); if (!current?.presentation) return;
       const next: AgentWorldRulesDefinition = {

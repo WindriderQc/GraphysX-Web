@@ -1,6 +1,6 @@
 # Tout le travail restant sur la reprise GraphysX
 
-État du 2026-12-16, après la [passe sur les huit chantiers](REVIVAL_STATUS.md#passe-sur-les-huit-chantiers-du-15-décembre-2026). **54/54 fiches historiques ont une destination actuelle.** Chaque fiche garde les écarts de fidélité, les recherches ou les validations encore ouverts. Le nombre de fiches reliées mesure la couverture du catalogue. Pour les sources, les accès et les contrôles, consulter le [recensement complet](REVIVAL_CENSUS.md).
+État du 2026-12-17, après la [passe sur les huit chantiers](REVIVAL_STATUS.md#passe-sur-les-huit-chantiers-du-15-décembre-2026). **54/54 fiches historiques ont une destination actuelle.** Chaque fiche garde les écarts de fidélité, les recherches ou les validations encore ouverts. Le nombre de fiches reliées mesure la couverture du catalogue. Pour les sources, les accès et les contrôles, consulter le [recensement complet](REVIVAL_CENSUS.md).
 
 ## Chantiers après BallZ2015
 
@@ -18,7 +18,7 @@ L’avion de StockRoom suit la spline mesurée. BigWay sauvegarde les poses et l
 
 ### 4. Règles, HUD, caméras et petits jeux
 
-Le sélecteur Suzanne propose les trois choix de la maquette CEGUI comme variantes Web. Relier les autres destinations, vérifier les helpers de score, caméra et fin de course, puis les contrôleurs et poses manquants des arènes ASCII et des pistes de 2011. Qualifier les contacts extrêmes de Suzanne, le solveur et les matières de BallZ18, ainsi que les sorties de jonction, les collisions bille-humains et les tours complets d’ArduinoGUI. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. Chercher un hôte et des acteurs ZombieKiller natifs aboutis. [NATIVE_GAMEPLAY_REVIVAL.md](NATIVE_GAMEPLAY_REVIVAL.md) · [BALLZ18_REVIVAL.md](BALLZ18_REVIVAL.md) · [ZOMBIEKILLER_REVIVAL.md](ZOMBIEKILLER_REVIVAL.md)
+Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Qualifier les contacts extrêmes de Suzanne, le solveur et les matières de BallZ18, ainsi que les sorties de jonction, les collisions bille-humains et les tours complets d’ArduinoGUI. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. Chercher un hôte et des acteurs ZombieKiller natifs aboutis. [NATIVE_GAMEPLAY_REVIVAL.md](NATIVE_GAMEPLAY_REVIVAL.md) · [BALLZ18_REVIVAL.md](BALLZ18_REVIVAL.md) · [ZOMBIEKILLER_REVIVAL.md](ZOMBIEKILLER_REVIVAL.md)
 
 ### 5. Impreza, RacinX et FlightX
 
@@ -71,9 +71,9 @@ Inventorier les autres sauvegardes, révisions compressées et médias renommés
 | [29. Suzanne 1](REVIVAL_CENSUS.md#archive-census-29) | Les parois, le sol et les contacts d’AirplaneLP suivent les mesures Newton dans le port Rapier. La souplesse, le frottement aux limites et la résolution des cas extrêmes gardent les écarts des deux solveurs. Les modes TODO restent documentés. |
 | [30. Suzanne 2](REVIVAL_CENSUS.md#archive-census-30) | Les parois, le sol et les contacts d’AirplaneLP suivent les mesures Newton dans le port Rapier. La souplesse, le frottement aux limites et la résolution des cas extrêmes gardent les écarts des deux solveurs. Les modes TODO restent documentés. |
 | [31. World 1](REVIVAL_CENSUS.md#archive-census-31) | Matériaux et intention native ; distinguer le défi ajouté. |
-| [32. Map 1 (2011)](REVIVAL_CENSUS.md#archive-census-32) | Matériaux et règles originales restent à établir. |
-| [33. BallZ 2011 Level 0](REVIVAL_CENSUS.md#archive-census-33) | Fidélité des matériaux, règles et boucle de fin. |
-| [34. BallZ 2011 Level 1](REVIVAL_CENSUS.md#archive-census-34) | Chargeur, matières et gameplay non établis ; ne pas promouvoir SlideLong1 en course supplémentaire. |
+| [32. Map 1 (2011)](REVIVAL_CENSUS.md#archive-census-32) | Retrouver un chargeur de Map1, ses matériaux et ses éventuels appels de score, caméra et arrivée hors du programme de 2011 inspecté. |
+| [33. BallZ 2011 Level 0](REVIVAL_CENSUS.md#archive-census-33) | Retrouver un démarrage sur 999 et mesurer le suivi TV3D, le contact Newton et la commande sur manette. Le binaire conservé démarre sur 777. |
+| [34. BallZ 2011 Level 1](REVIVAL_CENSUS.md#archive-census-34) | Chercher un hôte de Level1 ou SlideLong1 avec matières et règles actives. Aucun branchement établi dans le programme de 2011. |
 | [35. Slide 1](REVIVAL_CENSUS.md#archive-census-35) | Commandes natives incomplètes, anneaux de débogage et parité Newton ; l’essai Rapier est actuel et accéléré. |
 | [36. Slide 1A](REVIVAL_CENSUS.md#archive-census-36) | Ne pas emprunter la balle et les règles d’une autre révision. |
 | [37. Level.Slides](REVIVAL_CENSUS.md#archive-census-37) | Chargeur, pose native, caméra, spawn et objectif non établis. |

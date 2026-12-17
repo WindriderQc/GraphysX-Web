@@ -88,6 +88,7 @@ export function mountBallzPlay(
 ): () => void {
   const exitLabel = options.exitLabel ?? "← Back";
   const rules = api.rules.get();
+  const level0 = rules?.presentation?.sourceId === "ballz-2011-level0";
   const recordProfile = arduinoProfile(rules?.presentation?.sourceId);
   if (recordProfile) void refreshArduinoRecord(recordProfile);
   const hunt = rules?.hunt;
@@ -171,6 +172,7 @@ export function mountBallzPlay(
 
   const hud = document.createElement("div");
   hud.className = "gx-bz-hud";
+  if (level0) hud.classList.add("gx-bz-level0");
   const course = document.createElement("div");
   course.className = "gx-bz-course";
   course.textContent = api.state()?.world.label ?? "GraphysX Run";
@@ -222,6 +224,10 @@ export function mountBallzPlay(
             ? "← → aim · ↑ roll · ↓ brake · space jump"
             : "arrow keys to roll";
     const run = rules?.presentation ? api.rules.status() : null;
+    if (level0 && rules?.completion === "manual") {
+      hint.textContent = "Essai libre · maintiens ↑ pour rouler · ← → direction · C caméra";
+      return;
+    }
     const goal = rules?.presentation ? rules.completion === "manual" ? "Session libre · tours continus" : rules.completion === "collectibles" ? `Prends ${run?.collectibleTarget ?? 0} anneaux · tours séparés` : "Objectif du document" : "";
     hint.textContent = `${goal ? goal + " · " : ""}${modeHint}${hunt ? " · B / Tirer : éliminer les infectés" : projectiles ? " · B lancer une bille" : ""}${rules?.presentation?.camera ? " · C caméra" : ""}${suffix}`;
   };
@@ -341,6 +347,11 @@ export function mountBallzPlay(
       return;
     }
     if (rules?.presentation?.hud) {
+      if (level0 && !rules.presentation.hud.fields.length) {
+        // Area::Render2DText. Clock::update is never called in this host.
+        status.textContent = "X = White, Y = Green, Z = Red  ·  Time of Day: 0";
+        return;
+      }
       const tokenSummary = `${run.collected.length} / ${run.collectibleCount} anneaux`;
       if (ringTokens && displayedTokens !== tokenSummary) {
         displayedTokens = tokenSummary;
@@ -492,7 +503,7 @@ export function mountBallzPlay(
     }, rules?.presentation?.countdown);
   }
   const steerControls = steerable
-    ? mountSteerControls(api, ballId, container, () => won || menuPaused || (!raceStarted && !(api.state()?.paused ?? false)), options, useNativeMouseDrive)
+    ? mountSteerControls(api, ballId, container, () => won || menuPaused || (!raceStarted && !(api.state()?.paused ?? false)), options, useNativeMouseDrive, !level0)
     : null;
   if (steerControls) resetMouseDrive = steerControls.resetMouseDrive;
   const teardownControls = steerControls?.dispose ?? mountLegacyPushControls(api, ballId, container, () => won || menuPaused);
@@ -766,6 +777,7 @@ function mountSteerControls(
   isWon: () => boolean,
   options: BallzPlayOptions,
   useNativeMouseDrive: boolean,
+  canJump: boolean,
 ) {
   const keyboardHeld = new Set<string>();
   const touchHeld = new Set<string>();
@@ -791,7 +803,7 @@ function mountSteerControls(
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (isFormField(event.target)) return;
-    if (event.key === " " || event.code === "Space") {
+    if (canJump && (event.key === " " || event.code === "Space")) {
       event.preventDefault();
       // Once per press: OS auto-repeat must not machine-gun the hop. Straight UP — the
       // original BallZ jump — never along the heading; aiming is the arrow's job.
@@ -883,7 +895,7 @@ function mountSteerControls(
     container.addEventListener("pointerup", onPointerUp);
   }
   const teardownTouch = mountTouchControls(container, {
-    jump: () => { if (!isWon()) api.steer(ballId, { jump: 1 }); },
+    ...(canJump && { jump: () => { if (!isWon()) api.steer(ballId, { jump: 1 }); } }),
     setKey: (key, pressed) => {
       if (pressed) touchHeld.add(key); else touchHeld.delete(key);
       sendAxes();
@@ -903,7 +915,7 @@ function mountSteerControls(
       gamepadActive = !!pad;
       sendAxes();
     }
-    if (jump && !gamepadJumpHeld && !isWon()) api.steer(ballId, { jump: 1 });
+    if (canJump && jump && !gamepadJumpHeld && !isWon()) api.steer(ballId, { jump: 1 });
     gamepadJumpHeld = jump;
   }, 50);
   const dispose = () => {

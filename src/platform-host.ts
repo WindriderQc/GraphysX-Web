@@ -1,4 +1,5 @@
 import { RenderDiagnostics } from "./render-diagnostics";
+import { mountBallz2011Axes } from "./ballz-2011-axes";
 import {
   ACESFilmicToneMapping,
   AdditiveBlending,
@@ -1414,6 +1415,14 @@ export class PlatformHost {
     // A steerable subject gets the chase camera (it eases in from wherever the camera is,
     // so there is no separate entry move to fight); anything else keeps the fixed framing.
     const subject = this.currentMode === "play" ? this.findChaseSubject() : null;
+    if (this.playLayer && subject && this.api.rules.get()?.presentation?.sourceId === "ballz-2011-level0") {
+      const ball = this.world.getEntityObject(subject.id);
+      if (ball) {
+        const removeLayer = this.playLayer;
+        const removeAxes = mountBallz2011Axes(this.scene, ball, update => this.subscribeFrame(update));
+        this.playLayer = () => { removeAxes(); removeLayer(); };
+      }
+    }
     this.chaseTargetId = subject?.id ?? null;
     // Use the authored aim only to frame a fresh spawn before it has any motion.
     this.chaseHeading = subject ? (this.world.steeringHeadingOf(subject.id) ?? 0) * Math.PI / 180 : 0;

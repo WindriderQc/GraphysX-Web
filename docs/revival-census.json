@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-census/v1",
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-17",
   "source": {
     "path": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
     "date": "2026-07-18",
@@ -27,7 +27,7 @@
     },
     {
       "title": "4. Règles, HUD, caméras et petits jeux",
-      "work": "Le sélecteur Suzanne propose les trois choix de la maquette CEGUI comme variantes Web. Relier les autres destinations, vérifier les helpers de score, caméra et fin de course, puis les contrôleurs et poses manquants des arènes ASCII et des pistes de 2011. Qualifier les contacts extrêmes de Suzanne, le solveur et les matières de BallZ18, ainsi que les sorties de jonction, les collisions bille-humains et les tours complets d’ArduinoGUI. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. Chercher un hôte et des acteurs ZombieKiller natifs aboutis.",
+      "work": "Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Qualifier les contacts extrêmes de Suzanne, le solveur et les matières de BallZ18, ainsi que les sorties de jonction, les collisions bille-humains et les tours complets d’ArduinoGUI. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. Chercher un hôte et des acteurs ZombieKiller natifs aboutis.",
       "references": ["NATIVE_GAMEPLAY_REVIVAL.md", "BALLZ18_REVIVAL.md", "ZOMBIEKILLER_REVIVAL.md"]
     },
     {
@@ -1249,10 +1249,12 @@
         "datedFinding": "Decoded vertical geometry is visitable; authored materials/play rules remain"
       },
       "disposition": "mapped-current",
-      "current": "Map1 vertical est composé et accessible dans les jeux.",
-      "remaining": "Matériaux et règles originales restent à établir.",
+      "current": "Les deux Map1.TVM concordent. La Cup propose une descente avec porte de mi-parcours, caméra et arrivée Web. La branche 999 utilise Level0.",
+      "remaining": "Retrouver un chargeur de Map1, ses matériaux et ses éventuels appels de score, caméra et arrivée hors du programme de 2011 inspecté.",
       "implementation": [
-        "src/archive-map1-scene.ts"
+        "src/archive-map1-scene.ts",
+        "public/assets/ports/native-gameplay-v6.json",
+        "docs/NATIVE_GAMEPLAY_REVIVAL.md"
       ],
       "destinations": [
         {
@@ -1264,7 +1266,9 @@
         }
       ],
       "verification": [
-        "scripts/smoke-map1.mjs"
+        "scripts/smoke-map1.mjs",
+        "scripts/vendor-ballz-2011.mjs",
+        "test/native-gameplay-composition.test.mjs"
       ]
     },
     {
@@ -1280,10 +1284,16 @@
         "datedFinding": "Level0.TVM is byte-identical to SlideLarge.TVM; the decoded Great Slide is reachable/playable, while materials, original rules, and finish-loop fidelity remain"
       },
       "disposition": "mapped-current",
-      "current": "Level0 est l’alias binaire de SlideLarge / Great Slide, déjà accessible ; il ne devient pas une nouvelle scène.",
-      "remaining": "Fidélité des matériaux, règles et boucle de fin.",
+      "current": "Level0 et SlideLarge ont les mêmes octets. Petits jeux active la branche 999 avec station physique, caméra de suivi et HUD de diagnostic, sans score ni victoire. Great Slide conserve sa course Web.",
+      "remaining": "Retrouver un démarrage sur 999 et mesurer le suivi TV3D, le contact Newton et la commande sur manette. Le binaire conservé démarre sur 777.",
       "implementation": [
-        "src/agent-world-starters.ts"
+        "src/agent-world-starters.ts",
+        "public/assets/ports/native-gameplay-v6.json",
+        "docs/NATIVE_GAMEPLAY_REVIVAL.md",
+        "src/ballz-2011-scene.ts",
+        "src/ballz-2011-axes.ts",
+        "src/native-games-app.ts",
+        "src/ballz-play.ts"
       ],
       "destinations": [
         {
@@ -1292,10 +1302,21 @@
           "entry": "Accueil → Jeux / BallZ / Archive Cup",
           "file": "src/main.ts",
           "token": "\"archive-great-slide\""
+        },
+        {
+          "kind": "route",
+          "id": "?app=native-games",
+          "entry": "Jeux ou Archives → Petits jeux → BallZ 2011 · Level 0",
+          "file": "src/main.ts",
+          "token": "id === \"native-games\""
         }
       ],
       "verification": [
-        "scripts/smoke-great-slide.mjs"
+        "scripts/smoke-great-slide.mjs",
+        "scripts/vendor-ballz-2011.mjs",
+        "test/native-gameplay-composition.test.mjs",
+        "scripts/smoke-ballz-2011.mjs",
+        "scripts/smoke-native-gameplay-lifecycle.mjs"
       ]
     },
     {
@@ -1311,10 +1332,12 @@
         "datedFinding": "Distinct non-race concept visit preserves the exact 828-vertex/1,648-triangle mesh and two closed components; neutral material, normalization and visit camera are labeled presentation because no loader, binding or gameplay survives"
       },
       "disposition": "mapped-current",
-      "current": "Le maillage 828 sommets / 1648 triangles est une visite/concept distinct.",
-      "remaining": "Chargeur, matières et gameplay non établis ; ne pas promouvoir SlideLong1 en course supplémentaire.",
+      "current": "Level1 et SlideLong1 ont les mêmes octets. La Cup utilise les 828 sommets et 1 648 triangles à l’échelle 1:1 avec deux portes, suivi et arrivée Web.",
+      "remaining": "Chercher un hôte de Level1 ou SlideLong1 avec matières et règles actives. Aucun branchement établi dans le programme de 2011.",
       "implementation": [
-        "src/archive-level1-2011-scene.ts"
+        "src/archive-level1-2011-scene.ts",
+        "public/assets/ports/native-gameplay-v6.json",
+        "docs/NATIVE_GAMEPLAY_REVIVAL.md"
       ],
       "destinations": [
         {
@@ -1326,7 +1349,9 @@
         }
       ],
       "verification": [
-        "scripts/smoke-level1-2011.mjs"
+        "scripts/smoke-level1-2011.mjs",
+        "scripts/vendor-ballz-2011.mjs",
+        "test/native-gameplay-composition.test.mjs"
       ]
     },
     {

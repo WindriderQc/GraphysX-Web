@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-12-16. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2026-12-17. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -489,45 +489,46 @@ Contrôles liés : [smoke-world1.mjs](../scripts/smoke-world1.mjs).
 
 Source : 5. BallZ world and slide concepts, ligne 126 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Map1 vertical est composé et accessible dans les jeux.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les deux Map1.TVM concordent. La Cup propose une descente avec porte de mi-parcours, caméra et arrivée Web. La branche 999 utilise Level0.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-map1` ; [branchement](../src/main.ts).
 
-À poursuivre : Matériaux et règles originales restent à établir.
+À poursuivre : Retrouver un chargeur de Map1, ses matériaux et ses éventuels appels de score, caméra et arrivée hors du programme de 2011 inspecté.
 
-Implémentation / données : [src/archive-map1-scene.ts](../src/archive-map1-scene.ts).
+Implémentation / données : [src/archive-map1-scene.ts](../src/archive-map1-scene.ts), [public/assets/ports/native-gameplay-v6.json](../public/assets/ports/native-gameplay-v6.json), [docs/NATIVE_GAMEPLAY_REVIVAL.md](../docs/NATIVE_GAMEPLAY_REVIVAL.md).
 
-Contrôles liés : [smoke-map1.mjs](../scripts/smoke-map1.mjs).
+Contrôles liés : [smoke-map1.mjs](../scripts/smoke-map1.mjs), [vendor-ballz-2011.mjs](../scripts/vendor-ballz-2011.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs).
 
 <a id="archive-census-33"></a>
 ## 33. BallZ 2011 Level 0
 
 Source : 5. BallZ world and slide concepts, ligne 127 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Level0 est l’alias binaire de SlideLarge / Great Slide, déjà accessible ; il ne devient pas une nouvelle scène.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Level0 et SlideLarge ont les mêmes octets. Petits jeux active la branche 999 avec station physique, caméra de suivi et HUD de diagnostic, sans score ni victoire. Great Slide conserve sa course Web.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-great-slide` ; [branchement](../src/main.ts).
+- Jeux ou Archives → Petits jeux → BallZ 2011 · Level 0 — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Fidélité des matériaux, règles et boucle de fin.
+À poursuivre : Retrouver un démarrage sur 999 et mesurer le suivi TV3D, le contact Newton et la commande sur manette. Le binaire conservé démarre sur 777.
 
-Implémentation / données : [src/agent-world-starters.ts](../src/agent-world-starters.ts).
+Implémentation / données : [src/agent-world-starters.ts](../src/agent-world-starters.ts), [public/assets/ports/native-gameplay-v6.json](../public/assets/ports/native-gameplay-v6.json), [docs/NATIVE_GAMEPLAY_REVIVAL.md](../docs/NATIVE_GAMEPLAY_REVIVAL.md), [src/ballz-2011-scene.ts](../src/ballz-2011-scene.ts), [src/ballz-2011-axes.ts](../src/ballz-2011-axes.ts), [src/native-games-app.ts](../src/native-games-app.ts), [src/ballz-play.ts](../src/ballz-play.ts).
 
-Contrôles liés : [smoke-great-slide.mjs](../scripts/smoke-great-slide.mjs).
+Contrôles liés : [smoke-great-slide.mjs](../scripts/smoke-great-slide.mjs), [vendor-ballz-2011.mjs](../scripts/vendor-ballz-2011.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs), [smoke-ballz-2011.mjs](../scripts/smoke-ballz-2011.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
 
 <a id="archive-census-34"></a>
 ## 34. BallZ 2011 Level 1
 
 Source : 5. BallZ world and slide concepts, ligne 128 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le maillage 828 sommets / 1648 triangles est une visite/concept distinct.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Level1 et SlideLong1 ont les mêmes octets. La Cup utilise les 828 sommets et 1 648 triangles à l’échelle 1:1 avec deux portes, suivi et arrivée Web.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-level1-2011` ; [branchement](../src/main.ts).
 
-À poursuivre : Chargeur, matières et gameplay non établis ; ne pas promouvoir SlideLong1 en course supplémentaire.
+À poursuivre : Chercher un hôte de Level1 ou SlideLong1 avec matières et règles actives. Aucun branchement établi dans le programme de 2011.
 
-Implémentation / données : [src/archive-level1-2011-scene.ts](../src/archive-level1-2011-scene.ts).
+Implémentation / données : [src/archive-level1-2011-scene.ts](../src/archive-level1-2011-scene.ts), [public/assets/ports/native-gameplay-v6.json](../public/assets/ports/native-gameplay-v6.json), [docs/NATIVE_GAMEPLAY_REVIVAL.md](../docs/NATIVE_GAMEPLAY_REVIVAL.md).
 
-Contrôles liés : [smoke-level1-2011.mjs](../scripts/smoke-level1-2011.mjs).
+Contrôles liés : [smoke-level1-2011.mjs](../scripts/smoke-level1-2011.mjs), [vendor-ballz-2011.mjs](../scripts/vendor-ballz-2011.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs).
 
 <a id="archive-census-35"></a>
 ## 35. Slide 1

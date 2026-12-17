@@ -5,6 +5,16 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Pistes de 2011 du 17 décembre 2026
+
+**Petits jeux → BallZ 2011 · Level 0** permet de lancer la scène C++ 999,
+présente dans le binaire qui démarre sur 777. La bille descend sur Level0
+et s’arrête dans FinishStation. La caméra suit sa position. Aucune lecture
+des points des anneaux ni condition de victoire ne figure dans cette branche.
+La Cup garde ses trois défis adaptés, dont celui de Level1 à deux portes.
+Les fiches 32 à 34 relient les alias et les écarts au
+[relevé des appels](NATIVE_GAMEPLAY_REVIVAL.md#pistes-de-2011).
+
 ## Arènes ASCII 25 à 27 du 16 décembre 2026
 
 **Petits jeux → ArduinoGUI** propose les trois captures de sélection et les

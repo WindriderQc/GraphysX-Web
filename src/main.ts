@@ -1201,7 +1201,7 @@ if (appParam === "quest3") {
           return;
         }
         const composed = [
-          { id: "archive-native-games", label: "Petits jeux · les versions d’origine", meta: "8 profils C++/C#/Unity · objectifs, HUD et caméras · accès au Studio", play: (): Promise<void> => { openApplication("native-games"); return Promise.resolve(); } },
+          { id: "archive-native-games", label: "Petits jeux · les versions d’origine", meta: "9 profils C++/C#/Unity · objectifs, HUD et caméras · accès au Studio", play: (): Promise<void> => { openApplication("native-games"); return Promise.resolve(); } },
           { id: "archive-zombiekiller", label: "ZombieKiller · La chasse retrouvée", meta: "Cage et textures C++ · chasse / infection de la reprise web · accès au Studio", play: (): Promise<void> => { openApplication("zombiekiller"); return Promise.resolve(); } },
           { id: "archive-ballz18-ai", label: "BallZ18 · Le circuit IA", meta: "Circuit Blender et cage FBX d’origine · trois tours avec BallAI · accès au Studio", play: (): Promise<void> => { openApplication("ballz18"); return Promise.resolve(); } },
           {
@@ -1242,7 +1242,7 @@ if (appParam === "quest3") {
             {
               id: "archive-great-slide",
               label: "Great Slide: Gravity Run",
-              meta: "exact recovered mesh  ·  2 checkpoints  ·  modern adapted gameplay",
+              meta: "Level 0 · 2 portes Web · essai C++ dans Petits jeux",
               play: () => loadComposedGame(async () => {
                   const loaded = host.api.loadStarter("archive-great-slide");
                   if (!loaded.ok) throw new Error(loaded.error ?? "Could not load Great Slide");
@@ -1293,7 +1293,7 @@ if (appParam === "quest3") {
             {
               id: "archive-map1",
               label: "Map 1: Gravity Descent",
-              meta: "exact recovered mesh  ·  halfway gate  ·  adapted gravity run",
+              meta: "Map1.TVM · descente et porte de mi-parcours Web",
               play: () => loadComposedGame(async () => {
                 const { composeArchiveMap1, frameArchiveMap1 } = await import("./archive-map1-scene");
                 assertLocalWorldAuthority();
@@ -1307,7 +1307,7 @@ if (appParam === "quest3") {
             {
               id: "archive-level1-2011",
               label: "Level1 2011: The Long Canyon",
-              meta: "largest recovered mesh, 1:1  ·  2 gates  ·  adapted canyon run",
+              meta: "Level1.TVM · échelle 1:1 · 2 portes Web",
               play: () => loadComposedGame(async () => {
                 const { composeArchiveLevel12011, frameArchiveLevel12011 } = await import("./archive-level1-2011-scene");
                 assertLocalWorldAuthority();
@@ -1535,7 +1535,7 @@ if (appParam === "quest3") {
               { app: "blender-level1", id: "archive-blender-level1", label: "Level1 · le prototype Blender", openLabel: "Explorer Level1", summary: "La surface complète du fichier Blender, sa lampe et sa caméra d’origine. Visite cette maquette puis conserve ta version dans le Studio.", meta: "11 328 triangles évalués · maquette distincte des jeux Level1" },
               { app: "spline-flight", id: "archive-spline-flight", label: "Spline · le trajet retrouvé", openLabel: "Suivre l’avion", summary: "L’avion TVM suit les sept points du trajet historique. Compare la ligne d’origine et la boucle actuelle, puis modifie la scène dans le Studio.", meta: "7 points XML · AirplaneLP d’origine · contrôleur et caméra adaptés" },
               { app: "device-lab", id: "archive-device-lab", label: "Laboratoire · entrées et appareils", openLabel: "Explorer les commandes", summary: "Cinq profils historiques, le moniteur d’entrées et les trames d’origine. Explore les sorties et les servos en simulation, puis conserve le banc dans le Studio.", meta: "PhysX Robot · BallZ18 · Scene3D · MeArm · AtmelCubx · simulation" },
-              { app: "native-games", id: "archive-native-games", label: "Petits jeux · règles et caméras d’origine", openLabel: "Rejouer les sources", summary: "Retrouve les versions C++, C# et Unity : objectifs, compteurs, caméras et formules. Compare les comportements attestés, puis garde ta scène dans le Studio.", meta: "8 profils sources · règles et caméra sauvegardées · adaptations signalées" },
+              { app: "native-games", id: "archive-native-games", label: "Petits jeux · règles et caméras d’origine", openLabel: "Rejouer les sources", summary: "Retrouve les versions C++, C# et Unity : objectifs, compteurs, caméras et formules. Compare les comportements attestés, puis garde ta scène dans le Studio.", meta: "9 profils sources · règles et caméra sauvegardées · adaptations signalées" },
               { app: "native-particles", id: "archive-native-particles", label: "Effets TV3D · la bibliothèque retrouvée", openLabel: "Explorer les effets", summary: "Explosions, traces et animation des émetteurs : compare les sources et les reconstructions, puis conserve tes effets dans le Studio.", meta: "34 variantes · 64 émetteurs · 14 images d’origine · 3 reconstructions explicites" },
               { app: "zombiekiller", id: "archive-zombiekiller", label: "ZombieKiller · La chasse retrouvée", openLabel: "Jouer à ZombieKiller", summary: "La cage C++, les sphères et les textures retrouvent la chasse de la première reprise web. Protège les humains, puis conserve ton arène dans le Studio.", meta: "14 humains · 10 infectés · tir, contact, infection · règles sauvegardées" },
               { app: "ballz18", id: "archive-ballz18-ai", label: "BallZ18 · Le circuit IA", openLabel: "Rejouer avec BallAI", summary: "Le circuit Blender, la vraie cage de bille et le rival retrouvent le moteur actuel. Boucle trois tours, puis garde ton circuit dans le Studio.", meta: "8 objets d’origine · 7 points Raceline · défi actuel de 3 tours" },

@@ -16,6 +16,7 @@ export const VERIFY_STATIC_CHECKS = {
 // reports it as not run unless `--gpu-receptions` is given on a machine with a GPU.
 // See "GPU receptions" in docs/CI_PERFORMANCE.md.
 export const VERIFY_SMOKES = [
+  { name: "ballz-2011", tier: "apps", script: "scripts/smoke-ballz-2011.mjs", covers: "2011 Level 0 C++ branch, exact station and slope, scoreless play, chase, restart and cold Studio save" },
   { name: "native-gameplay", tier: "apps", script: "scripts/smoke-native-gameplay.mjs", covers: "Eight source-specific rules/HUD/cameras, Suzanne keyboard and mouse torque, rendered last-lap traces, native molecule grid, Studio edits and cold play with saved controls, four viewports" },
   { name: "scene3d-race-options", tier: "apps", script: "scripts/smoke-scene3d-race-options.mjs", covers: "Recovered selector choices, two-ring default, real all-ring finish and ten ordered laps, five-minute expiration and fresh replay, exact cold Studio reload" },
   { name: "native-gameplay-suzanne-contacts", tier: "apps", script: "scripts/smoke-suzanne-contacts.mjs", covers: "Suzanne 1 and 2 physical floor and wall rebounds, fixed walls, stored inertia and cold Studio replay" },

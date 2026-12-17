@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -380,12 +380,14 @@
       "phase": "ported",
       "fidelity": "source-with-explicit-adapters",
       "route": "?app=native-games",
-      "evidence": "public/assets/ports/native-gameplay-v5.json",
+      "evidence": "public/assets/ports/native-gameplay-v6.json",
       "implementation": "src/native-games-scene.ts",
-      "sourceFamily": "Scene3D C++ / ArduinoGUI C# / Unity BallZ18 Level01",
-      "sourceFilesHashed": 71,
-      "profiles": 8,
+      "sourceFamily": "Scene3D C++ / ArduinoGUI C# / Unity BallZ18 Level01 / BallZ 2011 C++",
+      "sourceFilesHashed": 95,
+      "sourceCountBasis": "Distinct paths in v6 sources, arduino, arduinoEffects and arduinoHumanMotion, including 27 pinned 2011 inputs. Two 2011 paths also have Windows v5 fixture hashes.",
+      "profiles": 9,
       "discovered": [
+        "BallZ 2011 case 999 loads Level0 and FinishStation at half scale with a translation-only chase and a diagnostic HUD. The release executable starts on 777. Its 100 markers have no score reader or completion test. Great Slide, Map1 and Level1 keep their Web goals.",
         "Scene3D ends either Suzanne at any two rings; lap counts are independent. Header variants are TODOs without callback transfer.",
         "LapChecker samples every 100 updates and copies the latest completed lap into the yellow polyline drawn by both retained Spline3D sources. Sampling and the trace are per run in the Web port.",
         "Both Suzanne hosts bind AirplaneLP to a looping constant-speed spline at native parameter 5. The tracked StockRoom XML and two matching copies establish the seven authored points. Its last point (30, 10, 0) differs from BallZ2015 (5, 10, 0). Both scenes use the StockRoom path and its editable yellow guide.",
@@ -409,6 +411,7 @@
         "StockRoom intro and looped Piano have matching bytes across two archive copies. Only their editable source descriptors persist in a Studio save."
       ],
       "remaining": [
+        "No launch into 999, Map1 or Level1 loader, hardware controller trace or native camera and Newton parity recording has been verified for 2011.",
         "Metal03_normal.bmp remains unlocated after checking working copies, Git objects and 153 archive containers. The three StockRoom variants are selectable. TV3D height offset, PBR exposure and the shape of the range falloff differ.",
         "ArduinoGUI seam exits, ball–human collisions and complete lap timing still have solver or input-clock differences to qualify. The 60 Hz input clock, ground contact gate, camera smoothing and finite rescue depth are documented adaptations.",
         "Newton contact softness, static-to-kinetic friction transitions, whole-run timing and native rendering still have engine differences. The isolated Suzanne rebound and spin comparisons are recorded separately.",
@@ -416,6 +419,8 @@
         "Unhosted model studies do not gain invented native modes. ZombieKiller hunt remains a web reconstruction."
       ],
       "verification": [
+        "scripts/vendor-ballz-2011.mjs",
+        "scripts/smoke-ballz-2011.mjs",
         "test/native-gameplay.test.mjs",
         "scripts/smoke-native-gameplay.mjs",
         "scripts/smoke-native-gameplay-lifecycle.mjs",
