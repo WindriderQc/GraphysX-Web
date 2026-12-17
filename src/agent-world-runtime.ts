@@ -1,5 +1,6 @@
 import { resolveAgentAppearance, type AgentAppearance } from "../server/agent-appearance.mjs";
 import { LOCAL_SCENE_PREFIX } from "./local-scenes";
+import { BALLZ18_BOUNCE_THRESHOLD, BALLZ18_CONTACT, BALLZ18_GROUND, BALLZ18_STEP } from "./ballz18-contacts";
 import { SCENE3D_ROTATION_TAG } from "./scene3d-contacts";
 import type { NativeEmitterAnimationState } from "./native-emitter-animation";
 import { huntSteering, huntContacts, huntShotHit, HUNT_HUMAN, HUNT_ZOMBIE, HUNT_DEFEATED, type HuntActor, type HuntVector } from "./agent-world-hunt";
@@ -116,6 +117,7 @@ import {
   PlaneGeometry,
   PointLight,
   Quaternion,
+  Raycaster,
   RepeatWrapping,
   SRGBColorSpace,
   SphereGeometry,
@@ -1412,6 +1414,19 @@ type ResolvedEntity = {
 
 const VALIDATED_BODY = Object.freeze({}) as PhysicsBodyHandle;
 
+// Test the sphere against the actual oriented trigger, including height and corners.
+// TargetLooper moves the box to the next point before the next physics tick.
+function ballTouchesBox(ball: RuntimeEntity, box: RuntimeEntity, center: Vector3): boolean {
+  const delta = ball.object.position.clone().sub(center).applyQuaternion(box.object.quaternion.clone().invert());
+  const { width, height, depth } = box.definition.geometry;
+  const scale = box.object.scale;
+  const dx = Math.max(0, Math.abs(delta.x) - width * Math.abs(scale.x) / 2);
+  const dy = Math.max(0, Math.abs(delta.y) - height * Math.abs(scale.y) / 2);
+  const dz = Math.max(0, Math.abs(delta.z) - depth * Math.abs(scale.z) / 2);
+  const radius = ball.definition.geometry.radius * Math.max(...ball.definition.transform.scale.map(Math.abs));
+  return dx * dx + dy * dy + dz * dz <= radius * radius;
+}
+
 type RuntimeEntity = {
   waypointReadyAt?: number;
   wander?: WanderSteering;
@@ -1722,6 +1737,7 @@ export class AgentWorldRuntime {
   private selectedIds: string[] = [];
   private revision = 0;
   private elapsedSeconds = 0;
+  private unityRemainder = 0;
   private paused = false;
   private entitySequence = 0;
   private behaviorSequence = 0;
@@ -2420,14 +2436,28 @@ export class AgentWorldRuntime {
 
   step(seconds = 1 / 60): AgentWorldResult<number> {
     const duration = clamp(seconds, 1 / 60, 30);
-    const steps = Math.max(1, Math.ceil(duration * 60));
-    for (let index = 0; index < steps; index += 1) this.updateSimulation(duration / steps);
+    this.advanceSimulation(duration, true);
     this.recordEvent("time.stepped", `Advanced ${duration.toFixed(3)} seconds`);
     return this.success(this.elapsedSeconds);
   }
 
+  private advanceSimulation(duration: number, manual: boolean): void {
+    // Run steering, physics and trigger sampling together, once per Unity FixedUpdate.
+    const subject = this.rules?.subjectId;
+    if (subject && this.entities.get(subject)?.definition.tags.includes(BALLZ18_CONTACT)) {
+      this.unityRemainder += duration;
+      const ticks = Math.floor((this.unityRemainder + 1e-10) / BALLZ18_STEP);
+      this.unityRemainder = Math.max(0, this.unityRemainder - ticks * BALLZ18_STEP);
+      for (let i = 0; i < ticks; i++) this.updateSimulation(BALLZ18_STEP, false, BALLZ18_STEP);
+      return;
+    }
+    this.unityRemainder = 0;
+    const steps = manual ? Math.max(1, Math.ceil(duration * 60)) : 1;
+    for (let index = 0; index < steps; index += 1) this.updateSimulation(duration / steps);
+  }
+
   update(deltaSeconds: number): void {
-    if (!this.paused) this.updateSimulation(clamp(deltaSeconds, 0, 1 / 20));
+    if (!this.paused) this.advanceSimulation(clamp(deltaSeconds, 0, 1 / 20), false);
   }
 
   query(query: AgentWorldQuery = {}): AgentWorldEntityState[] {
@@ -2972,6 +3002,7 @@ export class AgentWorldRuntime {
     if (patch.castShadow !== undefined) definition.castShadow = patch.castShadow;
     if (patch.receiveShadow !== undefined) definition.receiveShadow = patch.receiveShadow;
     if (patch.ephemeral !== undefined) definition.ephemeral = patch.ephemeral;
+    const hadUnityContact = definition.tags.includes(BALLZ18_CONTACT);
     const hadRotationLimit = definition.tags.includes(SCENE3D_ROTATION_TAG);
     if (patch.tags) definition.tags = uniqueStrings(patch.tags);
     if (patch.intensity !== undefined) definition.intensity = clamp(patch.intensity, 0, 100);
@@ -3076,6 +3107,7 @@ export class AgentWorldRuntime {
     // A terrain patch reshapes the ground, so the collider has to be rebuilt with it —
     // otherwise the mesh moves and things keep landing on the old landform.
     if (patch.transform || patch.physics !== undefined || patch.parentId !== undefined || patch.terrain !== undefined || patch.mesh !== undefined
+      || (patch.tags && definition.tags.includes(BALLZ18_CONTACT) !== hadUnityContact)
       || (patch.tags && definition.tags.includes(SCENE3D_ROTATION_TAG) !== hadRotationLimit)) {
       this.rebuildPhysicsBody(runtime);
     } else if (patch.steering !== undefined && runtime.body && !this.validatingCommands) {
@@ -3255,6 +3287,17 @@ export class AgentWorldRuntime {
     let jumped = body ? clamp(input.jump ?? 0, 0, 1) : 0;
     const rules = this.rules;
     const source = rules?.presentation?.sourceId;
+    if (jumped && body && runtime.definition.tags.includes(BALLZ18_CONTACT) && !this.validatingCommands) {
+      // Ctrler.Move checks the downward radius against layer 8, not every solid.
+      const radius = runtime.definition.geometry.radius * Math.abs(runtime.definition.transform.scale[1]);
+      const ray = new Raycaster(runtime.object.position, new Vector3(0, -1, 0), 0, radius + 1e-5);
+      const grounded = [...this.entities.values()].some(surface => {
+        if (!surface.body || !surface.definition.tags.includes(BALLZ18_GROUND)) return false;
+        surface.object.updateWorldMatrix(true, true);
+        return ray.intersectObject(surface.object, true).length > 0;
+      });
+      if (!grounded) jumped = 0;
+    }
     if (jumped && body && rules?.subjectId === id && !this.validatingCommands
       && (rules.hunt || (steering.driveMode === "torque" && (isScene3dSuzanne(source) || arduinoProfile(source))))) {
       const contacts: Parameters<PhysicsEngine["readContacts"]>[1] = [];
@@ -3332,6 +3375,7 @@ export class AgentWorldRuntime {
     this.entities.clear();
     this.selectedIds = [];
     this.elapsedSeconds = 0;
+    this.unityRemainder = 0;
     this.entitySequence = 0;
     this.behaviorSequence = 0;
     this.interactionSequence = 0;
@@ -3771,7 +3815,7 @@ export class AgentWorldRuntime {
     }
   }
 
-  private updateSimulation(deltaSeconds: number, synchronizeOnly = false): void {
+  private updateSimulation(deltaSeconds: number, synchronizeOnly = false, fixedTimeStep = 1 / 60): void {
     this.elapsedSeconds += deltaSeconds;
     const degreesToRadians = Math.PI / 180;
     for (const runtime of this.entities.values()) {
@@ -3846,7 +3890,7 @@ export class AgentWorldRuntime {
       this.driveBallz2015Slider();
     }
     this.applyForceFields();
-    if (deltaSeconds > 0) this.physicsWorld.step(deltaSeconds, { fixedTimeStep: 1 / 60, maxSubSteps: 4 });
+    if (deltaSeconds > 0) this.physicsWorld.step(deltaSeconds, { fixedTimeStep, maxSubSteps: 4 });
     for (const runtime of this.entities.values()) {
       if (runtime.definition.physics?.mode === "dynamic" && runtime.body) {
         if (runtime.definition.steering?.driveMode === "torque") this.capSteeringAngularSpeed(runtime, runtime.definition.steering.angularSpeedCap * runtime.slowdownFactor);
@@ -4046,7 +4090,12 @@ export class AgentWorldRuntime {
         path.object.updateWorldMatrix(true, false);
         const target = this.steeringScratch.fromArray(points[pilot.index]).applyMatrix4(path.object.matrixWorld);
         let dx = target.x - runtime.object.position.x, dz = target.z - runtime.object.position.z;
-        if (Math.hypot(dx, dz) <= pilot.reachRadius && this.elapsedSeconds >= (runtime.waypointReadyAt ?? 0)) {
+        const marker = pilot.markerId ? this.entities.get(pilot.markerId) : null;
+        const reached = marker && marker.definition.type === "box" && marker.definition.physics?.mode === "trigger"
+          && runtime.definition.tags.includes(BALLZ18_CONTACT)
+          ? ballTouchesBox(runtime, marker, target)
+          : Math.hypot(dx, dz) <= pilot.reachRadius;
+        if (reached && this.elapsedSeconds + 1e-10 >= (runtime.waypointReadyAt ?? 0)) {
           if (pilot.index < points.length - 1 || path.definition.path.closed) {
             pilot.index = (pilot.index + 1) % points.length;
             runtime.waypointReadyAt = this.elapsedSeconds + pilot.cooldownSeconds;
@@ -4054,7 +4103,6 @@ export class AgentWorldRuntime {
             dx = target.x - runtime.object.position.x; dz = target.z - runtime.object.position.z;
           }
         }
-        const marker = pilot.markerId ? this.entities.get(pilot.markerId) : null;
         if (marker && (!marker.body || marker.definition.physics?.mode === "trigger")) {
           const localTarget = this.physicsScratch.transform.position.copy(target);
           if (marker.object.parent) marker.object.parent.worldToLocal(localTarget);
@@ -4485,6 +4533,9 @@ export class AgentWorldRuntime {
           if (sampledPickup || moverId !== subjectId || !trigger.definition.visible
             || mover.object.position.distanceToSquared(trigger.object.position) >= proximity ** 2) continue;
           sampledPickup = true;
+        } else if (trigger.definition.type === "box" && mover.definition.type === "sphere"
+          && mover.definition.tags.includes(BALLZ18_CONTACT)) {
+          if (!ballTouchesBox(mover, trigger, trigger.object.position)) continue;
         } else if (centerOnly) {
           const { x, y, z } = mover.object.position;
           if (x <= bounds.min.x || x >= bounds.max.x || y <= bounds.min.y || y >= bounds.max.y || z <= bounds.min.z || z >= bounds.max.z) continue;
@@ -6136,6 +6187,7 @@ function createPhysicsBody(
       mode: physics.mode,
       mass: physics.mass,
       ...(physics.principalInertia && { principalInertia: vectorFromTuple(physics.principalInertia) }),
+      bounceThreshold: definition.tags.includes(BALLZ18_CONTACT) ? BALLZ18_BOUNCE_THRESHOLD : undefined,
       newtonRotationLimit: definition.tags.includes(SCENE3D_ROTATION_TAG),
       material: physicsMaterialDefinition(physics),
       linearDamping: physics.mode === "dynamic" ? physics.linearDamping ?? 0.08 : 0,

@@ -114,6 +114,7 @@ export class RapierPhysicsEngine implements PhysicsEngine {
   private readonly characters = new Map<PhysicsCharacterHandle, RapierCharacterRecord>();
   private readonly joints = new Map<PhysicsJointHandle, RapierJointRecord>();
   private readonly forcedBodies = new Set<RigidBody>();
+  private readonly bounceLimits = new Map<RapierBodyRecord, number>();
   private readonly rotationLimited = new Set<RapierBodyRecord>();
   private readonly materials = new Map<string, PhysicsMaterialDefinition>();
   private readonly defaultMaterial: PhysicsMaterialDefinition;
@@ -176,6 +177,7 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     const handle = Object.freeze({}) as PhysicsBodyHandle;
     const record = { body, colliders, trigger };
     this.bodies.set(handle, record);
+    if (definition.bounceThreshold && !trigger) this.bounceLimits.set(record, definition.bounceThreshold);
     if (dynamic && definition.newtonRotationLimit) this.rotationLimited.add(record);
     return handle;
   }
@@ -187,6 +189,7 @@ export class RapierPhysicsEngine implements PhysicsEngine {
       if (joint.first === handle || joint.second === handle) this.removeJoint(jointHandle);
     }
     this.forcedBodies.delete(record.body);
+    this.bounceLimits.delete(record);
     this.rotationLimited.delete(record);
     this.vehicles.remove(handle);
     this.world.removeRigidBody(record.body);
@@ -221,6 +224,39 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     this.joints.delete(handle);
   }
 
+  // Rapier JS exposes collider coefficients, not a per-contact restitution override.
+  // For mixed simultaneous impacts preserve the faster rebound on that body.
+  private stepWithBounceThreshold(dt: number): void {
+    const muted = new Map<Collider, number>();
+    this.world.propagateModifiedBodyPositionsToColliders();
+    for (const [actor, threshold] of this.bounceLimits) {
+      if (!actor.body.isDynamic() || actor.body.isSleeping()) continue;
+      const velocity = actor.body.linvel();
+      for (const { collider } of actor.colliders) {
+        let slow = false, fast = false;
+        for (const [other, limit] of this.bounceLimits) {
+          if (other === actor) continue;
+          const v = other.body.linvel();
+          const x = velocity.x - v.x, y = velocity.y - v.y, z = velocity.z - v.z;
+          // One tick of travel plus two Unity contact offsets.
+          const distance = Math.hypot(x, y, z) * dt + .02;
+          for (const target of other.colliders) {
+            const normal = collider.contactCollider(target.collider, distance)?.normal1;
+            if (!normal) continue;
+            const approach = x * normal.x + y * normal.y + z * normal.z;
+            if (approach <= 0) continue;
+            if (approach <= Math.max(threshold, limit)) slow = true;
+            else fast = true;
+          }
+        }
+        if (slow && !fast) muted.set(collider, collider.restitution());
+      }
+    }
+    for (const collider of muted.keys()) collider.setRestitution(0);
+    try { this.world.step(); }
+    finally { for (const [collider, value] of muted) collider.setRestitution(value); }
+  }
+
   step(deltaSeconds: number, options: PhysicsStepOptions = {}): void {
     this.assertLive();
     if (!Number.isFinite(deltaSeconds) || deltaSeconds < 0) {
@@ -236,7 +272,8 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     let substeps = 0;
     while (this.accumulator >= fixedTimeStep && substeps < maxSubSteps) {
       this.vehicles.step(fixedTimeStep);
-      this.world.step();
+      if (this.bounceLimits.size) this.stepWithBounceThreshold(fixedTimeStep);
+      else this.world.step();
       // dgBody::IntegrateVelocity reduces the whole vector repeatedly.
       // Rapier exposes the post-contact velocity after integrating the pose.
       // Keep the reduction inside the fixed-step loop, including catch-up frames.
@@ -585,6 +622,7 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     this.vehicles.clear();
     this.joints.clear();
     this.bodies.clear();
+    this.bounceLimits.clear();
     this.rotationLimited.clear();
     this.characters.clear();
     this.forcedBodies.clear();

@@ -27,7 +27,7 @@
     },
     {
       "title": "4. Règles, HUD, caméras et petits jeux",
-      "work": "Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Pour Suzanne, mesurer les contacts successifs après la chute de l’avion et la rotation au cours du choc. Qualifier le solveur et les matières de BallZ18, ainsi que les collisions bille-humains et le tour complet du Level 3 d’ArduinoGUI. Les deux premiers Levels reprennent les sorties de jonction mesurées sur Newton. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. Chercher un hôte et des acteurs ZombieKiller natifs aboutis.",
+      "work": "Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Pour Suzanne, mesurer les contacts successifs après la chute de l’avion et la rotation au cours du choc. Pour BallZ18, comparer les contacts simultanés et le personnage sur NavMesh dans Unity. Qualifier les collisions bille-humains et le tour complet du Level 3 d’ArduinoGUI. Les deux premiers Levels reprennent les sorties de jonction mesurées sur Newton. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. Chercher un hôte et des acteurs ZombieKiller natifs aboutis.",
       "references": ["NATIVE_GAMEPLAY_REVIVAL.md", "BALLZ18_REVIVAL.md", "ZOMBIEKILLER_REVIVAL.md"]
     },
     {
@@ -1088,11 +1088,14 @@
         "datedFinding": "Exact eight-object blue/red Blender circuit, both source starts, seven-point Raceline, 0.5-radius player, torque BallAI with the scene's 15-rad/s cap, source local wood cube, repaired countdown lock, byte-identical 3/2/1 and GO audio, and exact half/lap segments are playable. The source times recurring laps but has no terminal win, so the disclosed three-lap finish is a canonical revival layer"
       },
       "disposition": "mapped-current",
-      "current": "Circuit Level01 v2 accessible depuis Jeux/Archives : huit objets Blender à pivots natifs, cage FBX2018, départs sérialisés, trajectoire BallAI à sept points, sons et compte à rebours, Studio et sauvegarde.",
-      "remaining": "Conserver les écarts explicites : Rapier60Hz/PhysX50Hz, coefficients de contact, rayon de passage, ciel procédural et shader bois. Le verrou de départ et l’arrivée décalée sont réparés ; trois tours et classement du rival sont des adaptations actuelles.",
+      "current": "Circuit Level01 v2 accessible depuis Jeux/Archives : huit objets Blender à pivots natifs, cage FBX2018, départs sérialisés, trajectoire BallAI à sept points, sons et compte à rebours, Studio et sauvegarde. Les deux entrées retrouvent le pas de 20 ms, les surfaces solides, le seuil de rebond, le saut sur Ground et la boîte de passage de BallAI. Le banc PhysX couvre 18 cas.",
+      "remaining": "Mesurer dans Unity les contacts simultanés, les rebonds successifs et le personnage sur NavMesh. Le ciel procédural et le shader bois restent à rapprocher. Le défi de trois tours conserve le départ verrouillé, l’arrivée corrigée et le classement Web.",
       "implementation": [
         "src/ballz18-scene.ts",
         "src/ballz18-app.ts",
+        "src/ballz18-contacts.ts",
+        "scripts/probe-ballz18-physx.cpp",
+        "test/fixtures/ballz18/physx.json",
         "scripts/vendor-ballz18.mjs",
         "public/assets/ports/archive-ballz18.json",
         "docs/BALLZ18_REVIVAL.md"
@@ -1108,6 +1111,9 @@
       ],
       "verification": [
         "test/ballz18.test.mjs",
+        "test/ballz18-contacts.test.mjs",
+        "scripts/audit-ballz18-contacts.mjs",
+        "scripts/smoke-ballz18-contacts.mjs",
         "test/torque-waypoints.test.mjs",
         "scripts/smoke-ballz18.mjs",
         "scripts/smoke-ballz18-lifecycle.mjs"

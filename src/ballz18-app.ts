@@ -40,9 +40,7 @@ export function mountBallz18(root:HTMLElement,host:PlatformHost,onHome:()=>void,
  };
  const follow=()=>{if(!owned())return;const p=player();if(!p)return;const [x,y,z]=p.position;host.frameView([x,y+(compact.matches?8:6),z-(compact.matches?13:10)],[x,y-(compact.matches?1.3:0),z+3],0);};
  const jump=()=>{
-  if(!owned()||phase!=="running"||paused)return;const p=player();if(!p)return;const objects=floorIds.map(id=>host.world.getEntityObject(id)).filter((o):o is NonNullable<typeof o>=>Boolean(o));for(const o of objects)o.updateWorldMatrix(true,true);
-  ray.set(new Vector3(...p.position),new Vector3(0,-1,0));ray.near=0;ray.far=(source?.source.player.radius??.5)+.08;
-  if(ray.intersectObjects(objects,true).length)api.steer(BALLZ18_PLAYER,{jump:1});ray.far=Infinity;
+  if(owned()&&phase==="running"&&!paused)api.steer(BALLZ18_PLAYER,{jump:1});
  };
  const start=()=>{if(!owned()||!ready)return;release();api.rules.reset();api.pause(true);phase="countdown";paused=false;following=true;countdown=0;cue="";cueIndex=-1;readyCues=0;goCues=0;notice="";host.setOrbitEnabled(false);follow();render();};
  const togglePause=()=>{if(!owned()||!["running","countdown"].includes(phase))return;paused=!paused;release();api.pause(paused||phase==="countdown");render();};
@@ -91,7 +89,7 @@ export function mountBallz18(root:HTMLElement,host:PlatformHost,onHome:()=>void,
  const frames=host.subscribeFrame(delta=>{
   if(disposed)return;
   if(phase==="loading"&&owned()&&source){const models=api.query({ids:sourceIds});const error=models.find(m=>m.asset?.status==="error");if(error){phase="error";notice=error.asset?.error??"Un modèle ne s’est pas chargé.";render();return;}
-   if(models.length===sourceIds.length&&models.every(m=>m.asset?.status==="ready")&&api.query({ids:floorIds}).every(m=>m.physics?.collider.effective==="trimesh")){
+   if(models.length===sourceIds.length&&models.every(m=>m.asset?.status==="ready")&&api.query({ids:floorIds}).every(m=>m.physics?.collider.effective===m.physics?.collider.requested && m.physics?.collider.shapeCount===1)){
     const stopped=api.transaction([BALLZ18_PLAYER,BALLZ18_RIVAL].map(id=>({op:"update" as const,id,patch:{steering:{force:0}}})));if(!stopped.ok){phase="error";notice=stopped.error??"Préparation impossible.";return;}api.step(2);
     const rules=api.rules.get()!,p=player()!,r=api.query({ids:[BALLZ18_RIVAL]})[0];rules.spawn!.position=p.position;for(const subject of rules.subjects??[])subject.spawn={position:subject.id===BALLZ18_PLAYER?p.position:r.position};api.rules.set(rules);
     api.transaction([{op:"update",id:BALLZ18_PLAYER,patch:{steering:{force:source.source.player.torque}}},{op:"update",id:BALLZ18_RIVAL,patch:{steering:{force:source.source.rival.torque}}}]);api.pause(true);phase="menu";ready=true;host.setOrbitEnabled(true);frame();render();

@@ -47,6 +47,7 @@ const RULES = [
   // The face asset/pose/finish are also consumed by agent-world-face.ts, so include
   // native-world round trips and the external-agent journey, not only the room UI.
   { match: /^(?:src\/(?:llmx[-.]|agent-world-face\.ts$)|llmx-preview\.html$)/, checks: [...family("llmx"), "agent-mcp", "scene-command-validation", "roundtrip"], label: "LLMx room and voxel face", deploy: true },
+  { match: /^src\/ballz18-(?:app|scene|contacts)\.ts$/, checks: [...family("ballz18"), "native-gameplay", "studio-simple", "roundtrip"], label: "Unity Level01 contacts, both routes and Studio persistence", deploy: true },
   { match: /^src\/kidx-mission-guide\.ts$/, checks: family("kidx-guidance"), label: "KidX arrival guidance", deploy: true },
   { match: /^src\/kidx-(?:pdf-reader|library|document-catalog)\.(?:ts|json)$/, checks: family("kidx-workshop"), label: "KidX documents", deploy: true },
   { match: /^src\/kidx-code(?:-lab)?\.ts$/, checks: family("kidx-interactive", "kidx-challenges", "kidx-guidance"), label: "KidX code laboratory", deploy: true },

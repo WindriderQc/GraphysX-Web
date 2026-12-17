@@ -2,16 +2,17 @@ import assert from 'node:assert/strict';
 import {isDeepStrictEqual} from 'node:util';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {launchSmokeBrowser,applySmokeTimeout} from './smoke-harness.mjs';
+import {launchPersistentSmokeContext,applySmokeTimeout} from './smoke-harness.mjs';
 import {namedSave,readStoredScene,sceneDocument,canonicalScene,drawStudio} from './studio-smoke-helpers.mjs';
 
 const base=process.env.SMOKE_BASE??'http://127.0.0.1:4210/',output=path.resolve(process.env.SMOKE_ARTIFACTS??'output/playwright/ballz18');
 await fs.mkdir(output,{recursive:true});
-const browser=await launchSmokeBrowser(),errors=[],receipts=[];let active;
+const profile=await fs.mkdtemp(path.join(output,'ballz18-browser-'));
+const errors=[],receipts=[];let active;
 const state=p=>p.evaluate(()=>JSON.parse(window.render_game_to_text()).application);
 const ready=p=>p.waitForFunction(()=>{const a=JSON.parse(window.render_game_to_text?.()??'{}').application;return a?.id==='ballz18'&&a.ready&&a.framed;});
 const open=async(viewport={width:1440,height:960})=>{
- const context=await browser.newContext({viewport,reducedMotion:'reduce'}),page=applySmokeTimeout(await context.newPage());active=page;
+ const context=await launchPersistentSmokeContext(profile,{viewport,reducedMotion:'reduce'}),page=applySmokeTimeout(await context.newPage());active=page;
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});page.on('requestfailed',r=>{if(r.failure()?.errorText!=='net::ERR_ABORTED')errors.push(r.failure()?.errorText+' '+r.url());});
  return {context,page};
@@ -27,7 +28,7 @@ const projection=p=>p.evaluate(()=>{
 const reachable=async(p,selectors)=>{assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);for(const selector of selectors){const e=p.locator(selector);await e.scrollIntoViewIfNeeded();assert.ok(await e.evaluate(el=>{const r=el.getBoundingClientRect();return r.height>=44&&r.width>=44&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),selector+' is reachable at 44px');}};
 const begin=async p=>{await p.click('[data-b18-start]:enabled');await p.evaluate(()=>window.__GRAPHYSX_HOST__.setFramesSuspended(true));await p.evaluate(()=>window.advanceTime(3600));assert.equal((await state(p)).phase,'running');};
 try{
- const {page,context}=await open();await page.goto(new URL('?intro=0',base).href);await page.locator('.gx-go-games').click();await page.locator('[data-collection="all"]').click();await page.locator('[data-course-id="archive-ballz18-ai"]').click();await ready(page);
+ let {page,context}=await open();await page.goto(new URL('?intro=0',base).href);await page.locator('.gx-go-games').click();await page.locator('[data-collection="all"]').click();await page.locator('[data-course-id="archive-ballz18-ai"]').click();await ready(page);
  assert.equal(new URL(page.url()).searchParams.get('app'),'ballz18');await reachable(page,['[data-b18-home]','[data-b18-studio]','[data-b18-start]']);await shot(page,'ballz18-menu');
  const source=await page.evaluate(async()=>await(await fetch('/assets/ports/archive-ballz18.json')).json());
  const bounds=await page.evaluate(models=>{
@@ -38,6 +39,9 @@ try{
  },source.models);
  assert.equal(bounds.length,8);for(const b of bounds)for(let i=0;i<3;i++){assert.ok(Math.abs(b.min[i]-b.expected.min[i])<1e-4,b.id+' minimum');assert.ok(Math.abs(b.max[i]-b.expected.max[i])<1e-4,b.id+' maximum');}
  const overview=await projection(page);assert.ok(overview.min.every(n=>n>-1)&&overview.max.every(n=>n<1)&&overview.unobscured);
+ const solids=await page.evaluate(()=>window.__GRAPHYSX__.query({type:'model'}).filter(e=>e.physics).map(e=>[e.id,e.physics.collider.effective]).sort());
+ assert.deepEqual(solids,[['ballz18-level-0','trimesh'],['ballz18-wood','auto']]);
+ receipts.push({solids});
  const initial=await state(page);assert.ok(initial.player.position[1]<2&&initial.player.position[1]>.4,'Settling retains the live body pose');
  await page.click('[data-b18-start]');const stationary=(await state(page)).player.position;await page.keyboard.down('ArrowUp');await page.evaluate(()=>window.advanceTime(400));assert.deepEqual((await state(page)).player.position,stationary);
  await page.click('[data-b18-pause]');const pausedCue=(await state(page)).countdown;await page.evaluate(()=>window.advanceTime(1000));assert.equal((await state(page)).countdown,pausedCue);await page.keyboard.up('ArrowUp');await page.click('[data-b18-pause]');await page.evaluate(()=>window.advanceTime(3200));
@@ -74,7 +78,8 @@ try{
  const midRace=await page.evaluate(()=>{const a=window.__GRAPHYSX__;for(let i=0;i<300;i++){if(a.query({ids:['ballz18-rival']})[0].steering.waypoints.index===3)break;const r=a.step(.1);if(!r.ok)throw Error(r.error);}return a.query({ids:['ballz18-rival']})[0];});assert.equal(midRace.steering.waypoints.index,3,'Save a genuinely advanced pilot, not just a fresh start');
  const expected=await sceneDocument(page),poses=JSON.parse(JSON.stringify(await page.evaluate(()=>window.__GRAPHYSX__.query({ids:['ballz18-player','ballz18-rival']}).map(p=>({id:p.id,position:p.position,rotationDegrees:p.rotationDegrees})))));for(const p of poses){const e=expected.entities.find(e=>e.id===p.id);e.transform.position=p.position;e.transform.rotationDegrees=p.rotationDegrees;}
  await page.click('[data-b18-studio]');await page.locator('.gx-studio-simple:not([hidden])').waitFor();await same(await sceneDocument(page),expected,'Studio preserves every field and explicitly freezes the two current physical poses');assert.equal(await page.locator('.gx-ballz18').count(),0);
- await page.evaluate(()=>window.__GRAPHYSX_HOST__.setFramesSuspended(false));await namedSave(page,'BallZ18 retrouvé');const raw=await readStoredScene(page,'BallZ18 retrouvé');await same(JSON.parse(raw),expected,'Named IndexedDB save preserves every authored field');await page.reload();
+ await page.evaluate(()=>window.__GRAPHYSX_HOST__.setFramesSuspended(false));await namedSave(page,'BallZ18 retrouvé');const raw=await readStoredScene(page,'BallZ18 retrouvé');await same(JSON.parse(raw),expected,'Named IndexedDB save preserves every authored field');const savedUrl=page.url();await context.close();
+ ({page,context}=await open());await page.goto(savedUrl);
  await page.waitForFunction(target=>{const a=window.__GRAPHYSX__,models=a?.query({type:'model'})??[];return a?.state().world.id===target.id&&a.query().length===target.count&&models.length===10&&models.every(m=>m.asset?.status==='ready');},{id:expected.id,count:expected.entities.length});
  await page.locator('.gx-studio-simple:not([hidden])').waitFor();assert.equal(await page.evaluate(()=>window.__GRAPHYSX_HOST__.mode),'editor');assert.equal(await page.evaluate(()=>JSON.parse(window.render_game_to_text()).studio.experience),'simple');
  await same(await sceneDocument(page),expected,'Cold reopen preserves the full saved document');
@@ -89,4 +94,4 @@ try{
   receipts.push({viewport,wholeCourse:true,reachableControls:true,touchCancel:true,unobscuredPlayer:true});await context.close();
  }
  assert.deepEqual(errors,[]);await fs.writeFile(path.join(output,'ballz18.json'),JSON.stringify({passed:true,errors,receipts},null,2));console.log('PASS BallZ18: native meshes, physical three-lap race, controls, countdown, paused edits, Studio/save/cold reopen, persistent AI and compact layouts');
-}catch(e){if(active&&!active.isClosed())await active.screenshot({path:path.join(output,'failure.png')}).catch(()=>{});await fs.writeFile(path.join(output,'failure.json'),JSON.stringify({error:e.message,errors,receipts},null,2));throw e;}finally{await browser.close();}
+}catch(e){if(active&&!active.isClosed())await active.screenshot({path:path.join(output,'failure.png')}).catch(()=>{});await fs.writeFile(path.join(output,'failure.json'),JSON.stringify({error:e.message,errors,receipts},null,2));throw e;}finally{await active?.context().close();}
