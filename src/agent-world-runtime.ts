@@ -1,5 +1,6 @@
 import { resolveAgentAppearance, type AgentAppearance } from "../server/agent-appearance.mjs";
 import { LOCAL_SCENE_PREFIX } from "./local-scenes";
+import { SCENE3D_ROTATION_TAG } from "./scene3d-contacts";
 import type { NativeEmitterAnimationState } from "./native-emitter-animation";
 import { huntSteering, huntContacts, huntShotHit, HUNT_HUMAN, HUNT_ZOMBIE, HUNT_DEFEATED, type HuntActor, type HuntVector } from "./agent-world-hunt";
 import type { RenderDiagnosticSnapshot } from "./render-diagnostics";
@@ -2971,6 +2972,7 @@ export class AgentWorldRuntime {
     if (patch.castShadow !== undefined) definition.castShadow = patch.castShadow;
     if (patch.receiveShadow !== undefined) definition.receiveShadow = patch.receiveShadow;
     if (patch.ephemeral !== undefined) definition.ephemeral = patch.ephemeral;
+    const hadRotationLimit = definition.tags.includes(SCENE3D_ROTATION_TAG);
     if (patch.tags) definition.tags = uniqueStrings(patch.tags);
     if (patch.intensity !== undefined) definition.intensity = clamp(patch.intensity, 0, 100);
     if (patch.distance !== undefined) definition.distance = clamp(patch.distance, 0, 1000);
@@ -3073,7 +3075,8 @@ export class AgentWorldRuntime {
     }
     // A terrain patch reshapes the ground, so the collider has to be rebuilt with it —
     // otherwise the mesh moves and things keep landing on the old landform.
-    if (patch.transform || patch.physics !== undefined || patch.parentId !== undefined || patch.terrain !== undefined || patch.mesh !== undefined) {
+    if (patch.transform || patch.physics !== undefined || patch.parentId !== undefined || patch.terrain !== undefined || patch.mesh !== undefined
+      || (patch.tags && definition.tags.includes(SCENE3D_ROTATION_TAG) !== hadRotationLimit)) {
       this.rebuildPhysicsBody(runtime);
     } else if (patch.steering !== undefined && runtime.body && !this.validatingCommands) {
       this.physicsWorld.configureVehicle(runtime.body, definition.steering?.vehicle ?? null);
@@ -4084,7 +4087,11 @@ export class AgentWorldRuntime {
           point.y -= 2; this.steeringScratch.negate();
           this.physicsWorld.applyImpulse(runtime.body, this.steeringScratch, point);
         }
-        this.capSteeringAngularSpeed(runtime, steering.angularSpeedCap * runtime.slowdownFactor);
+        // Preserve incoming spin for the Newton step. The authored steering
+        // ceiling still applies to the outgoing velocity after the solver.
+        if (!runtime.definition.tags.includes(SCENE3D_ROTATION_TAG)) {
+          this.capSteeringAngularSpeed(runtime, steering.angularSpeedCap * runtime.slowdownFactor);
+        }
         continue;
       }
       const speedCap = steering.speedCap * runtime.slowdownFactor;
@@ -6129,6 +6136,7 @@ function createPhysicsBody(
       mode: physics.mode,
       mass: physics.mass,
       ...(physics.principalInertia && { principalInertia: vectorFromTuple(physics.principalInertia) }),
+      newtonRotationLimit: definition.tags.includes(SCENE3D_ROTATION_TAG),
       material: physicsMaterialDefinition(physics),
       linearDamping: physics.mode === "dynamic" ? physics.linearDamping ?? 0.08 : 0,
       angularDamping: physics.mode === "dynamic" ? physics.angularDamping ?? 0.08 : 0,

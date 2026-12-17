@@ -556,8 +556,18 @@ test('both Suzanne profiles save the measured contact pairs and fixed ASCII wall
       close(Math.sqrt(player.physics.restitution * surface.physics.restitution), expectedRebound);
     };
     assert.equal(walls.length, profile.endsWith('1') ? 208 : 315);
-    assert.equal(player.physics.linearDamping, .1045);
-    assert.equal(player.physics.angularDamping, .1045);
+    const plane = entities.find(e => e.id === 'native-suzanne-airplane-body');
+    assert.deepEqual(scene.environment.physics.gravity,[0,-9.81*2.4,0]);
+    close(floor.transform.position[1],-1.05*2.4);
+    close(floor.geometry.height,2*2.4);
+    for (const entity of [player,plane]) {
+      assert.ok(entity.tags.includes('scene3d-newton-rotation'));
+      for (const key of ['linearDamping','angularDamping'])
+        close(1/(1+entity.physics[key]/60), Math.sqrt(1-.02*.1045));
+    }
+    assert.equal(plane.mesh.positions.length,33);
+    assert.equal(plane.mesh.indices.length,54);
+    pair(plane,.5,.3);
     for (const moment of player.physics.principalInertia) close(moment, .0105 * 2.4 ** 2);
     assert.ok(player.steering.angularSpeedCap > 34.5, 'the measured glancing hit must keep its spin');
     pair(floor, .5, .3);
@@ -572,6 +582,28 @@ test('both Suzanne profiles save the measured contact pairs and fixed ASCII wall
 
 test('measured Newton bounces and oblique spin are reproduced by the Rapier adapter', () => {
   execFileSync(process.execPath, ['scripts/probe-suzanne-contacts.mjs'], { stdio: 'pipe' });
+});
+
+test('Suzanne rotation uses repeated vector reduction per solver step and leaves old saves alone', () => {
+  const source = compose('scene3d-suzanne1');
+  const plane = source.entities.find(e=>e.id==='native-suzanne-airplane-body');
+  const probe = tagged => {
+    const entity = structuredClone(plane);
+    if (!tagged) entity.tags = ['suzanne-airframe'];
+    entity.physics.angularVelocity = [60,80,0];
+    const runtime = new AgentWorldRuntime({schema:'graphysx.agent-world/v2',id:'spin',label:'Spin',
+      environment:{physics:{gravity:[0,0,0]}},entities:[entity]});
+    const api = createAgentWorldApi(runtime);
+    try {
+      api.pause(false);
+      runtime.update(1/30);
+      return api.query({ids:[plane.id]})[0].physics.angularVelocity;
+    } finally {runtime.dispose();}
+  };
+  const old = probe(false), current = probe(true);
+  assert.ok(Math.hypot(...old)>99);
+  // Four reductions take 100 rad/s below 45 degrees per 60 Hz step.
+  for (let i=0;i<3;i++) assert.ok(Math.abs(current[i]-old[i]*.8**4)<.003);
 });
 
 test('principal inertia survives reloading and can be cleared on an existing ball', () => {

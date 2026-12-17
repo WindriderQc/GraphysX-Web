@@ -27,7 +27,7 @@
     },
     {
       "title": "4. Règles, HUD, caméras et petits jeux",
-      "work": "Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Qualifier les contacts extrêmes de Suzanne, le solveur et les matières de BallZ18, ainsi que les collisions bille-humains et le tour complet du Level 3 d’ArduinoGUI. Les deux premiers Levels reprennent les sorties de jonction mesurées sur Newton. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. Chercher un hôte et des acteurs ZombieKiller natifs aboutis.",
+      "work": "Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Pour Suzanne, mesurer les contacts successifs après la chute de l’avion et la rotation au cours du choc. Qualifier le solveur et les matières de BallZ18, ainsi que les collisions bille-humains et le tour complet du Level 3 d’ArduinoGUI. Les deux premiers Levels reprennent les sorties de jonction mesurées sur Newton. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. Chercher un hôte et des acteurs ZombieKiller natifs aboutis.",
       "references": ["NATIVE_GAMEPLAY_REVIVAL.md", "BALLZ18_REVIVAL.md", "ZOMBIEKILLER_REVIVAL.md"]
     },
     {
@@ -1126,14 +1126,18 @@
         "datedFinding": "Correct 40×40 arena is live with 208 walls, 45 chain assemblies, 15 checkpoints, three pistons, two effects, exact 0.3-radius BallZ/start/gates and three laps; CubX actors, Airplane integration, legacy HUD/camera and exact old bindings remain"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu, saute depuis le sol et retrouve le rebond, le glissement et l’inertie mesurés avec Newton. Les murs ASCII sont fixes. Le Studio conserve ces réglages. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée.",
-      "remaining": "Les parois, le sol et les contacts d’AirplaneLP suivent les mesures Newton dans le port Rapier. La souplesse, le frottement aux limites et la résolution des cas extrêmes gardent les écarts des deux solveurs. Les modes TODO restent documentés.",
+      "current": "Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu, saute depuis le sol et retrouve le rebond, le glissement et l’inertie mesurés avec Newton. Les murs ASCII sont fixes. Le Studio conserve ces réglages. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes.",
+      "remaining": "Le premier contact ou son absence concorde dans 25 essais. Affiner l’impulsion au sol de l’avion, les chocs de queue et de travers, la rotation pendant le choc et les contacts successifs. Les modes TODO restent documentés.",
       "implementation": [
         "src/archive-suzanne1-scene.ts",
         "src/native-games-scene.ts",
         "src/suzanne-airplane-scene.ts",
         "public/assets/ports/native-gameplay-v2.json",
-        "src/scene3d-cubx-scene.ts"
+        "src/scene3d-cubx-scene.ts",
+        "src/scene3d-contacts.ts",
+        "src/scene3d-host-scene.ts",
+        "src/content/suzanne-airframe-faces.json",
+        "src/physics/rapier-physics-engine.ts"
       ],
       "destinations": [
         {
@@ -1156,7 +1160,13 @@
         "test/native-gameplay.test.mjs",
         "scripts/smoke-native-gameplay.mjs",
         "scripts/smoke-native-gameplay-lifecycle.mjs",
-        "scripts/smoke-archive-host-recovery.mjs"
+        "scripts/smoke-archive-host-recovery.mjs",
+        "scripts/probe-suzanne-extremes.cpp",
+        "scripts/vendor-suzanne-extremes.mjs",
+        "scripts/fixtures/suzanne-extremes.json",
+        "scripts/probe-suzanne-extremes.mjs",
+        "scripts/smoke-suzanne-contacts.mjs",
+        "test/native-gameplay-composition.test.mjs"
       ]
     },
     {
@@ -1172,14 +1182,18 @@
         "datedFinding": "Dedicated visit preserves the exact 40×40 composition, 315 collision cubes, 15 rings, chains, pistons, gates, effects, SuperCage player, Airplane, BonedGate and billboard; it exposes the shipped two-pickup/no-lap-target rule conflict without inventing corrected play"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée.",
-      "remaining": "Les parois, le sol et les contacts d’AirplaneLP suivent les mesures Newton dans le port Rapier. La souplesse, le frottement aux limites et la résolution des cas extrêmes gardent les écarts des deux solveurs. Les modes TODO restent documentés.",
+      "current": "Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes.",
+      "remaining": "Le premier contact ou son absence concorde dans 25 essais. Affiner l’impulsion au sol de l’avion, les chocs de queue et de travers, la rotation pendant le choc et les contacts successifs. Les modes TODO restent documentés.",
       "implementation": [
         "src/archive-suzanne2-scene.ts",
         "src/native-games-scene.ts",
         "src/suzanne-airplane-scene.ts",
         "public/assets/ports/native-gameplay-v2.json",
-        "src/scene3d-cubx-scene.ts"
+        "src/scene3d-cubx-scene.ts",
+        "src/scene3d-contacts.ts",
+        "src/scene3d-host-scene.ts",
+        "src/content/suzanne-airframe-faces.json",
+        "src/physics/rapier-physics-engine.ts"
       ],
       "destinations": [
         {
@@ -1202,7 +1216,13 @@
         "test/native-gameplay.test.mjs",
         "scripts/smoke-native-gameplay.mjs",
         "scripts/smoke-native-gameplay-lifecycle.mjs",
-        "scripts/smoke-archive-host-recovery.mjs"
+        "scripts/smoke-archive-host-recovery.mjs",
+        "scripts/probe-suzanne-extremes.cpp",
+        "scripts/vendor-suzanne-extremes.mjs",
+        "scripts/fixtures/suzanne-extremes.json",
+        "scripts/probe-suzanne-extremes.mjs",
+        "scripts/smoke-suzanne-contacts.mjs",
+        "test/native-gameplay-composition.test.mjs"
       ]
     },
     {

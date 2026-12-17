@@ -437,6 +437,18 @@ try{
  await page.evaluate(()=>window.__GRAPHYSX__.step(17));
  await page.waitForFunction(()=>window.__GRAPHYSX__.query({tag:'scene3d-projectile'}).length===0);
  assert.equal((await state()).authored,false);receipts.push({sourceProjectile:shotReceipt,expires:true});
+ // The projectile test leaves the ball falling beyond the board for 17 seconds.
+ // Host pose writes preserve velocity, so start the pickup test from a stopped spawn.
+ const respawn = await page.evaluate(() => {
+   const api = window.__GRAPHYSX__, id = api.rules.get().subjectId;
+   const velocity = () => api.query({ ids: [id] })[0].physics.linearVelocity;
+   const before = velocity();
+   const reset = api.rules.reset();
+   if (!reset.ok) throw Error(reset.error);
+   return { before, after: velocity() };
+ });
+ assert.deepEqual(respawn.after, [0, 0, 0]);
+ receipts.push({ projectileTestRespawn: respawn });
  const finishScene3d = () => page.evaluate(() => {
    const api = window.__GRAPHYSX__, world = window.__GRAPHYSX_HOST__.world;
    const id = api.rules.get().subjectId, rings = api.query({tag:'collectible'});

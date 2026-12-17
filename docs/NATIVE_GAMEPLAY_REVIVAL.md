@@ -110,7 +110,7 @@ Le port garde les coefficients de rebond lus dans les sources, les
 coefficients de glissement et les moments d’inertie de `matrix_setMass`.
 Rapier utilise un coefficient de frottement par paire. La souplesse du
 contact et la transition statique/glissement relèvent de son solveur.
-Le jeu garde sa gravité de scène et un plafond de rotation Web de 60 rad/s.
+Les mesures du tableau proviennent du banc Windows initial. Le port actuel applique aussi la réduction angulaire et la gravité décrites dans les [essais extrêmes](#contacts-extrêmes-de-suzanne).
 Le Studio conserve les paramètres de contact et les murs fixes. Une
 scène enregistrée avant ce lot garde ses propres paramètres.
 
@@ -263,37 +263,124 @@ Dans la DLL TV3D épinglée, `CTVMesh::SetMatrix` conserve le chemin actif.
 La mise à jour du maillage reprend la position et l’orientation de la
 spline. Le moteur physique dispose de son propre corps.
 
-Le banc isolé charge les 5 367 sommets du TVM dans Newton 3.14 avec
-`NewtonCreateConvexHull` et la tolérance de 0,05. L’enveloppe de 11 sommets
-sert de maillage et de collision dans les deux Suzanne. Le chargement
-historique passait par `NewtonCreateConvexHullFromMesh` sur les faces.
-La DLL archivée avec l’ancienne API de faces demande `VCAMP120D.dll`.
-La mesure de chute précédente plaçait le centre physique du sol une unité
-trop haut. `CLPhysGeom::loadBody` le descend de la moitié de l’épaisseur.
+### Contacts extrêmes de Suzanne
 
-La bille de masse 1 et le corps de masse 2 échangent une impulsion et
-prennent du spin. Le banc compare une frappe longitudinale et une frappe
-oblique, sans sol ni gravité. Newton et Rapier détectent les deux impacts
-aux pas 20 et 21. La vitesse longitudinale du corps après le premier
-contact vaut respectivement 0,685 et 0,654 unité/s en frappe longitudinale.
-En frappe oblique, elle vaut 1,087 et 1,121 unité/s. Le port utilise une
-restitution effective de 0,12 pour rapprocher ces impulsions du relevé.
-Le passage direct de la valeur Newton 0,4 donnait 0,804 et 1,345 unité/s
-dans Rapier. La souplesse et la répartition de l’impulsion dépendent
-encore du solveur.
-[Mesures Newton](../src/content/suzanne-airframe.json).
+Les deux profils Scene3D reprennent le corps physique d’AirplaneLP. La spline
+TV3D continue de guider le modèle visible indépendamment de ce corps.
+L’avion Airplane.x du XML de Suzanne 2 reste un autre objet. La Cup garde
+ses propres règles et les anciennes sauvegardes gardent leur sol, leur
+gravité, leur enveloppe, leurs amortissements et leur plafond de rotation.
 
-Les deux jeux créent le corps physique à la pose source, avec sa masse,
-son inertie ramenée à l’échelle Web et son amortissement. Les coefficients
-de contact de Rapier sont réglés pour la paire bille-avion. Le parcours
-navigateur teste un impact dirigé dans chaque jeu puis rejoue le contact
-après sauvegarde et réouverture dans le Studio. La composition XML de
-Suzanne 2 conserve aussi son propre avion `Airplane.x`, chargé à une autre
-position. Les sauvegardes d’une nouvelle composition contiennent
-l’enveloppe et ses réglages.
-[Sonde x86](../scripts/probe-suzanne-airframe-newton.cs) ·
-[Comparaison Rapier](../scripts/probe-suzanne-contacts.mjs) ·
-[Parcours navigateur](../scripts/smoke-suzanne-contacts.mjs).
+#### Deux bancs Newton portant le numéro 3.14
+
+Le [relevé des 25 essais](../scripts/fixtures/suzanne-extremes.json) épingle
+les fichiers de GraphysX à `f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25`.
+La solution `GraphysX (2016)/GraphysX.sln:25–33` identifie les projets
+Newton VS_2013 et BallZ par les mêmes GUID que les projets conservés
+dans `Archive/Newton.bckup/VS_2013` et `Scene3D`. Le chemin d’inclusion de
+`Scene3D.vcxproj:67` vise Newton/source/newton. Les deux versions de
+`PhysGeom.cpp` utilisent NewtonMeshAddFace et NewtonCreateConvexHullFromMesh.
+
+- Le [premier banc Windows x86](../scripts/probe-suzanne-airframe-newton.cs)
+  utilise la DLL 3.14 du Datalake à `e113a1a`. Les 5 367 sommets seuls y
+  donnent 11 sommets de coque et 17 faces. Les deux impacts de contrôle
+  rejoués aux pas 20 et 21 donnent 0,685 et 1,087 unité/s à l’avion sur Z.
+  [Données de référence Windows](../src/content/suzanne-airframe.json).
+  Cette DLL expose NewtonMeshBeginBuild à la place de l’ancienne API.
+  La reconstruction par points de face s’arrête dans dgMeshEffect.h:160
+  sur `count <= m_count`. La DLL plus ancienne demande VCAMP120D.dll.
+- Le [nouveau banc C++](../scripts/probe-suzanne-extremes.cpp) compile
+  directement les 89 fichiers CPP du moteur conservé, sans modification,
+  sous Ubuntu x86_64 avec GCC 13.3.0. Il reprend les 9 202 triangles TVM
+  dans l’ordre des indices, matériau 0, tolérance 0,05 et identifiant 666
+  (`GraphysX_1/PhysGeom.cpp:339–372`). Le fichier StockRoom et les quatre
+  autres copies TVM consultées ont la même empreinte. Le banc contourne
+  l’extraction GetTriangleInfo de TV3D en décodant le fichier directement.
+  Le résultat a [11 sommets et 16 faces](../src/content/suzanne-airframe-faces.json),
+  triangulées en 18 triangles pour le Studio. Le contrôle sur le même moteur
+  avec les sommets seuls conserve tous les premiers contacts. L’écart maximal
+  par composante des deux traces sur 72 pas vaut 0,0068. La différence
+  d’enveloppe avec le banc Windows dépend donc de la version du moteur.
+  Ce banc isolé ne rejoue pas le programme Visual Studio complet.
+
+#### Repère et impulsions
+
+- `GamePlayScreen.cpp:361–362,417–425` ajoute le sol et crée l’avion à
+  (5, 5, 5), échelle 1, masse 2. `Scene.cpp:741–752` et
+  `PhysGeom.cpp:75–117` donnent au sol un volume 40 × 2 × 40 centré
+  en (20, −1,05, 20), dessus à −0,05. La bille a un rayon de 0,3 et une
+  masse de 1. Les moments scalaires issus de matrix_setMass valent 0,0105
+  et 0,23333. Le Web centre X et Z sur 20, multiplie positions et vitesses
+  par 2,4 et les inerties par 2,4². Les axes restent inchangés.
+- `GraphysXdef.h:32–35`, `Scene.cpp:274–281`, `ZombieKiller.cpp:71–97`,
+  `DynamicMesh.cpp:27–30` et `PhysGeom.cpp:260–270` fixent 60 Hz et une
+  accélération Y de −9,81. Le profil Web applique −23,544. Les essais
+  bille-avion et bille-mur isolent le choc sans gravité. Les quatre chutes
+  sur le sol appliquent la gravité aux objets de masse non nulle.
+- `physics/dgDynamicBody.h:187–197` donne un facteur de vitesse par pas
+  de √(1 − 0,02 × 0,1045). Rapier reçoit 60 × (1/facteur − 1).
+  `physics/dgBody.cpp:38,289–296` réduit le vecteur de rotation par
+  multiplications successives par 0,8 tant qu’il dépasse 45° par pas.
+  Le marqueur sauvegardé `scene3d-newton-rotation` active ce calcul
+  sur la bille et le corps de l’avion à chaque sous-pas. Rapier fournit
+  la vitesse après intégration de la pose. Un écart d’orientation pendant le
+  choc reste possible. Le plafond de conduite Web de 60 rad/s est secondaire.
+- La restitution effective bille-avion de 0,30 est un réglage Rapier.
+  Le paramètre Newton est 0,4. L’ancien 0,12 correspondait à l’enveloppe
+  Windows. Avec la nouvelle coque, 0,30 donne moins de 0,01 unité/s
+  d’erreur sur chacun des deux tirs de référence. Les dix autres impacts
+  vérifient le comportement hors de ces deux cas.
+
+| Mesure | Newton recompilé | Web précédent | Web actuel |
+| --- | ---: | ---: | ---: |
+| Premier contact ou absence sur 72 pas | 25 cas | 15 concordances | 25 concordances |
+| Aile droite, X = 3,21 | aucun | pas 11 | aucun |
+| Aile gauche, X = −2,84 | pas 11 | aucun | pas 11 |
+| Bille contre mur, vitesse (4, 0, 34), rotation en rad/s | 44,96 | 60 | 45,03 |
+| Rotation libre de l’avion lancée à 101 rad/s, premier pas | 41,33 | 100,82 | 41,33 |
+| Chute de la bille depuis Y = 5 | pas 61 | aucun | pas 61 |
+| Chute de l’avion depuis sa pose source | pas 55 | aucun | pas 55 |
+
+Sur 12 impacts, la moyenne de la norme de l’erreur de vitesse transmise
+à l’avion passe de 1,251 à 0,256 unité source/s. Le choc de queue à 24
+unités/s garde une erreur de 1,54. Le choc de travers dégrade l’erreur de
+vitesse de la bille de 0,34 à 1,22. La frappe plongeante à 42 unités/s
+passe de 0,05 à 0,17. La chute de l’avion touche le sol au bon pas mais
+le solveur Web donne 10,87 rad/s contre 4,67 et une erreur de vitesse de
+6,63 unités/s. Les contacts successifs restent à rapprocher. Les vitesses
+extrêmes sont des entrées de banc, sans preuve qu’une conduite ordinaire
+les atteignait.
+
+#### Reproduire les mesures
+
+Depuis le dépôt Web, utiliser un dossier de travail extérieur aux archives.
+La préparation écrit les flux Float32 et les [25 entrées](../scripts/fixtures/suzanne-extremes.txt)
+(nom, cible 0 avion / 1 mur / 2 sol avec bille / 3 sol avec avion, XYZ
+initial, vitesse XYZ, rotations Y de l’objet et de la cible). Chaque ligne
+de trace contient le pas, le nombre de contacts puis position, vitesse et
+rotation de chacun des deux corps. Le contrôle vérifie les empreintes des
+sources, des entrées et des deux traces sur la configuration de référence.
+
+```bash
+# Use absolute paths for ARCHIVE, WORK and WEB. Build in a fresh scratch directory.
+node scripts/vendor-suzanne-extremes.mjs --prepare "$ARCHIVE" "$WORK"
+cd "$WORK"
+cp -R "$ARCHIVE/Archive/Newton.bckup/source" engine
+g++ -std=c++11 -O1 -fpermissive -fPIC -msse4.1 -DNDEBUG -D_POSIX_VER_64 -D_NEWTON_STATIC_LIB \
+  -Iengine/core -Iengine/meshUtil -Iengine/physics -Iengine/newton \
+  engine/{core,meshUtil,physics,newton}/*.cpp "$WEB/scripts/probe-suzanne-extremes.cpp" -pthread -o replay
+./replay faces.bin < cases.txt > traces.txt
+./replay vertices.bin < cases.txt > control.txt
+cd "$WEB"
+node scripts/vendor-suzanne-extremes.mjs --check "$ARCHIVE" "$WORK"
+node scripts/probe-suzanne-contacts.mjs scripts/fixtures/suzanne-contacts.json "$WORK/result.json"
+node scripts/verify.mjs --wait --checks=native-gameplay-suzanne-contacts
+```
+
+Le [parcours Chromium](../scripts/smoke-suzanne-contacts.mjs) vérifie les
+deux plateaux, les contacts d’ailes, le tir oblique, la rotation, le vol
+indépendant et la réouverture de Suzanne 2 avec un champ de vision de 53°.
+Les mises en position des impacts passent par les commandes de scène.
 
 ## Arènes ASCII 25 à 27
 

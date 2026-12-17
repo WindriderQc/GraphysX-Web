@@ -114,6 +114,7 @@ export class RapierPhysicsEngine implements PhysicsEngine {
   private readonly characters = new Map<PhysicsCharacterHandle, RapierCharacterRecord>();
   private readonly joints = new Map<PhysicsJointHandle, RapierJointRecord>();
   private readonly forcedBodies = new Set<RigidBody>();
+  private readonly rotationLimited = new Set<RapierBodyRecord>();
   private readonly materials = new Map<string, PhysicsMaterialDefinition>();
   private readonly defaultMaterial: PhysicsMaterialDefinition;
   private readonly allowSleep: boolean;
@@ -173,7 +174,9 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     }
 
     const handle = Object.freeze({}) as PhysicsBodyHandle;
-    this.bodies.set(handle, { body, colliders, trigger });
+    const record = { body, colliders, trigger };
+    this.bodies.set(handle, record);
+    if (dynamic && definition.newtonRotationLimit) this.rotationLimited.add(record);
     return handle;
   }
 
@@ -184,6 +187,7 @@ export class RapierPhysicsEngine implements PhysicsEngine {
       if (joint.first === handle || joint.second === handle) this.removeJoint(jointHandle);
     }
     this.forcedBodies.delete(record.body);
+    this.rotationLimited.delete(record);
     this.vehicles.remove(handle);
     this.world.removeRigidBody(record.body);
     this.bodies.delete(handle);
@@ -233,6 +237,19 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     while (this.accumulator >= fixedTimeStep && substeps < maxSubSteps) {
       this.vehicles.step(fixedTimeStep);
       this.world.step();
+      // dgBody::IntegrateVelocity reduces the whole vector repeatedly.
+      // Rapier exposes the post-contact velocity after integrating the pose.
+      // Keep the reduction inside the fixed-step loop, including catch-up frames.
+      for (const { body } of this.rotationLimited) {
+        if (body.isSleeping()) continue;
+        const w = body.angvel();
+        const angle = Math.hypot(w.x, w.y, w.z) * fixedTimeStep;
+        if (Number.isFinite(angle) && angle > Math.PI / 4) {
+          let factor = .8;
+          while (angle * factor > Math.PI / 4) factor *= .8;
+          body.setAngvel({ x: w.x * factor, y: w.y * factor, z: w.z * factor }, false);
+        }
+      }
       // Rapier user forces/torques persist until reset, while the engine contract models
       // applyForce as a one-step input. Reset after every internal step so catch-up frames do
       // not apply one frame's force two to four times or accumulate it forever.
@@ -568,6 +585,7 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     this.vehicles.clear();
     this.joints.clear();
     this.bodies.clear();
+    this.rotationLimited.clear();
     this.characters.clear();
     this.forcedBodies.clear();
     this.materials.clear();

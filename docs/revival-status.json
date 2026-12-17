@@ -387,6 +387,7 @@
       "sourceCountBasis": "Distinct paths in v6 sources, arduino, arduinoEffects and arduinoHumanMotion, including 27 pinned 2011 inputs. Two 2011 paths also have Windows v5 fixture hashes.",
       "profiles": 9,
       "discovered": [
+        "Suzanne 1 and 2 use the 16-face AirplaneLP hull cooked from 9,202 indexed triangles by the rebuilt Newton 3.14 source. The 60 Hz rotation reduction, scaled gravity, floor and damping reproduce all 25 first-contact decisions and ticks. Mean aircraft velocity error over 12 strikes falls from 1.25 to 0.26 source units/s.",
         "BallZ 2011 case 999 loads Level0 and FinishStation at half scale with a translation-only chase and a diagnostic HUD. The release executable starts on 777. Its 100 markers have no score reader or completion test. Great Slide, Map1 and Level1 keep their Web goals.",
         "Scene3D ends either Suzanne at any two rings; lap counts are independent. Header variants are TODOs without callback transfer.",
         "LapChecker samples every 100 updates and copies the latest completed lap into the yellow polyline drawn by both retained Spline3D sources. Sampling and the trace are per run in the Web port.",
@@ -416,7 +417,7 @@
         "Metal03_normal.bmp remains unlocated after checking working copies, Git objects and 153 archive containers. The three StockRoom variants are selectable. TV3D height offset, PBR exposure and the shape of the range falloff differ.",
         "The Level 1 diagonal probe still misses the finish when replaying a recorded mouse tape. Ball–human collisions, rescue timing and a Level 3 full-lap comparison remain to qualify. The 60 Hz input clock, ground contact gate, camera smoothing and finite rescue depth are documented adaptations.",
         "Newton contact softness, static-to-kinetic friction transitions, whole-run timing and native rendering still have engine differences. The isolated Suzanne rebound and spin comparisons are recorded separately.",
-        "The native render uses per-frame integration and the Web port derives the pose from its simulation clock. Both Suzanne profiles include the separate 2-unit aircraft body with a visible Newton 3.14 vertex-cloud hull. The archived face cooker and whole-run solver equivalence remain open.",
+        "The Suzanne aircraft first touches the floor at tick 55 but the rebound, oblique and tail impulses, in-step orientation and later contacts still differ. The archived C++ solver build is independent from the newer Windows DLL.",
         "Unhosted model studies do not gain invented native modes. ZombieKiller hunt remains a web reconstruction."
       ],
       "verification": [
@@ -435,6 +436,10 @@
         "scripts/arduino-lap-replay.mjs",
         "scripts/probe-suzanne-newton.cs",
         "scripts/probe-suzanne-contacts.mjs",
+        "scripts/fixtures/suzanne-extremes.json",
+        "scripts/vendor-suzanne-extremes.mjs",
+        "scripts/probe-suzanne-extremes.cpp",
+        "scripts/probe-suzanne-extremes.mjs",
         "scripts/smoke-suzanne-contacts.mjs",
         "test/native-gameplay-composition.test.mjs",
         "scripts/vendor-scene3d-assets.mjs"

@@ -37,6 +37,7 @@ describe("verification by changed area", () => {
     assert.equal(selectVerification(["docs/revival-census.json"]).deploy, false);
     const scoped = [
       "src/native-games-app.ts", "src/native-games-scene.ts", "src/ballz-2011-scene.ts", "src/ballz-2011-axes.ts", "src/suzanne-airplane-scene.ts",
+      "src/scene3d-host-scene.ts", "src/scene3d-contacts.ts", "src/content/suzanne-airframe-faces.json", "scripts/vendor-suzanne-extremes.mjs",
       "src/content/suzanne-airplane.json", "scripts/vendor-suzanne-airplane.mjs", "scripts/fixtures/suzanne-airplane/spline.txt",
     ];
     for (const file of scoped) {

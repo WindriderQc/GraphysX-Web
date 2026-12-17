@@ -1,0 +1,987 @@
+{
+  "revision": "f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25",
+  "sources": [
+    {
+      "path": "Archive/bckup/BallZ2015.bckup/Media/Airplane/AirplaneLP.TVM",
+      "sha256": "a2a5aa1187fa35e780cd062cb8ee600580bf25cae47ab89247174b0b1eb04991"
+    },
+    {
+      "path": "GraphysX (2016)/GraphysX.sln",
+      "sha256": "d56db913e71928428e8ccd9465aa70f437c28f14d3c065c69aa4a156cf80404c"
+    },
+    {
+      "path": "Scene3D/Scene3D.vcxproj",
+      "sha256": "9d1639446c5a6c9ae1fee3101e1e74aa982d0328004bf6c147a43d13606437d4"
+    },
+    {
+      "path": "Archive/Newton.bckup/VS_2013/newton.vcxproj",
+      "sha256": "6db1a95fc6036113d71354e7ac907d79816614f850655fbdd787caafeb7fc108"
+    },
+    {
+      "path": "Scene3D/GamePlayScreen.cpp",
+      "sha256": "b5233236d809c1d28ff91bd1c8e2256688f5e0c9bfe27155efd231e38c990745"
+    },
+    {
+      "path": "GraphysX (2016)/PhysGeom.cpp",
+      "sha256": "6c437975c5306cfbe8722df0db2b67fd205c8a197528bb372e89eddc983ea1ea"
+    },
+    {
+      "path": "GraphysX_1/Scene.cpp",
+      "sha256": "ff58807d2650991f72aa2a90625f938c6d23b3d547b6a2b282a910fae61e4c5f"
+    },
+    {
+      "path": "GraphysX_1/PhysGeom.cpp",
+      "sha256": "a1e6c480ce8f127b4267caaa9a88bbbbe4a4cbb78024d960899cd58483751207"
+    },
+    {
+      "path": "GraphysX_1/GraphysXdef.h",
+      "sha256": "d4788929429e7a03d4ccd967508d07a4500de925db19c580c21b971afe5ab783"
+    },
+    {
+      "path": "GraphysX_1/DynamicMesh.cpp",
+      "sha256": "db80f7ee72f08b34e862470476c61cb0ec0b408327c6efe49801fd4d46f5eae1"
+    },
+    {
+      "path": "GraphysX_1/ZombieKiller.cpp",
+      "sha256": "6c26e602a561ed59416d74725c884bd029e43c83f2f94a0c8beecc8f21a1b701"
+    },
+    {
+      "path": "Archive/Newton.bckup/source/physics/dgBody.cpp",
+      "sha256": "844ed7d4e78b961c18b6d1c987d2dd4f3bd62c7296a8403a90c0ff54d99082f7"
+    },
+    {
+      "path": "Archive/Newton.bckup/source/physics/dgDynamicBody.h",
+      "sha256": "41188b2ec9973820a90bdc3ad8dd1ddd44fa2e84dc274cc4de2d730500671b9d"
+    },
+    {
+      "path": "Archive/Newton.bckup/source/meshUtil/dgMeshEffect1.cpp",
+      "sha256": "c25447c1454214430b806654726fecbb63e460fcf0a90ae1b25372276af0a4ad"
+    },
+    {
+      "path": "Archive/Newton.bckup/source/newton/Newton.cpp",
+      "sha256": "8c52b0319abc430e926411f584ae8232ce9c0d47b3516ce9acaeda76749d4774"
+    },
+    {
+      "path": "Archive/Newton.bckup/source/newton/Newton.h",
+      "sha256": "55c255b042b113248818c8108525a0a5a20e619f3cc5b4606f2118b05a089ef8"
+    }
+  ],
+  "inputs": {
+    "vertices": "80cd1552b1605137c9f9994de5496f3e77ccaf57fe21695b3486b117f1dc8de9",
+    "faces": "57c4ab733f12f18632f108006cedbf42d17b12231f48112a1a3b516ff12b8cb8"
+  },
+  "build": "Newton.bckup GCC 13.3.0 x86_64 POSIX float32 -O1 SSE4.1, one solver thread",
+  "hz": 60,
+  "floorGravity": 9.81,
+  "frames": 72,
+  "trace": "9d4e2aa333aed3c9bdf281ecec9ba934c38b1a55a7469e8db052c3e61a67e15e",
+  "control": "03e5ce8fc3b2509c97b92213172cf4c9495ab974dfda1648d8a5fe88c6ac908c",
+  "maxDelta": 0.006792039,
+  "probes": [
+    {
+      "name": "longitudinal",
+      "target": "airframe",
+      "start": [
+        0,
+        -0.1,
+        -4.5
+      ],
+      "velocity": [
+        0,
+        0,
+        4
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 21,
+      "moving": {
+        "velocity": [
+          0.0350625739,
+          -0.0528133512,
+          0.726357698
+        ],
+        "omega": [
+          9.88347816,
+          -7.81735706,
+          0.238300964
+        ]
+      },
+      "aircraft": {
+        "velocity": [
+          -0.0175312869,
+          0.0264066756,
+          1.59336519
+        ],
+        "omega": [
+          -1.09045362,
+          0.829814374,
+          -0.0257503223
+        ]
+      }
+    },
+    {
+      "name": "oblique",
+      "target": "airframe",
+      "start": [
+        0.7,
+        -0.1,
+        -4.5
+      ],
+      "velocity": [
+        -0.35,
+        0,
+        4
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 22,
+      "moving": {
+        "velocity": [
+          0.211892381,
+          -0.0552316643,
+          0.716135263
+        ],
+        "omega": [
+          9.77747345,
+          6.58413792,
+          1.58239746
+        ]
+      },
+      "aircraft": {
+        "velocity": [
+          -0.276964813,
+          0.0276158322,
+          1.59643078
+        ],
+        "omega": [
+          -1.07077777,
+          -0.820455074,
+          -0.171576619
+        ]
+      }
+    },
+    {
+      "name": "wall",
+      "target": "wall",
+      "start": [
+        -1.3,
+        0.5,
+        0
+      ],
+      "velocity": [
+        4,
+        0,
+        0
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 17,
+      "moving": {
+        "velocity": [
+          -1.83268857,
+          0,
+          0
+        ],
+        "omega": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "wall-glancing",
+      "target": "wall",
+      "start": [
+        -0.7,
+        0.5,
+        0
+      ],
+      "velocity": [
+        1.15,
+        0,
+        16
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 23,
+      "moving": {
+        "velocity": [
+          -0.452489406,
+          0,
+          14.3595181
+        ],
+        "omega": [
+          0,
+          35.0053329,
+          0
+        ]
+      }
+    },
+    {
+      "name": "wall-fast",
+      "target": "wall",
+      "start": [
+        -0.7,
+        0.5,
+        0
+      ],
+      "velocity": [
+        4,
+        0,
+        26
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 8,
+      "moving": {
+        "velocity": [
+          -1.88487887,
+          0,
+          22.4903774
+        ],
+        "omega": [
+          0,
+          42.9751396,
+          0
+        ]
+      }
+    },
+    {
+      "name": "wall-fast2",
+      "target": "wall",
+      "start": [
+        -0.7,
+        0.5,
+        0
+      ],
+      "velocity": [
+        4,
+        0,
+        34
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 8,
+      "moving": {
+        "velocity": [
+          -1.88487887,
+          0,
+          29.4104919
+        ],
+        "omega": [
+          0,
+          44.9586105,
+          0
+        ]
+      }
+    },
+    {
+      "name": "counter",
+      "target": "wall",
+      "start": [
+        -0.7,
+        0.5,
+        0
+      ],
+      "velocity": [
+        4,
+        0,
+        18
+      ],
+      "spin": -45,
+      "planeSpin": 0,
+      "hit": 8,
+      "moving": {
+        "velocity": [
+          -1.88487864,
+          0,
+          14.0448895
+        ],
+        "omega": [
+          0,
+          41.8924065,
+          0
+        ]
+      }
+    },
+    {
+      "name": "wing",
+      "target": "airframe",
+      "start": [
+        2.7,
+        0.1,
+        -2
+      ],
+      "velocity": [
+        0,
+        0,
+        14
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 7,
+      "moving": {
+        "velocity": [
+          2.89235067,
+          0.133113459,
+          12.7235355
+        ],
+        "omega": [
+          1.12809896,
+          13.2567301,
+          4.2811842
+        ]
+      },
+      "aircraft": {
+        "velocity": [
+          -1.44617534,
+          -0.0665567294,
+          0.587162793
+        ],
+        "omega": [
+          0.107308649,
+          -6.68431473,
+          -0.493386418
+        ]
+      }
+    },
+    {
+      "name": "nose",
+      "target": "airframe",
+      "start": [
+        0.18,
+        0,
+        3
+      ],
+      "velocity": [
+        0,
+        0,
+        -16
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 5,
+      "moving": {
+        "velocity": [
+          0.954440057,
+          0.416127622,
+          -2.50376487
+        ],
+        "omega": [
+          -36.3267097,
+          -17.1659107,
+          3.11753631
+        ]
+      },
+      "aircraft": {
+        "velocity": [
+          -0.477220029,
+          -0.208063811,
+          -6.70638418
+        ],
+        "omega": [
+          5.08757353,
+          3.19985127,
+          -0.461301118
+        ]
+      }
+    },
+    {
+      "name": "tail",
+      "target": "airframe",
+      "start": [
+        0,
+        -0.1,
+        -4.5
+      ],
+      "velocity": [
+        0,
+        0,
+        24
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 5,
+      "moving": {
+        "velocity": [
+          0.0399109609,
+          -0.390350103,
+          7.09309053
+        ],
+        "omega": [
+          39.128231,
+          -9.49906826,
+          0.314008653
+        ]
+      },
+      "aircraft": {
+        "velocity": [
+          -0.0199554805,
+          0.195175052,
+          8.39085293
+        ],
+        "omega": [
+          -6.6324563,
+          1.54035187,
+          -0.0516028665
+        ]
+      }
+    },
+    {
+      "name": "wing-gap",
+      "target": "airframe",
+      "start": [
+        3.21,
+        0.3,
+        -2
+      ],
+      "velocity": [
+        0,
+        0,
+        12
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": null,
+      "moving": {
+        "velocity": [
+          0,
+          0,
+          11.9874535
+        ],
+        "omega": [
+          0,
+          0,
+          0
+        ]
+      },
+      "aircraft": {
+        "velocity": [
+          0,
+          0,
+          0
+        ],
+        "omega": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "spin",
+      "target": "airframe",
+      "start": [
+        0,
+        0,
+        -22
+      ],
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "spin": 65,
+      "planeSpin": 101,
+      "hit": null,
+      "moving": {
+        "velocity": [
+          0,
+          0,
+          0
+        ],
+        "omega": [
+          0,
+          41.5565033,
+          0
+        ]
+      },
+      "aircraft": {
+        "velocity": [
+          0,
+          0,
+          0
+        ],
+        "omega": [
+          0,
+          41.3263512,
+          0
+        ]
+      }
+    },
+    {
+      "name": "wing-touch",
+      "target": "airframe",
+      "start": [
+        3.14,
+        0.3,
+        -2
+      ],
+      "velocity": [
+        0,
+        0,
+        12
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 11,
+      "moving": {
+        "velocity": [
+          0.737535238,
+          0.0576366074,
+          11.5644598
+        ],
+        "omega": [
+          -0.670796216,
+          -1.89214921,
+          -2.02445006
+        ]
+      },
+      "aircraft": {
+        "velocity": [
+          -0.368767619,
+          -0.0288183037,
+          0.149125338
+        ],
+        "omega": [
+          0.410818994,
+          -3.89221668,
+          0.263736635
+        ]
+      }
+    },
+    {
+      "name": "left-tip",
+      "target": "airframe",
+      "start": [
+        -2.84,
+        0.3,
+        -2
+      ],
+      "velocity": [
+        0,
+        0,
+        12
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 11,
+      "moving": {
+        "velocity": [
+          -0.48302713,
+          0.0415907502,
+          11.5405941
+        ],
+        "omega": [
+          -0.188246176,
+          7.16706371,
+          1.20767617
+        ]
+      },
+      "aircraft": {
+        "velocity": [
+          0.241513565,
+          -0.0207953751,
+          0.161057904
+        ],
+        "omega": [
+          0.420576274,
+          3.57435942,
+          -0.169160783
+        ]
+      }
+    },
+    {
+      "name": "belly",
+      "target": "airframe",
+      "start": [
+        -0.49,
+        -2.1,
+        0.59
+      ],
+      "velocity": [
+        0,
+        12,
+        0
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 5,
+      "moving": {
+        "velocity": [
+          -1.19446921,
+          6.08017063,
+          1.38264716
+        ],
+        "omega": [
+          32.7646904,
+          -0.771023154,
+          25.0391579
+        ]
+      },
+      "aircraft": {
+        "velocity": [
+          0.597234607,
+          2.92861414,
+          -0.691323578
+        ],
+        "omega": [
+          -8.56914043,
+          0.151435718,
+          -6.76135015
+        ]
+      }
+    },
+    {
+      "name": "cross",
+      "target": "airframe",
+      "start": [
+        -4,
+        0.25,
+        0
+      ],
+      "velocity": [
+        19,
+        0,
+        0
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 5,
+      "moving": {
+        "velocity": [
+          7.02265549,
+          0.657598674,
+          -0.121018879
+        ],
+        "omega": [
+          -1.15827882,
+          -13.363574,
+          41.0716362
+        ]
+      },
+      "aircraft": {
+        "velocity": [
+          5.93911457,
+          -0.328799337,
+          0.0605094396
+        ],
+        "omega": [
+          0.231464952,
+          2.59389949,
+          -8.62387753
+        ]
+      }
+    },
+    {
+      "name": "nose-spin",
+      "target": "airframe",
+      "start": [
+        0.18,
+        0,
+        3
+      ],
+      "velocity": [
+        0,
+        0,
+        -16
+      ],
+      "spin": 42,
+      "planeSpin": 0,
+      "hit": 5,
+      "moving": {
+        "velocity": [
+          1.48116553,
+          0.424914539,
+          -2.16591167
+        ],
+        "omega": [
+          -37.2789154,
+          13.1305819,
+          4.90088844
+        ]
+      },
+      "aircraft": {
+        "velocity": [
+          -0.740582764,
+          -0.212457269,
+          -6.87531042
+        ],
+        "omega": [
+          5.20334387,
+          -0.393320799,
+          -0.548331261
+        ]
+      }
+    },
+    {
+      "name": "wall-limit",
+      "target": "wall",
+      "start": [
+        -0.7,
+        0.5,
+        0
+      ],
+      "velocity": [
+        4,
+        0,
+        17
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 8,
+      "moving": {
+        "velocity": [
+          -1.88487887,
+          0,
+          14.705246
+        ],
+        "omega": [
+          0,
+          43.9048882,
+          0
+        ]
+      }
+    },
+    {
+      "name": "free",
+      "target": "airframe",
+      "start": [
+        0,
+        0,
+        -22
+      ],
+      "velocity": [
+        0,
+        0,
+        4
+      ],
+      "spin": 42,
+      "planeSpin": 18,
+      "hit": null,
+      "moving": {
+        "velocity": [
+          0,
+          0,
+          3.9958179
+        ],
+        "omega": [
+          0,
+          41.956089,
+          0
+        ]
+      },
+      "aircraft": {
+        "velocity": [
+          0,
+          0,
+          0
+        ],
+        "omega": [
+          0,
+          17.9811802,
+          0
+        ]
+      }
+    },
+    {
+      "name": "wing-hard",
+      "target": "airframe",
+      "start": [
+        2.65,
+        0.1,
+        -2
+      ],
+      "velocity": [
+        0,
+        0,
+        44
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 3,
+      "moving": {
+        "velocity": [
+          8.39085388,
+          0.370653927,
+          40.5408783
+        ],
+        "omega": [
+          2.72656465,
+          33.5124054,
+          10.6284332
+        ]
+      },
+      "aircraft": {
+        "velocity": [
+          -4.19542694,
+          -0.185326964,
+          1.66062772
+        ],
+        "omega": [
+          0.449839711,
+          -19.966238,
+          -1.09176326
+        ]
+      }
+    },
+    {
+      "name": "roof",
+      "target": "airframe",
+      "start": [
+        0.1,
+        1.1,
+        -1
+      ],
+      "velocity": [
+        0,
+        -27,
+        0
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 2,
+      "moving": {
+        "velocity": [
+          0.0784573629,
+          -20.5856533,
+          -0.61691004
+        ],
+        "omega": [
+          28.2673225,
+          -0.10220325,
+          2.54166651
+        ]
+      },
+      "aircraft": {
+        "velocity": [
+          -0.0392286815,
+          -3.17895889,
+          0.30845502
+        ],
+        "omega": [
+          -26.8004494,
+          0.0764548928,
+          -2.62047935
+        ]
+      }
+    },
+    {
+      "name": "spawn",
+      "target": "floor",
+      "start": [
+        5,
+        0.5,
+        36
+      ],
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 15,
+      "moving": {
+        "velocity": [
+          0,
+          0.710202038,
+          0
+        ],
+        "omega": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "drop",
+      "target": "floor",
+      "start": [
+        10,
+        5,
+        6
+      ],
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 61,
+      "moving": {
+        "velocity": [
+          0,
+          3.37459135,
+          0
+        ],
+        "omega": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "steep",
+      "target": "floor",
+      "start": [
+        10,
+        2.1,
+        6
+      ],
+      "velocity": [
+        0,
+        -42,
+        0
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 4,
+      "moving": {
+        "velocity": [
+          0,
+          12.5216036,
+          0
+        ],
+        "omega": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "aircraft-drop",
+      "target": "aircraft-floor",
+      "start": [
+        5,
+        5,
+        5
+      ],
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "spin": 0,
+      "planeSpin": 0,
+      "hit": 55,
+      "moving": {
+        "velocity": [
+          3.26754999,
+          -0.557192504,
+          -3.95944905
+        ],
+        "omega": [
+          -3.61134505,
+          0.0106929215,
+          -2.95817161
+        ]
+      }
+    }
+  ]
+}
