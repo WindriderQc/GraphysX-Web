@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { applySmokeTimeout, launchPersistentSmokeContext } from "./smoke-harness.mjs";
-import { canonicalScene, drawStudio, namedSave, readStoredScene, sceneDocument } from "./studio-smoke-helpers.mjs";
+import { canonicalScene, drawStudio, enterCompleteStudio, namedSave, readStoredScene, sceneDocument } from "./studio-smoke-helpers.mjs";
 
 const base = process.env.SMOKE_BASE ?? "http://127.0.0.1:4274/";
 const output = path.resolve(process.env.SMOKE_ARTIFACTS ?? "output/playwright/suzanne-contacts");
@@ -119,10 +119,45 @@ async function probeAirframeContact(name) {
   assert.equal(proof.mass, 2);
   assert.equal(proof.hull.effective, "convex-hull");
   assert.equal(proof.hull.vertexCount, 11);
-  assert.ok(proof.tick >= 18 && proof.tick <= 24, JSON.stringify(proof));
-  assert.ok(proof.ballForward < 3 && proof.hullForward > .6 && proof.hullSpin > .5, JSON.stringify(proof));
+  assert.equal(proof.tick, 22);
+  assert.ok(Math.abs(proof.ballForward - .716) < .03 && Math.abs(proof.hullForward - 1.596) < .03
+    && Math.abs(proof.hullSpin - 1.36) < .03, JSON.stringify(proof));
   assert.ok(proof.flightDistance > 2, "The TV3D flight must keep moving independently of the hull");
   receipts.push({ airframeContact: name, ...proof });
+}
+
+async function probeExtremes(name) {
+  const proof = await page.evaluate(() => {
+    const { api } = window.__GRAPHYSX_HOST__;
+    const { subjectId } = api.rules.get();
+    const aircraft = "native-suzanne-airplane-body";
+    const read = id => api.query({ ids:[id] })[0].physics;
+    const place = (id, offset, velocity, spin=0) => ({
+      op:"update",id,patch:{
+        transform:{position:offset.map((n,i)=>n*2.4+(i===1?32:0)),rotationDegrees:[0,0,0]},
+        physics:{linearVelocity:velocity.map(n=>n*2.4),angularVelocity:[0,spin,0]},
+      },
+    });
+    const check = result => { if (!result.ok) throw Error(result.error); };
+    const wing = x => {
+      check(api.transaction([place(aircraft,[0,0,0],[0,0,0]),place(subjectId,[x,.3,-2],[0,0,12])]));
+      for (let tick=1;tick<=20;tick++) {
+        check(api.step(1/60));
+        const spin=Math.hypot(...read(aircraft).angularVelocity);
+        if (spin>.01) return {tick,spin};
+      }
+      return null;
+    };
+    const gap=wing(3.21), tip=wing(-2.84), inside=wing(3.14);
+    check(api.transaction([place(aircraft,[0,0,0],[0,0,0],101),place(subjectId,[0,0,-10],[0,0,0],65)]));
+    check(api.step(1/60));
+    return {gap,tip,inside,ballSpin:read(subjectId).angularVelocity[1],planeSpin:read(aircraft).angularVelocity[1]};
+  });
+  assert.equal(proof.gap,null,JSON.stringify(proof));
+  assert.equal(proof.tip?.tick,11,JSON.stringify(proof));
+  assert.equal(proof.inside?.tick,11,JSON.stringify(proof));
+  assert.ok(Math.abs(proof.ballSpin-41.557)<.01 && Math.abs(proof.planeSpin-41.326)<.01,JSON.stringify(proof));
+  receipts.push({extremes:name,...proof});
 }
 
 try {
@@ -134,14 +169,20 @@ try {
     await freeze();
     await probeSuzanneContacts(name + "-contacts");
     await probeAirframeContact(name);
+    await probeExtremes(name);
   }
   // Start the saved scene from the regular source entry. The previous
   // run has a deliberately staged impact and parked humans.
   await page.goto(new URL("?app=native-games&profile=scene3d-suzanne2&intro=0", base).href);
   await page.locator("[data-ng-play]:enabled").waitFor();
   await page.locator("[data-ng-studio]").click();
-  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  await enterCompleteStudio(page);
+  const inspector=page.locator("[data-gx-game-rules]");
+  await inspector.getByLabel("Champ de vision du jeu",{exact:true}).fill("53");
+  await inspector.getByRole("button",{name:"Appliquer règles et caméra",exact:true}).click();
+  await page.locator(".gx-ed-toolbar").getByRole("button",{name:"Mode simple",exact:true}).click();
   const before = await sceneDocument(page);
+  assert.equal(before.rules.presentation.camera.fov,53);
   const player = before.entities.find(entity => entity.id === before.rules.subjectId);
   assert.ok(player.physics.principalInertia.every(value => Math.abs(value - .06048) < 1e-9));
   const aircraft = before.entities.find(entity => entity.id === "native-suzanne-airplane-body");
@@ -163,8 +204,10 @@ try {
   assert.deepEqual(canonicalScene(await sceneDocument(page)), canonicalScene(stored));
   await page.click("[data-studio-action=test]");
   await freeze();
+  assert.equal(await page.evaluate(()=>window.__GRAPHYSX_HOST__.camera.fov),53);
   await probeSuzanneContacts("studio-cold-contacts");
   await probeAirframeContact("studio-cold");
+  await probeExtremes("studio-cold");
   assert.deepEqual(errors, []);
   await fs.writeFile(path.join(output, "suzanne-contacts.json"), JSON.stringify({ passed: true, base, receipts }, null, 2));
   console.log("PASS both Suzanne airframe contacts, floor/wall rebounds and exact cold Studio replay");

@@ -9,7 +9,7 @@ import { parseLevelAscii } from "./agent-level-library";
 import { composeBallzLevel } from "./ballz-level-scene";
 import { composeArchiveLevel3 } from "./archive-level3-scene";
 import { buildBallz18, type Ballz18Source } from "./ballz18-scene";
-import { suzanneAirplaneEntities } from "./suzanne-airplane-scene";
+import { SUZANNE_SCALE, suzanneAirplaneEntities } from "./suzanne-airplane-scene";
 import { scene3dHostEntities, scene3dPlayerEntities } from "./scene3d-host-scene";
 import { scene3dCubxEntities } from "./scene3d-cubx-scene";
 import { composeArduinoRules } from "./arduino-native-scene";
@@ -67,6 +67,7 @@ export function composeNativeGame(api: GraphysXAgentWorldApi, source: NativeGame
   delete authored.timer;
   delete authored.laps;
   if (profile.kind === "collection") {
+    environment.physics = { ...environment.physics, gravity: [0, -9.81 * SUZANNE_SCALE, 0] };
     const data = profile.base === "suzanne1" ? suzanne1.sceneDefaults : suzanne2.sceneDefaults, gates = data.gates;
     const half = nativeLapBox("native-half-zone", gates.halfStart, gates.halfEnd), finish = nativeLapBox("native-finish-zone", gates.finishStart, gates.finishEnd);
     entities = [

@@ -5,6 +5,16 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Contacts de Suzanne du 17 décembre 2026
+
+Les profils Scene3D de Suzanne 1 et 2 utilisent l’enveloppe calculée avec
+le Newton archivé à partir des faces d’AirplaneLP. Le banc vérifie la bille,
+les murs, le sol, les ailes et les grandes vitesses de rotation. Les 25 essais
+retrouvent le premier pas de contact ou son absence. Les vitesses après
+l’impact restent différentes, surtout pour la chute de l’avion sur le sol.
+Les anciennes sauvegardes conservent leurs paramètres. La Cup est inchangée.
+[Mesures et reproduction](NATIVE_GAMEPLAY_REVIVAL.md#contacts-extrêmes-de-suzanne).
+
 ## Pistes de 2011 du 17 décembre 2026
 
 **Petits jeux → BallZ 2011 · Level 0** permet de lancer la scène C++ 999,

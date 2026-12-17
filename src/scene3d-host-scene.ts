@@ -4,6 +4,7 @@ import { ARCHIVE_MILKYWAY_CONSTANTS as milkyWay } from "./archive-milkyway";
 import { SUZANNE_SCALE, suzanneWorldPosition } from "./suzanne-airplane-scene";
 import { NATIVE_BALL_MAX_TORQUE, NATIVE_BALL_REFERENCE_HZ } from "./native-ball-mouse-drive";
 import motion from "./content/arduino-human-motion.json";
+import { SCENE3D_DAMPING, SCENE3D_ROTATION_TAG } from "./scene3d-contacts";
 
 export const SCENE3D_PLANET_TAG = "scene3d-planets";
 export const SCENE3D_MUSIC_TAG = "scene3d-score-audio";
@@ -27,9 +28,10 @@ export function scene3dPlayerEntities(entities: AgentWorldEntityDefinition[], su
     if (entity.id === player.id) return {
       ...entity,
       geometry: { ...entity.geometry, radius },
+      tags: [...(entity.tags ?? []), SCENE3D_ROTATION_TAG],
       physics: {
         ...entity.physics, mode: "dynamic", mass: 1, principalInertia: [inertia, inertia, inertia],
-        friction: ballFriction, restitution: ballRestitution, linearDamping: .1045, angularDamping: .1045,
+        friction: ballFriction, restitution: ballRestitution, linearDamping: SCENE3D_DAMPING, angularDamping: SCENE3D_DAMPING,
       },
       steering: {
         ...steering, driveMode: "torque", force: NATIVE_BALL_MAX_TORQUE * scale ** 2,
@@ -40,7 +42,12 @@ export function scene3dPlayerEntities(entities: AgentWorldEntityDefinition[], su
     // friction but sends the raw enum values for restitution, which bind
     // the 0.3 override to the BALL/GROUND pair in the created world.
     if (entity.physics?.material === "ground" && entity.tags?.includes("floor")) return {
-      ...entity, physics: { ...entity.physics, friction: .5 ** 2 / ballFriction, restitution: .3 ** 2 / ballRestitution },
+      ...entity,
+      // Scene::addFloor and PhysGeom::loadBody put the top at -0.05
+      // and the centre another half thickness below it.
+      geometry: { ...entity.geometry, height: 2 * scale },
+      transform: { ...entity.transform, position: suzanneWorldPosition([20, -1.05, 20]) },
+      physics: { ...entity.physics, friction: .5 ** 2 / ballFriction, restitution: .3 ** 2 / ballRestitution },
     };
     if (entity.physics?.material === "wall" && entity.tags?.includes("wall")) return {
       ...entity, physics: {

@@ -68,6 +68,8 @@ export interface PhysicsBodyDefinition {
   mass?: number;
   /** Optional moments at the body origin about its local X/Y/Z axes, in mass × world-unit². */
   principalInertia?: PhysicsVector3;
+  /** Opt-in Newton 3.14 angular reduction after each fixed solver step. */
+  newtonRotationLimit?: boolean;
   transform: PhysicsTransform;
   shapes: readonly PhysicsShapeDefinition[];
   material?: PhysicsMaterialDefinition;

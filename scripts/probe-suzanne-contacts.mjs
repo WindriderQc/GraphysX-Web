@@ -82,7 +82,7 @@ async function simulate(scenario, tuning, units = scale) {
   } finally { engine.dispose(); }
 }
 
-function simulateAirframe({ name, start, speed }, mesh, physics, restitution) {
+function simulateAirframe({ name, start, speed }, mesh, physics, restitution, damping) {
   const scaled = tuple => vec(tuple.map(value => value * scale));
   const engine = new RapierPhysicsEngine({ gravity: vec([0, 0, 0]) });
   try {
@@ -94,7 +94,7 @@ function simulateAirframe({ name, start, speed }, mesh, physics, restitution) {
     });
     const ball = engine.createBody({
       mode: "dynamic", mass: 1, material: current.ball, principalInertia: vec(current.ball.principalInertia),
-      linearDamping: current.ball.linearDamping, angularDamping: current.ball.angularDamping,
+      linearDamping: damping, angularDamping: damping,
       transform: { position: scaled(start), rotation }, linearVelocity: scaled(speed),
       shapes: [{ kind: "sphere", radius: native.radius * scale }],
     });
@@ -115,8 +115,12 @@ function simulateAirframe({ name, start, speed }, mesh, physics, restitution) {
   } finally { engine.dispose(); }
 }
 
-function compareAirframe() {
-  const { physics, mesh } = suzanneAirplaneEntities().find(item => item.id === SUZANNE_AIRFRAME_ID);
+// Replay the Windows DLL against its original vertex-cloud study. The current
+// scene is checked independently against the archived C++ engine below.
+function compareLegacyAirframe() {
+  const { physics: body } = suzanneAirplaneEntities().find(item => item.id === SUZANNE_AIRFRAME_ID);
+  const mesh = airframe.hull, damping = airframe.native.damping;
+  const physics = { ...body, linearDamping: damping, angularDamping: damping, restitution: .12 ** 2 / current.ball.restitution };
   return airframe.impacts.map(scenario => {
     const { name, impact } = scenario;
     const newton = {
@@ -124,8 +128,8 @@ function compareAirframe() {
       aircraft: { forward: impact.aircraft.velocity[2], spin: Math.hypot(...impact.aircraft.omega) },
       ball: { forward: impact.ball.velocity[2], spin: Math.hypot(...impact.ball.omega) },
     };
-    const literal = simulateAirframe(scenario, mesh, physics, airframe.native.elasticity ** 2 / current.ball.restitution);
-    const rapier = simulateAirframe(scenario, mesh, physics, physics.restitution);
+    const literal = simulateAirframe(scenario, mesh, physics, airframe.native.elasticity ** 2 / current.ball.restitution, damping);
+    const rapier = simulateAirframe(scenario, mesh, physics, physics.restitution, damping);
     const speedError = result => Math.abs(result.aircraft.forward - newton.aircraft.forward) + Math.abs(result.ball.forward - newton.ball.forward);
     assert.ok(Math.abs(rapier.tick - newton.tick) <= 1, `${name} contact tick`);
     assert.ok(speedError(rapier) < .15 && speedError(rapier) < speedError(literal), `${name} momentum transfer`);
@@ -175,9 +179,12 @@ async function compareSuzanne() {
   const byName = name => cases.find(entry => entry.name === name).newton.rebound;
   assert.ok(byName("floor-resolved-id-control") > byName("floor") + .05);
   assert.ok(byName("wall-resolved-id-control") < byName("wall") - .025);
-  const aircraft = compareAirframe();
+  const aircraft = compareLegacyAirframe();
+  const { compareExtremes } = await import("./probe-suzanne-extremes.mjs");
+  const extremes = await compareExtremes({ RapierPhysicsEngine, current, airframe, scale,
+    plane: suzanneAirplaneEntities().find(item => item.id === SUZANNE_AIRFRAME_ID) });
   if (outputFile) await writeFile(outputFile, JSON.stringify({
-    newtonVersion: native.version, scale, groups: native.cases[0].groups, current, cases, aircraft,
+    newtonVersion: native.version, scale, groups: native.cases[0].groups, current, cases, aircraft, extremes,
   }, null, 2) + "\n");
   console.table(cases.map(({ name, newton, rapierBefore, rapierAfter }) => ({
     name, newtonBounce: newton.rebound.toFixed(3), before: rapierBefore?.rebound.toFixed(3), after: rapierAfter?.rebound.toFixed(3),

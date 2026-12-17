@@ -1,7 +1,8 @@
 import { Euler, Quaternion, Vector3 } from "three";
 import type { AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 import source from "./content/suzanne-airplane.json";
-import airframe from "./content/suzanne-airframe.json";
+import airframe from "./content/suzanne-airframe-faces.json";
+import { SCENE3D_DAMPING, SCENE3D_ROTATION_TAG } from "./scene3d-contacts";
 
 export const SUZANNE_AIRPLANE_ID = "native-suzanne-airplane";
 export const SUZANNE_AIRFRAME_ID = "native-suzanne-airplane-body";
@@ -54,13 +55,12 @@ export function suzanneAirplaneEntities(): AgentWorldEntityDefinition[] {
       material: { color: "#6ac8d4", roughness: .68, opacity: .68 },
       physics: {
         mode: "dynamic", collider: "convex-hull", mass: body.mass, principalInertia: [inertia, inertia, inertia],
-        // The geometric-mean pair uses the player coefficients from
-        // scene3dPlayerEntities. The 0.12 restitution matches the two measured
-        // impulses more closely than using Newton's 0.4 solver input directly.
-        friction: body.kineticFriction ** 2 / .8, restitution: .12 ** 2 / .5,
-        linearDamping: body.damping, angularDamping: body.damping,
+        // Geometric-mean pair calibrated on the two reference strikes using
+        // the VS_2013 source hull. The remaining strikes check this choice.
+        friction: body.kineticFriction ** 2 / .8, restitution: .30 ** 2 / .5,
+        linearDamping: SCENE3D_DAMPING, angularDamping: SCENE3D_DAMPING,
       },
-      castShadow: false, tags: ["suzanne-airframe"],
+      castShadow: false, tags: ["suzanne-airframe", SCENE3D_ROTATION_TAG],
     },
     { id: guideId, type: "group", label: "Trajet de l’avion · segments jaunes", tags: [SUZANNE_FLIGHT_TAG] },
   ];
