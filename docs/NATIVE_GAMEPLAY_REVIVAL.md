@@ -2,7 +2,7 @@
 
 Entrée : **Jeux ou Archives → Petits jeux · les versions d’origine**, route
 [`?app=native-games`](https://graphysx.specialblend.ca/?app=native-games).
-Le sélecteur présente huit profils indépendants des défis modernes. Ils utilisent le
+Le sélecteur présente neuf profils indépendants des défis modernes. Ils utilisent le
 même monde v2, Rapier, les commandes de jeu et le Studio. Les règles, la présentation
 et les paramètres de formule font partie du document sauvegardé.
 
@@ -11,6 +11,7 @@ moteurs, ni la parité de tous leurs helpers ou de leurs objets de test.
 
 | Profil | Règle et HUD retrouvés | Caméra et limites |
 | --- | --- | --- |
+| BallZ 2011 · Level 0 · C++ | Essai libre avec station physique, axes et heure fixe. Aucun score, chrono de course, tour ou écran de victoire. | Vue d’entrée puis suivi sans rotation de la bille. La sélection Web donne accès à la branche 999 inactive au démarrage. |
 | Suzanne 1 · Scene3D C++ | Deux anneaux parmi quinze terminent le niveau. Demi-tour puis arrivée comptent les tours et révèlent le tracé jaune du dernier tour. Time, Score, Lap et le tiret du champ Speed. | Position fixe au centre de la carte à hauteur10 native, regard vers la bille. Conversion centrée ×2,4 de la composition déjà portée. |
 | Suzanne 2 · Scene3D C++ | Même seuil de deux anneaux et même tracé du dernier tour. Le bouton de niveau suivant retrouve la boucle des deux niveaux. | Même caméra de l’update actif. La pose d’entrée est remplacée par cet update dans la source. |
 | Level 1 · ArduinoGUI C# | Vingt anneaux, compteur de jetons d’origine, tours continus, score par pourcentage et tracé du dernier tour. L’avion récupère la bille qui sort du plateau. | Orbite autour du plateau et regard vers la bille. Inclinaison convertie en radians et mouvement lissé. |
@@ -547,6 +548,104 @@ Le Studio conserve la portée et le paramètre de décroissance.
   du jeu ouvre la simulation PhysX Robot déjà présente au laboratoire.
   [Relevé des commandes et des chemins natifs](../public/assets/ports/arduino-native/controls-v1.json).
 
+## Pistes de 2011
+
+[Lancer Level 0](https://graphysx.specialblend.ca/?app=native-games&profile=ballz-2011-level0)
+dans Petits jeux. **Maintenir ↑** dirige la bille vers la gauche de l’écran
+jusqu’à la station. La partie continue. Sources permet de revenir à la sélection.
+La Cup conserve ses classements, ses portes et ses conditions de fin Web.
+
+### Quel code démarre
+
+Le [relevé v6](../public/assets/ports/native-gameplay-v6.json) donne les chemins,
+tailles et SHA-256 de 27 objets Git de `f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25`.
+Les références ci-dessous sont relatives à `Yanik C++ BCKUP/BallZ 2011/`.
+Les deux fichiers déjà capturés dans v5, `Scene.cpp` et `CLBallZ.cpp`, concordent
+après conversion LF vers CRLF. Les URL précédentes restent disponibles.
+
+- `Template.vcproj:208–310` compile `Main.cpp`. Depuis WinMain, l’initialisation
+  passe par `Simulation.cpp:21–45` et `Area.cpp:22–39`. L’unique appel actif à
+  Load3DScene utilise MODULE_LOADING_SCENE. L’appel BALLZ_SCENE est commenté.
+  Selon `TV3D.h:6–10` et `Area.cpp:66–104`, 777 tombe dans CLDefaultScene,
+  dont Render est vide. Seul 999 construit CLBallZScene. Ses méthodes sont
+  définies dans **3DScenes.h**, que le relevé de 3DScenes.cpp ne couvrait pas.
+- Contrôle statique de `Release/Template.exe` et `Release/Area.obj` du
+  27 novembre 2011. L’instruction à l’offset fichier 0x212c empile 777,
+  comme dans l’objet à 0xf089. L’appel à 0x2134 vise 0x22b0. Les constantes
+  du sélecteur à 0x2326, 0x232f et 0x233c sont 666, 888 et 999.
+  Le binaire contient les chemins Level0 et FinishStation. Aucun lancement
+  natif en 999 n’a été observé. Le pointeur physique local dans InitScene et
+  celui de CLShell sont utilisés sans initialisation visible.
+
+### Score, arrivée et affichage
+
+`3DScenes.h:96–228` rend la bille, la piste et la station, la boîte, les
+anneaux, les axes et Elevator. UpdateScene appelle seulement ManageInput.
+MeshClickedAction est vide. `Anneau.cpp:4–68` attribue un point à chaque
+anneau jaune d’échelle 0,25. Aucune lecture de GetPtsValue ou GetRingPos,
+aucun ramassage, test d’arrivée, tour, record ou délai de fin dans cet hôte.
+SetRingPos déplace les maillages aux 100 poses `[10i, -397, 10i]`, i de 0 à 99.
+Le corps initial créé en hauteur ne prouve aucun contact à ces poses. Le Web
+garde les maillages décoratifs et la station solide, avec fin manuelle.
+
+`Global.cpp` active les deux indicateurs de `Area.cpp:160–190`.
+`X = White, Y = Green, Z = Red` accompagne les axes du monde et de Ctrl
+(longueurs 10 000 et 100 dans `Scene.cpp:109–121`). `Time of Day: 0` vient
+de `Clock.cpp:11–58`, temps initial nul, échelle 2 000, sans appel à update.
+Le texte Torque est commenté. Le vecteur cyan de longueur 20 reste visible.
+Les diagnostics moteur FPS et physique de TV3D restent hors du HUD Web.
+
+### Caméra, repère et contacts
+
+- `3DScenes.h:146–151,220–227` place la caméra en `[0,100,-150]` vers
+  `[0,5,0]`, champ 45°, plans 0,1 et 1 000. Après la simulation, ManageCamCtrl
+  copie seulement la position de la coque dans CameraAim. ChaseCamera reçoit
+  `[0,25,-50]`, `[0,0,0]`, 100, true, −1. Three.js inverse Z pour les modèles
+  et les poses. Le bouton Caméra de départ montre la pose initiale. En jeu le
+  décalage vaut `[0,25,50]`, sans délai. Le lissage TV3D reste à mesurer.
+  Le plan lointain Web passe à 2 000 pour les anneaux.
+- `3DScenes.h:174–175,196–201` charge Level0 (100 sommets, 92 triangles)
+  et FinishStation (64, 28) à l’origine, échelle 0,5. Le port compense le
+  recentrage de chaque TVM. Les normales nulles sont recalculées sur les
+  faces. `3DObject.cpp` applique StdMat (diffus 0,8, spéculaire 0,2, puissance 20).
+  La piste seule reçoit Terrain. Le retour distinct de CreateStaticMeshBody
+  reste inutilisé. Rapier applique aux deux surfaces le couple Balle/Terrain
+  (frottement et rebond 0,01). La souplesse Newton de 1 reste à mesurer.
+  `Area.cpp:125–156` demande la gravité −25 et Simulate avec le temps écoulé
+  multiplié par 0,0025. Le Web conserve son pas de simulation.
+- `CLBallZ.cpp:4–24` et `CLBallZ.h:43–75` placent la sphère en `[0,50,0]`,
+  rayon 1, 24 × 24, masse 1 250, amortissements 0,00001 et alpha 0,4.
+  BallFire à 0,1 réutilise le modèle Web arrondi au millième. Le témoin
+  RefBox en `[10,10,10]`, l’éclairage et les matières sont adaptés.
+  `Elevator.cpp` donne une sphère de rayon 5 et quatre points à Y = 20,
+  X et Z de 0 à 100. Le Web interprète la vitesse 20 sur une spline fermée.
+- `Input.cpp:280–310` et CLBallZ::ManageInput associent b1 au couple
+  `[0,0,-50000]` (10 × 5 000). Le manche oriente Ctrl. Au relâchement,
+  une norme tronquée supérieure à 3 divise la vitesse angulaire par deux.
+  b0 applique la force locale `[-10,0,0]` malgré le commentaire Jump.
+  Les commandes Web permettent de diriger le couple, avec freinage du moteur
+  actuel et sans saut vertical. La réponse manette reste à comparer sur banc.
+
+### Trois géométries, un seul branchement retrouvé
+
+| Fiche | Identité des octets | Accès et portée |
+| --- | --- | --- |
+| 32 | BallZ/Map1.TVM = Release/Media/Map1.TVM | Map 1 de la Cup, porte de mi-parcours et arrivée Web. |
+| 33 | Level0.TVM = SlideLarge.TVM | Essai 999 dans Petits jeux. Great Slide chronométré à deux portes dans la Cup. |
+| 34 | Level1.TVM = SlideLong1.TVM | Level1 2011 à échelle 1:1, deux portes et arrivée Web. |
+
+Les deux alias Slide proviennent de `Archive/bckup/BallZ2015.bckup/Media/`.
+Recherche insensible à la casse de ces noms et de FinishStation.tvm dans les
+CPP, H, CS et XML de GraphysX (`f4cf357`), du dépôt Datalake (`e113a1a`),
+de `dump/BallZ2015` et de `Tech/StockRoom`. Seules les lignes 174–175
+ci-dessus chargent ces fichiers. Dans l’historique C++ et C# des deux dépôts,
+`fab17ee` et `1c0d55e` renvoient au même en-tête. Aucun chargeur retrouvé
+pour Map1 ou Level1 ne permet de leur attribuer le suivi ou les règles de 999.
+
+Le parcours `ballz-2011` vérifie les deux colliders, la descente au clavier
+jusqu’à la station, le suivi, la reprise, les commandes étroites et la copie
+Studio modifiée à 53° puis rejouée après fermeture du navigateur.
+
 ## Comportements encore à vérifier ou à porter
 
 - Les variantes du commentaire TODO qui dévient de la maquette retrouvée, dont
@@ -556,9 +655,8 @@ Le Studio conserve la portée et le paramètre de décroissance.
   contacts et de l’inertie Newton en conduite restent à qualifier.
 - Les projectiles et les autres interactions spécifiques des anciens hosts restent
   un lot distinct : ce lot qualifie leurs règles, leurs compteurs et leurs caméras.
-- World1, Map1, Great Slide et les maquettes de pistes gardent leurs défis/visites
-  déjà documentés. Un modèle ou une caméra générique ne suffit pas à prouver un
-  branchement natif de règles, HUD et caméra pour chaque composition.
+- Retrouver l’hôte de World1, Map1 et Level1. Pour Level0, établir le lancement
+  de la scène 999, la réponse des commandes et le suivi sur TV3D.
 - ZombieKiller conserve sa chasse web reconstruite. Les squelettes d’IA natifs ne
   deviennent pas une IA achevée à la faveur de ce lot.
 
@@ -631,7 +729,7 @@ Les contrôles de coefficients préservent la configuration complète : le bloc 
 
 ## Sources, conservation et contrôles
 
-[La version courante](../public/assets/ports/native-gameplay-v3.json) publie les
+[Le relevé v3](../public/assets/ports/native-gameplay-v3.json) publie les
 33 sources du relevé précédent et 26 sources du dépôt historique, la caméra Unity,
 les médias et les recherches restantes. Les URLs v1 et v2 servent leurs relevés
 d’origine. Les fixtures de code conservent leurs octets. Les mesures TV3D utilisent
@@ -640,6 +738,8 @@ L’archive et les anciens worktrees restent intacts. Ce lot n’autorise aucune
 
 ```powershell
 node scripts/vendor-native-gameplay.mjs --check
+node scripts/vendor-ballz-2011.mjs --archive=C:/Users/Yanik/codes/GraphysX --check
+node scripts/verify.mjs --wait --checks=ballz-2011,archive-cup,great-slide,map1,level1-2011
 node scripts/vendor-native-gameplay.mjs --check --audit-source
 python scripts/vendor-arduino-native.py "E:/Media/Datalake/Tech/Repos/GraphysX" --check
 node scripts/vendor-suzanne-airplane.mjs --check --audit-source

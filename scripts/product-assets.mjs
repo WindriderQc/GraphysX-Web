@@ -99,6 +99,7 @@ export async function productAssetManifest() {
   wanted.add("/assets/ports/native-gameplay-v3.json");
   wanted.add("/assets/ports/native-gameplay-v4.json");
   wanted.add("/assets/ports/native-gameplay-v5.json");
+  wanted.add("/assets/ports/native-gameplay-v6.json");
   wanted.add("/assets/ports/archive-zombiekiller.json");
   for (const url of await filesUnder("/assets/ports/arduino-native")) wanted.add(url);
   const arenas = JSON.parse(await readFile(path.join(ROOT, "src/content/arduino-arenas.json"), "utf8"));

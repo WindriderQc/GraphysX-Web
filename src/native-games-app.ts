@@ -1,6 +1,7 @@
 import { Box3, Vector3 } from "three";
 import type { PlatformHost } from "./platform-host";
 import type { AgentWorldVector3 } from "./agent-world-runtime";
+import { fromTV3D } from "./ballz-2011-scene";
 import { keepPresentationPoses } from "./game-presentation";
 import { visibleSceneBounds } from "./visible-scene-bounds";
 import { composeNativeGame, NATIVE_GAMES_SOURCE, type NativeGameProfile, type NativeGamesSource } from "./native-games-scene";
@@ -32,7 +33,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
       <img alt="" width="784" height="562"><span><b></b><span data-ng-counts></span><span data-ng-archived-record></span></span>
     </button>
     <p data-ng-summary></p><p data-ng-record hidden></p><button class="gx-ng-primary" data-ng-play>Jouer la source</button>
-    <div class="gx-ng-views"><button data-ng-frame>Vue d’ensemble</button><button data-ng-flight hidden>Vue du trajet</button><button data-ng-cubx hidden>Voir CubX</button></div><button data-ng-retry hidden>Réessayer le chargement</button>
+    <div class="gx-ng-views"><button data-ng-frame>Vue d’ensemble</button><button data-ng-entry hidden>Caméra de départ</button><button data-ng-flight hidden>Vue du trajet</button><button data-ng-cubx hidden>Voir CubX</button></div><button data-ng-retry hidden>Réessayer le chargement</button>
     <label data-ng-metal03-controls hidden>Relief des blocs<select data-ng-metal03 aria-label="Relief des blocs"><option value="">Texture seule</option>${ARDUINO_METAL03_VARIANTS.map(variant=>`<option value="${variant.id}">${variant.label}</option>`).join("")}</select></label>
     <div data-ng-math hidden><label>Formule<select data-ng-formula aria-label="Formule source"><option value="parabola">Parabole · ax² + bx + c</option><option value="slope">Pente · mx + b</option></select></label><div class="gx-ng-parameters"></div><p>X reste sans effet, comme dans les équations retrouvées.</p></div>
     <p data-ng-notice role="status"></p><details><summary>Origine et adaptations</summary><p data-ng-camera></p><p>Les règles et la caméra sont enregistrées dans le document. Les variantes Suzanne du sélecteur CEGUI retrouvé utilisent les règles Web sur la composition source. Le code C++ lançait son épreuve de deux anneaux.</p><a href="${NATIVE_GAMES_SOURCE}" target="_blank" rel="noopener">Voir les sources et leurs empreintes ↗</a>
@@ -50,11 +51,23 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
   const owned = () => created && !foreign && api.state()?.world.id === "native-gameplay-" + selected;
   const studio = () => { if (owned()) { try { keepPresentationPoses(api); } catch (error) { notice = String(error); render(); return; } } onStudio(); };
   const json = async <T,>(url: string): Promise<T> => { const response = await fetch(url, { signal: abort.signal }); if (!response.ok) throw Error("Référence indisponible : " + response.status); return response.json() as Promise<T>; };
+  let beforeEntryFov: number | null = null;
+  const leaveEntry = () => {
+    if (beforeEntryFov === null) return;
+    host.camera.fov = beforeEntryFov;
+    host.camera.updateProjectionMatrix();
+    beforeEntryFov = null;
+  };
   const frame = () => {
     if (!owned()) return;
+    if (beforeEntryFov !== null && source) {
+      const { position, target } = source.ballz2011.entryCamera;
+      host.frameView(fromTV3D(position), fromTV3D(target), 0);
+      return;
+    }
     // Keep the board large beside the card. Include the outlying flight on request.
     const subjects = cubxView === null
-      ? api.query({}).filter(e => e.parentId === null && e.type !== "terrain" && !e.tags.includes(SCENE3D_PLANET_TAG)
+      ? api.query({}).filter(e => e.parentId === null && e.type !== "terrain" && !e.tags.includes("reference-ring") && !e.tags.includes(SCENE3D_PLANET_TAG)
         && (flightView || !e.tags.some(tag => tag === SUZANNE_FLIGHT_TAG || tag === "arduino-airfield")))
       : api.query({ tag: SCENE3D_CUBX_TAG, ids: ["scene3d-cubx-" + (cubxView + 1)] });
     const objects = subjects.map(e => host.world.getEntityObject(e.id)).filter((o): o is NonNullable<typeof o> => Boolean(o));
@@ -93,6 +106,10 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
         : "Variante Web du sélecteur CEGUI retrouvé. La scène et les zones de passage proviennent de Suzanne.";
     }
     el("[data-ng-summary]").textContent = summary;
+    const entry = el<HTMLButtonElement>("[data-ng-entry]");
+    entry.hidden = p?.base !== "level0";
+    entry.disabled = !ready || !owned();
+    entry.setAttribute("aria-pressed", String(beforeEntryFov !== null));
     const localProfile = arduinoProfile(p?.id);
     el("[data-ng-arduino-sources]").hidden = !localProfile;
     const usesMetal03 = localProfile === "arduino-level3";
@@ -120,6 +137,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     }
     el("[data-ng-camera]").textContent = p?.cameraNote ?? "";
     el("[data-ng-evidence]").textContent = p ? JSON.stringify({
+      ...(p.base === "level0" && { ballz2011: source?.ballz2011 }),
       sources: p.sources, rules: api.rules.get(), archiveFindings: source?.findings,
       ...(p.kind === "collection" ? { airplane: suzanneAirplaneEvidence, cubx: suzanneCubxEvidence } : {}),
       ...(localProfile ? { revision: arduinoEvidence.revision, files: [...arduinoEvidence.sources, ...arenas.sources], capture: arenas.levels[ARDUINO_PROFILES.indexOf(localProfile)].screenshot } : {}),
@@ -127,9 +145,10 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     el("[data-ng-notice]").textContent = foreign ? "Une autre scène est ouverte. Le Studio la conservera." : notice || (authored ? "Scène modifiée. Garde tes changements dans le Studio avant de choisir une autre source." : "Les paramètres, objets masqués et modifications restent éditables et sauvegardables.");
     el<HTMLButtonElement>("[data-ng-play]").disabled = !ready || !owned();
     el("[data-ng-play]").textContent = p?.kind === "formula" ? "Explorer la formule"
+      : p?.base === "level0" ? "Lancer l’essai C++"
       : p?.kind === "collection" && raceOption !== "source" ? "Jouer ce défi" : "Jouer la source";
     el<HTMLButtonElement>("[data-ng-frame]").disabled = !owned();
-    el("[data-ng-frame]").setAttribute("aria-pressed", String(!flightView && cubxView === null));
+    el("[data-ng-frame]").setAttribute("aria-pressed", String(!flightView && cubxView === null && beforeEntryFov === null));
     const flightButton = el<HTMLButtonElement>("[data-ng-flight]");
     flightButton.hidden = p?.kind !== "collection" || !owned();
     flightButton.disabled = !ready;
@@ -142,6 +161,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     el("[data-ng-math]").hidden = p?.kind !== "formula" || !owned();
   };
   const startRound = () => {
+    leaveEntry();
     notice = "";
     host.setMode("play");
     api.pause(false);
@@ -150,6 +170,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
   const choose = async (id: string, raceOption = "source", startWhenReady = false) => {
     if (!source || disposed || foreign || authored) return render();
     const p = source.profiles.find(p => p.id === id); if (!p) return;
+    leaveEntry();
     const ticket = ++generation, revision = host.world.getClock().revision; busy = true; ready = false; notice = "Préparation de la composition…"; render();
     try {
       if (p.base === "ballz18" && !unity) unity = await json<Ballz18Source>(BALLZ18_SOURCE);
@@ -177,7 +198,15 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     } catch (error) { creating = false; if (disposed) return; busy = false; notice = String(error); el("[data-ng-retry]").hidden = false; render(); }
   };
   for (const [selector, callback] of [["[data-ng-home]", onHome], ["[data-ng-studio]", studio]] as const) el(selector).onclick = callback;
-  el("[data-ng-frame]").onclick = () => { flightView = false; cubxView = null; frame(); render(); };
+  el("[data-ng-frame]").onclick = () => { leaveEntry(); flightView = false; cubxView = null; frame(); render(); };
+  el("[data-ng-entry]").onclick = () => {
+    if (!source || !ready || !owned() || profile()?.base !== "level0") return;
+    beforeEntryFov ??= host.camera.fov;
+    host.camera.fov = source.ballz2011.chase.fov;
+    host.camera.updateProjectionMatrix();
+    frame();
+    render();
+  };
   el("[data-ng-flight]").onclick = () => { flightView = true; cubxView = null; frame(); render(); };
   el("[data-ng-cubx]").onclick = () => {
     if (!owned() || !ready) return;
@@ -201,7 +230,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
   el("[data-ng-arena]").onclick = () => el<HTMLButtonElement>("[data-ng-play]").click();
   el("[data-ng-menu]").onclick = () => {
     if (!owned()) return;
-    if (arduinoProfile(selected) && !authored) {
+    if ((arduinoProfile(selected) || profile()?.base === "level0") && !authored) {
       void choose(selected);
       return;
     }
@@ -241,7 +270,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
   }
   const unsubscribe = host.world.subscribeEvents(e => {
     if (disposed || creating) return;
-    if (e.type === "world.loaded" && e.data.reason === "replace") { foreign = true; ready = false; generation++; render(); }
+    if (e.type === "world.loaded" && e.data.reason === "replace") { leaveEntry(); foreign = true; ready = false; generation++; render(); }
     if (created && ["entity.spawned", "entity.removed", "entity.updated"].includes(e.type)) {
       if (e.type === "entity.spawned" && e.data.ephemeral === true) {
         for (const id of e.entityIds) ephemeralEntities.add(id);
@@ -312,7 +341,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
   });
   const loadSource = () => json<NativeGamesSource>(NATIVE_GAMES_SOURCE).then(s => {
     if (disposed) return;
-    if (s.schema !== "graphysx.native-gameplay/v1" || s.profiles.length !== 8 || host.world.getClock().revision !== initialRevision || foreign) { foreign = true; busy = false; notice = "La scène active est conservée."; return render(); }
+    if (s.schema !== "graphysx.native-gameplay/v1" || s.profiles.length !== 9 || !s.ballz2011 || host.world.getClock().revision !== initialRevision || foreign) { foreign = true; busy = false; notice = "La scène active est conservée."; return render(); }
     source = s; for (const p of s.profiles) el<HTMLSelectElement>("[data-ng-profile]").append(new Option(p.label, p.id));
     if (!s.profiles.some(p => p.id === selected)) selected = s.profiles[0].id;
     void choose(selected);
@@ -328,5 +357,5 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
       ...(plane ? { airplane: { position: plane.getWorldPosition(new Vector3()).toArray(), flightView } } : {}),
     };
   };
-  return { state, advanceTime: (ms: number) => { if (!Number.isFinite(ms) || ms < 0) throw Error("Non-negative milliseconds required"); if (owned()) { api.step(Math.min(30, ms / 1000)); render(); } }, dispose: () => { if (disposed) return; disposed = true; generation++; abort.abort(); unbindRestart(); unbindStudio(); unbindRaceActions(); frames(); unsubscribe(); window.removeEventListener("resize", resize); host.setOrbitEnabled(previous.orbit); surface.remove(); document.title = previous.title; } };
+  return { state, advanceTime: (ms: number) => { if (!Number.isFinite(ms) || ms < 0) throw Error("Non-negative milliseconds required"); if (owned()) { api.step(Math.min(30, ms / 1000)); render(); } }, dispose: () => { if (disposed) return; disposed = true; leaveEntry(); generation++; abort.abort(); unbindRestart(); unbindStudio(); unbindRaceActions(); frames(); unsubscribe(); window.removeEventListener("resize", resize); host.setOrbitEnabled(previous.orbit); surface.remove(); document.title = previous.title; } };
 }

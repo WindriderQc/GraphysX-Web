@@ -15,7 +15,7 @@ const out=await fs.mkdtemp(path.join(tmpdir(),'graphysx-native-gameplay-contract
 await build({configFile:false,publicDir:false,logLevel:'silent',ssr:{noExternal:true},build:{ssr:true,outDir:out,minify:false,rollupOptions:{input:{contract:'test/fixtures/native-gameplay-contract-entry.ts'},output:{format:'es',entryFileNames:'[name].mjs'}}}});
 const {composeNativeGame,parseLevelAscii,AgentWorldRuntime,createAgentWorldApi,sampleRescuePath,advanceNativeBallThrottle}=await import(pathToFileURL(path.join(out,'contract.mjs')).href);
 after(async()=>{const relative=path.relative(path.resolve(tmpdir()),path.resolve(out));assert.ok(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative)&&path.basename(out).startsWith('graphysx-native-gameplay-contract-'));await fs.rm(out,{recursive:true,force:true});});
-const source=JSON.parse(await fs.readFile('public/assets/ports/native-gameplay-v5.json')),unity=JSON.parse(await fs.readFile('public/assets/ports/archive-ballz18.json'));
+const source=JSON.parse(await fs.readFile('public/assets/ports/native-gameplay-v6.json')),unity=JSON.parse(await fs.readFile('public/assets/ports/archive-ballz18.json'));
 const tv3dFlight = JSON.parse(await fs.readFile('scripts/fixtures/suzanne-airplane/tv3d-motion.json', 'utf8'));
 function compose(id){const runtime=new AgentWorldRuntime({schema:'graphysx.agent-world/v2',id:'source-contract',label:'Source contract',entities:[]}),base=createAgentWorldApi(runtime),api=new Proxy(base,{get(target,key){if(key==='levels')throw Error('Native selection must not access personal level storage');return target[key];}});try{composeNativeGame(api,source,source.profiles.find(p=>p.id===id),unity);return api.exportDocument();}finally{runtime.dispose();}}
 test('Metal03 alternatives preserve the three archive bytes and target only Level 3 Two Way platforms', async () => {
@@ -40,6 +40,72 @@ test('Metal03 alternatives preserve the three archive bytes and target only Leve
 });
 test('every native composition passes the real persisted-scene validator without personal level storage',()=>{
  for(const p of source.profiles){const d=compose(p.id);assert.equal(d.id,'native-gameplay-'+p.id);assert.equal(d.rules.presentation.sourceId,p.id);assert.equal(d.rules.laps,undefined);assert.equal(d.rules.timer,undefined);assert.doesNotThrow(()=>validateStoredSceneDefinition(d));}
+});
+
+test('only the dormant 999 branch binds a 2011 track and the eight v5 profiles remain intact', async () => {
+ const previous = JSON.parse(await fs.readFile('public/assets/ports/native-gameplay-v5.json'));
+ assert.deepEqual(source.profiles.slice(0,-1), previous.profiles);
+ assert.deepEqual(source.sources.slice(0,previous.sources.length), previous.sources);
+ assert.equal(source.profiles.at(-1).id, 'ballz-2011-level0');
+ const inputs = source.sources.filter(s => s.family === 'ballz2011');
+ assert.equal(inputs.length, 27);
+ const hash = suffix => inputs.find(s => s.path.endsWith('/'+suffix)).sha256;
+ assert.equal(hash('Release/Template.exe'), 'c1f6b587637f1336318cce14547556769a1fe441504f3f352312b9476a7af178');
+ assert.equal(hash('Level0.TVM'), hash('SlideLarge.TVM'));
+ assert.equal(hash('Level1.TVM'), hash('SlideLong1.TVM'));
+ assert.equal(hash('BallZ/Map1.TVM'), hash('Release/Media/Map1.TVM'));
+ assert.equal(new Set(['Level0.TVM','Level1.TVM','Map1.TVM'].map(hash)).size,3);
+ const {startup,scene,entryCamera,chase,models} = source.ballz2011;
+ assert.deepEqual([startup,scene], [777,999]);
+ assert.deepEqual(entryCamera, {position:[0,100,-150],target:[0,5,0]});
+ assert.deepEqual(chase, {offset:[0,25,-50],targetOffset:[0,0,0],speed:100,fov:45});
+ const assets = new Set((await productAssetManifest()).files);
+ for (const version of [5,6]) assert.ok(assets.has('/assets/ports/native-gameplay-v'+version+'.json'));
+ for (const [key,name,scale] of [['track','Level0.TVM',.5],['station','FinishStation.TVM',.5],['ring','ring.tvm',.25]]) {
+  const model = models[key], url = '/assets/ports/'+model.id+'.json';
+  assert.ok(assets.has(url));
+  const payload = JSON.parse(await fs.readFile('public'+url));
+  assert.equal(payload.sourceSha256,hash(name));
+  const {min,max,size} = payload.bounds;
+  assert.equal(model.fitSize, Math.max(...size)*scale);
+  assert.deepEqual(model.position,min.map((v,i) => (v+max[i])*scale/2*(i===2?-1:1) || 0));
+  const mesh = payload.meshes[0];
+  assert.equal(mesh.positions.length,model.vertexCount*3);
+  assert.equal(mesh.indices.length,model.triangleCount*3);
+  assert.ok(!mesh.normals || mesh.normals.some(n=>n!==0));
+ }
+});
+
+test('Level 0 uses physical terrain, translation-only chase and a scoreless manual run', () => {
+ const {entities,rules,environment} = compose('ballz-2011-level0');
+ assert.equal(rules.completion,'manual');
+ for (const key of ['scoring','finish','timer','laps','collectibles']) assert.equal(rules[key],undefined);
+ assert.deepEqual(rules.presentation.hud.fields,[]);
+ assert.deepEqual(rules.presentation.camera,{mode:'follow',position:[0,25,50],fov:45});
+ assert.deepEqual(environment.physics.gravity,[0,-25,0]);
+ const shell = entities.find(e=>e.id===rules.subjectId);
+ assert.deepEqual(shell.transform.position,[0,50,0]);
+ assert.equal(shell.geometry.radius,1);
+ assert.equal(shell.physics.mass,1250);
+ assert.equal(shell.steering.force,50000);
+ assert.equal(shell.steering.jumpImpulse,0);
+ const {track,station,ring} = source.ballz2011.models;
+ for (const model of [track,station]) {
+  const e = entities.find(e=>e.asset?.id===model.id);
+  assert.equal(e.asset.fitSize,model.fitSize);
+  assert.deepEqual(e.transform.position,model.position);
+  assert.equal(e.physics.mode,'static');
+  assert.equal(e.physics.collider,'trimesh');
+  assert.equal(e.physics.friction,.01);
+  assert.equal(e.physics.restitution,.01);
+ }
+ const rings = entities.filter(e=>e.asset?.id===ring.id);
+ assert.equal(rings.length,100);
+ for (let i=0;i<100;i++) {
+  const marker = rings.find(e => e.id === 'level0-ring-'+i);
+  assert.deepEqual(marker.transform.position,[10*i,-397,-10*i || 0]);
+  assert.ok(!marker.physics && !marker.behaviors?.length);
+ }
 });
 
 test('both Suzanne scenes retain the Scene3D actors, native Finish mesh and source soundtrack', async () => {

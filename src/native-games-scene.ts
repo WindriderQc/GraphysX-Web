@@ -1,3 +1,4 @@
+import { buildBallz2011, type Ballz2011Host } from "./ballz-2011-scene";
 import { Euler, Quaternion } from "three";
 import type { AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldVector3, GraphysXAgentWorldApi } from "./agent-world-runtime";
 import type { AgentWorldRulesDefinition } from "./agent-world-rules";
@@ -15,9 +16,9 @@ import { composeArduinoRules } from "./arduino-native-scene";
 import suzanne1 from "./content/suzanne1-ascii-scene.json";
 import suzanne2 from "./content/suzanne2-ascii-scene.json";
 
-export const NATIVE_GAMES_SOURCE = "/assets/ports/native-gameplay-v5.json";
-export type NativeGameProfile = { id: string; label: string; base: "suzanne1" | "suzanne2" | "archive1" | "archive2" | "level3" | "ballz18" | "math"; kind: "collection" | "lap-score" | "laps" | "formula"; summary: string; cameraNote: string; sources: string[]; next?: string };
-export type NativeGamesSource = { schema: string; sources: { family: string; path: string; bytes: number; sha256: string }[]; profiles: NativeGameProfile[]; unityCamera: { position: AgentWorldVector3; target: AgentWorldVector3; fov: number; followScriptAttached: boolean }; findings: { id: string; state: string; sources: string[]; detail: string }[]; adapters: string[] };
+export const NATIVE_GAMES_SOURCE = "/assets/ports/native-gameplay-v6.json";
+export type NativeGameProfile = { id: string; label: string; base: "suzanne1" | "suzanne2" | "archive1" | "archive2" | "level3" | "ballz18" | "math" | "level0"; kind: "collection" | "lap-score" | "laps" | "formula" | "experiment"; summary: string; cameraNote: string; sources: string[]; next?: string };
+export type NativeGamesSource = { ballz2011: Ballz2011Host; schema: string; sources: { family: string; path: string; bytes: number; sha256: string }[]; profiles: NativeGameProfile[]; unityCamera: { position: AgentWorldVector3; target: AgentWorldVector3; fov: number; followScriptAttached: boolean }; findings: { id: string; state: string; sources: string[]; detail: string }[]; adapters: string[] };
 
 function assertCreated(result: { ok: boolean; error?: string }): void { if (!result.ok) throw Error(result.error ?? "Native composition failed"); }
 const v = (value: number[]): AgentWorldVector3 => value as AgentWorldVector3;
@@ -30,6 +31,10 @@ function nativeLapBox(id: string, a: number[], b: number[]): AgentWorldEntityDef
 
 export function composeNativeGame(api: GraphysXAgentWorldApi, source: NativeGamesSource, profile: NativeGameProfile, ballz18?: Ballz18Source): void {
   if (source.schema !== "graphysx.native-gameplay/v1" || !source.profiles.some(p => p.id === profile.id)) throw Error("Unknown source gameplay profile");
+  if (profile.base === "level0") {
+    assertCreated(api.create(buildBallz2011(source.ballz2011, profile.label)));
+    return;
+  }
   if (profile.base === "math") {
     const cpp = profile.id === "math-cpp";
     assertCreated(api.create({ schema: "graphysx.agent-world/v2", id: "native-gameplay-" + profile.id, label: profile.label, environment: { sky: "nightsky", background: "#112334", ground: { visible: false, size: 200, color: "#567274", grid: false, gridColor: "#89a8a8" }, envelope: { cameraFar: 5000, fogNear: 3000, fogFar: 5000 } }, entities: [

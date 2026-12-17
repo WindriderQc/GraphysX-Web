@@ -322,7 +322,7 @@ async function probeSuzanneTrace(name) {
 
 try{
  context=await launchPersistentSmokeContext(profile,{viewport:{width:1440,height:960},reducedMotion:'reduce'});await attach();await open('scene3d-suzanne1');
- assert.equal(await page.locator('[data-ng-profile] option').count(),8);
+ assert.equal(await page.locator('[data-ng-profile] option').count(),9);
  const originalLibrary=await page.evaluate(()=>localStorage.getItem('graphysx-agent-level-library-v1'));
  for(const id of ['scene3d-suzanne1','scene3d-suzanne2','arduino-level1','arduino-level2','arduino-level3','unity-ballz18','math-cpp','math-csharp']){
   if((await state()).selected!==id)await choose(id);const d=await sceneDocument(page);assert.equal(d.rules.presentation.sourceId,id);assert.equal(d.rules.timer,undefined);assert.equal(d.rules.laps,undefined);

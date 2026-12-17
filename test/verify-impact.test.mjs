@@ -36,7 +36,7 @@ describe("verification by changed area", () => {
     assert.equal(selectVerification(["docs/revival-census.json"]).mode, "static");
     assert.equal(selectVerification(["docs/revival-census.json"]).deploy, false);
     const scoped = [
-      "src/native-games-app.ts", "src/native-games-scene.ts", "src/suzanne-airplane-scene.ts",
+      "src/native-games-app.ts", "src/native-games-scene.ts", "src/ballz-2011-scene.ts", "src/ballz-2011-axes.ts", "src/suzanne-airplane-scene.ts",
       "src/content/suzanne-airplane.json", "scripts/vendor-suzanne-airplane.mjs", "scripts/fixtures/suzanne-airplane/spline.txt",
     ];
     for (const file of scoped) {
@@ -44,7 +44,7 @@ describe("verification by changed area", () => {
       assert.equal(plan.mode, "targeted", file);
       assert.equal(plan.deploy, true, file);
       assert.deepEqual(new Set(names(plan)), new Set([
-        "native-gameplay", "native-gameplay-lifecycle", "native-gameplay-arduino-effects", "native-gameplay-suzanne-contacts",
+        "ballz-2011", "native-gameplay", "native-gameplay-lifecycle", "native-gameplay-arduino-effects", "native-gameplay-suzanne-contacts",
         "archive-host-recovery", "studio-simple", "my-creations", "roundtrip",
         "standalone", "product-assets", "asset-guard",
       ]));
