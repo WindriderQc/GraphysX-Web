@@ -168,9 +168,12 @@
       "implementation": "src/ballz18-scene.ts",
       "sourceFamily": "Unity Projects/BallZ18",
       "sourceFilesHashed": 29,
+      "additionalContactSources": 26,
+      "physxContactSamples": 18,
       "nativeCircuitObjects": 8,
       "nativeWaypoints": 7,
       "discovered": [
+        "Both profiles use a 20 ms fixed tick, the Cube mesh and separate box, a Ground ray and the TargetMarker box. Isolated PhysX trials place the bounce boundary at 2 m/s.",
         "Fresh native Blender export recovers valid split normals, original pivots and Damier finish texture.",
         "Zero scene overrides apply to empty prefab roots; the child rigid-body starts remain separated and valid.",
         "The serialized lap trigger is on the opposite wall from the native FinishLine mesh.",
@@ -178,11 +181,15 @@
       ],
       "remaining": [
         "Unity procedural Desert sky, wood parallax/specular shading and PhysX solver parity are not reproduced.",
-        "Three-lap challenge, rival standings, arrival radius,5m/s velocity-feedback pilot, countdown lock, corrected finish and current controls/camera are disclosed adaptations.",
+        "Check mixed impacts, repeated bounces and the NavMesh character in the original Unity player.",
+        "Three-lap challenge, rival standings, 5 m/s velocity-feedback pilot, countdown lock, corrected finish and current controls/camera are disclosed adaptations.",
         "Stale imported-model override targets remain recorded; the seven path nodes come from the pinned Blender hierarchy."
       ],
       "verification": [
         "test/ballz18.test.mjs",
+        "test/ballz18-contacts.test.mjs",
+        "scripts/audit-ballz18-contacts.mjs",
+        "scripts/smoke-ballz18-contacts.mjs",
         "test/torque-waypoints.test.mjs",
         "scripts/smoke-ballz18.mjs",
         "scripts/smoke-ballz18-lifecycle.mjs"

@@ -5,6 +5,14 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Contacts de BallZ18 du 17 décembre 2026
+
+Le [banc PhysX de Level01](BALLZ18_REVIVAL.md#native-comparison) mesure 18 cas.
+Le défi de trois tours et le profil Unity reprennent les pas de 20 ms, le seuil
+de rebond de 2 m/s, le saut sur la piste et le volume de passage de BallAI.
+Le Studio conserve ces réglages et les anciennes scènes gardent leurs paramètres.
+Le banc isolé laisse ouverts les contacts simultanés et le personnage sur NavMesh.
+
 ## Contacts de Suzanne du 17 décembre 2026
 
 Les profils Scene3D de Suzanne 1 et 2 utilisent l’enveloppe calculée avec

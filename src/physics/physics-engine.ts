@@ -70,6 +70,8 @@ export interface PhysicsBodyDefinition {
   principalInertia?: PhysicsVector3;
   /** Opt-in Newton 3.14 angular reduction after each fixed solver step. */
   newtonRotationLimit?: boolean;
+  /** Ignore restitution at or below this relative normal speed on opted-in pairs. */
+  bounceThreshold?: number;
   transform: PhysicsTransform;
   shapes: readonly PhysicsShapeDefinition[];
   material?: PhysicsMaterialDefinition;

@@ -427,15 +427,15 @@ Contrôles liés : [smoke-level3.mjs](../scripts/smoke-level3.mjs), [smoke-archi
 
 Source : 4. Authored BallZ arenas, ligne 108 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Circuit Level01 v2 accessible depuis Jeux/Archives : huit objets Blender à pivots natifs, cage FBX2018, départs sérialisés, trajectoire BallAI à sept points, sons et compte à rebours, Studio et sauvegarde.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Circuit Level01 v2 accessible depuis Jeux/Archives : huit objets Blender à pivots natifs, cage FBX2018, départs sérialisés, trajectoire BallAI à sept points, sons et compte à rebours, Studio et sauvegarde. Les deux entrées retrouvent le pas de 20 ms, les surfaces solides, le seuil de rebond, le saut sur Ground et la boîte de passage de BallAI. Le banc PhysX couvre 18 cas.
 
 - Jeux ou Archives → BallZ18 → Ouvrir dans le Studio — [?app=ballz18](https://graphysx.specialblend.ca/?app=ballz18) ; [branchement](../src/main.ts).
 
-À poursuivre : Conserver les écarts explicites : Rapier60Hz/PhysX50Hz, coefficients de contact, rayon de passage, ciel procédural et shader bois. Le verrou de départ et l’arrivée décalée sont réparés ; trois tours et classement du rival sont des adaptations actuelles.
+À poursuivre : Mesurer dans Unity les contacts simultanés, les rebonds successifs et le personnage sur NavMesh. Le ciel procédural et le shader bois restent à rapprocher. Le défi de trois tours conserve le départ verrouillé, l’arrivée corrigée et le classement Web.
 
-Implémentation / données : [src/ballz18-scene.ts](../src/ballz18-scene.ts), [src/ballz18-app.ts](../src/ballz18-app.ts), [scripts/vendor-ballz18.mjs](../scripts/vendor-ballz18.mjs), [public/assets/ports/archive-ballz18.json](../public/assets/ports/archive-ballz18.json), [docs/BALLZ18_REVIVAL.md](../docs/BALLZ18_REVIVAL.md).
+Implémentation / données : [src/ballz18-scene.ts](../src/ballz18-scene.ts), [src/ballz18-app.ts](../src/ballz18-app.ts), [src/ballz18-contacts.ts](../src/ballz18-contacts.ts), [scripts/probe-ballz18-physx.cpp](../scripts/probe-ballz18-physx.cpp), [test/fixtures/ballz18/physx.json](../test/fixtures/ballz18/physx.json), [scripts/vendor-ballz18.mjs](../scripts/vendor-ballz18.mjs), [public/assets/ports/archive-ballz18.json](../public/assets/ports/archive-ballz18.json), [docs/BALLZ18_REVIVAL.md](../docs/BALLZ18_REVIVAL.md).
 
-Contrôles liés : [ballz18.test.mjs](../test/ballz18.test.mjs), [torque-waypoints.test.mjs](../test/torque-waypoints.test.mjs), [smoke-ballz18.mjs](../scripts/smoke-ballz18.mjs), [smoke-ballz18-lifecycle.mjs](../scripts/smoke-ballz18-lifecycle.mjs).
+Contrôles liés : [ballz18.test.mjs](../test/ballz18.test.mjs), [ballz18-contacts.test.mjs](../test/ballz18-contacts.test.mjs), [audit-ballz18-contacts.mjs](../scripts/audit-ballz18-contacts.mjs), [smoke-ballz18-contacts.mjs](../scripts/smoke-ballz18-contacts.mjs), [torque-waypoints.test.mjs](../test/torque-waypoints.test.mjs), [smoke-ballz18.mjs](../scripts/smoke-ballz18.mjs), [smoke-ballz18-lifecycle.mjs](../scripts/smoke-ballz18-lifecycle.mjs).
 
 <a id="archive-census-29"></a>
 ## 29. Suzanne 1

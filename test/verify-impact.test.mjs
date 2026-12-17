@@ -35,6 +35,13 @@ describe("verification by changed area", () => {
   it("covers native game compositions and keeps shared flight runtime and packaging on the full gate", () => {
     assert.equal(selectVerification(["docs/revival-census.json"]).mode, "static");
     assert.equal(selectVerification(["docs/revival-census.json"]).deploy, false);
+    for (const file of ["src/ballz18-scene.ts", "src/ballz18-app.ts", "src/ballz18-contacts.ts"]) {
+      const plan = selectVerification([file]);
+      assert.equal(plan.deploy, true, file);
+      for (const check of ["ballz18", "ballz18-contacts", "ballz18-sky", "ballz18-lifecycle", "native-gameplay", "roundtrip"]) {
+        assert.ok(names(plan).includes(check), file + " must run " + check);
+      }
+    }
     const scoped = [
       "src/native-games-app.ts", "src/native-games-scene.ts", "src/ballz-2011-scene.ts", "src/ballz-2011-axes.ts", "src/suzanne-airplane-scene.ts",
       "src/scene3d-host-scene.ts", "src/scene3d-contacts.ts", "src/content/suzanne-airframe-faces.json", "scripts/vendor-suzanne-extremes.mjs",
