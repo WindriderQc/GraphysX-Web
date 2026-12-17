@@ -75,6 +75,10 @@ async function inspectMaterials(page, level, capture = true, archivedNormal = nu
       wallDiffuse: [...new Set(walls.map(({ id }) => filename(material(id).map)))],
       wallNormal: [...new Set(walls.map(({ id }) => filename(material(id).normalMap)))],
       walls: walls.length,
+      lights: entities.filter(entity => /^arduino-point-[12]$/.test(entity.id)).map(({ id }) => {
+        const light = world.getEntityObject(id).children.find(child => child.isPointLight);
+        return { distance: light.distance, decay: light.decay, intensity: light.intensity };
+      }),
       posts: entities.filter(entity => entity.tags.includes("post") || entity.tags.includes("gate-post"))
         .map(({ id }) => material(id).color.getHexString()).sort(),
     };
@@ -85,6 +89,8 @@ async function inspectMaterials(page, level, capture = true, archivedNormal = nu
   assert.deepEqual(actual.wallDiffuse, [expect.diffuse]);
   assert.deepEqual(actual.wallNormal, [expect.wallNormal]);
   assert.deepEqual(actual.posts, ["0000ff", "0000ff", "ff0000", "ff0000"]);
+  const range = level === 3 ? 40 : 96;
+  assert.deepEqual(actual.lights, Array.from({ length: 2 }, () => ({ distance: range, decay: 0, intensity: .0052 })));
   if (capture) {
     await page.evaluate(() => window.__GRAPHYSX_HOST__.requestRender());
     await drawStudio(page);
@@ -442,6 +448,9 @@ try {
   await page.locator(".gx-studio-simple:not([hidden])").waitFor();
   await namedSave(page, "BallZ ArduinoGUI Metal03 B");
   const metal03Saved = JSON.parse(await readStoredScene(page, "BallZ ArduinoGUI Metal03 B"));
+  const savedLights = metal03Saved.entities.filter(entity => /^arduino-point-[12]$/.test(entity.id));
+  assert.equal(savedLights.length, 2);
+  assert.ok(savedLights.every(light => light.decay === 0 && light.distance === 40));
   const metal03Walls = metal03Saved.entities.filter(entity => entity.tags?.includes("arduino-level3-metal03-wall"));
   assert.equal(metal03Walls.length, level3Materials.walls);
   assert.ok(metal03Walls.every(entity => entity.material.normalTexture.id === "arduino-metal03-normal-b"));

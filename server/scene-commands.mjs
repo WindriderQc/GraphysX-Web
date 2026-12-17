@@ -42,14 +42,14 @@ export const FIELDS = Object.freeze({
     "appearance", "billboardCycle",
     "id", "label", "type", "parentId", "transform", "material", "modelMaterialOverrides", "geometry",
     "path", "mesh", "asset", "emitter", "sound", "terrain", "water", "flock", "crowd", "formula", "surface",
-    "steering", "dna", "forceField", "agent", "physics", "intensity", "distance", "marker", "visible",
+    "steering", "dna", "forceField", "agent", "physics", "intensity", "distance", "decay", "marker", "visible",
     "castShadow", "receiveShadow", "ephemeral", "tags", "behaviors", "interactions",
   ]),
   patch: Object.freeze([
     "path", "mesh", "meshBuild", "meshEdits", "pixelEdits",
     "appearance",
     "label", "parentId", "transform", "material", "modelMaterialOverrides", "surface", "steering", "visible",
-    "castShadow", "receiveShadow", "ephemeral", "tags", "intensity", "distance", "marker", "physics", "agent",
+    "castShadow", "receiveShadow", "ephemeral", "tags", "intensity", "distance", "decay", "marker", "physics", "agent",
     "emitter", "sound", "terrain", "water", "flock", "crowd", "formula", "dna", "forceField", "interactions",
   ]),
   environment: Object.freeze([
@@ -170,6 +170,7 @@ export const ENUMS = Object.freeze({
  * boundary will hold it to.
  */
 export const LIMITS = Object.freeze({
+  entity: Object.freeze({ decay: [0, 4] }),
   transform: Object.freeze({ position: [-10_000, 10_000], rotationDegrees: [-360_000, 360_000], scale: [0.001, 1_000] }),
   texture: Object.freeze({ repeat: [0.01, 128], offset: [-128, 128], rotationDegrees: [-360_000, 360_000] }),
   material: Object.freeze({ emissiveIntensity: [0, 100], roughness: [0, 1], metalness: [0, 1], opacity: [0, 1], normalScale: [0, 8] }),
@@ -889,6 +890,10 @@ function validateEntityFields(entity, label, allowImportedMedia = false, previou
   if (entity.physics !== undefined) validatePhysics(entity.physics, `${label}.physics`, entity);
   if (entity.steering && entity.physics?.mode !== "dynamic") reject("Steering requires dynamic physics");
   for (const key of ["intensity", "distance"]) if (entity[key] !== undefined) requireFinite(entity[key], `${label}.${key}`);
+  if (entity.decay !== undefined) {
+    if (entity.type !== "point-light") reject("Only point lights accept decay");
+    requireFinite(entity.decay, `${label}.decay`, ...LIMITS.entity.decay);
+  }
   for (const key of ["marker", "visible", "castShadow", "receiveShadow", "ephemeral"]) {
     if (entity[key] !== undefined) requireBoolean(entity[key], `${label}.${key}`);
   }
@@ -936,6 +941,10 @@ function validatePatchFields(current, patch, label) {
   if (patch.ephemeral === true) reject("Cannot store a session-only entity: the scene store holds authored content, not session state");
   if (patch.tags !== undefined) requireStringArray(patch.tags, `${label}.tags`, 128);
   for (const key of ["intensity", "distance"]) if (patch[key] !== undefined) requireFinite(patch[key], `${label}.${key}`);
+  if (patch.decay !== undefined) {
+    if (current.type !== "point-light") reject("Only point lights accept decay");
+    requireFinite(patch.decay, `${label}.decay`, ...LIMITS.entity.decay);
+  }
   if (patch.physics !== undefined && patch.physics !== null) {
     const mergedPhysics = { ...(current.physics ?? { mode: "static" }), ...patch.physics };
     validatePhysics(mergedPhysics, `${label}.physics`, { ...current, ...patch, physics: mergedPhysics });

@@ -382,8 +382,29 @@ Rejouer avec `node scripts/probe-suzanne-contacts.mjs scripts/fixtures/arduino-c
 Le Web utilise une impulsion de 275 × échelle / 60 sur contact au sol ou
 plateforme, vitesse verticale ≤ 0,2. Il ne reprend pas le compteur statique
 de `zk_groundContactProcess`. L’appel de création sur B est commenté.
-Les contacts en chaîne, les arêtes, le rythme réel du rendu et le jeu
-complet sur TV3D restent à comparer. Le banc Newton ne lance pas Direct3D.
+Le [rejeu des trois grilles](../scripts/fixtures/arduino-course-newton.json)
+utilise les ASCII d’origine et leur sol carré. Compiler le même banc x86,
+puis exécuter `--arduino-course <fichier ASCII> true`. Ajouter
+`--center-spawn` pour le départ témoin au centre d’une case. Le test
+`node --test test/native-gameplay-composition.test.mjs` rejoue ces essais
+dans le runtime Rapier avec les vrais colliders. La bille se pose pendant
+60 pas, reçoit 90 pas à l’est puis 90 au sud, roule 90 pas en roue libre
+et termine avec 60 pas de couple à l’ouest. Les positions sont comparées
+chaque quart de seconde en unités d’origine.
+
+| Grille | Blocs | Écart maximal au départ d’origine | Écart maximal avec départ centré |
+| --- | --- | --- | --- |
+| 1 | 106 | 2,422 | 0,174 |
+| 2 | 140 | 4,900 | 0,127 |
+| 3 | 178 | 0,214 | 0,188 |
+
+Au départ d’origine (5, 2, 5), la bille touche une jonction de cases.
+Newton lui donne un léger mouvement latéral à la réception. Rapier la
+stabilise sur la jonction. Elle quitte alors le sommet par des côtés
+différents sur les Levels 1 et 2. Les valeurs de masse, de frottement, de
+rebond et le point de départ sont conservés. Le banc isole le roulement
+et les contacts avec le plateau. Les collisions avec les humains, le
+sauvetage et le chronométrage d’un tour complet restent à qualifier.
 
 ## Les helpers d’ArduinoGUI retrouvés
 
@@ -476,18 +497,37 @@ effets et les mesures de déplacement. [Relevé des jeux d’origine](../public/
   du Level 2 retrouvent `Wood03_normal.bmp`, copiée à l’octet près. Dans le
   Level 3, les blocs `M` et `r` continuent dans la branche `T` du switch C++.
   Les flèches couvrent maintenant les blocs plutôt que les seules plaques
-  du dessus. Le chemin exact `Metal03_normal.bmp` manque dans le Git historique
-  et le checkout consulté. Sur les 178 blocs `$`, `M` et `r`, **Relief des blocs**
+  du dessus. Le fichier exact `Metal03_normal.bmp` reste absent des copies
+  de travail, des objets Git et des 153 conteneurs ZIP, RAR, 7z et CAB
+  inspectés. Sur les 178 blocs `$`, `M` et `r`, **Relief des blocs**
   permet d’essayer les cartes A, B et C du StockRoom. Le choix est enregistré
   dans le matériau du Studio. [Empreintes des trois BMP](../public/assets/ports/arduino-native/metal03-variants-v1.json)
 - Les deux tours d’arrivée sont rouges et les deux tours de demi-tour bleues.
   Les humains en flammes reprennent le même bleu que les tours H/h. Les
   volumes de passage restent invisibles. Les trois plateaux et leurs cartes
   se rouvrent dans le Studio, où les matériaux restent éditables.
-- Le rendu PBR conserve les volumes Web. Un éclairage directionnel rend les
-  flèches du Level 3 lisibles sous le ciel de nuit, comme sur la capture
-  d’origine. TV3D appliquait aussi un décalage de hauteur sur les surfaces à
-  relief. [Relevé des matériaux et empreintes](../public/assets/ports/arduino-native/materials-v1.json).
+- Un éclairage directionnel rend les flèches du Level 3 lisibles sous le ciel
+  de nuit, comme sur la capture d’origine. Le Web conserve sa réponse PBR.
+  [Relevé des matériaux et empreintes](../public/assets/ports/arduino-native/materials-v1.json).
+
+### Éclairage TV3D du Level 3
+
+Un cube témoin rendu en Direct3D9 par la DLL TV3D 6.5 a repris le diffuse
+`twoway.jpg`, le matériau par défaut, le mode Phong et le shader de relief
+de `Mesh.cpp`. `LoadBumpTexture` renvoie 0 pour le nom exact et charge la
+variante C. Avec le résultat du chargement manquant aux deux couches et
+les lampes aux positions du C#, le dessus du cube reste presque noir
+(rouge moyen 3/255 au centre). La capture d’époque montre des dessus
+éclairés. Les trois variantes restent disponibles comme choix de relief.
+
+Avec la variante C et une intensité de contrôle qui évite la saturation,
+le rouge passe de 31,9 à 13,3 puis 4,1 aux distances 4, 32 et 39.
+À 41, il retrouve le niveau sans lampe de 3. Changer la triplette
+d’atténuation entre constante, linéaire et quadratique produit les mêmes
+lectures dans ce shader. Les deux lampes ponctuelles Web utilisent maintenant
+la décroissance par portée de Three, à 40 unités source. La courbe lisse
+de Three et le réglage d’exposition à 20 unités sont des adaptations.
+Le Studio conserve la portée et le paramètre de décroissance.
 
 ### Conduite PC et panneau Arduino
 

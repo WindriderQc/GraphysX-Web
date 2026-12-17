@@ -141,7 +141,7 @@ Source : 2. ArduinoGUI screen flow, ligne 63 du recensement. État daté : `PART
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Les contacts et l’inertie Newton, le décalage de hauteur et l’éclairage TV3D restent à qualifier. Le chemin exact de la normale Metal03 du Level 3 est introuvable dans l’archive inspectée. Le port cale la rampe de couple sur 60 mises à jour par seconde et cadence les virages sur Rapier.
+À poursuivre : Le banc Newton couvre l’inertie, le rebond, le roulement et les contacts successifs. Les sorties de jonction et les tours complets restent à qualifier. L’éclairage ponctuel reprend l’effet de portée mesuré en TV3D. Le décalage de hauteur et la normale Metal03 exacte du Level 3 restent à retrouver.
 
 Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [src/arduino-game-effects.ts](../src/arduino-game-effects.ts), [src/arduino-records.ts](../src/arduino-records.ts), [src/agent-world-wander.ts](../src/agent-world-wander.ts), [src/native-ball-mouse-drive.ts](../src/native-ball-mouse-drive.ts), [public/assets/ports/arduino-native/controls-v1.json](../public/assets/ports/arduino-native/controls-v1.json), [public/assets/ports/arduino-native/materials-v1.json](../public/assets/ports/arduino-native/materials-v1.json), [public/assets/ports/native-gameplay-v5.json](../public/assets/ports/native-gameplay-v5.json).
 
@@ -384,7 +384,7 @@ Source : 4. Authored BallZ arenas, ligne 105 du recensement. État daté : `PART
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux → ArduinoGUI Level 1 — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Comparer le suivi TV3D et les contacts successifs en course. Le saut Web vérifie le contact à 60 Hz, sans reproduire le compteur global du callback Newton.
+À poursuivre : Qualifier le suivi TV3D et les tours complets. Le banc sur 390 pas reproduit le roulement avec un départ au centre d’une case à 0,174 unité près. À la jonction d’origine, Newton et Rapier font sortir la bille sur des côtés différents.
 
 Implémentation / données : [src/archive-ballz-levels.ts](../src/archive-ballz-levels.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [src/native-games-app.ts](../src/native-games-app.ts), [src/ballz-play.ts](../src/ballz-play.ts), [src/content/arduino-arenas.json](../src/content/arduino-arenas.json), [public/assets/ports/native-gameplay-v5.json](../public/assets/ports/native-gameplay-v5.json), [docs/NATIVE_GAMEPLAY_REVIVAL.md](../docs/NATIVE_GAMEPLAY_REVIVAL.md).
 
@@ -400,7 +400,7 @@ Source : 4. Authored BallZ arenas, ligne 106 du recensement. État daté : `PART
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level2` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux → ArduinoGUI Level 2 — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Mesurer les collisions bille-humains et le rendu des lumières TV3D en situation. Le banc Newton couvre la bille contre sol et mur.
+À poursuivre : Mesurer les collisions bille-humains et les tours complets. Le banc sur 390 pas donne 0,127 unité d’écart maximal en partant du centre d’une case. La réception à la jonction d’origine peut dévier vers un autre côté.
 
 Implémentation / données : [src/archive-ballz-levels.ts](../src/archive-ballz-levels.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [src/native-games-app.ts](../src/native-games-app.ts), [src/ballz-play.ts](../src/ballz-play.ts), [src/content/arduino-arenas.json](../src/content/arduino-arenas.json), [public/assets/ports/native-gameplay-v5.json](../public/assets/ports/native-gameplay-v5.json), [docs/NATIVE_GAMEPLAY_REVIVAL.md](../docs/NATIVE_GAMEPLAY_REVIVAL.md).
 
@@ -411,12 +411,12 @@ Contrôles liés : [smoke-archive-levels.mjs](../scripts/smoke-archive-levels.mj
 
 Source : 4. Authored BallZ arenas, ligne 107 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** ArduinoGUI sous NightSky sur 178 plateformes et un sol carré de 20 unités. Les 20 anneaux surélevés, le saut, les portes, le score et la caméra se conservent dans le Studio. La Cup reste une course Web.
+**Aujourd’hui : destination actuelle, avec limites explicites.** ArduinoGUI sous NightSky sur 178 plateformes et un sol carré de 20 unités. Les 20 anneaux surélevés, le saut, les portes, le score, la caméra et les lampes à portée TV3D se conservent dans le Studio. Le rejeu du départ d’origine s’écarte au plus de 0,214 unité de Newton sur 390 pas. La Cup reste une course Web.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-level3-v2` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux → ArduinoGUI Level 3 — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Retrouver Metal03_normal.bmp sans suffixe et mesurer le relief TV3D, le suivi après changement de grille et les contacts sur les arêtes.
+À poursuivre : Metal03_normal.bmp sans suffixe manque dans les copies et les 153 conteneurs inspectés. Le relief exact, le suivi après changement de grille et les tours complets restent à qualifier.
 
 Implémentation / données : [src/archive-level3-scene.ts](../src/archive-level3-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [src/native-games-app.ts](../src/native-games-app.ts), [src/ballz-play.ts](../src/ballz-play.ts), [src/content/arduino-arenas.json](../src/content/arduino-arenas.json), [public/assets/ports/native-gameplay-v5.json](../public/assets/ports/native-gameplay-v5.json), [docs/NATIVE_GAMEPLAY_REVIVAL.md](../docs/NATIVE_GAMEPLAY_REVIVAL.md).
 
