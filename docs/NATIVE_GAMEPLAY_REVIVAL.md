@@ -492,7 +492,7 @@ Au départ d’origine (5, 2, 5), la bille reçoit dans Newton des normales
 légèrement inclinées vers le bord. Avec des colliders à arêtes vives,
 Rapier donnait des normales verticales et la bille restait perchée.
 Sans accélérer, son centre passe sous 0,95 unité de hauteur au pas 90
-dans Newton. Les colliders corrigés passent ce seuil aux pas 99 et 89
+dans Newton. La première correction passait ce seuil aux pas 99 et 89
 dans les Levels 1 et 2.
 
 Le port arrondit uniquement la collision des blocs T et Z. Le rayon vaut
@@ -509,20 +509,48 @@ entre les deux passages de l’arrivée, avec le demi-tour validé entre les
 deux. Les écarts quadratiques moyens utilisent les positions échantillonnées
 à chaque pas, en unités source.
 
-| Arène et trajet | Newton 3.14 | Rapier corrigé | Écart moyen avant → après |
+| Arène et trajet | Newton 3.14 | Première correction Rapier | Écart quadratique moyen avant → après |
 | --- | ---: | ---: | ---: |
 | Level 1 par l’est | 40,05 s | 39,80 s | 2,53 → 0,81 |
 | Level 1 par l’ouest | 38,02 s | 37,45 s | 3,77 → 0,69 |
 | Level 2 par l’est | 32,53 s | 32,63 s | 2,83 → 1,11 |
 | Level 2 par l’ouest | 34,90 s | 34,85 s | 0,64 → 0,54 |
 
-Les deux rejeux principaux du Level 1 échouaient avant la correction.
-Un trajet supplémentaire en diagonale réduit aussi l’écart du Level 1,
-mais manque encore le volume de l’arrivée avec la commande enregistrée.
-Le pilote qui vise depuis la position courante termine ce trajet sous les
-deux moteurs. Les essais portent sur la bille, le sol, les blocs et les
-deux portes. Les collisions avec les humains et le sauvetage restent à
-qualifier.
+#### Rejeu diagonal du Level 1
+
+Sur les 2 355 pas de l’enregistrement diagonal, l’écart dépasse
+0,1 unité au pas 78, au début de la retombée depuis le rebord de départ.
+Dans la première correction, le centre est encore à 0,989 unité de
+hauteur au pas 99 alors que Newton est à 0,490. Rapier valide le demi-tour
+au pas 1 374 et arrive au pas 2 199 au coin du bloc T à (5, 13).
+Newton roule alors à x = 3,376. L’impact renvoie la bille avant la
+ligne d’arrivée.
+
+Les deux blocs qui portent le rebord de départ reçoivent un rayon de
+0,001225 unité source et un coefficient de rebond combiné de 0,375,
+proche du rebond Newton mesuré sur une surface horizontale. Le paramètre
+Newton d’amortissement 0,1045 donne une perte de 0,00209 par pas à 60 Hz
+dans `dgDynamicBody.h`. La bille du Level 1 utilise 0,1175 sous Rapier,
+calibré avec les contacts et les trois tours. Le départ diagonal redescend
+sous le seuil au pas 90, comme dans Newton. Au pas 2 199, la bille corrigée
+roule à x = 3,499 et passe à l’écart du coin. Les réglages sont portés
+par les entités sauvegardées dans le Studio.
+
+| Rejeu Level 1 | Newton 3.14 | Rapier actuel | Écart quadratique moyen première passe → actuel |
+| --- | ---: | ---: | ---: |
+| Est | 40,05 s | 39,85 s | 0,81 → 0,48 |
+| Ouest | 38,02 s | 37,58 s | 0,69 → 0,89 |
+| Diagonale | 29,87 s | 29,93 s | 1,29 → 0,13 |
+
+Sur le tour ouest, le pic d’écart descend de 2,36 à 1,79 unité malgré
+la hausse de l’écart moyen. En diagonale, il descend de 4,53 à 0,21 et
+le passage de l’arrivée va du pas 2 265 sous Newton au pas 2 267 sous
+Rapier. Les essais portent sur la bille, le sol, les blocs et les deux
+portes. Les collisions avec les humains et le sauvetage restent à qualifier.
+
+Le [rejeu diagonal exact](../scripts/fixtures/arduino-level1-diagonal.json)
+est contrôlé automatiquement sur Rapier. Le banc Newton vérifie aussi
+que les mêmes points de souris sont reproduits à partir de la DLL archivée.
 
 Pour reproduire le [banc des tours](../scripts/fixtures/arduino-full-laps.json),
 compiler le même probe x86 à côté de la DLL dans un dossier de travail.
