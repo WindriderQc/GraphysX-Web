@@ -1,0 +1,158 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { dirname, resolve } from "node:path";
+import { createInterface } from "node:readline";
+
+export const TICK_SECONDS = 1 / 60;
+const MOUSE_LEAD = 1.5;
+const LAP_SEQUENCE = ["finish", "half", "finish"];
+
+export function courseFromScene(scene) {
+  const { subjectId, finish, checkpoints, spawn } = scene.rules;
+  const ball = scene.entities.find(entity => entity.id === subjectId);
+  const floor = scene.entities.find(entity => entity.id === "ballz-floor");
+  const walls = scene.entities.filter(entity => entity.tags?.includes("wall"));
+  const scale = ball.geometry.radius / .3;
+  const [originX, , originZ] = floor.transform.position;
+  const halfSide = floor.geometry.width / scale / 2;
+  const toSource = ([x, y, z]) => [(x - originX) / scale + halfSide, y / scale, (z - originZ) / scale + halfSide];
+  const gates = [finish, checkpoints[0]].map(({ triggerId }, index) => {
+    const gate = scene.entities.find(entity => entity.id === triggerId);
+    const { width, height, depth } = gate.geometry;
+    const half = [width, height, depth].map(size => size / scale / 2);
+    const center = toSource(gate.transform.position);
+    return {
+      name: index === 0 ? "finish" : "half",
+      minimum: center.map((coordinate, axis) => coordinate - half[axis]),
+      maximum: center.map((coordinate, axis) => coordinate + half[axis]),
+    };
+  });
+  return { scene, ball, floor, walls, scale, gates, toSource, start: toSource(spawn.position) };
+}
+
+export function createRapierLapDriver(course, { AgentWorldRuntime, createAgentWorldApi, advanceNativeBallThrottle }, sharp = false) {
+  const { scene, ball, floor, walls, scale, toSource } = course;
+  const { arrowId, ...steering } = ball.steering;
+  assert.ok(arrowId);
+  const track = sharp ? walls.map(wall => ({ ...wall, physics: { ...wall.physics, boxEdgeRadius: 0 } })) : walls;
+  const runtime = new AgentWorldRuntime({
+    schema: scene.schema, id: "arduino-lap-test", label: "ArduinoGUI contact test",
+    environment: { ground: { visible: false }, physics: scene.environment.physics },
+    entities: [floor, ...track, { ...ball, steering }],
+  });
+  const api = createAgentWorldApi(runtime);
+  api.pause(true);
+  const object = runtime.getEntityObject(ball.id);
+  let throttle = 0;
+  return {
+    advance({ heading, held }) {
+      throttle = advanceNativeBallThrottle(throttle, held, TICK_SECONDS);
+      assert.ok(api.steerLive(ball.id, { headingDegrees: heading, thrust: throttle, turn: 0 }).ok);
+      assert.ok(api.step(TICK_SECONDS).ok);
+      return {
+        position: toSource(object.position.toArray()),
+        velocity: api.query({ ids: [ball.id] })[0].physics.linearVelocity.map(value => value / scale),
+      };
+    },
+    close: () => runtime.dispose(),
+  };
+}
+
+export async function createNewtonLapDriver(executable, grid, course) {
+  const exe = resolve(executable);
+  const child = spawn(exe, ["--arduino-drive", resolve(grid)], {
+    cwd: dirname(exe), windowsHide: true, stdio: ["pipe", "pipe", "inherit"],
+  });
+  await once(child, "spawn");
+  const exited = once(child, "exit");
+  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+  async function read() {
+    const line = await lines.next();
+    assert.ok(!line.done, "Newton course probe closed its output");
+    return JSON.parse(line.value);
+  }
+  async function close() {
+    child.stdin.end();
+    const [status] = await exited;
+    assert.equal(status, 0, "Newton course probe failed");
+  }
+  try {
+    const ready = await read();
+    assert.equal(ready.version, 314);
+    assert.equal(ready.blocks, course.walls.length);
+    return {
+      async advance({ heading, held }) {
+        child.stdin.write(`${heading} ${Number(held)}\n`);
+        return read();
+      },
+      close,
+    };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+function heading(dx, dz) {
+  return (Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360;
+}
+
+function pickToward(state, target, tick) {
+  if (tick <= 60) return { heading: 270, held: false };
+  const dx = target[0] - state.position[0], dz = target[1] - state.position[2];
+  const distance = Math.hypot(dx, dz);
+  if (distance < 1e-9) return { heading: 0, held: false };
+  const speed = Math.min(3, Math.sqrt(2 * distance));
+  const vx = dx * speed / distance - state.velocity[0], vz = dz * speed / distance - state.velocity[2];
+  return { heading: heading(vx, vz), held: Math.hypot(vx, vz) > .12 };
+}
+
+function inside(position, gate) {
+  return position.every((n, axis) => n >= gate.minimum[axis] && n <= gate.maximum[axis]);
+}
+
+// The shared controller aims at floor points, just like the original C++
+// mouse drive. A recording stores the absolute point and the held button.
+// During replay each engine aims from its own ball position to that point.
+export async function runArduinoLap(driver, course, waypoints, recordedPicks) {
+  let state = { position: course.start, velocity: [0, 0, 0] };
+  let waypoint = 0;
+  const positions = [], picks = [], gateTicks = [];
+  try {
+    const budget = recordedPicks?.length ?? 4400;
+    for (let tick = 1; tick <= budget; tick++) {
+      let command;
+      if (recordedPicks) {
+        const [x, z, held] = recordedPicks[tick - 1];
+        command = { heading: heading(x - state.position[0], z - state.position[2]), held };
+      } else {
+        command = pickToward(state, waypoints[waypoint], tick);
+        const radians = command.heading * Math.PI / 180;
+        picks.push([state.position[0] + MOUSE_LEAD * Math.sin(radians), state.position[2] - MOUSE_LEAD * Math.cos(radians), command.held]);
+      }
+      state = await driver.advance(command);
+      positions.push(state.position);
+      const gate = course.gates.find(({ name }) => name === LAP_SEQUENCE[gateTicks.length]);
+      if (gate && inside(state.position, gate)) gateTicks.push(tick);
+      if (state.position[1] < -5) break;
+      if (recordedPicks) continue;
+      if (gateTicks.length === LAP_SEQUENCE.length) break;
+      const [x, z] = waypoints[waypoint];
+      if (tick > 60 && Math.hypot(state.position[0] - x, state.position[2] - z) < .48) {
+        waypoint = Math.min(waypoint + 1, waypoints.length - 1);
+      }
+    }
+  } finally {
+    await driver.close();
+  }
+  const seconds = gateTicks.length === LAP_SEQUENCE.length ? (gateTicks[2] - gateTicks[0]) * TICK_SECONDS : null;
+  return { positions, picks, gateTicks, seconds };
+}
+
+export function compareLapPositions(reference, replay) {
+  const errors = replay.positions.map((position, i) => Math.hypot(...position.map((value, axis) => value - reference.positions[i][axis])));
+  const peak = Math.max(...errors);
+  const rms = Math.sqrt(errors.reduce((sum, error) => sum + error ** 2, 0) / errors.length);
+  return { peak, rms };
+}

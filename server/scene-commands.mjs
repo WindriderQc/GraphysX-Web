@@ -115,7 +115,7 @@ export const FIELDS = Object.freeze({
     "headingDegrees", "force", "speedCap", "turnRateDegrees", "kickImpulse", "jumpImpulse", "arrowId", "arrowLift", "vehicle",
   ]),
   physics: Object.freeze([
-    "linearDamping", "angularDamping", "principalInertia", "gravityScale",
+    "linearDamping", "angularDamping", "principalInertia", "gravityScale", "boxEdgeRadius",
     "mode", "mass", "material", "friction", "restitution", "linearVelocity", "angularVelocity", "collider",
   ]),
   behaviors: Object.freeze({
@@ -187,7 +187,7 @@ export const LIMITS = Object.freeze({
   sound: Object.freeze({ volume: [0, 1], refDistance: [Number.MIN_VALUE, 1_000] }),
   terrain: Object.freeze({ heightsSamples: [2, 513] }),
   formula: Object.freeze({ molecules: [1, 10_000] }),
-  physics: Object.freeze({ mass: [0, 100_000], principalInertia: [1e-8, 1e12], friction: [0, 1], restitution: [0, 1], linearVelocity: [-10_000, 10_000], angularVelocity: [-10_000, 10_000] }),
+  physics: Object.freeze({ mass: [0, 100_000], principalInertia: [1e-8, 1e12], boxEdgeRadius: [0, 10_000], friction: [0, 1], restitution: [0, 1], linearVelocity: [-10_000, 10_000], angularVelocity: [-10_000, 10_000] }),
   interactions: Object.freeze({ impulse: [-100_000, 100_000], relativePoint: [-10_000, 10_000], volume: [0, 1], refDistance: [Number.MIN_VALUE, 1_000], targetIds: [0, 32] }),
   joint: Object.freeze({ anchor: [-10_000, 10_000], length: [0.001, 10_000], axis: [-1, 1], frameRotationDegrees: [-360_000, 360_000] }),
   ground: Object.freeze({ size: [0.001, 100_000] }),
@@ -738,6 +738,10 @@ function validatePhysics(value, label, entity) {
   if (entity.parentId) reject("Physics entities must remain at the world root");
   if (value.mass !== undefined) requireFinite(value.mass, `${label}.mass`, ...LIMITS.physics.mass);
   if (value.principalInertia != null) requireVector(value.principalInertia, 3, `${label}.principalInertia`, ...LIMITS.physics.principalInertia);
+  if (value.boxEdgeRadius !== undefined) {
+    requireFinite(value.boxEdgeRadius, `${label}.boxEdgeRadius`, ...LIMITS.physics.boxEdgeRadius);
+    if (value.boxEdgeRadius > 0 && (entity.type !== "box" || value.mode !== "static")) reject("Only static boxes accept a boxEdgeRadius");
+  }
   for (const key of ["linearDamping", "angularDamping"]) if (value[key] !== undefined) requireFinite(value[key], `${label}.${key}`, 0, 100);
   if (value.gravityScale !== undefined) requireFinite(value.gravityScale, `${label}.gravityScale`, 0, 10);
   if (value.material !== undefined && !ENUMS.physicsMaterials.includes(value.material)) {

@@ -399,6 +399,8 @@ export type AgentWorldPhysics = {
   mass?: number;
   /** Optional moments about the local axes of a dynamic body. Null restores geometry-derived inertia. */
   principalInertia?: AgentWorldVector3 | null;
+  /** Corner radius of a fixed box collider in local geometry units. Zero uses sharp edges. */
+  boxEdgeRadius?: number;
   material?: AgentWorldPhysicsMaterial;
   friction?: number;
   restitution?: number;
@@ -1055,6 +1057,7 @@ export type AgentWorldEntityState = {
     mode: AgentWorldPhysicsMode;
     mass: number;
     material: AgentWorldPhysicsMaterial;
+    boxEdgeRadius?: number;
     linearVelocity: AgentWorldVector3;
     angularVelocity: AgentWorldVector3;
     sleeping: boolean;
@@ -1456,6 +1459,7 @@ type ResolvedAgentWorldPhysics = {
   mode: AgentWorldPhysicsMode;
   mass: number;
   principalInertia?: AgentWorldVector3;
+  boxEdgeRadius?: number;
   material: AgentWorldPhysicsMaterial;
   friction: number;
   restitution: number;
@@ -5005,6 +5009,7 @@ export class AgentWorldRuntime {
           mode: runtime.definition.physics.mode,
           mass: runtime.definition.physics.mass,
           material: runtime.definition.physics.material,
+          ...(runtime.definition.physics.boxEdgeRadius && { boxEdgeRadius: runtime.definition.physics.boxEdgeRadius }),
           linearVelocity: roundPhysicsVector(this.physicsScratch.linearVelocity),
           angularVelocity: roundPhysicsVector(this.physicsScratch.angularVelocity),
           sleeping: this.physicsWorld.readSleepState(runtime.body) === "sleeping",
@@ -6017,6 +6022,13 @@ function resolvePhysics(
   if (source.gravityScale !== undefined && (!Number.isFinite(source.gravityScale) || source.gravityScale < 0 || source.gravityScale > 10)) {
     throw new Error("Physics gravityScale must be between 0 and 10");
   }
+  const edgeRadius = source.boxEdgeRadius ?? 0;
+  if (!Number.isFinite(edgeRadius) || edgeRadius < 0 || edgeRadius > 10_000) {
+    throw new Error("Physics boxEdgeRadius must be between 0 and 10000");
+  }
+  if (edgeRadius > 0 && (entityType !== "box" || source.mode !== "static")) {
+    throw new Error("Only static boxes accept a boxEdgeRadius");
+  }
   const inertia = source.principalInertia ?? undefined;
   if (inertia !== undefined && (!Array.isArray(inertia) || inertia.length !== 3
     || inertia.some(value => !Number.isFinite(value) || value < 1e-8 || value > 1e12))) {
@@ -6026,6 +6038,7 @@ function resolvePhysics(
     mode: source.mode,
     mass: source.mode === "dynamic" ? Math.max(0.001, requestedMass) : 0,
     ...(inertia && { principalInertia: [...inertia] }),
+    ...(edgeRadius > 0 && { boxEdgeRadius: edgeRadius }),
     material,
     friction: clamp(source.friction ?? PHYSICS_MATERIAL_PRESETS[material].friction, 0, 1),
     restitution: clamp(source.restitution ?? PHYSICS_MATERIAL_PRESETS[material].restitution, 0, 1),
@@ -6103,6 +6116,7 @@ function createPhysicsBody(
       : [geometry.width, geometry.height, geometry.depth] as AgentWorldVector3;
     shapes.push({
       kind: "box",
+      ...(physics.boxEdgeRadius && { edgeRadius: physics.boxEdgeRadius * Math.min(...scale) }),
       halfExtents: {
         x: Math.max(0.001, dimensions[0] * scale[0] / 2),
         y: Math.max(0.001, dimensions[1] * scale[1] / 2),

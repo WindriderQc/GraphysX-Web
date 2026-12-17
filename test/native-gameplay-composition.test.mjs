@@ -11,11 +11,16 @@ import { CatmullRomCurve3, Euler, Vector3 } from 'three';
 import {build} from 'vite';
 import {validateStoredSceneDefinition} from '../server/scene-commands.mjs';
 import {productAssetManifest} from '../scripts/product-assets.mjs';
+import {
+ TICK_SECONDS, compareLapPositions, courseFromScene, createNewtonLapDriver, createRapierLapDriver, runArduinoLap,
+} from '../scripts/arduino-lap-replay.mjs';
 const out=await fs.mkdtemp(path.join(tmpdir(),'graphysx-native-gameplay-contract-'));
 await build({configFile:false,publicDir:false,logLevel:'silent',ssr:{noExternal:true},build:{ssr:true,outDir:out,minify:false,rollupOptions:{input:{contract:'test/fixtures/native-gameplay-contract-entry.ts'},output:{format:'es',entryFileNames:'[name].mjs'}}}});
 const {composeNativeGame,parseLevelAscii,AgentWorldRuntime,createAgentWorldApi,sampleRescuePath,advanceNativeBallThrottle}=await import(pathToFileURL(path.join(out,'contract.mjs')).href);
 after(async()=>{const relative=path.relative(path.resolve(tmpdir()),path.resolve(out));assert.ok(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative)&&path.basename(out).startsWith('graphysx-native-gameplay-contract-'));await fs.rm(out,{recursive:true,force:true});});
 const source=JSON.parse(await fs.readFile('public/assets/ports/native-gameplay-v6.json')),unity=JSON.parse(await fs.readFile('public/assets/ports/archive-ballz18.json'));
+const fullLaps = JSON.parse(await fs.readFile('scripts/fixtures/arduino-full-laps.json', 'utf8'));
+const lapRuntime = { AgentWorldRuntime, createAgentWorldApi, advanceNativeBallThrottle };
 const tv3dFlight = JSON.parse(await fs.readFile('scripts/fixtures/suzanne-airplane/tv3d-motion.json', 'utf8'));
 function compose(id){const runtime=new AgentWorldRuntime({schema:'graphysx.agent-world/v2',id:'source-contract',label:'Source contract',entities:[]}),base=createAgentWorldApi(runtime),api=new Proxy(base,{get(target,key){if(key==='levels')throw Error('Native selection must not access personal level storage');return target[key];}});try{composeNativeGame(api,source,source.profiles.find(p=>p.id===id),unity);return api.exportDocument();}finally{runtime.dispose();}}
 test('Metal03 alternatives preserve the three archive bytes and target only Level 3 Two Way platforms', async () => {
@@ -199,6 +204,7 @@ test('ArduinoGUI reproduces the pinned grids without Cup boundaries, second crow
   const positions = new Set(blocks.map(e => {
    assert.equal(e.geometry.height, scale);
    assert.equal(e.physics.material, index === 2 ? 'ground' : 'wall');
+   assert.equal(e.physics.boxEdgeRadius, index === 2 ? undefined : scale * fullLaps.edgeRadiusSourceUnits[index + 1]);
    return e.transform.position.map(v => v.toFixed(4)).join();
   }));
   for (const [z,row] of rows.entries()) for (const [x,tile] of [...row].entries()) {
@@ -250,6 +256,60 @@ test('ArduinoGUI composes and serializes the source floor, walls and gate colors
 test('ArduinoGUI contacts reproduce the archived Newton probe at both scales', () => {
  execFileSync(process.execPath, ['scripts/probe-suzanne-contacts.mjs', 'scripts/fixtures/arduino-contacts.json'], { stdio: 'pipe' });
 });
+
+test('ArduinoGUI leaves the original start seam and completes both full lap routes', async () => {
+ for (const level of [1, 2]) {
+  const scene = compose(`arduino-level${level}`);
+  const course = courseFromScene(scene);
+  const falling = createRapierLapDriver(course, lapRuntime);
+  let releaseTick = 0;
+  try {
+   for (let tick = 1; tick <= 120; tick++) {
+    const { position } = falling.advance({ heading: 0, held: false });
+    if (position[1] < .95) {
+     releaseTick = tick;
+     assert.ok(position[level === 1 ? 2 : 0] < 5, 'Ball should fall outward from the source ledge');
+     break;
+    }
+   }
+  } finally {
+   falling.close();
+  }
+  assert.ok(releaseTick > 0 && Math.abs(releaseTick - fullLaps.seamReleaseTick) <= 12, `Level ${level} seam release tick ${releaseTick}`);
+  for (const route of fullLaps.routes) {
+   const lap = await runArduinoLap(createRapierLapDriver(course, lapRuntime), course, route.waypoints);
+   const [start, , finish] = route.newtonGateTicks[level];
+   assert.equal(lap.gateTicks.length, 3, `Level ${level}, ${route.id}`);
+   assert.ok(Math.abs(lap.seconds - (finish - start) * TICK_SECONDS) < .6, `Level ${level}, ${route.id} duration ${lap.seconds}`);
+  }
+ }
+});
+
+if (process.env.GRAPHYSX_NEWTON_LAP_PROBE) {
+ test('ArduinoGUI replays two native mouse tapes on each board with improved junction contacts', async context => {
+  const executable = path.resolve(process.env.GRAPHYSX_NEWTON_LAP_PROBE);
+  const archive = process.env.GRAPHYSX_NEWTON_ARCHIVE;
+  assert.ok(archive, 'Set GRAPHYSX_NEWTON_ARCHIVE to the historical StockRoom checkout');
+  const dll = await fs.readFile(path.join(path.dirname(executable), 'newton_d.dll'));
+  assert.equal(createHash('sha256').update(dll).digest('hex'), fullLaps.newtonDllSha256);
+  for (const level of [1, 2]) {
+   const course = courseFromScene(compose(`arduino-level${level}`));
+   for (const route of fullLaps.routes) {
+    const grid = path.join(archive, 'StockRoom', `Level${level}_base.ASCII`);
+    const native = await runArduinoLap(await createNewtonLapDriver(executable, grid, course), course, route.waypoints);
+    assert.deepEqual(native.gateTicks, route.newtonGateTicks[level]);
+    const sharp = await runArduinoLap(createRapierLapDriver(course, lapRuntime, true), course, route.waypoints, native.picks);
+    const rounded = await runArduinoLap(createRapierLapDriver(course, lapRuntime), course, route.waypoints, native.picks);
+    const before = compareLapPositions(native, sharp);
+    const after = compareLapPositions(native, rounded);
+    assert.equal(rounded.gateTicks.length, 3, `Level ${level}, ${route.id}`);
+    assert.ok(after.rms < before.rms, `Level ${level}, ${route.id} RMS ${before.rms} to ${after.rms}`);
+    context.diagnostic(JSON.stringify({ level, route: route.id, native: native.seconds, sharp: sharp.seconds,
+     rounded: rounded.seconds, before, after }));
+   }
+  }
+ });
+}
 
 test('ArduinoGUI follows the archived Newton course replay away from the start seam', async () => {
  const baseline = JSON.parse(await fs.readFile('scripts/fixtures/arduino-course-newton.json', 'utf8'));

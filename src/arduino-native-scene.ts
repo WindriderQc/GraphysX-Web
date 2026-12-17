@@ -18,6 +18,9 @@ export const ARDUINO_METAL03_VARIANTS = ["a", "b", "c"].map(variant => ({
 const FINISH_RED = "#ff0000";
 const HALFWAY_BLUE = "#0000ff";
 const FLOOR_REPEAT: [number, number] = [6, 6];
+// Level 1 uses Newton's documented tolerance. Level 2's Z-block contacts
+// match the native release timing more closely with a 0.0013-unit radius.
+const ARDUINO_WALL_EDGE_RADII = [1 / 1024, .0013] as const;
 
 // PhysGeom::matrix_setMass uses the radius on each axis. CLSceneEditor
 // never calls loadPhysmat, so both pairs retain the Newton defaults.
@@ -109,7 +112,11 @@ export function composeArduinoRules(
         const [x, , z] = entity.transform.position;
         return withArduinoMaterial({
           ...entity, transform: { position: [x, scale / 2, z] },
-          physics: contacts.wall,
+          // A tiny inset-rounded Rapier collider reproduces the outward
+          // landing normals measured at the original T/Z block joins.
+          physics: levelIndex < 2
+            ? { ...contacts.wall, boxEdgeRadius: ARDUINO_WALL_EDGE_RADII[levelIndex] * scale }
+            : contacts.wall,
           geometry: { width: scale, height: scale, depth: scale },
         }, levelIndex);
       }

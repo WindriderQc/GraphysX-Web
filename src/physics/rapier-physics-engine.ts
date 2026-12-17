@@ -741,8 +741,14 @@ function prepareShape(source: PhysicsShapeDefinition): PreparedShape {
     const x = positive(source.halfExtents.x, "Box half extent X");
     const y = positive(source.halfExtents.y, "Box half extent Y");
     const z = positive(source.halfExtents.z, "Box half extent Z");
+    // Rapier expands its cuboid core by the rounding radius. Inset the core
+    // so rounding an edge never expands the original faces or box bounds.
+    const radius = Math.min(nonNegative(source.edgeRadius ?? 0, "Box edge radius"), Math.min(x, y, z) * 0.999);
+    const descriptor = radius > 0
+      ? RAPIER.ColliderDesc.roundCuboid(x - radius, y - radius, z - radius, radius)
+      : RAPIER.ColliderDesc.cuboid(x, y, z);
     return placedShape(
-      RAPIER.ColliderDesc.cuboid(x, y, z),
+      descriptor,
       placement.offset,
       placement.rotation,
       { kind: "finite", center: { x: 0, y: 0, z: 0 }, halfExtents: { x, y, z } },

@@ -383,7 +383,7 @@ Rejouer avec `node scripts/probe-suzanne-contacts.mjs scripts/fixtures/arduino-c
 Le Web utilise une impulsion de 275 × échelle / 60 sur contact au sol ou
 plateforme, vitesse verticale ≤ 0,2. Il ne reprend pas le compteur statique
 de `zk_groundContactProcess`. L’appel de création sur B est commenté.
-Le [rejeu des trois grilles](../scripts/fixtures/arduino-course-newton.json)
+Le [premier rejeu des trois grilles](../scripts/fixtures/arduino-course-newton.json)
 utilise les ASCII d’origine et leur sol carré. Compiler le même banc x86,
 puis exécuter `--arduino-course <fichier ASCII> true`. Ajouter
 `--center-spawn` pour le départ témoin au centre d’une case. Le test
@@ -393,19 +393,56 @@ dans le runtime Rapier avec les vrais colliders. La bille se pose pendant
 et termine avec 60 pas de couple à l’ouest. Les positions sont comparées
 chaque quart de seconde en unités d’origine.
 
-| Grille | Blocs | Écart maximal au départ d’origine | Écart maximal avec départ centré |
+| Grille | Blocs | Écart maximal au départ d’origine avant correction | Écart maximal avec départ centré avant correction |
 | --- | --- | --- | --- |
 | 1 | 106 | 2,422 | 0,174 |
 | 2 | 140 | 4,900 | 0,127 |
 | 3 | 178 | 0,214 | 0,188 |
 
-Au départ d’origine (5, 2, 5), la bille touche une jonction de cases.
-Newton lui donne un léger mouvement latéral à la réception. Rapier la
-stabilise sur la jonction. Elle quitte alors le sommet par des côtés
-différents sur les Levels 1 et 2. Les valeurs de masse, de frottement, de
-rebond et le point de départ sont conservés. Le banc isole le roulement
-et les contacts avec le plateau. Les collisions avec les humains, le
-sauvetage et le chronométrage d’un tour complet restent à qualifier.
+### Tours complets et sorties de jonction des Levels 1 et 2
+
+Au départ d’origine (5, 2, 5), la bille reçoit dans Newton des normales
+légèrement inclinées vers le bord. Avec des colliders à arêtes vives,
+Rapier donnait des normales verticales et la bille restait perchée.
+Sans accélérer, son centre passe sous 0,95 unité de hauteur au pas 90
+dans Newton. Les colliders corrigés passent ce seuil aux pas 99 et 89
+dans les Levels 1 et 2.
+
+Le port arrondit uniquement la collision des blocs T et Z. Le rayon vaut
+1/1024 unité source sur le Level 1, la tolérance de `dgContactSolver.h`.
+Sur le Level 2, 0,0013 unité reproduit mieux la chute et les trajectoires
+mesurées. Les faces conservent leurs dimensions grâce à un noyau de
+collider légèrement réduit. Le rayon fait partie de la physique
+enregistrée dans le Studio.
+
+Le banc conduit d’abord Newton sur les grilles originales avec le couple
+de `ZombieKiller.cpp`. Rapier rejoue ensuite les mêmes points de souris
+sur le sol et les mêmes activations de couple à 60 Hz. Le temps se mesure
+entre les deux passages de l’arrivée, avec le demi-tour validé entre les
+deux. Les écarts quadratiques moyens utilisent les positions échantillonnées
+à chaque pas, en unités source.
+
+| Arène et trajet | Newton 3.14 | Rapier corrigé | Écart moyen avant → après |
+| --- | ---: | ---: | ---: |
+| Level 1 par l’est | 40,05 s | 39,80 s | 2,53 → 0,81 |
+| Level 1 par l’ouest | 38,02 s | 37,45 s | 3,77 → 0,69 |
+| Level 2 par l’est | 32,53 s | 32,63 s | 2,83 → 1,11 |
+| Level 2 par l’ouest | 34,90 s | 34,85 s | 0,64 → 0,54 |
+
+Les deux rejeux principaux du Level 1 échouaient avant la correction.
+Un trajet supplémentaire en diagonale réduit aussi l’écart du Level 1,
+mais manque encore le volume de l’arrivée avec la commande enregistrée.
+Le pilote qui vise depuis la position courante termine ce trajet sous les
+deux moteurs. Les essais portent sur la bille, le sol, les blocs et les
+deux portes. Les collisions avec les humains et le sauvetage restent à
+qualifier.
+
+Pour reproduire le [banc des tours](../scripts/fixtures/arduino-full-laps.json),
+compiler le même probe x86 à côté de la DLL dans un dossier de travail.
+`GRAPHYSX_NEWTON_LAP_PROBE` pointe vers cet exécutable et
+`GRAPHYSX_NEWTON_ARCHIVE` vers le dépôt historique qui contient StockRoom.
+Lancer `node --test test/native-gameplay-composition.test.mjs` avec ces
+deux variables pour exécuter aussi le rejeu Newton.
 
 ## Les helpers d’ArduinoGUI retrouvés
 

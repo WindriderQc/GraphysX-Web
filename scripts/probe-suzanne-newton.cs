@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Web.Script.Serialization;
@@ -61,6 +62,10 @@ internal static class SuzanneNewtonProbe
     [DllImport(Library, CallingConvention = Convention)] private static extern IntPtr NewtonBodyGetFirstContactJoint(IntPtr body);
     [DllImport(Library, CallingConvention = Convention)] private static extern IntPtr NewtonBodyGetNextContactJoint(IntPtr body, IntPtr joint);
     [DllImport(Library, CallingConvention = Convention)] private static extern int NewtonContactJointGetContactCount(IntPtr joint);
+    [DllImport(Library, CallingConvention = Convention)] private static extern IntPtr NewtonContactJointGetFirstContact(IntPtr joint);
+    [DllImport(Library, CallingConvention = Convention)] private static extern IntPtr NewtonContactJointGetNextContact(IntPtr joint, IntPtr contact);
+    [DllImport(Library, CallingConvention = Convention)] private static extern IntPtr NewtonContactGetMaterial(IntPtr contact);
+    [DllImport(Library, CallingConvention = Convention)] private static extern void NewtonMaterialGetContactPositionAndNormal(IntPtr material, IntPtr body, out Vector position, out Vector normal);
     [DllImport(Library, CallingConvention = Convention)] private static extern int NewtonJointIsActive(IntPtr joint);
     [DllImport(Library, CallingConvention = Convention)] private static extern int NewtonMaterialGetDefaultGroupID(IntPtr world);
     [DllImport(Library, CallingConvention = Convention)] private static extern int NewtonMaterialCreateGroupID(IntPtr world);
@@ -77,40 +82,102 @@ internal static class SuzanneNewtonProbe
         return body;
     }
 
-    private static object ArduinoCourse(string ascii, bool floor, bool centerSpawn)
+    private static IntPtr CreateArduinoCourse(IntPtr world, string[] rows, bool floor, Vector spawn, out int blocks)
     {
         // SceneEditor::BuildASCIIScene puts the cubes at half-cell centres.
         // The trial keeps their native sizes and the square addFloor(size.x) below them.
+        int width = rows[0].Length;
+        NewtonSetThreadsCount(world, 1);
+        int ground = NewtonMaterialCreateGroupID(world);
+        int walls = NewtonMaterialCreateGroupID(world);
+        int ballGroup = NewtonMaterialCreateGroupID(world);
+        blocks = 0;
+        if (floor)
+            Body(world, NewtonCreateBox(world, width, 2, width, 0, IntPtr.Zero), ground,
+                new Vector(width / 2f, -1, width / 2f));
+        for (int row = 0; row < rows.Length; row++)
+        {
+            if (rows[row].Length != width) throw new InvalidDataException("Ragged ASCII course.");
+            for (int column = 0; column < width; column++)
+            {
+                char symbol = rows[row][column];
+                if ("#M$rTZz".IndexOf(symbol) < 0) continue;
+                int group = "M$r".IndexOf(symbol) >= 0 ? ground : walls;
+                Body(world, NewtonCreateBox(world, 1, 1, 1, 0, IntPtr.Zero), group,
+                    new Vector(column + .5f, .5f, row + .5f));
+                blocks++;
+            }
+        }
+        var ball = Body(world, NewtonCreateSphere(world, Radius, 0, IntPtr.Zero), ballGroup, spawn);
+        NewtonBodySetMassMatrix(ball, 1, Inertia, Inertia, Inertia);
+        NewtonBodySetForceAndTorqueCallback(ball, ApplyCourseControls);
+        return ball;
+    }
+
+    private static void SetCourseControls(ref float throttle, double radians, bool held)
+    {
+        throttle = Math.Max(0, Math.Min(.5f, throttle + (held ? .05f : -.05f)));
+        courseTorque = new Vector(-(float)Math.Cos(radians) * throttle, 0, -(float)Math.Sin(radians) * throttle);
+    }
+
+    private static void DriveArduinoCourse(string ascii, Vector spawn, Vector velocity)
+    {
+        var rows = File.ReadAllLines(ascii);
+        var world = NewtonCreate();
+        var json = new JavaScriptSerializer();
+        try
+        {
+            int blocks;
+            var ball = CreateArduinoCourse(world, rows, true, spawn, out blocks);
+            NewtonBodySetVelocity(ball, ref velocity);
+            Console.WriteLine(json.Serialize(new { width = rows[0].Length, rows = rows.Length, blocks, version = NewtonWorldGetVersion() }));
+            float throttle = 0;
+            string command;
+            while ((command = Console.ReadLine()) != null)
+            {
+                var input = command.Split(' ');
+                if (input.Length != 2 || (input[1] != "0" && input[1] != "1"))
+                    throw new ArgumentException("Each course input is <heading degrees> <button held 0|1>.");
+                double radians = double.Parse(input[0], CultureInfo.InvariantCulture) * Math.PI / 180;
+                SetCourseControls(ref throttle, radians, input[1] == "1");
+                NewtonUpdate(world, Tick);
+                Vector p, v;
+                NewtonBodyGetPosition(ball, out p);
+                NewtonBodyGetVelocity(ball, out v);
+                var normals = new List<float[]>();
+                for (var joint = NewtonBodyGetFirstContactJoint(ball); joint != IntPtr.Zero; joint = NewtonBodyGetNextContactJoint(ball, joint))
+                {
+                    if (NewtonJointIsActive(joint) == 0) continue;
+                    for (var contact = NewtonContactJointGetFirstContact(joint); contact != IntPtr.Zero; contact = NewtonContactJointGetNextContact(joint, contact))
+                    {
+                        Vector point, normal;
+                        NewtonMaterialGetContactPositionAndNormal(NewtonContactGetMaterial(contact), ball, out point, out normal);
+                        normals.Add(normal.Array());
+                    }
+                }
+                Console.WriteLine(json.Serialize(new { position = p.Array(), velocity = v.Array(), normals }));
+            }
+        }
+        finally { NewtonDestroy(world); }
+    }
+
+    private static Vector ParseVector(string[] args, int start)
+    {
+        return new Vector(float.Parse(args[start], CultureInfo.InvariantCulture),
+            float.Parse(args[start + 1], CultureInfo.InvariantCulture),
+            float.Parse(args[start + 2], CultureInfo.InvariantCulture));
+    }
+
+    private static object ArduinoCourse(string ascii, bool floor, bool centerSpawn)
+    {
         var rows = File.ReadAllLines(ascii);
         var width = rows[0].Length;
         var world = NewtonCreate();
         try
         {
-            NewtonSetThreadsCount(world, 1);
-            int ground = NewtonMaterialCreateGroupID(world);
-            int walls = NewtonMaterialCreateGroupID(world);
-            int ballGroup = NewtonMaterialCreateGroupID(world);
-            int blocks = 0;
-            if (floor)
-                Body(world, NewtonCreateBox(world, width, 2, width, 0, IntPtr.Zero), ground,
-                    new Vector(width / 2f, -1, width / 2f));
-            for (int row = 0; row < rows.Length; row++)
-            {
-                if (rows[row].Length != width) throw new InvalidDataException("Ragged ASCII course.");
-                for (int column = 0; column < width; column++)
-                {
-                    char symbol = rows[row][column];
-                    if ("#M$rTZz".IndexOf(symbol) < 0) continue;
-                    int group = "M$r".IndexOf(symbol) >= 0 ? ground : walls;
-                    Body(world, NewtonCreateBox(world, 1, 1, 1, 0, IntPtr.Zero), group,
-                        new Vector(column + .5f, .5f, row + .5f));
-                    blocks++;
-                }
-            }
             var spawn = centerSpawn ? new Vector(5.5f, 2, 5.5f) : new Vector(5, 2, 5);
-            var ball = Body(world, NewtonCreateSphere(world, Radius, 0, IntPtr.Zero), ballGroup, spawn);
-            NewtonBodySetMassMatrix(ball, 1, Inertia, Inertia, Inertia);
-            NewtonBodySetForceAndTorqueCallback(ball, ApplyCourseControls);
+            int blocks;
+            var ball = CreateArduinoCourse(world, rows, floor, spawn, out blocks);
 
             // Fixed world directions stand in for successive valid TV3D floor
             // picks. Both ports ramp the archived throttle at 60 updates/s.
@@ -129,8 +196,7 @@ internal static class SuzanneNewtonProbe
                 double radians = phase.heading * Math.PI / 180;
                 for (int i = 0; i < phase.ticks; i++)
                 {
-                    throttle = Math.Max(0, Math.Min(.5f, throttle + (phase.held ? .05f : -.05f)));
-                    courseTorque = new Vector(-(float)Math.Cos(radians) * throttle, 0, -(float)Math.Sin(radians) * throttle);
+                    SetCourseControls(ref throttle, radians, phase.held);
                     NewtonUpdate(world, Tick);
                     step++;
                     Vector p, v, omega;
@@ -222,6 +288,15 @@ internal static class SuzanneNewtonProbe
         arduino = Array.IndexOf(args, "--arduino") >= 0;
         var version = NewtonWorldGetVersion();
         if (version != 314) throw new InvalidOperationException("Expected the archived Newton 3.14 build.");
+        if (args.Length > 0 && args[0] == "--arduino-drive")
+        {
+            if (args.Length != 2 && args.Length != 8)
+                throw new ArgumentException("Usage: --arduino-drive <ASCII file> [x y z vx vy vz]");
+            var spawn = args.Length == 8 ? ParseVector(args, 2) : new Vector(5, 2, 5);
+            var velocity = args.Length == 8 ? ParseVector(args, 5) : new Vector(0, 0, 0);
+            DriveArduinoCourse(args[1], spawn, velocity);
+            return;
+        }
         if (args.Length > 0 && args[0] == "--arduino-course")
         {
             var centerSpawn = args.Length == 4 && args[3] == "--center-spawn";
