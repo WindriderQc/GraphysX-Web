@@ -1,4 +1,5 @@
 import type { AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
+import { ARDUINO_CAN_ROTATION_TAG } from "./arduino-can-contacts";
 import type { AgentWorldRulesDefinition } from "./agent-world-rules";
 import motion from "./content/arduino-human-motion.json";
 import evidence from "./content/arduino-native.json";
@@ -273,6 +274,7 @@ export function composeArduinoRules(
       geometry: { radius: .2 * scale, height: .5 * scale, radialSegments: 16 },
       material: { color: "#ffffff", texture: { id: "arduino-coke" } },
       physics: levelIndex === 2 ? levelThreeCanPhysics(scale, contacts.ball.mass) : { mode: "dynamic", mass: .01 },
+      ...(levelIndex === 2 && { tags: [ARDUINO_CAN_ROTATION_TAG] }),
     });
   }
   const { spawnInset, spawnY, radius: humanRadius, mass, force } = motion.actor;

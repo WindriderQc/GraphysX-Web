@@ -1,5 +1,5 @@
 import { courseFromScene, runArduinoLap } from "./arduino-lap-replay.mjs";
-import { checkImpact, impacts, measureImpact, prepareImpact } from "./arduino-impact-replay.mjs";
+import { checkImpact, checkCanSpin, cokeContacts, impacts, measureImpact, prepareImpact } from "./arduino-impact-replay.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -219,6 +219,14 @@ async function play(level, stage) {
     const replay = await page.evaluate(measureImpact, prepareImpact(original, trial));
     assert.equal(replay.lap, 0);
     result.impacts.push(checkImpact(trial, replay));
+  }
+  if (level === 3) {
+    const trial = cokeContacts.spin.cases.find(t => t.name === "fast-stack-z");
+    const replay = await page.evaluate(measureImpact, prepareImpact(original, trial));
+    assert.equal(replay.lap, 0);
+    result.cokeSpin = checkCanSpin(trial, replay);
+    assert.ok(result.cokeSpin.peak > 40);
+    console.log(stage, JSON.stringify(result.cokeSpin));
   }
   console.log(stage, result.impacts.map(({ name, firstMotion }) => [name, firstMotion]));
 }

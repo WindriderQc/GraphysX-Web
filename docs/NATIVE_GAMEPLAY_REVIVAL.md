@@ -855,6 +855,76 @@ Les chemins Newton sont relatifs à `Deps/Include/Newton` de la révision
 historique citée plus haut. Empreintes SHA-256 des entrées du banc
 dans [le relevé source](../scripts/fixtures/arduino-impact-sources.json).
 
+
+#### Grands chocs, chute et tour avec les dix canettes
+
+Le banc x86 accepte désormais `--arduino-can-spin <StockRoom>`,
+`--arduino-can-cascade <StockRoom>` et
+`--arduino-drive-cans <Level3_base.ASCII>`. Les nouveaux essais recréent
+les 178 cellules avant le sol, la piste orientée à 90 degrés et la bille.
+Les canettes utilisent ensuite le groupe par défaut de Newton.
+`GraphysX/PhysMatCache.h:25` et `PhysMatCache.cpp:19–41` fixent pour la
+paire défaut/défaut la souplesse à 0,05, le rebond à 0,4 et les
+frottements statique et cinétique à 1 et 0,5. Cette paire concerne notamment
+les contacts entre canettes. Les quinze traces contrôlées précédentes
+restent reproductibles avec leurs groupes d'essai.
+
+Dans `dgBody.cpp:38,298–318`, Newton réduit le vecteur de vitesse angulaire
+par des facteurs successifs de 0,9 jusqu'à ce que la rotation par pas soit
+inférieure ou égale à 45 degrés. La DLL confirme ce facteur sur une canette
+lancée à 90 rad/s. Elle ressort du premier pas à 42,957 rad/s.
+Les dix canettes du Level 3 portent désormais le tag
+`arduino-newton-can-rotation`. Le Studio le conserve et Rapier applique
+la réduction aux vitesses sortantes à chaque pas de 60 Hz.
+
+| Choc | Pic Rapier avant | Pic Rapier corrigé |
+| --- | ---: | ---: |
+| Haut, axe X, 18 unités/s | 74,01 | 43,70 |
+| Haut, axe Z, 18 unités/s | 106,32 | 45,77 |
+| Rebord, axe X, 20 unités/s | 60,81 | 44,33 |
+| Rebord, axe Z, 20 unités/s | 76,46 | 45,42 |
+| Rebord, axe Z, 35 unités/s | 133,36 | 46,50 |
+| Pile originale, axe Z, 18 unités/s | 106,32 | 45,77 |
+
+Les vitesses du tableau sont exprimées en rad/s. Les six tests retrouvent
+le premier pas de réponse de la cible et une erreur RMS de rotation plus
+faible sur les échantillons Newton. Pour le choc à 35 unités/s, elle passe
+de 65,18 à 7,80 rad/s. La limite théorique à 60 Hz vaut 47,124 rad/s.
+Les conditions extrêmes complètent les dix chocs précédents. La rotation
+dans le pas de collision et les positions après les contacts demeurent
+dépendantes du solveur. Les cinq relevés sur 180 pas dans
+[les traces Newton](../scripts/fixtures/arduino-coke-contacts.json)
+documentent les écarts. Pour la chute d'une canette seule, l'écart de
+position après trois secondes vaut 0,759 unité. La pile après une frappe
+a une erreur RMS de position de 1,817 unité. L'essai de cylindre arrondi
+selon la tolérance de `dgCollisionCylinder.cpp` dégrade le choc avec le
+support. L'intégration de la chute libre au dernier vecteur de vitesse
+rapproche la canette seule et perturbe les chocs ou les tours déjà validés.
+
+Le [nouveau tour enregistré](../scripts/fixtures/arduino-level3-coke-lap.json)
+utilise 1 626 points visés et états du bouton, avec la pile originale en
+liberté. Le contrôleur vise la voie étroite à X = 6,32. Les deux moteurs
+terminent sur les mêmes commandes.
+
+| Moteur | Pas de passage des portes | Durée entre départ et arrivée |
+| --- | --- | ---: |
+| Newton | 401, 992, 1526 | 18,750 s |
+| Rapier | 401, 963, 1504 | 18,383 s |
+
+L'écart RMS de position sur l'ensemble du rejeu vaut 0,832 unité, le pic
+2,106 unités. Newton enregistre 209 pas de contact bille-canette, Rapier
+en relève 39. Le banc retient les 1 573 commandes du tour de grille
+isolée pour contrôler aussi les jonctions sans canettes. Ce tracé
+antérieur s'arrête après un passage de porte avec la pile active dans
+les deux moteurs. Le nouveau tracé complet et les contacts sur trois
+secondes permettent de poursuivre la comparaison des trajectoires.
+
+Le test de composition relance les relevés avec la DLL archivée si
+`GRAPHYSX_NEWTON_LAP_PROBE` et `GRAPHYSX_NEWTON_ARCHIVE` sont renseignées.
+Le test Chromium du jeu et de la réouverture à froid du Studio couvre
+également le choc à 18 unités/s contre la pile. Les anciennes créations
+conservent leurs paramètres enregistrés.
+
 ## Les helpers d’ArduinoGUI retrouvés
 
 Le dépôt historique du Datalake, à la révision `e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d`,

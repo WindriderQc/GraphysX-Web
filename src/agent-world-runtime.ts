@@ -2,6 +2,7 @@ import { resolveAgentAppearance, type AgentAppearance } from "../server/agent-ap
 import { LOCAL_SCENE_PREFIX } from "./local-scenes";
 import { BALLZ18_BOUNCE_THRESHOLD, BALLZ18_CONTACT, BALLZ18_GROUND, BALLZ18_STEP } from "./ballz18-contacts";
 import { SCENE3D_ROTATION_TAG } from "./scene3d-contacts";
+import { ARDUINO_CAN_ROTATION_REDUCTION, ARDUINO_CAN_ROTATION_TAG } from "./arduino-can-contacts";
 import type { NativeEmitterAnimationState } from "./native-emitter-animation";
 import { huntSteering, huntContacts, huntShotHit, HUNT_HUMAN, HUNT_ZOMBIE, HUNT_DEFEATED, type HuntActor, type HuntVector } from "./agent-world-hunt";
 import type { RenderDiagnosticSnapshot } from "./render-diagnostics";
@@ -3003,7 +3004,7 @@ export class AgentWorldRuntime {
     if (patch.receiveShadow !== undefined) definition.receiveShadow = patch.receiveShadow;
     if (patch.ephemeral !== undefined) definition.ephemeral = patch.ephemeral;
     const hadUnityContact = definition.tags.includes(BALLZ18_CONTACT);
-    const hadRotationLimit = definition.tags.includes(SCENE3D_ROTATION_TAG);
+    const hadRotationLimit = newtonRotationLimit(definition.tags);
     if (patch.tags) definition.tags = uniqueStrings(patch.tags);
     if (patch.intensity !== undefined) definition.intensity = clamp(patch.intensity, 0, 100);
     if (patch.distance !== undefined) definition.distance = clamp(patch.distance, 0, 1000);
@@ -3108,7 +3109,7 @@ export class AgentWorldRuntime {
     // otherwise the mesh moves and things keep landing on the old landform.
     if (patch.transform || patch.physics !== undefined || patch.parentId !== undefined || patch.terrain !== undefined || patch.mesh !== undefined
       || (patch.tags && definition.tags.includes(BALLZ18_CONTACT) !== hadUnityContact)
-      || (patch.tags && definition.tags.includes(SCENE3D_ROTATION_TAG) !== hadRotationLimit)) {
+      || (patch.tags && newtonRotationLimit(definition.tags) !== hadRotationLimit)) {
       this.rebuildPhysicsBody(runtime);
     } else if (patch.steering !== undefined && runtime.body && !this.validatingCommands) {
       this.physicsWorld.configureVehicle(runtime.body, definition.steering?.vehicle ?? null);
@@ -6024,6 +6025,10 @@ const PHYSICS_MATERIAL_PRESETS: Record<AgentWorldPhysicsMaterial, { friction: nu
 const ZERO_PHYSICS_VECTOR = Object.freeze({ x: 0, y: 0, z: 0 });
 const IDENTITY_PHYSICS_QUATERNION = Object.freeze({ x: 0, y: 0, z: 0, w: 1 });
 
+function newtonRotationLimit(tags: readonly string[]): boolean | number {
+  return tags.includes(ARDUINO_CAN_ROTATION_TAG) ? ARDUINO_CAN_ROTATION_REDUCTION : tags.includes(SCENE3D_ROTATION_TAG);
+}
+
 function physicsMaterialDefinition(physics: ResolvedAgentWorldPhysics): PhysicsMaterialDefinition {
   const preset = PHYSICS_MATERIAL_PRESETS[physics.material];
   const isPreset = physics.friction === preset.friction && physics.restitution === preset.restitution;
@@ -6191,7 +6196,7 @@ function createPhysicsBody(
       mass: physics.mass,
       ...(physics.principalInertia && { principalInertia: vectorFromTuple(physics.principalInertia) }),
       bounceThreshold: definition.tags.includes(BALLZ18_CONTACT) ? BALLZ18_BOUNCE_THRESHOLD : undefined,
-      newtonRotationLimit: definition.tags.includes(SCENE3D_ROTATION_TAG),
+      newtonRotationLimit: newtonRotationLimit(definition.tags),
       material: physicsMaterialDefinition(physics),
       linearDamping: physics.mode === "dynamic" ? physics.linearDamping ?? 0.08 : 0,
       angularDamping: physics.mode === "dynamic" ? physics.angularDamping ?? 0.08 : 0,
