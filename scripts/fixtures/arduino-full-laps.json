@@ -4,7 +4,7 @@
   "seamReleaseTick": 90,
   "edgeRadiusSourceUnits": {
     "1": 0.0009765625,
-    "2": 0.0013,
+    "2": 0.001225,
     "3": 0.0017
   },
   "routes": [

@@ -497,8 +497,8 @@ dans les Levels 1 et 2.
 
 Sur ces deux niveaux, le port arrondit la collision des blocs T et Z. Le rayon vaut
 1/1024 unité source sur le Level 1, la tolérance de `dgContactSolver.h`.
-Sur le Level 2, 0,0013 unité reproduit mieux la chute et les trajectoires
-mesurées. Les faces conservent leurs dimensions grâce à un noyau de
+Sur le Level 2, le rayon initial de 0,0013 unité passe à 0,001225 après
+les [essais au mur](#rebond-au-mur-et-chute-de-la-pile). Les faces conservent leurs dimensions grâce à un noyau de
 collider légèrement réduit. Le rayon fait partie de la physique
 enregistrée dans le Studio.
 
@@ -929,6 +929,109 @@ canettes supérieures à −2,885 unités/s. Le banc recharge les poses et véri
 les vitesses nulles des dix canettes avant de lancer le tour. Il couvre
 également le choc à 18 unités/s contre la pile. Les anciennes créations
 conservent leurs paramètres enregistrés.
+
+### Rebond au mur et chute de la pile
+
+Le [banc x86](../scripts/probe-suzanne-newton.cs) accepte
+`--arduino-response <chemin de StockRoom>`. Les mêmes variables et les
+mêmes empreintes que pour `--arduino-impacts` activent la comparaison
+exacte avec les [six traces](../scripts/fixtures/arduino-wall-stack.json).
+Deux exécutions donnent les mêmes octets. Chaque essai recrée le monde
+Newton 3.14, sur un fil, à 60 Hz, avec gravité −9,81 sur Y. La paire
+canette-canette reprend les valeurs du chargeur. Les niveaux, la bille et les cibles reprennent les constructeurs
+du banc précédent. Les tirs sont des entrées contrôlées. La séquence
+ne provient pas d’une partie enregistrée à l’époque.
+
+#### Blocs Z du Level 2
+
+La bille part de (7, 0,3, 5) vers +X et roule à la vitesse initiale v
+avec une rotation −v/0,3 autour de Z. Les humains démarrent à X = 8,
+Y = 0,3 et Z = 4,65 et 5,35. La poussée +Z reste celle du premier cap
+de `Human::ForceNTorque`. Le relevé s’arrête au pas 20 avant le virage
+aléatoire. Les blocs de la colonne 9 commencent à X = 9.
+`TouchesBlock` suit les joints actifs avec contacts sur des corps fixes
+au-dessus du sol. Le [rejeu Web](../scripts/arduino-response-replay.mjs)
+repère le changement de signe de la vitesse X entre les pas 12 et 20.
+
+| v | Premier joint Newton | Inversion Rapier | Erreur maximale de vitesse au pas 20 | Erreur maximale de rotation au pas 20 |
+| ---: | --- | --- | ---: | ---: |
+| 5 | aucun | aucune | 0,119 → 0,119 | 0,631 → 0,631 |
+| 6 | 19 et 20 | 19 et 19 | 2,241 → 1,400 | 8,382 → 3,740 |
+| 7 | 17 et 17 | 16 et 16 | 2,019 → 0,605 | 8,212 → 2,252 |
+
+Les colonnes d’erreur comparent les normes des différences de vecteurs
+en unités/s et rad/s, sur les deux cibles du banc isolé. Le rayon
+d’arête Rapier passe de 0,0013 à 0,001225 unité source sur les 140 blocs.
+La sortie de la jonction sans commande rejoint le pas 90. Les deux
+tours dirigés durent 0,30 et 0,18 s de moins que dans Newton.
+La géométrie visible et le frottement des humains restent identiques.
+Les contacts à la jonction de deux blocs sont sensibles à l’ordre de
+création des corps. Sur dix chargements de la scène complète, l’écart
+de rotation peut encore atteindre 8,68 rad/s à 6 unités/s. Le rayon
+calibré ne garantit donc pas le même gain à chaque rechargement.
+
+#### Dix canettes du Level 3 pendant 60 secondes
+
+Les essais utilisent l’ordre de construction du chargeur et les
+paramètres de `PhysMatCache` décrits plus haut. Le départ libre place
+la bille en (5, 2, 5) sans couple. Les autres départs reprennent les
+deux tirs sur la pile. Les dix corps restent dynamiques, y compris
+le premier au milieu des blocs. Le test vérifie les neuf échantillons
+communs aux relevés de 180 et 3 600 pas, canette par canette.
+
+La sortie est le premier passage sous Y = −2, sous la dalle.
+`NewtonBodyGetSleepState` (`Newton.h:895`) distingue le dernier
+endormissement continu des pauses suivies d'un redémarrage.
+Les canettes sont numérotées à partir de 1 dans l’ordre de création.
+Celles qui quittent le plateau continuent à tomber. Le reste dort
+avant la fin de la minute.
+
+| Départ | Canettes sorties et pas Newton | Dernier endormissement Newton | Erreur RMS des hauteurs à 0,4 puis 0,405 | Sorties Rapier à 0,4 puis 0,405 |
+| --- | --- | ---: | ---: | ---: |
+| Sans tir | nº 2 au pas 398 | 1 812 | 0,596 → 0,163 | 3 → 3 |
+| Quatrième canette | nº 7 au pas 1 207 | 1 086 | 0,291 → 0,192 | 4 → 2 |
+| Deuxième canette | nº 8 au pas 280, nº 5 au pas 283 | 1 418 | 0,288 → 0,246 | 2 → 4 |
+
+Pour chaque échantillon, le test classe les dix hauteurs par ordre
+croissant et ramène les valeurs négatives à zéro. La moyenne quadratique
+porte sur les dix rangs et les treize instants. Cela mesure l’affaissement
+de la pile sans donner un poids disproportionné à la distance parcourue
+sous le plateau. Les coordonnées et vitesses individuelles restent dans
+la trace. Les compteurs de sortie et de sommeil sont indépendants.
+
+Le tableau compare la restitution de Newton (0,4) au candidat Web
+(0,405) dans la scène isolée. Le document commence par le sol.
+`loadDefinition` crée les corps sans parent en ordre inverse.
+Le test rejoue aussi le document inversé, puis le plateau avec la
+piste dans les deux sens. L’erreur RMS globale varie avec l’ordre.
+
+| Création des corps | 0,4 | 0,405 |
+| --- | ---: | ---: |
+| Banc isolé, sol en dernier | 0,418 | 0,203 |
+| Banc isolé, sol en premier | 0,288 | 0,291 |
+| Plateau, canettes en premier | 0,436 | 0,328 |
+| Ordre Newton, blocs par ligne, dalle, piste, bille, canettes 1 à 10 | 0,269 | 0,273 |
+
+Dans le dernier cas, 0,405 améliore la chute libre mais dégrade les
+deux tirs. À 0,4, trois canettes sortent sans tir, deux au tir haut
+et aucune au tir bas. La position finale et le sommeil individuel
+restent sensibles à l’ordre de résolution.
+
+La remise au départ replace la bille et laisse les autres corps
+poursuivre leur chute. Le test du tour avec direction corrigée à chaque
+pas couvre trois départs après 0, 4 et 20 pas. Le contrôle distinct des
+1 626 commandes enregistrées avec les dix canettes reste déterminant.
+À 0,39, une seule porte est franchie. À 0,41, la dernière arrive 43 pas
+trop tôt, hors tolérance. À 0,405, les passages ont lieu aux pas
+404, 999 et 1 496 mais le parcours piloté dans Chromium après
+réouverture à froid du Studio manque la dernière porte.
+
+On conserve donc 0,4 pour les dix canettes. Le tour enregistré passe
+aux pas 401, 963 et 1 504 (18,383 s). Rapier relève 39 pas de contact
+avec la bille contre 209 dans Newton. L’erreur RMS sur la trajectoire
+complète vaut 0,832 unité et le pic 2,106. Chromium rejoue les six
+séquences dans le jeu et après modification de la caméra, sauvegarde et
+réouverture à froid du Studio, sans réordonner les entités sauvegardées.
 
 ## Les helpers d’ArduinoGUI retrouvés
 
