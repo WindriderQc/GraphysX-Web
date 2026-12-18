@@ -661,8 +661,8 @@ du rayon dans la formule d’inertie. Les deux sphères ont un rayon de 0,3.
 Pour des masses de 1 et 0,2, chaque axe vaut respectivement 0,0105 et
 0,0021 en unités source. Le port multiplie par le carré de l’échelle 2,4.
 Rapier recalcule la masse dès l’attache des colliders de densité nulle
-pour que la première poussée agisse. Les deux corps utilisent le frottement
-0,5 et le rebond 0,4 du banc sans `loadPhysmat`. Dans `Human.cpp` lignes
+pour que la première poussée agisse. Le premier port utilisait un frottement de 0,5 sur les deux corps et
+le rebond 0,4 du banc sans `loadPhysmat`. Dans `Human.cpp` lignes
 32 à 89, l’inscription du rappel de mort à l’arrivée est commentée.
 Le choc ne retire aucun personnage et ne donne aucun point.
 
@@ -679,7 +679,90 @@ Au sol, y = 0,3 et la bille tourne initialement à −20 rad/s sur Z.
 Le contact frontal laisse encore 15,89 rad/s d’écart de rotation chez
 l’humain au pas 12, puis 0,42 au pas 20. Pour le choc décalé de 0,4,
 l’écart passe de 8,47 à 0,31. La reprise du roulement est plus lente
-sous Rapier. Les chocs à plusieurs humains restent à mesurer.
+sous Rapier dans cette première mesure.
+
+#### Chocs simultanés et glissement après impact
+
+Le banc Newton couvre maintenant [six configurations à deux humains](../scripts/fixtures/arduino-crowd-contacts.json).
+Les vingt pas précèdent le premier changement de direction. Les cas
+parallèles, en chaîne et décalés démarrent en vol ou au sol. Dans la
+paire, la bille frappe les deux humains au pas 6 sous les deux moteurs.
+Dans les chaînes, elle frappe le premier au pas 6 et celui-ci
+transmet l’impact au second au pas 7.
+
+Dans `dgContact.cpp`, Newton utilise 0,9 pour le frottement statique
+et 0,5 pour le frottement dynamique, avec un seuil tangentiel de 0,3 unité/s.
+Le réglage Rapier des humains passe à 0,9 pour rapprocher la reprise du
+roulement. Les contacts avec la bille et le sol utilisent une combinaison
+de 0,671. Le coefficient de restitution reste 0,4. C'est une adaptation
+au coefficient unique de Rapier. Les douze essais retrouvent les mêmes
+premiers pas de contact et les mesures en vol sont identiques à la passe précédente.
+
+| Cas au sol | Écart RMS de position avant → après | Écart RMS de vitesse avant → après | Pic de l’écart de rotation des humains avant → après |
+| --- | ---: | ---: | ---: |
+| Paire | 0,056 → 0,044 | 0,448 → 0,386 | 18,71 → 15,97 |
+| Chaîne | 0,129 → 0,104 | 0,821 → 0,732 | 14,41 → 7,83 |
+| Chaîne décalée | 0,067 → 0,056 | 0,487 → 0,432 | 20,68 → 18,18 |
+
+Sur le choc frontal à un humain, l’écart de rotation au pas 12 passe de
+15,89 à 5,37 rad/s et au pas 20 de 0,42 à 0,06. Sur le choc décalé,
+il passe de 8,47 à 3,65 au pas 12 et de 0,31 à 0,44 au pas 20.
+L’écart RMS de rotation de la chaîne décalée est pratiquement stable.
+Les écarts transitoires de rotation des impacts multiples persistent.
+Le banc Chromium contrôle le transfert au sol avec les dix acteurs en
+jeu et après réouverture du Studio.
+
+### Retour à la piste et capture par AirplaneLP
+
+`GraphysX/Airplane.cpp` et `Mesh.cpp` fixent quatre nœuds de décollage,
+puis ajoutent la position de la bille à la spline ouverte. Le second
+`SetPathSpeed(1.5)` utilise le mode par nœud. `BallZScreen.cs` appelle
+`goCatch` uniquement sous y = -5 après le pas Newton. La capture utilise
+le rayon de 5 unités autour de la position rendue de l’avion. En cas
+d’échec, le compteur statique ajoute un nœud tous les 26 appels et se
+poursuit lors du sauvetage suivant.
+
+La DLL TV3D accepte les nœuds répétés. Le relevé en fenêtre masquée
+confirme le maintien au dernier nœud et le retour à la piste
+(30,0.5,5) au rendu suivant `SetPathSpeed(0)` et `ResetPath(0)`.
+Dans `PhysGeom.cpp::reset`, la matrice est déplacée vers (5,2,5),
+puis la force et la vitesse linéaire sont mises à zéro. Le [banc Newton
+de chute et remise en place](../scripts/fixtures/arduino-rescue-newton.json)
+confirme que la vitesse angulaire est conservée.
+
+La chute libre Newton atteint y = -336,88 après 600 pas (10 secondes).
+L’avion suivant le chemin TV3D est alors à y = -105,81 et reste hors du
+rayon de capture. Le port garde la profondeur bornée à -7 pour assurer
+une interception jouable et laisse la rotation décroître pendant l’attente.
+
+Le [relevé TV3D des cibles successives](../scripts/fixtures/arduino-rescue-tv3d.json)
+rejoue la chute libre et deux chutes bornées à 60 Hz via
+`GetSplinePoint` dans la DLL archivée. Le premier sauvetage de la chute
+bornée est validé au pas 218, puis le suivant au pas 437. Le port
+précédent les validait aux pas 216 et 433 et gardait l’avion au point
+de capture. Le port actuel retrouve les pas 218 et 437, le retour à la
+piste et une erreur maximale de position de l’avion de 0,00021 unité
+sur les deux sauvetages. À 600 pas sans borne, le pic échantillonné
+de l'erreur de position de l'avion reste sous 0,001 unité.
+
+Le banc Rapier utilisant la physique du Level 2 commence le sauvetage
+au pas 64 de la chute, comme Newton, et capture au pas 218.
+L’écart de position de la bille pendant les 60 premiers pas reste
+inférieur à 0,038 unité. La remise en place conserve la vitesse
+angulaire et remet la vitesse linéaire à zéro. Le retour à la piste,
+la conservation du chrono, des anneaux et du demi-tour sont testés
+en jeu et après sauvegarde et réouverture du Studio.
+
+Pour reproduire le relevé, compiler
+[`probe-suzanne-newton.cs`](../scripts/probe-suzanne-newton.cs) et
+[`probe-arduino-rescue-tv3d.cs`](../scripts/probe-arduino-rescue-tv3d.cs)
+en x86 avec `System.Web.Extensions.dll`, dans un dossier de travail
+contenant les DLL Newton et TV3D épinglées. Le premier exécutable
+accepte `--arduino-crowd` et `--arduino-reset`. Le second accepte
+`trace <arduino-rescue-newton.json>` et `render` pour le témoin de
+réinitialisation TV3D. Les variables `GRAPHYSX_NEWTON_LAP_PROBE` et
+`GRAPHYSX_TV3D_RESCUE_PROBE` activent les comparaisons natives dans
+le test de composition.
 
 ## Les helpers d’ArduinoGUI retrouvés
 
@@ -703,9 +786,9 @@ préexistant de nom de police dans la copie de travail de `RingSys.cpp` est cons
   Le port applique la conversion degrés–radians et un lissage court.
 - Sous y = −5, `CLAirplane` lance AirplaneLP sur les quatre nœuds de décollage.
   Le second appel `SetPathSpeed` impose 1,5 nœud/s. Le spline actif reprend une cible
-  tous les 26 appels et le rayon de capture est de 5 unités. La bille revient à
-  `[5,2,5]` en coordonnées source. La chute Web est bornée à y = −7 pour que
-  l’avion puisse l’intercepter. Le chrono, les anneaux et l’état du tour continuent.
+  tous les 26 appels sans capture et le rayon est de 5 unités. La bille revient
+  à `[5,2,5]` avec sa rotation, puis l’avion revient sur la piste. La chute Web
+  est bornée à y = −7. Le chrono, les anneaux et l’état du tour continuent.
 - La piste, les dix cylindres Coke et les dix humains du Level 2 sont des objets
   du document. Les 50 images RGBA de `StockRoom/Flames/256x256/50 frames` sont
   regroupées sans rééchantillonnage et lues à 15 i/s. La visée utilise le modèle

@@ -10,6 +10,8 @@ const output = path.resolve(process.env.SMOKE_ARTIFACTS ?? "output/playwright/ar
 await fs.mkdir(output, { recursive: true });
 const profile = await fs.mkdtemp(path.join(output, "arduino-contact-profile-"));
 const tape = JSON.parse(await fs.readFile(new URL("./fixtures/arduino-level3-lap.json", import.meta.url)));
+const crowdTape = JSON.parse(await fs.readFile(new URL("./fixtures/arduino-crowd-contacts.json", import.meta.url)));
+const rescueTape = JSON.parse(await fs.readFile(new URL("./fixtures/arduino-rescue-newton.json", import.meta.url)));
 const errors = [], receipts = [];
 let context, page;
 
@@ -20,6 +22,117 @@ async function open(url) {
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   page.on("response", r => { if (r.status() >= 400) errors.push(r.status() + " " + r.url()); });
   await page.goto(url);
+}
+
+
+async function playLevel2ContactsAndRescue(authored) {
+  const prepare = () => {
+    const doc = structuredClone(authored);
+    const ball = doc.entities.find(entity => entity.id === doc.rules.subjectId);
+    const scale = ball.geometry.radius / .3;
+    const humans = doc.entities.filter(entity => entity.physics?.material === "human").sort((a, b) => a.id.localeCompare(b.id));
+    // Leave the ten authored actors in the game. Keep the actors outside the
+    // controlled contact lane away from the falling and rolling witnesses.
+    humans.forEach((human, index) => {
+      human.transform.position = [0, (30 + index * 2) * scale, 0];
+      human.steering.wander.seed = 8681745;
+    });
+    const native = ([x, y, z]) => [(x - 10) * scale, y * scale, (z - 10) * scale];
+    return { doc, ball, humans, scale, native };
+  };
+
+  const pair = prepare();
+  const witness = crowdTape.impacts.find(entry => entry.layout === "pair" && entry.rolling);
+  pair.ball.transform.position = pair.native([7, .3, 5]);
+  pair.ball.physics.linearVelocity = [6 * pair.scale, 0, 0];
+  pair.ball.physics.angularVelocity = [0, 0, -20];
+  witness.starts.forEach((position, i) => { pair.humans[i].transform.position = pair.native(position); });
+  const pairIds = pair.humans.slice(0, 2).map(entity => entity.id);
+  const crowd = await page.evaluate(({ doc, ids }) => {
+    const api = window.__GRAPHYSX__;
+    if (!api.load(doc).ok) throw Error("Could not load the contact lane");
+    api.pause(true);
+    for (let tick = 0; tick < 12; tick++) if (!api.step(1 / 60).ok) throw Error("Contact step failed");
+    const bodies = ids.map(id => api.query({ ids: [id] })[0]);
+    const status = api.rules.status();
+    return {
+      velocity: bodies.map(body => body.physics.linearVelocity),
+      spin: bodies.map(body => body.physics.angularVelocity),
+      count: api.exportDocument().entities.filter(entity => entity.physics?.material === "human").length,
+      lap: status.lap, collected: status.collected.length,
+    };
+  }, { doc: pair.doc, ids: pairIds });
+  const expected = witness.samples.find(sample => sample.tick === 12);
+  const errors = expected.humans.map((human, index) => ({
+    velocity: Math.hypot(...human.velocity.map((v, axis) => v - crowd.velocity[index][axis] / pair.scale)),
+    spin: Math.hypot(...human.omega.map((v, axis) => v - crowd.spin[index][axis])),
+  }));
+  assert.equal(crowd.count, 10);
+  assert.equal(crowd.lap, 0);
+  assert.equal(crowd.collected, 0);
+  assert.ok(errors.every(error => error.velocity < .25 && error.spin < 3.5), JSON.stringify(errors));
+
+  const rescue = prepare();
+  const { rules } = rescue.doc;
+  const ring = rescue.doc.entities.find(entity => entity.id === "arduino-ring-01");
+  const half = rescue.doc.entities.find(entity => entity.id === rules.checkpoints[0].triggerId);
+  rescue.ball.transform.position = ring.transform.position;
+  rescue.ball.physics.linearVelocity = rescueTape.rescue.velocity.map(n => n * rescue.scale);
+  rescue.ball.physics.angularVelocity = rescueTape.rescue.omega;
+  const falls = [rescueTape.rescue.start, [-3, .3, 16]].map(rescue.native);
+  const rescues = await page.evaluate(({ doc, half, falls }) => {
+    const { api, world } = window.__GRAPHYSX_HOST__;
+    if (!api.load(doc).ok) throw Error("Could not load the rescue witness");
+    api.pause(true);
+    const { subjectId, rescue } = doc.rules;
+    const read = () => api.query({ ids: [subjectId] })[0];
+    const pose = position => world.applyHostPoses([{ id: subjectId, position, quaternion: [0, 0, 0, 1] }]);
+    const step = () => { if (!api.step(1 / 60).ok) throw Error("Rescue step failed"); };
+    step(); // First ring, as in a normal run.
+    pose(half);
+    step();
+    const before = api.rules.status();
+    const catches = [];
+    for (const fall of falls) {
+      pose(fall);
+      const previous = api.rules.status().rescue.completed;
+      let starts = 0;
+      for (let tick = 1; tick <= 360; tick++) {
+        const spinBefore = read().physics.angularVelocity[2];
+        step();
+        const status = api.rules.status();
+        if (!starts && status.rescue.active) starts = tick;
+        if (status.rescue.completed > previous) {
+          const ball = read();
+          catches.push({
+            tick, starts, completed: status.rescue.completed, position: ball.position,
+            linear: ball.physics.linearVelocity, spinBefore, spin: ball.physics.angularVelocity[2],
+            plane: api.query({ ids: [rescue.planeId] })[0].position,
+            checkpointIndex: status.checkpointIndex, lap: status.lap, collected: status.collected,
+            elapsedSeconds: status.elapsedSeconds,
+          });
+          break;
+        }
+      }
+    }
+    return { before, catches };
+  }, { doc: rescue.doc, half: half.transform.position, falls });
+  assert.equal(rescues.before.collected.length, 1);
+  assert.equal(rescues.before.checkpointIndex, 1);
+  assert.equal(rescues.catches.length, 2);
+  rescues.catches.forEach((catchInfo, index) => {
+    assert.equal(catchInfo.completed, index + 1);
+    assert.ok(catchInfo.starts > 0 && catchInfo.tick > catchInfo.starts);
+    assert.deepEqual(catchInfo.position, rules.spawn.position);
+    assert.deepEqual(catchInfo.linear, [0, 0, 0]);
+    assert.ok(Math.abs(catchInfo.spin - catchInfo.spinBefore) < .03 && Math.abs(catchInfo.spin) > 1);
+    assert.deepEqual(catchInfo.plane, rules.rescue.takeoff[0]);
+    assert.deepEqual(catchInfo.collected, rescues.before.collected);
+    assert.equal(catchInfo.checkpointIndex, rescues.before.checkpointIndex);
+    assert.equal(catchInfo.lap, rescues.before.lap);
+    assert.ok(catchInfo.elapsedSeconds > rescues.before.elapsedSeconds);
+  });
+  return { crowd: { ...crowd, errors }, rescues };
 }
 
 async function play(level, stage) {
@@ -33,6 +146,7 @@ async function play(level, stage) {
   const { subjectId } = doc.rules;
   let result;
   if (level === 2) {
+    const authored = structuredClone(doc);
     const human = humans.find(e => e.id === "arduino-human-1");
     const ball = doc.entities.find(e => e.id === subjectId);
     const scale = ball.geometry.radius / .3;
@@ -50,6 +164,7 @@ async function play(level, stage) {
       return { velocity: body.linearVelocity.map(v => v / scale),
         spin: body.angularVelocity[1], lap: api.rules.status().lap };
     }, { doc, scale });
+    Object.assign(result, await playLevel2ContactsAndRescue(authored));
   } else {
     const course = courseFromScene(doc);
     assert.ok(await page.evaluate(() => window.__GRAPHYSX__.rules.reset().ok));

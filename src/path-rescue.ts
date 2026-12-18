@@ -21,33 +21,50 @@ export class PathRescue {
   private points: Vector3[] = [];
   private readonly ahead = new Vector3();
 
-  constructor(readonly rule: PathRescueRule) {}
+  constructor(readonly rule: PathRescueRule) {
+    this.position.fromArray(rule.takeoff[0]);
+  }
 
   step(ball: Vector3, seconds: number): boolean {
-    if (!this.active) {
-      if (ball.y >= this.rule.belowY) return false;
-      this.active = true;
-      this.phase = 0;
-      this.updates = 0;
-      this.points = this.rule.takeoff.map(point => new Vector3(...point));
-      this.points.push(ball.clone());
-    } else if (++this.updates === this.rule.retargetUpdates) {
-      this.updates = 0;
-      // Repeated positions add no curve and needlessly postpone catch after a bounded fall.
-      if (this.points[this.points.length - 1].distanceToSquared(ball) > .0001) {
+    // BallZScreen calls goCatch only while the ball is below the threshold.
+    // A running TV3D path keeps moving between those calls.
+    if (ball.y < this.rule.belowY) {
+      if (!this.active) {
+        this.active = true;
+        this.phase = 0;
+        this.points = this.rule.takeoff.map(point => new Vector3(...point));
+        this.points.push(ball.clone());
+        this.updatePose();
+        return false;
+      }
+      // The source checks the last rendered position before appending a
+      // target or rendering the next step of the spline.
+      if (this.position.distanceToSquared(ball) <= this.rule.catchRadius ** 2) {
+        this.active = false;
+        this.completed++;
+        this.phase = 0;
+        this.updatePose(); // SetPathSpeed(0); ResetPath(0) rewinds on render.
+        return true;
+      }
+      if (++this.updates === this.rule.retargetUpdates) {
+        this.updates = 0;
+        // TV3D appends even a repeated target. Its miss counter persists
+        // across captures. Bound the live Web path if a target keeps escaping.
         if (this.points.length >= 32) this.points[this.points.length - 1].copy(ball);
         else this.points.push(ball.clone());
       }
     }
 
-    this.phase += seconds * this.rule.nodesPerSecond;
+    if (this.active) {
+      this.phase = Math.min(this.points.length - 1, this.phase + seconds * this.rule.nodesPerSecond);
+      this.updatePose();
+    }
+    return false;
+  }
+
+  private updatePose(): void {
     sampleRescuePath(this.points, this.phase, this.position);
     sampleRescuePath(this.points, this.phase + .1, this.ahead).sub(this.position);
     if (this.ahead.lengthSq() > .000001) this.direction.copy(this.ahead).normalize();
-    if (this.position.distanceToSquared(ball) > this.rule.catchRadius ** 2) return false;
-
-    this.active = false;
-    this.completed++;
-    return true;
   }
 }

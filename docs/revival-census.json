@@ -27,7 +27,7 @@
     },
     {
       "title": "4. Règles, HUD, caméras et petits jeux",
-      "work": "Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Pour Suzanne, mesurer les contacts successifs après la chute de l’avion et la rotation au cours du choc. Pour BallZ18, comparer les contacts simultanés et le personnage sur NavMesh dans Unity. Mesurer les chocs simultanés avec plusieurs humains dans le Level 2 d’ArduinoGUI et les impacts contre les canettes du Level 3. Les deux premiers Levels reprennent les sorties de jonction mesurées sur Newton. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. Chercher un hôte et des acteurs ZombieKiller natifs aboutis.",
+      "work": "Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Pour Suzanne, mesurer les contacts successifs après la chute de l’avion et la rotation au cours du choc. Pour BallZ18, comparer les contacts simultanés et le personnage sur NavMesh dans Unity. Les chocs simultanés et en chaîne du Level 2 ainsi que deux sauvetages successifs sont mesurés. Qualifier les écarts transitoires de rotation et les impacts contre les canettes du Level 3. Les deux premiers Levels reprennent les sorties de jonction mesurées sur Newton. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. Chercher un hôte et des acteurs ZombieKiller natifs aboutis.",
       "references": ["NATIVE_GAMEPLAY_REVIVAL.md", "BALLZ18_REVIVAL.md", "ZOMBIEKILLER_REVIVAL.md"]
     },
     {
@@ -362,8 +362,8 @@
         "datedFinding": "Covered by the modern BallZ loop, not reconstructed as this exact screen version"
       },
       "disposition": "mapped-current",
-      "current": "Les trois profils ArduinoGUI retrouvent les vingt anneaux, leurs jetons, leur jet rouge, le score et le record par niveau, le tracé du dernier tour, la caméra orbitale, la piste et le sauvetage AirplaneLP. Les sols reprennent leurs textures à 6 × 6, et les dix humains du Level 2 retrouvent leurs flammes, la fumée et leurs déplacements. La bille vise au sol et roule par couple progressif pendant le clic. Le banc Newton couvre six tours et la paire bille-humain en vol et au sol. Le panneau Arduino pilote le robot PhysXRobot, accessible au laboratoire en simulation.",
-      "remaining": "Mesurer les chocs multiples, le glissement transitoire au sol et la durée du sauvetage. L’éclairage ponctuel reprend l’effet de portée mesuré en TV3D. Le décalage de hauteur et la normale Metal03 exacte du Level 3 restent à retrouver.",
+      "current": "Les trois profils ArduinoGUI retrouvent les vingt anneaux, leurs jetons, leur jet rouge, le score et le record par niveau, le tracé du dernier tour, la caméra orbitale, la piste et le sauvetage AirplaneLP. Les sols reprennent leurs textures à 6 × 6, et les dix humains du Level 2 retrouvent leurs flammes, la fumée et leurs déplacements. La bille vise au sol et roule par couple progressif pendant le clic. Le banc Newton couvre les tours, six impacts unitaires et six impacts à deux humains. Les cibles successives du sauvetage et le retour de l’avion sur la piste sont vérifiés avec la DLL TV3D. Le panneau Arduino pilote le robot PhysXRobot, accessible au laboratoire en simulation.",
+      "remaining": "Les impacts multiples mesurés et les deux sauvetages sont intégrés. Le glissement transitoire et les canettes restent à rapprocher. L’éclairage ponctuel reprend l’effet de portée mesuré en TV3D. Le décalage de hauteur et la normale Metal03 exacte du Level 3 restent à retrouver.",
       "implementation": [
         "src/ballz-level-scene.ts",
         "src/native-games-scene.ts",
@@ -934,7 +934,7 @@
       },
       "disposition": "mapped-current",
       "current": "ArduinoGUI sur la grille ClearBlue de 106 blocs T. La bille peut sortir par les bords ouverts. Le sélecteur, les jetons, le suivi, les tours continus et le score par pourcentage sont distincts du défi Archive Cup.",
-      "remaining": "Qualifier le suivi TV3D et les interactions de sauvetage. Les tours est, ouest et diagonal se terminent sous Newton et Rapier avec les mêmes points de souris. Le rejeu ouest atteint 37,92 s contre 38,02 s sous Newton et son écart RMS descend à 0,29 unité. Le diagonal atteint 29,75 s contre 29,87 s.",
+      "remaining": "Qualifier le suivi TV3D. Le sauvetage retrouve le retour à la piste et les pas de capture mesurés avec la chute bornée. Les tours est, ouest et diagonal se terminent sous Newton et Rapier avec les mêmes points de souris. Le rejeu ouest atteint 37,92 s contre 38,02 s sous Newton et son écart RMS descend à 0,29 unité. Le diagonal atteint 29,75 s contre 29,87 s.",
       "implementation": [
         "src/archive-ballz-levels.ts",
         "src/native-games-scene.ts",
@@ -985,8 +985,8 @@
         "datedFinding": "Exact 20×20 Z layout, 20 R checkpoints, @ spawn, four posts, three laps, source 0.3-radius BallZ, LostValley, checker/Wood03 materials, ten human proxies and archived best time are live; exact humans/camera/light/handling remain"
       },
       "disposition": "mapped-current",
-      "current": "ArduinoGUI sur 140 blocs Z sous LostValley. Les dix humains se déplacent sans foule supplémentaire. Leurs chocs avec la bille reprennent l’inertie de PhysGeom et le rebond Newton du profil C#. Le sélecteur, le HUD de jetons et les tours continus avec score et suivi sont séparés de la Cup.",
-      "remaining": "Le glissement après impact au sol dure plus longtemps dans Rapier. Mesurer les chocs à plusieurs humains. Le collider arrondi ramène la sortie de la jonction au pas 89, contre 90 dans Newton. Les deux tours principaux se terminent avec les mêmes points de souris.",
+      "current": "ArduinoGUI sur 140 blocs Z sous LostValley. Les dix humains se déplacent sans foule supplémentaire. Leurs chocs avec la bille reprennent l’inertie de PhysGeom, le rebond Newton et le frottement calibré sur les contacts simultanés et en chaîne. Le sélecteur, le HUD de jetons et les tours continus avec score et suivi sont séparés de la Cup.",
+      "remaining": "Les chocs simultanés et en chaîne retrouvent les premiers pas de contact. Le glissement transitoire conserve des écarts de rotation au sol. Le collider arrondi ramène la sortie de la jonction au pas 89, contre 90 dans Newton. Les deux tours principaux se terminent avec les mêmes points de souris.",
       "implementation": [
         "src/archive-ballz-levels.ts",
         "src/native-games-scene.ts",
