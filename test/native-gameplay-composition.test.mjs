@@ -21,6 +21,7 @@ after(async()=>{const relative=path.relative(path.resolve(tmpdir()),path.resolve
 const source=JSON.parse(await fs.readFile('public/assets/ports/native-gameplay-v6.json')),unity=JSON.parse(await fs.readFile('public/assets/ports/archive-ballz18.json'));
 const fullLaps = JSON.parse(await fs.readFile('scripts/fixtures/arduino-full-laps.json', 'utf8'));
 const diagonalLap = JSON.parse(await fs.readFile('scripts/fixtures/arduino-level1-diagonal.json', 'utf8'));
+const westLap = JSON.parse(await fs.readFile('scripts/fixtures/arduino-level1-west.json', 'utf8'));
 const lapRuntime = { AgentWorldRuntime, createAgentWorldApi, advanceNativeBallThrottle };
 const tv3dFlight = JSON.parse(await fs.readFile('scripts/fixtures/suzanne-airplane/tv3d-motion.json', 'utf8'));
 function compose(id){const runtime=new AgentWorldRuntime({schema:'graphysx.agent-world/v2',id:'source-contract',label:'Source contract',entities:[]}),base=createAgentWorldApi(runtime),api=new Proxy(base,{get(target,key){if(key==='levels')throw Error('Native selection must not access personal level storage');return target[key];}});try{composeNativeGame(api,source,source.profiles.find(p=>p.id===id),unity);return api.exportDocument();}finally{runtime.dispose();}}
@@ -195,6 +196,11 @@ test('ArduinoGUI reproduces the pinned grids without Cup boundaries, second crow
   const floor = d.entities.find(e => ['ballz-floor','archive-level3-floor'].includes(e.id));
   assert.equal(floor.geometry.width, 20*scale);
   assert.equal(floor.geometry.depth, 20*scale);
+  assert.equal(floor.physics.restitution, index === 0 ? .39 ** 2 / .4 : .4);
+  const ball = d.entities.find(e => e.id === d.rules.subjectId);
+  const damping = index === 0 ? 60 * (1 / (1 - .1045 * .02) - 1) : .1045;
+  assert.equal(ball.physics.linearDamping, damping);
+  assert.equal(ball.physics.angularDamping, damping);
   assert.equal(floor.transform.position[2], index === 2 ? .5 : 0);
   assert.ok(!d.entities.some(e => ['terrain','crowd'].includes(e.type) || e.tags?.includes('start')));
   const lamps = d.entities.filter(e => e.type === 'point-light').sort((a,b) => a.id.localeCompare(b.id));
@@ -208,9 +214,9 @@ test('ArduinoGUI reproduces the pinned grids without Cup boundaries, second crow
    const [x, , z] = e.transform.position.map(value => value / scale);
    const startLip = index === 0 && Math.abs(z + 4.5) < 1e-8
     && (Math.abs(x + 5.5) < 1e-8 || Math.abs(x + 4.5) < 1e-8);
-   const edgeRadius = startLip ? .001225 : fullLaps.edgeRadiusSourceUnits[index + 1];
+   const edgeRadius = startLip ? .00121 : fullLaps.edgeRadiusSourceUnits[index + 1];
    assert.equal(e.physics.boxEdgeRadius, edgeRadius === undefined ? undefined : scale * edgeRadius);
-   assert.equal(e.physics.restitution, startLip ? .3515625 : .4);
+   assert.equal(e.physics.restitution, startLip ? .37 ** 2 / .4 : .4);
    return e.transform.position.map(v => v.toFixed(4)).join();
   }));
   for (const [z,row] of rows.entries()) for (const [x,tile] of [...row].entries()) {
@@ -305,6 +311,36 @@ test('ArduinoGUI Level 1 completes the diagonal lap with the original recorded m
  context.diagnostic(JSON.stringify({ diagonal: result.seconds, gates: result.gateTicks, atCorner: result.positions[2198] }));
 });
 
+test('ArduinoGUI Level 1 west and diagonal recordings finish after a cold scene reload', async context => {
+ const authored = compose('arduino-level1');
+ const restored = new AgentWorldRuntime(JSON.parse(JSON.stringify(authored)));
+ let reopened;
+ try { reopened = restored.exportDocument(); }
+ finally { restored.dispose(); }
+ assert.equal(westLap.newtonDllSha256, fullLaps.newtonDllSha256);
+ assert.equal(westLap.tickHz, 1 / TICK_SECONDS);
+ assert.equal(westLap.picks.length, 2750);
+ const route = fullLaps.routes.find(({ id }) => id === westLap.routeId);
+ assert.deepEqual(westLap.gateTicks, route.newtonGateTicks[1]);
+ for (const [label, scene] of [['authored', authored], ['reopened', reopened]]) {
+  const course = courseFromScene(scene);
+  assert.deepEqual(course.start, westLap.start);
+  const west = await runArduinoLap(createRapierLapDriver(course, lapRuntime), course, route.waypoints, westLap.picks);
+  assert.equal(west.positions.length, westLap.positions.length);
+  assert.equal(west.gateTicks.length, 3, label + ' west gates');
+  assert.ok(Math.abs(west.seconds - (westLap.gateTicks[2] - westLap.gateTicks[0]) * TICK_SECONDS) < .35);
+  const errors = compareLapPositions(westLap, west);
+  assert.ok(errors.rms < .5 && errors.peak < 1.3, label + ' west errors ' + JSON.stringify(errors));
+  // The previous replay took the corner at (8, 1) instead of the face at x = 8.
+  assert.ok(west.positions[1275][2] < 1.05, label + ' west wall approach');
+  const diagonal = await runArduinoLap(createRapierLapDriver(course, lapRuntime), course, diagonalLap.waypoints, diagonalLap.picks);
+  assert.equal(diagonal.gateTicks.length, 3, label + ' diagonal gates');
+  assert.ok(Math.abs(diagonal.seconds - (diagonalLap.gateTicks[2] - diagonalLap.gateTicks[0]) * TICK_SECONDS) < .35);
+  assert.ok(diagonal.positions[2198][0] < 4.7, label + ' diagonal corner clearance');
+  context.diagnostic(JSON.stringify({ label, west: west.seconds, ...errors, diagonal: diagonal.seconds }));
+ }
+});
+
 if (process.env.GRAPHYSX_NEWTON_LAP_PROBE) {
  test('ArduinoGUI replays two native mouse tapes on each board with improved junction contacts', async context => {
   const executable = path.resolve(process.env.GRAPHYSX_NEWTON_LAP_PROBE);
@@ -318,6 +354,10 @@ if (process.env.GRAPHYSX_NEWTON_LAP_PROBE) {
     const grid = path.join(archive, 'StockRoom', `Level${level}_base.ASCII`);
     const native = await runArduinoLap(await createNewtonLapDriver(executable, grid, course), course, route.waypoints);
     assert.deepEqual(native.gateTicks, route.newtonGateTicks[level]);
+    if (level === 1 && route.id === westLap.routeId) {
+     assert.deepEqual(native.picks, westLap.picks);
+     assert.deepEqual(native.positions, westLap.positions);
+    }
     const sharp = await runArduinoLap(createRapierLapDriver(course, lapRuntime, true), course, route.waypoints, native.picks);
     const rounded = await runArduinoLap(createRapierLapDriver(course, lapRuntime), course, route.waypoints, native.picks);
     const before = compareLapPositions(native, sharp);

@@ -933,7 +933,7 @@
       },
       "disposition": "mapped-current",
       "current": "ArduinoGUI sur la grille ClearBlue de 106 blocs T. La bille peut sortir par les bords ouverts. Le sélecteur, les jetons, le suivi, les tours continus et le score par pourcentage sont distincts du défi Archive Cup.",
-      "remaining": "Qualifier le suivi TV3D. La bille retrouve sa sortie à la jonction d’origine. Les tours est, ouest et diagonal se terminent sous Newton et Rapier avec les mêmes points de souris. Sur la diagonale, les temps mesurés sont 29,87 s et 29,93 s.",
+      "remaining": "Qualifier le suivi TV3D et les interactions de sauvetage. Les tours est, ouest et diagonal se terminent sous Newton et Rapier avec les mêmes points de souris. Le rejeu ouest atteint 37,92 s contre 38,02 s sous Newton et son écart RMS descend à 0,29 unité. Le diagonal atteint 29,75 s contre 29,87 s.",
       "implementation": [
         "src/archive-ballz-levels.ts",
         "src/native-games-scene.ts",
