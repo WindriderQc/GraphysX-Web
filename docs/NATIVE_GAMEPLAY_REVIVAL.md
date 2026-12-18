@@ -921,7 +921,12 @@ secondes permettent de poursuivre la comparaison des trajectoires.
 
 Le test de composition relance les relevés avec la DLL archivée si
 `GRAPHYSX_NEWTON_LAP_PROBE` et `GRAPHYSX_NEWTON_ARCHIVE` sont renseignées.
-Le test Chromium du jeu et de la réouverture à froid du Studio couvre
+Le test Chromium du jeu et de la réouverture à froid du Studio utilise
+les points de passage du tour avec canettes et le document chargé en pause.
+La pile tombe dès l’entrée en jeu, tandis que la réinitialisation du chrono
+ramène la bille à son départ. Un témoin public a ainsi commencé avec les
+canettes supérieures à −2,885 unités/s. Le banc recharge les poses et vérifie
+les vitesses nulles des dix canettes avant de lancer le tour. Il couvre
 également le choc à 18 unités/s contre la pile. Les anciennes créations
 conservent leurs paramètres enregistrés.
 
