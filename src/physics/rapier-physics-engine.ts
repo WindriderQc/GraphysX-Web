@@ -115,7 +115,7 @@ export class RapierPhysicsEngine implements PhysicsEngine {
   private readonly joints = new Map<PhysicsJointHandle, RapierJointRecord>();
   private readonly forcedBodies = new Set<RigidBody>();
   private readonly bounceLimits = new Map<RapierBodyRecord, number>();
-  private readonly rotationLimited = new Set<RapierBodyRecord>();
+  private readonly rotationLimited = new Map<RapierBodyRecord, number>();
   private readonly materials = new Map<string, PhysicsMaterialDefinition>();
   private readonly defaultMaterial: PhysicsMaterialDefinition;
   private readonly allowSleep: boolean;
@@ -141,7 +141,7 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     const material = definition.material
       ? this.ensureMaterial(definition.material)
       : this.defaultMaterial;
-    const { bodyDescriptor, dynamic, trigger, mass, preparedShapes, hasAuthoredInertia } = prepareBody(definition, this.allowSleep);
+    const { bodyDescriptor, dynamic, trigger, mass, preparedShapes, hasAuthoredInertia, rotationReduction } = prepareBody(definition, this.allowSleep);
     const massWeightTotal = preparedShapes.reduce((total, shape) => total + shape.massWeight, 0);
 
     const body = this.world.createRigidBody(bodyDescriptor);
@@ -181,7 +181,7 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     const record = { body, colliders, trigger };
     this.bodies.set(handle, record);
     if (definition.bounceThreshold && !trigger) this.bounceLimits.set(record, definition.bounceThreshold);
-    if (dynamic && definition.newtonRotationLimit) this.rotationLimited.add(record);
+    if (dynamic && rotationReduction !== undefined) this.rotationLimited.set(record, rotationReduction);
     return handle;
   }
 
@@ -280,13 +280,12 @@ export class RapierPhysicsEngine implements PhysicsEngine {
       // dgBody::IntegrateVelocity reduces the whole vector repeatedly.
       // Rapier exposes the post-contact velocity after integrating the pose.
       // Keep the reduction inside the fixed-step loop, including catch-up frames.
-      for (const { body } of this.rotationLimited) {
+      for (const [{ body }, reduction] of this.rotationLimited) {
         if (body.isSleeping()) continue;
         const w = body.angvel();
         const angle = Math.hypot(w.x, w.y, w.z) * fixedTimeStep;
         if (Number.isFinite(angle) && angle > Math.PI / 4) {
-          let factor = .8;
-          while (angle * factor > Math.PI / 4) factor *= .8;
+          const factor = reduction ** Math.ceil(Math.log((Math.PI / 4) / angle) / Math.log(reduction));
           body.setAngvel({ x: w.x * factor, y: w.y * factor, z: w.z * factor }, false);
         }
       }
@@ -741,6 +740,11 @@ function prepareBody(definition: PhysicsBodyDefinition, allowSleep: boolean) {
   }
 
   const transform = normalizeTransform(definition.transform);
+  const rotationReduction = definition.newtonRotationLimit === true ? .8
+    : definition.newtonRotationLimit === false ? undefined : definition.newtonRotationLimit;
+  if (rotationReduction !== undefined && !(rotationReduction > 0 && rotationReduction < 1)) {
+    throw new Error("Newton rotation reduction must be strictly between zero and one");
+  }
   const dynamic = definition.mode === "dynamic";
   const trigger = definition.mode === "trigger";
   const mass = dynamic ? positive(definition.mass ?? 1, "Body mass") : 0;
@@ -774,7 +778,7 @@ function prepareBody(definition: PhysicsBodyDefinition, allowSleep: boolean) {
     assertVector(definition.angularVelocity, "Angular velocity");
     bodyDescriptor.setAngvel(toRapierVector(definition.angularVelocity));
   }
-  return { bodyDescriptor, dynamic, trigger, mass, preparedShapes, hasAuthoredInertia: Boolean(inertia) };
+  return { bodyDescriptor, dynamic, trigger, mass, preparedShapes, hasAuthoredInertia: Boolean(inertia), rotationReduction };
 }
 
 function createBodyDescriptor(definition: PhysicsBodyDefinition): RigidBodyDesc {

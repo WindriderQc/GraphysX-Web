@@ -68,8 +68,8 @@ export interface PhysicsBodyDefinition {
   mass?: number;
   /** Optional moments at the body origin about its local X/Y/Z axes, in mass × world-unit². */
   principalInertia?: PhysicsVector3;
-  /** Opt-in Newton 3.14 angular reduction after each fixed solver step. */
-  newtonRotationLimit?: boolean;
+  /** Opt-in angular reduction after each fixed step. True keeps the existing Suzanne factor of 0.8. */
+  newtonRotationLimit?: boolean | number;
   /** Ignore restitution at or below this relative normal speed on opted-in pairs. */
   bounceThreshold?: number;
   transform: PhysicsTransform;

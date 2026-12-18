@@ -31,15 +31,17 @@ export function courseFromScene(scene) {
   return { scene, ball, floor, walls, scale, gates, toSource, start: toSource(spawn.position) };
 }
 
-export function createRapierLapDriver(course, { AgentWorldRuntime, createAgentWorldApi, advanceNativeBallThrottle }, sharp = false) {
+export function createRapierLapDriver(course, { AgentWorldRuntime, createAgentWorldApi, advanceNativeBallThrottle }, sharp = false, { withCans = false } = {}) {
   const { scene, ball, floor, walls, scale, toSource } = course;
   const { arrowId, ...steering } = ball.steering;
   assert.ok(arrowId);
   const track = sharp ? walls.map(wall => ({ ...wall, physics: { ...wall.physics, boxEdgeRadius: 0 } })) : walls;
+  const cans = withCans ? scene.entities.filter(e => e.id.startsWith("arduino-coke-")) : [];
+  if (withCans) assert.equal(cans.length, 10);
   const runtime = new AgentWorldRuntime({
     schema: scene.schema, id: "arduino-lap-test", label: "ArduinoGUI contact test",
     environment: { ground: { visible: false }, physics: scene.environment.physics },
-    entities: [floor, ...track, { ...ball, steering }],
+    entities: [floor, ...track, { ...ball, steering }, ...cans],
   });
   const api = createAgentWorldApi(runtime);
   api.pause(true);
@@ -50,18 +52,21 @@ export function createRapierLapDriver(course, { AgentWorldRuntime, createAgentWo
       throttle = advanceNativeBallThrottle(throttle, held, TICK_SECONDS);
       assert.ok(api.steerLive(ball.id, { headingDegrees: heading, thrust: throttle, turn: 0 }).ok);
       assert.ok(api.step(TICK_SECONDS).ok);
+      const contacts = [];
+      if (withCans) runtime.physicsWorld.readContacts(runtime.entities.get(ball.id).body, contacts);
       return {
         position: toSource(object.position.toArray()),
         velocity: api.query({ ids: [ball.id] })[0].physics.linearVelocity.map(value => value / scale),
+        touchingCans: cans.flatMap((can, index) => contacts.includes(runtime.entities.get(can.id).body) ? [index] : []),
       };
     },
     close: () => runtime.dispose(),
   };
 }
 
-export async function createNewtonLapDriver(executable, grid, course) {
+export async function createNewtonLapDriver(executable, grid, course, { withCans = false } = {}) {
   const exe = resolve(executable);
-  const child = spawn(exe, ["--arduino-drive", resolve(grid)], {
+  const child = spawn(exe, [withCans ? "--arduino-drive-cans" : "--arduino-drive", resolve(grid)], {
     cwd: dirname(exe), windowsHide: true, stdio: ["pipe", "pipe", "inherit"],
   });
   await once(child, "spawn");
@@ -118,7 +123,7 @@ function inside(position, gate) {
 export async function runArduinoLap(driver, course, waypoints, recordedPicks, { finishTailTicks = 0 } = {}) {
   let state = { position: course.start, velocity: [0, 0, 0] };
   let waypoint = 0;
-  const positions = [], picks = [], gateTicks = [];
+  const positions = [], picks = [], gateTicks = [], canContacts = [];
   try {
     const budget = recordedPicks?.length ?? 4400;
     for (let tick = 1; tick <= budget; tick++) {
@@ -133,6 +138,7 @@ export async function runArduinoLap(driver, course, waypoints, recordedPicks, { 
       }
       state = await driver.advance(command);
       positions.push(state.position);
+      if (state.touchingCans?.length) canContacts.push({ tick, touching: state.touchingCans });
       const gate = course.gates.find(({ name }) => name === LAP_SEQUENCE[gateTicks.length]);
       if (gate && inside(state.position, gate)) gateTicks.push(tick);
       if (state.position[1] < -5) break;
@@ -147,7 +153,7 @@ export async function runArduinoLap(driver, course, waypoints, recordedPicks, { 
     await driver.close();
   }
   const seconds = gateTicks.length === LAP_SEQUENCE.length ? (gateTicks[2] - gateTicks[0]) * TICK_SECONDS : null;
-  return { positions, picks, gateTicks, seconds };
+  return { positions, picks, gateTicks, seconds, canContacts };
 }
 
 export function compareLapPositions(reference, replay) {

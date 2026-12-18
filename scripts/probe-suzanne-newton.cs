@@ -85,17 +85,25 @@ internal static class SuzanneNewtonProbe
         return body;
     }
 
-    private static IntPtr CreateArduinoCourse(IntPtr world, string[] rows, bool floor, Vector spawn, out int blocks)
+    private static IntPtr CreateArduinoCourse(IntPtr world, string[] rows, bool floor, Vector spawn, out int blocks, bool nativeOrder = false)
     {
         // SceneEditor::BuildASCIIScene puts the cubes at half-cell centres.
         // The trial keeps their native sizes and the square addFloor(size.x) below them.
         int width = rows[0].Length;
         NewtonSetThreadsCount(world, 1);
+        if (nativeOrder)
+        {
+            // PhysmatCache::createNewtonDefaultMaterial changes the default/default pair.
+            int material = NewtonMaterialGetDefaultGroupID(world);
+            NewtonMaterialSetDefaultSoftness(world, material, material, .05f);
+            NewtonMaterialSetDefaultElasticity(world, material, material, .4f);
+            NewtonMaterialSetDefaultFriction(world, material, material, 1, .5f);
+        }
         int ground = NewtonMaterialCreateGroupID(world);
         int walls = NewtonMaterialCreateGroupID(world);
         int ballGroup = NewtonMaterialCreateGroupID(world);
         blocks = 0;
-        if (floor)
+        if (floor && !nativeOrder)
             Body(world, NewtonCreateBox(world, width, 2, width, 0, IntPtr.Zero), ground,
                 new Vector(width / 2f, -1, width / 2f));
         for (int row = 0; row < rows.Length; row++)
@@ -111,6 +119,14 @@ internal static class SuzanneNewtonProbe
                 blocks++;
             }
         }
+        if (nativeOrder)
+        {
+            // BallZScreen builds the cells, adds the floor, then its 90-degree runway.
+            if (floor) Body(world, NewtonCreateBox(world, width, 2, width, 0, IntPtr.Zero), ground,
+                new Vector(width / 2f, -1, width / 2f));
+            Body(world, NewtonCreateBox(world, 4, .1f, 24, 0, IntPtr.Zero), NewtonMaterialGetDefaultGroupID(world),
+                new Vector(30, 0, 15));
+        }
         var ball = Body(world, NewtonCreateSphere(world, Radius, 0, IntPtr.Zero), ballGroup, spawn);
         NewtonBodySetMassMatrix(ball, 1, Inertia, Inertia, Inertia);
         NewtonBodySetForceAndTorqueCallback(ball, ApplyCourseControls);
@@ -123,7 +139,7 @@ internal static class SuzanneNewtonProbe
         courseTorque = new Vector(-(float)Math.Cos(radians) * throttle, 0, -(float)Math.Sin(radians) * throttle);
     }
 
-    private static void DriveArduinoCourse(string ascii, Vector spawn, Vector velocity)
+    private static void DriveArduinoCourse(string ascii, Vector spawn, Vector velocity, bool withCans = false)
     {
         var rows = File.ReadAllLines(ascii);
         var world = NewtonCreate();
@@ -131,7 +147,13 @@ internal static class SuzanneNewtonProbe
         try
         {
             int blocks;
-            var ball = CreateArduinoCourse(world, rows, true, spawn, out blocks);
+            var ball = CreateArduinoCourse(world, rows, true, spawn, out blocks, withCans);
+            var cans = new IntPtr[0];
+            if (withCans)
+            {
+                int group = NewtonMaterialGetDefaultGroupID(world);
+                cans = Array.ConvertAll(CokeStack(), point => CreateCan(world, group, point));
+            }
             NewtonBodySetVelocity(ball, ref velocity);
             Console.WriteLine(json.Serialize(new { width = rows[0].Length, rows = rows.Length, blocks, version = NewtonWorldGetVersion() }));
             float throttle = 0;
@@ -148,9 +170,16 @@ internal static class SuzanneNewtonProbe
                 NewtonBodyGetPosition(ball, out p);
                 NewtonBodyGetVelocity(ball, out v);
                 var normals = new List<float[]>();
+                var touchingCans = new List<int>();
                 for (var joint = NewtonBodyGetFirstContactJoint(ball); joint != IntPtr.Zero; joint = NewtonBodyGetNextContactJoint(ball, joint))
                 {
                     if (NewtonJointIsActive(joint) == 0) continue;
+                    if (withCans && NewtonContactJointGetContactCount(joint) > 0)
+                    {
+                        var a = NewtonJointGetBody0(joint);
+                        int index = Array.IndexOf(cans, a == ball ? NewtonJointGetBody1(joint) : a);
+                        if (index >= 0) touchingCans.Add(index);
+                    }
                     for (var contact = NewtonContactJointGetFirstContact(joint); contact != IntPtr.Zero; contact = NewtonContactJointGetNextContact(joint, contact))
                     {
                         Vector point, normal;
@@ -158,7 +187,9 @@ internal static class SuzanneNewtonProbe
                         normals.Add(normal.Array());
                     }
                 }
-                Console.WriteLine(json.Serialize(new { position = p.Array(), velocity = v.Array(), normals }));
+                touchingCans.Sort();
+                if (withCans) Console.WriteLine(json.Serialize(new { position = p.Array(), velocity = v.Array(), normals, touchingCans }));
+                else Console.WriteLine(json.Serialize(new { position = p.Array(), velocity = v.Array(), normals }));
             }
         }
         finally { NewtonDestroy(world); }
@@ -495,15 +526,21 @@ internal static class SuzanneNewtonProbe
     private static object ImpactTrial(string[] rows, string name, bool cans, Vector start,
         Vector velocity, Vector spin, params Vector[] targets)
     {
+        return ImpactTrace(rows, name, cans, start, velocity, spin, targets, new[] { 12, 20 });
+    }
+
+    private static object ImpactTrace(string[] rows, string name, bool cans, Vector start,
+        Vector velocity, Vector spin, Vector[] targets, int[] sampleTicks, bool nativeOrder = false)
+    {
         var world = NewtonCreate();
         try
         {
             int blocks;
             courseTorque = new Vector();
-            var ball = CreateArduinoCourse(world, rows, true, start, out blocks);
+            var ball = CreateArduinoCourse(world, rows, true, start, out blocks, nativeOrder);
             NewtonBodySetVelocity(ball, ref velocity);
             NewtonBodySetOmega(ball, ref spin);
-            int group = NewtonMaterialCreateGroupID(world);
+            int group = nativeOrder ? NewtonMaterialGetDefaultGroupID(world) : NewtonMaterialCreateGroupID(world);
             var bodies = new IntPtr[targets.Length];
             var initial = new List<float[]>();
             for (int i = 0; i < targets.Length; i++)
@@ -523,7 +560,7 @@ internal static class SuzanneNewtonProbe
             NewtonBodyGetMass(bodies[0], out mass, out xx, out yy, out zz);
             var contacts = new List<object>();
             var samples = new List<object>();
-            for (int tick = 1; tick <= 20; tick++)
+            for (int tick = 1; tick <= sampleTicks[sampleTicks.Length - 1]; tick++)
             {
                 NewtonUpdate(world, Tick);
                 var touching = new List<int>();
@@ -540,7 +577,7 @@ internal static class SuzanneNewtonProbe
                     touching.Sort();
                     contacts.Add(new { tick, touching });
                 }
-                if (tick == 12 || tick == 20)
+                if (Array.IndexOf(sampleTicks, tick) >= 0)
                     samples.Add(new { tick, ball = ReadBody(ball), targets = Array.ConvertAll(bodies, ReadBody) });
             }
             return new { name, level = cans ? 3 : 2, blocks, mass, inertia = new[] { xx, yy, zz }, start = start.Array(),
@@ -549,14 +586,67 @@ internal static class SuzanneNewtonProbe
         finally { NewtonDestroy(world); }
     }
 
+    private static Vector[] CokeStack()
+    {
+        var stack = new Vector[10];
+        for (int i = 0; i < stack.Length; i++) stack[i] = new Vector(5, .5f + i, 7.5f);
+        return stack;
+    }
+
+    private static void ArduinoCanSpin(string stockRoom, int version)
+    {
+        var rows = File.ReadAllLines(Path.Combine(stockRoom, "Level3_base.ASCII"));
+        var rest = new Vector();
+        var sampleTicks = new[] { 1, 2, 3, 4, 5, 6, 12, 20, 30 };
+        var point = new[] { new Vector(5, 3.5f, 7.5f) };
+        var cases = new[] {
+            ImpactTrace(rows, "fast-high-x", true, new Vector(4, 3.72f, 7.5f), new Vector(18, 0, 0), rest, point, sampleTicks, true),
+            ImpactTrace(rows, "fast-high-z", true, new Vector(5, 3.72f, 6.5f), new Vector(0, 0, 18), rest, point, sampleTicks, true),
+            ImpactTrace(rows, "fast-rim-x", true, new Vector(4, 3.84f, 7.5f), new Vector(20, 0, 0), rest, point, sampleTicks, true),
+            ImpactTrace(rows, "fast-rim-z", true, new Vector(5, 3.84f, 6.5f), new Vector(0, 0, 20), rest, point, sampleTicks, true),
+            ImpactTrace(rows, "hard-rim-z", true, new Vector(5, 3.83f, 6.5f), new Vector(0, 0, 35), rest, point, sampleTicks, true),
+            ImpactTrace(rows, "fast-stack-z", true, new Vector(5, 3.72f, 6.5f), new Vector(0, 0, 18), rest, CokeStack(), sampleTicks, true),
+        };
+        var world = NewtonCreate();
+        var free = new List<object>();
+        try {
+            NewtonSetThreadsCount(world, 1);
+            var body = CreateCan(world, NewtonMaterialGetDefaultGroupID(world), new Vector(5, 20, 7.5f));
+            var omega = new Vector(0, 0, 90);
+            NewtonBodySetOmega(body, ref omega);
+            for (int tick = 1; tick <= 6; tick++) {
+                NewtonUpdate(world, Tick);
+                free.Add(new { tick, body = ReadBody(body) });
+            }
+        } finally { NewtonDestroy(world); }
+        Console.WriteLine(new JavaScriptSerializer().Serialize(new { version, dt = Tick, cases, free }));
+    }
+
+    private static void ArduinoCanCascade(string stockRoom, int version)
+    {
+        var rows = File.ReadAllLines(Path.Combine(stockRoom, "Level3_base.ASCII"));
+        var east = new Vector(6, 0, 0);
+        var rest = new Vector();
+        var stack = CokeStack();
+        var ticks = new[] { 1, 6, 7, 12, 20, 30, 45, 60, 90, 120, 180 };
+        var cases = new[] {
+            ImpactTrace(rows, "platform", true, new Vector(4, 1.3f, 7.5f), east, new Vector(0, 0, -20),
+                new[] { new Vector(5, 1.25f, 7.5f) }, ticks, true),
+            ImpactTrace(rows, "stack-low", true, new Vector(4, 1.3f, 7.5f), east, new Vector(0, 0, -20), stack, ticks, true),
+            ImpactTrace(rows, "stack", true, new Vector(4, 3.5f, 7.5f), east, rest, stack, ticks, true),
+            ImpactTrace(rows, "settle", true, new Vector(5, 2, 5), rest, rest, stack, ticks, true),
+            ImpactTrace(rows, "drop", true, new Vector(5, 2, 5), rest, rest,
+                new[] { new Vector(5.5f, 2.5f, 7.5f) }, ticks, true),
+        };
+        Console.WriteLine(new JavaScriptSerializer().Serialize(new { version, dt = Tick, cases }));
+    }
     private static void ArduinoImpacts(string stockRoom, int version)
     {
         var two = File.ReadAllLines(Path.Combine(stockRoom, "Level2_base.ASCII"));
         var three = File.ReadAllLines(Path.Combine(stockRoom, "Level3_base.ASCII"));
         var east = new Vector(6, 0, 0);
         var rest = new Vector();
-        var stack = new Vector[10];
-        for (int i = 0; i < stack.Length; i++) stack[i] = new Vector(5, .5f + i, 7.5f);
+        var stack = CokeStack();
         var cases = new[] {
             ImpactTrial(two, "pair", false, new Vector(7, 2.5f, 5), east, rest,
                 new Vector(8, 2.5f, 4.65f), new Vector(8, 2.5f, 5.35f)),
@@ -599,6 +689,21 @@ internal static class SuzanneNewtonProbe
         if (args.Length > 0 && args[0] == "--arduino-reset")
         {
             Console.WriteLine(new JavaScriptSerializer().Serialize(new { version, dt = Tick, rescue = ArduinoReset() }));
+            return;
+        }
+        if (args.Length == 2 && args[0] == "--arduino-can-spin")
+        {
+            ArduinoCanSpin(args[1], version);
+            return;
+        }
+        if (args.Length == 2 && args[0] == "--arduino-can-cascade")
+        {
+            ArduinoCanCascade(args[1], version);
+            return;
+        }
+        if (args.Length == 2 && args[0] == "--arduino-drive-cans")
+        {
+            DriveArduinoCourse(args[1], new Vector(5, 2, 5), new Vector(), true);
             return;
         }
         if (args.Length == 2 && args[0] == "--arduino-impacts")

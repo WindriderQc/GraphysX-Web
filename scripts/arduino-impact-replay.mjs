@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { courseFromScene } from "./arduino-lap-replay.mjs";
 
 export const impacts = JSON.parse(readFileSync(new URL("./fixtures/arduino-group-impacts.json", import.meta.url)));
+export const cokeContacts = JSON.parse(readFileSync(new URL("./fixtures/arduino-coke-contacts.json", import.meta.url)));
 
 export function prepareImpact(document, trial, isolated = false) {
   const scene = structuredClone(document);
@@ -38,17 +39,18 @@ export function prepareImpact(document, trial, isolated = false) {
       scene.entities.find(e => e.id === "arduino-human-" + (i + 1)).transform.position = position([2, 2.5, 4 + i]);
     }
   }
-  return { scene, ids: [ball.id, ...targets.map(e => e.id)], origin, scale };
+  return { scene, ids: [ball.id, ...targets.map(e => e.id)], origin, scale, sampleTicks: trial.samples.map(sample => sample.tick) };
 }
 
 // This function also runs inside Chromium through page.evaluate.
-export function measureImpact({ scene, ids, origin, scale }, api = window.__GRAPHYSX__) {
+export function measureImpact({ scene, ids, origin, scale, sampleTicks = [12, 20] }, api = window.__GRAPHYSX__) {
   const check = result => { if (!result.ok) throw Error(result.error); };
   check(api.load(scene));
   api.pause(true);
   const firstMotion = ids.slice(1).map(() => 0);
+  const peakSpin = ids.slice(1).map(() => 0);
   const samples = [];
-  for (let tick = 1; tick <= 20; tick++) {
+  for (let tick = 1; tick <= sampleTicks.at(-1); tick++) {
     check(api.step(1 / 60));
     const states = api.query({ ids });
     const [ball, ...targets] = ids.map(id => {
@@ -60,12 +62,38 @@ export function measureImpact({ scene, ids, origin, scale }, api = window.__GRAP
       };
     });
     // A response threshold, distinct from Newton's active contact manifolds.
-    targets.forEach(({ velocity }, i) => {
+    targets.forEach(({ velocity, omega }, i) => {
       if (!firstMotion[i] && Math.hypot(velocity[0], velocity[2]) > .6) firstMotion[i] = tick;
+      peakSpin[i] = Math.max(peakSpin[i], Math.hypot(...omega));
     });
-    if (tick === 12 || tick === 20) samples.push({ tick, ball, targets });
+    if (sampleTicks.includes(tick)) samples.push({ tick, ball, targets });
   }
-  return { firstMotion, samples, lap: api.rules.status()?.lap };
+  return { firstMotion, peakSpin, samples, lap: api.rules.status()?.lap };
+}
+
+// Peak speed is measured on every Rapier tick, including between the native
+// trace's retained sample frames.
+export function summarizeCanSpin(trial, replay) {
+  const nativeSamplePeak = Math.max(...trial.samples.flatMap(s => s.targets.map(t => Math.hypot(...t.omega))));
+  const peak = Math.max(...replay.peakSpin);
+  const errors = replay.samples.flatMap((sample, i) => sample.targets.map((target, j) =>
+    Math.hypot(...target.omega.map((value, axis) => value - trial.samples[i].targets[j].omega[axis]))));
+  const rms = Math.sqrt(errors.reduce((sum, error) => sum + error ** 2, 0) / errors.length);
+  return { name: trial.name, nativeSamplePeak, peak, rms, firstMotion: replay.firstMotion };
+}
+
+export function checkCanSpin(trial, replay) {
+  const limit = Math.PI / 4 * 60;
+  const result = summarizeCanSpin(trial, replay);
+  assert.equal(replay.samples.length, trial.samples.length, trial.name);
+  // Query components are rounded to milliradians/s.
+  assert.ok(result.peak <= limit + .003, trial.name + " angular speed " + result.peak);
+  assert.ok(result.nativeSamplePeak <= limit + .003, trial.name + " native angular speed");
+  if (trial.contacts.length) {
+    const first = trial.contacts[0];
+    for (const index of first.touching) assert.equal(replay.firstMotion[index], first.tick, trial.name);
+  }
+  return result;
 }
 
 export function checkImpact(trial, replay) {

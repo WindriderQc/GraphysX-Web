@@ -27,7 +27,7 @@
     },
     {
       "title": "4. Règles, HUD, caméras et petits jeux",
-      "work": "Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Pour Suzanne, mesurer les contacts successifs après la chute de l’avion et la rotation au cours du choc. Pour BallZ18, comparer les contacts simultanés et le personnage sur NavMesh dans Unity. Les chocs simultanés et en chaîne du Level 2 ainsi que deux sauvetages successifs sont mesurés. Le banc couvre aussi le choc triple et dix essais de canettes au Level 3. Rapprocher la rotation au sol, le rebond près du mur et la chute complète de la pile. Les deux premiers Levels reprennent les sorties de jonction mesurées sur Newton. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. Chercher un hôte et des acteurs ZombieKiller natifs aboutis.",
+      "work": "Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Pour Suzanne, mesurer les contacts successifs après la chute de l’avion et la rotation au cours du choc. Pour BallZ18, comparer les contacts simultanés et le personnage sur NavMesh dans Unity. Les chocs simultanés et en chaîne du Level 2 ainsi que deux sauvetages successifs sont mesurés. Le banc couvre aussi le choc triple, seize chocs de canettes, la chute sur 180 pas et un tour avec les dix canettes au Level 3. La réduction angulaire Newton des canettes est intégrée. Rapprocher la rotation au sol, le rebond près du mur, le contact canette-plateforme et la chute de la pile. Les deux premiers Levels reprennent les sorties de jonction mesurées sur Newton. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. Chercher un hôte et des acteurs ZombieKiller natifs aboutis.",
       "references": ["NATIVE_GAMEPLAY_REVIVAL.md", "BALLZ18_REVIVAL.md", "ZOMBIEKILLER_REVIVAL.md"]
     },
     {
@@ -362,8 +362,8 @@
         "datedFinding": "Covered by the modern BallZ loop, not reconstructed as this exact screen version"
       },
       "disposition": "mapped-current",
-      "current": "Les trois profils ArduinoGUI retrouvent les vingt anneaux, leurs jetons, leur jet rouge, le score et le record par niveau, le tracé du dernier tour, la caméra orbitale, la piste et le sauvetage AirplaneLP. Les sols reprennent leurs textures à 6 × 6, et les dix humains du Level 2 retrouvent leurs flammes, la fumée et leurs déplacements. La bille vise au sol et roule par couple progressif pendant le clic. Le banc Newton couvre les tours, six impacts unitaires, six configurations à deux humains, cinq essais de groupe sur la grille et dix chocs de canettes. Les cibles successives du sauvetage et le retour de l’avion sur la piste sont vérifiés avec la DLL TV3D. Le panneau Arduino pilote le robot PhysXRobot, accessible au laboratoire en simulation.",
-      "remaining": "Les impacts multiples mesurés et les deux sauvetages sont intégrés. Le glissement transitoire et la chute complète des canettes restent à rapprocher. L’éclairage ponctuel reprend l’effet de portée mesuré en TV3D. Le décalage de hauteur et la normale Metal03 exacte du Level 3 restent à retrouver.",
+      "current": "Les trois profils ArduinoGUI retrouvent les vingt anneaux, leurs jetons, leur jet rouge, le score et le record par niveau, le tracé du dernier tour, la caméra orbitale, la piste et le sauvetage AirplaneLP. Les sols reprennent leurs textures à 6 × 6, et les dix humains du Level 2 retrouvent leurs flammes, la fumée et leurs déplacements. La bille vise au sol et roule par couple progressif pendant le clic. Le banc Newton couvre les tours, six impacts unitaires, six configurations à deux humains, cinq essais de groupe sur la grille, seize chocs de canettes, cinq relevés sur 180 pas et un tour avec la pile active. Les cibles successives du sauvetage et le retour de l’avion sur la piste sont vérifiés avec la DLL TV3D. Le panneau Arduino pilote le robot PhysXRobot, accessible au laboratoire en simulation.",
+      "remaining": "Les impacts multiples mesurés et les deux sauvetages sont intégrés. Le glissement transitoire, les contacts canette-plateforme et les trajectoires après la chute de la pile restent à rapprocher. L’éclairage ponctuel reprend l’effet de portée mesuré en TV3D. Le décalage de hauteur et la normale Metal03 exacte du Level 3 restent à retrouver.",
       "implementation": [
         "src/ballz-level-scene.ts",
         "src/native-games-scene.ts",
@@ -1038,8 +1038,8 @@
         "datedFinding": "Exact 20×19 M/r layout, 20 checkpoints, `$` spawn, four posts, three laps, source 0.3-radius BallZ, NightSky, Alien02 floor and archived best time are live; the Metal03 texture family survives but has no proven Level 3 binding, while camera/light/handling remain"
       },
       "disposition": "mapped-current",
-      "current": "ArduinoGUI sous NightSky sur 178 plateformes et un sol carré de 20 unités. Les 20 anneaux surélevés, le saut, les portes, le score, la caméra et les lampes à portée TV3D se conservent dans le Studio. Les 1 573 commandes du tour Newton donnent un écart maximal de 0,117 unité sur la grille isolée. Les trois passages se font aux pas 399, 983 et 1 475. Les dix canettes retrouvent les axes d’inertie et le rapport de masses effectif mesurés sur Newton. Aucun humain dans ce profil. La Cup reste une course Web.",
-      "remaining": "Metal03_normal.bmp sans suffixe manque dans les copies et les 153 conteneurs inspectés. Le relief exact, le suivi après changement de grille et la rotation des canettes pendant un choc contre la bille et le support restent à rapprocher.",
+      "current": "ArduinoGUI sous NightSky sur 178 plateformes et un sol carré de 20 unités. Les 20 anneaux surélevés, le saut, les portes, le score, la caméra et les lampes à portée TV3D se conservent dans le Studio. Les 1 573 commandes du tour Newton donnent un écart maximal de 0,117 unité sur la grille isolée. Les trois passages se font aux pas 399, 983 et 1 475. Les dix canettes retrouvent les axes d’inertie, le rapport de masses effectif et la réduction angulaire mesurés sur Newton. Le nouveau tour de 1 626 commandes avec la pile active passe aux pas 401, 992 et 1 526 dans Newton et 401, 963 et 1 504 dans Rapier. Aucun humain dans ce profil. La Cup reste une course Web.",
+      "remaining": "Metal03_normal.bmp sans suffixe manque dans les copies et les 153 conteneurs inspectés. Le relief exact et le suivi après changement de grille restent ouverts. Les contacts simultanés canette-bille-plateforme et les trajectoires après la chute de la pile gardent des écarts documentés.",
       "implementation": [
         "src/archive-level3-scene.ts",
         "src/native-games-scene.ts",
@@ -1048,7 +1048,9 @@
         "src/ballz-play.ts",
         "src/content/arduino-arenas.json",
         "public/assets/ports/native-gameplay-v5.json",
-        "docs/NATIVE_GAMEPLAY_REVIVAL.md"
+        "docs/NATIVE_GAMEPLAY_REVIVAL.md",
+        "src/arduino-can-contacts.ts",
+        "src/physics/rapier-physics-engine.ts"
       ],
       "destinations": [
         {
@@ -1075,7 +1077,9 @@
         "scripts/smoke-arduino-contacts.mjs",
         "scripts/smoke-native-gameplay-arduino-effects.mjs",
         "test/native-gameplay-composition.test.mjs",
-        "scripts/vendor-arduino-native.py"
+        "scripts/vendor-arduino-native.py",
+        "scripts/fixtures/arduino-coke-contacts.json",
+        "scripts/fixtures/arduino-level3-coke-lap.json"
       ]
     },
     {

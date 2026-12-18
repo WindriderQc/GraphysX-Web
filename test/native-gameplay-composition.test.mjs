@@ -14,7 +14,7 @@ import {productAssetManifest} from '../scripts/product-assets.mjs';
 import {
  TICK_SECONDS, compareLapPositions, courseFromScene, createNewtonLapDriver, createRapierLapDriver, runArduinoLap,
 } from '../scripts/arduino-lap-replay.mjs';
-import { checkImpact, impacts, measureImpact, prepareImpact } from '../scripts/arduino-impact-replay.mjs';
+import { checkImpact, checkCanSpin, cokeContacts, impacts, measureImpact, prepareImpact, summarizeCanSpin } from '../scripts/arduino-impact-replay.mjs';
 const out=await fs.mkdtemp(path.join(tmpdir(),'graphysx-native-gameplay-contract-'));
 await build({configFile:false,publicDir:false,logLevel:'silent',ssr:{noExternal:true},build:{ssr:true,outDir:out,minify:false,rollupOptions:{input:{contract:'test/fixtures/native-gameplay-contract-entry.ts'},output:{format:'es',entryFileNames:'[name].mjs'}}}});
 const {composeNativeGame,parseLevelAscii,AgentWorldRuntime,createAgentWorldApi,PathRescue,sampleRescuePath,advanceNativeBallThrottle}=await import(pathToFileURL(path.join(out,'contract.mjs')).href);
@@ -24,6 +24,7 @@ const fullLaps = JSON.parse(await fs.readFile('scripts/fixtures/arduino-full-lap
 const diagonalLap = JSON.parse(await fs.readFile('scripts/fixtures/arduino-level1-diagonal.json', 'utf8'));
 const westLap = JSON.parse(await fs.readFile('scripts/fixtures/arduino-level1-west.json', 'utf8'));
 const platformLap = JSON.parse(await fs.readFile('scripts/fixtures/arduino-level3-lap.json', 'utf8'));
+const cokeLap = JSON.parse(await fs.readFile('scripts/fixtures/arduino-level3-coke-lap.json', 'utf8'));
 const humanContacts = JSON.parse(await fs.readFile('scripts/fixtures/arduino-human-contacts.json', 'utf8'));
 const crowdContacts = JSON.parse(await fs.readFile('scripts/fixtures/arduino-crowd-contacts.json', 'utf8'));
 const rescueNewtonPath = 'scripts/fixtures/arduino-rescue-newton.json';
@@ -479,7 +480,8 @@ test('ArduinoGUI replays simultaneous humans and the Level 3 can stack from Newt
  const scenes = [compose('arduino-level2'), compose('arduino-level3')];
  const cans = scenes[1].entities.filter(e => e.id.startsWith('arduino-coke-'));
  assert.equal(cans.length, 10);
- assert.ok(scenes[0].entities.filter(e => e.id.startsWith('arduino-coke-')).every(e => e.physics.mass === .01));
+ assert.ok(cans.every(e => e.tags.includes('arduino-newton-can-rotation')));
+ assert.ok(scenes[0].entities.filter(e => e.id.startsWith('arduino-coke-')).every(e => e.physics.mass === .01 && !e.tags?.includes('arduino-newton-can-rotation')));
  const stack = impacts.cases.find(t => t.name === 'stack');
  for (const e of cans) {
   const { mass, principalInertia, restitution, friction } = e.physics;
@@ -538,12 +540,85 @@ test('ArduinoGUI replays simultaneous humans and the Level 3 can stack from Newt
  context.diagnostic(JSON.stringify(trials));
 });
 
+test('Level 3 can impacts obey Newton’s measured angular reduction and survive a scene reload', context => {
+ const scene = compose('arduino-level3');
+ const tag = 'arduino-newton-can-rotation';
+ const empty = { schema: scene.schema, id: 'coke-contacts', label: 'Coke contacts', entities: [] };
+ const measure = (trial, tagged) => {
+  const setup = prepareImpact(scene, trial, true);
+  if (!tagged) for (const entity of setup.scene.entities) entity.tags = entity.tags?.filter(value => value !== tag);
+  const runtime = new AgentWorldRuntime(empty);
+  try { return measureImpact(setup, createAgentWorldApi(runtime)); }
+  finally { runtime.dispose(); }
+ };
+ for (const trial of cokeContacts.spin.cases) {
+  const previous = summarizeCanSpin(trial, measure(trial, false));
+  const current = checkCanSpin(trial, measure(trial, true));
+  assert.ok(previous.peak > Math.PI / 4 * 60, trial.name);
+  assert.ok(current.rms < previous.rms, trial.name + ' angular velocity error');
+  context.diagnostic(JSON.stringify({ before: previous, after: current }));
+ }
+ // Also exercise the source’s 0.9 reduction independently of contact order.
+ const can = structuredClone(scene.entities.find(e => e.id === 'arduino-coke-4'));
+ can.transform.position = [0, 20, 0];
+ can.physics.angularVelocity = [0, 0, 90];
+ const spinScene = { ...empty, environment: { ground: { visible: false }, physics: scene.environment.physics }, entities: [can] };
+ const runtime = new AgentWorldRuntime(spinScene);
+ try {
+  const api = createAgentWorldApi(runtime);
+  const saved = api.exportDocument();
+  assert.ok(saved.entities[0].tags.includes(tag));
+  assert.ok(api.load(saved).ok);
+  api.pause(true);
+  for (const frame of cokeContacts.spin.free) {
+   assert.ok(api.step(TICK_SECONDS).ok);
+   const omega = api.query({ ids: [can.id] })[0].physics.angularVelocity;
+   assert.ok(Math.hypot(...omega.map((value, axis) => value - frame.body.omega[axis])) < .004, 'free spin tick ' + frame.tick);
+  }
+ } finally { runtime.dispose(); }
+});
+
+test('Level 3 retains the ten-can cascade and a complete native recording with can contacts', async context => {
+ const scene = compose('arduino-level3');
+ for (const trial of cokeContacts.cascade.cases) {
+  const runtime = new AgentWorldRuntime({ schema: scene.schema, id: 'can-cascade', label: 'Can cascade', entities: [] });
+  try {
+   const replay = measureImpact(prepareImpact(scene, trial, true), createAgentWorldApi(runtime));
+   assert.ok(Math.max(...replay.peakSpin) <= Math.PI / 4 * 60 + .003);
+   const errors = replay.samples.flatMap((sample, i) => sample.targets.map((target, j) =>
+    Math.hypot(...target.position.map((value, axis) => value - trial.samples[i].targets[j].position[axis]))));
+   const rms = Math.sqrt(errors.reduce((sum, error) => sum + error ** 2, 0) / errors.length);
+   assert.ok(Number.isFinite(rms));
+   if (trial.initial.length === 10) {
+    // The bottom can starts inside the platform seam in both source and Web.
+    const native = trial.samples.at(-1).targets[0].position;
+    const current = replay.samples.at(-1).targets[0].position;
+    assert.ok(Math.hypot(...current.map((value, axis) => value - native[axis])) < .15);
+   }
+   context.diagnostic(JSON.stringify({ cascade: trial.name, positionRms: rms, peakSpin: Math.max(...replay.peakSpin) }));
+  } finally { runtime.dispose(); }
+ }
+ const course = courseFromScene(scene);
+ const replay = await runArduinoLap(createRapierLapDriver(course, lapRuntime, false, { withCans: true }),
+  course, cokeLap.waypoints, cokeLap.picks);
+ assert.equal(replay.gateTicks.length, 3);
+ replay.gateTicks.forEach((tick, i) => assert.ok(Math.abs(tick - cokeLap.gateTicks[i]) < 35));
+ assert.ok(replay.canContacts.length > 0);
+ const errors = cokeLap.samples.map(([tick, ...point]) =>
+  Math.hypot(...replay.positions[tick - 1].map((value, axis) => value - point[axis])));
+ const rms = Math.sqrt(errors.reduce((sum, error) => sum + error ** 2, 0) / errors.length);
+ const peak = Math.max(...errors);
+ assert.ok(rms < 1 && peak < 2.3);
+ context.diagnostic(JSON.stringify({ gates: replay.gateTicks, nativeGates: cokeLap.gateTicks, contactTicks: replay.canContacts.length, rms, peak }));
+});
+
 if (process.env.GRAPHYSX_NEWTON_LAP_PROBE) {
  test('Newton reproduces the Level 2 impacts and Level 3 platform lap', async context => {
   const exe = path.resolve(process.env.GRAPHYSX_NEWTON_LAP_PROBE);
   const grid = path.join(process.env.GRAPHYSX_NEWTON_ARCHIVE, 'StockRoom', 'Level3_base.ASCII');
   const sha = async file => createHash('sha256').update(await fs.readFile(file)).digest('hex');
   assert.equal(await sha(grid), platformLap.gridSha256);
+  assert.equal(await sha(grid), cokeLap.gridSha256);
   assert.equal(await sha(path.join(path.dirname(exe), 'newton_d.dll')), fullLaps.newtonDllSha256);
   const stockRoom = path.dirname(grid);
   const sources = JSON.parse(await fs.readFile('scripts/fixtures/arduino-impact-sources.json', 'utf8'));
@@ -554,6 +629,8 @@ if (process.env.GRAPHYSX_NEWTON_LAP_PROBE) {
   }
   assert.equal(await sha(path.join(stockRoom, 'Level2_base.ASCII')), '10edaabccaa3c62ab1db44c89c8b258801aedd27d9abf552002b3191a43fee23');
   assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-impacts', stockRoom], { cwd: path.dirname(exe) })), impacts);
+  assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-can-cascade', stockRoom], { cwd: path.dirname(exe) })), cokeContacts.cascade);
+  assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-can-spin', stockRoom], { cwd: path.dirname(exe) })), cokeContacts.spin);
   assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-human'], { cwd: path.dirname(exe) })), humanContacts);
   assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-crowd'], { cwd: path.dirname(exe) })), crowdContacts);
   assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-reset'], { cwd: path.dirname(exe) })), rescueNewton);
@@ -561,6 +638,20 @@ if (process.env.GRAPHYSX_NEWTON_LAP_PROBE) {
   const native = await runArduinoLap(await createNewtonLapDriver(exe, grid, course),
    course, platformLap.waypoints, undefined, { finishTailTicks: platformLap.finishTailTicks });
   assert.deepEqual(native.gateTicks, platformLap.gateTicks);
+  const options = { withCans: true };
+  const nativeCans = await runArduinoLap(await createNewtonLapDriver(exe, grid, course, options),
+   course, cokeLap.waypoints, undefined, { finishTailTicks: cokeLap.finishTailTicks });
+  assert.deepEqual(nativeCans.picks, cokeLap.picks);
+  assert.deepEqual(nativeCans.gateTicks, cokeLap.gateTicks);
+  assert.deepEqual(nativeCans.canContacts, cokeLap.canContacts);
+  for (const [tick, ...point] of cokeLap.samples) assert.deepEqual(nativeCans.positions[tick - 1], point);
+  const replayCans = await runArduinoLap(createRapierLapDriver(course, lapRuntime, false, options),
+   course, cokeLap.waypoints, cokeLap.picks);
+  const canErrors = compareLapPositions(nativeCans, replayCans);
+  assert.equal(replayCans.gateTicks.length, 3);
+  assert.ok(canErrors.rms < .95 && canErrors.peak < 2.3);
+  context.diagnostic(JSON.stringify({ nativeCans: nativeCans.gateTicks, replayCans: replayCans.gateTicks,
+   nativeContactTicks: nativeCans.canContacts.length, rapierContactTicks: replayCans.canContacts.length, ...canErrors }));
   const rings = course.scene.entities.filter(e => e.tags.includes('arduino-ring'))
    .map(e => course.toSource(e.transform.position));
   const pickups = [];

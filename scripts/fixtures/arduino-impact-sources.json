@@ -19,6 +19,14 @@
     "Deps/Include/Newton/physics/dgContact.cpp": "846a087989b18789c7535b037a09c5c21ee9d857ae844ae1d2d5c5e0464fabd3",
     "Deps/Include/Newton/physics/dgWorldDynamicUpdate.cpp": "7f2ee8ca1a01654b1acbf8980fe80f4eb12c63c03591307240cee97242366923",
     "Deps/Include/Newton/physics/dgWorldDynamicsSimpleSolver.cpp": "867431c22dbfc04fbd1648510cdeb99d24227100534db9b0c16eb96172aa0030",
-    "Deps/Include/Newton/physics/dgDynamicBody.h": "bb7c6142323dfe337e8a4856108af04253e935206d658fa8527018f146fc3df9"
+    "Deps/Include/Newton/physics/dgDynamicBody.h": "bb7c6142323dfe337e8a4856108af04253e935206d658fa8527018f146fc3df9",
+    "GraphysX/PhysMatCache.h": "c10a96ad6e3b44b63e47be6f9d0758ba11600fe72bdd7974a9437a5afa0ef1fe",
+    "GraphysX/PhysMatCache.cpp": "7c7897615d1efa41d374c4bcfe6ea612cc4363bcc1d9e32d4d6e338944a17bb0",
+    "Deps/Include/Newton/physics/dgBody.cpp": "e777dc91a4ff67ec1dd487145b2385fcfb6edf4b168274d82d3ebf2c2758cf43",
+    "Deps/Include/Newton/physics/dgCollisionCylinder.cpp": "6c50964771a9004c667718b9f04076986a656214ce2cb4d4a75bfae00a4c0e09",
+    "Deps/Include/Newton/physics/dgCollisionCylinder.h": "beda63ee17106ab6fc216484f506b0e7ce2b40fd387f6026177276966de0241b",
+    "Deps/Include/Newton/physics/dgContactSolver.h": "e9f918f6c3d5701a00f3461d7b4a566e4da0ce6540fe06a8196caa0a585fbf7b",
+    "Deps/Include/Newton/physics/dgContact.h": "2c9ac17dee1f053edfe09c55ea6401aa726785aeb716d72b81901ac578aa73ec",
+    "Deps/Include/Newton/physics/dgWorld.cpp": "9db2c16ce955149edac2581a6c1e619a661081dad0f89a65029cd9f85f41ca39"
   }
 }
