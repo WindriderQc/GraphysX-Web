@@ -17,6 +17,7 @@
     "Deps/Include/Newton/newton/Newton.h": "bde34c2407132ea365fb9dd52109a4e28e8ebf84ec1d12fab88ece338dc42a63",
     "Deps/Include/Newton/dMath/dMatrix.cpp": "68606790cff9b14e2873dbb14d277e2d50f16fb77386cf102e5969184d947752",
     "Deps/Include/Newton/physics/dgContact.cpp": "846a087989b18789c7535b037a09c5c21ee9d857ae844ae1d2d5c5e0464fabd3",
+    "Deps/Include/Newton/physics/dgNarrowPhaseCollision.cpp": "ea085b38774133d90238e6ce005c00938827c65703653e78fc94542082cbca5f",
     "Deps/Include/Newton/physics/dgWorldDynamicUpdate.cpp": "7f2ee8ca1a01654b1acbf8980fe80f4eb12c63c03591307240cee97242366923",
     "Deps/Include/Newton/physics/dgWorldDynamicsSimpleSolver.cpp": "867431c22dbfc04fbd1648510cdeb99d24227100534db9b0c16eb96172aa0030",
     "Deps/Include/Newton/physics/dgDynamicBody.h": "bb7c6142323dfe337e8a4856108af04253e935206d658fa8527018f146fc3df9",

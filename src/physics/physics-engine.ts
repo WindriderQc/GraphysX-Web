@@ -70,6 +70,8 @@ export interface PhysicsBodyDefinition {
   principalInertia?: PhysicsVector3;
   /** Opt-in angular reduction after each fixed step. True keeps the existing Suzanne factor of 0.8. */
   newtonRotationLimit?: boolean | number;
+  /** Opt-in source-unit scale for the archived cylinder support contacts. */
+  newtonCanContactScale?: number;
   /** Ignore restitution at or below this relative normal speed on opted-in pairs. */
   bounceThreshold?: number;
   transform: PhysicsTransform;

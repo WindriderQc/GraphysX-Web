@@ -691,6 +691,83 @@ internal static class SuzanneNewtonProbe
         Console.WriteLine(new JavaScriptSerializer().Serialize(new { version, dt = Tick, cases, free }));
     }
 
+    [DllImport(Library, CallingConvention = Convention)] private static extern float NewtonMaterialGetContactTangentSpeed(IntPtr material, int index);
+
+    // Inspect single-can contacts on the actual Level 3 board, including both
+    // cells at the authored seam. Keep the real manifold in the sample frames.
+    private static object PlatformWitness(string[] rows, string name, Vector start, Vector velocity,
+        Vector spin, Vector canPoint, int[] sampleTicks)
+    {
+        var world = NewtonCreate();
+        try
+        {
+            int blocks;
+            courseTorque = new Vector();
+            var ball = CreateArduinoCourse(world, rows, true, start, out blocks, true);
+            NewtonBodySetVelocity(ball, ref velocity);
+            NewtonBodySetOmega(ball, ref spin);
+            var can = CreateCan(world, NewtonMaterialGetDefaultGroupID(world), canPoint);
+            var samples = new List<object>();
+            int firstSupport = 0, firstBall = 0, sleep = 0;
+            for (int tick = 1; tick <= sampleTicks[sampleTicks.Length - 1]; tick++)
+            {
+                NewtonUpdate(world, Tick);
+                bool retain = Array.IndexOf(sampleTicks, tick) >= 0;
+                var contacts = new List<object>();
+                bool sleeping = NewtonBodyGetSleepState(can) != 0;
+                if (!sleeping) sleep = 0;
+                else if (sleep == 0) sleep = tick;
+                for (var joint = NewtonBodyGetFirstContactJoint(can); joint != IntPtr.Zero; joint = NewtonBodyGetNextContactJoint(can, joint))
+                {
+                    if (NewtonJointIsActive(joint) == 0 || NewtonContactJointGetContactCount(joint) == 0) continue;
+                    var a = NewtonJointGetBody0(joint);
+                    var other = a == can ? NewtonJointGetBody1(joint) : a;
+                    Vector center;
+                    NewtonBodyGetPosition(other, out center);
+                    string kind = other == ball ? "ball" : center.Y > 0 ? "platform" : "floor";
+                    if (kind == "ball" && firstBall == 0) firstBall = tick;
+                    if (kind == "platform" && firstSupport == 0) firstSupport = tick;
+                    if (!retain) continue;
+                    var points = new List<object>();
+                    for (var contact = NewtonContactJointGetFirstContact(joint); contact != IntPtr.Zero; contact = NewtonContactJointGetNextContact(joint, contact))
+                    {
+                        var material = NewtonContactGetMaterial(contact);
+                        Vector point, normal;
+                        NewtonMaterialGetContactPositionAndNormal(material, can, out point, out normal);
+                        points.Add(new { point = point.Array(), normal = normal.Array(),
+                            slip = new[] { NewtonMaterialGetContactTangentSpeed(material, 0), NewtonMaterialGetContactTangentSpeed(material, 1) } });
+                    }
+                    contacts.Add(new { kind, center = center.Array(), points });
+                }
+                if (!retain) continue;
+                var matrix = new float[16];
+                NewtonBodyGetMatrix(can, matrix);
+                samples.Add(new { tick, ball = ReadBody(ball), targets = new[] { ReadBody(can) },
+                    axis = new[] { matrix[0], matrix[1], matrix[2] }, sleeping, contacts });
+            }
+            return new { name, level = 3, blocks, start = start.Array(), velocity = velocity.Array(), spin = spin.Array(),
+                initial = new[] { canPoint.Array() }, firstSupport, firstBall, sleep, samples };
+        }
+        finally { NewtonDestroy(world); }
+    }
+
+    private static void ArduinoPlatformWitness(string stockRoom, int version)
+    {
+        var rows = File.ReadAllLines(Path.Combine(stockRoom, "Level3_base.ASCII"));
+        var rest = new Vector();
+        var drops = new[] { 1, 30, 31, 32, 33, 34, 45, 60, 70, 71, 79, 80, 90, 100, 120, 180 };
+        var cases = new[] {
+            PlatformWitness(rows, "seated-strike", new Vector(4, 1.3f, 7.5f), new Vector(6, 0, 0),
+                new Vector(0, 0, -20), new Vector(5, 1.25f, 7.5f), new[] { 1, 6, 7, 8, 12, 20, 30, 40 }),
+            PlatformWitness(rows, "drop-center", new Vector(5, 2, 5), rest, rest, new Vector(5.5f, 2.5f, 7.5f), drops),
+            PlatformWitness(rows, "drop-seam", new Vector(5, 2, 5), rest, rest, new Vector(5, 2.5f, 7.5f), drops),
+            PlatformWitness(rows, "drop-inner", new Vector(5, 2, 5), rest, rest, new Vector(5, .5f, 7.5f), drops),
+            PlatformWitness(rows, "drop-edge", new Vector(5, 2, 5), rest, rest, new Vector(2.05f, 2.5f, 7.5f), drops),
+            PlatformWitness(rows, "drop-overhang", new Vector(5, 2, 5), rest, rest, new Vector(1.9f, 2.5f, 7.5f), drops),
+        };
+        Console.WriteLine(new JavaScriptSerializer().Serialize(new { version, dt = Tick, cases }));
+    }
+
     private static void ArduinoCanCascade(string stockRoom, int version)
     {
         var rows = File.ReadAllLines(Path.Combine(stockRoom, "Level3_base.ASCII"));
@@ -763,6 +840,11 @@ internal static class SuzanneNewtonProbe
         if (args.Length == 2 && args[0] == "--arduino-can-spin")
         {
             ArduinoCanSpin(args[1], version);
+            return;
+        }
+        if (args.Length == 2 && args[0] == "--arduino-platform-witness")
+        {
+            ArduinoPlatformWitness(args[1], version);
             return;
         }
         if (args.Length == 2 && args[0] == "--arduino-can-cascade")

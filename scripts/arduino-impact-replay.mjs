@@ -4,6 +4,7 @@ import { courseFromScene } from "./arduino-lap-replay.mjs";
 
 export const impacts = JSON.parse(readFileSync(new URL("./fixtures/arduino-group-impacts.json", import.meta.url)));
 export const cokeContacts = JSON.parse(readFileSync(new URL("./fixtures/arduino-coke-contacts.json", import.meta.url)));
+export const canPlatformContacts = JSON.parse(readFileSync(new URL("./fixtures/arduino-can-platform.json", import.meta.url)));
 
 export function prepareImpact(document, trial, isolated = false) {
   const scene = structuredClone(document);
@@ -93,6 +94,33 @@ export function checkCanSpin(trial, replay) {
     const first = trial.contacts[0];
     for (const index of first.touching) assert.equal(replay.firstMotion[index], first.tick, trial.name);
   }
+  return result;
+}
+
+export function canPlatformErrors(trial, replay) {
+  assert.deepEqual(replay.samples.map(sample => sample.tick), trial.samples.map(sample => sample.tick));
+  const errors = replay.samples.map((sample, i) => Math.hypot(...sample.targets[0].position
+    .map((value, axis) => value - trial.samples[i].targets[0].position[axis])));
+  const last = replay.samples.at(-1).targets[0];
+  return {
+    rms: Math.sqrt(errors.reduce((sum, error) => sum + error ** 2, 0) / errors.length),
+    end: errors.at(-1),
+    position: last.position,
+    peakSpin: replay.peakSpin[0],
+  };
+}
+
+export function checkCanLanding(trial, replay) {
+  const result = canPlatformErrors(trial, replay);
+  assert.equal(trial.name, "drop-center");
+  const contact = trial.samples.find(sample => sample.tick === trial.firstSupport);
+  assert.equal(trial.firstSupport, 32);
+  assert.equal(contact.contacts.length, 1);
+  assert.equal(contact.contacts[0].points.length, 6);
+  const rebound = replay.samples.find(sample => sample.tick === trial.firstSupport).targets[0];
+  assert.ok(Math.abs(rebound.velocity[1] - contact.targets[0].velocity[1]) < .2);
+  assert.ok(result.rms < .04 && result.end < .01, JSON.stringify(result));
+  assert.ok(result.peakSpin < .15, JSON.stringify(result));
   return result;
 }
 

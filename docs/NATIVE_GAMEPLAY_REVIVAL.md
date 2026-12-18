@@ -1033,6 +1033,91 @@ complète vaut 0,832 unité et le pic 2,106. Chromium rejoue les six
 séquences dans le jeu et après modification de la caméra, sauvegarde et
 réouverture à froid du Studio, sans réordonner les entités sauvegardées.
 
+### Contacts des canettes avec les plateformes
+
+Le mode `--arduino-platform-witness <StockRoom>` du
+[banc x86](../scripts/probe-suzanne-newton.cs) mesure six situations
+sur les 178 blocs du Level 3. Les [échantillons](../scripts/fixtures/arduino-can-platform.json)
+contiennent les positions, vitesses, axes, joints actifs, coordonnées des
+contacts, normales et vitesses tangentielles. La comparaison avec la DLL
+Newton 3.14 inclut le joint bille-canette et l'endormissement continu.
+
+| Départ de la canette | Premier contact plateforme | Points de contact | Dernier endormissement Newton |
+| --- | ---: | ---: | ---: |
+| Posée sur la jonction puis frappée | 1 | 10 | — |
+| Chute centrée sur un bloc | 32 | 6 | 71 |
+| Chute au milieu de deux blocs | 32 | 10 | 79 |
+| Canette déjà engagée dans la jonction | 1 | 4 | 80 |
+| Centre proche du bord | 32 | 5 | 86 |
+| Centre en porte-à-faux | 32 | 3 | — |
+
+Les hauteurs de départ de la pile suivent le chargeur d'origine. La première
+canette reste au milieu de la jonction. Le banc confirme qu'une chute
+verticale sur un bloc rebondit pratiquement sans basculer lorsque le centre
+se trouve dans le polygone de contact. La canette en porte-à-faux bascule
+et quitte la dalle. Rapier introduisait un couple latéral lors de ces
+chutes sur un support suffisant et amplifiait cet écart aux rebonds suivants.
+
+Le correctif rétablit cette réponse pour une chute verticale sur une
+seule face plane fixe. Il exige que la projection du centre soit sur
+la face et que les points de contact entourent le centre. La vitesse
+et la position verticales proviennent du solveur Rapier. Les impacts
+obliques, les porte-à-faux et les jonctions continuent à être résolus
+par les colliders.
+
+`dgNarrowPhaseCollision.cpp` aligne une tangente sur le glissement.
+`dgContact.cpp` choisit le frottement dynamique au-delà de 0,3 unité/s
+dans chaque direction tangentielle. Pour les paires par défaut du
+chargeur, `PhysMatCache` conserve la souplesse 0,05, l'élasticité 0,4,
+le frottement statique 1 et le frottement cinétique 0,5. L'adaptation
+Rapier abaisse temporairement le coefficient de la canette à √0,5 lorsque
+tous ses points pénétrants porteurs d'une impulsion normale glissent.
+Les coefficients sont multipliés par Rapier. La valeur 0,9 des canettes
+reste enregistrée et est rétablie après le pas. La présence possible de
+la bille ou d'un autre corps mobile conserve le réglage calibré.
+Le régime de frottement reste une approximation au niveau du collider.
+
+Les nouvelles compositions du Level 3 identifient les dix canettes par
+la balise `arduino-newton-can-support`. Le chargement rétablit l'ordre
+de construction du plateau indiqué par `BallZScreen`, puis les anneaux
+et portes Web dans un ordre stable. La balise se conserve dans le
+Studio. Les créations antérieures sans cette balise restent lisibles
+avec leurs réglages enregistrés.
+
+| Chute isolée | Erreur RMS de position avant | Après | Erreur finale avant | Après |
+| --- | ---: | ---: | ---: | ---: |
+| Centre du bloc | 0,357 | 0,020 | 0,759 | 0,002 |
+| Proche du bord | 0,896 | 0,071 | 1,522 | 0,028 |
+| Jonction | 0,094 | 0,094 | 0,035 | 0,033 |
+| Engagée dans la jonction | 0,067 | 0,063 | 0,061 | 0,025 |
+
+Sur trois chutes de 60 secondes dans chacun des quatre ordres du banc,
+l'erreur RMS des dix hauteurs classées passe de 0,361 à 0,290 unité,
+soit environ 20 % de réduction. Cinq à huit canettes dorment selon les
+essais et une à trois sortent du plateau. Le relevé Newton donne huit
+ou neuf canettes endormies et une ou deux sorties. Certains essais
+individuels, dont le tir haut dans l'ordre de construction Newton,
+gardent une erreur de hauteur plus élevée.
+
+Le [rejeu du tour avec canettes](../scripts/fixtures/arduino-level3-coke-lap.json)
+atteint les portes aux pas 401, 1005 et 1501 contre 401, 992 et 1526
+pour Newton. L'erreur de position RMS sur les échantillons passe
+d'environ 0,838 à 0,783 unité. Les tests conservent les mêmes bornes
+pour les chocs brefs et les six essais à grande vitesse.
+Le temps de contact bille-canette du tour enregistré reste un écart
+important. Newton en relève 209, Rapier 39 avant ce correctif
+et 3 après. Les trajectoires individuelles, les forces lors du choc
+simultané et les instants d'endormissement continuent à différer.
+
+| Départ après N pas | Passages Rapier du document d'origine et inversé |
+| ---: | --- |
+| 0 | 392, 993, 1501 |
+| 4 | 392, 984, 1489 |
+| 20 | 397, 982, 1475 |
+
+Le navigateur reprend le témoin de chute centrée après les trois essais
+d'effondrement, dans le jeu et après la réouverture à froid du Studio.
+
 ## Les helpers d’ArduinoGUI retrouvés
 
 Le dépôt historique du Datalake, à la révision `e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d`,
