@@ -526,17 +526,17 @@ au pas 1 374 et arrive au pas 2 199 au coin du bloc T à (5, 13).
 Newton roule alors à x = 3,376. L’impact renvoie la bille avant la
 ligne d’arrivée.
 
-Les deux blocs qui portent le rebord de départ reçoivent un rayon de
-0,001225 unité source et un coefficient de rebond combiné de 0,375,
+Lors de la correction du diagonal, les deux blocs du rebord de départ
+ont reçu un rayon de 0,001225 unité source et un coefficient de rebond combiné de 0,375,
 proche du rebond Newton mesuré sur une surface horizontale. Le paramètre
 Newton d’amortissement 0,1045 donne une perte de 0,00209 par pas à 60 Hz
-dans `dgDynamicBody.h`. La bille du Level 1 utilise 0,1175 sous Rapier,
+dans `dgDynamicBody.h`. La bille du Level 1 utilisait alors 0,1175 sous Rapier,
 calibré avec les contacts et les trois tours. Le départ diagonal redescend
 sous le seuil au pas 90, comme dans Newton. Au pas 2 199, la bille corrigée
 roule à x = 3,499 et passe à l’écart du coin. Les réglages sont portés
 par les entités sauvegardées dans le Studio.
 
-| Rejeu Level 1 | Newton 3.14 | Rapier actuel | Écart quadratique moyen première passe → actuel |
+| Rejeu Level 1 | Newton 3.14 | Rapier après correction diagonale | Écart quadratique moyen première passe → correction diagonale |
 | --- | ---: | ---: | ---: |
 | Est | 40,05 s | 39,85 s | 0,81 → 0,48 |
 | Ouest | 38,02 s | 37,58 s | 0,69 → 0,89 |
@@ -551,6 +551,50 @@ portes. Les collisions avec les humains et le sauvetage restent à qualifier.
 Le [rejeu diagonal exact](../scripts/fixtures/arduino-level1-diagonal.json)
 est contrôlé automatiquement sur Rapier. Le banc Newton vérifie aussi
 que les mêmes points de souris sont reproduits à partir de la DLL archivée.
+
+#### Rejeu ouest du Level 1
+
+La correction du départ avait réduit l’écart sur les 469 premiers pas.
+L’écart augmentait au virage nord. Au pas 1 269, la coordonnée Z de la
+bille atteignait 1,064 sous Rapier et 0,955 sous Newton. Au pas 1 276,
+Newton heurte la face x = 8 du premier bloc T de la bordure nord, avec une
+normale (-1, 0, 0) et une vitesse X de -1,151 après le contact. Rapier
+frappait le coin au pas 1 277 avec une normale de composantes X = -0,896 et Z = 0,444.
+Il repartait fortement suivant +Z. Au pas 1 350, l’écart
+de position atteignait 1,73 unité.
+
+Sur 92 échantillons de roulement libre du tour ouest, le taux de
+décroissance horizontal Newton vaut 0,12553 s⁻¹. Le réglage précédent
+donnait 0,11735 s⁻¹ sous Rapier. Le port applique maintenant à la bille
+du Level 1 l’équivalent du facteur Newton 1 - 0,1045 × 0,02 à 60 Hz,
+soit un amortissement Rapier de 0,1256626349. Le taux mesuré passe à
+0,12550 s⁻¹. Le rayon des deux blocs du départ passe à 0,00121 et leur
+rebond combiné à 0,37. Le coefficient combiné du sol passe à 0,39.
+Le banc de chute mesure un rebond de 0,3892 contre 0,3993 auparavant
+et 0,3711 sous Newton. Les surfaces latérales courantes conservent
+leur rebond combiné de 0,4.
+
+Au pas 1 276, la bille corrigée retrouve le contact sur la face x = 8,
+avec une normale (-1, 0, 0) et une vitesse X de -1,151 après le choc.
+Elle retrouve aussi le second contact au pas 1 365. Le demi-tour du
+rejeu ouest passe du pas 1 690 au pas 1 652 (1 642 sous Newton).
+
+| Rejeu Level 1 | Newton 3.14 | Rapier actuel | Écart quadratique moyen correction diagonale → actuelle | Pic actuel |
+| --- | ---: | ---: | ---: | ---: |
+| Est | 40,05 s | 39,87 s | 0,48 → 0,31 | 1,28 |
+| Ouest | 38,02 s | 37,92 s | 0,89 → 0,29 | 0,82 |
+| Diagonale | 29,87 s | 29,75 s | 0,13 → 0,18 | 0,47 |
+
+L’ajustement conserve les trois passages de portes pour chaque trajet.
+L’écart du diagonal remonte légèrement et reste sous les seuils
+du banc précédent (0,3 unité RMS et 0,7 unité au pic). Les essais
+après réouverture de scène valident les mêmes trois portes pour
+l’ouest et le diagonal. Le [rejeu ouest complet](../scripts/fixtures/arduino-level1-west.json)
+épingle les 2 750 points de souris et les positions de référence Newton.
+Le banc automatique compare chaque position et contrôle le passage
+du bloc x = 8, y compris sur une scène exportée puis rechargée.
+Les contacts isolés couvrent désormais les paramètres effectifs
+des trois niveaux.
 
 Pour reproduire le [banc des tours](../scripts/fixtures/arduino-full-laps.json),
 compiler le même probe x86 à côté de la DLL dans un dossier de travail.

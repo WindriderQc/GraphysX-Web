@@ -21,24 +21,31 @@ const FLOOR_REPEAT: [number, number] = [6, 6];
 // Level 1 uses Newton's documented tolerance. Level 2's Z-block contacts
 // match the native release timing more closely with a 0.0013-unit radius.
 const ARDUINO_WALL_EDGE_RADII = [1 / 1024, .0013] as const;
-const LEVEL_ONE_LIP_RADIUS = .001225;
-const LEVEL_ONE_LIP_REBOUND = .375;
-// Newton's .1045 is normalized to a loss of .00209 per 60 Hz step.
-// The Level 1 equivalent is calibrated against the measured roll and lap replays.
-const LEVEL_ONE_DAMPING = .1175;
+const LEVEL_ONE_LIP_RADIUS = .00121;
+const LEVEL_ONE_LIP_REBOUND = .37;
+const LEVEL_ONE_FLOOR_REBOUND = .39;
+// dgDynamicBody normalizes .1045 to a loss of .00209 per update.
+// Rapier retains 1 / (1 + damping * dt); use the equivalent at 60 Hz.
+const LEVEL_ONE_DAMPING = NATIVE_BALL_REFERENCE_HZ * (1 / (1 - motion.nativeProbe.linearDamping * .02) - 1);
 
 // PhysGeom::matrix_setMass uses the radius on each axis. CLSceneEditor
 // never calls loadPhysmat, so both pairs retain the Newton defaults.
-export function arduinoContacts(scale: number) {
+export function arduinoContacts(scale: number, levelIndex?: number) {
   const inertia = .7 * 2 * (.3 * scale) ** 2 / 12;
   const ball = {
     mode: "dynamic" as const, material: "ball" as const, mass: 1,
     principalInertia: [inertia, inertia, inertia] as AgentWorldVector3,
-    linearDamping: motion.nativeProbe.linearDamping, angularDamping: motion.nativeProbe.angularDamping,
+    linearDamping: levelIndex === 0 ? LEVEL_ONE_DAMPING : motion.nativeProbe.linearDamping,
+    angularDamping: levelIndex === 0 ? LEVEL_ONE_DAMPING : motion.nativeProbe.angularDamping,
     friction: .5, restitution: .4,
   };
   const surface = { mode: "static" as const, friction: .5, restitution: .4 };
-  return { ball, ground: { ...surface, material: "ground" as const }, wall: { ...surface, material: "wall" as const } };
+  const ground = {
+    ...surface, material: "ground" as const,
+    // The measured flat-floor rebound is lower than the native side-wall rebound.
+    restitution: levelIndex === 0 ? LEVEL_ONE_FLOOR_REBOUND ** 2 / ball.restitution : surface.restitution,
+  };
+  return { ball, ground, wall: { ...surface, material: "wall" as const } };
 }
 
 function withArduinoMaterial(entity: AgentWorldEntityDefinition, levelIndex: number): AgentWorldEntityDefinition {
@@ -101,7 +108,7 @@ export function composeArduinoRules(
   const player = definition.entities.find(entity => entity.id === subject);
   const arrow = player?.steering?.arrowId;
   const radius = .3 * scale;
-  const contacts = arduinoContacts(scale);
+  const contacts = arduinoContacts(scale, levelIndex);
   // The continuous ArduinoGUI sessions have no countdown. Leaving these
   // generated race glyphs in place makes the play layer's teardown look like
   // an authored visibility edit and prevents the source from restarting.
@@ -149,10 +156,7 @@ export function composeArduinoRules(
       }
       if (entity.id === subject) return {
         ...entity, transform: { ...entity.transform, position: spawn },
-        geometry: { radius, radialSegments: 32 },
-        physics: levelIndex === 0
-          ? { ...contacts.ball, linearDamping: LEVEL_ONE_DAMPING, angularDamping: LEVEL_ONE_DAMPING }
-          : contacts.ball,
+        geometry: { radius, radialSegments: 32 }, physics: contacts.ball,
         ...(entity.steering && { steering: {
           ...entity.steering, driveMode: "torque" as const, force: NATIVE_BALL_MAX_TORQUE * scale ** 2,
           jumpImpulse: 275 * scale / NATIVE_BALL_REFERENCE_HZ,

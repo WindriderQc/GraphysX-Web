@@ -384,7 +384,7 @@ Source : 4. Authored BallZ arenas, ligne 105 du recensement. État daté : `PART
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux → ArduinoGUI Level 1 — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Qualifier le suivi TV3D. La bille retrouve sa sortie à la jonction d’origine. Les tours est, ouest et diagonal se terminent sous Newton et Rapier avec les mêmes points de souris. Sur la diagonale, les temps mesurés sont 29,87 s et 29,93 s.
+À poursuivre : Qualifier le suivi TV3D et les interactions de sauvetage. Les tours est, ouest et diagonal se terminent sous Newton et Rapier avec les mêmes points de souris. Le rejeu ouest atteint 37,92 s contre 38,02 s sous Newton et son écart RMS descend à 0,29 unité. Le diagonal atteint 29,75 s contre 29,87 s.
 
 Implémentation / données : [src/archive-ballz-levels.ts](../src/archive-ballz-levels.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [src/native-games-app.ts](../src/native-games-app.ts), [src/ballz-play.ts](../src/ballz-play.ts), [src/content/arduino-arenas.json](../src/content/arduino-arenas.json), [public/assets/ports/native-gameplay-v5.json](../public/assets/ports/native-gameplay-v5.json), [docs/NATIVE_GAMEPLAY_REVIVAL.md](../docs/NATIVE_GAMEPLAY_REVIVAL.md).
 

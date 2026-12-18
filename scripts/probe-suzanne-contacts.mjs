@@ -141,15 +141,16 @@ function compareLegacyAirframe() {
 if (native.host === "ArduinoGUI") {
   const { arduinoContacts } = await importBrowserModule(new URL("../src/arduino-native-scene.ts", import.meta.url));
   const rows = [];
-  for (const units of [1, 2.4]) {
-    const tuning = arduinoContacts(units);
+  for (const [levelIndex, units] of [[0, 2.4], [1, 2.4], [2, 1]]) {
+    const tuning = arduinoContacts(units, levelIndex);
     for (const [id, params] of Object.entries(tuning)) params.id = id;
     for (const scenario of native.cases) {
       const reference = scenario.samples ? summarize(scenario.samples, scenario.wall) : scenario.newton;
       const actual = await simulate(scenario, tuning, units);
-      assert.ok(Math.abs(reference.rebound - actual.rebound) < .03, scenario.name + " rebound");
+      const reboundTolerance = levelIndex === 0 && !scenario.wall ? .02 : .03;
+      assert.ok(Math.abs(reference.rebound - actual.rebound) < reboundTolerance, scenario.name + " rebound");
       assert.ok(Math.abs(reference.spin - actual.spin) < .6, scenario.name + " spin");
-      rows.push({ units, name: scenario.name, bounce: reference.rebound, rapier: actual.rebound, spin: reference.spin, rapierSpin: actual.spin });
+      rows.push({ level: levelIndex + 1, units, name: scenario.name, bounce: reference.rebound, rapier: actual.rebound, spin: reference.spin, rapierSpin: actual.spin });
     }
   }
   console.table(rows);
