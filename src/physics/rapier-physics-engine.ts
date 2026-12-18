@@ -169,6 +169,9 @@ export class RapierPhysicsEngine implements PhysicsEngine {
           bounds: prepared.bounds,
         });
       }
+      // With zero-density colliders Rapier defers additional mass until stepping.
+      // A force applied on the first tick must already see the authored mass.
+      if (hasAuthoredInertia) body.recomputeMassPropertiesFromColliders();
     } catch (error) {
       this.world.removeRigidBody(body);
       throw error;

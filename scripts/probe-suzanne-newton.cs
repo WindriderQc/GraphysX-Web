@@ -53,6 +53,7 @@ internal static class SuzanneNewtonProbe
     [DllImport(Library, CallingConvention = Convention)] private static extern void NewtonBodySetVelocity(IntPtr body, ref Vector velocity);
     [DllImport(Library, CallingConvention = Convention)] private static extern void NewtonBodyGetPosition(IntPtr body, out Vector position);
     [DllImport(Library, CallingConvention = Convention)] private static extern void NewtonBodyGetVelocity(IntPtr body, out Vector velocity);
+    [DllImport(Library, CallingConvention = Convention)] private static extern void NewtonBodySetOmega(IntPtr body, ref Vector omega);
     [DllImport(Library, CallingConvention = Convention)] private static extern void NewtonBodyGetOmega(IntPtr body, out Vector omega);
     [DllImport(Library, CallingConvention = Convention)] private static extern float NewtonBodyGetLinearDamping(IntPtr body);
     [DllImport(Library, CallingConvention = Convention)] private static extern void NewtonBodyGetAngularDamping(IntPtr body, out Vector damping);
@@ -66,6 +67,8 @@ internal static class SuzanneNewtonProbe
     [DllImport(Library, CallingConvention = Convention)] private static extern IntPtr NewtonContactJointGetNextContact(IntPtr joint, IntPtr contact);
     [DllImport(Library, CallingConvention = Convention)] private static extern IntPtr NewtonContactGetMaterial(IntPtr contact);
     [DllImport(Library, CallingConvention = Convention)] private static extern void NewtonMaterialGetContactPositionAndNormal(IntPtr material, IntPtr body, out Vector position, out Vector normal);
+    [DllImport(Library, CallingConvention = Convention)] private static extern IntPtr NewtonJointGetBody0(IntPtr joint);
+    [DllImport(Library, CallingConvention = Convention)] private static extern IntPtr NewtonJointGetBody1(IntPtr joint);
     [DllImport(Library, CallingConvention = Convention)] private static extern int NewtonJointIsActive(IntPtr joint);
     [DllImport(Library, CallingConvention = Convention)] private static extern int NewtonMaterialGetDefaultGroupID(IntPtr world);
     [DllImport(Library, CallingConvention = Convention)] private static extern int NewtonMaterialCreateGroupID(IntPtr world);
@@ -283,11 +286,83 @@ internal static class SuzanneNewtonProbe
         finally { NewtonDestroy(world); }
     }
 
+    // A possible initial Human::setRandomDirection (+Z), before the first random turn.
+    private const float HumanMass = .2f;
+    private static readonly ForceCallback ApplyHuman = (body, delta, thread) =>
+    {
+        var force = new Vector(0, -Gravity * HumanMass, .2f);
+        NewtonBodyAddForce(body, ref force);
+    };
+
+    private static object ReadBody(IntPtr body)
+    {
+        Vector p, v, omega;
+        NewtonBodyGetPosition(body, out p);
+        NewtonBodyGetVelocity(body, out v);
+        NewtonBodyGetOmega(body, out omega);
+        return new { position = p.Array(), velocity = v.Array(), omega = omega.Array() };
+    }
+
+    private static object ArduinoHuman(float offset, bool rolling = false)
+    {
+        var world = NewtonCreate();
+        try
+        {
+            NewtonSetThreadsCount(world, 1);
+            // The Level 2 lane between the Z columns at x=5 and x=9.
+            float y = rolling ? Radius : 2.5f;
+            if (rolling)
+                Body(world, NewtonCreateBox(world, 20, 2, 20, 0, IntPtr.Zero),
+                    NewtonMaterialCreateGroupID(world), new Vector(10, -1, 10));
+            var ball = Body(world, NewtonCreateSphere(world, Radius, 0, IntPtr.Zero),
+                NewtonMaterialCreateGroupID(world), new Vector(7, y, 5));
+            var human = Body(world, NewtonCreateSphere(world, Radius, 0, IntPtr.Zero),
+                NewtonMaterialCreateGroupID(world), new Vector(8, y, 5 + offset));
+            var velocity = new Vector(6, 0, 0);
+            NewtonBodySetVelocity(ball, ref velocity);
+            NewtonBodySetMassMatrix(ball, 1, Inertia, Inertia, Inertia);
+            if (rolling)
+            {
+                var omega = new Vector(0, 0, -velocity.X / Radius);
+                NewtonBodySetOmega(ball, ref omega);
+            }
+            float inertia = .7f * HumanMass * (Radius * Radius + Radius * Radius) / 12f;
+            NewtonBodySetMassMatrix(human, HumanMass, inertia, inertia, inertia);
+            NewtonBodySetForceAndTorqueCallback(ball, ApplyGravity);
+            NewtonBodySetForceAndTorqueCallback(human, ApplyHuman);
+            int first = 0;
+            object recovery = null;
+            object impact = null;
+            for (int tick = 1; tick <= (rolling ? 20 : 12); tick++)
+            {
+                NewtonUpdate(world, Tick);
+                for (var joint = NewtonBodyGetFirstContactJoint(ball); first == 0 && joint != IntPtr.Zero;
+                    joint = NewtonBodyGetNextContactJoint(ball, joint))
+                {
+                    if ((NewtonJointGetBody0(joint) == human || NewtonJointGetBody1(joint) == human)
+                        && NewtonJointIsActive(joint) != 0 && NewtonContactJointGetContactCount(joint) > 0)
+                        first = tick;
+                }
+                if (tick == 12) impact = new { ball = ReadBody(ball), human = ReadBody(human) };
+                if (tick == 20) recovery = new { ball = ReadBody(ball), human = ReadBody(human) };
+            }
+            return new { offset, rolling, first, impact, recovery };
+        }
+        finally { NewtonDestroy(world); }
+    }
+
     private static void Main(string[] args)
     {
         arduino = Array.IndexOf(args, "--arduino") >= 0;
         var version = NewtonWorldGetVersion();
         if (version != 314) throw new InvalidOperationException("Expected the archived Newton 3.14 build.");
+        if (args.Length > 0 && args[0] == "--arduino-human")
+        {
+            var impacts = new[] { ArduinoHuman(0), ArduinoHuman(.2f), ArduinoHuman(.4f), ArduinoHuman(.65f),
+                ArduinoHuman(0, true), ArduinoHuman(.4f, true) };
+            Console.WriteLine(new JavaScriptSerializer().Serialize(new { version, dt = Tick, impacts }));
+            return;
+        }
         if (args.Length > 0 && args[0] == "--arduino-drive")
         {
             if (args.Length != 2 && args.Length != 8)

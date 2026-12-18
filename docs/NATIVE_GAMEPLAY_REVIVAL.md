@@ -495,7 +495,7 @@ Sans accélérer, son centre passe sous 0,95 unité de hauteur au pas 90
 dans Newton. La première correction passait ce seuil aux pas 99 et 89
 dans les Levels 1 et 2.
 
-Le port arrondit uniquement la collision des blocs T et Z. Le rayon vaut
+Sur ces deux niveaux, le port arrondit la collision des blocs T et Z. Le rayon vaut
 1/1024 unité source sur le Level 1, la tolérance de `dgContactSolver.h`.
 Sur le Level 2, 0,0013 unité reproduit mieux la chute et les trajectoires
 mesurées. Les faces conservent leurs dimensions grâce à un noyau de
@@ -546,7 +546,7 @@ Sur le tour ouest, le pic d’écart descend de 2,36 à 1,79 unité malgré
 la hausse de l’écart moyen. En diagonale, il descend de 4,53 à 0,21 et
 le passage de l’arrivée va du pas 2 265 sous Newton au pas 2 267 sous
 Rapier. Les essais portent sur la bille, le sol, les blocs et les deux
-portes. Les collisions avec les humains et le sauvetage restent à qualifier.
+portes. Les essais séparés ci-dessous couvrent les collisions avec un humain.
 
 Le [rejeu diagonal exact](../scripts/fixtures/arduino-level1-diagonal.json)
 est contrôlé automatiquement sur Rapier. Le banc Newton vérifie aussi
@@ -602,6 +602,84 @@ compiler le même probe x86 à côté de la DLL dans un dossier de travail.
 `GRAPHYSX_NEWTON_ARCHIVE` vers le dépôt historique qui contient StockRoom.
 Lancer `node --test test/native-gameplay-composition.test.mjs` avec ces
 deux variables pour exécuter aussi le rejeu Newton.
+
+### Tour du Level 3 et chocs du Level 2
+
+Dans le dépôt historique `e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d`,
+`StockRoom/levelList.xml` donne 0, 10 et 0 humains. Dans
+`ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs`, lignes 90 à 119,
+la bille démarre en (5, 2, 5). Le profil transmet directement
+`iNumHuman` à `addFlameHumans`. Voir `GfxNet/scEditor.cpp`,
+`GraphysX/SceneEditor.cpp` lignes 460 à 472 et les
+[empreintes des sources du mouvement](../src/content/arduino-human-motion.json).
+Les lettres H et h de la grille 3 marquent la demi-course.
+Le départ sur le signe dollar et les trois tours de la Cup restent propres à la Cup.
+
+#### Trajectoire sur les plateformes
+
+Le [rejeu du Level 3](../scripts/fixtures/arduino-level3-lap.json)
+utilise le même banc x86 que les deux premiers niveaux. Il lance
+`--arduino-drive` sur `StockRoom/Level3_base.ASCII` avec la DLL
+Newton 3.14 vérifiée par SHA-256. La grille mesure 20 × 19 avec un
+sol carré de 20, 178 cubes unitaires M, r ou $ et vingt anneaux à y = 1,65.
+Le trajet quitte la plateforme centrale à hauteur du couloir x = 6,4,
+passe l’arrivée, remonte vers la zone oblique puis revient par le couloir.
+Aucun saut. Les 1 573 pas incluent 60 pas de stabilisation et 100 après
+le dernier passage. Le banc isole la bille et le terrain sans les canettes.
+
+| Mesure à 60 Hz | Newton | Rapier avant | Rapier après |
+| --- | ---: | ---: | ---: |
+| Arrivée, mi-course, arrivée en pas | 400, 983, 1473 | 395, 1007, 1447 | 399, 983, 1475 |
+| Intervalle entre arrivées | 17,883 s | 17,533 s | 17,933 s |
+| Écart quadratique moyen de position | référence | 0,757 | 0,060 |
+| Écart maximal de position | référence | 2,188 | 0,1164 |
+
+Les valeurs Rapier de 0,0017 unité pour le rayon des arêtes et 0,123
+pour les deux amortissements sont calibrées sur ce trajet et les deux
+départs de 390 pas. Sur ces derniers, les pics passent de 0,214 à 0,159
+au départ source et de 0,188 à 0,159 au centre. Les dimensions extérieures
+restent identiques. Les scènes enregistrées gardent leurs propres paramètres.
+
+`GraphysX/LapChecker.cpp` lignes 14 à 85 et `Tools::IsPositionInsideBoundingBox`
+utilisent le centre dans les bornes strictes des boîtes englobantes.
+Une arrivée avant la demi-course ne réinitialise rien. Le premier temps
+compté part de la création du chronomètre. Aux lignes 193 à 209,
+`BallZScreen.cs` demande d’abord le pourcentage à `CLRingSys`, puis
+calcule le score sur les millisecondes réelles. Sur les positions Newton,
+la proximité à moins de 0,6 unité atteint trois anneaux aux pas 97, 142 et 194.
+Le rejeu utilise des pas fixes et des portes reconstruites depuis les poses
+source. Il ne mesure ni le rythme du rendu TV3D ni une partie enregistrée
+à l’époque. Dans Chromium, le conducteur corrige la direction à chaque pas
+vers les mêmes cibles dans la scène complète. Le contrôle à commandes
+strictement identiques porte sur la grille isolée. Les canettes et l’ordre
+de création des corps peuvent infléchir la trajectoire sur la scène complète.
+
+#### Transfert bille-humain
+
+`GraphysX/PhysGeom.cpp` lignes 249 à 278 emploie deux fois le carré
+du rayon dans la formule d’inertie. Les deux sphères ont un rayon de 0,3.
+Pour des masses de 1 et 0,2, chaque axe vaut respectivement 0,0105 et
+0,0021 en unités source. Le port multiplie par le carré de l’échelle 2,4.
+Rapier recalcule la masse dès l’attache des colliders de densité nulle
+pour que la première poussée agisse. Les deux corps utilisent le frottement
+0,5 et le rebond 0,4 du banc sans `loadPhysmat`. Dans `Human.cpp` lignes
+32 à 89, l’inscription du rappel de mort à l’arrivée est commentée.
+Le choc ne retire aucun personnage et ne donne aucun point.
+
+Le mode `--arduino-human` du [banc](../scripts/probe-suzanne-newton.cs)
+produit [six essais](../scripts/fixtures/arduino-human-contacts.json).
+La bille part de (7, y, 5) à 6 unités/s vers +X. L’humain en (8, y, 5 + décalage)
+reçoit une force de 0,2 vers +Z avant son premier virage au pas 21.
+À y = 2,5, les décalages de 0, 0,2 et 0,4 donnent un contact aux pas 6, 6 et 7.
+À 0,65 il n’y a aucun choc. Au pas 12, l’erreur de vitesse de l’humain
+sur le choc frontal descend de 1,875 à 0,354 unité/s. À 0,4,
+l’erreur de rotation descend de 4,15 à 0,115 rad/s.
+
+Au sol, y = 0,3 et la bille tourne initialement à −20 rad/s sur Z.
+Le contact frontal laisse encore 15,89 rad/s d’écart de rotation chez
+l’humain au pas 12, puis 0,42 au pas 20. Pour le choc décalé de 0,4,
+l’écart passe de 8,47 à 0,31. La reprise du roulement est plus lente
+sous Rapier. Les chocs à plusieurs humains restent à mesurer.
 
 ## Les helpers d’ArduinoGUI retrouvés
 
@@ -941,7 +1019,7 @@ python scripts/vendor-arduino-native.py "E:/Media/Datalake/Tech/Repos/GraphysX" 
 node scripts/vendor-suzanne-airplane.mjs --check --audit-source
 node --test test/native-gameplay.test.mjs
 node scripts/audit-revival-census.mjs
-node scripts/verify.mjs --checks=native-gameplay,native-gameplay-lifecycle,native-gameplay-arduino-effects --wait
+node scripts/verify.mjs --checks=native-gameplay,native-gameplay-lifecycle,native-gameplay-arduino-effects,native-gameplay-arduino-contacts --wait
 npm run verify -- --wait
 ```
 

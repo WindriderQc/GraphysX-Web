@@ -11,8 +11,8 @@ const LAP_SEQUENCE = ["finish", "half", "finish"];
 export function courseFromScene(scene) {
   const { subjectId, finish, checkpoints, spawn } = scene.rules;
   const ball = scene.entities.find(entity => entity.id === subjectId);
-  const floor = scene.entities.find(entity => entity.id === "ballz-floor");
-  const walls = scene.entities.filter(entity => entity.tags?.includes("wall"));
+  const floor = scene.entities.find(entity => entity.id === "ballz-floor" || entity.id === "archive-level3-floor");
+  const walls = scene.entities.filter(entity => entity.tags?.includes("wall") || entity.tags?.includes("platform"));
   const scale = ball.geometry.radius / .3;
   const [originX, , originZ] = floor.transform.position;
   const halfSide = floor.geometry.width / scale / 2;
@@ -109,7 +109,7 @@ function pickToward(state, target, tick) {
 }
 
 function inside(position, gate) {
-  return position.every((n, axis) => n >= gate.minimum[axis] && n <= gate.maximum[axis]);
+  return position.every((n, axis) => n > gate.minimum[axis] && n < gate.maximum[axis]);
 }
 
 // The shared controller aims at floor points, just like the original C++
