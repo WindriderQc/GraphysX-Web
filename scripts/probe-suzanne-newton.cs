@@ -523,6 +523,72 @@ internal static class SuzanneNewtonProbe
         return body;
     }
 
+    [DllImport(Library, CallingConvention = Convention)] private static extern int NewtonBodyGetSleepState(IntPtr body);
+
+    private static bool TouchesBlock(IntPtr body)
+    {
+        for (var joint = NewtonBodyGetFirstContactJoint(body); joint != IntPtr.Zero; joint = NewtonBodyGetNextContactJoint(body, joint))
+        {
+            if (NewtonJointIsActive(joint) == 0 || NewtonContactJointGetContactCount(joint) == 0) continue;
+            var a = NewtonJointGetBody0(joint);
+            var other = a == body ? NewtonJointGetBody1(joint) : a;
+            float mass, x, y, z;
+            NewtonBodyGetMass(other, out mass, out x, out y, out z);
+            Vector p;
+            NewtonBodyGetPosition(other, out p);
+            if (mass == 0 && p.Y > 0) return true;
+        }
+        return false;
+    }
+
+    private static object ObserveResponse(IntPtr world, IntPtr[] bodies, bool cans)
+    {
+        var frames = new List<object>();
+        var block = new int[bodies.Length];
+        var sleep = new int[bodies.Length];
+        var exit = new int[bodies.Length];
+        int end = cans ? 3600 : 20;
+        for (int tick = 1; tick <= end; tick++)
+        {
+            NewtonUpdate(world, Tick);
+            for (int i = 0; i < bodies.Length; i++)
+            {
+                if (block[i] == 0 && TouchesBlock(bodies[i])) block[i] = tick;
+                if (!cans) continue;
+                Vector p;
+                NewtonBodyGetPosition(bodies[i], out p);
+                if (exit[i] == 0 && p.Y < -2) exit[i] = tick;
+                if (NewtonBodyGetSleepState(bodies[i]) == 0) sleep[i] = 0;
+                else if (sleep[i] == 0) sleep[i] = tick;
+            }
+            if (cans ? (tick == 1 || tick == 12 || tick == 20 || tick == 30 || tick == 45 || tick == 60 ||
+                tick == 90 || tick == 120 || tick == 180 || tick == 300 || tick == 600 || tick == 1200 || tick == end)
+                : tick >= 12)
+                frames.Add(new { tick, states = Array.ConvertAll(bodies, ReadBody) });
+        }
+        return new { block, sleep, exit, frames };
+    }
+
+    private static void ArduinoResponse(string stockRoom, int version)
+    {
+        var two = File.ReadAllLines(Path.Combine(stockRoom, "Level2_base.ASCII"));
+        var three = File.ReadAllLines(Path.Combine(stockRoom, "Level3_base.ASCII"));
+        var cases = new List<object>();
+        var rest = new Vector();
+        var east = new Vector(6, 0, 0);
+        var stack = CokeStack();
+        foreach (int speed in new[] { 5, 6, 7 })
+        {
+            var pair = new[] { new Vector(8, .3f, 4.65f), new Vector(8, .3f, 5.35f) };
+            cases.Add(ImpactTrace(two, "wall-" + speed, false, new Vector(7, .3f, 5),
+                new Vector(speed, 0, 0), new Vector(0, 0, -speed / .3f), pair, null, true, true));
+        }
+        cases.Add(ImpactTrace(three, "drop", true, new Vector(5, 2, 5), rest, rest, stack, null, true, true));
+        cases.Add(ImpactTrace(three, "stack", true, new Vector(4, 3.5f, 7.5f), east, rest, stack, null, true, true));
+        cases.Add(ImpactTrace(three, "stack-low", true, new Vector(4, 1.3f, 7.5f), east, new Vector(0, 0, -20), stack, null, true, true));
+        Console.WriteLine(new JavaScriptSerializer().Serialize(new { version, dt = Tick, cases }));
+    }
+
     private static object ImpactTrial(string[] rows, string name, bool cans, Vector start,
         Vector velocity, Vector spin, params Vector[] targets)
     {
@@ -530,7 +596,7 @@ internal static class SuzanneNewtonProbe
     }
 
     private static object ImpactTrace(string[] rows, string name, bool cans, Vector start,
-        Vector velocity, Vector spin, Vector[] targets, int[] sampleTicks, bool nativeOrder = false)
+        Vector velocity, Vector spin, Vector[] targets, int[] sampleTicks, bool nativeOrder = false, bool response = false)
     {
         var world = NewtonCreate();
         try
@@ -540,7 +606,7 @@ internal static class SuzanneNewtonProbe
             var ball = CreateArduinoCourse(world, rows, true, start, out blocks, nativeOrder);
             NewtonBodySetVelocity(ball, ref velocity);
             NewtonBodySetOmega(ball, ref spin);
-            int group = nativeOrder ? NewtonMaterialGetDefaultGroupID(world) : NewtonMaterialCreateGroupID(world);
+            int group = nativeOrder && cans ? NewtonMaterialGetDefaultGroupID(world) : NewtonMaterialCreateGroupID(world);
             var bodies = new IntPtr[targets.Length];
             var initial = new List<float[]>();
             for (int i = 0; i < targets.Length; i++)
@@ -556,6 +622,9 @@ internal static class SuzanneNewtonProbe
                     bodies[i] = actor;
                 }
             }
+            if (response)
+                return new { name, level = cans ? 3 : 2, blocks, start = start.Array(), velocity = velocity.Array(),
+                    spin = spin.Array(), initial, response = ObserveResponse(world, bodies, cans) };
             float mass, xx, yy, zz;
             NewtonBodyGetMass(bodies[0], out mass, out xx, out yy, out zz);
             var contacts = new List<object>();
@@ -704,6 +773,11 @@ internal static class SuzanneNewtonProbe
         if (args.Length == 2 && args[0] == "--arduino-drive-cans")
         {
             DriveArduinoCourse(args[1], new Vector(5, 2, 5), new Vector(), true);
+            return;
+        }
+        if (args.Length == 2 && args[0] == "--arduino-response")
+        {
+            ArduinoResponse(args[1], version);
             return;
         }
         if (args.Length == 2 && args[0] == "--arduino-impacts")

@@ -1,4 +1,5 @@
 import { courseFromScene, runArduinoLap } from "./arduino-lap-replay.mjs";
+import { measureResponse, prepareResponse, responseErrors, responses } from "./arduino-response-replay.mjs";
 import { checkImpact, checkCanSpin, cokeContacts, impacts, measureImpact, prepareImpact } from "./arduino-impact-replay.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
@@ -231,6 +232,7 @@ async function play(level, stage) {
       return hud?.includes("Lap : 1") && hud.includes("Score : " + score);
     }, result.lastLap.score.toFixed(2));
     result.hud = await page.locator(".gx-bz-source-hud .gx-bz-status").innerText();
+    await page.evaluate(() => window.__GRAPHYSX_HOST__.requestRender());
     await drawStudio(page);
     await page.screenshot({ path: path.join(output, "level3-lap-" + stage + ".png") });
   }
@@ -250,6 +252,30 @@ async function play(level, stage) {
     console.log(stage, JSON.stringify(result.cokeSpin));
   }
   console.log(stage, result.impacts.map(({ name, firstMotion }) => [name, firstMotion]));
+  result.responses = [];
+  for (const trial of responses.cases.filter(t => t.level === level)) {
+    const setup = prepareResponse(original, trial);
+    const replay = await page.evaluate(measureResponse, setup);
+    const measured = responseErrors(trial, replay);
+    result.responses.push({ name: trial.name, ...measured });
+    if (level === 2) {
+      measured.reversed.forEach((tick, i) => {
+        const contact = trial.response.block[i];
+        assert.ok(contact ? tick > 0 && Math.abs(tick - contact) <= 1 : tick === 0);
+      });
+      // Contact order can differ after reloading a complete world.
+      assert.ok(measured.velocity < 2.4 && measured.spin < 9);
+    } else {
+      assert.ok(measured.heightRms < .9 && measured.lastHeight < 2);
+      assert.ok(measured.sleeping > 0 && measured.exited < 10);
+    }
+    if (trial.name === "wall-6" || trial.name === "drop") {
+      await page.evaluate(() => window.__GRAPHYSX_HOST__.requestRender());
+      await drawStudio(page);
+      await page.screenshot({ path: path.join(output, trial.name + "-" + stage + ".png") });
+    }
+  }
+  console.log(stage, level, JSON.stringify(result.responses));
 }
 
 try {

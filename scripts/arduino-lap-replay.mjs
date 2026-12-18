@@ -32,7 +32,7 @@ export function courseFromScene(scene) {
 }
 
 export function createRapierLapDriver(course, { AgentWorldRuntime, createAgentWorldApi, advanceNativeBallThrottle }, sharp = false, { withCans = false } = {}) {
-  const { scene, ball, floor, walls, scale, toSource } = course;
+  const { scene, ball, floor, walls } = course;
   const { arrowId, ...steering } = ball.steering;
   assert.ok(arrowId);
   const track = sharp ? walls.map(wall => ({ ...wall, physics: { ...wall.physics, boxEdgeRadius: 0 } })) : walls;
@@ -45,6 +45,30 @@ export function createRapierLapDriver(course, { AgentWorldRuntime, createAgentWo
   });
   const api = createAgentWorldApi(runtime);
   api.pause(true);
+  return driveRapier(course, runtime, api, advanceNativeBallThrottle, cans);
+}
+
+// A rules reset returns the player to spawn but leaves the falling stack
+// where it is. Replay from several real start delays with every entity present.
+export function createFullRapierLapDriver(course, { AgentWorldRuntime, createAgentWorldApi, advanceNativeBallThrottle }, delay) {
+  const runtime = new AgentWorldRuntime({ schema: course.scene.schema, id: "full", label: "ArduinoGUI", entities: [] });
+  const api = createAgentWorldApi(runtime);
+  try {
+    assert.ok(api.load(course.scene).ok);
+    api.pause(true);
+    // The browser reopens the authored board before comparing the lap.
+    assert.ok(api.load(course.scene).ok);
+    api.pause(true);
+    for (let i = 0; i < delay; i++) assert.ok(api.step(TICK_SECONDS).ok);
+    assert.ok(api.rules.reset().ok);
+    return driveRapier(course, runtime, api, advanceNativeBallThrottle);
+  } catch (error) {
+    runtime.dispose();
+    throw error;
+  }
+}
+
+function driveRapier({ ball, scale, toSource }, runtime, api, advanceNativeBallThrottle, cans = []) {
   const object = runtime.getEntityObject(ball.id);
   let throttle = 0;
   return {
@@ -53,7 +77,7 @@ export function createRapierLapDriver(course, { AgentWorldRuntime, createAgentWo
       assert.ok(api.steerLive(ball.id, { headingDegrees: heading, thrust: throttle, turn: 0 }).ok);
       assert.ok(api.step(TICK_SECONDS).ok);
       const contacts = [];
-      if (withCans) runtime.physicsWorld.readContacts(runtime.entities.get(ball.id).body, contacts);
+      if (cans.length) runtime.physicsWorld.readContacts(runtime.entities.get(ball.id).body, contacts);
       return {
         position: toSource(object.position.toArray()),
         velocity: api.query({ ids: [ball.id] })[0].physics.linearVelocity.map(value => value / scale),

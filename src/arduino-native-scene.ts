@@ -19,9 +19,9 @@ export const ARDUINO_METAL03_VARIANTS = ["a", "b", "c"].map(variant => ({
 const FINISH_RED = "#ff0000";
 const HALFWAY_BLUE = "#0000ff";
 const FLOOR_REPEAT: [number, number] = [6, 6];
-// Level 1 uses Newton's documented tolerance. Level 2's Z-block contacts
-// match the native release timing more closely with a 0.0013-unit radius.
-const ARDUINO_WALL_EDGE_RADII = [1 / 1024, .0013] as const;
+// Level 1 uses Newton's tolerance. Fit the Level 2 Z edges to the tick-90
+// seam release and both wall rebounds in the isolated contact replay.
+const ARDUINO_WALL_EDGE_RADII = [1 / 1024, .001225] as const;
 const LEVEL_ONE_LIP_RADIUS = .00121;
 const LEVEL_ONE_LIP_REBOUND = .37;
 const LEVEL_ONE_FLOOR_REBOUND = .39;
@@ -54,6 +54,8 @@ function levelThreeCanPhysics(scale: number, playerMass: number) {
     mode: "dynamic" as const, mass, principalInertia,
     linearDamping: NEWTON_LINEAR_DAMPING, angularDamping: NEWTON_ANGULAR_DAMPING,
     // Rapier has one coefficient. The static value fits the two raised strikes.
+    // Retain Newton's elasticity. A higher value fits one collapse order
+    // but increases the height error in native creation order.
     friction: .9, restitution: .4,
   };
 }

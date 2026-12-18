@@ -5,12 +5,20 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Rebond au mur et chute de la pile du 18 décembre 2026
+
+Les [mesures à 60 Hz](NATIVE_GAMEPLAY_REVIVAL.md#rebond-au-mur-et-chute-de-la-pile)
+couvrent trois vitesses près du mur et trois chutes de dix canettes
+pendant une minute. Le rayon des arêtes du Level 2 passe à 0,001225.
+Le Level 3 conserve la restitution 0,4. Le gain à 0,405 dépend de
+l’ordre de création des corps et le tour échoue après réouverture.
+
 ## Canettes du Level 3 du 18 décembre 2026
 
 Les canettes retrouvent la réduction angulaire Newton par facteurs de 0,9.
 Les six chocs rapides restent sous 47,124 rad/s et les 1 626 commandes
 du nouveau tour avec la pile active conduisent aux trois passages dans
-les deux moteurs. La durée passe de 18,750 s à 18,383 s. Les écarts des
+les deux moteurs. Le tour dure 18,383 s contre 18,750 s dans Newton. Les écarts des
 contacts avec le support et de la chute de la pile sont mesurés sur trois
 secondes. [Mesures et reproduction](NATIVE_GAMEPLAY_REVIVAL.md#grands-chocs-chute-et-tour-avec-les-dix-canettes).
 
@@ -218,7 +226,7 @@ Le menu et le Studio affichent désormais les noms TVM attestés.
 | Dossier | Résultat |
 | --- | --- |
 | TestWorld | **Buisson du Dominus** affiche `bush_01.x` et sa texture `bush1.tga` aux trois poses Bushx1 enregistrées. Le Studio garde les poses, les liens de copie et le choix de vue. **Table du XML** permet de revenir à la composition source. [Mondes XML](XML_WORLDS_REVIVAL.md) |
-| ArduinoGUI Levels 2 et 3 | Le banc Newton couvre les impacts simultanés sur deux ou trois humains au Level 2. Le Level 3 valide le tour avec la pile de dix canettes, les chocs rapides et la réduction angulaire Newton. [Mesures](NATIVE_GAMEPLAY_REVIVAL.md#chocs-simultanés-et-canettes) Le Studio conserve les réglages. [Contacts et tour](NATIVE_GAMEPLAY_REVIVAL.md#tour-du-level-3-et-chocs-du-level-2) |
+| ArduinoGUI Levels 2 et 3 | Le banc Newton couvre les impacts simultanés sur deux ou trois humains au Level 2. Le Level 3 valide le tour avec la pile de dix canettes, les chocs rapides et la réduction angulaire Newton. [Mesures](NATIVE_GAMEPLAY_REVIVAL.md#chocs-simultanés-et-canettes) Le Studio conserve les réglages du [rebond au mur et des trois chutes de 60 secondes](NATIVE_GAMEPLAY_REVIVAL.md#rebond-au-mur-et-chute-de-la-pile). [Contacts et tour](NATIVE_GAMEPLAY_REVIVAL.md#tour-du-level-3-et-chocs-du-level-2) |
 | ArduinoGUI Level 3 | **Relief des blocs** permet de comparer les trois normales Metal03 A, B et C du StockRoom sur les 178 blocs `$`, `M` et `r`. La signalisation Two Way est conservée. Le Studio sauvegarde le relief choisi. [Matériaux et empreintes](NATIVE_GAMEPLAY_REVIVAL.md) |
 | TV3D | `compiled-shot2` affiche l’anneau reconstruit à l’ouverture. Le choix d’image reste modifiable, et la vue source expose la référence `e1impact.dds`. [Étude d’émetteurs](EMITTER_ANIMATION_REVIVAL.md) |
 | CubZ | Les deux copies de `CubX.3DS` ont la même empreinte. Leurs seuls objets et nœuds d’animation sont `Cyl` et `Box`. `ConfigBtn.X` apparaît dans un bloc de code commenté du moteur. Les 32 modèles internes et le modèle de sortie restent à retrouver. [Boutons CubZ](CUBZ_BUTTONS.md) |
