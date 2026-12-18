@@ -404,6 +404,7 @@
         "ArduinoGUI #25–27 use the XML selector captures, open source edges, square floor, two point lights and non-solid gate posts. The live RingSys display has twenty tokens and BallZ! The Web stats supplement it. ScoreBest is points. Only Archive Cup enforces three laps and twenty rings.",
         "The five Newton 3.14 ArduinoGUI ball probes use default pairs, unlike Suzanne. At both scales the rebound ratio error stays below 0.03 and the angular speed error below 0.6 rad/s. The authored inertia, gravity and jump are scaled together.",
         "Level 3 has zero humans. On 178 platforms with a 0.0017 inset radius and 0.123 damping the 1573-step Newton control tape crosses at 399/983/1475 vs 400/983/1473. RMS position error falls from 0.757 to 0.060 source units. The complete browser scene follows the same waypoints with live feedback.",
+        "Five Level 2 trials cover airborne pairs, a triple, rolling and staggered responses. Human angular damping matches the Newton per-step loss. Ten Level 3 trials cover the original stack, free cans and a can resting on a platform. The Web player and cans use Newton's effective 25:1 ratio and the rotated inertia axes.",
         "Level 2 alone has ten humans. The PhysGeom inertia and Newton default pair restore momentum transfer in airborne and rolling hits. The x86 probe records six cases including a miss and two rolling recoveries before the first random turn.",
         "Six two-human trials measure simultaneous, chained and glancing impacts. Calibrating human friction to 0.9 preserves measured airborne response and reduces grounded position and velocity errors. The frontal human spin error at tick 12 falls from 15.89 to 5.37 rad/s.",
         "The Newton free fall and TV3D dynamic spline probes establish source capture ordering, persistent 26-update retarget cadence and runway rewind. Two bounded falls catch at steps 218 and 437 in both traces, and the reset preserves ball spin. The unbounded fall remains outside the catch radius after 600 steps.",
@@ -428,7 +429,7 @@
       "remaining": [
         "No launch into 999, Map1 or Level1 loader, hardware controller trace or native camera and Newton parity recording has been verified for 2011.",
         "Metal03_normal.bmp remains unlocated after checking working copies, Git objects and 153 archive containers. The three StockRoom variants are selectable. TV3D height offset, PBR exposure and the shape of the range falloff differ.",
-        "The transient grounded multi-human spin differs from Newton. Collisions with loose Level 3 cans remain to qualify. The 60 Hz input clock, ground contact gate, camera smoothing, calibrated human friction and finite rescue depth are documented adaptations.",
+        "The transient grounded multi-human spin differs from Newton. The staggered second response is one tick early. Wall rebounds, late stack collapse and spin during simultaneous can and platform contact remain approximate. The 60 Hz input clock, ground contact gate, camera smoothing, calibrated human friction, effective Level 3 can mass and finite rescue depth are documented adaptations.",
         "Newton contact softness, static-to-kinetic friction transitions, whole-run timing and native rendering still have engine differences. The isolated Suzanne rebound and spin comparisons are recorded separately.",
         "The Suzanne aircraft first touches the floor at tick 55 but the rebound, oblique and tail impulses, in-step orientation and later contacts still differ. The archived C++ solver build is independent from the newer Windows DLL.",
         "Unhosted model studies do not gain invented native modes. ZombieKiller hunt remains a web reconstruction."
@@ -451,6 +452,9 @@
         "scripts/fixtures/arduino-rescue-newton.json",
         "scripts/fixtures/arduino-rescue-tv3d.json",
         "scripts/probe-arduino-rescue-tv3d.cs",
+        "scripts/fixtures/arduino-group-impacts.json",
+        "scripts/fixtures/arduino-impact-sources.json",
+        "scripts/arduino-impact-replay.mjs",
         "scripts/fixtures/arduino-level3-lap.json",
         "scripts/smoke-arduino-contacts.mjs",
         "scripts/fixtures/arduino-level1-diagonal.json",

@@ -673,7 +673,7 @@ reçoit une force de 0,2 vers +Z avant son premier virage au pas 21.
 À y = 2,5, les décalages de 0, 0,2 et 0,4 donnent un contact aux pas 6, 6 et 7.
 À 0,65 il n’y a aucun choc. Au pas 12, l’erreur de vitesse de l’humain
 sur le choc frontal descend de 1,875 à 0,354 unité/s. À 0,4,
-l’erreur de rotation descend de 4,15 à 0,115 rad/s.
+l’erreur de rotation descend de 4,15 à 0,092 rad/s.
 
 Au sol, y = 0,3 et la bille tourne initialement à −20 rad/s sur Z.
 Le contact frontal laisse encore 15,89 rad/s d’écart de rotation chez
@@ -692,7 +692,8 @@ transmet l’impact au second au pas 7.
 
 Dans `dgContact.cpp`, Newton utilise 0,9 pour le frottement statique
 et 0,5 pour le frottement dynamique, avec un seuil tangentiel de 0,3 unité/s.
-Le réglage Rapier des humains passe à 0,9 pour rapprocher la reprise du
+Lors de cette série à amortissement angulaire de 0,1045, le frottement
+Rapier des humains passe à 0,9 pour rapprocher la reprise du
 roulement. Les contacts avec la bille et le sol utilisent une combinaison
 de 0,671. Le coefficient de restitution reste 0,4. C'est une adaptation
 au coefficient unique de Rapier. Les douze essais retrouvent les mêmes
@@ -763,6 +764,96 @@ accepte `--arduino-crowd` et `--arduino-reset`. Le second accepte
 réinitialisation TV3D. Les variables `GRAPHYSX_NEWTON_LAP_PROBE` et
 `GRAPHYSX_TV3D_RESCUE_PROBE` activent les comparaisons natives dans
 le test de composition.
+
+### Chocs simultanés et canettes
+
+Le [banc x86](../scripts/probe-suzanne-newton.cs) accepte
+`--arduino-impacts <chemin de StockRoom>`. Avec les deux variables
+du banc des tours, le test de composition contrôle aussi la DLL,
+les deux grilles et la reproduction des [15 traces](../scripts/fixtures/arduino-group-impacts.json).
+Les essais utilisent Newton 3.14 sur un fil à 60 Hz, avec la gravité
+−9,81 sur Y, le sol et les 140 ou 178 blocs du niveau. Les positions et
+vitesses imposées au départ décrivent des essais contrôlés. Les relevés
+aux pas 12 et 20 précèdent le premier changement de cap des humains.
+Le [rejeu Rapier](../scripts/arduino-impact-replay.mjs) convertit les états en
+unités source et conserve les rotations en rad/s. Il compare les normes
+des écarts de vecteurs. Newton consigne les articulations de contact actives
+de la bille avec chaque cible, en excluant le sol et les murs. Le Web relève
+le premier pas où la vitesse horizontale d’une cible dépasse 0,6 unité/s.
+
+#### Deux et trois humains
+
+Les cibles de masse 0,2 reçoivent la poussée +Z de l’essai précédent.
+La bille part à 6 unités/s vers +X. Pour la paire, les deux centres sont écartés de 0,7 sur Z.
+Le choc triple répartit trois centres autour de l’axe de tir à
+des hauteurs différentes. Les cases de la grille et les essais de roulement
+sont conservés dans la trace, avec un couloir libre et un autre près du mur Z.
+Après rechargement du monde, l’ordre de résolution des contacts peut varier.
+L’écart de vitesse maximal mesuré sur les trois cibles en vol au pas 20
+passe de 0,032 à 0,0414 unité/s selon la création des corps.
+
+- Les deux et les trois contacts commencent ensemble au pas 7 dans Newton.
+  Les mêmes réponses simultanées apparaissent au pas 7 dans Rapier. Le témoin
+  décalé donne 7 puis 11 dans Newton et 7 puis 10 dans Rapier.
+- `dgDynamicBody.h` lignes 28 à 29 et 147 à 198 applique à la rotation le
+  facteur 1 − 0,1045 × 0,02 par pas. Le réglage angulaire Rapier devient
+  0,1256626349. Au pas 20, la plus grande erreur de rotation des humains
+  en vol passe de 0,274 à 0,229 rad/s à deux et de 0,168 à 0,127 à trois.
+  L’amortissement linéaire reste celui du test de marche. Le convertir
+  aussi portait l’erreur de vitesse du choc frontal isolé à 0,371 unité/s.
+- Au sol, le glissement initial subsiste. L’erreur de rotation des cibles
+  atteint 5,06 rad/s au pas 12. Au pas 20 elle retombe à 0,65 dans le
+  couloir libre et atteint 8,38 près du mur. Avec le même amortissement
+  et un frottement de 0,5 au lieu de 0,9, ces trois écarts étaient de
+  9,98, 0,98 et 3,68 rad/s. Le réglage de la série en chaîne reste
+  préférable en terrain libre. La seconde collision près du mur reste
+  moins fidèle avec un écart de vitesse de 2,24 unités/s au pas 20. Le témoin décalé garde 1,18 rad/s d’écart
+  au pas 20.
+
+#### Canettes du Level 3
+
+`BallZScreen.cs` lignes 122 à 137 crée les dix cylindres de masse 0,01
+aux hauteurs 0,5 à 9,5 en (5, y, 7,5). `GfxNet/scEditor.cpp:45` passe par
+`EntityNET.cpp:46–58` et `SceneEditor.cpp:370–372` jusqu’à `CLDynamicMesh`.
+`PhysGeom.cpp:111–112,164–169,249–278` emploie un rayon de 0,2 et une
+hauteur de 0,5. Les 16 segments servent au rendu. `dMath/dMatrix.cpp:87–97`
+donne la rotation de π/2 autour de Z. La DLL retourne les moments locaux
+(0,000169167, 0,000046667, 0,000169167). Le passage au cylindre vertical
+Rapier échange donc X et Y.
+
+`physics/dgWorldDynamicUpdate.cpp:37,809–827` applique un facteur 4 au
+corps lourd lorsque le rapport 100 dépasse le seuil 25. Voir aussi
+`dgWorldDynamicsSimpleSolver.cpp:365–366,616–617`. Sur ce plateau sans
+humains, le port multiplie la masse et les trois moments de la canette
+par quatre. Le Studio conserve cette **masse effective de 0,04**. Cette
+équivalence pour les impulsions de la bille ne s’étend pas aux forces
+personnalisées d’une scène modifiée. Les deux autres profils gardent
+leurs canettes d’origine Web. `dgContact.cpp:51–55` donne 0,4 de rebond,
+0,9 de frottement statique et 0,5 en glissement. Le coefficient unique
+des canettes vaut 0,9 sous Rapier, choisi sur les deux chocs décentrés.
+Avec la bille à 0,5, le frottement combiné vaut environ 0,671.
+
+| Cas au pas 12 | Première réponse | Erreur de vitesse de la bille avant → après, unités/s |
+| --- | ---: | ---: |
+| Pile originale, quatrième canette | 7 | 0,259 → 0,021 |
+| Pile originale, deuxième canette en roulant | 7 | 0,530 → 0,022 |
+| Canette seule, impact décentré sur X | 7 | 0,202 → 0,010 |
+| Canette seule, impact décentré sur Z | 7 | 0,202 → 0,017 |
+| Canette posée sur une plateforme | 7 | 0,869 → 0,068 |
+
+Les dix essais incluent le flanc à 3, 6 et 9 unités/s, le bord supérieur
+et un tir manqué. La première canette commence à l’intérieur des blocs.
+Sa séparation et la chute ultérieure de la pile dépendent du solveur.
+La canette seule posée sur la plateforme garde 10,69 rad/s d’écart au
+pas 12 après le double contact avec le support et la bille. Les essais
+Chromium contrôlent les deux frappes sur la pile originale et les groupes
+de deux et trois humains dans le jeu et après réouverture à froid du Studio.
+Les positions aléatoires des autres humains sont déplacées hors du couloir
+pendant ces mesures. Aucun changement aux règles de la Cup.
+
+Les chemins Newton sont relatifs à `Deps/Include/Newton` de la révision
+historique citée plus haut. Empreintes SHA-256 des entrées du banc
+dans [le relevé source](../scripts/fixtures/arduino-impact-sources.json).
 
 ## Les helpers d’ArduinoGUI retrouvés
 

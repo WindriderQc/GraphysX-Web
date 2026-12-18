@@ -1,0 +1,24 @@
+{
+  "revision": "e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d",
+  "gitBlobSha256": {
+    "ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs": "5555bb6fa517885e92c8181525a8c2a4bac73b812c1703654fabe9b5248c96a5",
+    "GfxNet/EntityNET.cpp": "ffcd99a5c0d6c66b0f29c91f7f5387932ca83c18d0d40c67b73bd0ff4d90f2e9",
+    "GfxNet/scEditor.cpp": "9a41357b7cd566c2349a74704abe2464f8954f3c33a1f6379e78d1c5e9ae8b97",
+    "GraphysX/GraphysXdef.h": "7ce6fbd4a0ef46316541baf54e739198f887e3432186f3c715b312453200418b",
+    "GraphysX/SceneEditor.cpp": "a0aea4e5e5190bebde465904676fc7e47149f4f2d5b9816cda03c00eeaed83f9",
+    "GraphysX/PhysGeom.cpp": "7a52ad88ab02fc61f0b8154508d2f8f662e8e11ab672889ec2d8836e19c204c7",
+    "GraphysX/DynamicMesh.cpp": "41a8c609579c3d834c50a7035d9e27ac8b73dd654e7cc405c9e94330606511d4",
+    "GraphysX/Human.cpp": "b280607f4207fc821f36c092ec2acd691a625407bf45f91e4afee928539bb952",
+    "GraphysX/ZombieKiller.cpp": "c10382da1202410a676d0b4a58a5871f3a465e1a5410e9d4e249abd5befab4db",
+    "StockRoom/levelList.xml": "93f5926f36d4105c12cf2775d28a0e7b9ac05a3b008e78ee0b6431f5031615b5",
+    "StockRoom/Level2_base.ASCII": "bb9d35dc92e90a7dd0ff496a2c90f9cf8603e15a83e5c39f4bcd3195c02f5f44",
+    "StockRoom/Level3_base.ASCII": "427a8780d0c20d636829d8aa1c20851316e1b7c64209ba81ae2dae6e1dd395d8",
+    "Deps/Lib/newton_d.dll": "49fdf2624411d06bd76beff4684987b918ec683e3cc50f7702bf488c4421e7dd",
+    "Deps/Include/Newton/newton/Newton.h": "bde34c2407132ea365fb9dd52109a4e28e8ebf84ec1d12fab88ece338dc42a63",
+    "Deps/Include/Newton/dMath/dMatrix.cpp": "68606790cff9b14e2873dbb14d277e2d50f16fb77386cf102e5969184d947752",
+    "Deps/Include/Newton/physics/dgContact.cpp": "846a087989b18789c7535b037a09c5c21ee9d857ae844ae1d2d5c5e0464fabd3",
+    "Deps/Include/Newton/physics/dgWorldDynamicUpdate.cpp": "7f2ee8ca1a01654b1acbf8980fe80f4eb12c63c03591307240cee97242366923",
+    "Deps/Include/Newton/physics/dgWorldDynamicsSimpleSolver.cpp": "867431c22dbfc04fbd1648510cdeb99d24227100534db9b0c16eb96172aa0030",
+    "Deps/Include/Newton/physics/dgDynamicBody.h": "bb7c6142323dfe337e8a4856108af04253e935206d658fa8527018f146fc3df9"
+  }
+}

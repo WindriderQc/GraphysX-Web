@@ -14,6 +14,7 @@ import {productAssetManifest} from '../scripts/product-assets.mjs';
 import {
  TICK_SECONDS, compareLapPositions, courseFromScene, createNewtonLapDriver, createRapierLapDriver, runArduinoLap,
 } from '../scripts/arduino-lap-replay.mjs';
+import { checkImpact, impacts, measureImpact, prepareImpact } from '../scripts/arduino-impact-replay.mjs';
 const out=await fs.mkdtemp(path.join(tmpdir(),'graphysx-native-gameplay-contract-'));
 await build({configFile:false,publicDir:false,logLevel:'silent',ssr:{noExternal:true},build:{ssr:true,outDir:out,minify:false,rollupOptions:{input:{contract:'test/fixtures/native-gameplay-contract-entry.ts'},output:{format:'es',entryFileNames:'[name].mjs'}}}});
 const {composeNativeGame,parseLevelAscii,AgentWorldRuntime,createAgentWorldApi,PathRescue,sampleRescuePath,advanceNativeBallThrottle}=await import(pathToFileURL(path.join(out,'contract.mjs')).href);
@@ -474,6 +475,69 @@ test('Level 2 simultaneous and chained human impacts improve their rolling respo
  }
 });
 
+test('ArduinoGUI replays simultaneous humans and the Level 3 can stack from Newton', context => {
+ const scenes = [compose('arduino-level2'), compose('arduino-level3')];
+ const cans = scenes[1].entities.filter(e => e.id.startsWith('arduino-coke-'));
+ assert.equal(cans.length, 10);
+ assert.ok(scenes[0].entities.filter(e => e.id.startsWith('arduino-coke-')).every(e => e.physics.mass === .01));
+ const stack = impacts.cases.find(t => t.name === 'stack');
+ for (const e of cans) {
+  const { mass, principalInertia, restitution, friction } = e.physics;
+  assert.equal(mass, 1 / 25);
+  assert.equal(friction, .9);
+  assert.equal(restitution, .4);
+  const [x,y,z] = stack.inertia;
+  [y,x,z].forEach((moment,i) => assert.ok(Math.abs(principalInertia[i] - moment * mass / stack.mass) < 1e-9));
+ }
+ const trials = [];
+ for (const trial of impacts.cases) {
+  const scene = scenes[trial.level - 2];
+  const setup = prepareImpact(scene, trial, true);
+  const runtime = new AgentWorldRuntime({ schema: scene.schema, id: 'impacts', label: 'Impacts', entities: [] });
+  try {
+   const api = createAgentWorldApi(runtime);
+   const replay = measureImpact(setup, api);
+   const result = checkImpact(trial, replay);
+   trials.push(result);
+   if (['pair', 'triple', 'stack', 'stack-low'].includes(trial.name)) {
+    // Reload the pre-port body definitions through the same document path.
+    const legacy = structuredClone(setup);
+    const targets = new Set(legacy.ids.slice(1));
+    for (const target of legacy.scene.entities.filter(e => targets.has(e.id))) {
+     if (trial.level === 2) target.physics.angularDamping = .1045;
+     else target.physics = { mode: 'dynamic', mass: .01 };
+    }
+    const previousWorld = new AgentWorldRuntime({ schema: scene.schema, id: 'legacy', label: 'Legacy', entities: [] });
+    let previous;
+    try { previous = measureImpact(legacy, createAgentWorldApi(previousWorld)); }
+    finally { previousWorld.dispose(); }
+    for (const [i, sample] of trial.samples.entries()) {
+     if (trial.level === 3) {
+      const velocity = previous.samples[i].ball.velocity;
+      const oldError = Math.hypot(...velocity.map((v,k) => v - sample.ball.velocity[k]));
+      assert.ok(result.errors[i].ball[1] < oldError / 10, trial.name);
+     } else {
+      const oldError = Math.max(...previous.samples[i].targets.map((t,j) =>
+       Math.hypot(...t.omega.map((v,k) => v - sample.targets[j].omega[k]))));
+      assert.ok(result.errors[i].worst[2] < oldError, trial.name);
+     }
+    }
+   }
+  } finally { runtime.dispose(); }
+ }
+ assert.equal(trials.length, 15);
+ // Exercise the full scene with previously allocated body handles as in Studio.
+ const loaded = new AgentWorldRuntime(scenes[0]);
+ try {
+  const api = createAgentWorldApi(loaded);
+  for (const name of ['pair', 'triple', 'triple']) {
+   const trial = impacts.cases.find(t => t.name === name);
+   checkImpact(trial, measureImpact(prepareImpact(scenes[0], trial), api));
+  }
+ } finally { loaded.dispose(); }
+ context.diagnostic(JSON.stringify(trials));
+});
+
 if (process.env.GRAPHYSX_NEWTON_LAP_PROBE) {
  test('Newton reproduces the Level 2 impacts and Level 3 platform lap', async context => {
   const exe = path.resolve(process.env.GRAPHYSX_NEWTON_LAP_PROBE);
@@ -481,6 +545,15 @@ if (process.env.GRAPHYSX_NEWTON_LAP_PROBE) {
   const sha = async file => createHash('sha256').update(await fs.readFile(file)).digest('hex');
   assert.equal(await sha(grid), platformLap.gridSha256);
   assert.equal(await sha(path.join(path.dirname(exe), 'newton_d.dll')), fullLaps.newtonDllSha256);
+  const stockRoom = path.dirname(grid);
+  const sources = JSON.parse(await fs.readFile('scripts/fixtures/arduino-impact-sources.json', 'utf8'));
+  for (const [file, digest] of Object.entries(sources.gitBlobSha256)) {
+   const bytes = execFileSync('git', ['--no-optional-locks', '-C', process.env.GRAPHYSX_NEWTON_ARCHIVE,
+    'show', sources.revision + ':' + file], { maxBuffer: 16 * 1024 * 1024 });
+   assert.equal(createHash('sha256').update(bytes).digest('hex'), digest, file);
+  }
+  assert.equal(await sha(path.join(stockRoom, 'Level2_base.ASCII')), '10edaabccaa3c62ab1db44c89c8b258801aedd27d9abf552002b3191a43fee23');
+  assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-impacts', stockRoom], { cwd: path.dirname(exe) })), impacts);
   assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-human'], { cwd: path.dirname(exe) })), humanContacts);
   assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-crowd'], { cwd: path.dirname(exe) })), crowdContacts);
   assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-reset'], { cwd: path.dirname(exe) })), rescueNewton);

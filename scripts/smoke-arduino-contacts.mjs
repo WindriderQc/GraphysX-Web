@@ -1,4 +1,5 @@
 import { courseFromScene, runArduinoLap } from "./arduino-lap-replay.mjs";
+import { checkImpact, impacts, measureImpact, prepareImpact } from "./arduino-impact-replay.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -142,11 +143,11 @@ async function play(level, stage) {
     window.__GRAPHYSX_HOST__.setRenderOnDemand(true);
   });
   const doc = await sceneDocument(page);
+  const original = structuredClone(doc);
   const humans = doc.entities.filter(e => e.physics?.material === "human");
   const { subjectId } = doc.rules;
   let result;
   if (level === 2) {
-    const authored = structuredClone(doc);
     const human = humans.find(e => e.id === "arduino-human-1");
     const ball = doc.entities.find(e => e.id === subjectId);
     const scale = ball.geometry.radius / .3;
@@ -164,7 +165,7 @@ async function play(level, stage) {
       return { velocity: body.linearVelocity.map(v => v / scale),
         spin: body.angularVelocity[1], lap: api.rules.status().lap };
     }, { doc, scale });
-    Object.assign(result, await playLevel2ContactsAndRescue(authored));
+    Object.assign(result, await playLevel2ContactsAndRescue(original));
   } else {
     const course = courseFromScene(doc);
     assert.ok(await page.evaluate(() => window.__GRAPHYSX__.rules.reset().ok));
@@ -212,6 +213,14 @@ async function play(level, stage) {
     await drawStudio(page);
     await page.screenshot({ path: path.join(output, "level3-lap-" + stage + ".png") });
   }
+  result.impacts = [];
+  for (const name of level === 2 ? ["pair", "triple"] : ["stack", "stack-low"]) {
+    const trial = impacts.cases.find(t => t.name === name);
+    const replay = await page.evaluate(measureImpact, prepareImpact(original, trial));
+    assert.equal(replay.lap, 0);
+    result.impacts.push(checkImpact(trial, replay));
+  }
+  console.log(stage, result.impacts.map(({ name, firstMotion }) => [name, firstMotion]));
 }
 
 try {
