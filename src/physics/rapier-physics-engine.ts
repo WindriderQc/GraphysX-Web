@@ -9,6 +9,7 @@ import type {
 } from "@dimforge/rapier3d-compat";
 import RAPIER from "./rapier-runtime";
 import { RapierVehicleFleet } from "./rapier-vehicles";
+import { prepareCanContactStep, type CanContactSettings } from "./rapier-can-contacts";
 import { validateVehicleDefinition } from "../../server/vehicle-definition.mjs";
 import {
   createRapierConvexHullColliderDesc,
@@ -116,6 +117,7 @@ export class RapierPhysicsEngine implements PhysicsEngine {
   private readonly forcedBodies = new Set<RigidBody>();
   private readonly bounceLimits = new Map<RapierBodyRecord, number>();
   private readonly rotationLimited = new Map<RapierBodyRecord, number>();
+  private readonly canContacts = new Map<RapierBodyRecord, CanContactSettings>();
   private readonly materials = new Map<string, PhysicsMaterialDefinition>();
   private readonly defaultMaterial: PhysicsMaterialDefinition;
   private readonly allowSleep: boolean;
@@ -182,6 +184,11 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     this.bodies.set(handle, record);
     if (definition.bounceThreshold && !trigger) this.bounceLimits.set(record, definition.bounceThreshold);
     if (dynamic && rotationReduction !== undefined) this.rotationLimited.set(record, rotationReduction);
+    const can = definition.shapes[0];
+    if (dynamic && definition.newtonCanContactScale !== undefined && definition.shapes.length === 1
+      && can.kind === "cylinder" && can.radiusTop === can.radiusBottom && !can.offset && !can.rotation) {
+      this.canContacts.set(record, { scale: definition.newtonCanContactScale, radius: can.radiusTop, halfHeight: can.height / 2 });
+    }
     return handle;
   }
 
@@ -194,6 +201,7 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     this.forcedBodies.delete(record.body);
     this.bounceLimits.delete(record);
     this.rotationLimited.delete(record);
+    this.canContacts.delete(record);
     this.vehicles.remove(handle);
     this.world.removeRigidBody(record.body);
     this.bodies.delete(handle);
@@ -275,8 +283,13 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     let substeps = 0;
     while (this.accumulator >= fixedTimeStep && substeps < maxSubSteps) {
       this.vehicles.step(fixedTimeStep);
-      if (this.bounceLimits.size) this.stepWithBounceThreshold(fixedTimeStep);
-      else this.world.step();
+      const canStep = this.canContacts.size
+        ? prepareCanContactStep(this.world, this.canContacts, this.bodies.values(), fixedTimeStep) : undefined;
+      try {
+        if (this.bounceLimits.size) this.stepWithBounceThreshold(fixedTimeStep);
+        else this.world.step();
+      } finally { canStep?.restoreFriction(); }
+      canStep?.finish();
       // dgBody::IntegrateVelocity reduces the whole vector repeatedly.
       // Rapier exposes the post-contact velocity after integrating the pose.
       // Keep the reduction inside the fixed-step loop, including catch-up frames.
@@ -626,6 +639,7 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     this.bodies.clear();
     this.bounceLimits.clear();
     this.rotationLimited.clear();
+    this.canContacts.clear();
     this.characters.clear();
     this.forcedBodies.clear();
     this.materials.clear();
@@ -745,6 +759,7 @@ function prepareBody(definition: PhysicsBodyDefinition, allowSleep: boolean) {
   if (rotationReduction !== undefined && !(rotationReduction > 0 && rotationReduction < 1)) {
     throw new Error("Newton rotation reduction must be strictly between zero and one");
   }
+  if (definition.newtonCanContactScale !== undefined) positive(definition.newtonCanContactScale, "Newton can contact scale");
   const dynamic = definition.mode === "dynamic";
   const trigger = definition.mode === "trigger";
   const mass = dynamic ? positive(definition.mass ?? 1, "Body mass") : 0;

@@ -15,7 +15,7 @@ import {
  TICK_SECONDS, compareLapPositions, courseFromScene, createNewtonLapDriver, createFullRapierLapDriver, createRapierLapDriver, runArduinoLap,
 } from '../scripts/arduino-lap-replay.mjs';
 import { measureResponse, prepareResponse, responseErrors, responses } from '../scripts/arduino-response-replay.mjs';
-import { checkImpact, checkCanSpin, cokeContacts, impacts, measureImpact, prepareImpact, summarizeCanSpin } from '../scripts/arduino-impact-replay.mjs';
+import { canPlatformContacts, canPlatformErrors, checkCanLanding, checkImpact, checkCanSpin, cokeContacts, impacts, measureImpact, prepareImpact, summarizeCanSpin } from '../scripts/arduino-impact-replay.mjs';
 const out=await fs.mkdtemp(path.join(tmpdir(),'graphysx-native-gameplay-contract-'));
 await build({configFile:false,publicDir:false,logLevel:'silent',ssr:{noExternal:true},build:{ssr:true,outDir:out,minify:false,rollupOptions:{input:{contract:'test/fixtures/native-gameplay-contract-entry.ts'},output:{format:'es',entryFileNames:'[name].mjs'}}}});
 const {composeNativeGame,parseLevelAscii,AgentWorldRuntime,createAgentWorldApi,PathRescue,sampleRescuePath,advanceNativeBallThrottle}=await import(pathToFileURL(path.join(out,'contract.mjs')).href);
@@ -364,13 +364,21 @@ test('ArduinoGUI Level 3 crosses finish, half and finish from the platform with 
 });
 
 test('Level 3 finishes with all ten falling cans on immediate and delayed starts', async context => {
+ const scene = compose('arduino-level3');
  for (const delay of [0, 4, 20]) {
-  const course = courseFromScene(compose('arduino-level3'));
-  const driver = createFullRapierLapDriver(course, lapRuntime, delay);
-  const { gateTicks } = await runArduinoLap(driver, course, cokeLap.waypoints);
-  context.diagnostic(JSON.stringify({ delay, gateTicks }));
-  assert.equal(gateTicks.length, 3);
-  gateTicks.forEach((tick, i) => assert.ok(Math.abs(tick - cokeLap.gateTicks[i]) < 60));
+  const trials = [];
+  for (const reverse of [false, true]) {
+   const document = structuredClone(scene);
+   if (reverse) document.entities.reverse();
+   const course = courseFromScene(document);
+   const driver = createFullRapierLapDriver(course, lapRuntime, delay);
+   const { gateTicks } = await runArduinoLap(driver, course, cokeLap.waypoints);
+   context.diagnostic(JSON.stringify({ delay, reverse, gateTicks }));
+   assert.equal(gateTicks.length, 3);
+   gateTicks.forEach((tick, i) => assert.ok(Math.abs(tick - cokeLap.gateTicks[i]) < 60));
+   trials.push(gateTicks);
+  }
+  assert.deepEqual(trials[1], trials[0], 'creation order after reload');
  }
 });
 
@@ -488,9 +496,9 @@ test('Level 2 simultaneous and chained human impacts improve their rolling respo
  }
 });
 
-test('Level 2 rebounds improve and the Level 3 collapse depends on body creation order', context => {
+test('Level 2 rebounds improve and Level 3 can contacts reduce the stack height error', context => {
  const scenes = [compose('arduino-level2'), compose('arduino-level3')];
- const totals = Array.from({ length: 4 }, () => ({ current: 0, candidate: 0 }));
+ const totals = Array.from({ length: 4 }, () => ({ current: 0, candidate: 0, support: 0 }));
  for (const trial of responses.cases) {
   const scene = scenes[trial.level - 2];
   const input = prepareResponse(scene, trial, true);
@@ -541,16 +549,25 @@ test('Level 2 rebounds improve and the Level 3 collapse depends on body creation
    const orders = [lane, [...lane].reverse(), board, [...board].reverse()];
    for (const [i, entities] of orders.entries()) {
     const setup = structuredClone({ ...input, scene: { ...input.scene, entities } });
+    const support = compare(setup);
+    // Retest the rejected restitution experiment on the same pre-support
+    // definitions. The new contacts keep the original motion and mass tuning.
+    for (const e of setup.scene.entities) {
+     e.tags = e.tags?.filter(tag => tag !== 'arduino-newton-can-support');
+    }
     const current = compare(setup);
     for (const e of setup.scene.entities) {
      if (e.id.startsWith('arduino-coke-')) e.physics.restitution = .405;
     }
     const candidate = compare(setup);
-    context.diagnostic(JSON.stringify({ collapse: trial.name, order: i, current, candidate }));
+    context.diagnostic(JSON.stringify({ collapse: trial.name, order: i, current, candidate, support }));
     totals[i].current += current.heightRms ** 2;
     totals[i].candidate += candidate.heightRms ** 2;
-    assert.ok(current.heightRms < .7 && current.lastHeight < 1.31);
-    assert.ok(current.exited <= 5 && current.sleeping >= 3);
+    totals[i].support += support.heightRms ** 2;
+    for (const result of [current, support]) {
+     assert.ok(result.heightRms < .7 && result.lastHeight < 1.31);
+     assert.ok(result.exited <= 5 && result.sleeping >= 3);
+    }
    }
   }
  }
@@ -558,6 +575,48 @@ test('Level 2 rebounds improve and the Level 3 collapse depends on body creation
  // native creation order. Retain Newton's .4 instead of fitting one lane.
  assert.ok(totals[0].candidate < totals[0].current);
  assert.ok(totals[3].current < totals[3].candidate);
+ const mean = key => Math.sqrt(totals.reduce((sum, total) => sum + total[key], 0) / 12);
+ assert.ok(mean('support') < mean('current') * .9);
+ context.diagnostic(JSON.stringify({ formerHeightRms: mean('current'), supportHeightRms: mean('support') }));
+});
+
+test('Level 3 can landing restores a flat cap response and preserves partial supports', context => {
+ const scene = compose('arduino-level3');
+ for (const trial of canPlatformContacts.cases) {
+  const setup = prepareImpact(scene, trial, true);
+  const runtime = new AgentWorldRuntime({ schema: scene.schema, id: 'support', label: 'Can support', entities: [] });
+  try {
+   const api = createAgentWorldApi(runtime);
+   const replay = measureImpact(setup, api);
+   const result = canPlatformErrors(trial, replay);
+   const old = structuredClone(setup);
+   for (const entity of old.scene.entities) entity.tags = entity.tags?.filter(tag => tag !== 'arduino-newton-can-support');
+   const baseline = canPlatformErrors(trial, measureImpact(old, api));
+   if (trial.name === 'drop-center') {
+    checkCanLanding(trial, replay);
+    assert.ok(result.rms < baseline.rms / 5);
+    assert.ok(result.end < baseline.end / 5);
+    assert.ok(api.load(setup.scene).ok);
+    const saved = api.exportDocument();
+    assert.ok(saved.entities.find(entity => entity.id === setup.ids[1]).tags.includes('arduino-newton-can-support'));
+    checkCanLanding(trial, measureImpact({ ...setup, scene: saved }, api));
+   } else if (trial.name === 'drop-edge') {
+    // The native cap overlaps the side, but its center remains supported.
+    assert.equal(trial.sleep, 86);
+    assert.ok(result.rms < .1 && result.end < .05 && result.peakSpin < .2, JSON.stringify(result));
+    assert.ok(result.rms < baseline.rms / 5 && result.end < baseline.end / 5);
+   } else if (trial.name === 'drop-overhang') {
+    assert.ok(result.position[1] < -2 && result.peakSpin > 1, JSON.stringify(result));
+   }
+   if (trial.name === 'seated-strike') {
+    assert.equal(trial.firstBall, 7);
+    assert.equal(trial.samples[0].contacts.length, 2);
+    assert.equal(trial.samples[0].contacts.reduce((sum, contact) => sum + contact.points.length, 0), 10);
+    assert.equal(replay.firstMotion[0], 7);
+   }
+   context.diagnostic(JSON.stringify({ landing: trial.name, baseline, result }));
+  } finally { runtime.dispose(); }
+ }
 });
 
 test('ArduinoGUI replays simultaneous humans and the Level 3 can stack from Newton', context => {
@@ -565,6 +624,7 @@ test('ArduinoGUI replays simultaneous humans and the Level 3 can stack from Newt
  const cans = scenes[1].entities.filter(e => e.id.startsWith('arduino-coke-'));
  assert.equal(cans.length, 10);
  assert.ok(cans.every(e => e.tags.includes('arduino-newton-can-rotation')));
+ assert.ok(cans.every(e => e.tags.includes('arduino-newton-can-support')));
  assert.ok(scenes[0].entities.filter(e => e.id.startsWith('arduino-coke-')).every(e => e.physics.mass === .01 && !e.tags?.includes('arduino-newton-can-rotation')));
  const stack = impacts.cases.find(t => t.name === 'stack');
  for (const e of cans) {
@@ -713,6 +773,7 @@ if (process.env.GRAPHYSX_NEWTON_LAP_PROBE) {
   }
   assert.equal(await sha(path.join(stockRoom, 'Level2_base.ASCII')), '10edaabccaa3c62ab1db44c89c8b258801aedd27d9abf552002b3191a43fee23');
   assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-response', stockRoom], { cwd: path.dirname(exe) })), responses);
+  assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-platform-witness', stockRoom], { cwd: path.dirname(exe) })), canPlatformContacts);
   assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-impacts', stockRoom], { cwd: path.dirname(exe) })), impacts);
   assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-can-cascade', stockRoom], { cwd: path.dirname(exe) })), cokeContacts.cascade);
   assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-can-spin', stockRoom], { cwd: path.dirname(exe) })), cokeContacts.spin);

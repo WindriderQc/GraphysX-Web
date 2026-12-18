@@ -36,7 +36,10 @@ export function createRapierLapDriver(course, { AgentWorldRuntime, createAgentWo
   const { arrowId, ...steering } = ball.steering;
   assert.ok(arrowId);
   const track = sharp ? walls.map(wall => ({ ...wall, physics: { ...wall.physics, boxEdgeRadius: 0 } })) : walls;
-  const cans = withCans ? scene.entities.filter(e => e.id.startsWith("arduino-coke-")) : [];
+  // The isolated replay has always allocated cans 1..10 (load consumes
+  // entities in reverse). Keep that experiment independent of export order.
+  const cans = withCans ? scene.entities.filter(e => e.id.startsWith("arduino-coke-"))
+    .sort((a, b) => Number(b.id.split("-").at(-1)) - Number(a.id.split("-").at(-1))) : [];
   if (withCans) assert.equal(cans.length, 10);
   const runtime = new AgentWorldRuntime({
     schema: scene.schema, id: "arduino-lap-test", label: "ArduinoGUI contact test",

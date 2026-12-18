@@ -1,6 +1,6 @@
 import { courseFromScene, runArduinoLap } from "./arduino-lap-replay.mjs";
 import { measureResponse, prepareResponse, responseErrors, responses } from "./arduino-response-replay.mjs";
-import { checkImpact, checkCanSpin, cokeContacts, impacts, measureImpact, prepareImpact } from "./arduino-impact-replay.mjs";
+import { canPlatformContacts, checkCanLanding, checkImpact, checkCanSpin, cokeContacts, impacts, measureImpact, prepareImpact } from "./arduino-impact-replay.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -276,6 +276,13 @@ async function play(level, stage) {
     }
   }
   console.log(stage, level, JSON.stringify(result.responses));
+  if (level === 3) {
+    const trial = canPlatformContacts.cases.find(entry => entry.name === "drop-center");
+    const setup = prepareImpact(original, trial, true);
+    assert.ok(setup.scene.entities.find(entity => entity.id === setup.ids[1]).tags.includes("arduino-newton-can-support"));
+    result.canLanding = checkCanLanding(trial, await page.evaluate(measureImpact, setup));
+    console.log(stage, JSON.stringify(result.canLanding));
+  }
 }
 
 try {

@@ -5,6 +5,17 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Contacts des canettes et plateformes du 18 décembre 2026
+
+Les [six essais sur le plateau](NATIVE_GAMEPLAY_REVIVAL.md#contacts-des-canettes-avec-les-plateformes)
+mesurent les joints actifs Newton. La chute centrée et celle proche du
+bord retrouvent un rebond stable. Le glissement reprend le seuil
+cinétique du moteur d'origine et les trois scénarios d'effondrement
+sur quatre ordres présentent environ 20 % de réduction de l'écart des
+hauteurs. L'ordre de création du Level 3 est stable après rechargement.
+Les contacts simultanés et les trajectoires individuelles conservent
+des différences mesurées.
+
 ## Rebond au mur et chute de la pile du 18 décembre 2026
 
 Les [mesures à 60 Hz](NATIVE_GAMEPLAY_REVIVAL.md#rebond-au-mur-et-chute-de-la-pile)
