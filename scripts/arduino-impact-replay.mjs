@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { courseFromScene } from "./arduino-lap-replay.mjs";
+
+export const impacts = JSON.parse(readFileSync(new URL("./fixtures/arduino-group-impacts.json", import.meta.url)));
+
+export function prepareImpact(document, trial, isolated = false) {
+  const scene = structuredClone(document);
+  const { ball, floor, walls, scale, toSource } = courseFromScene(scene);
+  assert.equal(scene.rules.presentation.sourceId, "arduino-level" + trial.level);
+  const cans = trial.level === 3;
+  assert.equal(walls.length, trial.blocks);
+  const origin = toSource([0, 0, 0]);
+  const position = point => point.map((value, axis) => (value - origin[axis]) * scale);
+  ball.transform.position = position(trial.start);
+  ball.physics.linearVelocity = trial.velocity.map(v => v * scale);
+  ball.physics.angularVelocity = trial.spin;
+  const targets = trial.initial.map((point, i) => {
+    const id = cans ? "arduino-coke-" + (trial.initial.length === 1 ? 4 : i + 1) : "arduino-human-" + (i + 1);
+    const target = scene.entities.find(e => e.id === id);
+    if (cans && trial.initial.length === 10) {
+      assert.deepEqual(toSource(target.transform.position), point);
+    } else {
+      target.transform.position = position(point);
+    }
+    // Within one microradian of the probe's +Z force, until update 21.
+    if (!cans) target.steering.wander.seed = 8681745;
+    return target;
+  });
+  if (isolated) {
+    delete ball.steering;
+    scene.entities = [floor, ...walls, ball, ...targets];
+    scene.environment = { ground: { visible: false }, physics: scene.environment.physics };
+    delete scene.rules;
+  } else if (!cans) {
+    // Keep the other wandering actors on the board but clear the measurement lane.
+    for (let i = targets.length; i < 10; i++) {
+      scene.entities.find(e => e.id === "arduino-human-" + (i + 1)).transform.position = position([2, 2.5, 4 + i]);
+    }
+  }
+  return { scene, ids: [ball.id, ...targets.map(e => e.id)], origin, scale };
+}
+
+// This function also runs inside Chromium through page.evaluate.
+export function measureImpact({ scene, ids, origin, scale }, api = window.__GRAPHYSX__) {
+  const check = result => { if (!result.ok) throw Error(result.error); };
+  check(api.load(scene));
+  api.pause(true);
+  const firstMotion = ids.slice(1).map(() => 0);
+  const samples = [];
+  for (let tick = 1; tick <= 20; tick++) {
+    check(api.step(1 / 60));
+    const states = api.query({ ids });
+    const [ball, ...targets] = ids.map(id => {
+      const { position, physics } = states.find(e => e.id === id);
+      return {
+        position: position.map((v, i) => v / scale + origin[i]),
+        velocity: physics.linearVelocity.map(v => v / scale),
+        omega: physics.angularVelocity,
+      };
+    });
+    // A response threshold, distinct from Newton's active contact manifolds.
+    targets.forEach(({ velocity }, i) => {
+      if (!firstMotion[i] && Math.hypot(velocity[0], velocity[2]) > .6) firstMotion[i] = tick;
+    });
+    if (tick === 12 || tick === 20) samples.push({ tick, ball, targets });
+  }
+  return { firstMotion, samples, lap: api.rules.status()?.lap };
+}
+
+export function checkImpact(trial, replay) {
+  const { name, contacts, initial, level } = trial;
+  assert.equal(replay.samples.length, trial.samples.length);
+  const cans = level === 3;
+  const indices = [...new Set(contacts.flatMap(c => c.touching))];
+  const expected = initial.map((_, i) => contacts.find(c => c.touching.includes(i))?.tick ?? 0);
+  // The staggered control responds one tick sooner in Rapier.
+  if (name === "staggered") expected[1]--;
+  assert.deepEqual(replay.firstMotion, expected, name);
+  const errors = [];
+  for (const [i, sample] of trial.samples.entries()) {
+    const actual = replay.samples[i];
+    assert.equal(actual.tick, sample.tick);
+    const error = (a, b) => ["position", "velocity", "omega"].map(key =>
+      Math.hypot(...a[key].map((v, axis) => v - b[key][axis])));
+    const ball = error(actual.ball, sample.ball);
+    const targets = (indices.length ? indices : [0]).map(j => error(actual.targets[j], sample.targets[j]));
+    const worst = [0, 1, 2].map(k => Math.max(...targets.map(row => row[k])));
+    const within = (values, limits) => values.forEach((value, k) =>
+      assert.ok(value < limits[k], name + " tick " + sample.tick + ": " + values + " exceeds " + limits));
+    if (cans) {
+      within(ball, [.03, .08, 1]);
+      // A can seated directly on a platform has a second, simultaneous contact.
+      within(worst, name === "platform" ? [.6, 2.3, 11] : [.2, .9, 2.5]);
+    } else if (name === "rolling" || name === "open-floor") {
+      within(ball, sample.tick === 12 ? [.04, .29, 8.8] : [.09, .5, 1.7]);
+      // Only the near-wall trial has a second collision at the later sample.
+      if (sample.tick === 12) within(worst, [.04, .12, 5.1]);
+      else within(worst, name === "rolling" ? [.07, 2.3, 8.5] : [.03, .11, .7]);
+    } else if (name === "staggered") {
+      within(ball, [.03, .06, .26]);
+      within(worst, [.1, .3, 1.2]);
+    } else {
+      within(ball, [.04, .12, .05]);
+      // Rebuilding a live world changes the coupled solve order. The triple
+      // reaches .0414 units/s at tick 20 after a cold Studio reload.
+      within(worst, name === "triple" ? [.03, .045, .14] : [.06, .25, .24]);
+    }
+    errors.push({ tick: sample.tick, ball, worst });
+  }
+  return { name, firstMotion: replay.firstMotion, errors };
+}

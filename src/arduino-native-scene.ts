@@ -26,7 +26,9 @@ const LEVEL_ONE_LIP_REBOUND = .37;
 const LEVEL_ONE_FLOOR_REBOUND = .39;
 // dgDynamicBody normalizes .1045 to a loss of .00209 per update.
 // Rapier retains 1 / (1 + damping * dt); use the equivalent at 60 Hz.
-const LEVEL_ONE_DAMPING = NATIVE_BALL_REFERENCE_HZ * (1 / (1 - motion.nativeProbe.linearDamping * .02) - 1);
+const newtonDamping = (coefficient: number) => NATIVE_BALL_REFERENCE_HZ * (1 / (1 - coefficient * .02) - 1);
+const NEWTON_LINEAR_DAMPING = newtonDamping(motion.nativeProbe.linearDamping);
+const NEWTON_ANGULAR_DAMPING = newtonDamping(motion.nativeProbe.angularDamping);
 
 // Rapier fit to the Level 3 platform lap and both short course replays.
 const LEVEL_THREE_DAMPING = .123;
@@ -37,10 +39,28 @@ function sphereInertia(radius: number, mass: number): AgentWorldVector3 {
   return [inertia, inertia, inertia];
 }
 
+// Level 3 has one unit-mass player, identical cans and fixed scenery.
+// Newton's heavy-body preconditioner caps their 100:1 contact ratio at 25:1.
+// Scaling both mass and inertia preserves the free and equal-can response.
+// This equivalence would break for Level 2's 0.2-mass humans.
+function levelThreeCanPhysics(scale: number, playerMass: number) {
+  const mass = Math.max(.01, playerMass / 25);
+  const radius = .2 * scale, height = .5 * scale;
+  const transverse = .7 * mass * (radius ** 2 + height ** 2) / 12;
+  // PhysGeom rolls the Newton cylinder by 90 degrees about Z. Swap X and Y.
+  const principalInertia: AgentWorldVector3 = [.7 * mass * 2 * radius ** 2 / 12, transverse, transverse];
+  return {
+    mode: "dynamic" as const, mass, principalInertia,
+    linearDamping: NEWTON_LINEAR_DAMPING, angularDamping: NEWTON_ANGULAR_DAMPING,
+    // Rapier has one coefficient. The static value fits the two raised strikes.
+    friction: .9, restitution: .4,
+  };
+}
+
 // PhysGeom::matrix_setMass uses the radius on each axis. CLSceneEditor
 // never calls loadPhysmat, so both pairs retain the Newton defaults.
 export function arduinoContacts(scale: number, levelIndex?: number) {
-  const damping = levelIndex === 0 ? LEVEL_ONE_DAMPING : levelIndex === 2 ? LEVEL_THREE_DAMPING : undefined;
+  const damping = levelIndex === 0 ? NEWTON_LINEAR_DAMPING : levelIndex === 2 ? LEVEL_THREE_DAMPING : undefined;
   const ball = {
     mode: "dynamic" as const, material: "ball" as const, mass: 1,
     principalInertia: sphereInertia(.3 * scale, 1),
@@ -251,7 +271,8 @@ export function composeArduinoRules(
       id: `arduino-coke-${i + 1}`, label: `Cylindre Coke ${i + 1}`, type: "cylinder",
       transform: { position: native([5, .5 + i, 7.5]) },
       geometry: { radius: .2 * scale, height: .5 * scale, radialSegments: 16 },
-      material: { color: "#ffffff", texture: { id: "arduino-coke" } }, physics: { mode: "dynamic", mass: .01 },
+      material: { color: "#ffffff", texture: { id: "arduino-coke" } },
+      physics: levelIndex === 2 ? levelThreeCanPhysics(scale, contacts.ball.mass) : { mode: "dynamic", mass: .01 },
     });
   }
   const { spawnInset, spawnY, radius: humanRadius, mass, force } = motion.actor;
@@ -270,6 +291,8 @@ export function composeArduinoRules(
           // uses this calibrated value for the light human's rolling contact.
           friction: .9,
           principalInertia: sphereInertia(humanRadius * scale, mass),
+          // Match free spin after release. Keep the tested linear wander response.
+          angularDamping: NEWTON_ANGULAR_DAMPING,
         },
         steering: {
           force: force * scale,

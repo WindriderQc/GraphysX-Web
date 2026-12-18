@@ -465,6 +465,124 @@ internal static class SuzanneNewtonProbe
         finally { NewtonDestroy(world); }
     }
 
+    [DllImport(Library, CallingConvention = Convention)] private static extern IntPtr NewtonCreateCylinder(IntPtr world, float r0, float r1, float height, int id, IntPtr offset);
+    [DllImport(Library, CallingConvention = Convention)] private static extern void NewtonBodyGetMass(IntPtr body, out float mass, out float x, out float y, out float z);
+
+    private const float CanMass = .01f;
+    private static readonly ForceCallback ApplyCan = (body, delta, thread) =>
+    {
+        var force = new Vector(0, -Gravity * CanMass, 0);
+        NewtonBodyAddForce(body, ref force);
+    };
+
+    private static IntPtr CreateCan(IntPtr world, int group, Vector p)
+    {
+        // PhysGeom::matrix_TVMeshToNewton rolls the X-aligned cylinder onto Y.
+        var shape = NewtonCreateCylinder(world, .2f, .2f, .5f, 0, IntPtr.Zero);
+        float angle = (float)(Math.PI * .5);
+        float c = (float)Math.Cos(angle), s = (float)Math.Sin(angle);
+        var matrix = new float[] { c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, p.X, p.Y, p.Z, 1 };
+        var body = NewtonCreateDynamicBody(world, shape, matrix);
+        NewtonDestroyCollision(shape);
+        NewtonBodySetMaterialGroupID(body, group);
+        float xx = .7f * CanMass * (.5f * .5f + .2f * .2f) / 12;
+        float yy = .7f * CanMass * (.2f * .2f + .2f * .2f) / 12;
+        NewtonBodySetMassMatrix(body, CanMass, xx, yy, xx);
+        NewtonBodySetForceAndTorqueCallback(body, ApplyCan);
+        return body;
+    }
+
+    private static object ImpactTrial(string[] rows, string name, bool cans, Vector start,
+        Vector velocity, Vector spin, params Vector[] targets)
+    {
+        var world = NewtonCreate();
+        try
+        {
+            int blocks;
+            courseTorque = new Vector();
+            var ball = CreateArduinoCourse(world, rows, true, start, out blocks);
+            NewtonBodySetVelocity(ball, ref velocity);
+            NewtonBodySetOmega(ball, ref spin);
+            int group = NewtonMaterialCreateGroupID(world);
+            var bodies = new IntPtr[targets.Length];
+            var initial = new List<float[]>();
+            for (int i = 0; i < targets.Length; i++)
+            {
+                initial.Add(targets[i].Array());
+                if (cans) bodies[i] = CreateCan(world, group, targets[i]);
+                else
+                {
+                    var actor = Body(world, NewtonCreateSphere(world, Radius, 0, IntPtr.Zero), group, targets[i]);
+                    float moment = .7f * HumanMass * (Radius * Radius + Radius * Radius) / 12;
+                    NewtonBodySetMassMatrix(actor, HumanMass, moment, moment, moment);
+                    NewtonBodySetForceAndTorqueCallback(actor, ApplyHuman);
+                    bodies[i] = actor;
+                }
+            }
+            float mass, xx, yy, zz;
+            NewtonBodyGetMass(bodies[0], out mass, out xx, out yy, out zz);
+            var contacts = new List<object>();
+            var samples = new List<object>();
+            for (int tick = 1; tick <= 20; tick++)
+            {
+                NewtonUpdate(world, Tick);
+                var touching = new List<int>();
+                for (var joint = NewtonBodyGetFirstContactJoint(ball); joint != IntPtr.Zero;
+                    joint = NewtonBodyGetNextContactJoint(ball, joint))
+                {
+                    if (NewtonJointIsActive(joint) == 0 || NewtonContactJointGetContactCount(joint) == 0) continue;
+                    var a = NewtonJointGetBody0(joint);
+                    int index = Array.IndexOf(bodies, a == ball ? NewtonJointGetBody1(joint) : a);
+                    if (index >= 0) touching.Add(index);
+                }
+                if (touching.Count > 0)
+                {
+                    touching.Sort();
+                    contacts.Add(new { tick, touching });
+                }
+                if (tick == 12 || tick == 20)
+                    samples.Add(new { tick, ball = ReadBody(ball), targets = Array.ConvertAll(bodies, ReadBody) });
+            }
+            return new { name, level = cans ? 3 : 2, blocks, mass, inertia = new[] { xx, yy, zz }, start = start.Array(),
+                velocity = velocity.Array(), spin = spin.Array(), initial, contacts, samples };
+        }
+        finally { NewtonDestroy(world); }
+    }
+
+    private static void ArduinoImpacts(string stockRoom, int version)
+    {
+        var two = File.ReadAllLines(Path.Combine(stockRoom, "Level2_base.ASCII"));
+        var three = File.ReadAllLines(Path.Combine(stockRoom, "Level3_base.ASCII"));
+        var east = new Vector(6, 0, 0);
+        var rest = new Vector();
+        var stack = new Vector[10];
+        for (int i = 0; i < stack.Length; i++) stack[i] = new Vector(5, .5f + i, 7.5f);
+        var cases = new[] {
+            ImpactTrial(two, "pair", false, new Vector(7, 2.5f, 5), east, rest,
+                new Vector(8, 2.5f, 4.65f), new Vector(8, 2.5f, 5.35f)),
+            ImpactTrial(two, "rolling", false, new Vector(7, .3f, 5), east, new Vector(0, 0, -20),
+                new Vector(8, .3f, 4.65f), new Vector(8, .3f, 5.35f)),
+            ImpactTrial(two, "open-floor", false, new Vector(2, .3f, 5), east, new Vector(0, 0, -20),
+                new Vector(3, .3f, 4.65f), new Vector(3, .3f, 5.35f)),
+            ImpactTrial(two, "triple", false, new Vector(7, 2.5f, 5), east, rest,
+                new Vector(8, 2.9f, 5), new Vector(8, 2.3f, 4.654f), new Vector(8, 2.3f, 5.346f)),
+            ImpactTrial(two, "staggered", false, new Vector(7, 2.5f, 5), east, rest,
+                new Vector(8, 2.5f, 4.65f), new Vector(8.35f, 2.5f, 5.35f)),
+            ImpactTrial(three, "side", true, new Vector(4, 3.5f, 7.5f), east, rest, stack[3]),
+            ImpactTrial(three, "high-x", true, new Vector(4, 3.66f, 7.5f), east, rest, stack[3]),
+            ImpactTrial(three, "high-z", true, new Vector(5, 3.66f, 6.5f), new Vector(0, 0, 6), rest, stack[3]),
+            ImpactTrial(three, "slow", true, new Vector(4, 3.5f, 7.5f), new Vector(3, 0, 0), rest, stack[3]),
+            ImpactTrial(three, "fast", true, new Vector(4, 3.5f, 7.5f), new Vector(9, 0, 0), rest, stack[3]),
+            ImpactTrial(three, "rim", true, new Vector(4, 3.82f, 7.5f), east, rest, stack[3]),
+            ImpactTrial(three, "miss", true, new Vector(4, 4.1f, 7.5f), east, rest, stack[3]),
+            ImpactTrial(three, "platform", true, new Vector(4, 1.3f, 7.5f), east, new Vector(0, 0, -20),
+                new Vector(5, 1.25f, 7.5f)),
+            ImpactTrial(three, "stack-low", true, new Vector(4, 1.3f, 7.5f), east, new Vector(0, 0, -20), stack),
+            ImpactTrial(three, "stack", true, new Vector(4, 3.5f, 7.5f), east, rest, stack),
+        };
+        Console.WriteLine(new JavaScriptSerializer().Serialize(new { version, dt = Tick, cases }));
+    }
+
     private static void Main(string[] args)
     {
         arduino = Array.IndexOf(args, "--arduino") >= 0;
@@ -481,6 +599,11 @@ internal static class SuzanneNewtonProbe
         if (args.Length > 0 && args[0] == "--arduino-reset")
         {
             Console.WriteLine(new JavaScriptSerializer().Serialize(new { version, dt = Tick, rescue = ArduinoReset() }));
+            return;
+        }
+        if (args.Length == 2 && args[0] == "--arduino-impacts")
+        {
+            ArduinoImpacts(args[1], version);
             return;
         }
         if (args.Length > 0 && args[0] == "--arduino-human")
