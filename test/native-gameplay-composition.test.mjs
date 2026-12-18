@@ -16,7 +16,7 @@ import {
 } from '../scripts/arduino-lap-replay.mjs';
 const out=await fs.mkdtemp(path.join(tmpdir(),'graphysx-native-gameplay-contract-'));
 await build({configFile:false,publicDir:false,logLevel:'silent',ssr:{noExternal:true},build:{ssr:true,outDir:out,minify:false,rollupOptions:{input:{contract:'test/fixtures/native-gameplay-contract-entry.ts'},output:{format:'es',entryFileNames:'[name].mjs'}}}});
-const {composeNativeGame,parseLevelAscii,AgentWorldRuntime,createAgentWorldApi,sampleRescuePath,advanceNativeBallThrottle}=await import(pathToFileURL(path.join(out,'contract.mjs')).href);
+const {composeNativeGame,parseLevelAscii,AgentWorldRuntime,createAgentWorldApi,PathRescue,sampleRescuePath,advanceNativeBallThrottle}=await import(pathToFileURL(path.join(out,'contract.mjs')).href);
 after(async()=>{const relative=path.relative(path.resolve(tmpdir()),path.resolve(out));assert.ok(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative)&&path.basename(out).startsWith('graphysx-native-gameplay-contract-'));await fs.rm(out,{recursive:true,force:true});});
 const source=JSON.parse(await fs.readFile('public/assets/ports/native-gameplay-v6.json')),unity=JSON.parse(await fs.readFile('public/assets/ports/archive-ballz18.json'));
 const fullLaps = JSON.parse(await fs.readFile('scripts/fixtures/arduino-full-laps.json', 'utf8'));
@@ -24,6 +24,10 @@ const diagonalLap = JSON.parse(await fs.readFile('scripts/fixtures/arduino-level
 const westLap = JSON.parse(await fs.readFile('scripts/fixtures/arduino-level1-west.json', 'utf8'));
 const platformLap = JSON.parse(await fs.readFile('scripts/fixtures/arduino-level3-lap.json', 'utf8'));
 const humanContacts = JSON.parse(await fs.readFile('scripts/fixtures/arduino-human-contacts.json', 'utf8'));
+const crowdContacts = JSON.parse(await fs.readFile('scripts/fixtures/arduino-crowd-contacts.json', 'utf8'));
+const rescueNewtonPath = 'scripts/fixtures/arduino-rescue-newton.json';
+const rescueNewton = JSON.parse(await fs.readFile(rescueNewtonPath, 'utf8'));
+const rescueTv3d = JSON.parse(await fs.readFile('scripts/fixtures/arduino-rescue-tv3d.json', 'utf8'));
 const lapRuntime = { AgentWorldRuntime, createAgentWorldApi, advanceNativeBallThrottle };
 const tv3dFlight = JSON.parse(await fs.readFile('scripts/fixtures/suzanne-airplane/tv3d-motion.json', 'utf8'));
 function compose(id){const runtime=new AgentWorldRuntime({schema:'graphysx.agent-world/v2',id:'source-contract',label:'Source contract',entities:[]}),base=createAgentWorldApi(runtime),api=new Proxy(base,{get(target,key){if(key==='levels')throw Error('Native selection must not access personal level storage');return target[key];}});try{composeNativeGame(api,source,source.profiles.find(p=>p.id===id),unity);return api.exportDocument();}finally{runtime.dispose();}}
@@ -386,13 +390,87 @@ test('Level 2 transfers momentum and spin to a wandering human before its first 
      const state = api.query({ ids: [body.id] })[0];
      const error = (actual, target, unit = scale) => Math.hypot(...target.map((v,i) => v - actual[i] / unit));
      assert.ok(error(state.position, expected.position) < (impact.rolling ? .09 : .032));
-     assert.ok(error(state.physics.linearVelocity, expected.velocity) < (impact.rolling ? .42 : impact.first ? .36 : .03));
+     assert.ok(error(state.physics.linearVelocity, expected.velocity) < (impact.rolling ? .35 : impact.first ? .36 : .03));
      // Rapier slips longer on the floor. Check the transient and the recovery separately.
-     const spinLimit = !impact.rolling ? .12 : body === ball ? 1.4 : tick === 20 ? .45 : 16;
+     const spinLimit = !impact.rolling ? .12 : body === ball ? 1.4 : tick === 20 ? .45 : 6;
      assert.ok(error(state.physics.angularVelocity, expected.omega, 1) < spinLimit);
     }
    }
   } finally { runtime.dispose(); }
+ }
+});
+
+test('Level 2 simultaneous and chained human impacts improve their rolling response', context => {
+ const scene = compose('arduino-level2'), course = courseFromScene(scene);
+ const { scale } = course;
+ const actors = scene.entities.filter(entity => entity.physics?.material === 'human').slice(0, 2);
+ const scaled = vector => vector.map(value => value * scale);
+ function replay(impact, formerFriction) {
+  const ball = structuredClone(course.ball), floor = structuredClone(course.floor);
+  delete ball.steering;
+  ball.transform.position = scaled([7, impact.rolling ? .3 : 2.5, 5]);
+  ball.physics.linearVelocity = scaled([6, 0, 0]);
+  ball.physics.angularVelocity = [0, 0, impact.rolling ? -20 : 0];
+  floor.transform.position = scaled([10, -1, 10]);
+  const humans = actors.map((actor, i) => {
+   const body = structuredClone(actor);
+   body.transform.position = scaled(impact.starts[i]);
+   body.steering.wander.seed = 8681745;
+   if (formerFriction) body.physics.friction = .5;
+   return body;
+  });
+  const runtime = new AgentWorldRuntime({
+   schema: scene.schema, id: 'crowd-impact', label: 'Ball and two humans',
+   environment: { ground: { visible: false }, physics: scene.environment.physics },
+   entities: [...(impact.rolling ? [floor] : []), ball, ...humans],
+  });
+  const api = createAgentWorldApi(runtime);
+  const contacts = (a, b) => {
+   // Read the active solver contacts instead of inferring them from proximity.
+   const handles = [];
+   runtime.physicsWorld.readContacts(runtime.entities.get(a.id).body, handles);
+   return handles.includes(runtime.entities.get(b.id).body);
+  };
+  const first = [0, 0];
+  let chainContact = 0, count = 0, positionSum = 0, velocitySum = 0, peakSpin = 0;
+  try {
+   api.pause(true);
+   for (let tick = 1; tick <= 20; tick++) {
+    assert.ok(api.step(TICK_SECONDS).ok);
+    for (let i = 0; i < humans.length; i++) {
+     if (!first[i] && contacts(ball, humans[i])) first[i] = tick;
+    }
+    if (!chainContact && contacts(humans[0], humans[1])) chainContact = tick;
+    const expected = impact.samples.find(sample => sample.tick === tick);
+    if (!expected) continue;
+    const states = [ball, ...humans].map(body => api.query({ ids: [body.id] })[0]);
+    const references = [expected.ball, ...expected.humans];
+    states.forEach((state, i) => {
+     const reference = references[i];
+     const error = (value, target, unit = scale) => Math.hypot(...target.map((v, axis) => v - value[axis] / unit));
+     positionSum += error(state.position, reference.position) ** 2;
+     velocitySum += error(state.physics.linearVelocity, reference.velocity) ** 2;
+     if (i > 0) peakSpin = Math.max(peakSpin, error(state.physics.angularVelocity, reference.omega, 1));
+     count++;
+    });
+   }
+   assert.deepEqual(first, impact.first);
+   assert.equal(chainContact, impact.chainContact);
+   return { position: Math.sqrt(positionSum / count), velocity: Math.sqrt(velocitySum / count), peakSpin };
+  } finally { runtime.dispose(); }
+ }
+ for (const impact of crowdContacts.impacts) {
+  const before = replay(impact, true), after = replay(impact, false);
+  const label = impact.layout + (impact.rolling ? ' rolling' : ' airborne');
+  if (impact.rolling) {
+   assert.ok(after.position < before.position * .9, label + ' position');
+   assert.ok(after.velocity < before.velocity * .95, label + ' velocity');
+   assert.ok(after.peakSpin < before.peakSpin * .9, label + ' peak spin');
+  } else {
+   assert.ok(after.position <= before.position + .005 && after.velocity <= before.velocity + .02, label);
+   assert.ok(after.peakSpin <= before.peakSpin + .1, label + ' airborne spin');
+  }
+  context.diagnostic(JSON.stringify({ label, before, after, contacts: impact.first, chain: impact.chainContact }));
  }
 });
 
@@ -404,6 +482,8 @@ if (process.env.GRAPHYSX_NEWTON_LAP_PROBE) {
   assert.equal(await sha(grid), platformLap.gridSha256);
   assert.equal(await sha(path.join(path.dirname(exe), 'newton_d.dll')), fullLaps.newtonDllSha256);
   assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-human'], { cwd: path.dirname(exe) })), humanContacts);
+  assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-crowd'], { cwd: path.dirname(exe) })), crowdContacts);
+  assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-reset'], { cwd: path.dirname(exe) })), rescueNewton);
   const course = courseFromScene(compose('arduino-level3'));
   const native = await runArduinoLap(await createNewtonLapDriver(exe, grid, course),
    course, platformLap.waypoints, undefined, { finishTailTicks: platformLap.finishTailTicks });
@@ -576,6 +656,111 @@ test('the open edge of Level 1 lets a rolling ball fall into the rescue path', (
  } finally {runtime.dispose();}
 });
 
+test('the rescue follows the measured TV3D target history and rewinds each time', context => {
+ const scene = compose('arduino-level2'), course = courseFromScene(scene);
+ const { scale } = course;
+ const authored = scene.rules.rescue;
+ const rule = {
+  ...authored, takeoff: authored.takeoff.map(course.toSource),
+  belowY: authored.belowY / scale, minimumY: authored.minimumY / scale, catchRadius: authored.catchRadius / scale,
+ };
+ const native = rescueNewton.rescue;
+ assert.deepEqual(rule.takeoff, [[30,.5,5],[30,.5,10],[32,2,20],[36,4,30]]);
+ for (const witness of rescueTv3d.runs) {
+  const controller = new PathRescue(rule);
+  const starts = [], catches = [];
+  let fallIndex = 0, peak = 0;
+  for (let tick = 1; tick <= witness.poses.at(-1).tick; tick++) {
+   const point = native.fall[witness.bounded ? Math.min(fallIndex, native.belowMinimum - 1) : fallIndex];
+   const target = new Vector3(...point);
+   if (witness.bounded) target.y = Math.max(target.y, rule.minimumY);
+   if (witness.bounded && controller.completed > 0) { target.x -= 24; target.z += 10; }
+   const wasActive = controller.active, previousPosition = controller.position.clone();
+   const caught = controller.step(target, 1 / rescueTv3d.tickHz);
+   if (!wasActive && controller.active) starts.push(tick);
+   if (caught) {
+    const expected = witness.catches[catches.length];
+    assert.ok(expected, 'unexpected catch');
+    assert.ok(previousPosition.distanceTo(new Vector3(...expected.position)) < .002);
+    assert.ok(previousPosition.distanceTo(target) <= rule.catchRadius);
+    assert.deepEqual(controller.position.toArray(), rule.takeoff[0]);
+    catches.push(tick);
+    fallIndex = 0;
+   } else fallIndex++;
+   const expected = witness.poses.find(sample => sample.tick === tick);
+   if (expected) {
+    assert.equal(controller.active, expected.active, 'active at tick ' + tick);
+    assert.equal(controller.completed, expected.completed);
+    const error = controller.position.distanceTo(new Vector3(...expected.plane));
+    assert.ok(error < .002, 'TV3D position error ' + error + ' at tick ' + tick);
+    peak = Math.max(peak, error);
+   }
+  }
+  assert.deepEqual(starts, witness.starts);
+  assert.deepEqual(catches, witness.catches.map(event => event.tick));
+  assert.equal(controller.completed, witness.completed);
+  context.diagnostic(JSON.stringify({ bounded: witness.bounded, starts, catches, peak }));
+ }
+});
+
+if (process.env.GRAPHYSX_TV3D_RESCUE_PROBE) {
+ test('the pinned TV3D DLL reproduces the dynamic rescue trace', async () => {
+  const exe = path.resolve(process.env.GRAPHYSX_TV3D_RESCUE_PROBE);
+  const library = JSON.parse(await fs.readFile('scripts/fixtures/suzanne-airplane/tv3d-motion.json', 'utf8')).library;
+  assert.equal(createHash('sha256').update(await fs.readFile(path.join(path.dirname(exe), 'TV3D65.dll'))).digest('hex'), library.sha256);
+  const trace = JSON.parse(execFileSync(exe, ['trace', path.resolve(rescueNewtonPath)], { cwd: path.dirname(exe) }));
+  assert.deepEqual(trace, rescueTv3d);
+ });
+}
+
+test('a rescued Level 2 ball retains its falling spin and clears its linear velocity', context => {
+ const scene = compose('arduino-level2'), course = courseFromScene(scene);
+ const { scale, ball: sourceBall } = course;
+ const native = rescueNewton.rescue, rule = scene.rules.rescue;
+ const toWeb = ([x, y, z]) => [(x - 10) * scale, y * scale, (z - 10) * scale];
+ const ball = structuredClone(sourceBall);
+ delete ball.steering;
+ ball.transform.position = toWeb(native.start);
+ ball.physics.linearVelocity = native.velocity.map(value => value * scale);
+ ball.physics.angularVelocity = native.omega;
+ const plane = scene.entities.find(entity => entity.id === rule.planeId);
+ const world = new AgentWorldRuntime({
+  schema: scene.schema, id: 'rescue-physics', label: 'Newton rescue witness',
+  environment: { ground: { visible: false }, physics: scene.environment.physics },
+  entities: [plane, ball],
+  rules: { schema: scene.rules.schema, subjectId: ball.id, completion: 'manual', spawn: scene.rules.spawn, rescue: rule },
+ });
+ const api = createAgentWorldApi(world);
+ let startTick = 0, catchTick = 0, peakFallError = 0, beforeCaptureSpin = 0;
+ try {
+  api.pause(true);
+  for (let tick = 1; tick <= 360; tick++) {
+   const before = api.query({ ids: [ball.id] })[0];
+   assert.ok(api.step(TICK_SECONDS).ok);
+   const state = api.query({ ids: [ball.id] })[0], progress = api.rules.status().rescue;
+   if (!startTick && progress.active) startTick = tick;
+   if (tick <= 60) {
+    peakFallError = Math.max(peakFallError, Math.hypot(...course.toSource(state.position).map((value, axis) => value - native.fall[tick - 1][axis])));
+   }
+   if (progress.completed) {
+    catchTick = tick;
+    beforeCaptureSpin = before.physics.angularVelocity[2];
+    assert.deepEqual(state.position, scene.rules.spawn.position);
+    assert.deepEqual(state.physics.linearVelocity, [0, 0, 0]);
+    assert.ok(Math.abs(state.physics.angularVelocity[2] - beforeCaptureSpin) < .03);
+    assert.ok(Math.abs(state.physics.angularVelocity[2]) > 3);
+    assert.deepEqual(api.query({ ids: [plane.id] })[0].position, rule.takeoff[0]);
+    break;
+   }
+  }
+  assert.equal(native.after.omega[2], native.before.omega[2]);
+  assert.ok(peakFallError < .15);
+  assert.ok(Math.abs(startTick - native.belowY) <= 2);
+  assert.ok(catchTick > startTick && Math.abs(catchTick - rescueTv3d.runs[1].catches[0].tick) < 8);
+  context.diagnostic(JSON.stringify({ startTick, catchTick, peakFallError, beforeCaptureSpin }));
+ } finally { world.dispose(); }
+});
+
 test('the open rescue spline matches TV3D samples and the catch preserves the current run', () => {
  const nodes = [[30,.5,5],[30,.5,10],[32,2,20],[36,4,30],[10,-6,9]].map(point => new Vector3(...point));
  const out = new Vector3();
@@ -602,6 +787,7 @@ test('the open rescue spline matches TV3D samples and the catch preserves the cu
    assert.deepEqual(api.query({ids:[rules.subjectId]})[0].position,rules.spawn.position);
    assert.equal(api.rules.status().checkpointIndex,1);
    assert.equal(api.rules.status().collected.length,1);
+   assert.deepEqual(api.query({ ids: [rescue.planeId] })[0].position, rescue.takeoff[0]);
    assert.ok(api.rules.status().elapsedSeconds>liveTime);
    assert.equal(api.exportDocument().entities.find(entity=>entity.id===rescue.planeId).transform.position[1],rescue.takeoff[0][1]);
    assert.ok(api.rules.reset().ok);
@@ -643,7 +829,7 @@ test('Level 2 composes ten dynamic wandering humans and preserves their authored
   assert.equal(human.physics.mass, actor.mass);
   assert.equal(human.physics.material, 'human');
   assert.equal(human.physics.restitution, .4);
-  assert.equal(human.physics.friction, .5);
+  assert.equal(human.physics.friction, .9);
   assert.ok(human.physics.principalInertia.every(i => Math.abs(i / scale ** 2 - .0021) < 1e-9));
   assert.equal(human.physics.linearDamping, nativeProbe.linearDamping);
   assert.equal(human.steering.force, actor.force * scale);

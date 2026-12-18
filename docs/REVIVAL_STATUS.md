@@ -5,6 +5,15 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Collisions et sauvetage ArduinoGUI du 18 décembre 2026
+
+Les impacts unitaires et à deux humains du Level 2 retrouvent les premiers
+pas de contact Newton. L’ajustement de frottement réduit les erreurs de
+vitesse et de rotation au sol. Les deux sauvetages bornés suivent le relevé
+TV3D aux pas 218 et 437, l’avion revient sur la piste et la rotation de
+la bille est conservée. Les écarts transitoires en rotation demeurent
+sur les chocs multiples. [Mesures et reproduction](NATIVE_GAMEPLAY_REVIVAL.md#chocs-simultanés-et-glissement-après-impact).
+
 ## Contacts de BallZ18 du 17 décembre 2026
 
 Le [banc PhysX de Level01](BALLZ18_REVIVAL.md#native-comparison) mesure 18 cas.

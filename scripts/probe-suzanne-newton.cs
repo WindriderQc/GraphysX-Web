@@ -336,17 +336,131 @@ internal static class SuzanneNewtonProbe
             for (int tick = 1; tick <= (rolling ? 20 : 12); tick++)
             {
                 NewtonUpdate(world, Tick);
-                for (var joint = NewtonBodyGetFirstContactJoint(ball); first == 0 && joint != IntPtr.Zero;
-                    joint = NewtonBodyGetNextContactJoint(ball, joint))
-                {
-                    if ((NewtonJointGetBody0(joint) == human || NewtonJointGetBody1(joint) == human)
-                        && NewtonJointIsActive(joint) != 0 && NewtonContactJointGetContactCount(joint) > 0)
-                        first = tick;
-                }
+                if (first == 0 && ActiveContact(ball, human)) first = tick;
                 if (tick == 12) impact = new { ball = ReadBody(ball), human = ReadBody(human) };
                 if (tick == 20) recovery = new { ball = ReadBody(ball), human = ReadBody(human) };
             }
             return new { offset, rolling, first, impact, recovery };
+        }
+        finally { NewtonDestroy(world); }
+    }
+
+
+    private static object ArduinoCrowd(string layout, bool rolling)
+    {
+        var world = NewtonCreate();
+        try
+        {
+            NewtonSetThreadsCount(world, 1);
+            float y = rolling ? Radius : 2.5f;
+            if (rolling)
+                Body(world, NewtonCreateBox(world, 20, 2, 20, 0, IntPtr.Zero),
+                    NewtonMaterialCreateGroupID(world), new Vector(10, -1, 10));
+            var ball = Body(world, NewtonCreateSphere(world, Radius, 0, IntPtr.Zero),
+                NewtonMaterialCreateGroupID(world), new Vector(7, y, 5));
+            Vector[] starts;
+            switch (layout)
+            {
+                case "pair":
+                    starts = new[] { new Vector(8, y, 4.68f), new Vector(8, y, 5.32f) };
+                    break;
+                case "chain":
+                    starts = new[] { new Vector(8, y, 5), new Vector(8.64f, y, 5) };
+                    break;
+                case "glance":
+                    starts = new[] { new Vector(8, y, 5.31f), new Vector(8.5f, y, 5.74f) };
+                    break;
+                default:
+                    throw new ArgumentException("Unknown crowd layout.", "layout");
+            }
+            var humans = new IntPtr[starts.Length];
+            var velocity = new Vector(6, 0, 0);
+            NewtonBodySetVelocity(ball, ref velocity);
+            NewtonBodySetMassMatrix(ball, 1, Inertia, Inertia, Inertia);
+            if (rolling)
+            {
+                var omega = new Vector(0, 0, -velocity.X / Radius);
+                NewtonBodySetOmega(ball, ref omega);
+            }
+            NewtonBodySetForceAndTorqueCallback(ball, ApplyGravity);
+            float inertia = .7f * HumanMass * (Radius * Radius + Radius * Radius) / 12f;
+            for (int i = 0; i < humans.Length; i++)
+            {
+                humans[i] = Body(world, NewtonCreateSphere(world, Radius, 0, IntPtr.Zero),
+                    NewtonMaterialCreateGroupID(world), starts[i]);
+                NewtonBodySetMassMatrix(humans[i], HumanMass, inertia, inertia, inertia);
+                NewtonBodySetForceAndTorqueCallback(humans[i], ApplyHuman);
+            }
+            int[] first = new int[humans.Length];
+            int chainContact = 0;
+            var samples = new List<object>();
+            for (int tick = 1; tick <= 20; tick++)
+            {
+                NewtonUpdate(world, Tick);
+                for (int i = 0; i < humans.Length; i++)
+                {
+                    if (first[i] == 0 && ActiveContact(ball, humans[i])) first[i] = tick;
+                }
+                if (chainContact == 0 && ActiveContact(humans[0], humans[1])) chainContact = tick;
+                if (tick == 6 || tick == 8 || tick == 12 || tick == 16 || tick == 20)
+                    samples.Add(new { tick, ball = ReadBody(ball), humans = Array.ConvertAll(humans, ReadBody) });
+            }
+            return new { layout, rolling, starts = Array.ConvertAll(starts, s => s.Array()), first, chainContact, samples };
+        }
+        finally { NewtonDestroy(world); }
+    }
+
+    private static bool ActiveContact(IntPtr a, IntPtr b)
+    {
+        for (var joint = NewtonBodyGetFirstContactJoint(a); joint != IntPtr.Zero; joint = NewtonBodyGetNextContactJoint(a, joint))
+            if ((NewtonJointGetBody0(joint) == b || NewtonJointGetBody1(joint) == b)
+                && NewtonJointIsActive(joint) != 0 && NewtonContactJointGetContactCount(joint) > 0) return true;
+        return false;
+    }
+
+    [DllImport(Library, CallingConvention = Convention)] private static extern void NewtonBodyGetMatrix(IntPtr body, [Out] float[] matrix);
+    [DllImport(Library, CallingConvention = Convention)] private static extern void NewtonBodySetMatrix(IntPtr body, float[] matrix);
+    [DllImport(Library, CallingConvention = Convention)] private static extern void NewtonBodySetForce(IntPtr body, ref Vector force);
+
+    private static object ArduinoReset()
+    {
+        var world = NewtonCreate();
+        try
+        {
+            NewtonSetThreadsCount(world, 1);
+            var start = new Vector(21, .3f, 6);
+            var velocity = new Vector(2, 0, 0);
+            var omega = new Vector(0, 0, -velocity.X / Radius);
+            var ball = Body(world, NewtonCreateSphere(world, Radius, 0, IntPtr.Zero),
+                NewtonMaterialCreateGroupID(world), start);
+            NewtonBodySetMassMatrix(ball, 1, Inertia, Inertia, Inertia);
+            NewtonBodySetForceAndTorqueCallback(ball, ApplyGravity);
+            NewtonBodySetVelocity(ball, ref velocity);
+            NewtonBodySetOmega(ball, ref omega);
+            int belowY = 0, belowMinimum = 0;
+            var fall = new List<float[]>();
+            var samples = new List<object>();
+            for (int tick = 1; tick <= 600; tick++)
+            {
+                NewtonUpdate(world, Tick);
+                Vector position;
+                NewtonBodyGetPosition(ball, out position);
+                fall.Add(position.Array());
+                if (belowY == 0 && position.Y < -5) belowY = tick;
+                if (belowMinimum == 0 && position.Y < -7) belowMinimum = tick;
+                if (tick == 60 || tick == 90 || tick == 120 || tick == 180 || tick == 360 || tick == 600)
+                    samples.Add(new { tick, body = ReadBody(ball) });
+            }
+            object before = ReadBody(ball);
+            float[] transform = new float[16];
+            NewtonBodyGetMatrix(ball, transform);
+            transform[12] = 5; transform[13] = 2; transform[14] = 5;
+            NewtonBodySetMatrix(ball, transform);
+            var zero = new Vector(0, 0, 0);
+            NewtonBodySetForce(ball, ref zero);
+            NewtonBodySetVelocity(ball, ref zero);
+            object after = ReadBody(ball);
+            return new { start = start.Array(), velocity = velocity.Array(), omega = omega.Array(), belowY, belowMinimum, fall, samples, before, after };
         }
         finally { NewtonDestroy(world); }
     }
@@ -356,6 +470,19 @@ internal static class SuzanneNewtonProbe
         arduino = Array.IndexOf(args, "--arduino") >= 0;
         var version = NewtonWorldGetVersion();
         if (version != 314) throw new InvalidOperationException("Expected the archived Newton 3.14 build.");
+
+        if (args.Length > 0 && args[0] == "--arduino-crowd")
+        {
+            var impacts = new[] { ArduinoCrowd("pair", false), ArduinoCrowd("chain", false),
+                ArduinoCrowd("pair", true), ArduinoCrowd("chain", true), ArduinoCrowd("glance", false), ArduinoCrowd("glance", true) };
+            Console.WriteLine(new JavaScriptSerializer().Serialize(new { version, dt = Tick, impacts }));
+            return;
+        }
+        if (args.Length > 0 && args[0] == "--arduino-reset")
+        {
+            Console.WriteLine(new JavaScriptSerializer().Serialize(new { version, dt = Tick, rescue = ArduinoReset() }));
+            return;
+        }
         if (args.Length > 0 && args[0] == "--arduino-human")
         {
             var impacts = new[] { ArduinoHuman(0), ArduinoHuman(.2f), ArduinoHuman(.4f), ArduinoHuman(.65f),

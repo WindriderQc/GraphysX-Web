@@ -3666,24 +3666,24 @@ export class AgentWorldRuntime {
     return status;
   }
 
-  private returnToSpawn(entityId: string, position?: AgentWorldVector3): void {
+  private returnToSpawn(entityId: string, position?: AgentWorldVector3, clearSpin = true): void {
     const subject = this.entities.get(entityId);
     if (!subject) return;
     subject.slowdownFactor = 1;
     subject.waypointReadyAt = 0;
     if (subject.definition.steering?.waypoints) subject.definition.steering.waypoints.index = 0;
     subject.object.position.set(...(position ?? subject.definition.transform.position));
-    this.synchronizeStoppedBody(subject);
+    this.synchronizeStoppedBody(subject, clearSpin);
   }
 
-  private synchronizeStoppedBody(runtime: RuntimeEntity): void {
+  private synchronizeStoppedBody(runtime: RuntimeEntity, clearSpin = true): void {
     if (!runtime.body) return;
     const { transform } = this.physicsScratch;
     transform.position.copy(runtime.object.position);
     transform.rotation.copy(runtime.object.quaternion);
     this.physicsWorld.writeTransform(runtime.body, transform);
     this.physicsWorld.writeLinearVelocity(runtime.body, ZERO_PHYSICS_VECTOR);
-    this.physicsWorld.writeAngularVelocity(runtime.body, ZERO_PHYSICS_VECTOR);
+    if (clearSpin) this.physicsWorld.writeAngularVelocity(runtime.body, ZERO_PHYSICS_VECTOR);
     this.physicsWorld.wakeBody(runtime.body);
   }
 
@@ -3698,7 +3698,8 @@ export class AgentWorldRuntime {
       // The Web solver keeps integrating gravity past the board. Keep the ball where
       // the finite rescue spline can intercept it, without rolling back the run.
       ball.y = rescue.rule.minimumY;
-      this.synchronizeStoppedBody(subject);
+      // Keep the bounded fall interceptable while its native spin decays.
+      this.synchronizeStoppedBody(subject, false);
     }
     const caught = rescue.step(ball, deltaSeconds);
     if (rescue.active || rescue.completed > 0) {
@@ -3709,7 +3710,9 @@ export class AgentWorldRuntime {
       }
     }
     if (caught) {
-      this.returnToSpawn(spawn.entityId, spawn.position);
+      // CLPhysGeom::reset sets the matrix and clears force/linear velocity.
+      // NewtonBodySetMatrix preserves the angular velocity.
+      this.returnToSpawn(spawn.entityId, spawn.position, false);
       this.recordEvent("rules.rescue", `${rescue.rule.planeId} caught ${spawn.entityId}`);
     }
   }

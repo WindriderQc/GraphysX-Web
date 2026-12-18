@@ -266,6 +266,9 @@ export function composeArduinoRules(
         geometry: { radius: humanRadius * scale, radialSegments: 24 }, material: { color: HALFWAY_BLUE, roughness: .6 },
         physics: {
           ...contacts.ball, material: "human", mass,
+          // Newton's static friction is 0.9. Rapier's single coefficient
+          // uses this calibrated value for the light human's rolling contact.
+          friction: .9,
           principalInertia: sphereInertia(humanRadius * scale, mass),
         },
         steering: {
