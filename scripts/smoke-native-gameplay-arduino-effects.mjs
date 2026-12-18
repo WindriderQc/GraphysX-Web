@@ -89,7 +89,8 @@ async function inspectMaterials(page, level, capture = true, archivedNormal = nu
   assert.deepEqual(actual.floorNormalRepeat, expect.floorNormal ? [6, 6] : null);
   assert.deepEqual(actual.wallDiffuse, [expect.diffuse]);
   assert.deepEqual(actual.wallNormal, [expect.wallNormal]);
-  assert.deepEqual(actual.wallEdgeRadii, [[2.4 / 1024, 2.4 * .00121], [2.4 * .0013], [0]][level - 1]);
+  assert.deepEqual(actual.wallEdgeRadii, [[2.4 / 1024, 2.4 * .00121], [2.4 * .0013], [.0017]][level - 1]);
+  if (level === 3) assert.equal(actual.walls, 178);
   assert.deepEqual(actual.posts, ["0000ff", "0000ff", "ff0000", "ff0000"]);
   const range = level === 3 ? 40 : 96;
   assert.deepEqual(actual.lights, Array.from({ length: 2 }, () => ({ distance: range, decay: 0, intensity: .0052 })));

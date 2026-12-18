@@ -52,7 +52,7 @@ describe("verification by changed area", () => {
       assert.equal(plan.mode, "targeted", file);
       assert.equal(plan.deploy, true, file);
       assert.deepEqual(new Set(names(plan)), new Set([
-        "ballz-2011", "native-gameplay", "native-gameplay-lifecycle", "native-gameplay-arduino-effects", "native-gameplay-suzanne-contacts",
+        "ballz-2011", "native-gameplay", "native-gameplay-lifecycle", "native-gameplay-arduino-effects", "native-gameplay-arduino-contacts", "native-gameplay-suzanne-contacts",
         "archive-host-recovery", "studio-simple", "my-creations", "roundtrip",
         "standalone", "product-assets", "asset-guard",
       ]));

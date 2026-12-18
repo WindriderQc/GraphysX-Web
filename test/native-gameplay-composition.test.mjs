@@ -22,6 +22,8 @@ const source=JSON.parse(await fs.readFile('public/assets/ports/native-gameplay-v
 const fullLaps = JSON.parse(await fs.readFile('scripts/fixtures/arduino-full-laps.json', 'utf8'));
 const diagonalLap = JSON.parse(await fs.readFile('scripts/fixtures/arduino-level1-diagonal.json', 'utf8'));
 const westLap = JSON.parse(await fs.readFile('scripts/fixtures/arduino-level1-west.json', 'utf8'));
+const platformLap = JSON.parse(await fs.readFile('scripts/fixtures/arduino-level3-lap.json', 'utf8'));
+const humanContacts = JSON.parse(await fs.readFile('scripts/fixtures/arduino-human-contacts.json', 'utf8'));
 const lapRuntime = { AgentWorldRuntime, createAgentWorldApi, advanceNativeBallThrottle };
 const tv3dFlight = JSON.parse(await fs.readFile('scripts/fixtures/suzanne-airplane/tv3d-motion.json', 'utf8'));
 function compose(id){const runtime=new AgentWorldRuntime({schema:'graphysx.agent-world/v2',id:'source-contract',label:'Source contract',entities:[]}),base=createAgentWorldApi(runtime),api=new Proxy(base,{get(target,key){if(key==='levels')throw Error('Native selection must not access personal level storage');return target[key];}});try{composeNativeGame(api,source,source.profiles.find(p=>p.id===id),unity);return api.exportDocument();}finally{runtime.dispose();}}
@@ -198,7 +200,7 @@ test('ArduinoGUI reproduces the pinned grids without Cup boundaries, second crow
   assert.equal(floor.geometry.depth, 20*scale);
   assert.equal(floor.physics.restitution, index === 0 ? .39 ** 2 / .4 : .4);
   const ball = d.entities.find(e => e.id === d.rules.subjectId);
-  const damping = index === 0 ? 60 * (1 / (1 - .1045 * .02) - 1) : .1045;
+  const damping = index === 0 ? 60 * (1 / (1 - .1045 * .02) - 1) : index === 2 ? .123 : .1045;
   assert.equal(ball.physics.linearDamping, damping);
   assert.equal(ball.physics.angularDamping, damping);
   assert.equal(floor.transform.position[2], index === 2 ? .5 : 0);
@@ -341,7 +343,94 @@ test('ArduinoGUI Level 1 west and diagonal recordings finish after a cold scene 
  }
 });
 
+test('ArduinoGUI Level 3 crosses finish, half and finish from the platform with the Newton tape', async context => {
+ const scene = compose('arduino-level3'), course = courseFromScene(scene);
+ assert.equal(scene.entities.some(e => e.physics?.material === 'human'), false);
+ assert.deepEqual(course.start, [5, 2, 5]);
+ const replay = await runArduinoLap(createRapierLapDriver(course, lapRuntime), course, [], platformLap.picks);
+ assert.equal(replay.gateTicks.length, 3);
+ replay.gateTicks.forEach((tick, i) => assert.ok(Math.abs(tick - platformLap.gateTicks[i]) <= 5));
+ for (const [tick, ...point] of platformLap.samples) {
+  assert.ok(Math.hypot(...point.map((v,i) => v - replay.positions[tick-1][i])) < .15, 'Platform tick ' + tick);
+ }
+ context.diagnostic(JSON.stringify({ platform: replay.seconds, gates: replay.gateTicks }));
+});
+
+test('Level 2 transfers momentum and spin to a wandering human before its first turn', () => {
+ const scene = compose('arduino-level2');
+ const { ball, scale, floor } = courseFromScene(scene);
+ const human = scene.entities.find(e => e.id === 'arduino-human-1');
+ // Almost +Z, within one microradian of the controlled Newton heading.
+ human.steering.wander.seed = 8681745;
+ delete ball.steering;
+ const scaled = v => v.map(x => x * scale);
+ floor.transform.position = scaled([10, -1, 10]);
+ ball.physics.linearVelocity = scaled([6, 0, 0]);
+ for (const impact of humanContacts.impacts) {
+  const y = impact.rolling ? .3 : 2.5;
+  human.transform.position = scaled([8, y, 5 + impact.offset]);
+  ball.transform.position = scaled([7, y, 5]);
+  ball.physics.angularVelocity = [0, 0, impact.rolling ? -20 : 0];
+  const runtime = new AgentWorldRuntime({
+   schema: scene.schema, id: 'impact', label: 'Ball and human',
+   environment: { ground: { visible: false }, physics: scene.environment.physics }, entities: [floor, ball, human],
+  });
+  const api = createAgentWorldApi(runtime);
+  try {
+   api.pause(true);
+   for (let tick = 1; tick <= (impact.rolling ? 20 : 12); tick++) {
+    assert.ok(api.step(TICK_SECONDS).ok);
+    if (tick !== 12 && tick !== 20) continue;
+    const sample = tick === 12 ? impact.impact : impact.recovery;
+    for (const [body, expected] of [[ball, sample.ball], [human, sample.human]]) {
+     const state = api.query({ ids: [body.id] })[0];
+     const error = (actual, target, unit = scale) => Math.hypot(...target.map((v,i) => v - actual[i] / unit));
+     assert.ok(error(state.position, expected.position) < (impact.rolling ? .09 : .032));
+     assert.ok(error(state.physics.linearVelocity, expected.velocity) < (impact.rolling ? .42 : impact.first ? .36 : .03));
+     // Rapier slips longer on the floor. Check the transient and the recovery separately.
+     const spinLimit = !impact.rolling ? .12 : body === ball ? 1.4 : tick === 20 ? .45 : 16;
+     assert.ok(error(state.physics.angularVelocity, expected.omega, 1) < spinLimit);
+    }
+   }
+  } finally { runtime.dispose(); }
+ }
+});
+
 if (process.env.GRAPHYSX_NEWTON_LAP_PROBE) {
+ test('Newton reproduces the Level 2 impacts and Level 3 platform lap', async context => {
+  const exe = path.resolve(process.env.GRAPHYSX_NEWTON_LAP_PROBE);
+  const grid = path.join(process.env.GRAPHYSX_NEWTON_ARCHIVE, 'StockRoom', 'Level3_base.ASCII');
+  const sha = async file => createHash('sha256').update(await fs.readFile(file)).digest('hex');
+  assert.equal(await sha(grid), platformLap.gridSha256);
+  assert.equal(await sha(path.join(path.dirname(exe), 'newton_d.dll')), fullLaps.newtonDllSha256);
+  assert.deepEqual(JSON.parse(execFileSync(exe, ['--arduino-human'], { cwd: path.dirname(exe) })), humanContacts);
+  const course = courseFromScene(compose('arduino-level3'));
+  const native = await runArduinoLap(await createNewtonLapDriver(exe, grid, course),
+   course, platformLap.waypoints, undefined, { finishTailTicks: platformLap.finishTailTicks });
+  assert.deepEqual(native.gateTicks, platformLap.gateTicks);
+  const rings = course.scene.entities.filter(e => e.tags.includes('arduino-ring'))
+   .map(e => course.toSource(e.transform.position));
+  const pickups = [];
+  native.positions.forEach((p, i) => {
+   const hit = rings.findIndex(q => Math.hypot(...q.map((v,k) => v - p[k])) < .6);
+   if (hit >= 0) {
+    rings.splice(hit, 1);
+    pickups.push(i + 1);
+   }
+  });
+  assert.deepEqual(pickups, [97, 142, 194]);
+  assert.deepEqual(native.picks, platformLap.picks);
+  for (const [tick, ...point] of platformLap.samples) assert.deepEqual(native.positions[tick-1], point);
+  const replay = await runArduinoLap(createRapierLapDriver(course, lapRuntime), course, [], native.picks);
+  const errors = compareLapPositions(native, replay);
+  assert.ok(errors.peak < .15 && errors.rms < .07);
+  const original = courseFromScene(structuredClone(course.scene));
+  original.ball.physics.linearDamping = original.ball.physics.angularDamping = .1045;
+  const sharp = await runArduinoLap(createRapierLapDriver(original, lapRuntime, true), original, [], native.picks);
+  const before = compareLapPositions(native, sharp);
+  assert.ok(errors.rms < before.rms / 10);
+  context.diagnostic(JSON.stringify({ gates: native.gateTicks, pickups, before, errors }));
+ });
  test('ArduinoGUI replays two native mouse tapes on each board with improved junction contacts', async context => {
   const executable = path.resolve(process.env.GRAPHYSX_NEWTON_LAP_PROBE);
   const archive = process.env.GRAPHYSX_NEWTON_ARCHIVE;
@@ -553,6 +642,9 @@ test('Level 2 composes ten dynamic wandering humans and preserves their authored
   assert.equal(human.physics.mode, 'dynamic');
   assert.equal(human.physics.mass, actor.mass);
   assert.equal(human.physics.material, 'human');
+  assert.equal(human.physics.restitution, .4);
+  assert.equal(human.physics.friction, .5);
+  assert.ok(human.physics.principalInertia.every(i => Math.abs(i / scale ** 2 - .0021) < 1e-9));
   assert.equal(human.physics.linearDamping, nativeProbe.linearDamping);
   assert.equal(human.steering.force, actor.force * scale);
   assert.equal(human.steering.wander.turnEveryTicks, turn.turnEveryTicks);

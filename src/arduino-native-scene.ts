@@ -28,15 +28,24 @@ const LEVEL_ONE_FLOOR_REBOUND = .39;
 // Rapier retains 1 / (1 + damping * dt); use the equivalent at 60 Hz.
 const LEVEL_ONE_DAMPING = NATIVE_BALL_REFERENCE_HZ * (1 / (1 - motion.nativeProbe.linearDamping * .02) - 1);
 
+// Rapier fit to the Level 3 platform lap and both short course replays.
+const LEVEL_THREE_DAMPING = .123;
+const LEVEL_THREE_EDGE_RADIUS = .0017;
+
+function sphereInertia(radius: number, mass: number): AgentWorldVector3 {
+  const inertia = .7 * mass * 2 * radius ** 2 / 12;
+  return [inertia, inertia, inertia];
+}
+
 // PhysGeom::matrix_setMass uses the radius on each axis. CLSceneEditor
 // never calls loadPhysmat, so both pairs retain the Newton defaults.
 export function arduinoContacts(scale: number, levelIndex?: number) {
-  const inertia = .7 * 2 * (.3 * scale) ** 2 / 12;
+  const damping = levelIndex === 0 ? LEVEL_ONE_DAMPING : levelIndex === 2 ? LEVEL_THREE_DAMPING : undefined;
   const ball = {
     mode: "dynamic" as const, material: "ball" as const, mass: 1,
-    principalInertia: [inertia, inertia, inertia] as AgentWorldVector3,
-    linearDamping: levelIndex === 0 ? LEVEL_ONE_DAMPING : motion.nativeProbe.linearDamping,
-    angularDamping: levelIndex === 0 ? LEVEL_ONE_DAMPING : motion.nativeProbe.angularDamping,
+    principalInertia: sphereInertia(.3 * scale, 1),
+    linearDamping: damping ?? motion.nativeProbe.linearDamping,
+    angularDamping: damping ?? motion.nativeProbe.angularDamping,
     friction: .5, restitution: .4,
   };
   const surface = { mode: "static" as const, friction: .5, restitution: .4 };
@@ -152,7 +161,9 @@ export function composeArduinoRules(
         }, levelIndex);
       }
       if (entity.tags?.includes("platform")) {
-        return withArduinoMaterial({ ...entity, physics: contacts.ground }, levelIndex);
+        return withArduinoMaterial({
+          ...entity, physics: { ...contacts.ground, boxEdgeRadius: LEVEL_THREE_EDGE_RADIUS * scale },
+        }, levelIndex);
       }
       if (entity.id === subject) return {
         ...entity, transform: { ...entity.transform, position: spawn },
@@ -253,7 +264,10 @@ export function composeArduinoRules(
         id, label: `Humain en flammes ${i + 1}`, type: "sphere",
         transform: { position: native([spawnCoordinate(), spawnY, spawnCoordinate()]) },
         geometry: { radius: humanRadius * scale, radialSegments: 24 }, material: { color: HALFWAY_BLUE, roughness: .6 },
-        physics: { mode: "dynamic", material: "human", mass, linearDamping: motion.nativeProbe.linearDamping, angularDamping: motion.nativeProbe.angularDamping },
+        physics: {
+          ...contacts.ball, material: "human", mass,
+          principalInertia: sphereInertia(humanRadius * scale, mass),
+        },
         steering: {
           force: force * scale,
           wander: { seed: Math.floor(Math.random() * 2 ** 32), turnEveryTicks: motion.turn.turnEveryTicks, maxTurnDegrees: motion.turn.maxTurnDegrees },

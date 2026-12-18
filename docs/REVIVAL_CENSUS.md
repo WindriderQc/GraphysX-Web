@@ -136,16 +136,16 @@ Contrôles liés : [smoke-math-lab.mjs](../scripts/smoke-math-lab.mjs), [native-
 
 Source : 2. ArduinoGUI screen flow, ligne 63 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les trois profils ArduinoGUI retrouvent les vingt anneaux, leurs jetons, leur jet rouge, le score et le record par niveau, le tracé du dernier tour, la caméra orbitale, la piste et le sauvetage AirplaneLP. Les sols reprennent leurs textures à 6 × 6, et les dix humains du Level 2 retrouvent leurs flammes, la fumée et leurs déplacements. La bille vise au sol et roule par couple progressif pendant le clic. Le panneau Arduino pilote le robot PhysXRobot, accessible au laboratoire en simulation.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les trois profils ArduinoGUI retrouvent les vingt anneaux, leurs jetons, leur jet rouge, le score et le record par niveau, le tracé du dernier tour, la caméra orbitale, la piste et le sauvetage AirplaneLP. Les sols reprennent leurs textures à 6 × 6, et les dix humains du Level 2 retrouvent leurs flammes, la fumée et leurs déplacements. La bille vise au sol et roule par couple progressif pendant le clic. Le banc Newton couvre six tours et la paire bille-humain en vol et au sol. Le panneau Arduino pilote le robot PhysXRobot, accessible au laboratoire en simulation.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Le banc Newton couvre l’inertie, le rebond, le roulement et cinq tours sur les Levels 1 et 2. Les collisions bille-humains et le tour complet du Level 3 restent à qualifier. L’éclairage ponctuel reprend l’effet de portée mesuré en TV3D. Le décalage de hauteur et la normale Metal03 exacte du Level 3 restent à retrouver.
+À poursuivre : Mesurer les chocs multiples, le glissement transitoire au sol et la durée du sauvetage. L’éclairage ponctuel reprend l’effet de portée mesuré en TV3D. Le décalage de hauteur et la normale Metal03 exacte du Level 3 restent à retrouver.
 
 Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [src/arduino-game-effects.ts](../src/arduino-game-effects.ts), [src/arduino-records.ts](../src/arduino-records.ts), [src/agent-world-wander.ts](../src/agent-world-wander.ts), [src/native-ball-mouse-drive.ts](../src/native-ball-mouse-drive.ts), [public/assets/ports/arduino-native/controls-v1.json](../public/assets/ports/arduino-native/controls-v1.json), [public/assets/ports/arduino-native/materials-v1.json](../public/assets/ports/arduino-native/materials-v1.json), [public/assets/ports/native-gameplay-v5.json](../public/assets/ports/native-gameplay-v5.json).
 
-Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-native-gameplay-arduino-effects.mjs](../scripts/smoke-native-gameplay-arduino-effects.mjs).
+Contrôles liés : [smoke-ballz.mjs](../scripts/smoke-ballz.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-arduino-contacts.mjs](../scripts/smoke-arduino-contacts.mjs), [smoke-native-gameplay-arduino-effects.mjs](../scripts/smoke-native-gameplay-arduino-effects.mjs).
 
 <a id="archive-census-10"></a>
 ## 10. Default Terrain / Atmosphere Scene
@@ -395,32 +395,32 @@ Contrôles liés : [smoke-archive-levels.mjs](../scripts/smoke-archive-levels.mj
 
 Source : 4. Authored BallZ arenas, ligne 106 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** ArduinoGUI sur 140 blocs Z sous LostValley. Les dix humains se déplacent sans foule supplémentaire. Le sélecteur, le HUD de jetons et les tours continus avec score et suivi sont séparés de la Cup.
+**Aujourd’hui : destination actuelle, avec limites explicites.** ArduinoGUI sur 140 blocs Z sous LostValley. Les dix humains se déplacent sans foule supplémentaire. Leurs chocs avec la bille reprennent l’inertie de PhysGeom et le rebond Newton du profil C#. Le sélecteur, le HUD de jetons et les tours continus avec score et suivi sont séparés de la Cup.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level2` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux → ArduinoGUI Level 2 — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Mesurer les collisions bille-humains en course. Le collider arrondi ramène la sortie de la jonction au pas 89, contre 90 dans Newton. Les deux tours principaux se terminent avec les mêmes points de souris.
+À poursuivre : Le glissement après impact au sol dure plus longtemps dans Rapier. Mesurer les chocs à plusieurs humains. Le collider arrondi ramène la sortie de la jonction au pas 89, contre 90 dans Newton. Les deux tours principaux se terminent avec les mêmes points de souris.
 
 Implémentation / données : [src/archive-ballz-levels.ts](../src/archive-ballz-levels.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [src/native-games-app.ts](../src/native-games-app.ts), [src/ballz-play.ts](../src/ballz-play.ts), [src/content/arduino-arenas.json](../src/content/arduino-arenas.json), [public/assets/ports/native-gameplay-v5.json](../public/assets/ports/native-gameplay-v5.json), [docs/NATIVE_GAMEPLAY_REVIVAL.md](../docs/NATIVE_GAMEPLAY_REVIVAL.md).
 
-Contrôles liés : [smoke-archive-levels.mjs](../scripts/smoke-archive-levels.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-native-gameplay-arduino-effects.mjs](../scripts/smoke-native-gameplay-arduino-effects.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs), [vendor-arduino-native.py](../scripts/vendor-arduino-native.py).
+Contrôles liés : [smoke-archive-levels.mjs](../scripts/smoke-archive-levels.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-arduino-contacts.mjs](../scripts/smoke-arduino-contacts.mjs), [smoke-native-gameplay-arduino-effects.mjs](../scripts/smoke-native-gameplay-arduino-effects.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs), [vendor-arduino-native.py](../scripts/vendor-arduino-native.py).
 
 <a id="archive-census-27"></a>
 ## 27. Archive Level 3 — ASCII
 
 Source : 4. Authored BallZ arenas, ligne 107 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** ArduinoGUI sous NightSky sur 178 plateformes et un sol carré de 20 unités. Les 20 anneaux surélevés, le saut, les portes, le score, la caméra et les lampes à portée TV3D se conservent dans le Studio. Le rejeu du départ d’origine s’écarte au plus de 0,214 unité de Newton sur 390 pas. La Cup reste une course Web.
+**Aujourd’hui : destination actuelle, avec limites explicites.** ArduinoGUI sous NightSky sur 178 plateformes et un sol carré de 20 unités. Les 20 anneaux surélevés, le saut, les portes, le score, la caméra et les lampes à portée TV3D se conservent dans le Studio. Les 1 573 commandes du tour Newton donnent un écart maximal de 0,117 unité sur la grille isolée. Les trois passages se font aux pas 399, 983 et 1 475. Aucun humain dans ce profil. La Cup reste une course Web.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-level3-v2` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux → ArduinoGUI Level 3 — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Metal03_normal.bmp sans suffixe manque dans les copies et les 153 conteneurs inspectés. Le relief exact, le suivi après changement de grille et les tours complets restent à qualifier.
+À poursuivre : Metal03_normal.bmp sans suffixe manque dans les copies et les 153 conteneurs inspectés. Le relief exact, le suivi après changement de grille et les contacts avec les canettes restent à qualifier.
 
 Implémentation / données : [src/archive-level3-scene.ts](../src/archive-level3-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [src/native-games-app.ts](../src/native-games-app.ts), [src/ballz-play.ts](../src/ballz-play.ts), [src/content/arduino-arenas.json](../src/content/arduino-arenas.json), [public/assets/ports/native-gameplay-v5.json](../public/assets/ports/native-gameplay-v5.json), [docs/NATIVE_GAMEPLAY_REVIVAL.md](../docs/NATIVE_GAMEPLAY_REVIVAL.md).
 
-Contrôles liés : [smoke-level3.mjs](../scripts/smoke-level3.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-native-gameplay-arduino-effects.mjs](../scripts/smoke-native-gameplay-arduino-effects.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs), [vendor-arduino-native.py](../scripts/vendor-arduino-native.py).
+Contrôles liés : [smoke-level3.mjs](../scripts/smoke-level3.mjs), [smoke-archive-cup.mjs](../scripts/smoke-archive-cup.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-arduino-contacts.mjs](../scripts/smoke-arduino-contacts.mjs), [smoke-native-gameplay-arduino-effects.mjs](../scripts/smoke-native-gameplay-arduino-effects.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs), [vendor-arduino-native.py](../scripts/vendor-arduino-native.py).
 
 <a id="archive-census-28"></a>
 ## 28. BallZ18 Level 01 — AI Circuit
