@@ -10,7 +10,7 @@ const base = process.env.SMOKE_BASE ?? "http://127.0.0.1:4274/";
 const output = path.resolve(process.env.SMOKE_ARTIFACTS ?? "output/playwright/arduino-contacts");
 await fs.mkdir(output, { recursive: true });
 const profile = await fs.mkdtemp(path.join(output, "arduino-contact-profile-"));
-const tape = JSON.parse(await fs.readFile(new URL("./fixtures/arduino-level3-lap.json", import.meta.url)));
+const cokeTape = JSON.parse(await fs.readFile(new URL("./fixtures/arduino-level3-coke-lap.json", import.meta.url)));
 const crowdTape = JSON.parse(await fs.readFile(new URL("./fixtures/arduino-crowd-contacts.json", import.meta.url)));
 const rescueTape = JSON.parse(await fs.readFile(new URL("./fixtures/arduino-rescue-newton.json", import.meta.url)));
 const errors = [], receipts = [];
@@ -168,7 +168,28 @@ async function play(level, stage) {
     Object.assign(result, await playLevel2ContactsAndRescue(original));
   } else {
     const course = courseFromScene(doc);
-    assert.ok(await page.evaluate(() => window.__GRAPHYSX__.rules.reset().ok));
+    // The loose cans already fall on entering play, and rules.reset only
+    // returns the player to spawn. Give this recorded comparison the same
+    // authored starting board on every machine and after a cold Studio load.
+    const cans = doc.entities.filter(entity => entity.id.startsWith("arduino-coke-"));
+    assert.equal(cans.length, 10);
+    const restored = await page.evaluate(({ document, ids }) => {
+      const api = window.__GRAPHYSX__;
+      const loaded = api.load(document);
+      if (!loaded.ok) throw Error(loaded.error);
+      api.pause(true);
+      const reset = api.rules.reset();
+      if (!reset.ok) throw Error(reset.error);
+      return api.query({ ids }).map(({ id, position, physics }) =>
+        ({ id, position, velocity: physics.linearVelocity, spin: physics.angularVelocity }));
+    }, { document: doc, ids: cans.map(can => can.id) });
+    assert.equal(restored.length, cans.length);
+    for (const can of cans) {
+      const body = restored.find(entity => entity.id === can.id);
+      assert.ok(Math.hypot(...body.position.map((n, axis) => n - can.transform.position[axis])) < .002);
+      assert.deepEqual(body.velocity, [0, 0, 0]);
+      assert.deepEqual(body.spin, [0, 0, 0]);
+    }
     // Follow the same waypoints as the native driver, steering from the
     // actual position on the complete board, including the loose cans.
     let thrust = 0;
@@ -184,7 +205,7 @@ async function play(level, stage) {
       },
       close() {},
     };
-    const { gateTicks } = await runArduinoLap(driver, course, tape.waypoints);
+    const { gateTicks } = await runArduinoLap(driver, course, cokeTape.waypoints);
     const { lap, lastLap, collected, collectibleCount } = await page.evaluate(() => window.__GRAPHYSX__.rules.status());
     result = { gateTicks, lap, lastLap, rings: collected.length, total: collectibleCount };
   }
@@ -200,7 +221,7 @@ async function play(level, stage) {
     assert.equal(result.count, 0);
     assert.equal(result.lap, 1);
     assert.equal(result.gateTicks.length, 3);
-    result.gateTicks.forEach((tick, i) => assert.ok(Math.abs(tick - tape.gateTicks[i]) < 60));
+    result.gateTicks.forEach((tick, i) => assert.ok(Math.abs(tick - cokeTape.gateTicks[i]) < 60));
     assert.equal(result.total, 20);
     assert.equal(result.rings, 3);
     const percent = Math.fround(Math.fround(result.rings / result.total) * 100);
