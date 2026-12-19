@@ -812,6 +812,7 @@ test('Level 3 measures simultaneous impacts and sustained supported pushes on th
    context.diagnostic(JSON.stringify({ name: trial.name, native: trial.contacts, rapier: actual, hit }));
   } finally { runtime.dispose(); }
  }
+ let supportDurationError = 0;
  for (const window of coupled.lap.windows) {
   const setup = prepareCoupledWindow(scene, window);
   const runtime = new AgentWorldRuntime(setup.scene);
@@ -821,9 +822,11 @@ test('Level 3 measures simultaneous impacts and sustained supported pushes on th
    const actual = await replayCoupledWindow(window, setup, cokeLap.picks,
     frame => stepCanContactFrame(frame, runtime, api));
    checkCoupledWindow(window, actual);
+   supportDurationError += Math.abs(actual.supported - window.contacts.supported);
    context.diagnostic(JSON.stringify({ begin: window.begin, end: window.end, can: window.can, native: window.contacts, rapier: actual }));
   } finally { runtime.dispose(); }
  }
+ assert.ok(supportDurationError / coupled.lap.windows.length <= 6, 'average supported contact duration');
 });
 
 if (process.env.GRAPHYSX_NEWTON_LAP_PROBE) {

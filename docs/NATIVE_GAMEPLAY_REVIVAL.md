@@ -1260,8 +1260,10 @@ Newton n'est pas transférable.
 | 1431–1510, 8 | 62 | 58 | 58 / 49 | 0,108 / 0,193 |
 | 1522–1570, 8 | 28 | 27 | 19 / 26 | 0,034 / 0,036 |
 
-L'écart moyen de durée est de 4,25 pas (71 ms), et celui des
-pas avec impact et support de 6 pas. Les six témoins retrouvent
+L'écart moyen de durée est de 4,25 pas (71 ms), celui des contacts
+avec support de 5,25 pas et celui des contacts avec impact et support
+de 6 pas. Sur le troisième extrait, Rapier perd le support fixe pendant
+six des pas où la bille touche la canette. Les six témoins retrouvent
 le premier contact à un pas près, avec les durées suivantes.
 
 | Essai | Newton | Rapier #248 | Rapier actuel |

@@ -133,7 +133,12 @@ export function checkCoupledWindow(window, result) {
   const label = "can " + window.can + " ticks " + window.begin + "-" + window.end;
   assert.ok(Math.abs(result.first - window.contacts.first) <= 1, label);
   assert.ok(Math.abs(result.contact - window.contacts.contact) <= 8, label);
-  assert.ok(Math.abs(result.supported - window.contacts.supported) <= 8, label);
-  assert.ok(Math.abs(result.supportedImpact - window.contacts.supportedImpact) <= 10, label);
+  // Distinguish a shorter/longer ball contact from losing the support
+  // during that contact. The native active-joint flag and Rapier's solver
+  // manifold can also disagree for a tick during separation.
+  const unsupported = result.contact - result.supported;
+  const nativeUnsupported = window.contacts.contact - window.contacts.supported;
+  assert.ok(Math.abs(unsupported - nativeUnsupported) <= 6, label + " loss of support");
+  assert.ok(Math.abs(result.supportedImpact - window.contacts.supportedImpact) <= 10, label + " loaded support");
   assert.ok(result.ballRms < .15 && result.canRms < .21, label + " " + JSON.stringify(result));
 }
