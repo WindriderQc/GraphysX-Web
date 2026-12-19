@@ -12,6 +12,30 @@ four source-font time displays, with undo/redo through ordinary world commands. 
 indicators are local previews. **Emporter cette scène dans le Studio** freezes the visible
 pose, keeping hidden source actors and user edits for normal save, reopen and JSON export.
 
+## Idle camera
+
+In AtmelCubx/AtmelCubx, Global.cpp:21 starts disabled. TV3DCEGUI.cpp:69–114
+and 242–261 enable the function and choose 1, 2, 5, 10, 15 or 30 seconds.
+Simulation.cpp:52–68 supplies the CubX mesh in CUBX_MODE. Screensaver.cpp:20–80
+starts after a strict threshold (initially 10000 ms), stops on mouse movement
+and calls RotateAroundMesh(mesh, true, 5, 1000, 500). CTVCamera.h names the
+additive angle, distance and relative altitude. No TVA player is called here.
+
+The Web option orbits only in the idle cube menu. It follows the machine pivot
+at 0.03 units per source unit, with the responsive card offset. The five-degree
+increment is interpreted as 5°/s pending native timing evidence. Any pointer
+motion, touch, wheel or key wakes the view. This visitor preference stays
+outside the saved scene, independent of the explicit machine rotation.
+
+Additional read-only source pins at the archive revision below (SHA-256)
+
+- `AtmelCubx/AtmelCubx/Area.cpp` `f28950e4c191ab9f1524e535c4a7721151cad9ab46e4144664d12ceb203d34ff`
+- `AtmelCubx/AtmelCubx/Global.cpp` `abac2e86bacfce3de0a338d786a234541b814f7d4833af590dcdd8a6d77025e4`
+- `AtmelCubx/AtmelCubx/Simulation.cpp` `342a7f19c02837f310bcaf02c97cb9ffc60a6c5f59ebd4beb6f597fc01ceddaa`
+- `AtmelCubx/AtmelCubx/Screensaver.cpp` `032c192b0a4191e5ab0a39cd28521d744f4f6bfb6ebe6355757c051803a542c8`
+- `AtmelCubx/AtmelCubx/TV3DCEGUI.cpp` `854c43b7c6005eb716cbed80bd76d17dcba1a2153669da98867f1a87481c532c`
+- `Archive/GNet/Deps/Include/TV3D65/CTVCamera.h` `7c06d3a4a2906faecc4457c9e8dd347bb4b29f92378df6e603468a28904e4106`
+
 ## Source custody and reproducibility
 
 The original `GraphysX` directory is read-only input and remains necessary. This recovery
@@ -71,14 +95,20 @@ applied to counted geometry. The vehicle wrapper still accepts only its establis
 - Camera, responsive framing, lighting, panel readability lift and materials are adapters.
   Source origins and source geometry remain unchanged. The heightmap's SDK default vertical
   scale, terrain interpolation and solver parity are not certified.
-- The original main clock refreshes from local Windows time. This version deliberately
-  captures local time on opening or on request, then saves editable digits in the scene.
-  It does not claim an automatically live or hardware-backed clock. The two light schedule
+- In `AtmelCubx/AtmelCubx`, `Area.cpp` (CUBX_MODE) calls
+  `CubXScene.cpp:184–193` (`Refresh3DClock`, GetLocalTime, four HHMM digits).
+  The mounted welcome follows local minutes independently of paused actor animation.
+  Undo and redo freeze the clock so a minute tick cannot clear redo history.
+  Resume with **Heure locale** or try another time. Studio gets a snapshot
+  of the glyphs and indicator slots. The two light schedule
   placements are matched to MenuDomo's engraved OFF/ON labels, which disagree with the C++
   variable names. Fan schedules retain the original order.
 - The panel's temperature lettering is source geometry, without an attached sensor or
   fabricated temperature reading. Indicator toggles change native model material slots;
-  no device output or automatic alarm transport is asserted.
+  the optional Web schedule uses daily [start, stop) intervals, including midnight
+  crossings. Equal times are inactive. A manual override exits automatic mode.
+  The four stAlarm writes in CubXScene.cpp:330/372/381/390 are commented out.
+  This preview has no device transport or firmware timing claim.
 - Impreza, FlightX and Studio destinations are current navigation adapters. The eight
   CubXActor outer selection meshes do **not** recover the separate CubZ paths
   `Media/CubXBtn/Btn1..32.tvm` / `BtnExit.tvm`, which are still not found. Earlier archive

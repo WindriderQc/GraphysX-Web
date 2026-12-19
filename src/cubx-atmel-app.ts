@@ -1,7 +1,7 @@
 import { Raycaster, Vector2, Vector3 } from "three";
 import type { PlatformHost } from "./platform-host";
 import type { AgentWorldCommand } from "./agent-world-runtime";
-import { ATMEL_CLOCKS, ATMEL_MACHINE, atmelClock, atmelSequence, atmelState, atmelStudioPose, buildCubxAtmel, loadCubxAtmelSource, resetAtmel, updateAtmelClock, type AtmelClockId } from "./cubx-atmel-scene";
+import { ATMEL_IDLE_SECONDS, atmelIdleOrbit, ATMEL_CLOCKS, ATMEL_MACHINE, atmelClock, atmelSequence, atmelState, atmelStudioPose, buildCubxAtmel, loadCubxAtmelSource, resetAtmel, atmelAutomatic, atmelPanelCommands, type AtmelClockId } from "./cubx-atmel-scene";
 import "./cubz-menu.css";
 import "./cubx-atmel.css";
 
@@ -13,7 +13,8 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
   const initialWorld = host.api.state();
   const data = await loadCubxAtmelSource().catch(error => { surface.remove(); throw error; });
   if (!canNavigate() || host.api.state()?.world.id !== initialWorld?.world.id || host.api.state()?.revision !== initialWorld?.revision) { surface.remove(); throw new DOMException("The world changed while loading the archive", "AbortError"); }
-  const { api } = host, created = api.create(buildCubxAtmel(data, localTime()));
+  let live = true, lastMinute = localTime();
+  const { api } = host, created = api.create(buildCubxAtmel(data, lastMinute));
   if (!created.ok) { surface.remove(); throw new Error(created.error ?? "Cannot open the native Atmel scene"); }
   api.pause(true); host.applyEnvironment();
   const previousTitle = document.title, previousLanguage = document.documentElement.lang;
@@ -35,21 +36,27 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
       <section class="gx-cubz-inside" data-atmel-inside hidden aria-labelledby="gx-atmel-open"><h2 id="gx-atmel-open">Le menu est ouvert.</h2><p>Ces destinations actuelles prolongent la reprise.</p><div><button type="button" data-atmel-panel>Régler les afficheurs</button><a data-atmel-destination href="${route("impreza")}">Retrouver l’Impreza ↗</a><a data-atmel-destination href="${route("flightx")}">Voler dans FlightX ↗</a><button type="button" data-atmel-studio>Modifier dans le Studio ↗</button></div></section>
       <div class="gx-cubz-controls"><button type="button" data-atmel-close disabled>Refermer</button><button type="button" data-atmel-pause disabled>Pause</button><button type="button" data-atmel-skip disabled>Aller au résultat</button></div>
       <div class="gx-cubz-secondary"><button type="button" data-atmel-saver>Rotation d’attente</button><button type="button" data-atmel-reset>Revenir aux huit cubes</button></div>
-      <section class="gx-atmel-panel" data-atmel-clock-panel hidden aria-labelledby="gx-atmel-clocks"><h2 id="gx-atmel-clocks">Les afficheurs d’origine.</h2><p>Les chiffres et le panneau sont retrouvés. Ces réglages modifient l’aperçu local.</p><div>${ATMEL_CLOCKS.filter(id => id !== "main").map(id => `<label>${{ "light-on": "Lumière · démarrage", "light-off": "Lumière · arrêt", "fan-on": "Ventilateur · démarrage", "fan-off": "Ventilateur · arrêt" }[id]}<input type="time" data-atmel-time="${id}" value="11:11" step="60"></label>`).join("")}</div><div class="gx-atmel-indicators"><button type="button" data-atmel-indicator="light">Lumière · aperçu</button><button type="button" data-atmel-indicator="fan">Ventilateur · aperçu</button></div><a data-atmel-destination href="${ioRoute}">Ouvrir les huit commandes 3D de 2003 ↗</a><a data-atmel-destination href="${rtcRoute}">Essayer le firmware de l’horloge ↗</a></section>
+      <label class="gx-atmel-idle">Économiseur · orbite caméra
+        <select data-atmel-idle><option value="0">Désactivé</option>${ATMEL_IDLE_SECONDS.map(t => `<option value="${t}">Après ${t} s</option>`).join("")}</select>
+      </label>
+      <section class="gx-atmel-panel" data-atmel-clock-panel hidden aria-labelledby="gx-atmel-clocks"><h2 id="gx-atmel-clocks">Les afficheurs d’origine.</h2><p>Simulation locale sans appareil connecté. Des heures identiques désactivent la plage.</p>
+      <div class="gx-atmel-preview"><label>Heure à essayer<input type="time" data-atmel-preview step="60"></label>
+      <button type="button" data-atmel-clock-refresh>Figer l’heure</button></div><div>${ATMEL_CLOCKS.filter(id => id !== "main").map(id => `<label>${{ "light-on": "Lumière · démarrage", "light-off": "Lumière · arrêt", "fan-on": "Ventilateur · démarrage", "fan-off": "Ventilateur · arrêt" }[id]}<input type="time" data-atmel-time="${id}" value="11:11" step="60"></label>`).join("")}</div><button type="button" class="gx-atmel-clock-refresh" data-atmel-auto>Appliquer les horaires</button><div class="gx-atmel-indicators"><button type="button" data-atmel-indicator="light">Lumière · aperçu</button><button type="button" data-atmel-indicator="fan">Ventilateur · aperçu</button></div><a data-atmel-destination href="${ioRoute}">Ouvrir les huit commandes 3D de 2003 ↗</a><a data-atmel-destination href="${rtcRoute}">Essayer le firmware de l’horloge ↗</a></section>
       <button type="button" class="gx-cubz-studio" data-atmel-studio>Emporter cette scène dans le Studio ↗</button>
-      <button type="button" class="gx-atmel-clock-refresh" data-atmel-clock-refresh>Capturer l’heure locale dans l’horloge 3D</button>
       <p class="gx-cubz-note" data-atmel-note role="status"></p>
-      <details class="gx-cubz-source"><summary>Les sources et les adaptations</summary><p><b>Retrouvé :</b> l’assemblage fermé, les huit volumes de sélection, les sept rotations Get, l’ouverture, le terrain et les modèles de l’accueil, le panneau Atmel et les chiffres 3D. Les autres études Rot et l’ouverture isolée restent conservées dans les données sources.</p><p><b>Corrigé :</b> le premier cube est déjà devant ; les autres utilisent Get2 à Get8. Les quaternions passifs sont convertis au même endroit que ceux de CubZ. Fermer inverse les mêmes pistes. L’attente fait tourner l’ensemble solidaire.</p><p><b>Adapté :</b> éclairage, matériaux PBR, caméra et navigation. L’horloge 3D capture l’heure à l’ouverture ou sur demande ; ses chiffres sont modifiables et se conservent dans la scène. Le terrain est rééchantillonné et l’envoi matériel des anciens contrôles n’est pas raccordé.</p><p>Les huit volumes de sélection de cette famille sont distincts des 32 boutons internes CubZ encore non retrouvés. Les destinations affichées ici sont actuelles.</p><a href="${route("cubx")}" data-atmel-destination>Revoir le menu mécanique CubZ →</a></details>
+      <details class="gx-cubz-source"><summary>Les sources et les adaptations</summary><p><b>Retrouvé :</b> l’assemblage fermé, les huit volumes de sélection, les sept rotations Get, l’ouverture, le terrain et les modèles de l’accueil, le panneau Atmel et les chiffres 3D. Les autres études Rot et l’ouverture isolée restent conservées dans les données sources.</p><p><b>Corrigé :</b> le premier cube est déjà devant ; les autres utilisent Get2 à Get8. Les quaternions passifs sont convertis au même endroit que ceux de CubZ. Fermer inverse les mêmes pistes. La rotation d’attente déplace l’ensemble solidaire. L’économiseur fait tourner la caméra après le délai choisi. Son allure de 5° par seconde est adaptée.</p><p><b>Adapté :</b> éclairage, matériaux PBR, caméra et navigation. L’horloge suit l’heure locale. Les horaires agissent sur les voyants de cet aperçu. Le Studio conserve l’heure et les voyants au moment du transfert. Le terrain est rééchantillonné et l’envoi matériel des anciens contrôles n’est pas raccordé.</p><p>Les huit volumes de sélection de cette famille sont distincts des 32 boutons internes CubZ encore non retrouvés. Les destinations affichées ici sont actuelles.</p><a href="${route("cubx")}" data-atmel-destination>Revoir le menu mécanique CubZ →</a></details>
       <p class="gx-cubz-help">Les cubes se choisissent aussi dans la vue 3D.<br>Glisse pour explorer · molette pour zoomer.</p>
     </section>`;
   const find = <T extends HTMLElement = HTMLElement>(selector: string): T => surface.querySelector<T>(selector)!;
   const observe = (clock = api.state()) => { const next = clock?.revision; if (next !== revision) { const current = api.exportDocument(); if (current) snapshot = current; revision = next; } };
   const state = (clock = api.state()) => atmelState(clock ? snapshot : null, clock?.elapsedSeconds ?? 0);
-  const frame = (arrival = false) => {
+  const delay = find<HTMLSelectElement>("[data-atmel-idle]");
+  let idle = 0, orbiting = false;
+  const frame = (arrival = false, orbit: ReturnType<typeof atmelIdleOrbit> = null) => {
     observe(); if (disposed || state().phase === "unavailable") return;
-    const camera = view === "panel" ? { position: [-24, 14, compact.matches ? 145 : 85] as [number, number, number], target: [-24, 12, 0] as [number, number, number] } : view === "overview"
+    const camera = orbit ?? (view === "panel" ? { position: [-24, 14, compact.matches ? 145 : 85] as [number, number, number], target: [-24, 12, 0] as [number, number, number] } : view === "overview"
       ? { position: [-42, compact.matches ? 70 : 55, compact.matches ? 180 : 100] as [number, number, number], target: [0, 15, 0] as [number, number, number] }
-      : { position: [-6, 20, 9] as [number, number, number], target: [-12, 15, 0] as [number, number, number] };
+      : { position: [-6, 20, 9] as [number, number, number], target: [-12, 15, 0] as [number, number, number] });
     // Frame the subject in the exposed canvas, keeping authored geometry clear of the card.
     const width = innerWidth, height = innerHeight, card = find(".gx-cubz-card").getBoundingClientRect();
     const stacked = card.left < width * .15 && card.top > height * .3;
@@ -68,7 +75,9 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
     const busy = ["aligning", "rotating", "opening", "closing", "returning"].includes(current.phase);
     surface.dataset.phase = current.phase; surface.dataset.view = view;
     const phaseLabel: Partial<Record<typeof current.phase, string>> = { aligning: "mise en place", rotating: "rotation", opening: "ouverture", opened: "menu ouvert", closing: "fermeture", returning: "retour" };
-    const text = unavailable ? "La scène a changé. Continue dans le Studio." : current.phase === "idle" ? "Choisis un cube, ou explore l’accueil complet." : current.phase === "saver" ? "Rotation d’attente · toutes les pièces restent solidaires." : `Cube ${current.choice} · ${phaseLabel[current.phase]}${busy && paused ? " · en pause" : ""}.`;
+    delay.disabled = unavailable;
+    delay.parentElement!.hidden = view !== "menu" || current.phase !== "idle";
+    const text = orbiting ? "Économiseur actif · bouge la souris ou touche l’écran pour revenir." : unavailable ? "La scène a changé. Continue dans le Studio." : current.phase === "idle" ? "Choisis un cube, ou explore l’accueil complet." : current.phase === "saver" ? "Rotation d’attente · toutes les pièces restent solidaires." : `Cube ${current.choice} · ${phaseLabel[current.phase]}${busy && paused ? " · en pause" : ""}.`;
     if (find("[data-atmel-status]").textContent !== text) find("[data-atmel-status]").textContent = text;
     find(".gx-cubz-progress i").style.width = `${current.progress * 100}%`;
     surface.querySelectorAll<HTMLButtonElement>("[data-atmel-choice]").forEach(button => { button.disabled = unavailable || view === "panel" || !["idle", "saver"].includes(current.phase); button.setAttribute("aria-pressed", String(Number(button.dataset.atmelChoice) === current.choice)); });
@@ -82,7 +91,14 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
     find<HTMLButtonElement>("[data-atmel-skip]").disabled = !busy;
     find<HTMLButtonElement>("[data-atmel-saver]").disabled = unavailable || !["idle", "saver"].includes(current.phase);
     find<HTMLButtonElement>("[data-atmel-reset]").disabled = unavailable;
-    find<HTMLButtonElement>("[data-atmel-clock-refresh]").disabled = unavailable;
+    const refreshClock = find<HTMLButtonElement>("[data-atmel-clock-refresh]"), auto = find<HTMLButtonElement>("[data-atmel-auto]");
+    refreshClock.disabled = auto.disabled = unavailable;
+    refreshClock.textContent = live ? "Figer l’heure" : "Heure locale";
+    const preview = find<HTMLInputElement>("[data-atmel-preview]");
+    if (!unavailable && document.activeElement !== preview) preview.value = atmelClock(snapshot, "main");
+    const automatic = atmelAutomatic(snapshot);
+    auto.setAttribute("aria-pressed", String(automatic));
+    auto.textContent = automatic ? "Horaires actifs · revenir au mode manuel" : "Appliquer les horaires";
     for (const button of surface.querySelectorAll<HTMLButtonElement>("[data-atmel-indicator]")) {
       const indicator = clock?.entities.find(entity => entity.id === `atmel-${button.dataset.atmelIndicator}-indicator`);
       const active = indicator?.materialSlots?.some(slot => slot.color === "#63d3a2") ?? false;
@@ -115,23 +131,35 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
     }
     api.pause(true); onStudio();
   };
-  const captureClock = () => { observe(); if (state().phase !== "unavailable") apply(updateAtmelClock(data, snapshot, "main", localTime())); };
+  const setTime = (value: string) => {
+    observe(); lastMinute = value;
+    if (state().phase === "unavailable") return;
+    if (![0,1,2,3].every(i => snapshot.entities.some(e => e.id === `atmel-time-main-${i}`))) { live = false; return; }
+    if (atmelClock(snapshot, "main") !== value) apply(atmelPanelCommands(data, snapshot, { clock: "main", value }));
+  };
   const toggleIndicator = (channel: string) => {
-    observe(); if (state().phase === "unavailable" || !["light", "fan"].includes(channel)) return;
-    const id = `atmel-${channel}-indicator`, current = api.query({ ids: [id] })[0];
-    if (current?.materialSlots?.length) {
-      const color = current.materialSlots.some(slot => slot.color === "#63d3a2") ? "#ffdf55" : "#63d3a2";
-      apply([{ op: "update", id, patch: { modelMaterialOverrides: Object.fromEntries(current.materialSlots.map(slot => [slot.id, { color }])) } }]);
-    }
+    observe(); if (state().phase === "unavailable" || (channel !== "light" && channel !== "fan")) return;
+    apply(atmelPanelCommands(data, snapshot, { toggle: channel }));
   };
   surface.querySelectorAll<HTMLButtonElement>("[data-atmel-choice]").forEach(button => button.addEventListener("click", () => { if (["idle", "saver"].includes(state().phase)) play("open", Number(button.dataset.atmelChoice)); }));
   surface.querySelectorAll<HTMLButtonElement>("[data-atmel-view]").forEach(button => button.addEventListener("click", () => setView(button.dataset.atmelView as typeof view)));
   surface.querySelectorAll<HTMLButtonElement>("[data-atmel-studio]").forEach(button => button.addEventListener("click", studio));
   surface.querySelectorAll<HTMLButtonElement>("[data-atmel-indicator]").forEach(button => button.addEventListener("click", () => toggleIndicator(button.dataset.atmelIndicator!)));
   surface.querySelectorAll<HTMLAnchorElement>("[data-atmel-destination]").forEach(link => link.addEventListener("click", event => { observe(); if (state().phase === "unavailable" && !event.ctrlKey && !event.metaKey) { event.preventDefault(); notice = "Conserve cette scène dans le Studio avant de changer d’expérience."; refresh(); } }));
-  surface.querySelectorAll<HTMLInputElement>("[data-atmel-time]").forEach(input => input.addEventListener("change", () => { observe(); if (input.validity.valid && input.value && state().phase !== "unavailable") apply(updateAtmelClock(data, snapshot, input.dataset.atmelTime as AtmelClockId, input.value)); }));
+  surface.querySelectorAll<HTMLInputElement>("[data-atmel-time]").forEach(input => input.addEventListener("change", () => { observe(); if (input.validity.valid && input.value && state().phase !== "unavailable") apply(atmelPanelCommands(data, snapshot, { clock: input.dataset.atmelTime as AtmelClockId, value: input.value })); }));
   find("[data-atmel-panel]").addEventListener("click", () => setView("panel"));
-  find("[data-atmel-clock-refresh]").addEventListener("click", captureClock);
+  find("[data-atmel-clock-refresh]").addEventListener("click", () => {
+    live = !live;
+    if (live) setTime(localTime());
+    refresh();
+  });
+  find<HTMLInputElement>("[data-atmel-preview]").addEventListener("change", event => {
+    const input = event.currentTarget as HTMLInputElement;
+    if (input.value && input.validity.valid) { live = false; setTime(input.value); }
+  });
+  find("[data-atmel-auto]").addEventListener("click", () => {
+    observe(); if (state().phase !== "unavailable") apply(atmelPanelCommands(data, snapshot, { automatic: !atmelAutomatic(snapshot) }));
+  });
   find("[data-atmel-exit]").addEventListener("click", () => { observe(); if (state().phase === "unavailable") studio(); else onExit(); });
   find("[data-atmel-frame]").addEventListener("click", () => frame());
   find("[data-atmel-close]").addEventListener("click", () => { const current = state(); if (current.phase === "opened") play("return", current.choice!); });
@@ -171,14 +199,45 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
   };
   const reframe = () => frame(); compact.addEventListener("change", reframe); reduced.addEventListener("change", reframe); window.addEventListener("resize", reframe);
   canvas.addEventListener("pointerdown", pointerDown); canvas.addEventListener("pointerup", pointerUp); canvas.addEventListener("pointercancel", pointerCancel); window.addEventListener("blur", pointerCancel);
+  const wake = () => {
+    idle = 0;
+    if (orbiting) { orbiting = false; frame(); }
+  };
+  const wakeEvents = ["pointerdown", "pointermove", "keydown", "wheel", "blur"] as const;
+  for (const event of wakeEvents) window.addEventListener(event, wake, true);
+  delay.addEventListener("change", wake);
   const unsubscribeWorld = host.world.subscribeEvents(event => {
     // Relinquish the old view synchronously, before the replacement's owner starts a move.
-    if (event.type === "world.loaded" && atmelState(api.exportDocument(), 0).phase === "unavailable") host.cancelCameraMove();
+    if (event.type === "world.loaded") {
+      idle = 0; orbiting = false;
+      // A timer transaction after undo would discard the user's redo stack.
+      if (["replace", "undo", "redo"].includes(String(event.data.reason))) live = false;
+      if (event.data.reason === "replace") delay.value = "0";
+      if (atmelState(api.exportDocument(), 0).phase === "unavailable") host.cancelCameraMove();
+    }
   });
-  const unsubscribe = host.subscribeFrame(() => { if (!disposed) refresh(); }); frame(true); refresh();
+  // The civil clock is independent of the paused actor timeline.
+  const timer = window.setInterval(() => {
+    if (disposed || !live || document.hidden) return;
+    const minute = localTime();
+    if (minute !== lastMinute) setTime(minute);
+  }, 1000);
+  const unsubscribe = host.subscribeFrame(delta => {
+    if (disposed) return;
+    refresh();
+    if (delay.value === "0" || delay.disabled || document.hidden || view !== "menu" || lastPhase !== "idle") {
+      idle = 0; orbiting = false; return;
+    }
+    idle += delta;
+    if (idle <= Number(delay.value)) return;
+    const machine = host.world.getEntityObject(ATMEL_MACHINE);
+    if (!machine) return;
+    const orbit = atmelIdleOrbit(Number(delay.value), idle, machine.getWorldPosition(new Vector3()).toArray());
+    if (orbit) { orbiting = true; frame(false, orbit); }
+  }); frame(true); refresh();
   return {
-    state: () => { const clock = api.state(); observe(clock); const models = clock?.entities.filter(e => e.type === "model") ?? []; return { application: "cubx-atmel", ready: models.length > 0 && models.every(e => e.asset?.status === "ready"), ...state(clock), view, paused: clock?.paused, clocks: Object.fromEntries(ATMEL_CLOCKS.map(key => [key, atmelClock(snapshot, key)])), sourceChoices: 8, notice }; },
+    state: () => { const clock = api.state(); observe(clock); const models = clock?.entities.filter(e => e.type === "model") ?? []; return { application: "cubx-atmel", ready: models.length > 0 && models.every(e => e.asset?.status === "ready"), ...state(clock), view, orbiting, paused: clock?.paused, clocks: Object.fromEntries(ATMEL_CLOCKS.map(key => [key, atmelClock(snapshot, key)])), sourceChoices: 8, notice }; },
     advanceTime(milliseconds: number) { if (!Number.isFinite(milliseconds) || milliseconds < 0 || milliseconds > 60_000 || api.state()?.paused) return; let remaining = milliseconds / 1000; while (remaining > 1e-8 && !api.state()?.paused) { const step = Math.min(1 / 60, remaining); api.step(step); remaining -= step; } refresh(); },
-    dispose() { disposed = true; unsubscribeWorld(); unsubscribe(); host.cancelCameraMove(); compact.removeEventListener("change", reframe); reduced.removeEventListener("change", reframe); window.removeEventListener("resize", reframe); canvas.removeEventListener("pointerdown", pointerDown); canvas.removeEventListener("pointerup", pointerUp); canvas.removeEventListener("pointercancel", pointerCancel); window.removeEventListener("blur", pointerCancel); surface.remove(); document.title = previousTitle; document.documentElement.lang = previousLanguage; },
+    dispose() { disposed = true; window.clearInterval(timer); for (const event of wakeEvents) window.removeEventListener(event, wake, true); unsubscribeWorld(); unsubscribe(); host.cancelCameraMove(); compact.removeEventListener("change", reframe); reduced.removeEventListener("change", reframe); window.removeEventListener("resize", reframe); canvas.removeEventListener("pointerdown", pointerDown); canvas.removeEventListener("pointerup", pointerUp); canvas.removeEventListener("pointercancel", pointerCancel); window.removeEventListener("blur", pointerCancel); surface.remove(); document.title = previousTitle; document.documentElement.lang = previousLanguage; },
   };
 }

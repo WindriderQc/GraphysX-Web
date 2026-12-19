@@ -100,7 +100,7 @@ export async function runRevivalSmoke(mode){
    }
   }else if(mode==='revival-dominus'){
    const {page,context}=await open();await page.goto(new URL('?app=dominus&intro=0',base).href);await ready(page);await layout(page);
-   assert.equal((await appState(page)).models.length,93);assert.equal(await page.locator('[data-dominus-model] option').count(),28);
+   assert.equal((await appState(page)).models.length,107);assert.equal(await page.locator('[data-dominus-model] option').count(),28);
    const bounds=await page.evaluate(async()=>{
     const data=await(await fetch('/assets/ports/archive-dominus.json')).json(),host=window.__GRAPHYSX_HOST__,result=[];
     for(const p of data.portPlacements){
@@ -116,11 +116,19 @@ export async function runRevivalSmoke(mode){
    await page.click('[data-dominus-view="models"]');assert.equal(await page.locator('[data-dominus-model] option').count(),65);await page.evaluate(()=>window.__GRAPHYSX__.undo());await page.waitForFunction(()=>document.querySelector('[data-dominus-view="source"]').getAttribute('aria-pressed')==='true');await page.evaluate(()=>window.__GRAPHYSX__.redo());await page.waitForFunction(()=>document.querySelector('[data-dominus-view="models"]').getAttribute('aria-pressed')==='true');
    await page.click('[data-revival-frame]');await shot(page,'dominus-all-models-desktop');
    await page.locator('[data-dominus-model]').selectOption('renzokscale');await page.click('[data-dominus-focus]');await projected(page,'dominus-gallery-renzokscale-model');await shot(page,'dominus-binary-renzok');
+   await page.click('[data-dominus-view="library"]');
+   assert.equal(await page.locator('[data-dominus-model] option').count(),61);
+   assert.equal(await page.locator('[data-dominus-model] option').filter({hasText:'fichier absent'}).count(),13);
+   await page.click('[data-revival-frame]');await shot(page,'dominus-library');
+   for(const key of ['tree_dead01','camp1_tent1','prisme','airplane','conetestphys']){
+    await page.locator('[data-dominus-model]').selectOption(key);await page.click('[data-dominus-focus]');await projected(page,'dominus-source-'+key+'-model');
+   }
    const expected=await sceneDocument(page),saved=await saveAndReopen(page,'Dominus retrouvé',expected);await shot(page,'dominus-studio-reopened');
-   assert.equal((await sceneDocument(page)).entities.find(e=>e.id==='dominus-source-port_crateshed-model').label,'My recovered shed');receipts.push({nativePlacementBounds:bounds.length,modelCount:65,binaryModels:2,viewUndoRedo:true,saved});await context.close();
+   assert.equal((await sceneDocument(page)).entities.find(e=>e.id==='dominus-source-port_crateshed-model').label,'My recovered shed');receipts.push({nativePlacementBounds:bounds.length,modelCount:65,libraryEntries:61,missing:13,binaryModels:2,viewUndoRedo:true,saved});await context.close();
    for(const viewport of [{width:320,height:740},{width:844,height:390}]){
     const {page,context}=await open(viewport,'reduce');await page.goto(new URL('?app=dominus&view=models&intro=0',base).href);await ready(page);await layout(page);
-    await page.locator('[data-dominus-model]').selectOption('renzokscale');await page.locator('[data-dominus-focus]').scrollIntoViewIfNeeded();await page.click('[data-dominus-focus]');await projected(page,'dominus-gallery-renzokscale-model');await shot(page,'dominus-model-'+viewport.width);receipts.push({viewport,unobscuredBinaryModel:true});await context.close();
+    await page.locator('[data-dominus-model]').selectOption('renzokscale');await page.locator('[data-dominus-focus]').scrollIntoViewIfNeeded();await page.click('[data-dominus-focus]');await projected(page,'dominus-gallery-renzokscale-model');await shot(page,'dominus-model-'+viewport.width);
+    await page.click('[data-dominus-view="library"]');await page.locator('[data-dominus-model]').selectOption('tree_green03');await page.click('[data-dominus-focus]');await projected(page,'dominus-source-tree_green03-model');receipts.push({viewport,unobscuredBinaryModel:true});await context.close();
    }
   }else if(mode==='revival-lifecycle'){
    for(const scenario of ['foreign-same-id','studio-before-source']){

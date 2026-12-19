@@ -175,6 +175,21 @@ the product. Playground and Dominus now have editable v2 ports; Dominus includes
 newly decoded binary-X models that the older gallery snapshot marked unsupported.
 Source presence, porting, browser qualification and deployment remain separate evidence.
 
+### ObjectLibrary
+
+`scripts/vendor-object-library.mjs --archive=PATH --check` reads the pinned
+`Archive/bckup/BallZ2015.bckup/Media/ObjectLibrary.xml` action table and compares
+every field with `src/content/object-library-catalog.json`. The compact placement
+file keeps the 61 rows in order. The port shares 28 pivots with this grid.
+Thirteen more X files (nine trees and four camp models) match by basename and
+pinned Dominus bytes. The TVMs use the native AirplaneLP mesh and reflected
+Prisme positions with generated normals (empty source normals). Five primitives
+reuse the Scene3D geometry conventions, TwoWay and Damier. Source records survive
+as v2 tags, including mass and material IDs. The editor does not run Newton.
+The 13 unresolved rows retain names, paths and transforms, including the two
+copies of Bushx1. No alternate bush is assigned. The separate 65-model gallery
+is a modern layout.
+
 The new welcome creation journey is documented in [DNA_CREATION.md](DNA_CREATION.md):
 choose one structural mutation, compare its actual growth and twin-seed physics,
 save the complete variant locally, and open/resume that document in the Studio.

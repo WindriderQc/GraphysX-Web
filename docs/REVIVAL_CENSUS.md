@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-12-18. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2026-12-19. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -229,11 +229,11 @@ Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.m
 
 Source : 3. Implemented legacy scene classes and modes, ligne 77 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel est accessible à partir du menu CubZ et conserve Terre/panneau/afficheurs.
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel reprend l’horloge locale et les quatre horaires du panneau. Une simulation active les voyants. Le Studio fige l’heure et les états affichés.
 
 - Accueil → Archives → CubZ → accueil Atmel — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
 
-À poursuivre : Lignée des seize acteurs, horloge/alphabet exacts, interactions domotiques et réception matérielle.
+À poursuivre : Relier les seize acteurs et l’alphabet. Confirmer le transport des programmes et la réception sur carte.
 
 Implémentation / données : [src/cubx-atmel-scene.ts](../src/cubx-atmel-scene.ts).
 
@@ -289,15 +289,15 @@ Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mj
 
 Source : 3. Implemented legacy scene classes and modes, ligne 81 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le CubZ actuel dispose d’une animation d’attente solidaire. Elle n’atteste pas tous les réglages du CubXScreensaver natif.
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel reprend les six délais, l’orbite caméra autour de la machine et le réveil sur mouvement. La rotation des cubes reste indépendante.
 
-- Archives → CubZ → attendre — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
+- Archives → CubZ → accueil Atmel → Économiseur — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
 
-À poursuivre : Comparer l’animation/settings et les différentes familles d’acteurs d’origine.
+À poursuivre : Confirmer la cadence de RotateAroundMesh sur TV3D et rechercher un appel reliant CubXScreensaver.tva à cette version.
 
-Implémentation / données : [src/cubz-menu-scene.ts](../src/cubz-menu-scene.ts).
+Implémentation / données : [src/cubx-atmel-scene.ts](../src/cubx-atmel-scene.ts), [src/cubx-atmel-app.ts](../src/cubx-atmel-app.ts).
 
-Contrôles liés : [smoke-cubz-menu.mjs](../scripts/smoke-cubz-menu.mjs).
+Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs).
 
 <a id="archive-census-20"></a>
 ## 20. Input & Device Lab
@@ -685,13 +685,13 @@ Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 148 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les 28 placements Dominus du catalogue sont maintenant v2 ; les autres lignes ObjectLibrary restent à rapprocher individuellement.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les 61 entrées originales passent dans le Studio. Les 48 objets visibles incluent les 28 placements partagés avec le port. Treize références gardent leur pivot seul.
 
-- Archives → Dominus → placements sources — [?app=dominus](https://graphysx.specialblend.ca/?app=dominus) ; [branchement](../src/main.ts).
+- Archives → Dominus → Bibliothèque — [?app=dominus](https://graphysx.specialblend.ca/?app=dominus) ; [branchement](../src/main.ts).
 
-À poursuivre : Ne pas présenter le sous-ensemble Dominus comme l’intégralité du catalogue ou un village terminé.
+À poursuivre : Retrouver les fichiers des 13 références manquantes, dont les deux copies de Bushx1. Chercher une composition distincte de la grille.
 
-Implémentation / données : [src/archive-dominus-scene.ts](../src/archive-dominus-scene.ts), [src/content/object-library-catalog.json](../src/content/object-library-catalog.json).
+Implémentation / données : [src/archive-dominus-scene.ts](../src/archive-dominus-scene.ts), [src/content/object-library-catalog.json](../src/content/object-library-catalog.json), [src/content/object-library-placements.json](../src/content/object-library-placements.json), [scripts/vendor-object-library.mjs](../scripts/vendor-object-library.mjs).
 
 Contrôles liés : [smoke-revival-dominus.mjs](../scripts/smoke-revival-dominus.mjs).
 

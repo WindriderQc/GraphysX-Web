@@ -1,3 +1,6 @@
+import library from "./content/object-library-placements.json";
+import { sourceRecordTags, xmlPrimitive } from "./archive-xml-worlds-scene";
+export const libraryEntries = library.entries;
 import { GRAPHYSX_AGENT_WORLD_ASSET_CATALOG } from "./agent-world-asset-catalog";
 import type { AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 
@@ -5,7 +8,7 @@ export const DOMINUS_SOURCE_URL = "/assets/ports/archive-dominus.json";
 export const DOMINUS_WORLD_ID = "archive-dominus";
 export type DominusModel = { id: string; name: string; family: string; url: string; source: string; sourceSha256: string; recovery: string; colorKey: boolean; bounds: { min: number[]; max: number[]; size: number[] }; vertices: number; triangles: number };
 export type DominusSource = { schema: string; models: DominusModel[]; textures: { url: string; runtimeColorKey: string | null }[]; portPlacements: { name: string; position: number[]; rotation: number[]; scale: number[] }[]; evidence: { faithful: string[]; adapted: string[]; unestablished: string[] } };
-export type DominusView = "source" | "models";
+export type DominusView = "source" | "models" | "library";
 export const dominusRoot = (view: DominusView) => `dominus-${view}`;
 const tuple = (values: number[]) => values as AgentWorldVector3;
 
@@ -23,16 +26,30 @@ export function buildDominus(source: DominusSource, view: DominusView = "source"
   const entities: AgentWorldEntityDefinition[] = [
     { id: "dominus-fill", type: "ambient-light", label: "Lumière de visite", material: { color: "#ffffff" }, intensity: 1.35, tags: ["adapted-lighting"] },
     { id: "dominus-key", type: "directional-light", label: "Lumière d’inspection", material: { color: "#ffffff" }, intensity: 2.5, transform: { position: [20, 50, 30] }, tags: ["adapted-lighting"] },
-    { id: "dominus-source", type: "group", label: "ObjectLibrary · 28 placements d’origine", visible: view === "source", tags: ["archive", "source:ObjectLibrary.xml"] },
+    { id: "dominus-source", type: "group", label: "ObjectLibrary · 28 placements d’origine", visible: view !== "models", tags: ["archive", "source:ObjectLibrary.xml"] },
+    { id: "dominus-library", type: "group", label: "ObjectLibrary · complément de la grille", visible: view === "library", tags: ["archive", "source:ObjectLibrary.xml"] },
     { id: "dominus-models", type: "group", label: "65 modèles · galerie d’inspection actuelle", visible: view === "models", tags: ["archive", "adapted:inspection-layout"] },
     { id: "dominus-gallery-floor", parentId: "dominus-models", type: "plane", label: "Fond de galerie adapté", geometry: { width: 65, height: 59 }, transform: { position: [0, -.05, 3.5], rotationDegrees: [-90, 0, 0] }, material: { color: "#d8d9c7", roughness: .95 }, tags: ["adapted:inspection-stage"] },
   ];
-  for (const placement of source.portPlacements) {
-    const model = source.models.find(m => m.id === placement.name.toLowerCase());
-    if (!model) throw new Error(`Unknown source placement ${placement.name}`);
-    const parentId = `dominus-source-${model.id}`;
-    entities.push({ id: parentId, parentId: "dominus-source", type: "group", label: `${model.name} · placement source`, transform: { position: tuple([placement.position[0], placement.position[1], -placement.position[2]]), rotationDegrees: tuple([placement.rotation[0], -placement.rotation[1], -placement.rotation[2]]), scale: tuple(placement.scale) }, tags: ["archive", "source:ObjectLibrary.xml"] },
-      modelEntity(model, parentId, parentId + "-model", Math.max(...model.bounds.size), true));
+  // The port and the full library share the same editable source pivots.
+  for (const { record, kind, port, family } of libraryEntries) {
+    const key = record.name.toLowerCase(), parentId = "dominus-source-" + key, id = parentId + "-model";
+    const [x,y,z] = record.position, [rx,ry,rz] = record.rotation;
+    entities.push({ id: parentId, parentId: port ? "dominus-source" : "dominus-library", type: "group",
+      label: record.name + (kind === "missing" ? " · fichier absent" : " · placement source"),
+      transform: { position: [x,y,-z], rotationDegrees: [rx,-ry,-rz], scale: kind === "primitive" ? [1,1,1] : tuple(record.scale) },
+      tags: ["archive", "source:ObjectLibrary.xml", "library:" + kind, "family:" + family, ...sourceRecordTags(record)] });
+    if (kind === "missing") continue;
+    if (kind === "primitive") entities.push(xmlPrimitive(record,id,parentId,record.textureName === "Damier" ? "checker" : "two-way"));
+    else if (kind === "dominus") {
+      const model = source.models.find(m => m.id === key);
+      if (!model) throw new Error("Unknown source placement " + record.name);
+      entities.push(modelEntity(model, parentId, id, Math.max(...model.bounds.size), true));
+    } else if (key === "prisme") {
+      entities.push({ id, parentId, label: record.name, type: "mesh", mesh: structuredClone(library.prism), material: { color: "#c8c8c8" } });
+    } else if (key === "airplane") {
+      entities.push({ id, parentId, label: record.name, type: "model", asset: { url: library.airplane, format: "graphysx-mesh-json" } });
+    } else throw Error("Unsupported library entry " + record.name);
   }
   const sourceMin = [Infinity, Infinity, Infinity], sourceMax = [-Infinity, -Infinity, -Infinity];
   for (const p of source.portPlacements) {
@@ -42,7 +59,7 @@ export function buildDominus(source: DominusSource, view: DominusView = "source"
       sourceMin[axis] = Math.min(sourceMin[axis], ...values); sourceMax[axis] = Math.max(sourceMax[axis], ...values);
     }
   }
-  entities.push({ id: "dominus-source-floor", parentId: "dominus-source", type: "plane", label: "Fond de visite adapté", geometry: { width: sourceMax[0] - sourceMin[0] + 3, height: sourceMax[2] - sourceMin[2] + 3 }, transform: { position: [(sourceMin[0] + sourceMax[0]) / 2, sourceMin[1] - .08, (sourceMin[2] + sourceMax[2]) / 2], rotationDegrees: [-90, 0, 0] }, material: { color: "#d8d9c7", roughness: .95 }, tags: ["adapted:inspection-stage"] });
+  entities.push({ id: "dominus-source-floor", visible: view === "source", parentId: "dominus-source", type: "plane", label: "Fond de visite adapté", geometry: { width: sourceMax[0] - sourceMin[0] + 3, height: sourceMax[2] - sourceMin[2] + 3 }, transform: { position: [(sourceMin[0] + sourceMax[0]) / 2, sourceMin[1] - .08, (sourceMin[2] + sourceMax[2]) / 2], rotationDegrees: [-90, 0, 0] }, material: { color: "#d8d9c7", roughness: .95 }, tags: ["adapted:inspection-stage"] });
   source.models.forEach((model, index) => {
     const parentId = `dominus-gallery-${model.id}`;
     entities.push({ id: parentId, parentId: "dominus-models", type: "group", label: model.name, transform: { position: [index % 9 * 7 - 28, 0, Math.floor(index / 9) * 7 - 21] }, tags: ["archive", "adapted:inspection-layout", `dominus-family:${model.family}`] },
@@ -52,5 +69,10 @@ export function buildDominus(source: DominusSource, view: DominusView = "source"
 }
 
 export function dominusViewCommands(view: DominusView) {
-  return (["source", "models"] as const).map(candidate => ({ op: "update" as const, id: dominusRoot(candidate), patch: { visible: candidate === view } }));
+  return Object.entries({
+    "dominus-source": view !== "models",
+    "dominus-models": view === "models",
+    "dominus-library": view === "library",
+    "dominus-source-floor": view === "source",
+  }).map(([id, visible]) => ({ op: "update" as const, id, patch: { visible } }));
 }

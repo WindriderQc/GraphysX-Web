@@ -2,7 +2,7 @@ import { Box3, Line, Mesh, Raycaster, Vector2, Vector3 } from "three";
 import type { PlatformHost } from "./platform-host";
 import type { AgentWorldCommand, AgentWorldVector3 } from "./agent-world-runtime";
 import { buildPlayground, playgroundSpin, playgroundTerrainCommands, PLAYGROUND_SOURCE_URL, PLAYGROUND_WORLD_ID, type PlaygroundSource } from "./archive-playground-scene";
-import { buildDominus, dominusViewCommands, DOMINUS_SOURCE_URL, DOMINUS_WORLD_ID, type DominusSource, type DominusView } from "./archive-dominus-scene";
+import { libraryEntries, buildDominus, dominusViewCommands, DOMINUS_SOURCE_URL, DOMINUS_WORLD_ID, type DominusSource, type DominusView } from "./archive-dominus-scene";
 import "./archive-revival.css";
 
 export type ArchiveRevivalId = "playground" | "dominus";
@@ -16,7 +16,8 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
   const { api } = host, worldId = id === "playground" ? PLAYGROUND_WORLD_ID : DOMINUS_WORLD_ID;
   const previous = { title: document.title, language: document.documentElement.lang, orbit: host.orbitEnabled, fov: host.camera.fov };
   let disposed = false, creating = false, loaded = false, ready = false, phase: Phase = "loading", notice = "", prepared = false, sampledAt = performance.now();
-  let source: PlaygroundSource | DominusSource | null = null, view: DominusView = new URLSearchParams(location.search).get("view") === "models" ? "models" : "source";
+  const requestedView = new URLSearchParams(location.search).get("view");
+  let source: PlaygroundSource | DominusSource | null = null, view: DominusView = requestedView === "library" || requestedView === "models" ? requestedView : "source";
   let modelIds: string[] = [], frames = 0, fps = 0, pointerHit: number[] | null = null, parametersDirty = true;
   const controller = new AbortController(), compact = matchMedia("(max-width: 740px)"), reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const raycaster = new Raycaster(), pointer = new Vector2();
@@ -25,7 +26,7 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
   const surface = document.createElement("div"); surface.className = "gx-revival";
   surface.innerHTML = `<header class="gx-revival-header"><button type="button" data-revival-home>← Accueil</button><span>Archives / ${titles[id]}</span><button type="button" data-revival-studio>Ouvrir dans le Studio ↗</button></header>
     <section class="gx-revival-card" aria-labelledby="gx-revival-title"><p class="gx-revival-eyebrow">SCÈNE ET MODÈLES D’ORIGINE</p><h1 id="gx-revival-title">${titles[id]}</h1>
-    <p class="gx-revival-lead">${id === "playground" ? "L’avion, les planètes et les sphères animées. Explore, ajuste, puis garde ta version dans le Studio." : "Les placements retrouvés et les 65 modèles du pack : bâtiments, végétation et personnages."}</p>
+    <p class="gx-revival-lead">${id === "playground" ? "L’avion, les planètes et les sphères animées. Explore, ajuste, puis garde ta version dans le Studio." : "Explore le port, retrouve la grille de l’éditeur ou choisis un modèle de la galerie."}</p>
     <div class="gx-revival-actions"><button type="button" data-revival-pause>Pause</button><button type="button" data-revival-step>Un pas</button><button type="button" data-revival-frame>Tout cadrer</button></div>
     <div data-revival-specific></div>
     <p class="gx-revival-status" data-revival-status role="status">Chargement des modèles d’origine…</p>
@@ -52,7 +53,7 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
   const frame = (ids?: string[]): void => {
     if (!ready || !owned()) return;
     const entities = api.query(), byId = new Map(entities.map(e => [e.id, e]));
-    const candidates = ids ?? entities.filter(e => ["model", "mesh", "spline", "box", "plane"].includes(e.type)).map(e => e.id);
+    const candidates = ids ?? entities.filter(e => ["model", "mesh", "spline", "box", "plane", "cone", "cylinder"].includes(e.type)).map(e => e.id);
     const visible = candidates.filter(candidate => {
       let entity = byId.get(candidate);
       while (entity) { if (!entity.visible) return false; entity = entity.parentId ? byId.get(entity.parentId) : undefined; }
@@ -118,21 +119,39 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
       const ids = button.dataset.playgroundFocus === "airplane" ? ["playground-airplane"] : [0, 1, 2].map(i => `playground-morph-${i}`); api.select(ids); frame(ids);
     }));
   } else {
-    specific.innerHTML = `<div class="gx-revival-views" role="group" aria-label="Composition Dominus"><button type="button" data-dominus-view="source">Placements d’origine</button><button type="button" data-dominus-view="models">Les 65 modèles</button></div><p class="gx-revival-help" data-dominus-context></p><label class="gx-revival-model-picker">Choisir un modèle<select data-dominus-model aria-label="Modèle Dominus"></select></label><button type="button" data-dominus-focus>Cadrer le modèle</button>`;
+    specific.innerHTML = `<div class="gx-revival-views" role="group" aria-label="Composition Dominus"><button type="button" data-dominus-view="source">Port · 28</button><button type="button" data-dominus-view="library">Bibliothèque · 61</button><button type="button" data-dominus-view="models">Les 65 modèles</button></div><p class="gx-revival-help" data-dominus-context></p><label class="gx-revival-model-picker">Choisir un modèle<select data-dominus-model aria-label="Modèle Dominus"></select></label><button type="button" data-dominus-focus>Cadrer le modèle</button>`;
     specific.querySelectorAll<HTMLButtonElement>("[data-dominus-view]").forEach(button => button.addEventListener("click", () => {
       const next = button.dataset.dominusView as DominusView;
       if (apply(dominusViewCommands(next))) { view = next; const url = new URL(location.href); url.searchParams.set("view", view); history.replaceState(null, "", url); populateModels(); render(); frame(); }
     }));
     element<HTMLButtonElement>("[data-dominus-focus]").addEventListener("click", () => {
       const selected = element<HTMLSelectElement>("[data-dominus-model]").value; if (!selected || !owned()) return;
-      const target = `dominus-${view === "source" ? "source" : "gallery"}-${selected}-model`; api.select([target]); frame([target]);
+      const pivot = `dominus-${view === "models" ? "gallery" : "source"}-${selected}`;
+      const target = pivot + "-model";
+      if (view === "library" && !host.world.getEntityObject(target)) {
+        api.select([pivot]); notice = "Fichier absent. Son emplacement est sélectionné dans la scène.";
+        return;
+      }
+      notice = ""; api.select([target]); frame([target]);
     });
   }
 
   const populateModels = (): void => {
     if (id !== "dominus" || !source) return;
     const data = source as DominusSource, select = element<HTMLSelectElement>("[data-dominus-model]"), previousValue = select.value;
-    select.replaceChildren(); const models = view === "source" ? data.models.filter(m => data.portPlacements.some(p => p.name.toLowerCase() === m.id)) : data.models;
+    select.replaceChildren();
+    if (view === "library") {
+      for (const {record,kind} of libraryEntries) {
+        const option = document.createElement("option");
+        option.value = record.name.toLowerCase();
+        option.textContent = record.name + (kind === "missing" ? " · fichier absent" : "");
+        select.append(option);
+      }
+      if (libraryEntries.some(e => e.record.name.toLowerCase() === previousValue)) select.value = previousValue;
+      element<HTMLElement>("[data-dominus-context]").textContent = "Grille de l’éditeur · 48 objets visibles et 13 emplacements sans fichier. Le port partage ses objets avec cette vue.";
+      return;
+    }
+    const models = view === "source" ? data.models.filter(m => data.portPlacements.some(p => p.name.toLowerCase() === m.id)) : data.models;
     for (const model of models) { const option = document.createElement("option"); option.value = model.id; option.textContent = model.name + (model.recovery === "decoded-binary-x" ? " · récupéré du binaire" : ""); select.append(option); }
     if (models.some(m => m.id === previousValue)) select.value = previousValue;
     element<HTMLElement>("[data-dominus-context]").textContent = view === "source" ? "Les 28 placements conservés d’ObjectLibrary. Ce travail était un projet d’environnement en cours." : "Tous les modèles d’origine, disposés ici pour les inspecter et les modifier.";
@@ -149,13 +168,13 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
     const disabled = !owned() || !ready, paused = host.world.getClock().paused;
     surface.querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLSelectElement>(".gx-revival-actions button, [data-revival-specific] button, input, select").forEach(button => { button.disabled = disabled; });
     pauseButton.textContent = paused ? "Animer" : "Pause"; stepButton.disabled = disabled || !paused;
-    status.textContent = phase === "foreign" ? "Une autre scène est ouverte. Le Studio la conservera." : notice || (ready ? id === "playground" ? "9 fichiers d’origine · animations sur la même horloge que le Studio" : "65 modèles décodés · 28 placements d’origine · 2 modèles binaires retrouvés" : "Chargement des modèles d’origine…");
+    status.textContent = phase === "foreign" ? "Une autre scène est ouverte. Le Studio la conservera." : notice || (ready ? id === "playground" ? "9 fichiers d’origine · animations sur la même horloge que le Studio" : "65 modèles Dominus · 61 entrées de la bibliothèque" : "Chargement des modèles d’origine…");
     status.classList.toggle("gx-revival-error", phase === "error");
     if (id === "dominus") {
       if (owned()) {
-        const roots = api.query({ ids: ["dominus-source", "dominus-models"] });
+        const roots = api.query({ ids: ["dominus-source", "dominus-models", "dominus-library"] });
         const sourceVisible = roots.find(e => e.id === "dominus-source")?.visible, modelsVisible = roots.find(e => e.id === "dominus-models")?.visible;
-        const inferred = sourceVisible && !modelsVisible ? "source" : modelsVisible && !sourceVisible ? "models" : view;
+        const inferred = roots.find(e => e.id === "dominus-library")?.visible ? "library" : sourceVisible && !modelsVisible ? "source" : modelsVisible && !sourceVisible ? "models" : view;
         if (inferred !== view) { view = inferred; populateModels(); }
       }
       specific.querySelectorAll<HTMLButtonElement>("[data-dominus-view]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.dominusView === view)));

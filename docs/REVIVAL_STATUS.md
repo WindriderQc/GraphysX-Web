@@ -5,6 +5,18 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Bibliothèque et horloge du 19 décembre 2026
+
+Dans **Archives → Dominus → Bibliothèque**, les 61 entrées de l’éditeur se
+transmettent au Studio avec leur fiche d’origine. Les 48 objets visibles
+partagent les 28 placements du port. Les 13 autres restent des pivots nommés.
+[Sources de la grille](REVIVAL_AND_UX.md#objectlibrary)
+
+Dans **CubZ → accueil Atmel → panneau**, l’horloge locale et l’essai des
+horaires commandent les deux voyants de la scène. Le Studio conserve
+l’instant visible. L’économiseur propose les six délais d’origine et
+fait tourner la caméra autour du cube. [Limites de la simulation](CUBX_ATMEL.md)
+
 ## Rotation et poussée des canettes du Level 3
 
 Le [témoin de rotation](NATIVE_GAMEPLAY_REVIVAL.md#orientation-des-canettes-pendant-les-chocs-rapides)
@@ -14,8 +26,6 @@ et celui de position de 0,643 à 0,436 unité. Le tour et les contacts
 de la PR #249 restent qualifiés. Les différences des poussées lentes,
 latérales et rasantes sont mesurées. La suite des revivals peut
 progresser sans rechercher une identité complète des deux solveurs.
-
-
 
 ## Contacts simultanés bille-canettes-plateformes du 18 décembre 2026
 
@@ -562,7 +572,7 @@ Les maillages ne sont pas remplacés par des volumes de substitution.
 3. **Un import ne prouve pas une composition.** `SceneSubject` était importé mais commenté
    dans `createSceneSubjects` ; il n’est pas ajouté comme un objet d’origine.
 4. **Le pack et le monde sont deux preuves différentes.** Les 65 modèles Dominus existent,
-   tandis que la composition retrouvée reste le sous-ensemble de 28 placements du catalogue.
+   dont 41 identifiés dans la grille de l’éditeur. Aucune composition de village n’est établie.
 
 ### Reproduire la comparaison des sources
 

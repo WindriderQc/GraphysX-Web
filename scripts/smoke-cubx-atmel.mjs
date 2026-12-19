@@ -78,6 +78,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, reducedMotion: "reduce" });
   const page = applySmokeTimeout(await context.newPage()), errors = errorsFor(page);
   // Reach the restored family from the existing archive destination, without duplicating its gallery card.
+  await page.clock.setFixedTime(new Date("2026-01-01T07:30:00"));
   await page.goto(new URL("?intro=0", base).href, { waitUntil: "domcontentloaded" });
   await page.locator(".gx-go-archive").click(); await page.locator(".gx-shelf-search").fill("Atmel");
   await page.locator('[data-scene-id="archive-cubz-menu"]').click();
@@ -85,6 +86,17 @@ try {
   await page.waitForFunction(() => JSON.parse(window.render_game_to_text?.() || "{}").application?.ready);
   assert.equal((await state(page)).application, "cubx-atmel"); assert.equal((await state(page)).phase, "idle");
   assert.equal(await page.locator("[data-atmel-choice]").count(), 8);
+  const delay = page.locator("[data-atmel-idle]");
+  assert.equal(await delay.inputValue(),"0");
+  await delay.selectOption("1");
+  await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).application.orbiting);
+  const camera = () => page.evaluate(() => window.__GRAPHYSX_HOST__.camera.position.toArray());
+  const from = await camera();
+  await page.waitForFunction(start => window.__GRAPHYSX_HOST__.camera.position.toArray().some((v,i)=>Math.abs(v-start[i])>.15),from);
+  await page.mouse.move(80,200);
+  assert.equal((await state(page)).orbiting,false);
+  await delay.selectOption("0");
+  receipts.push({idleOrbit:true, pointerWake:true});
   const doc = await sceneDocument(page);
   assert.equal(doc.entities.filter(e => e.tags?.includes("atmel-source-mesh")).length, 184);
   assert.equal(doc.entities.filter(e => e.tags?.includes("atmel-native-digit")).length, 20);
@@ -139,12 +151,34 @@ try {
   const time = page.locator('[data-atmel-time="light-on"]'); await time.fill("06:45"); await time.press("Tab"); await draw(page);
   assert.equal((await state(page)).clocks["light-on"], "06:45");
   assert.equal(await page.evaluate(() => window.__GRAPHYSX__.undo().ok), true); await draw(page); assert.equal((await state(page)).clocks["light-on"], "11:11");
+  const beforeTick = (await state(page)).clocks.main;
+  await page.clock.setFixedTime(new Date("2026-01-01T07:29:00"));
+  await page.waitForTimeout(1200); // Cross the panel's one-second civil-clock poll with redo pending.
+  assert.equal((await state(page)).clocks.main, beforeTick);
   assert.equal(await page.evaluate(() => window.__GRAPHYSX__.redo().ok), true); await draw(page); assert.equal((await state(page)).clocks["light-on"], "06:45");
   await page.locator('[data-atmel-indicator="light"]').click();
   const indicators = await page.evaluate(() => window.__GRAPHYSX__.query({ tag: "atmel-local-indicator" }));
   assert.ok(indicators.find(e => e.id === "atmel-light-indicator").materialSlots.every(slot => slot.color === "#63d3a2" && slot.hasSourceMap && slot.sourceMapName.endsWith("/gold_01.jpg")));
   assert.ok(indicators.find(e => e.id === "atmel-fan-indicator").materialSlots.every(slot => slot.color === "#ffdf55"));
   assert.equal(await page.locator('[data-atmel-indicator="light"]').getAttribute("aria-pressed"), "true");
+  const tryTime = async value => {
+    await page.locator("[data-atmel-preview]").fill(value);
+    await page.locator("[data-atmel-preview]").press("Tab"); await draw(page);
+    assert.equal((await state(page)).clocks.main,value);
+  };
+  await tryTime("06:44");
+  await page.click("[data-atmel-auto]");
+  const lightOn = () => page.locator('[data-atmel-indicator="light"]').getAttribute("aria-pressed");
+  assert.equal(await lightOn(),"false");
+  await tryTime("06:45"); assert.equal(await lightOn(),"true");
+  await tryTime("11:11"); assert.equal(await lightOn(),"false");
+  await page.click("[data-atmel-clock-refresh]");
+  const localMinute = () => page.evaluate(() => new Date().toTimeString().slice(0,5));
+  assert.equal((await state(page)).clocks.main,await localMinute());
+  await page.clock.setFixedTime(new Date("2026-01-01T07:31:00"));
+  await page.waitForFunction(time => JSON.parse(window.render_game_to_text()).application.clocks.main === time, await localMinute());
+  await tryTime("07:30"); assert.equal(await lightOn(),"true");
+  receipts.push({ redoSurvivesTick:true, liveMinute:true, scheduleBoundaries:["06:44","06:45","11:11"] });
   await capture(page, "native-local-controls");
   await page.locator("[data-atmel-studio]").last().click(); await page.locator(".gx-studio-simple:not([hidden])").waitFor();
   await assertStudioFramed(page);

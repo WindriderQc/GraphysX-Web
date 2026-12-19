@@ -17,6 +17,17 @@ export const ATMEL_SCALE = .03;
 export const ATMEL_MACHINE = "atmel-machine";
 export const ATMEL_INDICATOR_SLOT = "mesh:0:sphere-tvm:material:0:gold-01-jpg-source-host-override";
 export const ATMEL_WORLD = "archive-cubx-atmel";
+export const ATMEL_IDLE_SECONDS = [1, 2, 5, 10, 15, 30] as const;
+
+// TV3D's additive angle has no measured frame cadence. Use five degrees per second.
+export function atmelIdleOrbit(delay: number, idle: number, center: Tuple3) {
+  if (!ATMEL_IDLE_SECONDS.some(value => value === delay) || idle <= delay) return null;
+  const angle = (idle - delay) * 5 * Math.PI / 180, radius = 1000 * ATMEL_SCALE;
+  const [x, y, z] = center;
+  const position: Tuple3 = [x + radius * Math.sin(angle), y + 500 * ATMEL_SCALE, z + radius * Math.cos(angle)];
+  return { position, target: [...center] as Tuple3 };
+}
+
 export const ATMEL_CLOCKS = ["main", "light-on", "light-off", "fan-on", "fan-off"] as const;
 export type AtmelClockId = typeof ATMEL_CLOCKS[number];
 export type AtmelPhase = "idle" | "aligning" | "rotating" | "opening" | "opened" | "closing" | "returning" | "saver" | "unavailable";
@@ -162,6 +173,39 @@ export function updateAtmelClock(data: CubxAtmelSource, document: AgentWorldDefi
     if (!entity) throw new Error("Source clock glyph is missing");
     return { op: "update", id, patch: { mesh: sourceActorMesh(data.glyphs["digit-" + digit]), tags: [...(entity.tags ?? []).filter(tag => !/^atmel-digit-\d$/.test(tag)), "atmel-digit-" + digit] } };
   });
+}
+
+export function atmelAutomatic(scene: AgentWorldDefinition): boolean {
+  return scene.entities.find(e => e.id === "atmel-controls")?.tags?.includes("atmel-local-schedule") ?? false;
+}
+
+// Local preview only. Use the engraved ON/OFF labels, including overnight intervals.
+export function atmelPanelCommands(data: CubxAtmelSource, scene: AgentWorldDefinition,
+  change: { clock: AtmelClockId; value: string } | { automatic: boolean } | { toggle: "light" | "fan" }): AgentWorldCommand[] {
+  const panel = scene.entities.find(e => e.id === "atmel-controls");
+  if (!panel || atmelState(scene, 0).phase === "unavailable") return [];
+  const commands = "clock" in change ? updateAtmelClock(data, scene, change.clock, change.value) : [];
+  const time = (id: AtmelClockId) => "clock" in change && id === change.clock ? change.value : atmelClock(scene, id);
+  const automatic = "automatic" in change ? change.automatic : !("toggle" in change) && atmelAutomatic(scene);
+  if (automatic !== atmelAutomatic(scene)) {
+    const tags = (panel.tags ?? []).filter(t => t !== "atmel-local-schedule");
+    if (automatic) tags.push("atmel-local-schedule");
+    commands.push({ op: "update", id: "atmel-controls", patch: { tags } });
+  }
+  for (const name of ["light", "fan"] as const) {
+    if (!automatic && !("toggle" in change && change.toggle === name)) continue;
+    const id = `atmel-${name}-indicator`, entity = scene.entities.find(e => e.id === id);
+    if (!entity) continue;
+    const slots = entity.modelMaterialOverrides, slot = slots?.[ATMEL_INDICATOR_SLOT];
+    const start = time(`${name}-on`), end = time(`${name}-off`), now = time("main");
+    const scheduled = start <= end ? start <= now && now < end : now >= start || now < end;
+    const active = automatic ? scheduled : slot?.color !== "#63d3a2";
+    const color = active ? "#63d3a2" : "#ffdf55";
+    if (slot?.color !== color) commands.push({ op: "update", id, patch: {
+      modelMaterialOverrides: { ...slots, [ATMEL_INDICATOR_SLOT]: { ...slot, color } }
+    } });
+  }
+  return commands;
 }
 
 /** Freeze only this menu's tracks, retaining every native actor and foreign edit. */
