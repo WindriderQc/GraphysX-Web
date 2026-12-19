@@ -1,4 +1,4 @@
-import { courseFromScene, runArduinoLap } from "./arduino-lap-replay.mjs";
+import { courseFromScene, runArduinoLap, stepCanContactFrame } from "./arduino-lap-replay.mjs";
 import { measureResponse, prepareResponse, responseErrors, responses } from "./arduino-response-replay.mjs";
 import { canPlatformContacts, checkCanLanding, checkImpact, checkCanSpin, cokeContacts, impacts, measureImpact, prepareImpact } from "./arduino-impact-replay.mjs";
 import assert from "node:assert/strict";
@@ -12,6 +12,7 @@ const output = path.resolve(process.env.SMOKE_ARTIFACTS ?? "output/playwright/ar
 await fs.mkdir(output, { recursive: true });
 const profile = await fs.mkdtemp(path.join(output, "arduino-contact-profile-"));
 const cokeTape = JSON.parse(await fs.readFile(new URL("./fixtures/arduino-level3-coke-lap.json", import.meta.url)));
+const coupledTape = JSON.parse(await fs.readFile(new URL("./fixtures/arduino-coupled-contacts.json", import.meta.url)));
 const crowdTape = JSON.parse(await fs.readFile(new URL("./fixtures/arduino-crowd-contacts.json", import.meta.url)));
 const rescueTape = JSON.parse(await fs.readFile(new URL("./fixtures/arduino-rescue-newton.json", import.meta.url)));
 const errors = [], receipts = [];
@@ -194,21 +195,18 @@ async function play(level, stage) {
     // Follow the same waypoints as the native driver, steering from the
     // actual position on the complete board, including the loose cans.
     let thrust = 0;
+    const canIds = cans.map(can => can.id);
     const driver = {
       async advance({ heading, held }) {
         thrust = Math.max(0, Math.min(1, thrust + (held ? .1 : -.1)));
-        const state = await page.evaluate(({ id, headingDegrees, thrust }) => {
-          const { api, world } = window.__GRAPHYSX_HOST__;
-          if (!api.steerLive(id, { headingDegrees, thrust, turn: 0 }).ok || !api.step(1 / 60).ok) throw Error("Drive failed");
-          return { position: world.getEntityObject(id).position.toArray(), velocity: api.query({ ids: [id] })[0].physics.linearVelocity };
-        }, { id: subjectId, headingDegrees: heading, thrust });
-        return { position: course.toSource(state.position), velocity: state.velocity.map(v => v / course.scale) };
+        const state = await page.evaluate(stepCanContactFrame, { id: subjectId, canIds, headingDegrees: heading, thrust });
+        return { ...state, position: course.toSource(state.position), velocity: state.velocity.map(v => v / course.scale) };
       },
       close() {},
     };
-    const { gateTicks } = await runArduinoLap(driver, course, cokeTape.waypoints);
+    const { gateTicks, contacts } = await runArduinoLap(driver, course, cokeTape.waypoints);
     const { lap, lastLap, collected, collectibleCount } = await page.evaluate(() => window.__GRAPHYSX__.rules.status());
-    result = { gateTicks, lap, lastLap, rings: collected.length, total: collectibleCount };
+    result = { gateTicks, contacts, lap, lastLap, rings: collected.length, total: collectibleCount };
   }
   result.count = humans.length;
   receipts.push(Object.assign(result, { level, stage }));
@@ -225,8 +223,11 @@ async function play(level, stage) {
     if (stage === "studio-cold") {
       const initial = receipts.find(entry => entry.stage === "game" && entry.level === level);
       assert.deepEqual(result.gateTicks, initial.gateTicks, "Reloading the same board must reproduce all three crossings");
+      assert.deepEqual(result.contacts, initial.contacts, "Reloading the same board must reproduce the contact episodes");
     }
     result.gateTicks.forEach((tick, i) => assert.ok(Math.abs(tick - cokeTape.gateTicks[i]) < 60));
+    assert.ok(Math.abs(result.contacts.contact - coupledTape.lap.finishContacts.contact) < 60, JSON.stringify(result.contacts));
+    assert.ok(Math.abs(result.contacts.supportedImpact - coupledTape.lap.finishContacts.supportedImpact) < 45, JSON.stringify(result.contacts));
     assert.equal(result.total, 20);
     assert.equal(result.rings, 3);
     const percent = Math.fround(Math.fround(result.rings / result.total) * 100);

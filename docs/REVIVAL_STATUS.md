@@ -5,6 +5,21 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Contacts simultanés bille-canettes-plateformes du 18 décembre 2026
+
+Le [relevé détaillé](NATIVE_GAMEPLAY_REVIVAL.md#contacts-simultanés-et-durée-en-course-des-canettes)
+couvre six chocs ou poussées, les épisodes actifs et les quatre contacts
+prolongés du tour d'origine. La rampe de glissement s'applique également
+à la paire bille-canette quand celle-ci reste portée et que tous les
+points chargés glissent. La course complète retrouve 148 pas de contact,
+dont 146 avec impact et support (Newton jusqu'à l'arrivée, 181 et 143).
+Le rejeu fixe retrouve 127 pas sur 209. Les douze chutes de 60 secondes
+conservent l'écart RMS de hauteur de 0,241 unité. Les contacts en forte
+impulsion, certaines poussées, les poses et endormissements individuels
+restent adaptés et mesurés.
+
+
+
 ## Contacts, acteurs et pilotage du 18 décembre 2026
 
 - [ArduinoGUI](NATIVE_GAMEPLAY_REVIVAL.md#reprise-des-contacts-bille-canettes-après-la-pr-247) retrouve 123 pas de contact sur le tour enregistré, contre 3 dans la PR #247 et 209 dans Newton. Les douze chutes passent de 0,290 à 0,241 unité d’écart RMS des hauteurs.

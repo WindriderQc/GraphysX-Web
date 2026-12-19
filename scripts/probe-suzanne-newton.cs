@@ -139,7 +139,7 @@ internal static class SuzanneNewtonProbe
         courseTorque = new Vector(-(float)Math.Cos(radians) * throttle, 0, -(float)Math.Sin(radians) * throttle);
     }
 
-    private static void DriveArduinoCourse(string ascii, Vector spawn, Vector velocity, bool withCans = false)
+    private static void DriveArduinoCourse(string ascii, Vector spawn, Vector velocity, bool withCans = false, bool detailed = false, int delay = 0)
     {
         var rows = File.ReadAllLines(ascii);
         var world = NewtonCreate();
@@ -155,8 +155,25 @@ internal static class SuzanneNewtonProbe
                 cans = Array.ConvertAll(CokeStack(), point => CreateCan(world, group, point));
             }
             NewtonBodySetVelocity(ball, ref velocity);
+            // Diagnostic counterpart to the Web's delayed rules reset. The
+            // cans continue falling while only the ball returns to spawn.
+            if (delay > 0)
+            {
+                courseTorque = new Vector();
+                for (int i = 0; i < delay; i++) NewtonUpdate(world, Tick);
+                var pose = new float[16];
+                NewtonBodyGetMatrix(ball, pose);
+                pose[12] = spawn.X;
+                pose[13] = spawn.Y;
+                pose[14] = spawn.Z;
+                NewtonBodySetMatrix(ball, pose);
+                var zero = new Vector();
+                NewtonBodySetVelocity(ball, ref zero);
+                NewtonBodySetOmega(ball, ref zero);
+            }
             Console.WriteLine(json.Serialize(new { width = rows[0].Length, rows = rows.Length, blocks, version = NewtonWorldGetVersion() }));
             float throttle = 0;
+            int tick = 0;
             string command;
             while ((command = Console.ReadLine()) != null)
             {
@@ -188,7 +205,10 @@ internal static class SuzanneNewtonProbe
                     }
                 }
                 touchingCans.Sort();
-                if (withCans) Console.WriteLine(json.Serialize(new { position = p.Array(), velocity = v.Array(), normals, touchingCans }));
+                if (detailed)
+                    Console.WriteLine(json.Serialize(new { tick = ++tick, position = p.Array(), velocity = v.Array(), normals, touchingCans, throttle,
+                        ball = DetailedBody(ball), cans = Array.ConvertAll(cans, DetailedBody), pairs = DetailedPairs(ball, cans, false) }));
+                else if (withCans) Console.WriteLine(json.Serialize(new { position = p.Array(), velocity = v.Array(), normals, touchingCans }));
                 else Console.WriteLine(json.Serialize(new { position = p.Array(), velocity = v.Array(), normals }));
             }
         }
@@ -768,6 +788,133 @@ internal static class SuzanneNewtonProbe
         Console.WriteLine(new JavaScriptSerializer().Serialize(new { version, dt = Tick, cases }));
     }
 
+
+
+    [DllImport(Library, CallingConvention = Convention)] private static extern void NewtonMaterialGetContactForce(IntPtr material, IntPtr body, out Vector force);
+    [DllImport(Library, CallingConvention = Convention)] private static extern float NewtonMaterialGetContactPenetration(IntPtr material);
+    [DllImport(Library, CallingConvention = Convention)] private static extern float NewtonMaterialGetContactNormalSpeed(IntPtr material);
+    [DllImport(Library, CallingConvention = Convention)] private static extern float NewtonMaterialGetContactMaxNormalImpact(IntPtr material);
+    [DllImport(Library, CallingConvention = Convention)] private static extern float NewtonMaterialGetContactMaxTangentImpact(IntPtr material, int index);
+
+    private static object DetailedBody(IntPtr body)
+    {
+        Vector position, velocity, omega;
+        NewtonBodyGetPosition(body, out position);
+        NewtonBodyGetVelocity(body, out velocity);
+        NewtonBodyGetOmega(body, out omega);
+        var matrix = new float[16];
+        NewtonBodyGetMatrix(body, matrix);
+        return new { position = position.Array(), velocity = velocity.Array(), omega = omega.Array(), basis = new[] {
+            matrix[0], matrix[1], matrix[2], matrix[4], matrix[5], matrix[6], matrix[8], matrix[9], matrix[10]
+        }, sleeping = NewtonBodyGetSleepState(body) != 0 };
+    }
+
+    // Newton reports the final constraint force and the maximum impact over
+    // four derivative evaluations. The latter detects a brief collision even
+    // when the final force is already zero. It is not the integrated impulse.
+    private static object DetailedPairs(IntPtr ball, IntPtr[] cans, bool keepPoints)
+    {
+        var pairs = new List<object>();
+        for (int i = 0; i < cans.Length; i++)
+        {
+            var can = cans[i];
+            for (var joint = NewtonBodyGetFirstContactJoint(can); joint != IntPtr.Zero; joint = NewtonBodyGetNextContactJoint(can, joint))
+            {
+                if (NewtonJointIsActive(joint) == 0 || NewtonContactJointGetContactCount(joint) == 0) continue;
+                var a = NewtonJointGetBody0(joint);
+                var other = a == can ? NewtonJointGetBody1(joint) : a;
+                int peer = Array.IndexOf(cans, other);
+                if (peer >= 0 && peer < i) continue;
+                Vector center;
+                NewtonBodyGetPosition(other, out center);
+                string kind = other == ball ? "ball" : peer >= 0 ? "can" : center.Y > 0 ? "platform" : "floor";
+                float normalImpact = 0, tangentImpact = 0, penetration = 0;
+                var finalForce = new Vector();
+                int count = 0;
+                var points = new List<object>();
+                for (var contact = NewtonContactJointGetFirstContact(joint); contact != IntPtr.Zero; contact = NewtonContactJointGetNextContact(joint, contact))
+                {
+                    var material = NewtonContactGetMaterial(contact);
+                    Vector point, normal, force;
+                    NewtonMaterialGetContactPositionAndNormal(material, can, out point, out normal);
+                    NewtonMaterialGetContactForce(material, can, out force);
+                    float depth = NewtonMaterialGetContactPenetration(material);
+                    float peak = NewtonMaterialGetContactMaxNormalImpact(material);
+                    float tangent0 = NewtonMaterialGetContactMaxTangentImpact(material, 0);
+                    float tangent1 = NewtonMaterialGetContactMaxTangentImpact(material, 1);
+                    normalImpact += Math.Abs(peak);
+                    tangentImpact += (float)Math.Sqrt(tangent0 * tangent0 + tangent1 * tangent1);
+                    penetration = Math.Max(penetration, depth);
+                    finalForce.X += force.X;
+                    finalForce.Y += force.Y;
+                    finalForce.Z += force.Z;
+                    count++;
+                    if (keepPoints)
+                        points.Add(new { point = point.Array(), normal = normal.Array(), force = force.Array(), depth, peak, tangent0, tangent1,
+                            slip = new[] { NewtonMaterialGetContactTangentSpeed(material, 0), NewtonMaterialGetContactTangentSpeed(material, 1) },
+                            approach = NewtonMaterialGetContactNormalSpeed(material) });
+                }
+                pairs.Add(new { can = i, kind, peer, center = center.Array(), count, normalImpact, tangentImpact,
+                    penetration, finalForce = finalForce.Array(), points });
+            }
+        }
+        return pairs;
+    }
+
+    // Controlled source-scale rolling inputs on the real Level 3 board.
+    // The first two cases share the strike, but differ in support geometry.
+    private static void CoupledTrials(string stockRoom, int version)
+    {
+        var rows = File.ReadAllLines(Path.Combine(stockRoom, "Level3_base.ASCII"));
+        var cases = new List<object>();
+        var names = new[] { "seated-strike", "center-strike", "slow-push", "fallen-side-push", "fallen-end-push", "fallen-glance" };
+        foreach (var name in names)
+        {
+            bool fallen = name.StartsWith("fallen");
+            bool slow = name == "slow-push";
+            bool held = slow || fallen;
+            float speed = held ? 1.5f : 6;
+            float ballY = fallen ? .3f : 1.3f;
+            float z = fallen ? 8.5f : 7.5f;
+            float x = fallen ? 4.3f : name == "seated-strike" ? 5 : 5.5f;
+            var point = new Vector(x, fallen ? .2f : 1.25f, z);
+            var start = new Vector(x - 1, ballY, z + (name == "fallen-glance" ? -.18f : 0));
+            var velocity = new Vector(speed, 0, 0);
+            var spin = new Vector(0, 0, -speed / .3f);
+            var world = NewtonCreate();
+            try
+            {
+                int blocks;
+                courseTorque = new Vector();
+                var ball = CreateArduinoCourse(world, rows, true, start, out blocks, true);
+                NewtonBodySetVelocity(ball, ref velocity);
+                NewtonBodySetOmega(ball, ref spin);
+                var can = CreateCan(world, NewtonMaterialGetDefaultGroupID(world), point);
+                if (fallen)
+                {
+                    // Rotate the source X-aligned cylinder onto its side.
+                    float angle = name == "fallen-end-push" ? 0f : name == "fallen-glance" ? (float)(-Math.PI * .25) : (float)(-Math.PI * .5);
+                    float c = (float)Math.Cos(angle), s = (float)Math.Sin(angle);
+                    NewtonBodySetMatrix(can, new float[] { c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, point.X, point.Y, point.Z, 1 });
+                }
+                var initial = DetailedBody(can);
+                var frames = new List<object>();
+                var cans = new[] { can };
+                float throttle = 0;
+                int end = fallen ? 180 : slow ? 90 : 40;
+                for (int tick = 1; tick <= end; tick++)
+                {
+                    if (held) SetCourseControls(ref throttle, Math.PI * .5, true);
+                    NewtonUpdate(world, Tick);
+                    frames.Add(new { tick, ball = DetailedBody(ball), can = DetailedBody(can), pairs = DetailedPairs(ball, cans, true) });
+                }
+                cases.Add(new { name, level = 3, blocks, start = start.Array(), velocity = velocity.Array(), spin = spin.Array(), initial, held, frames });
+            }
+            finally { NewtonDestroy(world); }
+        }
+        Console.WriteLine(new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(new { version, dt = Tick, cases }));
+    }
+
     private static void ArduinoCanCascade(string stockRoom, int version)
     {
         var rows = File.ReadAllLines(Path.Combine(stockRoom, "Level3_base.ASCII"));
@@ -842,6 +989,11 @@ internal static class SuzanneNewtonProbe
             ArduinoCanSpin(args[1], version);
             return;
         }
+        if (args.Length == 2 && args[0] == "--arduino-coupled-witness")
+        {
+            CoupledTrials(args[1], version);
+            return;
+        }
         if (args.Length == 2 && args[0] == "--arduino-platform-witness")
         {
             ArduinoPlatformWitness(args[1], version);
@@ -850,6 +1002,16 @@ internal static class SuzanneNewtonProbe
         if (args.Length == 2 && args[0] == "--arduino-can-cascade")
         {
             ArduinoCanCascade(args[1], version);
+            return;
+        }
+        if (args.Length == 3 && args[0] == "--arduino-drive-cans-delay")
+        {
+            DriveArduinoCourse(args[1], new Vector(5, 2, 5), new Vector(), true, true, int.Parse(args[2], CultureInfo.InvariantCulture));
+            return;
+        }
+        if (args.Length == 2 && args[0] == "--arduino-drive-cans-detail")
+        {
+            DriveArduinoCourse(args[1], new Vector(5, 2, 5), new Vector(), true, true);
             return;
         }
         if (args.Length == 2 && args[0] == "--arduino-drive-cans")

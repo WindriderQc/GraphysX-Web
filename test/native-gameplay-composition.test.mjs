@@ -12,8 +12,9 @@ import {build} from 'vite';
 import {validateStoredSceneDefinition} from '../server/scene-commands.mjs';
 import {productAssetManifest} from '../scripts/product-assets.mjs';
 import {
- TICK_SECONDS, compareLapPositions, courseFromScene, createNewtonLapDriver, createFullRapierLapDriver, createRapierLapDriver, runArduinoLap,
+ TICK_SECONDS, compareLapPositions, courseFromScene, createNewtonLapDriver, createFullRapierLapDriver, createRapierLapDriver, runArduinoLap, stepCanContactFrame, summarizeCanContacts,
 } from '../scripts/arduino-lap-replay.mjs';
+import { checkCoupledWindow, nativeContactFrame, prepareCoupledTrial, prepareCoupledWindow, replayCoupledWindow, summarizeNativeLap, summarizeNativeTrials } from '../scripts/arduino-coupled-replay.mjs';
 import { measureResponse, prepareResponse, responseErrors, responses } from '../scripts/arduino-response-replay.mjs';
 import { canPlatformContacts, canPlatformErrors, checkCanLanding, checkImpact, checkCanSpin, cokeContacts, impacts, measureImpact, prepareImpact, summarizeCanSpin } from '../scripts/arduino-impact-replay.mjs';
 const out=await fs.mkdtemp(path.join(tmpdir(),'graphysx-native-gameplay-contract-'));
@@ -26,6 +27,7 @@ const diagonalLap = JSON.parse(await fs.readFile('scripts/fixtures/arduino-level
 const westLap = JSON.parse(await fs.readFile('scripts/fixtures/arduino-level1-west.json', 'utf8'));
 const platformLap = JSON.parse(await fs.readFile('scripts/fixtures/arduino-level3-lap.json', 'utf8'));
 const cokeLap = JSON.parse(await fs.readFile('scripts/fixtures/arduino-level3-coke-lap.json', 'utf8'));
+const coupled = JSON.parse(await fs.readFile('scripts/fixtures/arduino-coupled-contacts.json', 'utf8'));
 const humanContacts = JSON.parse(await fs.readFile('scripts/fixtures/arduino-human-contacts.json', 'utf8'));
 const crowdContacts = JSON.parse(await fs.readFile('scripts/fixtures/arduino-crowd-contacts.json', 'utf8'));
 const rescueNewtonPath = 'scripts/fixtures/arduino-rescue-newton.json';
@@ -372,11 +374,16 @@ test('Level 3 finishes with all ten falling cans on immediate and delayed starts
    if (reverse) document.entities.reverse();
    const course = courseFromScene(document);
    const driver = createFullRapierLapDriver(course, lapRuntime, delay, reverse ? 60 : 0);
-   const { gateTicks } = await runArduinoLap(driver, course, cokeLap.waypoints);
-   context.diagnostic(JSON.stringify({ delay, reverse, gateTicks }));
+   const { gateTicks, contacts } = await runArduinoLap(driver, course, cokeLap.waypoints);
+   context.diagnostic(JSON.stringify({ delay, reverse, gateTicks, contacts }));
    assert.equal(gateTicks.length, 3);
    gateTicks.forEach((tick, i) => assert.ok(Math.abs(tick - cokeLap.gateTicks[i]) < 60));
-   trials.push(gateTicks);
+   assert.ok(contacts.contact > 0 && contacts.supportedImpact > 0);
+   if (delay === 0) {
+    assert.ok(Math.abs(contacts.contact - coupled.lap.finishContacts.contact) < 60, JSON.stringify(contacts));
+    assert.ok(Math.abs(contacts.supportedImpact - coupled.lap.finishContacts.supportedImpact) < 45, JSON.stringify(contacts));
+   }
+   trials.push({ gateTicks, contacts });
   }
   assert.deepEqual(trials[1], trials[0], 'same start after a running board and reversed document');
  }
@@ -755,15 +762,94 @@ test('Level 3 retains the ten-can cascade and a complete native recording with c
  assert.ok(Math.abs(replay.canContacts.length-cokeLap.canContacts.length)<110);
  assert.ok(matched>0, 'can 8 should touch in the same part of the lap');
  context.diagnostic(JSON.stringify({sameCanAndTick:matched}));
+ assert.equal(replay.contacts.contact, replay.canContacts.length);
+ // Preserve the contact duration recovered in #248 and the newly
+ // measured simultaneous loaded contacts, along with the gate/pose limits.
+ assert.ok(replay.contacts.contact >= 123 && replay.contacts.contact <= coupled.lap.contacts.contact + 30);
+ assert.ok(replay.contacts.supportedImpact >= 120);
+ assert.ok(replay.contacts.longest >= 45);
+
  const errors = cokeLap.samples.map(([tick, ...point]) =>
   Math.hypot(...replay.positions[tick - 1].map((value, axis) => value - point[axis])));
  const rms = Math.sqrt(errors.reduce((sum, error) => sum + error ** 2, 0) / errors.length);
  const peak = Math.max(...errors);
  assert.ok(rms < 1 && peak < 2.3);
- context.diagnostic(JSON.stringify({ gates: replay.gateTicks, nativeGates: cokeLap.gateTicks, contactTicks: replay.canContacts.length, rms, peak }));
+ context.diagnostic(JSON.stringify({ gates: replay.gateTicks, nativeGates: cokeLap.gateTicks, contacts: replay.contacts, rms, peak }));
+});
+
+test('Level 3 measures simultaneous impacts and sustained supported pushes on the source board', async context => {
+ const scene = compose('arduino-level3');
+ const empty = { schema: scene.schema, id: 'coupled', label: 'Coupled contacts', entities: [] };
+ for (const trial of coupled.cases) {
+  const setup = prepareCoupledTrial(scene, trial);
+  const runtime = new AgentWorldRuntime(empty);
+  const api = createAgentWorldApi(runtime);
+  try {
+   assert.ok(api.load(setup.scene).ok);
+   api.pause(true);
+   const [id, targetId] = setup.ids;
+   const collider = runtime.physicsWorld.bodies.get(runtime.entities.get(targetId).body).colliders[0].collider;
+   const originalFriction = collider.friction();
+   let thrust = 0;
+   const frames = [];
+   let hit;
+   for (let tick = 1; tick <= trial.steps; tick++) {
+    thrust = trial.held ? advanceNativeBallThrottle(thrust, true, TICK_SECONDS) : 0;
+    frames.push({ tick, ...stepCanContactFrame({ id, canIds: [targetId], targetId,
+     headingDegrees: trial.held ? 90 : undefined, thrust }, runtime, api) });
+    assert.equal(collider.friction(), originalFriction, trial.name + ' restores authored friction after step ' + tick);
+    if (tick === trial.contacts.first) {
+     const { linearVelocity, angularVelocity } = api.query({ ids: [targetId] })[0].physics;
+     const error = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+     hit = { velocity: error(linearVelocity.map(v => v / setup.scale), trial.firstImpact.can.velocity),
+      spin: error(angularVelocity, trial.firstImpact.can.omega) };
+    }
+   }
+   const actual = summarizeCanContacts(frames);
+   assert.ok(Math.abs(actual.first - trial.contacts.first) <= 1, trial.name);
+   assert.ok(actual.supportedImpact > 0 && Number.isFinite(hit.velocity) && Number.isFinite(hit.spin), trial.name);
+   if (trial.name.endsWith('strike')) assert.ok(Math.abs(actual.contact - trial.contacts.contact) <= 2, trial.name);
+   context.diagnostic(JSON.stringify({ name: trial.name, native: trial.contacts, rapier: actual, hit }));
+  } finally { runtime.dispose(); }
+ }
+ for (const window of coupled.lap.windows) {
+  const setup = prepareCoupledWindow(scene, window);
+  const runtime = new AgentWorldRuntime(setup.scene);
+  try {
+   const api = createAgentWorldApi(runtime);
+   api.pause(true);
+   const actual = await replayCoupledWindow(window, setup, cokeLap.picks,
+    frame => stepCanContactFrame(frame, runtime, api));
+   checkCoupledWindow(window, actual);
+   context.diagnostic(JSON.stringify({ begin: window.begin, end: window.end, can: window.can, native: window.contacts, rapier: actual }));
+  } finally { runtime.dispose(); }
+ }
 });
 
 if (process.env.GRAPHYSX_NEWTON_LAP_PROBE) {
+ test('Newton reproduces the detailed can contacts, four course windows and delayed starts', async context => {
+  const exe = path.resolve(process.env.GRAPHYSX_NEWTON_LAP_PROBE);
+  const grid = path.join(process.env.GRAPHYSX_NEWTON_ARCHIVE, 'StockRoom', 'Level3_base.ASCII');
+  const raw = JSON.parse(execFileSync(exe, ['--arduino-coupled-witness', path.dirname(grid)],
+   { cwd: path.dirname(exe), maxBuffer: 5 * 1024 * 1024 }));
+  assert.deepEqual(summarizeNativeTrials(raw), { version: coupled.version, dt: coupled.dt, cases: coupled.cases });
+  const course = courseFromScene(compose('arduino-level3'));
+  const frames = [];
+  const driver = await createNewtonLapDriver(exe, grid, course, { detailed: true, onFrame: frame => frames.push(frame) });
+  const lap = await runArduinoLap(driver, course, cokeLap.waypoints, cokeLap.picks);
+  assert.deepEqual(lap.gateTicks, cokeLap.gateTicks);
+  assert.deepEqual(lap.canContacts, cokeLap.canContacts);
+  assert.deepEqual(summarizeNativeLap(frames, lap.gateTicks.at(-1)), coupled.lap);
+  for (const expected of coupled.delayedStarts) {
+   const trace = [];
+   const driver = await createNewtonLapDriver(exe, grid, course, { delay: expected.delay, onFrame: frame => trace.push(frame) });
+   const replay = await runArduinoLap(driver, course, cokeLap.waypoints, undefined, { finishTailTicks: 100 });
+   const result = { delay: expected.delay, gateTicks: replay.gateTicks, steps: trace.length,
+    contacts: summarizeCanContacts(trace.map(frame => nativeContactFrame(frame))) };
+   assert.deepEqual(result, expected);
+   context.diagnostic(JSON.stringify(result));
+  }
+ });
  test('Newton reproduces the Level 2 impacts and Level 3 platform lap', async context => {
   const exe = path.resolve(process.env.GRAPHYSX_NEWTON_LAP_PROBE);
   const grid = path.join(process.env.GRAPHYSX_NEWTON_ARCHIVE, 'StockRoom', 'Level3_base.ASCII');
