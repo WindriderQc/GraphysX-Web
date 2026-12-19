@@ -255,6 +255,9 @@ async function play(level, stage) {
     result.cokeSpin = checkCanSpin(trial, replay);
     assert.ok(result.cokeSpin.peak > 40);
     console.log(stage, JSON.stringify(result.cokeSpin));
+    await page.evaluate(() => window.__GRAPHYSX_HOST__.requestRender());
+    await drawStudio(page);
+    await page.screenshot({ path: path.join(output, "coke-spin-" + stage + ".png") });
   }
   console.log(stage, result.impacts.map(({ name, firstMotion }) => [name, firstMotion]));
   result.responses = [];

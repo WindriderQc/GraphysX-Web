@@ -616,7 +616,7 @@ internal static class SuzanneNewtonProbe
     }
 
     private static object ImpactTrace(string[] rows, string name, bool cans, Vector start,
-        Vector velocity, Vector spin, Vector[] targets, int[] sampleTicks, bool nativeOrder = false, bool response = false)
+        Vector velocity, Vector spin, Vector[] targets, int[] sampleTicks, bool nativeOrder = false, bool response = false, bool pose = false)
     {
         var world = NewtonCreate();
         try
@@ -667,7 +667,7 @@ internal static class SuzanneNewtonProbe
                     contacts.Add(new { tick, touching });
                 }
                 if (Array.IndexOf(sampleTicks, tick) >= 0)
-                    samples.Add(new { tick, ball = ReadBody(ball), targets = Array.ConvertAll(bodies, ReadBody) });
+                    samples.Add(new { tick, ball = ReadBody(ball), targets = pose ? Array.ConvertAll(bodies, DetailedBody) : Array.ConvertAll(bodies, ReadBody) });
             }
             return new { name, level = cans ? 3 : 2, blocks, mass, inertia = new[] { xx, yy, zz }, start = start.Array(),
                 velocity = velocity.Array(), spin = spin.Array(), initial, contacts, samples };
@@ -689,12 +689,12 @@ internal static class SuzanneNewtonProbe
         var sampleTicks = new[] { 1, 2, 3, 4, 5, 6, 12, 20, 30 };
         var point = new[] { new Vector(5, 3.5f, 7.5f) };
         var cases = new[] {
-            ImpactTrace(rows, "fast-high-x", true, new Vector(4, 3.72f, 7.5f), new Vector(18, 0, 0), rest, point, sampleTicks, true),
-            ImpactTrace(rows, "fast-high-z", true, new Vector(5, 3.72f, 6.5f), new Vector(0, 0, 18), rest, point, sampleTicks, true),
-            ImpactTrace(rows, "fast-rim-x", true, new Vector(4, 3.84f, 7.5f), new Vector(20, 0, 0), rest, point, sampleTicks, true),
-            ImpactTrace(rows, "fast-rim-z", true, new Vector(5, 3.84f, 6.5f), new Vector(0, 0, 20), rest, point, sampleTicks, true),
-            ImpactTrace(rows, "hard-rim-z", true, new Vector(5, 3.83f, 6.5f), new Vector(0, 0, 35), rest, point, sampleTicks, true),
-            ImpactTrace(rows, "fast-stack-z", true, new Vector(5, 3.72f, 6.5f), new Vector(0, 0, 18), rest, CokeStack(), sampleTicks, true),
+            ImpactTrace(rows, "fast-high-x", true, new Vector(4, 3.72f, 7.5f), new Vector(18, 0, 0), rest, point, sampleTicks, true, pose: true),
+            ImpactTrace(rows, "fast-high-z", true, new Vector(5, 3.72f, 6.5f), new Vector(0, 0, 18), rest, point, sampleTicks, true, pose: true),
+            ImpactTrace(rows, "fast-rim-x", true, new Vector(4, 3.84f, 7.5f), new Vector(20, 0, 0), rest, point, sampleTicks, true, pose: true),
+            ImpactTrace(rows, "fast-rim-z", true, new Vector(5, 3.84f, 6.5f), new Vector(0, 0, 20), rest, point, sampleTicks, true, pose: true),
+            ImpactTrace(rows, "hard-rim-z", true, new Vector(5, 3.83f, 6.5f), new Vector(0, 0, 35), rest, point, sampleTicks, true, pose: true),
+            ImpactTrace(rows, "fast-stack-z", true, new Vector(5, 3.72f, 6.5f), new Vector(0, 0, 18), rest, CokeStack(), sampleTicks, true, pose: true),
         };
         var world = NewtonCreate();
         var free = new List<object>();
@@ -705,7 +705,7 @@ internal static class SuzanneNewtonProbe
             NewtonBodySetOmega(body, ref omega);
             for (int tick = 1; tick <= 6; tick++) {
                 NewtonUpdate(world, Tick);
-                free.Add(new { tick, body = ReadBody(body) });
+                free.Add(new { tick, body = DetailedBody(body) });
             }
         } finally { NewtonDestroy(world); }
         Console.WriteLine(new JavaScriptSerializer().Serialize(new { version, dt = Tick, cases, free }));

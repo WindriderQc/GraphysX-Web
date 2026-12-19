@@ -1303,6 +1303,46 @@ puis après sauvegarde et réouverture à froid du Studio.
 
 
 
+### Orientation des canettes pendant les chocs rapides
+
+Le banc `--arduino-can-spin` conserve désormais la base de rotation
+Newton, en plus de sa vitesse angulaire. Dans `dgBody.cpp:298–316`,
+Newton réduit la vitesse angulaire par facteurs de 0,9 avant
+d'intégrer l'orientation. Rapier limitait déjà cette vitesse, mais
+avait intégré la pose avec une rotation plus importante.
+
+Pour les canettes Level 3 marquées par les contacts source, le pas
+physique conserve la pose initiale. Lorsqu'une réduction est nécessaire,
+il applique au cylindre la rotation limitée autour de l'axe monde.
+Les petites rotations et les autres scènes suivent leur solveur
+actuel. Le rendu et le collider utilisent la même pose corrigée.
+
+| Mesure RMS face à Newton | PR #249 | Après |
+| --- | ---: | ---: |
+| Rotation libre à 90 rad/s, six pas | 43,88° | 0,073° |
+| Orientation, moyenne des six chocs rapides | 52,94° | 37,04° |
+| Position, moyenne des six chocs rapides | 0,643 | 0,436 |
+
+Le déplacement lors de la poussée lente reste à 0,067 unité RMS et
+celui par l'extrémité à 0,152. Les poussées latérale et rasante de la
+canette couchée gardent respectivement 0,507 et 1,779 unité d'écart.
+Le statique 0,9 appliqué aux deux paires bille-canette et canette-sol
+a été essayé sur les contacts adhérents. Il n'améliore pas ces témoins
+et réduit fortement la durée de contact sur la course. Le réglage de
+la PR #249 est conservé.
+
+Les chocs rapides sont des témoins contrôlés. Le tir extrême à
+35 unités/s conserve un écart de vitesse angulaire plus élevé
+(45,89 rad/s RMS contre 7,80 dans la PR #249), malgré une meilleure
+pose. L'écart global des hauteurs des douze chutes passe de 0,241
+à 0,247, sous le seuil existant. Le rejeu des 1 626 commandes conserve
+les trois passages 401/1013/1502 et ses 127 pas de contact.
+Le tour immédiat conserve 391/978/1500, 148 contacts et 146 avec
+impact et support. Les deux départs retardés finissent aussi,
+aux pas 421/1004/1508 et 415/991/1492.
+
+
+
 ## Les helpers d’ArduinoGUI retrouvés
 
 Le dépôt historique du Datalake, à la révision `e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d`,
