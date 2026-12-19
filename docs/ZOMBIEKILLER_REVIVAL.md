@@ -16,7 +16,7 @@ sont contrôlés octet par octet. La publication vérifie séparément les octet
   visée intérieure indépendante, saut permis après contact avec le sol.
 - `Scene3D/GamePlayScreen.cpp` : `SuperCage.x`, `FireArrow800.jpg`, tir B avec
   `metal13.jpg`, rayon de projectile 0,15 et masse 1 ; dix sphères Human bleues.
-- `Human.cpp` : marche aléatoire, changement de direction tous les 20 appels,
+- `Human.cpp` : marche aléatoire, changement de direction tous les 21 appels,
   angle aléatoire de ±40°, billboard de flamme optionnel.
 - Le cycle de `Scene.cpp` et de `GraphysX/SceneEditor.cpp` charge les mêmes 50 PNG
   à 15 images/s. Le dossier exact `StockRoom/Flames/256x256/50 frames` est conservé
@@ -31,6 +31,31 @@ bille dans les courses ; un jeu natif de chasse autonome avec IA d’infection a
 n’est pas établi. Les humanoïdes de la première reprise web étaient procéduraux.
 La chasse actuelle reprend cette reconstruction web en utilisant les sphères natives ;
 elle ne prétend pas retrouver des modèles Human/Zombie détaillés qui ne sont pas attestés.
+
+### Du menu aux acteurs
+
+Sur `f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25`, Scene3D/App.cpp
+enregistre les écrans. MainMenuScreen.cpp:77 et SelectRaceScreen.cpp:60
+mènent à GameplayScreen::onEntry. GamePlayScreen.cpp:397–448 crée la
+bille et dix Human. À partir de la ligne 184, la mise à jour rejoint
+GraphysX_1/Scene.cpp:191–210 et sa boucle sur les entités.
+Human.h initialise frameCount à zéro. Human.cpp:35–44 l’incrémente
+vingt fois, tourne à l’appel suivant, puis repart de zéro. Le champ
+historique `humanDirectionFrames` du manifeste v2 conserve la valeur
+du seuil. Les nouvelles chasses utilisent 21/60 s par changement,
+une conversion Web à 60 Hz. Les anciens intervalles enregistrés restent
+prioritaires. Le B de GamePlayScreen.cpp:306–312 passe 1000 à shotBullet
+pour la durée comptée en mises à jour. La chasse Web garde sa seconde
+de durée de vie adaptée.
+
+Dans l’autre dépôt (`e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d`),
+ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs et GfxNet/Zk.cpp relient le joueur au moteur.
+GraphysX/ZombieKiller.cpp:114–120 garde le tir en commentaire.
+La recherche de `*zombie*` dans les chemins de toutes les références Git
+locales des deux dépôts retrouve les sources et des objets compilés.
+La déclaration vZombies de Scene3D/GamePlayScreen.h ne suffit pas à
+établir une création de zombies. Aucun lancement d’une chasse autonome
+ni modèle détaillé associé n’a été identifié.
 
 ## Adaptations actuelles
 

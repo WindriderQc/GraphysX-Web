@@ -97,7 +97,7 @@ int main(int argc, char** argv) {
             target = body(world, hull, def, 0, 0, 0, 2, 1);
             NewtonBodySetOmega(target, planeSpin);
         }
-        auto player = obstacle == 3
+        auto player = obstacle >= 3
             ? body(world, cook(world, xyz), def, start[0], start[1], start[2], 2, 1)
             : body(world, NewtonCreateSphere(world, .3f, 0, nullptr), ball, start[0], start[1], start[2], 1, .3f);
         if (obstacle >= 2) NewtonBodySetForceAndTorqueCallback(player, gravity);
@@ -105,7 +105,8 @@ int main(int argc, char** argv) {
         NewtonBodySetOmega(player, spin);
         printf("case %s %.9g %.9g\n", name, NewtonBodyGetMaxRotationPerStep(player), NewtonBodyGetMaxRotationPerStep(target));
         // Zero external forces isolate momentum exchange from the board and spline.
-        for (int t = 0; t <= 72; ++t) {
+        // Target 4 repeats the aircraft drop through five seconds of floor contacts.
+        for (int t = 0; t <= (obstacle == 4 ? 300 : 72); ++t) {
             if (t) NewtonUpdate(world, step);
             auto j = NewtonBodyGetFirstContactJoint(player);
             printf("%d %d", t, j && NewtonJointIsActive(j) ? NewtonContactJointGetContactCount(j) : 0);

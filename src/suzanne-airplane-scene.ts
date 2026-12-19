@@ -2,7 +2,7 @@ import { Euler, Quaternion, Vector3 } from "three";
 import type { AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 import source from "./content/suzanne-airplane.json";
 import airframe from "./content/suzanne-airframe-faces.json";
-import { SCENE3D_DAMPING, SCENE3D_ROTATION_TAG } from "./scene3d-contacts";
+import { SCENE3D_DAMPING, SCENE3D_LANDING_TAG, SCENE3D_ROTATION_TAG } from "./scene3d-contacts";
 
 export const SUZANNE_AIRPLANE_ID = "native-suzanne-airplane";
 export const SUZANNE_AIRFRAME_ID = "native-suzanne-airplane-body";
@@ -60,7 +60,7 @@ export function suzanneAirplaneEntities(): AgentWorldEntityDefinition[] {
         friction: body.kineticFriction ** 2 / .8, restitution: .30 ** 2 / .5,
         linearDamping: SCENE3D_DAMPING, angularDamping: SCENE3D_DAMPING,
       },
-      castShadow: false, tags: ["suzanne-airframe", SCENE3D_ROTATION_TAG],
+      castShadow: false, tags: ["suzanne-airframe", SCENE3D_ROTATION_TAG, SCENE3D_LANDING_TAG],
     },
     { id: guideId, type: "group", label: "Trajet de l’avion · segments jaunes", tags: [SUZANNE_FLIGHT_TAG] },
   ];

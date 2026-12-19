@@ -117,6 +117,7 @@ export class RapierPhysicsEngine implements PhysicsEngine {
   private readonly forcedBodies = new Set<RigidBody>();
   private readonly bounceLimits = new Map<RapierBodyRecord, number>();
   private readonly rotationLimited = new Map<RapierBodyRecord, number>();
+  private readonly landingBodies = new Set<RapierBodyRecord>();
   private readonly canContacts = new Map<RapierBodyRecord, CanContactSettings>();
   private readonly materials = new Map<string, PhysicsMaterialDefinition>();
   private readonly defaultMaterial: PhysicsMaterialDefinition;
@@ -182,6 +183,8 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     const handle = Object.freeze({}) as PhysicsBodyHandle;
     const record = { body, colliders, trigger };
     this.bodies.set(handle, record);
+    if (definition.scene3dLanding && !trigger && definition.shapes.length === 1
+      && definition.shapes[0].kind === (dynamic ? "convex" : "box")) this.landingBodies.add(record);
     if (definition.bounceThreshold && !trigger) this.bounceLimits.set(record, definition.bounceThreshold);
     if (dynamic && rotationReduction !== undefined) this.rotationLimited.set(record, rotationReduction);
     const can = definition.shapes[0];
@@ -190,6 +193,15 @@ export class RapierPhysicsEngine implements PhysicsEngine {
       this.canContacts.set(record, { scale: definition.newtonCanContactScale, radius: can.radiusTop, halfHeight: can.height / 2 });
     }
     return handle;
+  }
+
+  resetEmptyWorld(): void {
+    this.assertLive();
+    if (this.bodies.size || this.characters.size || this.joints.size) return;
+    const previous = this.world;
+    this.world = new RAPIER.World(toRapierVector(previous.gravity));
+    this.accumulator = 0;
+    previous.free();
   }
 
   removeBody(handle: PhysicsBodyHandle): void {
@@ -201,6 +213,7 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     this.forcedBodies.delete(record.body);
     this.bounceLimits.delete(record);
     this.rotationLimited.delete(record);
+    this.landingBodies.delete(record);
     this.canContacts.delete(record);
     this.vehicles.remove(handle);
     this.world.removeRigidBody(record.body);
@@ -235,16 +248,66 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     this.joints.delete(handle);
   }
 
+  // Ball/ground and ball/plane both use calibrated pairs. Their geometric
+  // mean leaves plane/ground at 0.3125 friction and 0.18 restitution.
+  // Adjust only an isolated landing, preserving authored edits and strikes.
+  private prepareLandings(dt: number): () => void {
+    const changed = new Map<Collider, [number, number]>();
+    const original = (c: Collider) => Math.abs(c.friction() ** 2 - .3125) < 1e-6
+      && Math.abs(c.restitution() ** 2 - .18) < 1e-6;
+    this.world.propagateModifiedBodyPositionsToColliders();
+    for (const plane of this.landingBodies) {
+      if (!plane.body.isDynamic() || plane.body.isSleeping()) continue;
+      const hull = plane.colliders[0].collider;
+      if (!original(hull)) continue;
+      const velocity = plane.body.linvel();
+      // Only query the rest of a Suzanne scene near the floor.
+      let floor: Collider | undefined;
+      const travel = Math.hypot(velocity.x, velocity.y, velocity.z) * dt + .02;
+      for (const ground of this.landingBodies) {
+        if (!ground.body.isFixed()) continue;
+        const surface = ground.colliders[0].collider;
+        const hit = hull.contactCollider(surface, travel);
+        if (hit && hit.normal1.y < -.999 && original(surface)) {
+          floor = surface;
+          break;
+        }
+      }
+      if (!floor) continue;
+      let mixed = false;
+      for (const other of this.bodies.values()) {
+        if (other === plane || other.trigger) continue;
+        const v = other.body.linvel();
+        const reach = Math.hypot(v.x - velocity.x, v.y - velocity.y, v.z - velocity.z) * dt + .02;
+        if (other.colliders.some(({ collider }) => collider !== floor && hull.contactCollider(collider, reach))) {
+          mixed = true;
+          break;
+        }
+      }
+      if (mixed) continue;
+      changed.set(hull, [hull.friction(), hull.restitution()]);
+      hull.setFriction(.55 / floor.friction());
+      hull.setRestitution(.4 / floor.restitution());
+    }
+    return () => {
+      for (const [hull, [friction, restitution]] of changed) {
+        hull.setFriction(friction);
+        hull.setRestitution(restitution);
+      }
+    };
+  }
+
   // Rapier JS exposes collider coefficients, not a per-contact restitution override.
-  // For mixed simultaneous impacts preserve the faster rebound on that body.
+  // Multiplication allows either endpoint to suppress a slow rebound.
+  // Preserve both endpoints of fast pairs, including shared track colliders.
   private stepWithBounceThreshold(dt: number): void {
     const muted = new Map<Collider, number>();
+    const fast = new Set<Collider>();
     this.world.propagateModifiedBodyPositionsToColliders();
     for (const [actor, threshold] of this.bounceLimits) {
       if (!actor.body.isDynamic() || actor.body.isSleeping()) continue;
       const velocity = actor.body.linvel();
       for (const { collider } of actor.colliders) {
-        let slow = false, fast = false;
         for (const [other, limit] of this.bounceLimits) {
           if (other === actor) continue;
           const v = other.body.linvel();
@@ -256,13 +319,18 @@ export class RapierPhysicsEngine implements PhysicsEngine {
             if (!normal) continue;
             const approach = x * normal.x + y * normal.y + z * normal.z;
             if (approach <= 0) continue;
-            if (approach <= Math.max(threshold, limit)) slow = true;
-            else fast = true;
+            if (approach <= Math.max(threshold, limit)) {
+              muted.set(collider, collider.restitution());
+              muted.set(target.collider, target.collider.restitution());
+            } else {
+              fast.add(collider);
+              fast.add(target.collider);
+            }
           }
         }
-        if (slow && !fast) muted.set(collider, collider.restitution());
       }
     }
+    for (const collider of fast) muted.delete(collider);
     for (const collider of muted.keys()) collider.setRestitution(0);
     try { this.world.step(); }
     finally { for (const [collider, value] of muted) collider.setRestitution(value); }
@@ -283,12 +351,16 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     let substeps = 0;
     while (this.accumulator >= fixedTimeStep && substeps < maxSubSteps) {
       this.vehicles.step(fixedTimeStep);
+      const restoreLandings = this.landingBodies.size ? this.prepareLandings(fixedTimeStep) : undefined;
       const canStep = this.canContacts.size
         ? prepareCanContactStep(this.world, this.canContacts, this.bodies.values(), fixedTimeStep) : undefined;
       try {
         if (this.bounceLimits.size) this.stepWithBounceThreshold(fixedTimeStep);
         else this.world.step();
-      } finally { canStep?.restoreFriction(); }
+      } finally {
+        canStep?.restoreFriction();
+        restoreLandings?.();
+      }
       canStep?.finish();
       // dgBody::IntegrateVelocity reduces the whole vector repeatedly.
       // Rapier exposes the post-contact velocity after integrating the pose.
@@ -639,6 +711,7 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     this.bodies.clear();
     this.bounceLimits.clear();
     this.rotationLimited.clear();
+    this.landingBodies.clear();
     this.canContacts.clear();
     this.characters.clear();
     this.forcedBodies.clear();

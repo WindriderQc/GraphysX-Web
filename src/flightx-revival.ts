@@ -4,6 +4,8 @@ import type { AgentWorldDefinition, AgentWorldEntityDefinition, GraphysXAgentWor
 export const FLIGHTX_SOURCE = source;
 export const FLIGHTX_START: [number, number, number] = [0, source.presentation.liftY, 0];
 const scale = source.presentation.worldScale;
+// TV3DMoteur selects degrees. FlightXScene passes factor * PI / 180 * elapsed milliseconds.
+const degreesPerSecond = Math.PI / 180 * 1000;
 
 /** Preserve the source origins and relative transforms behind one disclosed world scale/lift. */
 export function buildRecoveredFlightX(): AgentWorldDefinition {
@@ -14,8 +16,10 @@ export function buildRecoveredFlightX(): AgentWorldDefinition {
       lighting: { source: "studio", intensity: .8, yawDegrees: 0, backgroundIntensity: 1, backgroundBlur: 0 } },
     entities: [
       { id: "flight-fill", type: "ambient-light", intensity: 1 },
-      { id: "flight-plane", type: "group", label: "FlightX · native forward, moderated Web rates", transform: { position: [...FLIGHTX_START] },
-        behaviors: [{ id: "flight-control", type: "flight", speed: 18, forwardAxis: "-z" }], tags: ["archive", "adapted-kinematics", "archive-motion"] },
+      { id: "flight-plane", type: "group", label: "FlightX · TV3D rotation, adapted Web speed", transform: { position: [...FLIGHTX_START] },
+        behaviors: [{ id: "flight-control", type: "flight", speed: 18, forwardAxis: "-z",
+          rollRateDegrees: .9 * degreesPerSecond, pitchUpDegrees: .4 * degreesPerSecond, pitchDownDegrees: .5 * degreesPerSecond }],
+        tags: ["archive", "adapted-kinematics", "archive-motion", "flightx-tv3d-axes"] },
       { id: "flight-plane-model", type: "model", parentId: "flight-plane", label: "Airplane.tvm · 48 original surface groups",
         asset: { id: source.models.airplane.id, url: source.models.airplane.url }, transform: { scale: [scale, scale, scale], rotationDegrees: [0, 0, 0] },
         tags: ["native-tvm", "source-origin-preserved", "source-orientation", "source-materials-pbr-adapter"] },

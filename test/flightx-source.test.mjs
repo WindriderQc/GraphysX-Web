@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Quaternion, Vector3 } from "three";
+import { importBrowserModule } from "./support/import-browser-module.mjs";
 import { readFileSync } from "node:fs";
 import { decodeFlightxTvm } from "../scripts/flightx-source.mjs";
 import { sourceSha256 } from "../scripts/impreza-source.mjs";
@@ -84,4 +86,23 @@ test("full native FlightX meshes, all 51 surface groups and six original BMPs re
     assert.equal(sourceSha256(readFileSync(new URL("../public" + url, import.meta.url))), texture.sha256);
     assert.ok(release.files.includes(url));
   }
+});
+
+test("TV3D combined pitch and bank use both pre-turn axes and the source degree conversion", async () => {
+  const { stepFlight } = await importBrowserModule(new URL("../src/agent-world-motion.ts", import.meta.url));
+  const { buildRecoveredFlightX } = await importBrowserModule(new URL("../src/flightx-revival.ts", import.meta.url));
+  const plane = buildRecoveredFlightX().entities.find(entity => entity.id === "flight-plane");
+  const pose = () => ({ position: new Vector3(), rotation: new Quaternion(), input: { pitch: 1, roll: 1, thrust: 0 } });
+  // probe-flightx-tv3d.cs XYZW, reflected across Z.
+  for (const [steps, expected] of [
+    [1, [-.0603146665, .008319981, .13639544, .9887817]],
+    [60, [-.0606950335, .0001386654, .136564031, .9887682]],
+  ]) {
+    const flight = pose();
+    for (let i=0; i<steps; i++) stepFlight(flight, plane.behaviors[0], 1/steps, plane.tags.includes("flightx-tv3d-axes"));
+    flight.rotation.toArray().forEach((value, i) => assert.ok(Math.abs(value-expected[i]) < .00001));
+  }
+  const legacy = pose();
+  stepFlight(legacy, { type: "flight", forwardAxis: "-z" }, 1);
+  assert.ok(legacy.rotation.y < 0 && Math.abs(legacy.rotation.z - Math.sin(.45)*Math.cos(.2)) < 1e-8);
 });

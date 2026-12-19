@@ -53,12 +53,13 @@ export function createRapierLapDriver(course, { AgentWorldRuntime, createAgentWo
 
 // A rules reset returns the player to spawn but leaves the falling stack
 // where it is. Replay from several real start delays with every entity present.
-export function createFullRapierLapDriver(course, { AgentWorldRuntime, createAgentWorldApi, advanceNativeBallThrottle }, delay) {
+export function createFullRapierLapDriver(course, { AgentWorldRuntime, createAgentWorldApi, advanceNativeBallThrottle }, delay, warmup = 0) {
   const runtime = new AgentWorldRuntime({ schema: course.scene.schema, id: "full", label: "ArduinoGUI", entities: [] });
   const api = createAgentWorldApi(runtime);
   try {
     assert.ok(api.load(course.scene).ok);
     api.pause(true);
+    for (let i = 0; i < warmup; i++) assert.ok(api.step(TICK_SECONDS).ok);
     // The browser reopens the authored board before comparing the lap.
     assert.ok(api.load(course.scene).ok);
     api.pause(true);
@@ -84,7 +85,8 @@ function driveRapier({ ball, scale, toSource }, runtime, api, advanceNativeBallT
       return {
         position: toSource(object.position.toArray()),
         velocity: api.query({ ids: [ball.id] })[0].physics.linearVelocity.map(value => value / scale),
-        touchingCans: cans.flatMap((can, index) => contacts.includes(runtime.entities.get(can.id).body) ? [index] : []),
+        touchingCans: cans.flatMap(can => contacts.includes(runtime.entities.get(can.id).body)
+          ? [Number(can.id.split("-").at(-1)) - 1] : []).sort((a, b) => a - b),
       };
     },
     close: () => runtime.dispose(),

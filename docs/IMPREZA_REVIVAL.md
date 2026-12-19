@@ -102,6 +102,23 @@ entities projected from the current chassis and suspension, including paused tel
 Absolute heading writes are rejected for vehicle rigs: heading follows the actual body.
 Host transient namespaces cannot be referenced by authored wheel attachments.
 
+AtmelCubx/AtmelCubx/Simulation.cpp:48 calls the player's ManageInput in
+CAR_MODE. Vehicule.cpp:205–278 and 301–336 choose Up before Down and
+Left before Right, then apply Right Control independently to both rear
+handbrakes (2000). Down commands negative rear torque. The keyboard
+and touch controls share those priorities, with Space retained as a Web
+shortcut. The browser test drives the actual chassis, measures four
+contacts, steering direction and brake deceleration, then checks opposite
+keys and releases while braking. The steering aid still reduces the
+45-degree limit at speed. Rapier suspension and grip remain adaptations.
+
+Yanik C++ BCKUP/RacinX and RacinX2 contain the same Vehicule branches.
+RacinX/Input.cpp:208–224 prioritizes the same arrows for strafe/walk.
+CarScene.cpp:106 sends SetEngineValues to opponents. This does not
+establish a matching live player input loop or working network races.
+The Web RacinX world uses the Atmel binding. InitSound in Vehicule.cpp
+does not supply an engine recording.
+
 Controllers follow body lifetime. Solver snapshots include their configuration, held
 controls, steering and wheel phases; backend tests verify exact continuation after a
 mid-turn restore and kinematic host suspension. Exported documents never retain held keys.

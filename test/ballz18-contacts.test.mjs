@@ -27,6 +27,7 @@ function simulate(trial, ticks, legacy = false) {
     if (trial.target === "ball") create(get("rival"), sphere, [0,0,0]);
     else if (trial.target === "box") create(get("wood"), {kind:"box",halfExtents:vec([1,1,1])}, source.source.cube.position);
     else create(get("level-0"), course, [0,0,0]);
+    if (trial.target === "mixed") create(get("rival"), sphere, [trial.position[0]+trial.velocity[0]*.1+1,.6,0]);
     const body = create(get("player"), sphere, trial.position, trial.velocity);
     const pose = {position:{},rotation:{}}, speed = {}, spin = {};
     for (let i = 0; i < ticks; i++) {
@@ -53,10 +54,21 @@ test("the old 60 Hz pair already works at speed but bounces on a soft landing", 
 
 test("Level01 matches isolated PhysX contact samples within the measured tolerance", () => {
   assert.equal(digest, reference.inputSha256);
-  assert.equal(trials.length,18);
+  assert.equal(trials.length,22);
   for (const trial of trials) {
     const expected = reference.samples[trial.name];
     const sample = simulate(trial,expected[0]);
+    if (trial.target === "mixed") {
+      // The track and the second rubber sphere start five steps away.
+      // PhysX and Rapier solve the coupled friction constraints differently.
+      const error = start => Math.hypot(...sample.slice(start,start+3).map((v,i)=>v-expected[start+i]));
+      assert.ok(error(1) < .03 && error(4) < .41 && error(7) < .86, trial.name);
+      if (trial.name === "mixed-4-1.9") {
+        assert.ok(Math.abs(sample[5]) < .14 && Math.abs(sample[9]-expected[9]) < .01);
+      }
+      if (trial.name.endsWith("-4")) assert.ok(Math.abs(sample[5]-1) < .03);
+      continue;
+    }
     // Compare all three components of position, velocity and spin. The drop is
     // sampled during the first rebound. Rolling contacts accumulate solver drift.
     const limits = trial.name === "drive" ? [.01,.1,.09] :

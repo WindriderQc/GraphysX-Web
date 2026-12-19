@@ -351,6 +351,29 @@ le solveur Web donne 10,87 rad/s contre 4,67 et une erreur de vitesse de
 extrêmes sont des entrées de banc, sans preuve qu’une conduite ordinaire
 les atteignait.
 
+#### Rebond de l’avion sur cinq secondes
+
+Le [banc de chute](../scripts/fixtures/suzanne-landing.json) part de
+(5, 5, 5), à plat et au repos, avec la coque à 16 faces. La cible 4
+prolonge la chute à 300 pas de 1/60 s. Le fichier conserve le SHA-256
+de la sortie complète et 30 états, dont chaque pas de 54 à 76.
+Les joints Newton redeviennent actifs aux pas 55, 59, 61, 71, 73, 80,
+82 et 86. Rapier passe de 55 et 57 à 55, 58, 62, 67, 72 et 75.
+
+Le réglage bille-avion combiné à celui de la bille au sol donnait
+0,3125 de frottement et 0,18 de restitution pour avion-sol. Sur les
+deux nouvelles scènes Suzanne, le marqueur `scene3d-airframe-landing`
+lie la coque et le plancher. Pour un contact isolé sur le dessus, avec
+les coefficients d’origine, le solveur applique temporairement 0,55
+de frottement (ajustement Web) et 0,4 de restitution à la paire.
+Le premier choc garde le pas 55. Sur les échantillons, l’erreur RMS
+de position passe de 1,218 à 0,193 unité et celle de vitesse de 3,922
+à 0,995 unité/s. L'écart final passe de 1,983 à 0,293 unité.
+L’erreur RMS de rotation augmente de 3,427 à 3,758 rad/s. Les contacts
+mixtes, les anciennes sauvegardes sans marqueur et les coefficients
+édités conservent leurs réglages. Les 25 témoins précédents gardent
+le premier pas de choc ou son absence.
+
 #### Reproduire les mesures
 
 Depuis le dépôt Web, utiliser un dossier de travail extérieur aux archives.
@@ -371,8 +394,9 @@ g++ -std=c++11 -O1 -fpermissive -fPIC -msse4.1 -DNDEBUG -D_POSIX_VER_64 -D_NEWTO
   engine/{core,meshUtil,physics,newton}/*.cpp "$WEB/scripts/probe-suzanne-extremes.cpp" -pthread -o replay
 ./replay faces.bin < cases.txt > traces.txt
 ./replay vertices.bin < cases.txt > control.txt
+echo "drop-chain 4 5 5 5 0 0 0 0 0" | ./replay faces.bin > chain.txt
 cd "$WEB"
-node scripts/vendor-suzanne-extremes.mjs --check "$ARCHIVE" "$WORK"
+node scripts/vendor-suzanne-extremes.mjs --check "$ARCHIVE" "$WORK" --landing
 node scripts/probe-suzanne-contacts.mjs scripts/fixtures/suzanne-contacts.json "$WORK/result.json"
 node scripts/verify.mjs --wait --checks=native-gameplay-suzanne-contacts
 ```
@@ -1033,7 +1057,7 @@ complète vaut 0,832 unité et le pic 2,106. Chromium rejoue les six
 séquences dans le jeu et après modification de la caméra, sauvegarde et
 réouverture à froid du Studio, sans réordonner les entités sauvegardées.
 
-### Contacts des canettes avec les plateformes
+### Contacts des canettes avec les plateformes (PR #247)
 
 Le mode `--arduino-platform-witness <StockRoom>` du
 [banc x86](../scripts/probe-suzanne-newton.cs) mesure six situations
@@ -1117,6 +1141,56 @@ simultané et les instants d'endormissement continuent à différer.
 
 Le navigateur reprend le témoin de chute centrée après les trois essais
 d'effondrement, dans le jeu et après la réouverture à froid du Studio.
+
+### Reprise des contacts bille-canettes après la PR #247
+
+Le saut direct de 0,9 à 0,5 dès qu'un appui glissait réduisait les
+contacts bille-canette de 39 à 3 pas sur les 1 626 commandes enregistrées.
+Le [calcul Rapier](../src/physics/rapier-can-contacts.ts) garde le seuil
+Newton de 0,3 unité/s et les protections de la bille et des appuis.
+Il retient l'impulsion positive du pas précédent jusqu'à deux tolérances
+de contact (2/1024 unité source). Un point adhérent maintient la friction
+statique. Sinon la moyenne du glissement pondérée par l'impulsion pilote
+une rampe linéaire jusqu'à 0,5 à 1,8 unité/s. Chaque cylindre éveillé
+contribue aux deux participants de son contact. Cette rampe et cette
+fenêtre sont des ajustements Web. Les coefficients sont restaurés à la
+fin du pas, sans modifier la restitution ni la commande enregistrée.
+
+Le relevé utilise maintenant le numéro de canette moins un, indépendamment
+de l'ordre lexical du document où 10 précédait 2. Newton compte 209 pas
+avec au moins un joint bille-canette. Rapier en retrouve **123**, dont
+36 avec la même canette au même pas. La bille touche surtout la n° 8.
+Les passages arrivent à 401, 1013 et 1492 contre 401, 992 et 1526.
+Sur les échantillons espacés du tour, l'erreur RMS de position remonte
+de 0,783 à 0,834 unité. Sur la trace complète elle vaut 0,751, avec un
+pic de 1,695. Les départs à 0, 4 et 20 pas franchissent les trois portes
+à 390/976/1476, 431/1009/1510 et 422/999/1499, identiques après inversion
+du document et 60 pas de simulation avant rechargement. Les chutes centrée et au bord restent à 0,020 et 0,071.
+
+Un premier essai Chromium à froid a fini au pas 1767. À commandes égales,
+charger quatre boîtes avant le plateau suffisait à perdre la dernière
+porte dans le banc Node. Rapier réutilisait les emplacements libérés.
+Un chargement complet de ce profil marqué recrée maintenant le monde
+physique vide et remet son accumulateur à zéro. Un redémarrage de la
+course seule garde la pile en place. Les huit historiques testés donnent
+le même tour immédiat. Le navigateur exige désormais les mêmes trois
+passages dans le jeu et après modification de la caméra dans le Studio.
+
+Dans `ArduinoGUI/ArduinoGUI/ScreenSys/BallZScreen.cs:45–133`, le terrain
+précède les anneaux, le contrôle de tour, la piste de décollage, la bille
+et les canettes. `GraphysX/RingSys.cpp:60` parcourt ringPosList et
+`GraphysX/LapChecker.cpp:14–38` construit l’arrivée avant le mi-tour.
+Rapier place les capteurs Web à ces étapes. Il enregistre le plancher
+continu avant les cellules pour stabiliser les appuis, une adaptation
+par rapport au C# qui ajoute le plancher après BuildASCIIScene.
+
+Sur les douze chutes de 60 secondes, l'écart RMS des hauteurs triées
+descend encore de 0,290 à **0,241** unité. Le classement ne garantit
+pas la pose de chaque canette. Entre une et cinq quittent le plateau,
+contre une ou deux dans Newton. Le nombre de corps endormis et les
+contacts simultanés restent différents. Le contrôle du tour et celui
+des chutes sont indépendants dans
+[les tests de composition](../test/native-gameplay-composition.test.mjs).
 
 ## Les helpers d’ArduinoGUI retrouvés
 

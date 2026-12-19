@@ -4,7 +4,7 @@ import { ARCHIVE_MILKYWAY_CONSTANTS as milkyWay } from "./archive-milkyway";
 import { SUZANNE_SCALE, suzanneWorldPosition } from "./suzanne-airplane-scene";
 import { NATIVE_BALL_MAX_TORQUE, NATIVE_BALL_REFERENCE_HZ } from "./native-ball-mouse-drive";
 import motion from "./content/arduino-human-motion.json";
-import { SCENE3D_DAMPING, SCENE3D_ROTATION_TAG } from "./scene3d-contacts";
+import { SCENE3D_DAMPING, SCENE3D_LANDING_TAG, SCENE3D_ROTATION_TAG } from "./scene3d-contacts";
 
 export const SCENE3D_PLANET_TAG = "scene3d-planets";
 export const SCENE3D_MUSIC_TAG = "scene3d-score-audio";
@@ -43,6 +43,7 @@ export function scene3dPlayerEntities(entities: AgentWorldEntityDefinition[], su
     // the 0.3 override to the BALL/GROUND pair in the created world.
     if (entity.physics?.material === "ground" && entity.tags?.includes("floor")) return {
       ...entity,
+      tags: [...entity.tags, SCENE3D_LANDING_TAG],
       // Scene::addFloor and PhysGeom::loadBody put the top at -0.05
       // and the centre another half thickness below it.
       geometry: { ...entity.geometry, height: 2 * scale },

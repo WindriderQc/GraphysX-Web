@@ -181,11 +181,12 @@ async function compareSuzanne() {
   assert.ok(byName("floor-resolved-id-control") > byName("floor") + .05);
   assert.ok(byName("wall-resolved-id-control") < byName("wall") - .025);
   const aircraft = compareLegacyAirframe();
-  const { compareExtremes } = await import("./probe-suzanne-extremes.mjs");
-  const extremes = await compareExtremes({ RapierPhysicsEngine, current, airframe, scale,
-    plane: suzanneAirplaneEntities().find(item => item.id === SUZANNE_AIRFRAME_ID) });
+  const { compareExtremes, compareLanding } = await import("./probe-suzanne-extremes.mjs");
+  const config = { RapierPhysicsEngine, current, airframe, scale,
+    plane: suzanneAirplaneEntities().find(item => item.id === SUZANNE_AIRFRAME_ID) };
+  const extremes = compareExtremes(config), landing = compareLanding(config);
   if (outputFile) await writeFile(outputFile, JSON.stringify({
-    newtonVersion: native.version, scale, groups: native.cases[0].groups, current, cases, aircraft, extremes,
+    newtonVersion: native.version, scale, groups: native.cases[0].groups, current, cases, aircraft, extremes, landing,
   }, null, 2) + "\n");
   console.table(cases.map(({ name, newton, rapierBefore, rapierAfter }) => ({
     name, newtonBounce: newton.rebound.toFixed(3), before: rapierBefore?.rebound.toFixed(3), after: rapierAfter?.rebound.toFixed(3),

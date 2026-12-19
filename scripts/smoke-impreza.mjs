@@ -91,8 +91,16 @@ try {
   assert.ok(turn.player[0] > forward.player[0] + .2, "Front steering turns the actual car right");
   const turnedError = await wheelAlignment(page); assert.ok(turnedError < 1e-8);
   assert.ok(await page.evaluate(() => { const q = window.__GRAPHYSX_HOST__.world.getEntityObject("impreza-player").quaternion; return 1 - 2 * (q.x * q.x + q.z * q.z); }) > .8, "Digital steering remains upright at speed");
-  await driveKeys(page, ["Space"], 2);
+  await driveKeys(page, ["ControlRight"], 2);
   assert.ok(Math.abs((await read(page)).vehicle.speed) < Math.abs(turn.vehicle.speed) * .5, "Rear handbrake slows the vehicle");
+  await page.evaluate(() => window.__GRAPHYSX__.pause(false));
+  for (const key of ["ControlRight", "ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"]) await page.keyboard.down(key);
+  assert.deepEqual((await read(page)).controls, { thrust: 1, turn: -1, brake: 1 });
+  for (const key of ["ArrowUp", "ArrowLeft", "ControlRight"]) await page.keyboard.up(key);
+  assert.deepEqual((await read(page)).controls, { thrust: -1, turn: 1, brake: 0 });
+  for (const key of ["ArrowRight", "ArrowDown"]) await page.keyboard.up(key);
+  await page.keyboard.down("Space"); assert.equal((await read(page)).controls.brake, 1); await page.keyboard.up("Space");
+  await page.evaluate(() => window.__GRAPHYSX__.pause(true));
   await page.waitForTimeout(500); await capture(page, "impreza-driving-desktop");
   console.log("PASS Impreza: native hull, clear-lane keyboard drive/turn/brake and attached wheels.");
   await page.evaluate(() => window.__GRAPHYSX__.pause(false)); await page.keyboard.down("ArrowUp");

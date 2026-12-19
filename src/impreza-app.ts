@@ -42,14 +42,16 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
       </details>
       <p class="gx-impreza-help">Glisse pour regarder · molette pour zoomer</p>
     </section>
-    <section class="gx-impreza-dashboard" aria-label="Conduite" hidden><div><small>IMPREZA STi</small><b><span data-impreza-speed>0</span> <em>km/h</em></b><span data-impreza-contact>4 roues au sol</span></div><p>↑ / Z / W : accélérer · ↓ / S : reculer<br>← / Q / A et → / D : tourner · Espace : frein<br>R : départ · P / Échap : pause</p><div class="gx-impreza-drive-actions"><button type="button" data-impreza-pause>Pause</button><button type="button" data-impreza-reset aria-label="Revenir au départ">Au départ</button><button type="button" data-impreza-inspect>Regarder le modèle</button></div><p role="status" data-impreza-drive-status></p></section>
+    <section class="gx-impreza-dashboard" aria-label="Conduite" hidden><div><small>IMPREZA STi</small><b><span data-impreza-speed>0</span> <em>km/h</em></b><span data-impreza-contact>4 roues au sol</span></div><p>↑ / Z / W : accélérer · ↓ / S : reculer<br>← / Q / A et → / D : tourner · Ctrl droit / Espace : frein<br>R : départ · P / Échap : pause</p><div class="gx-impreza-drive-actions"><button type="button" data-impreza-pause>Pause</button><button type="button" data-impreza-reset aria-label="Revenir au départ">Au départ</button><button type="button" data-impreza-inspect>Regarder le modèle</button></div><p role="status" data-impreza-drive-status></p></section>
     <div class="gx-impreza-touch" aria-label="Commandes tactiles" hidden><div><button type="button" data-impreza-input="left" aria-label="Tourner à gauche">←</button><button type="button" data-impreza-input="right" aria-label="Tourner à droite">→</button></div><div><button type="button" data-impreza-input="brake">Frein</button><button type="button" data-impreza-input="reverse" aria-label="Reculer">↓</button><button type="button" data-impreza-input="forward" aria-label="Accélérer">↑</button></div></div>`;
   const find = <T extends HTMLElement = HTMLElement>(selector: string): T => surface.querySelector<T>(selector)!;
   const player = () => api.query({ ids: [IMPREZA_PLAYER] })[0];
   const send = () => {
-    controls.thrust = Number([...held.values()].includes("forward")) - Number([...held.values()].includes("reverse"));
-    controls.turn = Number([...held.values()].includes("right")) - Number([...held.values()].includes("left"));
-    controls.brake = Number([...held.values()].includes("brake"));
+    // CLVehicule::ManageInput gives acceleration and left steering priority.
+    const actions = [...held.values()];
+    controls.thrust = actions.includes("forward") ? 1 : actions.includes("reverse") ? -1 : 0;
+    controls.turn = actions.includes("left") ? -1 : actions.includes("right") ? 1 : 0;
+    controls.brake = Number(actions.includes("brake"));
     if (ready) api.steerLive(IMPREZA_PLAYER, controls);
   };
   const release = () => { held.clear(); send(); };
@@ -119,9 +121,10 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
     api.pause(true); frame(); api.select([IMPREZA_PLAYER]); onStudio();
   });
   surface.querySelectorAll<HTMLButtonElement>("[data-impreza-world]").forEach(button => button.addEventListener("click", () => rebuild(button.dataset.imprezaWorld as ImprezaWorldId)));
-  const keyAction = (code: string) => ({ ArrowUp: "forward", KeyW: "forward", KeyZ: "forward", ArrowDown: "reverse", KeyS: "reverse", ArrowLeft: "left", KeyA: "left", KeyQ: "left", ArrowRight: "right", KeyD: "right", Space: "brake" })[code];
+  const keyAction = (code: string) => ({ ArrowUp: "forward", KeyW: "forward", KeyZ: "forward", ArrowDown: "reverse", KeyS: "reverse", ArrowLeft: "left", KeyA: "left", KeyQ: "left", ArrowRight: "right", KeyD: "right", ControlRight: "brake", Space: "brake" })[code];
   const keyDown = (event: KeyboardEvent) => {
-    if (mode !== "drive" || event.ctrlKey || event.altKey || event.metaKey || (event.target instanceof HTMLElement && (event.target.matches("input,textarea,select") || event.target.isContentEditable))) return;
+    const handbrake = event.code === "ControlRight" || (held.has("key:ControlRight") && event.code.startsWith("Arrow"));
+    if (mode !== "drive" || (event.ctrlKey && !handbrake) || event.altKey || event.metaKey || (event.target instanceof HTMLElement && (event.target.matches("input,textarea,select") || event.target.isContentEditable))) return;
     if (event.code === "Space" && event.target instanceof HTMLButtonElement) return;
     const action = keyAction(event.code);
     if (action) { event.preventDefault(); if (!clock().paused) { held.set(`key:${event.code}`, action); send(); } }

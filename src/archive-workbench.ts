@@ -69,8 +69,9 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
   if (id === "flightx") {
     const held = new Set<string>();
     const pilot = (): void => {
-      host.api.pilotLive("flight-plane", { roll: Number(held.has("ArrowLeft")) - Number(held.has("ArrowRight")),
-        pitch: Number(held.has("ArrowUp")) - Number(held.has("ArrowDown")), thrust: Number(held.has("KeyW")) - Number(held.has("KeyS")), airbrake: held.has("Space") });
+      host.api.pilotLive("flight-plane", { roll: held.has("ArrowLeft") ? 1 : held.has("ArrowRight") ? -1 : 0,
+        pitch: held.has("ArrowUp") ? 1 : held.has("ArrowDown") ? -1 : 0,
+        thrust: held.has("KeyW") ? 1 : held.has("KeyS") ? -1 : 0, airbrake: held.has("Space") });
     };
     const clear = (): void => { held.clear(); pilot(); };
     const resetFlight = (): void => {

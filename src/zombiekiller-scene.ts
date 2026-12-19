@@ -48,5 +48,6 @@ export function buildZombieKiller(source: ZombieSource): AgentWorldDefinition {
   return { schema: "graphysx.agent-world/v2", id: ZOMBIE_ID, label: "ZombieKiller · La chasse retrouvée", entities,
     environment: { background: "#10252c", ground: { visible: false, size: 60, color: "#132b30", grid: false, gridColor: "#597875" }, physics: { gravity: [0, -9.81, 0] } },
     rules: { schema: "graphysx.agent-rules/v1", subjectId: ZOMBIE_PLAYER, spawn: { entityId: ZOMBIE_PLAYER, position: [0, 1.25, 11] },
-      hunt: { actors, bounds: [-13.5, 13.5, -13.5, 13.5], seed: 1979, wanderSeconds: 1 / 3, turnDegrees: 40, humanThrust: 3.4 / 4.6, infectionRadius: .85, infectionGraceSeconds: 3, squashRadius: 1.3, projectileLifeSeconds: 1, projectileHitRadius: .65 } } };
+      // Human::update increments 0..19 and rotates on the next call. Map calls to 60 Hz.
+      hunt: { actors, bounds: [-13.5, 13.5, -13.5, 13.5], seed: 1979, wanderSeconds: 21 / 60, turnDegrees: 40, humanThrust: 3.4 / 4.6, infectionRadius: .85, infectionGraceSeconds: 3, squashRadius: 1.3, projectileLifeSeconds: 1, projectileHitRadius: .65 } } };
 }

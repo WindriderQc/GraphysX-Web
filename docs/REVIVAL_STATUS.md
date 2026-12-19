@@ -5,6 +5,14 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Contacts, acteurs et pilotage du 18 décembre 2026
+
+- [ArduinoGUI](NATIVE_GAMEPLAY_REVIVAL.md#reprise-des-contacts-bille-canettes-après-la-pr-247) retrouve 123 pas de contact sur le tour enregistré, contre 3 dans la PR #247 et 209 dans Newton. Les douze chutes passent de 0,290 à 0,241 unité d’écart RMS des hauteurs.
+- [Suzanne](NATIVE_GAMEPLAY_REVIVAL.md#rebond-de-lavion-sur-cinq-secondes) réduit l’écart de position pendant la chute. La vitesse angulaire et la séquence des rebonds divergent encore.
+- [BallZ18](BALLZ18_REVIVAL.md) couvre 22 essais PhysX. Le mouvement animé sur NavMesh demande un témoin Unity.
+- [ZombieKiller](ZOMBIEKILLER_REVIVAL.md) reprend le cycle de 21 appels de Human. La chasse reste une création Web.
+- [Impreza](IMPREZA_REVIVAL.md) retrouve Ctrl droit et les priorités des touches. [FlightX](FLIGHTX_REVIVAL.md) reproduit les quaternions TV3D de la visite source. Les quatre modes modernes conservent leur pilotage.
+
 ## Contacts des canettes et plateformes du 18 décembre 2026
 
 Les [six essais sur le plateau](NATIVE_GAMEPLAY_REVIVAL.md#contacts-des-canettes-avec-les-plateformes)

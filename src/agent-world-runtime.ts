@@ -1,7 +1,7 @@
 import { resolveAgentAppearance, type AgentAppearance } from "../server/agent-appearance.mjs";
 import { LOCAL_SCENE_PREFIX } from "./local-scenes";
 import { BALLZ18_BOUNCE_THRESHOLD, BALLZ18_CONTACT, BALLZ18_GROUND, BALLZ18_STEP } from "./ballz18-contacts";
-import { SCENE3D_ROTATION_TAG } from "./scene3d-contacts";
+import { SCENE3D_LANDING_TAG, SCENE3D_ROTATION_TAG } from "./scene3d-contacts";
 import { ARDUINO_CAN_ROTATION_REDUCTION, ARDUINO_CAN_ROTATION_TAG, ARDUINO_CAN_SUPPORT_TAG, orderArduinoCanEntities } from "./arduino-can-contacts";
 import type { NativeEmitterAnimationState } from "./native-emitter-animation";
 import { huntSteering, huntContacts, huntShotHit, HUNT_HUMAN, HUNT_ZOMBIE, HUNT_DEFEATED, type HuntActor, type HuntVector } from "./agent-world-hunt";
@@ -3005,6 +3005,7 @@ export class AgentWorldRuntime {
     if (patch.ephemeral !== undefined) definition.ephemeral = patch.ephemeral;
     const hadUnityContact = definition.tags.includes(BALLZ18_CONTACT);
     const hadRotationLimit = newtonRotationLimit(definition.tags);
+    const hadLanding = definition.tags.includes(SCENE3D_LANDING_TAG);
     const hadCanSupport = definition.tags.includes(ARDUINO_CAN_SUPPORT_TAG);
     if (patch.tags) definition.tags = uniqueStrings(patch.tags);
     if (patch.intensity !== undefined) definition.intensity = clamp(patch.intensity, 0, 100);
@@ -3110,6 +3111,7 @@ export class AgentWorldRuntime {
     // otherwise the mesh moves and things keep landing on the old landform.
     if (patch.transform || patch.physics !== undefined || patch.parentId !== undefined || patch.terrain !== undefined || patch.mesh !== undefined
       || (patch.tags && definition.tags.includes(BALLZ18_CONTACT) !== hadUnityContact)
+      || (patch.tags && definition.tags.includes(SCENE3D_LANDING_TAG) !== hadLanding)
       || (patch.tags && newtonRotationLimit(definition.tags) !== hadRotationLimit)
       || (patch.tags && definition.tags.includes(ARDUINO_CAN_SUPPORT_TAG) !== hadCanSupport)) {
       this.rebuildPhysicsBody(runtime);
@@ -3384,8 +3386,12 @@ export class AgentWorldRuntime {
     this.interactionSequence = 0;
     this.definition = { schema: GRAPHYSX_AGENT_WORLD_SCHEMA, id: source.id, label: source.label, environment: deepClone(source.environment ?? {}), entities: [] };
     this.environment = resolveEnvironment(source.environment);
+    const ordered = orderArduinoCanEntities(source);
+    // Rapier recycles removed body slots. Even with identical spawn order,
+    // the previous world's free list changes which cans touch first.
+    if (ordered) this.physicsWorld.resetEmptyWorld?.();
     this.buildEnvironment();
-    const pending = orderArduinoCanEntities(source).map((entity) => deepClone(entity));
+    const pending = (ordered ?? source.entities).map((entity) => deepClone(entity));
     let previousPending = pending.length + 1;
     while (pending.length > 0 && pending.length < previousPending) {
       previousPending = pending.length;
@@ -3868,7 +3874,7 @@ export class AgentWorldRuntime {
           sampleKeyframeTrack(behavior, this.elapsedSeconds, object.position, object.quaternion, object);
         } else if (behavior.type === "flight") {
           const pose = this.ensureFlightPose(runtime);
-          stepFlight(pose, behavior, deltaSeconds);
+          stepFlight(pose, behavior, deltaSeconds, definition.tags.includes("flightx-tv3d-axes"));
           object.position.copy(pose.position); object.quaternion.copy(pose.rotation);
         }
       }
@@ -6199,6 +6205,7 @@ function createPhysicsBody(
       ...(physics.principalInertia && { principalInertia: vectorFromTuple(physics.principalInertia) }),
       bounceThreshold: definition.tags.includes(BALLZ18_CONTACT) ? BALLZ18_BOUNCE_THRESHOLD : undefined,
       newtonRotationLimit: newtonRotationLimit(definition.tags),
+      scene3dLanding: definition.tags.includes(SCENE3D_LANDING_TAG),
       newtonCanContactScale: definition.type === "cylinder" && definition.tags.includes(ARDUINO_CAN_SUPPORT_TAG)
         ? geometry.radius / .2 : undefined,
       material: physicsMaterialDefinition(physics),

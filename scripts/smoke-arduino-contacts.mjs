@@ -222,6 +222,10 @@ async function play(level, stage) {
     assert.equal(result.count, 0);
     assert.equal(result.lap, 1);
     assert.equal(result.gateTicks.length, 3);
+    if (stage === "studio-cold") {
+      const initial = receipts.find(entry => entry.stage === "game" && entry.level === level);
+      assert.deepEqual(result.gateTicks, initial.gateTicks, "Reloading the same board must reproduce all three crossings");
+    }
     result.gateTicks.forEach((tick, i) => assert.ok(Math.abs(tick - cokeTape.gateTicks[i]) < 60));
     assert.equal(result.total, 20);
     assert.equal(result.rings, 3);
