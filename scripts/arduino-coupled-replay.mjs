@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { Euler, Matrix4, Quaternion } from "three";
+import { Euler } from "three";
 import { courseFromScene, summarizeCanContacts } from "./arduino-lap-replay.mjs";
-import { prepareImpact } from "./arduino-impact-replay.mjs";
+import { newtonBodyRotation, prepareImpact } from "./arduino-impact-replay.mjs";
 
 const WINDOWS = [
   [916, 960, 5], [1145, 1235, 8], [1431, 1510, 8], [1522, 1570, 8],
@@ -55,15 +55,7 @@ export function summarizeNativeLap(frames, finishTick) {
 
 // Newton's cylinder axis is X; the Web cylinder's local axis is Y.
 function setPose(entity, pose, origin, scale, isCan) {
-  const [a, b, c, d, e, f, g, h, i] = pose.basis;
-  const cols = isCan ? [-d, -e, -f, a, b, c, g, h, i] : pose.basis;
-  const matrix = new Matrix4().set(
-    cols[0], cols[3], cols[6], 0,
-    cols[1], cols[4], cols[7], 0,
-    cols[2], cols[5], cols[8], 0,
-    0, 0, 0, 1,
-  );
-  const rotation = new Quaternion().setFromRotationMatrix(matrix).normalize();
+  const rotation = newtonBodyRotation(pose.basis, isCan);
   entity.transform.position = pose.position.map((v, index) => (v - origin[index]) * scale);
   entity.transform.rotationDegrees = new Euler().setFromQuaternion(rotation).toArray().slice(0, 3)
     .map(rad => rad * 180 / Math.PI);

@@ -354,6 +354,8 @@ export class RapierPhysicsEngine implements PhysicsEngine {
       const restoreLandings = this.landingBodies.size ? this.prepareLandings(fixedTimeStep) : undefined;
       const canStep = this.canContacts.size
         ? prepareCanContactStep(this.world, this.canContacts, this.bodies.values(), fixedTimeStep) : undefined;
+      const canRotations = this.canContacts.size ? new Map([...this.canContacts.keys()]
+        .map(record => [record, record.body.rotation()])) : undefined;
       try {
         if (this.bounceLimits.size) this.stepWithBounceThreshold(fixedTimeStep);
         else this.world.step();
@@ -365,15 +367,27 @@ export class RapierPhysicsEngine implements PhysicsEngine {
       // dgBody::IntegrateVelocity reduces the whole vector repeatedly.
       // Rapier exposes the post-contact velocity after integrating the pose.
       // Keep the reduction inside the fixed-step loop, including catch-up frames.
-      for (const [{ body }, reduction] of this.rotationLimited) {
+      let correctedCanRotation = false;
+      for (const [record, reduction] of this.rotationLimited) {
+        const { body } = record;
         if (body.isSleeping()) continue;
         const w = body.angvel();
         const angle = Math.hypot(w.x, w.y, w.z) * fixedTimeStep;
         if (Number.isFinite(angle) && angle > Math.PI / 4) {
           const factor = reduction ** Math.ceil(Math.log((Math.PI / 4) / angle) / Math.log(reduction));
-          body.setAngvel({ x: w.x * factor, y: w.y * factor, z: w.z * factor }, false);
+          const limited = { x: w.x * factor, y: w.y * factor, z: w.z * factor };
+          body.setAngvel(limited, false);
+          const start = canRotations?.get(record);
+          if (start) {
+            // Newton reduces omega before integrating the cylinder orientation.
+            // Rapier has already integrated this step, so apply the measured
+            // limited world-axis rotation to the pose at the start of the tick.
+            body.setRotation(integrateWorldRotation(start, limited, fixedTimeStep), false);
+            correctedCanRotation = true;
+          }
         }
       }
+      if (correctedCanRotation) this.world.propagateModifiedBodyPositionsToColliders();
       // Rapier user forces/torques persist until reset, while the engine contract models
       // applyForce as a one-step input. Reset after every internal step so catch-up frames do
       // not apply one frame's force two to four times or accumulate it forever.
@@ -1172,6 +1186,19 @@ function normalizeTransform(source: PhysicsTransform): PhysicsTransform {
     position: { x: source.position.x, y: source.position.y, z: source.position.z },
     rotation: normalizeQuaternion(source.rotation, "Body rotation"),
   };
+}
+
+function integrateWorldRotation(start: PhysicsQuaternion, angular: PhysicsVector3, seconds: number): PhysicsQuaternion {
+  const speed = Math.hypot(angular.x, angular.y, angular.z);
+  const halfAngle = speed * seconds / 2;
+  const scale = Math.sin(halfAngle) / speed;
+  const x = angular.x * scale, y = angular.y * scale, z = angular.z * scale, w = Math.cos(halfAngle);
+  return normalizeQuaternion({
+    x: w * start.x + x * start.w + y * start.z - z * start.y,
+    y: w * start.y - x * start.z + y * start.w + z * start.x,
+    z: w * start.z + x * start.y - y * start.x + z * start.w,
+    w: w * start.w - x * start.x - y * start.y - z * start.z,
+  }, "Limited can rotation");
 }
 
 function normalizeQuaternion(source: PhysicsQuaternion, label: string): PhysicsQuaternion {

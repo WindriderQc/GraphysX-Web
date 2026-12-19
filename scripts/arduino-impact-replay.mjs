@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { Euler, Matrix4, Quaternion } from "three";
 import { courseFromScene } from "./arduino-lap-replay.mjs";
 
 export const impacts = JSON.parse(readFileSync(new URL("./fixtures/arduino-group-impacts.json", import.meta.url)));
@@ -55,11 +56,12 @@ export function measureImpact({ scene, ids, origin, scale, sampleTicks = [12, 20
     check(api.step(1 / 60));
     const states = api.query({ ids });
     const [ball, ...targets] = ids.map(id => {
-      const { position, physics } = states.find(e => e.id === id);
+      const { position, physics, rotationDegrees } = states.find(e => e.id === id);
       return {
         position: position.map((v, i) => v / scale + origin[i]),
         velocity: physics.linearVelocity.map(v => v / scale),
         omega: physics.angularVelocity,
+        rotationDegrees,
       };
     });
     // A response threshold, distinct from Newton's active contact manifolds.
@@ -72,6 +74,23 @@ export function measureImpact({ scene, ids, origin, scale, sampleTicks = [12, 20
   return { firstMotion, peakSpin, samples, lap: api.rules.status()?.lap };
 }
 
+// Newton's cylinder axis is X; the Web cylinder's local axis is Y.
+export function newtonBodyRotation(basis, cylinder = false) {
+  const [a, b, c, d, e, f, g, h, i] = basis;
+  const cols = cylinder ? [-d, -e, -f, a, b, c, g, h, i] : basis;
+  return new Quaternion().setFromRotationMatrix(new Matrix4().set(
+    cols[0], cols[3], cols[6], 0,
+    cols[1], cols[4], cols[7], 0,
+    cols[2], cols[5], cols[8], 0,
+    0, 0, 0, 1,
+  )).normalize();
+}
+
+export function canRotationError(basis, rotationDegrees) {
+  const actual = new Quaternion().setFromEuler(new Euler(...rotationDegrees.map(value => value * Math.PI / 180)));
+  return actual.angleTo(newtonBodyRotation(basis, true)) * 180 / Math.PI;
+}
+
 // Peak speed is measured on every Rapier tick, including between the native
 // trace's retained sample frames.
 export function summarizeCanSpin(trial, replay) {
@@ -80,7 +99,16 @@ export function summarizeCanSpin(trial, replay) {
   const errors = replay.samples.flatMap((sample, i) => sample.targets.map((target, j) =>
     Math.hypot(...target.omega.map((value, axis) => value - trial.samples[i].targets[j].omega[axis]))));
   const rms = Math.sqrt(errors.reduce((sum, error) => sum + error ** 2, 0) / errors.length);
-  return { name: trial.name, nativeSamplePeak, peak, rms, firstMotion: replay.firstMotion };
+  const poseErrors = replay.samples.flatMap((sample, i) => sample.targets.map((target, j) => {
+    const expected = trial.samples[i].targets[j];
+    return {
+      angle: canRotationError(expected.basis, target.rotationDegrees),
+      position: Math.hypot(...target.position.map((value, axis) => value - expected.position[axis])),
+    };
+  }));
+  const meanSquareRoot = key => Math.sqrt(poseErrors.reduce((sum, error) => sum + error[key] ** 2, 0) / poseErrors.length);
+  return { name: trial.name, nativeSamplePeak, peak, rms, rotationRmsDegrees: meanSquareRoot("angle"),
+    positionRms: meanSquareRoot("position"), firstMotion: replay.firstMotion };
 }
 
 export function checkCanSpin(trial, replay) {
@@ -90,6 +118,7 @@ export function checkCanSpin(trial, replay) {
   // Query components are rounded to milliradians/s.
   assert.ok(result.peak <= limit + .003, trial.name + " angular speed " + result.peak);
   assert.ok(result.nativeSamplePeak <= limit + .003, trial.name + " native angular speed");
+  if (trial.name === "fast-stack-z") assert.ok(result.rotationRmsDegrees < 16, JSON.stringify(result));
   if (trial.contacts.length) {
     const first = trial.contacts[0];
     for (const index of first.touching) assert.equal(replay.firstMotion[index], first.tick, trial.name);

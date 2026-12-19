@@ -5,6 +5,18 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Rotation et poussée des canettes du Level 3
+
+Le [témoin de rotation](NATIVE_GAMEPLAY_REVIVAL.md#orientation-des-canettes-pendant-les-chocs-rapides)
+confirme une correction de la pose pendant les grandes rotations.
+L'écart moyen d'orientation sur six chocs rapides passe de 53° à 37°
+et celui de position de 0,643 à 0,436 unité. Le tour et les contacts
+de la PR #249 restent qualifiés. Les différences des poussées lentes,
+latérales et rasantes sont mesurées. La suite des revivals peut
+progresser sans rechercher une identité complète des deux solveurs.
+
+
+
 ## Contacts simultanés bille-canettes-plateformes du 18 décembre 2026
 
 Le [relevé détaillé](NATIVE_GAMEPLAY_REVIVAL.md#contacts-simultanés-et-durée-en-course-des-canettes)

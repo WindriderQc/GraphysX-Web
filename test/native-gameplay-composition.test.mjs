@@ -16,7 +16,7 @@ import {
 } from '../scripts/arduino-lap-replay.mjs';
 import { checkCoupledWindow, nativeContactFrame, prepareCoupledTrial, prepareCoupledWindow, replayCoupledWindow, summarizeNativeLap, summarizeNativeTrials } from '../scripts/arduino-coupled-replay.mjs';
 import { measureResponse, prepareResponse, responseErrors, responses } from '../scripts/arduino-response-replay.mjs';
-import { canPlatformContacts, canPlatformErrors, checkCanLanding, checkImpact, checkCanSpin, cokeContacts, impacts, measureImpact, prepareImpact, summarizeCanSpin } from '../scripts/arduino-impact-replay.mjs';
+import { canRotationError, canPlatformContacts, canPlatformErrors, checkCanLanding, checkImpact, checkCanSpin, cokeContacts, impacts, measureImpact, prepareImpact, summarizeCanSpin } from '../scripts/arduino-impact-replay.mjs';
 const out=await fs.mkdtemp(path.join(tmpdir(),'graphysx-native-gameplay-contract-'));
 await build({configFile:false,publicDir:false,logLevel:'silent',ssr:{noExternal:true},build:{ssr:true,outDir:out,minify:false,rollupOptions:{input:{contract:'test/fixtures/native-gameplay-contract-entry.ts'},output:{format:'es',entryFileNames:'[name].mjs'}}}});
 const {composeNativeGame,parseLevelAscii,AgentWorldRuntime,createAgentWorldApi,PathRescue,sampleRescuePath,advanceNativeBallThrottle}=await import(pathToFileURL(path.join(out,'contract.mjs')).href);
@@ -703,11 +703,13 @@ test('Level 3 can impacts obey Newton’s measured angular reduction and survive
   try { return measureImpact(setup, createAgentWorldApi(runtime)); }
   finally { runtime.dispose(); }
  };
+ const poses = [];
  for (const trial of cokeContacts.spin.cases) {
   const previous = summarizeCanSpin(trial, measure(trial, false));
   const current = checkCanSpin(trial, measure(trial, true));
   assert.ok(previous.peak > Math.PI / 4 * 60, trial.name);
   assert.ok(current.rms < previous.rms, trial.name + ' angular velocity error');
+  poses.push(current);
   context.diagnostic(JSON.stringify({ before: previous, after: current }));
  }
  // Also exercise the source’s 0.9 reduction independently of contact order.
@@ -724,8 +726,10 @@ test('Level 3 can impacts obey Newton’s measured angular reduction and survive
   api.pause(true);
   for (const frame of cokeContacts.spin.free) {
    assert.ok(api.step(TICK_SECONDS).ok);
-   const omega = api.query({ ids: [can.id] })[0].physics.angularVelocity;
+   const state = api.query({ ids: [can.id] })[0];
+   const omega = state.physics.angularVelocity;
    assert.ok(Math.hypot(...omega.map((value, axis) => value - frame.body.omega[axis])) < .004, 'free spin tick ' + frame.tick);
+   assert.ok(canRotationError(frame.body.basis, state.rotationDegrees) < .25, 'free spin pose tick ' + frame.tick);
   }
  } finally { runtime.dispose(); }
 });
