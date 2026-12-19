@@ -431,12 +431,13 @@
         "A Newton 3.14 probe verifies the material group order, the resulting ball/floor elasticity override and the ball/wall friction. Both Scene3D profiles use fixed ASCII walls and authored ball inertia. Matched Rapier probes show closer normal rebound and oblique spin, including Studio-reopened scenes.",
         "Both Scene3D profiles restore ten moving flame humans, the campfire, the dynamic Two Way cone, the five source planets, checker finish board and TV3D-exported Arial Finish mesh.",
         "StockRoom intro and looped Piano have matching bytes across two archive copies. Only their editable source descriptors persist in a Studio save.",
+        "Level 3 detailed Newton witnesses record six coupled tests and four native-pose course windows. The kinetic ramp now covers established, simultaneously supported and sliding ball/can pairs with the same authored partner friction. The immediate complete-board race gains 36 to 148 active contact ticks and 32 to 146 loaded supported ticks; Newton has 181 and 143 before the final crossing. The 1626-pick replay gains 123 to 127 contact ticks and 36 to 40 matches for can 8. All reload histories complete.",
         "Impulse-weighted can slip improves the twelve-drop height RMS from 0.290 to 0.241. The Suzanne five-second drop reduces sampled position RMS from 1.218 to 0.193, while angular velocity RMS grows from 3.427 to 3.758."
       ],
       "remaining": [
         "No launch into 999, Map1 or Level1 loader, hardware controller trace or native camera and Newton parity recording has been verified for 2011.",
         "Metal03_normal.bmp remains unlocated after checking working copies, Git objects and 153 archive containers. The three StockRoom variants are selectable. TV3D height offset, PBR exposure and the shape of the range falloff differ.",
-        "The transient grounded multi-human spin differs from Newton. The staggered second response is one tick early. Wall response can be one tick early and spin depends on body order. Escapes, sleep, final positions, in-step rotation and simultaneous platform impacts still differ. The 1626-pick can-loaded lap reaches 401/1013/1492 vs Newton 401/992/1526 with 0.834 sparse position RMS (previously 0.783). Contact ticks rise from 3 in #247 to 123 vs 209 Newton ticks. Only 36 coincide on can 8. The 60 Hz input clock, ground contact gate, camera smoothing, calibrated human friction, effective Level 3 can mass and finite rescue depth are documented adaptations.",
+        "The transient grounded multi-human spin differs from Newton. The staggered second response is one tick early. Wall response can be one tick early and spin depends on body order. Escapes, sleep, final positions, in-step rotation and simultaneous platform impulses still differ. The 1626-pick can-loaded lap reaches 401/1013/1502 vs Newton 401/992/1526 with 0.834 sparse position RMS. Contact ticks rise from 3 in #247 and 123 in #248 to 127 vs 209 Newton ticks; 40 coincide on can 8. Loaded support ticks are 124 vs 162. The four source-pose windows differ by 4.25 active contact ticks on average. Push duration and collapse placement still diverge. The 60 Hz input clock, ground contact gate, camera smoothing, calibrated human friction, effective Level 3 can mass and finite rescue depth are documented adaptations.",
         "Newton contact softness, static-to-kinetic friction transitions, whole-run timing and native rendering still have engine differences. The isolated Suzanne rebound and spin comparisons are recorded separately.",
         "The Suzanne aircraft first touches the floor at tick 55 but the rebound, oblique and tail impulses, in-step orientation and later contacts still differ. The archived C++ solver build is independent from the newer Windows DLL.",
         "Unhosted model studies do not gain invented native modes. ZombieKiller hunt remains a web reconstruction."
@@ -467,6 +468,8 @@
         "scripts/arduino-response-replay.mjs",
         "scripts/fixtures/arduino-wall-stack.json",
         "scripts/fixtures/arduino-can-platform.json",
+        "scripts/fixtures/arduino-coupled-contacts.json",
+        "scripts/arduino-coupled-replay.mjs",
         "scripts/fixtures/arduino-level3-lap.json",
         "scripts/smoke-arduino-contacts.mjs",
         "scripts/fixtures/arduino-level1-diagonal.json",

@@ -28,6 +28,7 @@
     "Deps/Include/Newton/physics/dgCollisionCylinder.h": "beda63ee17106ab6fc216484f506b0e7ce2b40fd387f6026177276966de0241b",
     "Deps/Include/Newton/physics/dgContactSolver.h": "e9f918f6c3d5701a00f3461d7b4a566e4da0ce6540fe06a8196caa0a585fbf7b",
     "Deps/Include/Newton/physics/dgContact.h": "2c9ac17dee1f053edfe09c55ea6401aa726785aeb716d72b81901ac578aa73ec",
-    "Deps/Include/Newton/physics/dgWorld.cpp": "9db2c16ce955149edac2581a6c1e619a661081dad0f89a65029cd9f85f41ca39"
+    "Deps/Include/Newton/physics/dgWorld.cpp": "9db2c16ce955149edac2581a6c1e619a661081dad0f89a65029cd9f85f41ca39",
+    "Deps/Include/Newton/newton/Newton.cpp": "42356798decde43ff82c457ae133c81f0a8d5f3407492d04feedcaa397823213"
   }
 }

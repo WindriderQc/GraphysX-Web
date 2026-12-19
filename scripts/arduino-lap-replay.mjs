@@ -65,37 +65,104 @@ export function createFullRapierLapDriver(course, { AgentWorldRuntime, createAge
     api.pause(true);
     for (let i = 0; i < delay; i++) assert.ok(api.step(TICK_SECONDS).ok);
     assert.ok(api.rules.reset().ok);
-    return driveRapier(course, runtime, api, advanceNativeBallThrottle);
+    const cans = course.scene.entities.filter(e => /^arduino-coke-\d+$/.test(e.id));
+    return driveRapier(course, runtime, api, advanceNativeBallThrottle, cans);
   } catch (error) {
     runtime.dispose();
     throw error;
   }
 }
 
+// Used by the isolated driver and by the complete browser game. Read raw
+// contact manifolds for QA only; measured support is a fixed-body solver
+// contact, and positive normal impulse excludes mere proximity.
+export function stepCanContactFrame(
+  { id, canIds = [], targetId, headingDegrees, thrust },
+  runtime = window.__GRAPHYSX_HOST__.world,
+  api = window.__GRAPHYSX__,
+) {
+  const check = result => { if (!result.ok) throw Error(result.error); };
+  if (headingDegrees !== undefined) check(api.steerLive(id, { headingDegrees, thrust, turn: 0 }));
+  check(api.step(1 / 60));
+  const touchingCans = [], impactCans = [], supportedCans = [], supportedImpactCans = [];
+  if (canIds.length) {
+    const physics = runtime.physicsWorld, world = physics.world;
+    const collider = entityId => physics.bodies.get(runtime.entities.get(entityId).body).colliders[0].collider;
+    const ball = collider(id);
+    for (const canId of canIds) {
+      const can = collider(canId);
+      const index = Number(canId.split("-").at(-1)) - 1;
+      let touching = false, impulse = 0;
+      world.contactPair(can, ball, manifold => {
+        for (let i = 0; i < manifold.numContacts(); i++) {
+          if (manifold.contactDist(i) <= .01) touching = true;
+          impulse += Math.abs(manifold.contactImpulse(i));
+        }
+      });
+      if (!touching) continue;
+      touchingCans.push(index);
+      const loaded = impulse > 1e-7;
+      if (loaded) impactCans.push(index);
+      let supported = false;
+      world.contactPairsWith(can, other => {
+        if (other.isSensor() || !other.parent()?.isFixed()) return;
+        world.contactPair(can, other, manifold => {
+          if (manifold.numSolverContacts()) supported = true;
+        });
+      });
+      if (supported) supportedCans.push(index);
+      if (supported && loaded) supportedImpactCans.push(index);
+    }
+  }
+  return {
+    position: runtime.getEntityObject(id).position.toArray(),
+    velocity: api.query({ ids: [id] })[0].physics.linearVelocity,
+    touchingCans, impactCans, supportedCans, supportedImpactCans,
+    targetPosition: targetId ? runtime.getEntityObject(targetId).position.toArray() : undefined,
+  };
+}
+
+export function summarizeCanContacts(frames) {
+  const episodes = [];
+  let contact = 0, impact = 0, supported = 0, supportedImpact = 0;
+  for (const frame of frames) {
+    if (!frame.touchingCans?.length) continue;
+    contact++;
+    if (frame.impactCans?.length) impact++;
+    if (frame.supportedCans?.length) supported++;
+    if (frame.supportedImpactCans?.length) supportedImpact++;
+    let episode = episodes.at(-1);
+    if (!episode || episode.end !== frame.tick - 1) {
+      episode = { start: frame.tick, end: frame.tick, cans: [] };
+      episodes.push(episode);
+    }
+    episode.end = frame.tick;
+    episode.cans = [...new Set([...episode.cans, ...frame.touchingCans.map(index => index + 1)])].sort((a, b) => a - b);
+  }
+  return { contact, impact, supported, supportedImpact, first: episodes[0]?.start ?? 0,
+    longest: Math.max(0, ...episodes.map(e => e.end - e.start + 1)), episodes };
+}
+
 function driveRapier({ ball, scale, toSource }, runtime, api, advanceNativeBallThrottle, cans = []) {
-  const object = runtime.getEntityObject(ball.id);
+  const canIds = cans.map(can => can.id).sort((a, b) => Number(a.split("-").at(-1)) - Number(b.split("-").at(-1)));
   let throttle = 0;
   return {
     advance({ heading, held }) {
       throttle = advanceNativeBallThrottle(throttle, held, TICK_SECONDS);
-      assert.ok(api.steerLive(ball.id, { headingDegrees: heading, thrust: throttle, turn: 0 }).ok);
-      assert.ok(api.step(TICK_SECONDS).ok);
-      const contacts = [];
-      if (cans.length) runtime.physicsWorld.readContacts(runtime.entities.get(ball.id).body, contacts);
-      return {
-        position: toSource(object.position.toArray()),
-        velocity: api.query({ ids: [ball.id] })[0].physics.linearVelocity.map(value => value / scale),
-        touchingCans: cans.flatMap(can => contacts.includes(runtime.entities.get(can.id).body)
-          ? [Number(can.id.split("-").at(-1)) - 1] : []).sort((a, b) => a - b),
-      };
+      const state = stepCanContactFrame({ id: ball.id, canIds, headingDegrees: heading, thrust: throttle }, runtime, api);
+      return { ...state, position: toSource(state.position), velocity: state.velocity.map(value => value / scale) };
     },
     close: () => runtime.dispose(),
   };
 }
 
-export async function createNewtonLapDriver(executable, grid, course, { withCans = false } = {}) {
+export async function createNewtonLapDriver(executable, grid, course, { withCans = false, detailed = false, delay, onFrame } = {}) {
   const exe = resolve(executable);
-  const child = spawn(exe, [withCans ? "--arduino-drive-cans" : "--arduino-drive", resolve(grid)], {
+  const mode = delay !== undefined ? "--arduino-drive-cans-delay" : detailed ? "--arduino-drive-cans-detail" :
+    withCans ? "--arduino-drive-cans" : "--arduino-drive";
+  const args = [mode, resolve(grid)];
+  if (delay !== undefined) args.push(String(delay));
+  const child = spawn(exe, args, {
     cwd: dirname(exe), windowsHide: true, stdio: ["pipe", "pipe", "inherit"],
   });
   await once(child, "spawn");
@@ -118,7 +185,9 @@ export async function createNewtonLapDriver(executable, grid, course, { withCans
     return {
       async advance({ heading, held }) {
         child.stdin.write(`${heading} ${Number(held)}\n`);
-        return read();
+        const frame = await read();
+        onFrame?.(frame);
+        return frame;
       },
       close,
     };
@@ -152,7 +221,7 @@ function inside(position, gate) {
 export async function runArduinoLap(driver, course, waypoints, recordedPicks, { finishTailTicks = 0 } = {}) {
   let state = { position: course.start, velocity: [0, 0, 0] };
   let waypoint = 0;
-  const positions = [], picks = [], gateTicks = [], canContacts = [];
+  const positions = [], picks = [], gateTicks = [], canContacts = [], contactFrames = [];
   try {
     const budget = recordedPicks?.length ?? 4400;
     for (let tick = 1; tick <= budget; tick++) {
@@ -167,7 +236,11 @@ export async function runArduinoLap(driver, course, waypoints, recordedPicks, { 
       }
       state = await driver.advance(command);
       positions.push(state.position);
-      if (state.touchingCans?.length) canContacts.push({ tick, touching: state.touchingCans });
+      if (state.touchingCans?.length) {
+        canContacts.push({ tick, touching: state.touchingCans });
+        contactFrames.push({ tick, touchingCans: state.touchingCans, impactCans: state.impactCans,
+          supportedCans: state.supportedCans, supportedImpactCans: state.supportedImpactCans });
+      }
       const gate = course.gates.find(({ name }) => name === LAP_SEQUENCE[gateTicks.length]);
       if (gate && inside(state.position, gate)) gateTicks.push(tick);
       if (state.position[1] < -5) break;
@@ -182,7 +255,7 @@ export async function runArduinoLap(driver, course, waypoints, recordedPicks, { 
     await driver.close();
   }
   const seconds = gateTicks.length === LAP_SEQUENCE.length ? (gateTicks[2] - gateTicks[0]) * TICK_SECONDS : null;
-  return { positions, picks, gateTicks, seconds, canContacts };
+  return { positions, picks, gateTicks, seconds, canContacts, contacts: summarizeCanContacts(contactFrames) };
 }
 
 export function compareLapPositions(reference, replay) {

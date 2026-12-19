@@ -55,6 +55,71 @@ function worldContactPoint(collider: Collider, point: PhysicsVector3): PhysicsVe
   };
 }
 
+function tangentSpeed(body: RigidBody, other: RigidBody, point: PhysicsVector3, normal: PhysicsVector3): number {
+  const a = body.velocityAtPoint(point), b = other.velocityAtPoint(point);
+  const x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+  const normalSpeed = x * normal.x + y * normal.y + z * normal.z;
+  return Math.hypot(x - normalSpeed * normal.x, y - normalSpeed * normal.y, z - normalSpeed * normal.z);
+}
+
+function slidingFriction(weightedSlip: number, impulse: number): number {
+  const fraction = Math.min(1, Math.max(0, (weightedSlip / impulse - 1) / SLIP_RAMP));
+  return Math.sqrt(STATIC_FRICTION - (STATIC_FRICTION - KINETIC_FRICTION) * fraction);
+}
+
+// An established sliding ball/can/support contact has two calibrated partners
+// with the same authored collider coefficient. The source kinetic coefficient
+// can therefore be approached on both pairs by adjusting the cylinder alone.
+// Initial strikes, sticking patches, peer cylinders and edited materials retain
+// the ordinary calibrated mixed-contact response.
+function coupledSlidingFriction(
+  world: World, record: CanContactBody, settings: CanContactSettings, ball: Collider,
+): number | undefined {
+  const collider = record.colliders[0].collider;
+  if (!(ball.shape instanceof RAPIER.Ball) || Math.abs(collider.friction() ** 2 - STATIC_FRICTION) > 1e-5) return;
+  let valid = true, supported = false, supportPatch = false, touchingBall = false;
+  let impulseSum = 0, weightedSlip = 0;
+  world.contactPairsWith(collider, other => {
+    if (other.isSensor()) return;
+    const parent = other.parent();
+    if (!parent) return;
+    const isBall = other.handle === ball.handle;
+    world.contactPair(collider, other, (manifold, flipped) => {
+      if (!parent.isFixed() && !isBall && manifold.numSolverContacts()) valid = false;
+      const normal = manifold.normal();
+      const horizontal = parent.isFixed() && Math.abs(normal.y) > .7;
+      if (horizontal) {
+        for (let i = 0; i < manifold.numSolverContacts(); i++) {
+          if (manifold.solverContactDist(i) <= .002 * settings.scale) supportPatch = true;
+        }
+      }
+      const first = flipped ? other : collider, second = flipped ? collider : other;
+      for (let i = 0; i < manifold.numContacts(); i++) {
+        const impulse = manifold.contactImpulse(i);
+        if (impulse <= 0 || manifold.contactDist(i) > LOADED_GAP * settings.scale) continue;
+        if ((!parent.isFixed() && !isBall) || Math.abs(other.friction() ** 2 - KINETIC_FRICTION) > 1e-5) {
+          valid = false;
+          continue;
+        }
+        const local1 = manifold.localContactPoint1(i), local2 = manifold.localContactPoint2(i);
+        if (!local1 || !local2) {
+          valid = false;
+          continue;
+        }
+        const p1 = worldContactPoint(first, local1), p2 = worldContactPoint(second, local2);
+        const point = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2, z: (p1.z + p2.z) / 2 };
+        const slip = tangentSpeed(record.body, parent, point, normal) / (SLIP_SPEED * settings.scale);
+        if (slip <= 1) valid = false;
+        impulseSum += impulse;
+        weightedSlip += impulse * slip;
+        touchingBall ||= isBall;
+        supported ||= horizontal;
+      }
+    });
+  });
+  if (valid && supportPatch && supported && touchingBall) return slidingFriction(weightedSlip, impulseSum);
+}
+
 function upright(rotation: PhysicsQuaternion): boolean {
   const { x, y, z, w } = rotation;
   // The cylinder's local Y axis must be vertical, with either cap downward.
@@ -149,6 +214,7 @@ export function prepareCanContactStep(
   const loads = new Map<CanContactBody, { impulse: number; weightedSlip: number; sticking: boolean }>();
   const protectedCans = new Set<CanContactBody>();
   const previous = new Map<CanContactBody, CanMotion>();
+  const coupled = new Map<Collider, number>();
 
   for (const [record, settings] of cans) {
     const body = record.body;
@@ -160,11 +226,17 @@ export function prepareCanContactStep(
     const spinTravel = magnitude(body.angvel()) * Math.hypot(settings.radius, settings.halfHeight) * dt;
     // Preserve the calibrated ball/can pair when another moving body can
     // participate in this tick. Rapier exposes a single collider coefficient.
+    const approaching = [];
     for (const other of otherMovers) {
       const prediction = distance(velocity, other.body.linvel()) * dt + spinTravel + .003 * settings.scale;
       if (other.colliders.some(({ collider: target }) => collider.contactCollider(target, prediction))) {
         protectedCans.add(record);
+        approaching.push(other);
       }
+    }
+    if (approaching.length === 1 && approaching[0].colliders.length === 1) {
+      const coefficient = coupledSlidingFriction(world, record, settings, approaching[0].colliders[0].collider);
+      if (coefficient !== undefined) coupled.set(collider, coefficient);
     }
     world.contactPairsWith(collider, other => {
       if (other.isSensor()) return;
@@ -189,10 +261,7 @@ export function prepareCanContactStep(
           if (!local1 || !local2) continue;
           const p1 = worldContactPoint(first, local1), p2 = worldContactPoint(second, local2);
           const point = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2, z: (p1.z + p2.z) / 2 };
-          const a = body.velocityAtPoint(point), b = parent.velocityAtPoint(point);
-          const x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
-          const normalSpeed = x * n.x + y * n.y + z * n.z;
-          const slip = Math.hypot(x - normalSpeed * n.x, y - normalSpeed * n.y, z - normalSpeed * n.z);
+          const slip = tangentSpeed(body, parent, point, n);
           // Each awake cylinder contributes its loaded patch to both
           // participants. A moving pair thus has two observations, a fixed
           // support one. Keep static friction if any loaded point sticks.
@@ -213,8 +282,14 @@ export function prepareCanContactStep(
     if (load.sticking || protectedCans.has(record)) continue;
     const collider = record.colliders[0].collider;
     const friction = collider.friction();
-    const fraction = Math.min(1, Math.max(0, (load.weightedSlip / load.impulse - 1) / SLIP_RAMP));
-    const coefficient = Math.sqrt(STATIC_FRICTION - (STATIC_FRICTION - KINETIC_FRICTION) * fraction);
+    const coefficient = slidingFriction(load.weightedSlip, load.impulse);
+    if (friction > coefficient) {
+      overridden.set(collider, friction);
+      collider.setFriction(coefficient);
+    }
+  }
+  for (const [collider, coefficient] of coupled) {
+    const friction = collider.friction();
     if (friction > coefficient) {
       overridden.set(collider, friction);
       collider.setFriction(coefficient);

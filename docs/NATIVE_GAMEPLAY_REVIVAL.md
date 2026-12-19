@@ -1192,6 +1192,117 @@ contacts simultanés restent différents. Le contrôle du tour et celui
 des chutes sont indépendants dans
 [les tests de composition](../test/native-gameplay-composition.test.mjs).
 
+### Contacts simultanés et durée en course des canettes
+
+Le [banc Newton](../scripts/probe-suzanne-newton.cs) expose désormais
+`--arduino-coupled-witness <StockRoom>`,
+`--arduino-drive-cans-detail <Level3_base.ASCII>` et
+`--arduino-drive-cans-delay <Level3_base.ASCII> <pas>`. Il mesure chaque
+pas à 60 Hz avec la DLL 3.14 conservée. Le
+[relevé](../scripts/fixtures/arduino-coupled-contacts.json) garde les
+six essais, les épisodes du tour, les états de départ et les positions à
+chaque pas de quatre extraits. Le test facultatif
+`GRAPHYSX_NEWTON_LAP_PROBE` reproduit ces données.
+
+Dans `newton/Newton.cpp` et `physics/dgWorldDynamicsSimpleSolver.cpp`,
+`NewtonMaterialGetContactMaxNormalImpact` relève le maximum d'impulsion
+sur les quatre évaluations du solveur RK4. La dernière force de
+contrainte peut être nulle lors d'un impact. Parmi les 209 pas de
+joint bille-canette actif, 166 portent un impact normal détectable et
+162 portent aussi un joint de la même canette avec un support fixe.
+Le banc Rapier relève les contacts à une distance de 0,01 au plus, une
+impulsion normale non nulle et un contact solveur avec un corps fixe.
+Ces mesures d'impulsion restent propres à leur solveur.
+
+Dans `dgContact.cpp`, une paire de groupes différents garde le
+frottement statique 0,9, le cinétique 0,5, la souplesse 0,1 et le
+seuil de 0,3 unité/s. La paire défaut/défaut de `PhysMatCache`
+a le statique 1. Les groupes bille, sol et plateformes diffèrent
+de celui des canettes. En Rapier, bille et surfaces portent toutes
+deux √0,5. Un coefficient √0,5 sur la canette reproduit ainsi
+le cinétique 0,5 sur ses deux partenaires. Jusqu'ici, le régime
+pondéré de la PR #248 protégeait les canettes en contact avec la bille.
+
+Le correctif étend cette rampe aux contacts établis bille-canette-support
+dont chaque point chargé glisse. Il exige une seule sphère mobile
+à proximité, les coefficients archivés, une surface fixe horizontale
+porteuse et deux contacts dont l'impulsion du pas précédent est positive.
+Un point adhérent, un autre corps mobile en contact, une canette voisine
+déjà au contact ou un matériau édité conserve la calibration. La rampe
+atteint le coefficient cinétique des deux paires à 1,8 unité/s.
+Le réglage de la bille et du support reste celui de la scène, et le
+coefficient de la canette est restauré à la fin de chaque pas.
+Une application directe du statique 0,9 sur le support seul a été
+essayée après la PR #248 mais le tour a raté ses portes. La transition
+par collider reste une adaptation de la loi tangentielle de Newton.
+
+| Rejeu de 1 626 commandes | Newton | Rapier #247 | Rapier #248 | Rapier actuel |
+| --- | ---: | ---: | ---: | ---: |
+| Pas bille-canette | 209 | 3 | 123 | 127 |
+| Impact et support fixe | 162 | 3 | 120 | 124 |
+| Même canette 8 au même pas | — | 0 | 36 | 40 |
+| Passages | 401, 992, 1526 | 401, 1005, 1501 | 401, 1013, 1492 | 401, 1013, 1502 |
+| RMS position aux échantillons | — | 0,783 | 0,834 | 0,834 |
+| Pic d'erreur aux échantillons | — | 2,213 | 1,695 | 2,162 |
+
+La canette 8 couchée sur le sol est poussée aux pas 1155–1225 et
+1441–1498 dans Newton. Son emplacement dans le rejeu de la PR #247
+était éloigné de plus de sept unités au début du premier épisode.
+Pour isoler la durée du contact de la divergence de l'effondrement,
+quatre extraits démarrent aux poses et vitesses Newton et sont
+chargés dans un solveur Rapier vierge. Le cache des contraintes
+Newton n'est pas transférable.
+
+| Pas du tour, canette | Contact Newton | Rapier | Impact avec support Newton / Rapier | RMS bille / canette |
+| --- | ---: | ---: | ---: | ---: |
+| 916–960, 5 | 26 | 20 | 15 / 13 | 0,015 / 0,128 |
+| 1145–1235, 8 | 71 | 77 | 66 / 72 | 0,112 / 0,110 |
+| 1431–1510, 8 | 62 | 58 | 58 / 49 | 0,108 / 0,193 |
+| 1522–1570, 8 | 28 | 27 | 19 / 26 | 0,034 / 0,036 |
+
+L'écart moyen de durée est de 4,25 pas (71 ms), celui des contacts
+avec support de 5,25 pas et celui des contacts avec impact et support
+de 6 pas. Sur le troisième extrait, Rapier perd le support fixe pendant
+six des pas où la bille touche la canette. Les six témoins retrouvent
+le premier contact à un pas près, avec les durées suivantes.
+
+| Essai | Newton | Rapier #248 | Rapier actuel |
+| --- | ---: | ---: | ---: |
+| Choc sur la jonction | 5 | 3 | 3 |
+| Choc au centre du bloc | 4 | 3 | 3 |
+| Poussée lente, canette debout | 62 | 45 | 41 |
+| Poussée latérale, canette couchée | 43 | 106 | 134 |
+| Poussée par l'extrémité | 163 | 140 | 132 |
+| Choc rasant, canette couchée | 49 | 143 | 133 |
+
+Le tour complet en conduite avec feedback, jusqu'à la dernière porte,
+comptait 36 pas de contact, dont 32 avec impact et support, dans
+la PR #248. Il en retrouve 148 et 146, face aux 181 et 143 du
+relevé Newton arrêté à sa dernière porte. Le gain de durée
+s'accompagne d'une trajectoire de pile différente. Sur le rejeu
+enregistré, une série de 125 pas entre 1066 et 1190 diffère toujours
+des épisodes originaux. Les positions et impulsions des deux chocs
+brefs, la rotation sur la jonction et certaines poussées lentes gardent
+des écarts. La chute d'une minute conserve le RMS agrégé des hauteurs
+de 0,241 sur douze essais. Les seuils précédents de chocs, rotation,
+temps de passage et trajectoire sont vérifiés.
+
+| Retard de départ (pas) | Passages Newton | Contacts Newton | Passages Rapier | Contacts Rapier |
+| ---: | --- | ---: | --- | ---: |
+| 0 | 401, 992, 1526 | 209 | 391, 978, 1500 | 148 |
+| 4 | 396, 1031 | 2939 | 421, 1000, 1515 | 197 |
+| 20 | aucun | 4304 | 415, 990, 1491 | 178 |
+
+Le témoin retardé fait évoluer la pile puis replace la bille au départ.
+Il utilise un budget de 4400 pas et jusqu'à 100 pas supplémentaires
+après l'arrivée Newton. La course Rapier s'arrête à l'arrivée. Ses trois
+départs aboutissent, avec les mêmes passages et épisodes après inversion
+du document et 60 pas de simulation avant rechargement. Le navigateur
+mesure désormais les contacts et compare les épisodes dans le jeu
+puis après sauvegarde et réouverture à froid du Studio.
+
+
+
 ## Les helpers d’ArduinoGUI retrouvés
 
 Le dépôt historique du Datalake, à la révision `e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d`,
