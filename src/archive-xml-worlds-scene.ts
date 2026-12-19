@@ -41,7 +41,7 @@ export const xmlRenderable = (doc: XmlDocument, object: XmlObject, view: XmlWorl
 
 // Ordinary v2 tags retain the complete source record through Studio/JSON saves.
 // Bounded chunks respect both the server's 128-character strings and runtime's 32 tags.
-function sourceRecordTags(record:XmlOriginalRecord):string[]{
+export function sourceRecordTags(record:XmlOriginalRecord):string[]{
   const bytes=new TextEncoder().encode(JSON.stringify(record));
   const encoded=btoa(Array.from(bytes,b=>String.fromCharCode(b)).join(""));
   const chunks=encoded.match(/.{1,96}/g)??[];
@@ -55,13 +55,18 @@ export function readXmlSourceRecord(entity:{tags?:string[]}):XmlOriginalRecord|n
   return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(chunks.map(c=>c.value).join("")),c=>c.charCodeAt(0)))) as XmlOriginalRecord;
 }
 
-function visual(source:XmlWorldsSource,doc:XmlDocument,object:XmlObject):AgentWorldEntityDefinition|null{
-  const r=object.record,id=xmlObjectId(doc.id,r.index),parentId="xml-"+doc.id;
-  if(object.resolution==="source-primitive"){
-    const base={id,parentId,label:r.name+" · géométrie source",material:{color:"#ffffff",texture:{id:source.primitiveTexture.id}},tags:["archive","xml-source-visual"],transform:{rotationDegrees:vec([0,0,["PHYSICSCYLINDER","PHYSICCONE"].includes(r.action)?-90:0])}};
+export function xmlPrimitive(r:XmlOriginalRecord,id:string,parentId:string,textureId:string):AgentWorldEntityDefinition{
+    const base={id,parentId,label:r.name+" Â· gÃ©omÃ©trie source",material:{color:"#ffffff",texture:{id:textureId}},tags:["archive","xml-source-visual"],transform:{rotationDegrees:vec([0,0,["PHYSICSCYLINDER","PHYSICCONE"].includes(r.action)?-90:0])}};
     if(r.action==="PHYSICCUBE")return {...base,type:"box",geometry:{width:r.scale[0],height:r.scale[1],depth:r.scale[2]}};
     if(r.action==="PHYSICSPHERE")return {...base,type:"mesh",mesh:sourceSphere(r.scale[0])};
     if(r.action==="PHYSICSCYLINDER"||r.action==="PHYSICCONE")return {...base,type:r.action==="PHYSICCONE"?"cone":"cylinder",geometry:{radius:r.scale[0],height:r.scale[1],radialSegments:12}};
+    throw Error("Unknown primitive "+r.action);
+}
+
+function visual(source:XmlWorldsSource,doc:XmlDocument,object:XmlObject):AgentWorldEntityDefinition|null{
+  const r=object.record,id=xmlObjectId(doc.id,r.index),parentId="xml-"+doc.id;
+  if(object.resolution==="source-primitive"){
+    return xmlPrimitive(r,id,parentId,source.primitiveTexture.id);
   }
   const modelId=object.modelId??object.repairModelId;if(!modelId)return null;
   const model=source.models.find(m=>m.id===modelId);if(!model)throw Error("Missing XML source model");
@@ -75,11 +80,11 @@ export function buildXmlWorlds(source:XmlWorldsSource,selected:XmlWorldId="mywor
   if(source.schema!=="graphysx.archive-xml-worlds/v1"||source.documents.length!==3)throw Error("Unknown XML source manifest");xmlDocument(source,selected);
   const entities:AgentWorldEntityDefinition[]=[
     {id:"xml-selection",type:"group",label:"Vue des compositions XML",tags:["archive","xml-world:"+selected,"xml-view:"+view,"xml-focus:all","xml-isolated:false"]},
-    {id:"xml-fill",type:"ambient-light",label:"Lumière de visite",intensity:1.1,material:{color:"#ffffff"}},
-    {id:"xml-key",type:"directional-light",label:"Lumière d’inspection",intensity:2.2,material:{color:"#ffffff"},transform:{position:[25,40,30]}},
+    {id:"xml-fill",type:"ambient-light",label:"LumiÃ¨re de visite",intensity:1.1,material:{color:"#ffffff"}},
+    {id:"xml-key",type:"directional-light",label:"LumiÃ¨re dâ€™inspection",intensity:2.2,material:{color:"#ffffff"},transform:{position:[25,40,30]}},
   ];
   for(const doc of source.documents){
-    entities.push({id:"xml-"+doc.id,type:"group",label:doc.label+" · composition enregistrée",visible:doc.id===selected,tags:["archive","xml-document:"+doc.id,"source-sha256:"+doc.sha256,"source-units-preserved"]});
+    entities.push({id:"xml-"+doc.id,type:"group",label:doc.label+" Â· composition enregistrÃ©e",visible:doc.id===selected,tags:["archive","xml-document:"+doc.id,"source-sha256:"+doc.sha256,"source-units-preserved"]});
     for(const object of doc.objects){const r=object.record,isPrimitive=object.resolution==="source-primitive",shape=visual(source,doc,object);
       if(r.rotation.some(n=>n!==0))throw Error("The pinned XML compositions have zero source rotations");
       const duplicateTags=object.duplicateTargetIndex===undefined?[]:[`xml-duplicate-of:${xmlObjectId(doc.id,object.duplicateTargetIndex)}`];
@@ -89,14 +94,14 @@ export function buildXmlWorlds(source:XmlWorldsSource,selected:XmlWorldId="mywor
       if (xmlHasDominusBush(doc, object)) {
         entities.push({
           id: bushAlternativeId(doc, object), parentId: xmlObjectId(doc.id, r.index),
-          type: "model", label: "Buisson du Dominus · remplacement", visible: view === "dominus",
+          type: "model", label: "Buisson du Dominus Â· remplacement", visible: view === "dominus",
           asset: { url: DOMINUS_BUSH_URL, format: "graphysx-mesh-json", colorKey: "#ff00ff", colorKeyTolerance: .04, alphaTest: .04 },
           tags: ["archive", XML_DOMINUS_BUSH_TAG, "source-sha256:" + DOMINUS_BUSH_SHA256],
         });
       }
     }
   }
-  return {schema:"graphysx.agent-world/v2",id:XML_WORLDS_ID,label:"MyWorld · MyWorld Copy · TestWorld",environment:{background:"#162b3b",ground:{visible:false,size:1000,color:"#223a49",grid:false,gridColor:"#45606d"},envelope:{cameraFar:10000,fogNear:2000,fogFar:8000}},entities};
+  return {schema:"graphysx.agent-world/v2",id:XML_WORLDS_ID,label:"MyWorld Â· MyWorld Copy Â· TestWorld",environment:{background:"#162b3b",ground:{visible:false,size:1000,color:"#223a49",grid:false,gridColor:"#45606d"},envelope:{cameraFar:10000,fogNear:2000,fogFar:8000}},entities};
 }
 
 export function xmlViewCommands(source:XmlWorldsSource,definition:AgentWorldDefinition,id:XmlWorldId,view:XmlWorldView,focus:number|null=null,isolated=false):AgentWorldCommand[]{

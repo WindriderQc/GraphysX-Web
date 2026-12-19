@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-census/v1",
-  "reviewed": "2026-12-18",
+  "reviewed": "2026-12-19",
   "source": {
     "path": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
     "date": "2026-07-18",
@@ -12,7 +12,7 @@
   "backlog": [
     {
       "title": "1. CubZ et lignée CubX",
-      "work": "Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. CubZ est resté une maquette avec des touches sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Retrouver aussi la lignée exacte des seize acteurs CubX, les réglages du screensaver, l’horloge, l’alphabet et les commandes domotiques.",
+      "work": "Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. CubZ est resté une maquette avec des touches sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Retrouver aussi la lignée exacte des seize acteurs CubX, l’alphabet et le lien éventuel entre les différentes familles d’acteurs. L’horloge locale fonctionne et les horaires agissent sur les voyants simulés. La liaison matérielle reste à établir.",
       "references": ["CUBZ_BUTTONS.md", "CUBX_ATMEL.md"]
     },
     {
@@ -37,7 +37,7 @@
     },
     {
       "title": "6. Scènes, éditeurs et fidélité visuelle",
-      "work": "Comparer les commandes et formats de l’éditeur Scene3D, les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus au-delà des 28 poses de la grille d’éditeur et recouper les anciens aperçus avec leurs modèles actuels. La galerie de 65 modèles est déjà disponible.",
+      "work": "Comparer les commandes et formats de l’éditeur Scene3D, les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus indépendante du catalogue. Les 61 entrées de la grille sont éditables, dont les 28 poses du port. Treize entrées attendent encore leurs fichiers.",
       "references": ["REVIVAL_AND_UX.md", "PROTOTYPES_REVIVAL.md", "PREVIEWS.md", "EMITTER_ANIMATION_REVIVAL.md"]
     },
     {
@@ -599,8 +599,8 @@
         "datedFinding": "CubX/Earth/clock/domotic composition has a browser preview; the older 16-TVA CubXActor family now has a separate exact-geometry/timing inspector with all eight click meshes and the broken eighth actor slot preserved"
       },
       "disposition": "mapped-current",
-      "current": "L’accueil Atmel est accessible à partir du menu CubZ et conserve Terre/panneau/afficheurs.",
-      "remaining": "Lignée des seize acteurs, horloge/alphabet exacts, interactions domotiques et réception matérielle.",
+      "current": "L’accueil Atmel reprend l’horloge locale et les quatre horaires du panneau. Une simulation active les voyants. Le Studio fige l’heure et les états affichés.",
+      "remaining": "Relier les seize acteurs et l’alphabet. Confirmer le transport des programmes et la réception sur carte.",
       "implementation": [
         "src/cubx-atmel-scene.ts"
       ],
@@ -730,22 +730,23 @@
         "datedFinding": "Browser QA verified the 10-second idle orbit and 5°/s behavior; original TVA animation, aim target, and settings UI remain"
       },
       "disposition": "mapped-current",
-      "current": "Le CubZ actuel dispose d’une animation d’attente solidaire. Elle n’atteste pas tous les réglages du CubXScreensaver natif.",
-      "remaining": "Comparer l’animation/settings et les différentes familles d’acteurs d’origine.",
+      "current": "L’accueil Atmel reprend les six délais, l’orbite caméra autour de la machine et le réveil sur mouvement. La rotation des cubes reste indépendante.",
+      "remaining": "Confirmer la cadence de RotateAroundMesh sur TV3D et rechercher un appel reliant CubXScreensaver.tva à cette version.",
       "implementation": [
-        "src/cubz-menu-scene.ts"
+        "src/cubx-atmel-scene.ts",
+        "src/cubx-atmel-app.ts"
       ],
       "destinations": [
         {
           "kind": "route",
           "id": "?app=cubx",
-          "entry": "Archives → CubZ → attendre",
+          "entry": "Archives → CubZ → accueil Atmel → Économiseur",
           "file": "src/main.ts",
           "token": "id === \"cubx\""
         }
       ],
       "verification": [
-        "scripts/smoke-cubz-menu.mjs"
+        "scripts/smoke-cubx-atmel.mjs"
       ]
     },
     {
@@ -1755,17 +1756,19 @@
         "datedFinding": "Dedicated catalog visit preserves all 61 serialized records/transforms: 47 recovered objects, 13 missing records and one unsupported binary X asset, with family/status filters and no invented proxies or village layout"
       },
       "disposition": "mapped-current",
-      "current": "Les 28 placements Dominus du catalogue sont maintenant v2 ; les autres lignes ObjectLibrary restent à rapprocher individuellement.",
-      "remaining": "Ne pas présenter le sous-ensemble Dominus comme l’intégralité du catalogue ou un village terminé.",
+      "current": "Les 61 entrées originales passent dans le Studio. Les 48 objets visibles incluent les 28 placements partagés avec le port. Treize références gardent leur pivot seul.",
+      "remaining": "Retrouver les fichiers des 13 références manquantes, dont les deux copies de Bushx1. Chercher une composition distincte de la grille.",
       "implementation": [
         "src/archive-dominus-scene.ts",
-        "src/content/object-library-catalog.json"
+        "src/content/object-library-catalog.json",
+        "src/content/object-library-placements.json",
+        "scripts/vendor-object-library.mjs"
       ],
       "destinations": [
         {
           "kind": "route",
           "id": "?app=dominus",
-          "entry": "Archives → Dominus → placements sources",
+          "entry": "Archives → Dominus → Bibliothèque",
           "file": "src/main.ts",
           "token": "id === \"dominus\""
         }

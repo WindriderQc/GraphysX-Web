@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { Euler, Matrix4, Quaternion, Vector3 } from "three";
 import { importBrowserModule } from "./support/import-browser-module.mjs";
 import { productAssetManifest } from "../scripts/product-assets.mjs";
-const { buildCubxAtmel, atmelSequence, atmelState, atmelStudioPose, atmelClock, updateAtmelClock, ATMEL_MACHINE } = await importBrowserModule(new URL("../src/cubx-atmel-scene.ts", import.meta.url));
+const { atmelIdleOrbit, ATMEL_IDLE_SECONDS, buildCubxAtmel, atmelSequence, atmelState, atmelStudioPose, atmelClock, updateAtmelClock, atmelPanelCommands, atmelAutomatic, ATMEL_INDICATOR_SLOT, ATMEL_MACHINE } = await importBrowserModule(new URL("../src/cubx-atmel-scene.ts", import.meta.url));
 const { sampleKeyframeTrack } = await importBrowserModule(new URL("../src/agent-world-motion.ts", import.meta.url));
 const data = JSON.parse(readFileSync(new URL("../public/assets/ports/archive-cubx-atmel.json", import.meta.url)));
 const reflection = new Matrix4().makeScale(1, 1, -1);
@@ -139,6 +139,41 @@ test("waiting rotates the complete closed machine and aligns from its actual pos
   assert.equal(atmelState(aligned, 1.7).phase, "aligning");
   assert.ok(matrixError(poses(aligned, 1.7).get(ATMEL_MACHINE).matrix, later.get(ATMEL_MACHINE).matrix) < 1e-8, "alignment must not snap to the default pose");
   assert.equal(atmelState(aligned, 1.7 + .45).phase, "rotating");
+});
+
+test("the Atmel idle camera uses the six source delays and follows the machine pivot", () => {
+  assert.deepEqual(ATMEL_IDLE_SECONDS,[1,2,5,10,15,30]);
+  const center = [-12,15,0];
+  assert.equal(atmelIdleOrbit(0,100,center),null);
+  for(const delay of ATMEL_IDLE_SECONDS){
+    assert.equal(atmelIdleOrbit(delay,delay,center),null);
+    const {target,position}=atmelIdleOrbit(delay,delay+18,center);
+    assert.deepEqual(target,center);
+    assert.ok(new Vector3(...position).distanceTo(new Vector3(18,30,0))<1e-6);
+  }
+});
+
+test("panel schedules cross midnight, switch at minute boundaries and keep manual overrides", () => {
+  let doc = buildCubxAtmel(data, "21:59");
+  const edit = change => { doc = commandsOn(doc, atmelPanelCommands(data, doc, change)); };
+  const on = name => doc.entities.find(e => e.id === "atmel-"+name+"-indicator").modelMaterialOverrides[ATMEL_INDICATOR_SLOT].color === "#63d3a2";
+  edit({ clock: "fan-on", value: "22:00" });
+  edit({ clock: "fan-off", value: "06:00" });
+  edit({ automatic: true });
+  assert.equal(on("fan"), false);
+  for(const [value,active] of [["22:00",true],["00:00",true],["05:59",true],["06:00",false],["11:11",false]]) {
+    edit({ clock: "main", value });
+    assert.equal(on("fan"), active);
+    assert.equal(on("light"), false);
+  }
+  edit({ clock: "light-off", value: "15:00" });
+  assert.equal(on("light"), true);
+  edit({ toggle: "fan" });
+  assert.equal(atmelAutomatic(doc),false);
+  edit({ clock: "main", value: "16:00" });
+  assert.equal(on("fan"),true);
+  assert.equal(on("light"),true);
+  assert.deepEqual(atmelPanelCommands(data,{...doc,id:"foreign"},{automatic:true}),[]);
 });
 
 test("clock edits preserve glyph transforms, materials, children and foreign tags, while rejecting invalid hours", () => {

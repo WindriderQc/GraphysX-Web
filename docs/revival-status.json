@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-12-18",
+  "updated": "2026-12-19",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -92,13 +92,14 @@
       "sourceFamily": "Yanik C++ BCKUP/Media/Models/Dominus Art",
       "modelCount": 65,
       "sourcePortPlacements": 28,
+      "objectLibrary": { "records": 61, "visible": 48, "unresolved": 13, "verification": "scripts/vendor-object-library.mjs" },
       "discovered": [
         "port_crateshed.X: 274 vertices, 176 triangles and four original material bindings recovered from binary X.",
         "renzokscale.X: 917 vertices, 1118 triangles and the original RENZOKDO.JPG recovered from binary X.",
         "The previous 63 decoded / 2 unsupported snapshot is superseded for these two assets; its original evidence is retained."
       ],
       "remaining": [
-        "The 28 placements are an ObjectLibrary editor grid. A completed authored village/game was not established; the 65-model gallery is a current inspection layout."
+        "The 28 port placements belong to a 61-entry editor grid with 13 unresolved references. A completed authored village/game was not established; the 65-model gallery is a current inspection layout."
       ],
       "verification": [
         "test/archive-revivals.test.mjs",

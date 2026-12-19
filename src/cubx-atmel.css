@@ -6,10 +6,15 @@
 .gx-atmel[data-view="panel"] .gx-cubz-choices, .gx-atmel[data-view="panel"] .gx-cubz-status, .gx-atmel[data-view="panel"] .gx-cubz-controls, .gx-atmel[data-view="panel"] .gx-cubz-secondary { display: none; }
 .gx-atmel .gx-cubz-inside a { display: flex; align-items: center; min-height: 44px; border: 1px solid #83b7bd38; border-radius: 8px; color: var(--cubz-ink); font-size: 11px; text-decoration: none; padding: 8px 10px; box-sizing: border-box; }
 .gx-atmel .gx-cubz-inside a:hover { border-color: var(--cubz-accent); }
+.gx-atmel-idle:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0; color: var(--cubz-muted); font-size: 12px; }
+.gx-atmel-idle select { min-height: 44px; padding: 0 8px; border: 1px solid #83b7bd55; border-radius: 8px; background: #0d2832; color: var(--cubz-ink); }
 .gx-atmel-panel { border-top: 1px solid #8cbbba33; margin: 16px 0; padding-top: 14px; }
 .gx-atmel-panel h2 { font-size: 15px; }
 .gx-atmel-panel p { color: var(--cubz-muted); font-size: 11px; line-height: 1.6; }
 .gx-atmel-panel > div:not(.gx-atmel-indicators) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gx-atmel-preview { align-items: end; margin-bottom: 14px; }
+.gx-atmel-preview button { min-height: 44px; font-size: 12px; }
+.gx-atmel-panel button[aria-pressed="true"] { color: #092d29; background: #63d3a2; }
 .gx-atmel-panel label { display: grid; gap: 7px; font-size: 10px; color: var(--cubz-muted); }
 .gx-atmel-panel input { min-width: 0; min-height: 44px; width: 100%; box-sizing: border-box; border: 1px solid #83b7bd55; background: #0d2832; border-radius: 8px; padding: 6px 8px; color: var(--cubz-ink); font: inherit; font-size: 16px; color-scheme: dark; }
 .gx-atmel-panel input { scroll-margin-top: 110px; }

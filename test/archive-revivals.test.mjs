@@ -41,9 +41,31 @@ test('all terrain slider extremes retain the document budget and preserve user o
  }
 });
 
+test('ObjectLibrary shares port edits and preserves all rows through Studio commands and JSON',async()=>{
+ const {readXmlSourceRecord}=await importBrowserModule(new URL('../src/archive-xml-worlds-scene.ts',import.meta.url));
+ const rows=JSON.parse(read('src/content/object-library-catalog.json')).objects;
+ const scene=JSON.parse(JSON.stringify(buildDominus(dominus,'library')));
+ validateStoredSceneDefinition(scene);
+ const get=id=>scene.entities.find(e=>e.id===id);
+ let visible=0;
+ for(const row of rows){
+  const id='dominus-source-'+row.name.toLowerCase(),group=get(id);
+  const record=readXmlSourceRecord(group);
+  for(const [key,value] of Object.entries(record))assert.deepEqual(value,row[key]);
+  assert.deepEqual(group.transform.position,[row.position[0],row.position[1],-row.position[2] || 0]);
+  if(get(id+'-model'))visible++;else assert.ok(group.tags.includes('library:missing'));
+ }
+ assert.equal(visible,48);
+ assert.equal(get('dominus-source-ballfloor-model').material.texture.id,'checker');
+ assert.equal(get('dominus-source-prisme-model').mesh.indices.length,169*3);
+ assert.equal(get('dominus-source-floor').visible,false);
+ const port=applyCommands(scene,dominusViewCommands('source')).definition;
+ assert.equal(port.entities.find(e=>e.id==='dominus-library').visible,false);
+});
+
 test('all 65 Dominus models and all 28 source pivots remain ordinary editable model entities',()=>{
  const world=buildDominus(dominus);validateStoredSceneDefinition(world);
- assert.equal(world.entities.filter(e=>e.type==='model').length,93);
+ assert.equal(world.entities.filter(e=>e.type==='model').length,107);
  for(const p of dominus.portPlacements){
   const key=p.name.toLowerCase(),group=world.entities.find(e=>e.id==='dominus-source-'+key),mesh=world.entities.find(e=>e.parentId===group.id&&e.type==='model'),record=dominus.models.find(m=>m.id===key);
   assert.deepEqual(group.transform.position,[p.position[0],p.position[1],-p.position[2]]);assert.deepEqual(group.transform.scale,p.scale);
