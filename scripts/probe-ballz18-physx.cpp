@@ -70,6 +70,8 @@ int main() {
         };
         auto* ball = sphere(p);
         ball->setLinearVelocity(v);
+        // Meet the second ball on the wood plane after five free steps.
+        auto* rival = target == "mixed" ? sphere(PxVec3(p.x + v.x * .1f + 1, .6f, p.z)) : nullptr;
         PxRigidActor* other;
         if (target == "ball") other = sphere(PxVec3(0));
         else {
@@ -90,6 +92,7 @@ int main() {
                       << ' ' << vel.x << ' ' << vel.y << ' ' << vel.z
                       << ' ' << omega.x << ' ' << omega.y << ' ' << omega.z << '\n';
         }
+        if (rival) rival->release();
         other->release();
         ball->release();
         scene->release();

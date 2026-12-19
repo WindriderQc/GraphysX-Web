@@ -15,15 +15,15 @@ function compareId(a: AgentWorldEntityDefinition, b: AgentWorldEntityDefinition)
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
-// BallZScreen builds cells row by row, adds the floor and runway, then the
-// player and cans. Keep that physical creation sequence on every reload.
-// The Web's ring and lap-zone sensors come afterward in their source order.
-export function orderArduinoCanEntities(source: AgentWorldDefinition): AgentWorldEntityDefinition[] {
+// BallZScreen builds cells row by row, then the floor. Register the
+// continuous support first in Rapier to stabilize edge contacts. Keep the
+// rings, lap zones, runway, player and cans in source construction order.
+export function orderArduinoCanEntities(source: AgentWorldDefinition): AgentWorldEntityDefinition[] | undefined {
   const rules = source.rules;
-  if (rules?.presentation?.sourceId !== "arduino-level3") return source.entities;
+  if (rules?.presentation?.sourceId !== "arduino-level3") return;
   const cans = source.entities.filter(entity =>
     /^arduino-coke-\d+$/.test(entity.id ?? "") && entity.tags?.includes(ARDUINO_CAN_SUPPORT_TAG));
-  if (cans.length === 0) return source.entities;
+  if (cans.length === 0) return;
   cans.sort((a, b) => canNumber(a) - canNumber(b));
   const blocks = source.entities.filter(entity => entity.tags?.includes("platform"));
   blocks.sort((a, b) => {
@@ -33,17 +33,15 @@ export function orderArduinoCanEntities(source: AgentWorldDefinition): AgentWorl
   });
   const find = (id: string | undefined) => id === undefined ? undefined : source.entities.find(entity => entity.id === id);
   const native = [...new Set([
-    ...blocks, find("archive-level3-floor") ?? find("ballz-floor"),
+    find("archive-level3-floor") ?? find("ballz-floor"), ...blocks,
+    ...source.entities.filter(entity => entity.tags?.includes("arduino-ring"))
+      .sort((a, b) => canNumber(a) - canNumber(b) || compareId(a, b)),
+    find(rules.finish?.triggerId), find(rules.checkpoints?.[0]?.triggerId),
     find("arduino-runway"), find(rules.subjectId), ...cans,
   ].filter((entity): entity is AgentWorldEntityDefinition => entity !== undefined))];
   const known = new Set(native);
-  const rank = (entity: AgentWorldEntityDefinition) => {
-    if (entity.id === rules.finish?.triggerId) return 1001;
-    if (entity.id === rules.checkpoints?.[0]?.triggerId) return 1000;
-    return entity.tags?.includes("arduino-ring") ? canNumber(entity) : 0;
-  };
   const remaining = source.entities.filter(entity => !known.has(entity));
-  remaining.sort((a, b) => rank(b) - rank(a) || compareId(a, b));
+  remaining.sort(compareId);
   // loadDefinition consumes its pending entities from the end.
   return [...remaining, ...native.reverse()];
 }

@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-12-17",
+  "updated": "2026-12-18",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -177,7 +177,8 @@
         "Fresh native Blender export recovers valid split normals, original pivots and Damier finish texture.",
         "Zero scene overrides apply to empty prefab roots; the child rigid-body starts remain separated and valid.",
         "The serialized lap trigger is on the opposite wall from the native FinishLine mesh.",
-        "Source player controller ignores isEnabled; its speed field in the AI only draws a debug ray. Scene override15rad/s is authoritative."
+        "Source player controller ignores isEnabled; its speed field in the AI only draws a debug ray. Scene override15rad/s is authoritative.",
+        "The 22 PhysX controls include four simultaneous track and rival contacts. Both endpoints participate in the bounce threshold. AICharacterControl follows TargetMarker with root motion enabled."
       ],
       "remaining": [
         "Unity procedural Desert sky, wood parallax/specular shading and PhysX solver parity are not reproduced.",
@@ -208,7 +209,8 @@
       "discovered": [
         "Both inspected native Zombie.cpp files are empty 124-byte stubs; chase/infection are traced to the previous web reconstruction, not a completed native AI.",
         "Native Human actors are spheres. The prior-web humanoids were procedural; no native detailed Human/Zombie model is established.",
-        "The historical StockRoom contains all 50 named 256x256 flame PNGs. The original RGBA pixels play at 15 fps in the Web hunt and ArduinoGUI Level 2."
+        "The historical StockRoom contains all 50 named 256x256 flame PNGs. The original RGBA pixels play at 15 fps in the Web hunt and ArduinoGUI Level 2.",
+        "Scene3D registers the race host and ten Human spheres. New hunts use 21/60 s between turns from the zero-based Human::update counter. No completed native zombie AI was found."
       ],
       "remaining": [
         "Native Newton/TV3D physics/render equivalence is not certified."
@@ -236,7 +238,8 @@
         "Original height/ground JPEG and uncompressed RGBA DDS are byte-identical.",
         "A separate Garage visit uses 10201 heights exported from the original TV3D landscape at 25600x25600, with the measured cell diagonals, a static triangle collider and a durable Studio asset reference.",
         "The original TV3D DLL exported the signed V8U8 water DUDV with all nine mip levels and exposed the floor UV coordinates.",
-        "The Web uses the exact native DUDV and UV inset with an adapted blend. The browser test verifies the separate reflection and refraction targets and visible ripples."
+        "The Web uses the exact native DUDV and UV inset with an adapted blend. The browser test verifies the separate reflection and refraction targets and visible ripples.",
+        "Atmel CAR_MODE confirms Right Control for the rear handbrake. The FlightX workbench matches the archived TV3D degree-mode quaternions at one and sixty steps."
       ],
       "remaining": [
         "Newton tire and solver response, glass materials, and pixel-level TV3D water shader equivalence."
@@ -427,12 +430,13 @@
         "Both Scene3D profiles restore pointer-directed rolling, the 0.05-to-0.5 source torque ramp, the SuperCage mesh and the ground-contact jump. The scaled torque and jump impulse persist in Studio.",
         "A Newton 3.14 probe verifies the material group order, the resulting ball/floor elasticity override and the ball/wall friction. Both Scene3D profiles use fixed ASCII walls and authored ball inertia. Matched Rapier probes show closer normal rebound and oblique spin, including Studio-reopened scenes.",
         "Both Scene3D profiles restore ten moving flame humans, the campfire, the dynamic Two Way cone, the five source planets, checker finish board and TV3D-exported Arial Finish mesh.",
-        "StockRoom intro and looped Piano have matching bytes across two archive copies. Only their editable source descriptors persist in a Studio save."
+        "StockRoom intro and looped Piano have matching bytes across two archive copies. Only their editable source descriptors persist in a Studio save.",
+        "Impulse-weighted can slip improves the twelve-drop height RMS from 0.290 to 0.241. The Suzanne five-second drop reduces sampled position RMS from 1.218 to 0.193, while angular velocity RMS grows from 3.427 to 3.758."
       ],
       "remaining": [
         "No launch into 999, Map1 or Level1 loader, hardware controller trace or native camera and Newton parity recording has been verified for 2011.",
         "Metal03_normal.bmp remains unlocated after checking working copies, Git objects and 153 archive containers. The three StockRoom variants are selectable. TV3D height offset, PBR exposure and the shape of the range falloff differ.",
-        "The transient grounded multi-human spin differs from Newton. The staggered second response is one tick early. Wall response can be one tick early and spin depends on body order. Escapes, sleep, final positions, in-step rotation and simultaneous platform impacts still differ. The 1626-pick can-loaded lap reaches 401/1005/1501 vs Newton 401/992/1526 with 0.783 position RMS. Contact duration remains divergent: 209 Newton contact ticks, 39 before the support adaptation and 3 after. The 60 Hz input clock, ground contact gate, camera smoothing, calibrated human friction, effective Level 3 can mass and finite rescue depth are documented adaptations.",
+        "The transient grounded multi-human spin differs from Newton. The staggered second response is one tick early. Wall response can be one tick early and spin depends on body order. Escapes, sleep, final positions, in-step rotation and simultaneous platform impacts still differ. The 1626-pick can-loaded lap reaches 401/1013/1492 vs Newton 401/992/1526 with 0.834 sparse position RMS (previously 0.783). Contact ticks rise from 3 in #247 to 123 vs 209 Newton ticks. Only 36 coincide on can 8. The 60 Hz input clock, ground contact gate, camera smoothing, calibrated human friction, effective Level 3 can mass and finite rescue depth are documented adaptations.",
         "Newton contact softness, static-to-kinetic friction transitions, whole-run timing and native rendering still have engine differences. The isolated Suzanne rebound and spin comparisons are recorded separately.",
         "The Suzanne aircraft first touches the floor at tick 55 but the rebound, oblique and tail impulses, in-step orientation and later contacts still differ. The archived C++ solver build is independent from the newer Windows DLL.",
         "Unhosted model studies do not gain invented native modes. ZombieKiller hunt remains a web reconstruction."
@@ -471,6 +475,7 @@
         "scripts/probe-suzanne-newton.cs",
         "scripts/probe-suzanne-contacts.mjs",
         "scripts/fixtures/suzanne-extremes.json",
+        "scripts/fixtures/suzanne-landing.json",
         "scripts/vendor-suzanne-extremes.mjs",
         "scripts/probe-suzanne-extremes.cpp",
         "scripts/probe-suzanne-extremes.mjs",

@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-census/v1",
-  "reviewed": "2026-12-17",
+  "reviewed": "2026-12-18",
   "source": {
     "path": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
     "date": "2026-07-18",
@@ -27,12 +27,12 @@
     },
     {
       "title": "4. Règles, HUD, caméras et petits jeux",
-      "work": "Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Pour Suzanne, mesurer les contacts successifs après la chute de l’avion et la rotation au cours du choc. Pour BallZ18, comparer les contacts simultanés et le personnage sur NavMesh dans Unity. Les chocs simultanés et en chaîne du Level 2 ainsi que deux sauvetages successifs sont mesurés. Le banc couvre aussi le choc triple, seize chocs de canettes, la chute sur 180 pas et un tour avec les dix canettes au Level 3. La réduction angulaire Newton des canettes est intégrée. Trois vitesses au mur, six contacts canette-plateforme et trois chutes de 60 secondes sont mesurés. Le rebond des canettes sur un bloc et proche du bord est rétabli. Le seuil de glissement cinétique et l’ordre stable de création améliorent l’effondrement. Rapprocher encore la durée des contacts bille-canette, les poses, sorties et endormissements individuels. Les deux premiers Levels reprennent les sorties de jonction mesurées sur Newton. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. Chercher un hôte et des acteurs ZombieKiller natifs aboutis.",
+      "work": "Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Pour Suzanne, rapprocher les six reprises de contact des huit reprises Newton et réduire la dérive de rotation. Pour BallZ18, comparer les contacts simultanés et le personnage sur NavMesh dans Unity. Les chocs simultanés et en chaîne du Level 2 ainsi que deux sauvetages successifs sont mesurés. Le banc couvre aussi le choc triple, seize chocs de canettes, la chute sur 180 pas et un tour avec les dix canettes au Level 3. La réduction angulaire Newton des canettes est intégrée. Trois vitesses au mur, six contacts canette-plateforme et trois chutes de 60 secondes sont mesurés. Le rebond des canettes sur un bloc et proche du bord est rétabli. Le glissement pondéré et l’ordre stable améliorent l’effondrement et retrouvent 123 des 209 pas en durée cumulée sur le tour. Rapprocher encore la durée des contacts bille-canette, les poses, sorties et endormissements individuels. Les deux premiers Levels reprennent les sorties de jonction mesurées sur Newton. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. La chaîne Scene3D confirme dix Human et leur cadence. Chercher une autre version contenant une chasse et des zombies aboutis.",
       "references": ["NATIVE_GAMEPLAY_REVIVAL.md", "BALLZ18_REVIVAL.md", "ZOMBIEKILLER_REVIVAL.md"]
     },
     {
       "title": "5. Impreza, RacinX et FlightX",
-      "work": "Mesurer pneus, adhérence, suspensions et vitres, recouper les véhicules orphelins, les entrées audio et réseau et les modes portés de RacinX. Retrouver et qualifier les tracés FlightX, le pilotage et les quatre formes de vol avec une réception humaine. Le relief et l’eau du Garage disposent déjà de mesures TV3D. Le mélange optique Web, les matériaux et les écarts de conduite restent à qualifier.",
+      "work": "Le frein arrière et les priorités clavier Atmel sont repris. Les rotations combinées de la visite FlightX sont mesurées dans TV3D. Mesurer pneus, adhérence, suspensions et vitres, recouper les véhicules orphelins, les entrées audio et réseau et les modes portés de RacinX. Retrouver et qualifier les tracés FlightX, le pilotage et les quatre formes de vol avec une réception humaine. Le relief et l’eau du Garage disposent déjà de mesures TV3D. Le mélange optique Web, les matériaux et les écarts de conduite restent à qualifier.",
       "references": ["IMPREZA_REVIVAL.md", "SELECTORS_REVIVAL.md", "FLIGHTX_REVIVAL.md", "FLIGHTX_MODES.md"]
     },
     {
@@ -495,7 +495,7 @@
         "datedFinding": "One Impreza/Piste trial works. First-person intent confirms more cars and eventual vehicle/BallZ multiplayer were planned evolution, not completed features missing from this scene; terrain/opponents/network remain unfinished"
       },
       "disposition": "mapped-current",
-      "current": "Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D.",
+      "current": "Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D. Les commandes donnent priorité à ↑ et ← et reprennent le frein arrière Ctrl droit d’Atmel.",
       "remaining": "Le réglage du solveur et des pneus reste adapté à Rapier. InitSound est un stub dans les sources retrouvées. Les véhicules orphelins et le code réseau demeurent des pièces de provenance.",
       "implementation": [
         "src/impreza-scene.ts",
@@ -665,7 +665,7 @@
         "datedFinding": "Decoded pipe1 and archive airplane are playable with source-derived roll/pitch/thrust/airbrake/reset controls, HUD, and a verified 14-gate recovery route. Intended scope is now known—free flight, gates, timed loop and laps/race—but only the current recovery run is implemented and exact authored layouts remain unproven"
       },
       "disposition": "mapped-current",
-      "current": "FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++.",
+      "current": "FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas.",
       "remaining": "Parcours originaux, réglages fins et réception humaine des modes.",
       "implementation": [
         "src/flightx-app.ts",
@@ -682,6 +682,7 @@
       ],
       "verification": [
         "scripts/smoke-flightx.mjs",
+        "scripts/probe-flightx-tv3d.cs",
         "scripts/smoke-flightx-modes.mjs"
       ]
     },
@@ -1038,8 +1039,8 @@
         "datedFinding": "Exact 20×19 M/r layout, 20 checkpoints, `$` spawn, four posts, three laps, source 0.3-radius BallZ, NightSky, Alien02 floor and archived best time are live; the Metal03 texture family survives but has no proven Level 3 binding, while camera/light/handling remain"
       },
       "disposition": "mapped-current",
-      "current": "ArduinoGUI sous NightSky sur 178 plateformes et un sol carré de 20 unités. Les 20 anneaux surélevés, le saut, les portes, le score, la caméra et les lampes à portée TV3D se conservent dans le Studio. Les 1 573 commandes du tour Newton donnent un écart maximal de 0,117 unité sur la grille isolée. Les trois passages se font aux pas 399, 983 et 1 475. Les dix canettes retrouvent les axes d’inertie, le rapport de masses effectif et la réduction angulaire mesurés sur Newton. Le tour de 1 626 commandes avec la pile active passe aux pas 401, 992 et 1 526 dans Newton et 401, 1 005 et 1 501 dans Rapier. Les six témoins sur les plateformes confirment le rebond lorsque le centre est soutenu et la chute en porte-à-faux. Le seuil cinétique est adapté sur les contacts porteurs. L’ordre de chargement est stable dans les nouvelles scènes. Les essais de 3 600 pas dans quatre ordres réduisent l’écart global des hauteurs de 0,361 à 0,290. La restitution reste à 0,4. Aucun humain dans ce profil. La Cup reste une course Web.",
-      "remaining": "Metal03_normal.bmp sans suffixe manque dans les copies et les 153 conteneurs inspectés. Le relief exact et le suivi après changement de grille restent ouverts. Les contacts simultanés canette-bille-plateforme, la durée des contacts bille-canette, les poses et les endormissements restent à rapprocher. Une ou deux canettes quittent le plateau dans les trois essais Newton, contre une à trois dans les douze essais Rapier isolés.",
+      "current": "ArduinoGUI sous NightSky sur 178 plateformes et un sol carré de 20 unités. Les 20 anneaux surélevés, le saut, les portes, le score, la caméra et les lampes à portée TV3D se conservent dans le Studio. Les 1 573 commandes du tour Newton donnent un écart maximal de 0,117 unité sur la grille isolée. Les trois passages se font aux pas 399, 983 et 1 475. Les dix canettes retrouvent les axes d’inertie, le rapport de masses effectif et la réduction angulaire mesurés sur Newton. Le tour de 1 626 commandes avec la pile active passe aux pas 401, 992 et 1 526 dans Newton et 401, 1 005 et 1 501 dans Rapier. Les six témoins sur les plateformes confirment le rebond lorsque le centre est soutenu et la chute en porte-à-faux. Le seuil cinétique est adapté sur les contacts porteurs. L’ordre de chargement est stable dans les nouvelles scènes. Les essais de 3 600 pas dans quatre ordres réduisent l’écart global des hauteurs de 0,361 à 0,290 puis 0,241. Le tour retrouve 123 pas de contact bille-canette contre 3 dans la PR #247 et 209 dans Newton. La restitution reste à 0,4. Aucun humain dans ce profil. La Cup reste une course Web.",
+      "remaining": "Metal03_normal.bmp sans suffixe manque dans les copies et les 153 conteneurs inspectés. Le relief exact et le suivi après changement de grille restent ouverts. Les contacts simultanés canette-bille-plateforme, la durée des contacts bille-canette, les poses et les endormissements restent à rapprocher. Une ou deux canettes quittent le plateau dans les trois essais Newton, contre une à cinq dans les douze essais Rapier isolés.",
       "implementation": [
         "src/archive-level3-scene.ts",
         "src/native-games-scene.ts",
@@ -1096,7 +1097,7 @@
         "datedFinding": "Exact eight-object blue/red Blender circuit, both source starts, seven-point Raceline, 0.5-radius player, torque BallAI with the scene's 15-rad/s cap, source local wood cube, repaired countdown lock, byte-identical 3/2/1 and GO audio, and exact half/lap segments are playable. The source times recurring laps but has no terminal win, so the disclosed three-lap finish is a canonical revival layer"
       },
       "disposition": "mapped-current",
-      "current": "Circuit Level01 v2 accessible depuis Jeux/Archives : huit objets Blender à pivots natifs, cage FBX2018, départs sérialisés, trajectoire BallAI à sept points, sons et compte à rebours, Studio et sauvegarde. Les deux entrées retrouvent le pas de 20 ms, les surfaces solides, le seuil de rebond, le saut sur Ground et la boîte de passage de BallAI. Le banc PhysX couvre 18 cas.",
+      "current": "Circuit Level01 v2 accessible depuis Jeux/Archives : huit objets Blender à pivots natifs, cage FBX2018, départs sérialisés, trajectoire BallAI à sept points, sons et compte à rebours, Studio et sauvegarde. Les deux entrées retrouvent le pas de 20 ms, les surfaces solides, le seuil de rebond, le saut sur Ground et la boîte de passage de BallAI. Le banc PhysX couvre 22 cas dont quatre approches simultanées du rival et du sol. Le seuil de rebond tient compte des deux corps.",
       "remaining": "Mesurer dans Unity les contacts simultanés, les rebonds successifs et le personnage sur NavMesh. Le ciel procédural et le shader bois restent à rapprocher. Le défi de trois tours conserve le départ verrouillé, l’arrivée corrigée et le classement Web.",
       "implementation": [
         "src/ballz18-scene.ts",
@@ -1140,7 +1141,7 @@
         "datedFinding": "Correct 40×40 arena is live with 208 walls, 45 chain assemblies, 15 checkpoints, three pistons, two effects, exact 0.3-radius BallZ/start/gates and three laps; CubX actors, Airplane integration, legacy HUD/camera and exact old bindings remain"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu, saute depuis le sol et retrouve le rebond, le glissement et l’inertie mesurés avec Newton. Les murs ASCII sont fixes. Le Studio conserve ces réglages. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes.",
+      "current": "Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu, saute depuis le sol et retrouve le rebond, le glissement et l’inertie mesurés avec Newton. Les murs ASCII sont fixes. Le Studio conserve ces réglages. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes. Le suivi sur cinq secondes réduit l’erreur RMS de position de 1,218 à 0,193 unité.",
       "remaining": "Le premier contact ou son absence concorde dans 25 essais. Affiner l’impulsion au sol de l’avion, les chocs de queue et de travers, la rotation pendant le choc et les contacts successifs. Les modes TODO restent documentés.",
       "implementation": [
         "src/archive-suzanne1-scene.ts",
@@ -1178,6 +1179,7 @@
         "scripts/probe-suzanne-extremes.cpp",
         "scripts/vendor-suzanne-extremes.mjs",
         "scripts/fixtures/suzanne-extremes.json",
+        "scripts/fixtures/suzanne-landing.json",
         "scripts/probe-suzanne-extremes.mjs",
         "scripts/smoke-suzanne-contacts.mjs",
         "test/native-gameplay-composition.test.mjs"
@@ -1196,7 +1198,7 @@
         "datedFinding": "Dedicated visit preserves the exact 40×40 composition, 315 collision cubes, 15 rings, chains, pistons, gates, effects, SuperCage player, Airplane, BonedGate and billboard; it exposes the shipped two-pickup/no-lap-target rule conflict without inventing corrected play"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes.",
+      "current": "Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes. La chute sur cinq secondes est mesurée.",
       "remaining": "Le premier contact ou son absence concorde dans 25 essais. Affiner l’impulsion au sol de l’avion, les chocs de queue et de travers, la rotation pendant le choc et les contacts successifs. Les modes TODO restent documentés.",
       "implementation": [
         "src/archive-suzanne2-scene.ts",
@@ -1234,6 +1236,7 @@
         "scripts/probe-suzanne-extremes.cpp",
         "scripts/vendor-suzanne-extremes.mjs",
         "scripts/fixtures/suzanne-extremes.json",
+        "scripts/fixtures/suzanne-landing.json",
         "scripts/probe-suzanne-extremes.mjs",
         "scripts/smoke-suzanne-contacts.mjs",
         "test/native-gameplay-composition.test.mjs"
@@ -2056,7 +2059,7 @@
         "datedFinding": "Squash loop works; shooting/infection/models/deeper AI remain"
       },
       "disposition": "mapped-current",
-      "current": "ZombieKiller reprend la cage, les textures, les sphères Human et les 50 images de flammes natives à 15 i/s. La chasse et l’infection viennent de la première reprise web. Les acteurs et leurs flammes restent éditables et sauvegardables dans le Studio.",
+      "current": "ZombieKiller reprend la cage, les textures, les sphères Human et les 50 images de flammes natives à 15 i/s. La chasse et l’infection viennent de la première reprise web. Les acteurs et leurs flammes restent éditables et sauvegardables dans le Studio. Les nouvelles chasses reprennent le changement de direction au 21e appel de Human.",
       "remaining": "Poursuivre la fidélité Newton/TV3D. Les sources inspectées attestent des sphères Human et d’un squelette Zombie.cpp. Les modèles détaillés et l’arène native autonome restent sans source confirmée.",
       "implementation": [
         "src/zombiekiller-scene.ts",

@@ -371,14 +371,14 @@ test('Level 3 finishes with all ten falling cans on immediate and delayed starts
    const document = structuredClone(scene);
    if (reverse) document.entities.reverse();
    const course = courseFromScene(document);
-   const driver = createFullRapierLapDriver(course, lapRuntime, delay);
+   const driver = createFullRapierLapDriver(course, lapRuntime, delay, reverse ? 60 : 0);
    const { gateTicks } = await runArduinoLap(driver, course, cokeLap.waypoints);
    context.diagnostic(JSON.stringify({ delay, reverse, gateTicks }));
    assert.equal(gateTicks.length, 3);
    gateTicks.forEach((tick, i) => assert.ok(Math.abs(tick - cokeLap.gateTicks[i]) < 60));
    trials.push(gateTicks);
   }
-  assert.deepEqual(trials[1], trials[0], 'creation order after reload');
+  assert.deepEqual(trials[1], trials[0], 'same start after a running board and reversed document');
  }
 });
 
@@ -577,6 +577,7 @@ test('Level 2 rebounds improve and Level 3 can contacts reduce the stack height 
  assert.ok(totals[3].current < totals[3].candidate);
  const mean = key => Math.sqrt(totals.reduce((sum, total) => sum + total[key], 0) / 12);
  assert.ok(mean('support') < mean('current') * .9);
+ assert.ok(mean('support') < .29, 'retain the twelve support replays from #247');
  context.diagnostic(JSON.stringify({ formerHeightRms: mean('current'), supportHeightRms: mean('support') }));
 });
 
@@ -747,7 +748,13 @@ test('Level 3 retains the ten-can cascade and a complete native recording with c
   course, cokeLap.waypoints, cokeLap.picks);
  assert.equal(replay.gateTicks.length, 3);
  replay.gateTicks.forEach((tick, i) => assert.ok(Math.abs(tick - cokeLap.gateTicks[i]) < 35));
- assert.ok(replay.canContacts.length > 0);
+ // Newton reports zero-based construction IDs. Can 8 carries most of
+ // the sustained contacts. A matching gate time alone missed the regression.
+ const nativeTicks = new Set(cokeLap.canContacts.filter(c=>c.touching.includes(7)).map(c=>c.tick));
+ const matched = replay.canContacts.filter(c=>c.touching.includes(7) && nativeTicks.has(c.tick)).length;
+ assert.ok(Math.abs(replay.canContacts.length-cokeLap.canContacts.length)<110);
+ assert.ok(matched>0, 'can 8 should touch in the same part of the lap');
+ context.diagnostic(JSON.stringify({sameCanAndTick:matched}));
  const errors = cokeLap.samples.map(([tick, ...point]) =>
   Math.hypot(...replay.positions[tick - 1].map((value, axis) => value - point[axis])));
  const rms = Math.sqrt(errors.reduce((sum, error) => sum + error ** 2, 0) / errors.length);

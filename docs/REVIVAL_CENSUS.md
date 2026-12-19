@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-12-17. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2026-12-18. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -184,7 +184,7 @@ Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), 
 
 Source : 3. Implemented legacy scene classes and modes, ligne 74 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D. Les commandes donnent priorité à ↑ et ← et reprennent le frein arrière Ctrl droit d’Atmel.
 
 - Accueil → Archives → Impreza — [?app=impreza](https://graphysx.specialblend.ca/?app=impreza) ; [branchement](../src/main.ts).
 
@@ -259,7 +259,7 @@ Contrôles liés : [smoke-cubz-menu.mjs](../scripts/smoke-cubz-menu.mjs), [smoke
 
 Source : 3. Implemented legacy scene classes and modes, ligne 79 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++.
+**Aujourd’hui : destination actuelle, avec limites explicites.** FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas.
 
 - Accueil → Archives → FlightX — [?app=flightx](https://graphysx.specialblend.ca/?app=flightx) ; [branchement](../src/main.ts).
 
@@ -267,7 +267,7 @@ Source : 3. Implemented legacy scene classes and modes, ligne 79 du recensement.
 
 Implémentation / données : [src/flightx-app.ts](../src/flightx-app.ts), [src/flightx-revival.ts](../src/flightx-revival.ts).
 
-Contrôles liés : [smoke-flightx.mjs](../scripts/smoke-flightx.mjs), [smoke-flightx-modes.mjs](../scripts/smoke-flightx-modes.mjs).
+Contrôles liés : [smoke-flightx.mjs](../scripts/smoke-flightx.mjs), [probe-flightx-tv3d.cs](../scripts/probe-flightx-tv3d.cs), [smoke-flightx-modes.mjs](../scripts/smoke-flightx-modes.mjs).
 
 <a id="archive-census-18"></a>
 ## 18. Notes Manager
@@ -411,12 +411,12 @@ Contrôles liés : [smoke-archive-levels.mjs](../scripts/smoke-archive-levels.mj
 
 Source : 4. Authored BallZ arenas, ligne 107 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** ArduinoGUI sous NightSky sur 178 plateformes et un sol carré de 20 unités. Les 20 anneaux surélevés, le saut, les portes, le score, la caméra et les lampes à portée TV3D se conservent dans le Studio. Les 1 573 commandes du tour Newton donnent un écart maximal de 0,117 unité sur la grille isolée. Les trois passages se font aux pas 399, 983 et 1 475. Les dix canettes retrouvent les axes d’inertie, le rapport de masses effectif et la réduction angulaire mesurés sur Newton. Le tour de 1 626 commandes avec la pile active passe aux pas 401, 992 et 1 526 dans Newton et 401, 1 005 et 1 501 dans Rapier. Les six témoins sur les plateformes confirment le rebond lorsque le centre est soutenu et la chute en porte-à-faux. Le seuil cinétique est adapté sur les contacts porteurs. L’ordre de chargement est stable dans les nouvelles scènes. Les essais de 3 600 pas dans quatre ordres réduisent l’écart global des hauteurs de 0,361 à 0,290. La restitution reste à 0,4. Aucun humain dans ce profil. La Cup reste une course Web.
+**Aujourd’hui : destination actuelle, avec limites explicites.** ArduinoGUI sous NightSky sur 178 plateformes et un sol carré de 20 unités. Les 20 anneaux surélevés, le saut, les portes, le score, la caméra et les lampes à portée TV3D se conservent dans le Studio. Les 1 573 commandes du tour Newton donnent un écart maximal de 0,117 unité sur la grille isolée. Les trois passages se font aux pas 399, 983 et 1 475. Les dix canettes retrouvent les axes d’inertie, le rapport de masses effectif et la réduction angulaire mesurés sur Newton. Le tour de 1 626 commandes avec la pile active passe aux pas 401, 992 et 1 526 dans Newton et 401, 1 005 et 1 501 dans Rapier. Les six témoins sur les plateformes confirment le rebond lorsque le centre est soutenu et la chute en porte-à-faux. Le seuil cinétique est adapté sur les contacts porteurs. L’ordre de chargement est stable dans les nouvelles scènes. Les essais de 3 600 pas dans quatre ordres réduisent l’écart global des hauteurs de 0,361 à 0,290 puis 0,241. Le tour retrouve 123 pas de contact bille-canette contre 3 dans la PR #247 et 209 dans Newton. La restitution reste à 0,4. Aucun humain dans ce profil. La Cup reste une course Web.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-level3-v2` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux → ArduinoGUI Level 3 — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Metal03_normal.bmp sans suffixe manque dans les copies et les 153 conteneurs inspectés. Le relief exact et le suivi après changement de grille restent ouverts. Les contacts simultanés canette-bille-plateforme, la durée des contacts bille-canette, les poses et les endormissements restent à rapprocher. Une ou deux canettes quittent le plateau dans les trois essais Newton, contre une à trois dans les douze essais Rapier isolés.
+À poursuivre : Metal03_normal.bmp sans suffixe manque dans les copies et les 153 conteneurs inspectés. Le relief exact et le suivi après changement de grille restent ouverts. Les contacts simultanés canette-bille-plateforme, la durée des contacts bille-canette, les poses et les endormissements restent à rapprocher. Une ou deux canettes quittent le plateau dans les trois essais Newton, contre une à cinq dans les douze essais Rapier isolés.
 
 Implémentation / données : [src/archive-level3-scene.ts](../src/archive-level3-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/arduino-native-scene.ts](../src/arduino-native-scene.ts), [src/native-games-app.ts](../src/native-games-app.ts), [src/ballz-play.ts](../src/ballz-play.ts), [src/content/arduino-arenas.json](../src/content/arduino-arenas.json), [public/assets/ports/native-gameplay-v5.json](../public/assets/ports/native-gameplay-v5.json), [docs/NATIVE_GAMEPLAY_REVIVAL.md](../docs/NATIVE_GAMEPLAY_REVIVAL.md), [src/arduino-can-contacts.ts](../src/arduino-can-contacts.ts), [src/physics/rapier-physics-engine.ts](../src/physics/rapier-physics-engine.ts).
 
@@ -427,7 +427,7 @@ Contrôles liés : [smoke-level3.mjs](../scripts/smoke-level3.mjs), [smoke-archi
 
 Source : 4. Authored BallZ arenas, ligne 108 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Circuit Level01 v2 accessible depuis Jeux/Archives : huit objets Blender à pivots natifs, cage FBX2018, départs sérialisés, trajectoire BallAI à sept points, sons et compte à rebours, Studio et sauvegarde. Les deux entrées retrouvent le pas de 20 ms, les surfaces solides, le seuil de rebond, le saut sur Ground et la boîte de passage de BallAI. Le banc PhysX couvre 18 cas.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Circuit Level01 v2 accessible depuis Jeux/Archives : huit objets Blender à pivots natifs, cage FBX2018, départs sérialisés, trajectoire BallAI à sept points, sons et compte à rebours, Studio et sauvegarde. Les deux entrées retrouvent le pas de 20 ms, les surfaces solides, le seuil de rebond, le saut sur Ground et la boîte de passage de BallAI. Le banc PhysX couvre 22 cas dont quatre approches simultanées du rival et du sol. Le seuil de rebond tient compte des deux corps.
 
 - Jeux ou Archives → BallZ18 → Ouvrir dans le Studio — [?app=ballz18](https://graphysx.specialblend.ca/?app=ballz18) ; [branchement](../src/main.ts).
 
@@ -442,7 +442,7 @@ Contrôles liés : [ballz18.test.mjs](../test/ballz18.test.mjs), [ballz18-contac
 
 Source : 4. Authored BallZ arenas, ligne 109 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu, saute depuis le sol et retrouve le rebond, le glissement et l’inertie mesurés avec Newton. Les murs ASCII sont fixes. Le Studio conserve ces réglages. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu, saute depuis le sol et retrouve le rebond, le glissement et l’inertie mesurés avec Newton. Les murs ASCII sont fixes. Le Studio conserve ces réglages. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes. Le suivi sur cinq secondes réduit l’erreur RMS de position de 1,218 à 0,193 unité.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
@@ -451,14 +451,14 @@ Source : 4. Authored BallZ arenas, ligne 109 du recensement. État daté : `PART
 
 Implémentation / données : [src/archive-suzanne1-scene.ts](../src/archive-suzanne1-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/suzanne-airplane-scene.ts](../src/suzanne-airplane-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json), [src/scene3d-cubx-scene.ts](../src/scene3d-cubx-scene.ts), [src/scene3d-contacts.ts](../src/scene3d-contacts.ts), [src/scene3d-host-scene.ts](../src/scene3d-host-scene.ts), [src/content/suzanne-airframe-faces.json](../src/content/suzanne-airframe-faces.json), [src/physics/rapier-physics-engine.ts](../src/physics/rapier-physics-engine.ts).
 
-Contrôles liés : [smoke-suzanne1.mjs](../scripts/smoke-suzanne1.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-archive-host-recovery.mjs](../scripts/smoke-archive-host-recovery.mjs), [probe-suzanne-extremes.cpp](../scripts/probe-suzanne-extremes.cpp), [vendor-suzanne-extremes.mjs](../scripts/vendor-suzanne-extremes.mjs), [suzanne-extremes.json](../scripts/fixtures/suzanne-extremes.json), [probe-suzanne-extremes.mjs](../scripts/probe-suzanne-extremes.mjs), [smoke-suzanne-contacts.mjs](../scripts/smoke-suzanne-contacts.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs).
+Contrôles liés : [smoke-suzanne1.mjs](../scripts/smoke-suzanne1.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-archive-host-recovery.mjs](../scripts/smoke-archive-host-recovery.mjs), [probe-suzanne-extremes.cpp](../scripts/probe-suzanne-extremes.cpp), [vendor-suzanne-extremes.mjs](../scripts/vendor-suzanne-extremes.mjs), [suzanne-extremes.json](../scripts/fixtures/suzanne-extremes.json), [suzanne-landing.json](../scripts/fixtures/suzanne-landing.json), [probe-suzanne-extremes.mjs](../scripts/probe-suzanne-extremes.mjs), [smoke-suzanne-contacts.mjs](../scripts/smoke-suzanne-contacts.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs).
 
 <a id="archive-census-30"></a>
 ## 30. Suzanne 2
 
 Source : 4. Authored BallZ arenas, ligne 110 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes. La chute sur cinq secondes est mesurée.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne2` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
@@ -467,7 +467,7 @@ Source : 4. Authored BallZ arenas, ligne 110 du recensement. État daté : `PART
 
 Implémentation / données : [src/archive-suzanne2-scene.ts](../src/archive-suzanne2-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/suzanne-airplane-scene.ts](../src/suzanne-airplane-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json), [src/scene3d-cubx-scene.ts](../src/scene3d-cubx-scene.ts), [src/scene3d-contacts.ts](../src/scene3d-contacts.ts), [src/scene3d-host-scene.ts](../src/scene3d-host-scene.ts), [src/content/suzanne-airframe-faces.json](../src/content/suzanne-airframe-faces.json), [src/physics/rapier-physics-engine.ts](../src/physics/rapier-physics-engine.ts).
 
-Contrôles liés : [smoke-suzanne2.mjs](../scripts/smoke-suzanne2.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-archive-host-recovery.mjs](../scripts/smoke-archive-host-recovery.mjs), [probe-suzanne-extremes.cpp](../scripts/probe-suzanne-extremes.cpp), [vendor-suzanne-extremes.mjs](../scripts/vendor-suzanne-extremes.mjs), [suzanne-extremes.json](../scripts/fixtures/suzanne-extremes.json), [probe-suzanne-extremes.mjs](../scripts/probe-suzanne-extremes.mjs), [smoke-suzanne-contacts.mjs](../scripts/smoke-suzanne-contacts.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs).
+Contrôles liés : [smoke-suzanne2.mjs](../scripts/smoke-suzanne2.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-archive-host-recovery.mjs](../scripts/smoke-archive-host-recovery.mjs), [probe-suzanne-extremes.cpp](../scripts/probe-suzanne-extremes.cpp), [vendor-suzanne-extremes.mjs](../scripts/vendor-suzanne-extremes.mjs), [suzanne-extremes.json](../scripts/fixtures/suzanne-extremes.json), [suzanne-landing.json](../scripts/fixtures/suzanne-landing.json), [probe-suzanne-extremes.mjs](../scripts/probe-suzanne-extremes.mjs), [smoke-suzanne-contacts.mjs](../scripts/smoke-suzanne-contacts.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs).
 
 <a id="archive-census-31"></a>
 ## 31. World 1
@@ -808,7 +808,7 @@ Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs), [smoke-veh
 
 Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 168 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** ZombieKiller reprend la cage, les textures, les sphères Human et les 50 images de flammes natives à 15 i/s. La chasse et l’infection viennent de la première reprise web. Les acteurs et leurs flammes restent éditables et sauvegardables dans le Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** ZombieKiller reprend la cage, les textures, les sphères Human et les 50 images de flammes natives à 15 i/s. La chasse et l’infection viennent de la première reprise web. Les acteurs et leurs flammes restent éditables et sauvegardables dans le Studio. Les nouvelles chasses reprennent le changement de direction au 21e appel de Human.
 
 - Archives → ZombieKiller — [?app=zombiekiller](https://graphysx.specialblend.ca/?app=zombiekiller) ; [branchement](../src/main.ts).
 - Jeux → Tous → ZombieKiller — `archive-zombiekiller` ; [branchement](../src/main.ts).

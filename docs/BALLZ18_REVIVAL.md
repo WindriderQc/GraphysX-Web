@@ -140,7 +140,7 @@ trial. No matching Unity editor or BallZ18 player was located in the scanned
 program, tools or Datalake roots. The SDK build is an independent reference.
 Unity importer welding, exact solver build and full-scene timing remain open.
 
-The [18 reference samples](../test/fixtures/ballz18/physx.json) store tick,
+The [22 reference samples](../test/fixtures/ballz18/physx.json) store tick,
 position XYZ, linear velocity XYZ and angular velocity XYZ in metres, seconds
 and radians. Both drops start at the scene poses. Isolated impacts turn gravity
 off. The drive starts at rest on the track under torque 5 for 50 ticks.
@@ -159,10 +159,35 @@ trigger sampling. The host retains its own frame clamp. Rapier keeps its
 own solver iteration model, sleeping, contact offsets and integration.
 The adapter checks relative normal velocity against 2 m/s before a substep,
 using one step of travel plus 0.02 m for prediction. Rapier JS exposes a
-collider coefficient. During simultaneous fast and slow contacts the fast
-impact takes priority on that sphere. Stacked or repeated contacts and
+collider coefficient. For a slow approach either endpoint can suppress
+restitution under Multiply. A collider involved in any fast approach keeps
+its authored coefficient. A slow pair sharing both endpoints with other
+fast hits still cannot be adjusted independently. Stacked or repeated contacts and
 drift over a full lap remain unqualified. Existing unmarked saves retain
 their authored colliders, 60 Hz clock and radius-based pilot.
+
+### Mixed impacts and the navigation target
+
+Four additional trials approach a resting rival and the track together
+after five 20 ms steps, with X and downward speeds of 1.9 or 4 m/s.
+At tick 7 with (4, −1.9), PhysX gives (0.667, 0) m/s and −1.233 rad/s
+about Z. Rapier changes from (0.427, 0.552) and −1.636 to (0.374, 0.138)
+and −1.241. The vertical rebound and spin improve while the horizontal
+error grows. At 4 m/s downward, vertical speeds are 0.978 and 1.006
+against 1. The slow/slow case retains a vertical residual. The tests
+bound position, velocity and spin separately and retain all 18 controls.
+
+In `Assets/!Scenes/Level01.unity:756–815` the enabled Standard Assets
+AIThirdPersonController instance targets the active TargetMarker at local
+(0.72, 6.3100014, 8.430002). The scene data GUID
+`b14dc1da4114f9f429c30fceb9ed8528` matches `Level1/NavMesh.asset.meta`.
+Under `Standard Assets/Characters/ThirdPersonCharacter`, the prefab
+(lines 2384–2413 and 2596–2606) enables root motion, speed 1, acceleration
+10, angular speed 120 and stopping distance 0.2. Scripts/AICharacterControl.cs
+disables agent rotation, calls SetDestination on the target and passes
+desiredVelocity or zero to the character. Neither a baked path alone nor
+the rigid-body SDK measures animated capsule contacts. A matching Unity
+player trace with the active agent, root motion and ball is still needed.
 
 ### Repeat the CPU comparison
 

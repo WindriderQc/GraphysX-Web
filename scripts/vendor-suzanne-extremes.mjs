@@ -40,6 +40,14 @@ if (mode === "--prepare") {
   await writeFile(path.join(scratch,"cases.txt"),cases);
   process.exit(0);
 }
+if (process.argv.includes("--landing")) {
+  const landing = JSON.parse(await readFile(new URL("fixtures/suzanne-landing.json",import.meta.url)));
+  const chain = await readFile(path.join(scratch,"chain.txt"),"utf8");
+  assert.equal(hash(chain),landing.sha256);
+  const rows = chain.trim().split(/\r?\n/).slice(1).map(line=>line.split(" ").slice(0,11).map(Number));
+  assert.equal(rows.length,301);
+  assert.deepEqual(landing.samples.map(([tick])=>rows[tick]),landing.samples);
+}
 const specs = cases.trim().split(/\r?\n/).map(line => {
   const [name,...params] = line.split(" ");
   const [kind,x,y,z,vx,vy,vz,spin,planeSpin] = params.map(Number);

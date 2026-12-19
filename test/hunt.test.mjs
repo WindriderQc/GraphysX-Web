@@ -46,6 +46,12 @@ it("role and defeat counts rebuild from persisted tags rather than a lossy event
 });
 const manifest = JSON.parse(await readFile(new URL("../public/assets/ports/archive-zombiekiller-v2.json", import.meta.url), "utf8"));
 const document = () => buildZombieKiller(manifest);
+it("new hunts rotate every 21 human updates while authored intervals still win", () => {
+  const hunt = document().rules.hunt;
+  const turns = config => [20, 21, 40, 41, 42].map(frame => huntSteering(config, [], [0, 0, 0], frame / 60, -1).turn);
+  assert.deepEqual(turns(hunt), [0, 1, 1, 1, 2]);
+  assert.deepEqual(turns({ ...hunt, wanderSeconds: 1 / 3 }), [1, 1, 2, 2, 2]);
+});
 it("the revived arena is an ordinary valid stored document and keeps hunt rules after authoring", () => {
   const scene = document(); validateStoredSceneDefinition(scene);
   assert.equal(scene.entities.filter(entity => entity.billboardCycle === "tv3d-fire").length, 24);

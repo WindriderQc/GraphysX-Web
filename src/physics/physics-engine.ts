@@ -70,6 +70,8 @@ export interface PhysicsBodyDefinition {
   principalInertia?: PhysicsVector3;
   /** Opt-in angular reduction after each fixed step. True keeps the existing Suzanne factor of 0.8. */
   newtonRotationLimit?: boolean | number;
+  /** Pair the Scene3D convex airframe with its fixed floor on landing. */
+  scene3dLanding?: boolean;
   /** Opt-in source-unit scale for the archived cylinder support contacts. */
   newtonCanContactScale?: number;
   /** Ignore restitution at or below this relative normal speed on opted-in pairs. */
@@ -209,6 +211,8 @@ export interface PhysicsEngineState {
 export interface PhysicsEngine {
   createBody(definition: PhysicsBodyDefinition): PhysicsBodyHandle;
   removeBody(body: PhysicsBodyHandle): void;
+  /** Discard solver history between documents when no live handles remain. */
+  resetEmptyWorld?(): void;
   configureVehicle(body: PhysicsBodyHandle, definition: PhysicsVehicleDefinition | null): void;
   driveVehicle(body: PhysicsBodyHandle, input: PhysicsVehicleInput): void;
   readVehicle(body: PhysicsBodyHandle): PhysicsVehicleReadout | null;

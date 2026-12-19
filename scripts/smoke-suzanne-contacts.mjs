@@ -157,7 +157,34 @@ async function probeExtremes(name) {
   assert.equal(proof.tip?.tick,11,JSON.stringify(proof));
   assert.equal(proof.inside?.tick,11,JSON.stringify(proof));
   assert.ok(Math.abs(proof.ballSpin-41.557)<.01 && Math.abs(proof.planeSpin-41.326)<.01,JSON.stringify(proof));
-  receipts.push({extremes:name,...proof});
+  // Isolate the two actual saved colliders after the wing trials.
+  const landing = await page.evaluate(() => {
+    const api = window.__GRAPHYSX__, scene = api.exportDocument();
+    const plane = scene.entities.find(e=>e.id==="native-suzanne-airplane-body");
+    const floor = scene.entities.find(e=>e.id===scene.rules.presentation.sourceId.replace("scene3d-","")+"-floor");
+    if (![plane,floor].every(e=>e.tags.includes("scene3d-airframe-landing"))) throw Error("Landing tags lost");
+    plane.transform.position = [-36,12,-36];
+    plane.transform.rotationDegrees = [0,0,0];
+    plane.physics.linearVelocity = [0,0,0];
+    plane.physics.angularVelocity = [0,0,0];
+    const setup = {schema:scene.schema,id:"landing",label:"Landing",entities:[plane,floor],
+      environment:{ground:{visible:false},physics:scene.environment.physics}};
+    const loaded = api.load(setup);
+    if (!loaded.ok) throw Error(loaded.error);
+    api.pause(true);
+    let firstSpin;
+    for (let tick=1;tick<=300;tick++) {
+      if (!api.step(1/60).ok) throw Error("Landing step");
+      if (tick===55) firstSpin=Math.hypot(...api.query({ids:[plane.id]})[0].physics.angularVelocity);
+    }
+    const end=api.query({ids:[plane.id]})[0].position.map((v,i)=>v/2.4+(i===1?0:20));
+    return {firstSpin,end};
+  });
+  const reference=JSON.parse(await fs.readFile(new URL("./fixtures/suzanne-landing.json",import.meta.url)));
+  const final=reference.samples.at(-1);
+  assert.ok(Math.hypot(...landing.end.map((v,i)=>v-final[i+2]))<.6,JSON.stringify(landing));
+  assert.ok(landing.firstSpin>0 && landing.firstSpin<10.5,JSON.stringify(landing));
+  receipts.push({extremes:name,...proof,landing});
 }
 
 try {

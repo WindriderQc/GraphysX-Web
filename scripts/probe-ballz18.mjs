@@ -23,6 +23,8 @@ const cases = [
   ["glance", "track", 0, -3.84, 1, 0, 3, -4, 0],
   ["soft-glance", "track", 0, -3.84, .79, 0, 3, -1.9, 0],
   ["obstacle", "box", 0, -5.62, 3.54, -6.23, 0, -4, 0],
+  ...[[4,1.9],[1.9,4],[4,4],[1.9,1.9]].map(([x,y]) =>
+    ["mixed-" + x + "-" + y, "mixed", 0, -3.84 - .1*x, .6 + .1*y, 0, x, -y, 0]),
   ...[1, 1.9, 2, 2.1, 4, 8].flatMap(speed => [
     ["track-" + speed, "track", 0, -3.84, .6 + speed * .1, 0, 0, -speed, 0],
     ["pair-" + speed, "ball", 0, -1 - speed * .1, 0, 0, speed, 0, 0],

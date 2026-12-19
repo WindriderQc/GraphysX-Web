@@ -18,7 +18,13 @@ export interface CanContactSettings {
 // dgContact.cpp uses kinetic friction above 0.3 source units/s along
 // that tangent. Its dynamic coefficient is 0.5 for the recovered pairs.
 const SLIP_SPEED = .3;
-const KINETIC_FRICTION = Math.sqrt(.5);
+// Web fit over the three 60 s drops, loaded platform witnesses and
+// recorded lap. Use two Newton contact tolerances for the previous
+// solve, and reach the kinetic coefficient at 1.8 source units/s.
+const LOADED_GAP = 2 / 1024;
+const SLIP_RAMP = 5;
+const STATIC_FRICTION = .9;
+const KINETIC_FRICTION = .5;
 const VELOCITY_TOLERANCE = 1e-4;
 const CONTACT_REST_SPEED = .001;
 
@@ -140,8 +146,7 @@ export function prepareCanContactStep(
   const canHandles = new Map([...cans].map(([record]) => [record.body.handle, record]));
   const otherMovers = [...bodies].filter(record =>
     !record.trigger && !cans.has(record) && !record.body.isFixed());
-  const sliding = new Set<CanContactBody>();
-  const sticking = new Set<CanContactBody>();
+  const loads = new Map<CanContactBody, { impulse: number; weightedSlip: number; sticking: boolean }>();
   const protectedCans = new Set<CanContactBody>();
   const previous = new Map<CanContactBody, CanMotion>();
 
@@ -178,7 +183,8 @@ export function prepareCanContactStep(
           // Use the raw points with a measured normal impulse in the previous
           // solve. Speculative, unloaded contacts have no established regime.
           // Raw and solver contact indices are independent.
-          if (manifold.contactDist(i) > 0 || manifold.contactImpulse(i) <= 0) continue;
+          const impulse = manifold.contactImpulse(i);
+          if (manifold.contactDist(i) > LOADED_GAP * settings.scale || impulse <= 0) continue;
           const local1 = manifold.localContactPoint1(i), local2 = manifold.localContactPoint2(i);
           if (!local1 || !local2) continue;
           const p1 = worldContactPoint(first, local1), p2 = worldContactPoint(second, local2);
@@ -187,22 +193,31 @@ export function prepareCanContactStep(
           const x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
           const normalSpeed = x * n.x + y * n.y + z * n.z;
           const slip = Math.hypot(x - normalSpeed * n.x, y - normalSpeed * n.y, z - normalSpeed * n.z);
-          const group = slip > threshold ? sliding : sticking;
-          group.add(record);
-          if (peer) group.add(peer);
+          // Each awake cylinder contributes its loaded patch to both
+          // participants. A moving pair thus has two observations, a fixed
+          // support one. Keep static friction if any loaded point sticks.
+          for (const can of peer ? [record, peer] : [record]) {
+            const load = loads.get(can) ?? { impulse: 0, weightedSlip: 0, sticking: false };
+            load.impulse += impulse;
+            load.weightedSlip += impulse * slip / threshold;
+            load.sticking ||= slip <= threshold;
+            loads.set(can, load);
+          }
         }
       });
     });
   }
 
   const overridden = new Map<Collider, number>();
-  for (const record of sliding) {
-    if (sticking.has(record) || protectedCans.has(record)) continue;
+  for (const [record, load] of loads) {
+    if (load.sticking || protectedCans.has(record)) continue;
     const collider = record.colliders[0].collider;
     const friction = collider.friction();
-    if (friction > KINETIC_FRICTION) {
+    const fraction = Math.min(1, Math.max(0, (load.weightedSlip / load.impulse - 1) / SLIP_RAMP));
+    const coefficient = Math.sqrt(STATIC_FRICTION - (STATIC_FRICTION - KINETIC_FRICTION) * fraction);
+    if (friction > coefficient) {
       overridden.set(collider, friction);
-      collider.setFriction(KINETIC_FRICTION);
+      collider.setFriction(coefficient);
     }
   }
   return {

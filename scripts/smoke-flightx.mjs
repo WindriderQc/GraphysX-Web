@@ -99,11 +99,18 @@ try {
   await page.evaluate(() => window.__GRAPHYSX__.pause(true)); const before = await position(page);
   const authoredBefore = await page.evaluate(() => JSON.stringify(window.__GRAPHYSX__.exportDocument()));
   await page.locator("canvas").first().click({ position: { x: 850, y: 500 } });
-  await page.keyboard.down("w"); await page.evaluate(() => window.__GRAPHYSX__.step(1)); await page.keyboard.up("w");
+  // CLFlightXScene::ManagePlaneInput uses if/else if, so W overrides S regardless of key order.
+  await page.keyboard.down("w"); await page.keyboard.down("s");
+  await page.evaluate(() => window.__GRAPHYSX__.step(1));
+  await page.keyboard.up("s"); await page.keyboard.up("w");
   assert.ok(Math.abs((await position(page))[2] - before[2] + 18) < 1e-5, "Forward motion follows the native airplane nose");
   await page.keyboard.down("ArrowLeft"); await page.keyboard.down("ArrowDown"); await page.keyboard.down("Space");
+  await page.keyboard.down("ArrowRight"); await page.keyboard.down("ArrowUp");
   await page.evaluate(() => window.__GRAPHYSX__.step(.4));
   await page.keyboard.up("Space"); await page.keyboard.up("ArrowDown"); await page.keyboard.up("ArrowLeft");
+  await page.keyboard.up("ArrowRight"); await page.keyboard.up("ArrowUp");
+  const attitude = await page.evaluate(() => window.__GRAPHYSX_HOST__.world.getEntityObject("flight-plane").quaternion.toArray());
+  assert.ok(attitude[0] < 0 && attitude[2] > 0, "Up and left win even with Space held");
   assert.ok(await page.evaluate(() => Math.abs(window.__GRAPHYSX_HOST__.world.getEntityObject("flight-plane").quaternion.w) < .999));
   const turnedPosition = await position(page); await page.click('[data-archive-action="reset-attitude"]');
   assert.deepEqual(await position(page), turnedPosition);
@@ -124,12 +131,16 @@ try {
   const download = await downloadEvent; await download.saveAs(path.join(artifacts, "flightx-variant.json"));
   const exported = JSON.parse(await readFile(path.join(artifacts, "flightx-variant.json"), "utf8"));
   assert.equal(exported.entities.find(e => e.id === "flight-plane-model").label, "My FlightX variant");
+  assert.ok(exported.entities.find(e => e.id === "flight-plane").tags.includes("flightx-tv3d-axes"));
   await page.click(".gx-ed-exit"); await page.locator(".gx-welcome--center").waitFor();
   assert.equal(await page.locator(".gx-archive-workbench").count(), 0);
   await page.goto(new URL("?host=editor&paused=1&localScene=FlightX%20native%20variant", base).href);
   await page.waitForFunction(() => window.__GRAPHYSX__?.query({ ids: ["flight-plane-model"] })[0]?.materialSlots?.length === 48);
   const reloaded = await page.evaluate(() => window.__GRAPHYSX__.exportDocument());
   assert.deepEqual(canonical(reloaded), canonical(exported)); assert.equal(await page.locator(".gx-archive-workbench").count(), 0);
+  await page.evaluate(() => { const api = window.__GRAPHYSX__; api.pause(true); api.pilotLive("flight-plane", { roll: 1, pitch: 1 }); for (let i=0;i<60;i++) api.step(1/60); });
+  const restored = await page.evaluate(() => window.__GRAPHYSX_HOST__.world.getEntityObject("flight-plane").quaternion.toArray());
+  assert.ok(restored.every((v,i) => Math.abs(v - [-.060695, .000139, .136564, .988768][i]) < .00002), JSON.stringify(restored));
   assert.deepEqual(errors, []); receipts.push({ device: "desktop", loaded, sourcePoseUndo: true, authoredEditsRetained: true, controls: true, saveExportReload: true, errors });
   console.log("PASS FlightX: original geometry/maps/canopy, native pipe bounds, undoable source pose, real controls and edited Save/Export/reload.");
   await context.close();

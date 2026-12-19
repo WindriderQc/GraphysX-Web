@@ -57,8 +57,34 @@ the previous substitute airplane under an immutable asset URL.
 The SDK declares `MoveRelative(float fForward, float fUp, float fRight)`. The first Web
 port incorrectly inferred X/Y/Z arguments. Source TVM VTAIL geometry occupies negative Z,
 behind the fuselage, so model-forward positive Z becomes **−Z** after reflection.
-The Web binding follows that evidence and retains native model yaw. The closed SDK
-runtime has not been executed to certify its matrix multiplication or timestep behavior.
+The Web binding follows that evidence and retains native model yaw. The native matrix and clock probes below establish the rotation channels.
+The translation speed of 18 Web units/s remains an adaptation.
+
+### Native rotation witness
+
+AtmelCubx/AtmelCubx/Simulation.cpp passes GetTimeElapsed to
+CLFlightXScene::ManagePlaneInput at line 113. TV3DMoteur.cpp:54,103–106
+selects degree mode and returns AccurateTimeElapsed. The BallZ 2011
+TV3DMoteur also sets degrees. The archived x86 TV3D65.dll
+(`6ff85701fda2a3bda6ef7abd8e907368e846e99546847606833f3bcd7df69463`)
+reports a median 16.925 over 199 warmed frames with 16 ms waits in
+[the render probe](../scripts/probe-arduino-rescue-tv3d.cs) using `render`.
+
+FlightXScene.cpp:57–110 takes both axes before either rotation and
+passes factor × π/180 × milliseconds into degree mode. FlightXScene.h
+supplies roll 0.9, up 0.4, down 0.5, with 0.1 added on down plus Space.
+The effective rates are 15.708, 6.981, 8.727 and 10.472 degrees/s.
+Compile [the math probe](../scripts/probe-flightx-tv3d.cs) with
+`csc /platform:x86` in scratch beside that DLL. Holding Left and Up
+for a synthetic second gives native XYZW (0.060315, −0.008320, 0.136395,
+0.988782) in one call and (0.060695, −0.000139, 0.136564, 0.988768)
+in 60 calls. Reflect X and Y of the quaternion for Web coordinates.
+Local X then Z reproduces both results within 0.00001 per component.
+Left, Up and W take precedence over Right, Down and S respectively.
+New source visits persist the explicit rates and `flightx-tv3d-axes`.
+Old scenes retain their rotation order and defaults. The four Web
+courses keep their own inputs and rates. Mesh movement and an actual
+recording of a native flight remain unmeasured.
 
 Shared `flight.forwardAxis` accepts `"x"` or `"-z"`; omitted values preserve existing +X
 worlds. Runtime and storage share validation. W/S moves forward/back; arrows operate
