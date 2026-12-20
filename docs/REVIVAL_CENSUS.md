@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-12-19. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2026-12-20. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -229,15 +229,15 @@ Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.m
 
 Source : 3. Implemented legacy scene classes and modes, ligne 77 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel reprend l’horloge locale et les quatre horaires du panneau. Une simulation active les voyants. Le Studio fige l’heure et les états affichés.
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel reprend l’horloge, les horaires et les voyants simulés. L’atelier permet de parcourir les 16 animations et de composer du texte avec les 36 caractères. Le Studio reçoit une animation, une pose ou le texte seul.
 
-- Accueil → Archives → CubZ → accueil Atmel — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
+- Accueil → Archives → CubZ → accueil Atmel ou Atelier CubX — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
 
-À poursuivre : Relier les seize acteurs et l’alphabet. Confirmer le transport des programmes et la réception sur carte.
+À poursuivre : Retrouver les appels des huit études et de WriteString dans un hôte. Confirmer le transport des programmes et la réception sur carte.
 
-Implémentation / données : [src/cubx-atmel-scene.ts](../src/cubx-atmel-scene.ts).
+Implémentation / données : [src/cubx-atmel-scene.ts](../src/cubx-atmel-scene.ts), [src/cubx-workshop-scene.ts](../src/cubx-workshop-scene.ts), [src/cubx-workshop-app.ts](../src/cubx-workshop-app.ts), [src/content/cubx-font.json](../src/content/cubx-font.json).
 
-Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs).
+Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [smoke-cubx-workshop.mjs](../scripts/smoke-cubx-workshop.mjs), [cubx-workshop.test.mjs](../test/cubx-workshop.test.mjs).
 
 <a id="archive-census-16"></a>
 ## 16. CubZ Animated Cube Menu

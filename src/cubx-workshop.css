@@ -1,0 +1,28 @@
+.gx-tva .gx-cubz-card { top: 82px; bottom: auto; max-height: calc(100% - 100px); }
+.gx-tva h1 { margin: 14px 0 22px; font-size: 34px; }
+.gx-tva label, .gx-tva-send { display: grid; gap: 7px; font-size: 13px; font-weight: 600; }
+.gx-tva select, .gx-tva input:is([type=text],[type=color]) { box-sizing: border-box; width: 100%; min-width: 0; padding: 9px 12px; border: 1px solid #65979575; border-radius: 9px; color: var(--cubz-ink); background: #0c202a; font: inherit; font-size: 16px; min-height: 44px; }
+.gx-tva input[type=color] { padding: 4px; cursor: pointer; }
+.gx-tva input[type=range] { accent-color: var(--cubz-accent); width: 100%; margin: 0; min-width: 32px; min-height: 44px; }
+.gx-tva input:focus-visible, .gx-tva select:focus-visible { outline: 2px solid var(--cubz-accent); }
+.gx-tva p { font-size: 12px; color: var(--cubz-muted); line-height: 1.5; margin: 8px 0 12px; }
+.gx-tva p:empty { display: none; }
+.gx-tva-timeline,.gx-tva-style,.gx-tva-row { display: grid; align-items: center; gap: 9px; margin-top: 9px; grid-template-columns: 1fr 1fr; }
+.gx-tva-timeline { grid-template-columns: 78px 1fr auto; }
+.gx-tva-style { grid-template-columns: 50px 1fr auto; }
+.gx-tva output { font-variant-numeric: tabular-nums; font-size: 12px; min-width: 60px; text-align: right; }
+.gx-tva label.gx-tva-native { display:flex; align-items:center; min-height:32px; margin-top:8px; font-size:12px; color:var(--cubz-muted); }
+.gx-tva-native input { accent-color: var(--cubz-accent); }
+.gx-tva form { margin: 19px 0; padding: 17px 0 5px; border-block: 1px solid #65979550; }
+.gx-tva .gx-cubz-card button { font-size: 13px; }
+.gx-tva button[data-tva-type] { margin-top: 9px; width: 100%; }
+.gx-tva button[data-tva-play], .gx-tva button[data-tva-loop] { color: #0a282d; background: var(--cubz-accent); font-weight: 600; }
+.gx-tva button[data-tva-play]:hover, .gx-tva button[data-tva-loop]:hover { background: #b7f7de; }
+@media (max-width: 740px) {
+  .gx-tva .gx-cubz-card { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); max-height: 48%; }
+  .gx-tva h1 { font-size: 23px; margin: 7px 0 12px; }
+  .gx-tva .gx-cubz-card button { font-size: 12px; padding: 6px; }
+}
+@media (min-width:741px) and (max-height:520px) {
+  .gx-tva .gx-cubz-card { width: 320px; padding: 14px; }
+}

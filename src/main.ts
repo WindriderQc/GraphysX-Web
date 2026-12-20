@@ -805,7 +805,8 @@ if (appParam === "quest3") {
       }
       if (id === "cubx") {
         showroomEnvironment?.(); showroomEnvironment = null;
-        const sourceAtmel = new URLSearchParams(location.search).get("view") === "atmel";
+        const cubxView = new URLSearchParams(location.search).get("view");
+        const sourceAtmel = cubxView === "atmel", workshop = cubxView === "atelier";
         const launchRevision = host.api.state()?.revision;
         const exitCubx = () => {
             appSurface?.dispose(); appSurface = null;
@@ -821,9 +822,15 @@ if (appParam === "quest3") {
             sceneBrowser?.setEnabled(!nestorBlockedByLiveSession());
             host.applyEnvironment();
             enterBrowsedEditor();
-            if (sourceAtmel && host.api.state()?.world.id === "archive-cubx-atmel-pose") frameLoadedStudio();
+            if (workshop || (sourceAtmel && host.api.state()?.world.id === "archive-cubx-atmel-pose")) frameLoadedStudio();
         };
-        const mounted = sourceAtmel
+        const mounted = workshop
+          ? import("./cubx-workshop-app").then(({ mountCubxWorkshop }) => {
+              const current = () => !nestorBlockedByLiveSession() && applicationOpen && host.api.state()?.revision === launchRevision;
+              if (!current()) throw new DOMException("World changed before workshop loading", "AbortError");
+              return mountCubxWorkshop(root, host, exitCubx, studioCubx, current);
+            })
+          : sourceAtmel
           ? import("./cubx-atmel-app").then(({ mountCubxAtmel }) => {
               if (nestorBlockedByLiveSession() || !applicationOpen || host.api.state()?.revision !== launchRevision) throw new DOMException("World changed before archive loading", "AbortError");
               return mountCubxAtmel(root, host, exitCubx, studioCubx, () => !nestorBlockedByLiveSession() && applicationOpen);
@@ -1552,7 +1559,7 @@ if (appParam === "quest3") {
             {
               id: "archive-cubz-menu", label: "CubZ · le menu retrouvé",
               openLabel: "Ouvrir le menu 3D",
-              summary: "Choisis un des huit blocs du menu CubZ, ou explore aussi l’accueil Atmel retrouvé : Terre, panneau et afficheurs. Emporte une scène dans le Studio.",
+              summary: "Explore le menu CubZ et l’accueil Atmel. Dans l’atelier CubX, choisis parmi 16 animations et compose ton texte 3D pour le Studio.",
               meta: "CubZ : 3 acteurs TVA · accueil CubX Atmel accessible depuis le menu · géométrie et pivots sources · navigation adaptée",
               open: () => {
                 window.location.assign(import.meta.env.BASE_URL + "?app=cubx");

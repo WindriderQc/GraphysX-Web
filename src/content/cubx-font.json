@@ -1,0 +1,398 @@
+{
+  "0": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/0.tvm",
+    "sha256": "479e730c460afa3153c37f44e244d85b35b4ec1634b3e6db125fd42ba2248c5d",
+    "pivot": [
+      0,
+      4.999999523162842,
+      31.649996995925903
+    ],
+    "width": 41.8,
+    "span": 65.5
+  },
+  "1": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/1.tvm",
+    "sha256": "17088fcfb0370fe2f2fa510941b5fb330924e178f6ac5404f5490a2ad739bf71",
+    "pivot": [
+      -4.76837158203125e-7,
+      4.999999523162842,
+      32.19999694824219
+    ],
+    "width": 23.6,
+    "span": 64.4
+  },
+  "2": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/2.tvm",
+    "sha256": "ce50ab70d0bde25a6a71bc1b158472d55b0af59c5b2fbb23dcc7c5ad7fb59e06",
+    "pivot": [
+      0.02787494659423828,
+      4.999999523162842,
+      32.19999694824219
+    ],
+    "width": 42.502,
+    "span": 64.4
+  },
+  "3": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/3.tvm",
+    "sha256": "91ce05ccb78b67c5cf7968577d84a79442ba1a69ebaf2e78a9a4380196ef3e36",
+    "pivot": [
+      0,
+      4.999999523162842,
+      31.649996995925903
+    ],
+    "width": 41.9,
+    "span": 65.5
+  },
+  "4": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/4.tvm",
+    "sha256": "3007013fdf9988f8a592f253a5f72bb07e27619bbb360145f09bcd5e5df226ea",
+    "pivot": [
+      0,
+      4.999999523162842,
+      32.04999542236328
+    ],
+    "width": 44.5,
+    "span": 64.1
+  },
+  "5": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/5.tvm",
+    "sha256": "570e33ced012b330802b1d62b7763402b2f566575dac13cfe5a155572e5de463",
+    "pivot": [
+      0,
+      4.999999523162842,
+      31.099997758865356
+    ],
+    "width": 42.5,
+    "span": 64.4
+  },
+  "6": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/6.tvm",
+    "sha256": "3d6ea39df21d48ee9f0125d94d700ac50fcc60853e08a8b11e86a344b1c09f7f",
+    "pivot": [
+      -9.5367431640625e-7,
+      4.999999523162842,
+      31.649996995925903
+    ],
+    "width": 42.3,
+    "span": 65.5
+  },
+  "7": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/7.tvm",
+    "sha256": "eb32fa3fff4e5bd57e30d3fd04842bb867b25afcdd91b9ad7a860876c3be5890",
+    "pivot": [
+      0,
+      4.999999523162842,
+      31.64999771118164
+    ],
+    "width": 41.5,
+    "span": 63.3
+  },
+  "8": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/8.tvm",
+    "sha256": "cc202d2d49d4d34f8b04119b07999d595cc2c3cc252234313c867d5b1bf9dae7",
+    "pivot": [
+      9.5367431640625e-7,
+      4.999999523162842,
+      31.649996995925903
+    ],
+    "width": 42.3,
+    "span": 65.5
+  },
+  "9": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/9.tvm",
+    "sha256": "b5fb1792e74d41c8b77b425d056bb78b55c0a03cf20f9818e3a27fda7555a87c",
+    "pivot": [
+      0,
+      4.999999523162842,
+      31.649996995925903
+    ],
+    "width": 42,
+    "span": 65.5
+  },
+  "a": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/a.TVM",
+    "sha256": "f266074cd1f7149f790980af23ac590d7ea1491868f274490a4a39543545630a",
+    "pivot": [
+      20.779830932617188,
+      5,
+      14.264839172363281
+    ],
+    "width": 59.946,
+    "span": 64.1
+  },
+  "b": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/b.TVM",
+    "sha256": "906c85c17b9c1069bac86d48b365c3fdf4b04cbb7edeb847d2716ea26ca1c43c",
+    "pivot": [
+      28.44487190246582,
+      5,
+      65.20125961303711
+    ],
+    "width": 48.3,
+    "span": 64.1
+  },
+  "c": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/c.TVM",
+    "sha256": "f1afd7192c9348969d63649e68e5550c189afa1ad98492ff06522862600c99b1",
+    "pivot": [
+      -9.11851692199707,
+      5,
+      -49.14344787597656
+    ],
+    "width": 56.6,
+    "span": 66.3
+  },
+  "d": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/d.TVM",
+    "sha256": "375c51b759f48a3b5ee62822b6dba2e35daf1e367f375c53e3f87a0a337e1ee8",
+    "pivot": [
+      -30.878726959228516,
+      5,
+      51.375142097473145
+    ],
+    "width": 52.9,
+    "span": 64.1
+  },
+  "e": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/e.TVM",
+    "sha256": "20d944ed144b996006c23ebc7359684017ad2b0dd3c9846297324c0ed881abe6",
+    "pivot": [
+      -50.21890830993652,
+      5,
+      -6.232845306396484
+    ],
+    "width": 47.7,
+    "span": 64.1
+  },
+  "f": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/f.TVM",
+    "sha256": "2565c58bcd3cfd48bf17ba0fb537336dd0a7920a6c5aeb8eede8ab7aa12f3c76",
+    "pivot": [
+      -48.34872245788574,
+      5,
+      -26.98175811767578
+    ],
+    "width": 43.4,
+    "span": 64.1
+  },
+  "g": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/g.TVM",
+    "sha256": "96360348c174be29c803b117e304a7229896703b35eb6332a719ded1ec6cbbd6",
+    "pivot": [
+      30.20680809020996,
+      5,
+      92.5934829711914
+    ],
+    "width": 59.2,
+    "span": 66.3
+  },
+  "h": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/h.TVM",
+    "sha256": "89bf3e22fb83d24aea7743d6c372466db447a60f425db2d1a514a8d62502ff15",
+    "pivot": [
+      -54.00552177429199,
+      5,
+      -30.711929321289062
+    ],
+    "width": 50.2,
+    "span": 64.1
+  },
+  "i": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/i.TVM",
+    "sha256": "27b32c2762aa50582cb36ae1bc7fb9d44dc68f196a07ad59a2ea43d96951b234",
+    "pivot": [
+      64.2990951538086,
+      5,
+      5.070599555969238
+    ],
+    "width": 8.5,
+    "span": 64.1
+  },
+  "j": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/j.TVM",
+    "sha256": "5c2d09ac5fafca8274da2ead913ae775261e655bfde0b41f8062ee5808767d1a",
+    "pivot": [
+      49.249284744262695,
+      5,
+      106.37686920166016
+    ],
+    "width": 35.3,
+    "span": 65.2
+  },
+  "k": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/k.TVM",
+    "sha256": "603c11ba71e682c390a1a2e38dd2e3cf3c178e3c6ae9ede5647f6e6d039527c4",
+    "pivot": [
+      103.06976318359375,
+      5,
+      99.79274368286133
+    ],
+    "width": 53,
+    "span": 64.1
+  },
+  "l": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/l.TVM",
+    "sha256": "850c158cead77a5c78e33a3230d64f746c04527d7cfe22f1ad85b8105c730cca",
+    "pivot": [
+      53.92632293701172,
+      5,
+      -17.3675537109375
+    ],
+    "width": 40,
+    "span": 64.1
+  },
+  "m": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/m.TVM",
+    "sha256": "3f07b2580d6ebbd79c16eaa2ac8083527433736394373d423232ba8abfdb725f",
+    "pivot": [
+      15.577615737915039,
+      5,
+      90.19047737121582
+    ],
+    "width": 61.3,
+    "span": 64.1
+  },
+  "n": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/n.TVM",
+    "sha256": "e238f79e071873f23abca8deac9bc4950b26aabf2c387c4d71122ba87ee93ad4",
+    "pivot": [
+      106.8425178527832,
+      5,
+      46.75886297225952
+    ],
+    "width": 50.6,
+    "span": 64.1
+  },
+  "o": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/o.TVM",
+    "sha256": "111b938c00b4ef40b06804ff2fc7e8fe1d4916e43dad9c1dc97afa8c0c6266d3",
+    "pivot": [
+      114.04903411865234,
+      5,
+      17.936522483825684
+    ],
+    "width": 61.3,
+    "span": 66.3
+  },
+  "p": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/p.TVM",
+    "sha256": "8790b780d57374e78954474c61586de262341fa1e9418a2fd4cec08b256094d0",
+    "pivot": [
+      0.5972757339477539,
+      5,
+      60.09257888793945
+    ],
+    "width": 48.9,
+    "span": 64.1
+  },
+  "q": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/q.TVM",
+    "sha256": "512b3384fd6dd50fd8e0a9a596cca1e41e91da0ab97be06268cb5dde8b584b3d",
+    "pivot": [
+      46.72941207885742,
+      5,
+      -40.4218635559082
+    ],
+    "width": 62.5,
+    "span": 70.189
+  },
+  "r": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/r.TVM",
+    "sha256": "c07ed8f1c73cd0f3c88e9bb818ba25e2ba4b110e57dacd99618c0de630c88e60",
+    "pivot": [
+      13.654157638549805,
+      5,
+      198.3268280029297
+    ],
+    "width": 56.374,
+    "span": 64.1
+  },
+  "s": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/s.TVM",
+    "sha256": "dc496c5288376b8daa23e29c89fed7d5daaa5b254f01c76490012559e7780e92",
+    "pivot": [
+      131.23937606811523,
+      5,
+      10.140021324157715
+    ],
+    "width": 50.8,
+    "span": 66.3
+  },
+  "t": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/t.TVM",
+    "sha256": "d3554ecfd8cb03ec61e880641af58f49035312c0a4667fd1ce18038309a49680",
+    "pivot": [
+      63.79681396484375,
+      5,
+      205.79127502441406
+    ],
+    "width": 50.7,
+    "span": 64.1
+  },
+  "u": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/u.TVM",
+    "sha256": "3cfebf5d741d6004bbf77b50a4820bebe4d926bf241afc874bd3c4de21fe001d",
+    "pivot": [
+      170.6110382080078,
+      5,
+      113.6450424194336
+    ],
+    "width": 50.4,
+    "span": 65.2
+  },
+  "v": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/v.TVM",
+    "sha256": "0d09bb9120612e21a083cc22ca7ea8c413bffbf3d5da5258687777ec1bf35123",
+    "pivot": [
+      69.8054141998291,
+      5,
+      -93.59195327758789
+    ],
+    "width": 58.657,
+    "span": 64.1
+  },
+  "w": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/w.TVM",
+    "sha256": "c7f3c59504cb3473e4aacf27df693a544292f7ec2e469a808907ceae7511cfe6",
+    "pivot": [
+      -18.541598320007324,
+      5,
+      -72.84110641479492
+    ],
+    "width": 82.4,
+    "span": 82.4
+  },
+  "x": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/x.TVM",
+    "sha256": "052eea5932b9b32641a51c18529e35f59c9a61a616d8deba83febc0df029ea86",
+    "pivot": [
+      -81.59331321716309,
+      5,
+      73.4345588684082
+    ],
+    "width": 58.6,
+    "span": 64.1
+  },
+  "y": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/y.TVM",
+    "sha256": "0b1af831a63d340625ba11b8a6cfbf3d9140b363bfae395eecb4c942342396da",
+    "pivot": [
+      240.5551300048828,
+      5,
+      81.30241775512695
+    ],
+    "width": 58.8,
+    "span": 64.1
+  },
+  "z": {
+    "source": "Yanik C++ BCKUP/Media/Alphabet/z.TVM",
+    "sha256": "c7cad1202614c9aac5f68a083faa8f21c2f050448c1eeb52c812e469f9515754",
+    "pivot": [
+      -92.89730072021484,
+      5,
+      12.020149230957031
+    ],
+    "width": 50.7,
+    "span": 64.1
+  }
+}

@@ -32,6 +32,7 @@ export async function mountCubzMenu(root: HTMLElement, host: PlatformHost, onExi
   atmelLocation.searchParams.set("app", "cubx"); atmelLocation.searchParams.set("view", "atmel");
   const explicitStore = new URLSearchParams(location.search).get("store");
   if (explicitStore) atmelLocation.searchParams.set("store", explicitStore);
+  const workshopLocation = new URL(atmelLocation); workshopLocation.searchParams.set("view","atelier");
   surface.innerHTML = `
     <header class="gx-cubz-header"><button type="button" data-cubz-exit>← Accueil</button><span>GraphysX <i>/</i> Archives <i>/</i> CubZ</span><button type="button" data-cubz-frame>Recentrer</button></header>
     <div class="gx-cubz-caption" aria-hidden="true"><span>GÉOMÉTRIE RETROUVÉE</span><b>44 pièces. Un seul mouvement.</b></div>
@@ -40,6 +41,7 @@ export async function mountCubzMenu(root: HTMLElement, host: PlatformHost, onExi
       <h1 id="gx-cubz-title">Un menu<br>qui s’ouvre.</h1>
       <p class="gx-cubz-intro">Choisis un des huit blocs. Il pivote, s’ouvre et révèle son menu.</p>
       <a class="gx-cubz-atmel-link" href="${atmelLocation.pathname + atmelLocation.search}">Explorer aussi l’accueil Atmel : Terre, panneau et afficheurs →</a>
+      <a class="gx-cubz-workshop-link" href="${workshopLocation.pathname + workshopLocation.search}">Atelier CubX · animations et texte 3D →</a>
       <fieldset class="gx-cubz-choices"><legend>Huit blocs · quatre boutons chacun</legend><div>${CUBZ_MENUS.map((menu, index) => `<button type="button" data-cubz-choice="${index}" aria-label="Ouvrir le bloc ${index + 1} : ${menu.label}" aria-pressed="false"><b>0${index + 1}</b><small>${menu.short}</small></button>`).join("")}</div></fieldset>
       <div class="gx-cubz-status"><span data-cubz-status role="status">Choisis un bloc dans la vue ou ci-dessus.</span><div class="gx-cubz-progress" aria-hidden="true"><i></i></div></div>
       <section class="gx-cubz-inside" data-cubz-inside hidden aria-labelledby="gx-cubz-menu-title"><h2 id="gx-cubz-menu-title">Le menu est ouvert.</h2><p>Commandes Web associées aux noms de fichiers du C++.</p><div data-cubz-actions></div></section>
@@ -171,7 +173,7 @@ export async function mountCubzMenu(root: HTMLElement, host: PlatformHost, onExi
   });
   find("[data-cubz-exit]").addEventListener("click", onExit);
   find("[data-cubz-studio]").addEventListener("click", studio);
-  find<HTMLAnchorElement>(".gx-cubz-atmel-link").addEventListener("click", event => {
+  for (const link of surface.querySelectorAll<HTMLAnchorElement>(".gx-cubz-atmel-link, .gx-cubz-workshop-link")) link.addEventListener("click", event => {
     observeDocument();
     if (state().phase === "unavailable" && !event.ctrlKey && !event.metaKey) { event.preventDefault(); notice = "Conserve cette scène dans le Studio avant de changer d’expérience."; refresh(); }
   });

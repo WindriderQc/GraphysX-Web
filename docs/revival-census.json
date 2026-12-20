@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-census/v1",
-  "reviewed": "2026-12-19",
+  "reviewed": "2026-12-20",
   "source": {
     "path": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
     "date": "2026-07-18",
@@ -12,7 +12,7 @@
   "backlog": [
     {
       "title": "1. CubZ et lignée CubX",
-      "work": "Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. CubZ est resté une maquette avec des touches sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Retrouver aussi la lignée exacte des seize acteurs CubX, l’alphabet et le lien éventuel entre les différentes familles d’acteurs. L’horloge locale fonctionne et les horaires agissent sur les voyants simulés. La liaison matérielle reste à établir.",
+      "work": "Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. CubZ est resté une maquette avec des touches sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Les seize animations CubX et les 36 caractères sont disponibles dans l’atelier. Rechercher un hôte pour les sept études Rot et l’ouverture isolée. L’horloge locale fonctionne et les horaires agissent sur les voyants simulés. La liaison matérielle reste à établir.",
       "references": ["CUBZ_BUTTONS.md", "CUBX_ATMEL.md"]
     },
     {
@@ -599,22 +599,27 @@
         "datedFinding": "CubX/Earth/clock/domotic composition has a browser preview; the older 16-TVA CubXActor family now has a separate exact-geometry/timing inspector with all eight click meshes and the broken eighth actor slot preserved"
       },
       "disposition": "mapped-current",
-      "current": "L’accueil Atmel reprend l’horloge locale et les quatre horaires du panneau. Une simulation active les voyants. Le Studio fige l’heure et les états affichés.",
-      "remaining": "Relier les seize acteurs et l’alphabet. Confirmer le transport des programmes et la réception sur carte.",
+      "current": "L’accueil Atmel reprend l’horloge, les horaires et les voyants simulés. L’atelier permet de parcourir les 16 animations et de composer du texte avec les 36 caractères. Le Studio reçoit une animation, une pose ou le texte seul.",
+      "remaining": "Retrouver les appels des huit études et de WriteString dans un hôte. Confirmer le transport des programmes et la réception sur carte.",
       "implementation": [
-        "src/cubx-atmel-scene.ts"
+        "src/cubx-atmel-scene.ts",
+        "src/cubx-workshop-scene.ts",
+        "src/cubx-workshop-app.ts",
+        "src/content/cubx-font.json"
       ],
       "destinations": [
         {
           "kind": "route",
           "id": "?app=cubx",
-          "entry": "Accueil → Archives → CubZ → accueil Atmel",
+          "entry": "Accueil → Archives → CubZ → accueil Atmel ou Atelier CubX",
           "file": "src/main.ts",
           "token": "id === \"cubx\""
         }
       ],
       "verification": [
-        "scripts/smoke-cubx-atmel.mjs"
+        "scripts/smoke-cubx-atmel.mjs",
+        "scripts/smoke-cubx-workshop.mjs",
+        "test/cubx-workshop.test.mjs"
       ]
     },
     {

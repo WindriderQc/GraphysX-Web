@@ -5,6 +5,14 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Atelier CubX du 20 décembre 2026
+
+Depuis **Archives → CubZ → Atelier CubX**, les seize animations sont lisibles
+image par image. On peut composer un titre avec les 36 caractères en relief
+et ouvrir dans le Studio l’animation, la pose choisie ou le texte seul.
+Le menu utilise huit acteurs. Aucun appel des huit autres études dans cette
+version du contrôleur n’est établi. [Sources et choix de rendu](CUBX_ATMEL.md#cubx-actor-and-lettering-workshop)
+
 ## Bibliothèque et horloge du 19 décembre 2026
 
 Dans **Archives → Dominus → Bibliothèque**, les 61 entrées de l’éditeur se
