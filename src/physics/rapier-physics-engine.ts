@@ -902,6 +902,18 @@ function prepareShape(source: PhysicsShapeDefinition): PreparedShape {
     );
   }
 
+  if (source.kind === "capsule") {
+    const radius = positive(source.radius, "Capsule radius");
+    const halfHeight = nonNegative(source.halfHeight, "Capsule half height");
+    return placedShape(
+      RAPIER.ColliderDesc.capsule(halfHeight, radius),
+      placement.offset,
+      placement.rotation,
+      { kind: "finite", center: { x: 0, y: 0, z: 0 }, halfExtents: { x: radius, y: radius + halfHeight, z: radius } },
+      Math.PI * radius ** 2 * 2 * halfHeight + (4 / 3) * Math.PI * radius ** 3,
+    );
+  }
+
   if (source.kind === "box") {
     const x = positive(source.halfExtents.x, "Box half extent X");
     const y = positive(source.halfExtents.y, "Box half extent Y");

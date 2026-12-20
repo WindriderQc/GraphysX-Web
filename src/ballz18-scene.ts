@@ -1,4 +1,5 @@
 import { BALLZ18_CONTACT, BALLZ18_GROUND } from "./ballz18-contacts";
+import { ballz18CharacterEntities } from "./ballz18-character";
 import {Euler,Quaternion} from "three";
 import type {AgentWorldDefinition,AgentWorldEntityDefinition,AgentWorldVector3,AgentWorldTransform} from "./agent-world-runtime";
 export const BALLZ18_ID="archive-ballz18-ai",BALLZ18_PLAYER="ballz18-player",BALLZ18_RIVAL="ballz18-rival",BALLZ18_SOURCE="/assets/ports/archive-ballz18.json";
@@ -7,7 +8,7 @@ type Ball={prefabStart:number[];unityStart:number[];cagePose?:Pose;radius:number
 export type Ballz18Source={schema:string;models:{id:string;name:string;url:string;transform?:AgentWorldTransform|Pose;bounds?:{min:number[];max:number[]};vertices:number;triangles:number}[];source:{sceneSha256:string;player:Ball;rival:Ball;half:Pose;finish:Pose;cube:Pose;target:Pose;countdown:{seconds:number;cue:string}[]};waypoints:{name:string;position:number[]}[];bounds:{min:number[];max:number[]};adaptations:Record<string,string>;remaining:string[]};
 const vec=(v:number[])=>v as AgentWorldVector3;
 function pose(p:Pose):AgentWorldTransform{const q=new Quaternion().fromArray(p.rotation),e=new Euler().setFromQuaternion(q);return {position:vec(p.position),rotationDegrees:vec([e.x,e.y,e.z].map(n=>n*180/Math.PI)),scale:vec(p.scale)};}
-export function buildBallz18(source:Ballz18Source):AgentWorldDefinition{
+export function buildBallz18(source:Ballz18Source,characterContacts=false):AgentWorldDefinition{
  if(source.schema!=="graphysx.archive-ballz18/v1"||source.waypoints.length!==7||source.models.length!==10)throw Error("Unknown BallZ18 source manifest");
  // Unity imports no automatic colliders. The only course MeshCollider references Cube (4300012).
  // Rubber uses maximum friction and average bounce against Wood or the default box.
@@ -23,6 +24,7 @@ export function buildBallz18(source:Ballz18Source):AgentWorldDefinition{
  entities.push({id:"ballz18-cage",parentId:BALLZ18_PLAYER,label:"SphereCageBase · FBX d’origine",type:"model",asset:{url:cage.url,format:"graphysx-mesh-json"},transform:pose(source.source.player.cagePose!),tags:["archive","ballz18","native-fbx","prefab-child-transform"],castShadow:true});
  entities.push({id:"ballz18-raceline",label:"Raceline · sept points Blender",type:"spline",path:{points:source.waypoints.map(t=>vec(t.position)),closed:true},material:{color:"#9fe8e3",emissive:"#83d1cf",emissiveIntensity:.6,opacity:.7},visible:false,tags:["archive","ballz18","source-waypoints"]});
  entities.push({id:"ballz18-target",label:"TargetMarker · point visé",type:"box",transform:pose(source.source.target),geometry:{width:1,height:1,depth:1},material:{color:"#e2f4e8",opacity:.14},physics:{mode:"trigger"},tags:["archive","ballz18","source-target-marker","adapted-transparency"]});
+ entities.push(...ballz18CharacterEntities(characterContacts));
  const gate=(id:string,label:string,p:Pose)=>({id,label,type:"box" as const,transform:pose(p),geometry:{width:1,height:1,depth:1},material:{color:"#b6eee2",opacity:0},physics:{mode:"trigger" as const},tags:["ballz18","gate"]});
  entities.push(gate("ballz18-half","Demi-tour · volume source",source.source.half));
  const playableFinish={...source.source.finish,position:[(finishModel.bounds!.min[0]+finishModel.bounds!.max[0])/2,...source.source.finish.position.slice(1)]};

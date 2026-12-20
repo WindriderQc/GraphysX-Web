@@ -173,17 +173,21 @@
       "physxContactSamples": 18,
       "nativeCircuitObjects": 8,
       "nativeWaypoints": 7,
+      "navigationTiles": 6,
+      "navigationPolygons": 29,
+      "navigationLinks": 86,
       "discovered": [
         "Both profiles use a 20 ms fixed tick, the Cube mesh and separate box, a Ground ray and the TargetMarker box. Isolated PhysX trials place the bounce boundary at 2 m/s.",
         "Fresh native Blender export recovers valid split normals, original pivots and Damier finish texture.",
         "Zero scene overrides apply to empty prefab roots; the child rigid-body starts remain separated and valid.",
         "The serialized lap trigger is on the opposite wall from the native FinishLine mesh.",
         "Source player controller ignores isEnabled; its speed field in the AI only draws a debug ray. Scene override15rad/s is authoritative.",
-        "The 22 PhysX controls include four simultaneous track and rival contacts. Both endpoints participate in the bounce threshold. AICharacterControl follows TargetMarker with root motion enabled."
+        "The 22 PhysX controls include four simultaneous track and rival contacts. Both endpoints participate in the bounce threshold. AICharacterControl follows TargetMarker with root motion enabled.",
+        "Ethan's original model, three texture files, Idle and Walk clip ranges, prefab settings and baked Level01 NavMesh are recovered. The two profiles use source-backed navigation and animation; the Unity profile restores the capsule and shared Enemy1 marker advancement."
       ],
       "remaining": [
         "Unity procedural Desert sky, wood parallax/specular shading and PhysX solver parity are not reproduced.",
-        "Check mixed impacts, repeated bounces and the NavMesh character in the original Unity player.",
+        "Compare mixed impacts, repeated bounces, original Animator root motion, avoidance and animated capsule contacts in the Unity player.",
         "Three-lap challenge, rival standings, 5 m/s velocity-feedback pilot, countdown lock, corrected finish and current controls/camera are disclosed adaptations.",
         "Stale imported-model override targets remain recorded; the seven path nodes come from the pinned Blender hierarchy."
       ],

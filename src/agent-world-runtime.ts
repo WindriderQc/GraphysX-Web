@@ -1,6 +1,8 @@
 import { resolveAgentAppearance, type AgentAppearance } from "../server/agent-appearance.mjs";
 import { LOCAL_SCENE_PREFIX } from "./local-scenes";
 import { BALLZ18_BOUNCE_THRESHOLD, BALLZ18_CONTACT, BALLZ18_GROUND, BALLZ18_STEP } from "./ballz18-contacts";
+import { BALLZ18_CHARACTER_ID, BALLZ18_CHARACTER_TAG, BALLZ18_CHARACTER_MODEL_TAG, BALLZ18_NAV_TARGET, createBallz18Navigator, stepBallz18Navigator, type Ballz18Navigator } from "./ballz18-character";
+import { stepModelAnimation, disposeModelAnimations } from "./agent-world-model-animation";
 import { SCENE3D_LANDING_TAG, SCENE3D_ROTATION_TAG } from "./scene3d-contacts";
 import { ARDUINO_CAN_ROTATION_REDUCTION, ARDUINO_CAN_ROTATION_TAG, ARDUINO_CAN_SUPPORT_TAG, orderArduinoCanEntities } from "./arduino-can-contacts";
 import type { NativeEmitterAnimationState } from "./native-emitter-animation";
@@ -1428,6 +1430,33 @@ function ballTouchesBox(ball: RuntimeEntity, box: RuntimeEntity, center: Vector3
   return dx * dx + dy * dy + dz * dz <= radius * radius;
 }
 
+/** Unity Level01's upright capsule can also advance the Enemy1 target. */
+function ballz18CharacterTouchesMarker(character: RuntimeEntity, marker: RuntimeEntity, center: Vector3): boolean {
+  const scale = character.object.scale, geometry = character.definition.geometry;
+  const radius = geometry.radius * Math.max(Math.abs(scale.x), Math.abs(scale.z));
+  const halfHeight = Math.max(0, geometry.height * Math.abs(scale.y) / 2 - radius);
+  const inverse = marker.object.quaternion.clone().invert();
+  const local = character.object.position.clone().sub(center).applyQuaternion(inverse);
+  const axis = new Vector3(0, halfHeight, 0).applyQuaternion(character.object.quaternion).applyQuaternion(inverse);
+  const half = new Vector3(marker.definition.geometry.width, marker.definition.geometry.height, marker.definition.geometry.depth)
+    .multiply(marker.object.scale).multiplyScalar(.5);
+  half.set(Math.abs(half.x), Math.abs(half.y), Math.abs(half.z));
+  // Distance between the capsule's axis segment and the oriented trigger.
+  const squaredDistance = (t: number) => {
+    const p = local.clone().addScaledVector(axis, t);
+    return Math.max(0, Math.abs(p.x) - half.x) ** 2
+      + Math.max(0, Math.abs(p.y) - half.y) ** 2
+      + Math.max(0, Math.abs(p.z) - half.z) ** 2;
+  };
+  let lo = -1, hi = 1;
+  for (let i = 0; i < 16; i++) {
+    const left = (lo * 2 + hi) / 3, right = (lo + hi * 2) / 3;
+    if (squaredDistance(left) <= squaredDistance(right)) hi = right;
+    else lo = left;
+  }
+  return Math.min(squaredDistance(-1), squaredDistance(1), squaredDistance((lo + hi) / 2)) <= radius ** 2;
+}
+
 type RuntimeEntity = {
   waypointReadyAt?: number;
   wander?: WanderSteering;
@@ -1438,6 +1467,7 @@ type RuntimeEntity = {
   emissionModulated: boolean;
   lightModulated: boolean;
   flightPose?: FlightPose;
+  ballz18Navigator?: Ballz18Navigator;
   /** Game effect, deliberately absent from authored/exported definitions. */
   slowdownFactor: number;
   definition: ResolvedEntity;
@@ -2985,6 +3015,7 @@ export class AgentWorldRuntime {
     }
     if (patch.label !== undefined) definition.label = patch.label;
     if (patch.transform) { definition.transform = mergeTransform(definition.transform, patch.transform); runtime.flightPose = undefined; }
+    if (patch.transform || patch.parentId !== undefined || patch.tags !== undefined) runtime.ballz18Navigator = undefined;
     if (patch.material) {
       if (definition.type === "model") throw new Error("Model source materials use modelMaterialOverrides, not the generic material patch");
       definition.material = resolveMaterial(patch.material, definition.material);
@@ -3004,6 +3035,7 @@ export class AgentWorldRuntime {
     if (patch.receiveShadow !== undefined) definition.receiveShadow = patch.receiveShadow;
     if (patch.ephemeral !== undefined) definition.ephemeral = patch.ephemeral;
     const hadUnityContact = definition.tags.includes(BALLZ18_CONTACT);
+    const hadUnityCharacter = definition.tags.includes(BALLZ18_CHARACTER_TAG);
     const hadRotationLimit = newtonRotationLimit(definition.tags);
     const hadLanding = definition.tags.includes(SCENE3D_LANDING_TAG);
     const hadCanSupport = definition.tags.includes(ARDUINO_CAN_SUPPORT_TAG);
@@ -3111,6 +3143,7 @@ export class AgentWorldRuntime {
     // otherwise the mesh moves and things keep landing on the old landform.
     if (patch.transform || patch.physics !== undefined || patch.parentId !== undefined || patch.terrain !== undefined || patch.mesh !== undefined
       || (patch.tags && definition.tags.includes(BALLZ18_CONTACT) !== hadUnityContact)
+      || (patch.tags && definition.tags.includes(BALLZ18_CHARACTER_TAG) !== hadUnityCharacter)
       || (patch.tags && definition.tags.includes(SCENE3D_LANDING_TAG) !== hadLanding)
       || (patch.tags && newtonRotationLimit(definition.tags) !== hadRotationLimit)
       || (patch.tags && definition.tags.includes(ARDUINO_CAN_SUPPORT_TAG) !== hadCanSupport)) {
@@ -3752,6 +3785,12 @@ export class AgentWorldRuntime {
     for (const subject of this.rules.subjects ?? []) {
       if (subject.id !== spawn?.entityId) this.returnToSpawn(subject.id, subject.spawn?.position);
     }
+    const character = this.entities.get(BALLZ18_CHARACTER_ID);
+    if (character?.definition.tags.includes(BALLZ18_CHARACTER_TAG)) {
+      character.ballz18Navigator = undefined;
+      this.applyResolvedEntity(character);
+      if (character.body) this.physicsWorld.writeTransform(character.body, { position: character.object.position, rotation: character.object.quaternion });
+    }
     for (const actor of this.rules.hunt?.actors ?? []) {
       const entity = this.entities.get(actor.id);
       if (!entity) continue;
@@ -3878,6 +3917,17 @@ export class AgentWorldRuntime {
           object.position.copy(pose.position); object.quaternion.copy(pose.rotation);
         }
       }
+      if (definition.type === "cylinder" && !definition.parentId && definition.tags.includes(BALLZ18_CHARACTER_TAG)) {
+        const halfHeight = definition.geometry.height * Math.abs(object.scale.y) / 2;
+        const feet = object.position.clone();
+        feet.y -= halfHeight;
+        const navigator = runtime.ballz18Navigator ??= createBallz18Navigator(feet, object.rotation.y);
+        const target = this.entities.get(BALLZ18_NAV_TARGET)?.object.getWorldPosition(new Vector3());
+        stepBallz18Navigator(navigator, target, deltaSeconds);
+        object.position.copy(navigator.feet);
+        object.position.y += halfHeight;
+        object.rotation.set(0, navigator.yaw, 0);
+      }
     }
     for (const runtime of this.entities.values()) {
       const { definition, object, body } = runtime;
@@ -3886,7 +3936,8 @@ export class AgentWorldRuntime {
         const transform = { position: object.position, rotation: object.quaternion };
         // Rapier derives friction and contact velocity from a kinematic target during a step.
         // Pose sync and non-contact animation keep their immediate collider placement.
-        if (mode === "kinematic" && deltaSeconds > 0 && definition.behaviors.some(behavior => behavior.type === "keyframes" && behavior.carryContacts)) {
+        if (mode === "kinematic" && deltaSeconds > 0 && (definition.behaviors.some(behavior => behavior.type === "keyframes" && behavior.carryContacts)
+          || definition.tags.includes(BALLZ18_CHARACTER_TAG))) {
           this.physicsWorld.writeKinematicTarget(body, transform);
         } else {
           this.physicsWorld.writeTransform(body, transform);
@@ -3922,6 +3973,11 @@ export class AgentWorldRuntime {
     const burningActors = this.arduinoEffects?.hasSmoke ? new Map<Object3D, number>() : null;
     for (const runtime of this.entities.values()) {
       const particles = findParticleSystem(runtime.object);
+      if (runtime.definition.tags.includes(BALLZ18_CHARACTER_MODEL_TAG)) {
+        const navigator = runtime.definition.parentId ? this.entities.get(runtime.definition.parentId)?.ballz18Navigator : undefined;
+        const speed = navigator?.speed ?? 0;
+        stepModelAnimation(runtime.object, speed > .05 ? "Walk" : "Idle", deltaSeconds, speed > .05 ? Math.max(.2, speed) : 1);
+      }
       if (runtime.definition.billboardCycle) {
         const cycle = runtime.object.children[0] as ArchiveBillboardCycle;
         cycle.sample(this.elapsedSeconds);
@@ -4107,7 +4163,11 @@ export class AgentWorldRuntime {
           && runtime.definition.tags.includes(BALLZ18_CONTACT)
           ? ballTouchesBox(runtime, marker, target)
           : Math.hypot(dx, dz) <= pilot.reachRadius;
-        if (reached && this.elapsedSeconds + 1e-10 >= (runtime.waypointReadyAt ?? 0)) {
+        const character = pilot.markerId === BALLZ18_NAV_TARGET ? this.entities.get(BALLZ18_CHARACTER_ID) : undefined;
+        const characterReached = character?.body && character.definition.tags.includes(BALLZ18_CHARACTER_TAG)
+          && marker?.definition.type === "box" && marker.definition.physics?.mode === "trigger"
+          && ballz18CharacterTouchesMarker(character, marker, target);
+        if ((reached || characterReached) && this.elapsedSeconds + 1e-10 >= (runtime.waypointReadyAt ?? 0)) {
           if (pilot.index < points.length - 1 || path.definition.path.closed) {
             pilot.index = (pilot.index + 1) % points.length;
             runtime.waypointReadyAt = this.elapsedSeconds + pilot.cooldownSeconds;
@@ -4714,6 +4774,7 @@ export class AgentWorldRuntime {
       if (this.entities.get(runtime.definition.id) !== runtime || runtime.object.userData.graphysxDisposed) return;
       runtime.assetState = { ...asset, ...result, status: "ready" };
       this.applyResolvedEntity(runtime);
+      if (runtime.definition.tags.includes(BALLZ18_CHARACTER_MODEL_TAG)) stepModelAnimation(runtime.object, "Idle", 0);
       this.recordEvent("asset.ready", `${runtime.definition.id}: ${asset.id ?? asset.url}`);
       this.emit("asset.ready", [runtime.definition.id], { assetId: asset.id ?? asset.url });
     }).catch((error: unknown) => {
@@ -4802,6 +4863,11 @@ export class AgentWorldRuntime {
     object.scale.set(...definition.transform.scale);
     if (runtime.flightPose) {
       object.position.copy(runtime.flightPose.position); object.quaternion.copy(runtime.flightPose.rotation);
+    }
+    if (runtime.ballz18Navigator) {
+      object.position.copy(runtime.ballz18Navigator.feet);
+      object.position.y += definition.geometry.height * Math.abs(object.scale.y) / 2;
+      object.rotation.set(0, runtime.ballz18Navigator.yaw, 0);
     }
     const seenMaterials = new Set<MeshStandardMaterial>();
     object.traverse((child) => {
@@ -6172,6 +6238,9 @@ function createPhysicsBody(
     }
   } else if (definition.type === "sphere" || definition.type === "icosahedron") {
     shapes.push({ kind: "sphere", radius: Math.max(0.001, geometry.radius * Math.max(...scale)) });
+  } else if (definition.type === "cylinder" && definition.tags.includes(BALLZ18_CHARACTER_TAG)) {
+    const radius = Math.max(0.001, Math.min(geometry.radius * Math.max(scale[0], scale[2]), geometry.height * scale[1] / 2));
+    shapes.push({ kind: "capsule", radius, halfHeight: Math.max(0, geometry.height * scale[1] / 2 - radius) });
   } else if (definition.type === "cylinder" || definition.type === "cone") {
     const radius = Math.max(0.001, geometry.radius * Math.max(scale[0], scale[2]));
     shapes.push({
@@ -6752,6 +6821,7 @@ function disposeObjectTree(root: Object3D): void {
     // A whole-world replacement also owns pending loads on descendant entity roots.
     // Mark those roots before clearing the tree so late decodes cannot attach there.
     child.userData.graphysxDisposed = true;
+    disposeModelAnimations(child);
     sourceAgentWorldModelMaterials(child).forEach(disposeMaterial);
   });
   root.traverse((child) => {

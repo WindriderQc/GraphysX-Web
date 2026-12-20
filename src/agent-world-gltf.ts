@@ -6,6 +6,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type { ResolvedAgentWorldModelAsset } from "./agent-world-assets";
+import { registerModelAnimations } from "./agent-world-model-animation";
+import type { AnimationClip } from "three";
 import {
   registerAgentWorldModelMaterialSlots, modelMaterialSlotId, modelMaterialSlotLabel,
   type AgentWorldModelMaterialRegistration,
@@ -83,6 +85,7 @@ export async function loadNativeGltf(target: Group, asset: ResolvedAgentWorldMod
   const centre = new Vector3();
   let fitScale = 1;
   let pending: Group | null = null;
+  let animatedRoot: { root: Group; clips: AnimationClip[] } | undefined;
   let lightmap: Texture | null = null;
   let attached = false;
   let lodWarning: string | null = null;
@@ -113,6 +116,7 @@ export async function loadNativeGltf(target: Group, asset: ResolvedAgentWorldMod
         fitted.add(pending);
         fitted.scale.setScalar(fitScale);
         fitted.position.copy(centre).multiplyScalar(-fitScale);
+        if (index === 0 && gltf.animations.length) animatedRoot = { root: pending, clips: gltf.animations };
         const level = asset.instances ? instanceGltf(fitted, asset.instances) : fitted;
         presentation.addLevel(level, source.distance, .12);
         pending = null;
@@ -139,6 +143,8 @@ export async function loadNativeGltf(target: Group, asset: ResolvedAgentWorldMod
       const mesh = object as Mesh;
       if (!mesh.isMesh) return;
       mesh.userData.graphysxMaterialLocked = true;
+      // The bind-pose bounds need not contain the animated skinned mesh.
+      if ((mesh as Mesh & { isSkinnedMesh?: boolean }).isSkinnedMesh) mesh.frustumCulled = false;
       if (!lightmap) return;
       const materials = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as MeshStandardMaterial[];
       for (const material of materials) {
@@ -162,6 +168,7 @@ export async function loadNativeGltf(target: Group, asset: ResolvedAgentWorldMod
     });
     registerAgentWorldModelMaterialSlots(target, slots);
     target.add(presentation);
+    if (animatedRoot) registerModelAnimations(target, animatedRoot.root, animatedRoot.clips);
     attached = true;
     if (lodWarning) return { lodWarning };
   } finally {

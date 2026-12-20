@@ -53,7 +53,16 @@ async function contacts(label) {
       marker.push(entity(rival).steering.waypoints.index);
     }
     check(api.rules.reset());
-    return {clock,ground,gap,box,marker};
+    // The source profile restores the capsule as an Enemy1 participant in
+    // TargetLooper. Keep BallAI away while the restored character enters.
+    const ethan="ballz18-character", actor=entity(ethan);
+    check(api.update(ethan,{transform:{position:point}}));
+    place(rival,[0,2,0]);
+    check(api.step(.02));
+    const characterMarker=entity(rival).steering.waypoints.index;
+    check(api.update(ethan,{transform:{position:actor.position,rotationDegrees:actor.rotationDegrees}}));
+    check(api.rules.reset());
+    return {clock,ground,gap,box,marker,characterMarker,characterMode:actor.physics.mode,characterShapes:actor.physics.collider.shapeCount};
   });
   const increments = result.clock.slice(1).map((time,i)=>Math.round(1000*(time-result.clock[i]))).sort((a,b)=>a-b);
   assert.deepEqual(increments,[0,20,20,20,20,20]);
@@ -61,6 +70,8 @@ async function contacts(label) {
   assert.equal(result.gap,0);
   assert.equal(result.box,0);
   assert.deepEqual(result.marker,[0,0,1]);
+  assert.equal(result.characterMarker,1);
+  assert.equal(result.characterMode,"kinematic");assert.equal(result.characterShapes,1);
   receipts.push({label,...result});
 }
 

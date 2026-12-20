@@ -1,0 +1,36 @@
+{
+  "schema": "graphysx.ballz18-character-model/v1",
+  "asset": "/assets/ports/ballz18/ethan.glb",
+  "sha256": "926f1ed5018cad0da3750c0e533c6b78f3d31b16d352a75e69fb4fb02c81bd6f",
+  "height": 1.5768298196052215,
+  "meshCount": 2,
+  "skins": 2,
+  "clips": [
+    {
+      "name": "Idle",
+      "duration": 2.4000000000000004,
+      "firstFrame": 445,
+      "lastFrame": 517,
+      "bones": 53
+    },
+    {
+      "name": "Walk",
+      "duration": 0.9900000000000011,
+      "firstFrame": 215.2,
+      "lastFrame": 244.90000000000003,
+      "bones": 53
+    }
+  ],
+  "sources": {
+    "Assets/Standard Assets/Characters/ThirdPersonCharacter/Models/Ethan.fbx": "7cc93daa1e0be52604cb56958e21c105087fd567d3f881d292f87555cdb4bd98",
+    "Assets/Standard Assets/Characters/ThirdPersonCharacter/Models/Ethan.fbx.meta": "ae0bccf4eb564d571d365e9c4e1f94c07eea826925d1cd579e45a08938999c7b",
+    "Assets/Standard Assets/Characters/ThirdPersonCharacter/Materials/EthanGrey.mat": "c7dab5b0cb604c4a103bd51bc498fa58bc6be7758f6734b4e2d6f4ed3d9b232f",
+    "Assets/Standard Assets/Characters/ThirdPersonCharacter/Animation/HumanoidIdle.fbx": "55c5d08704969f926602ba46de9370d2e02f70fb456a0691290e63991f0a7fef",
+    "Assets/Standard Assets/Characters/ThirdPersonCharacter/Animation/HumanoidIdle.fbx.meta": "94129cc51b66def261a99b112d071caa6a649960d2114d9a73114ed682a047a6",
+    "Assets/Standard Assets/Characters/ThirdPersonCharacter/Animation/HumanoidWalk.fbx": "ceab209964e2f0226100d065e8c2995d452e713ef5d3578b36292895f2affeae",
+    "Assets/Standard Assets/Characters/ThirdPersonCharacter/Animation/HumanoidWalk.fbx.meta": "37c7d8261d748dc07ef6c1dd0e1f1669c9fdb3ca63968b541900af8d265ed712",
+    "Assets/Standard Assets/Characters/ThirdPersonCharacter/Textures/ethan.jpg": "a44c169459e78484cd7d6f9e6827f4c62f318dcb60e6055f527107df7c467792",
+    "Assets/Standard Assets/Characters/ThirdPersonCharacter/Textures/EthanNormals.png": "1ff3ae9e222c093f84b48aff4a030867ee472428ca361f8af265801a35239b09",
+    "Assets/Standard Assets/Characters/ThirdPersonCharacter/Textures/EthanOcclusion.png": "322bbead6254173d15e88c02198a053f21c58428d185f0baa5bf43b0166319ad"
+  }
+}
