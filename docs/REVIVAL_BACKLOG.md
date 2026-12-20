@@ -1,12 +1,12 @@
 # Tout le travail restant sur la reprise GraphysX
 
-État du 2026-12-19, après la [passe sur les huit chantiers](REVIVAL_STATUS.md#passe-sur-les-huit-chantiers-du-15-décembre-2026). **54/54 fiches historiques ont une destination actuelle.** Chaque fiche garde les écarts de fidélité, les recherches ou les validations encore ouverts. Le nombre de fiches reliées mesure la couverture du catalogue. Pour les sources, les accès et les contrôles, consulter le [recensement complet](REVIVAL_CENSUS.md).
+État du 2026-12-20, après la [passe sur les huit chantiers](REVIVAL_STATUS.md#passe-sur-les-huit-chantiers-du-15-décembre-2026). **54/54 fiches historiques ont une destination actuelle.** Chaque fiche garde les écarts de fidélité, les recherches ou les validations encore ouverts. Le nombre de fiches reliées mesure la couverture du catalogue. Pour les sources, les accès et les contrôles, consulter le [recensement complet](REVIVAL_CENSUS.md).
 
 ## Chantiers après BallZ2015
 
 ### 1. CubZ et lignée CubX
 
-Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. CubZ est resté une maquette avec des touches sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Retrouver aussi la lignée exacte des seize acteurs CubX, l’alphabet et le lien éventuel entre les différentes familles d’acteurs. L’horloge locale fonctionne et les horaires agissent sur les voyants simulés. La liaison matérielle reste à établir. [CUBZ_BUTTONS.md](CUBZ_BUTTONS.md) · [CUBX_ATMEL.md](CUBX_ATMEL.md)
+Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. CubZ est resté une maquette avec des touches sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Les seize animations CubX et les 36 caractères sont disponibles dans l’atelier. Rechercher un hôte pour les sept études Rot et l’ouverture isolée. L’horloge locale fonctionne et les horaires agissent sur les voyants simulés. La liaison matérielle reste à établir. [CUBZ_BUTTONS.md](CUBZ_BUTTONS.md) · [CUBX_ATMEL.md](CUBX_ATMEL.md)
 
 ### 2. Fichiers et compositions encore à retrouver
 
@@ -54,7 +54,7 @@ Inventorier les autres sauvegardes, révisions compressées et médias renommés
 | [12. Car Scene](REVIVAL_CENSUS.md#archive-census-12) | Le réglage du solveur et des pneus reste adapté à Rapier. InitSound est un stub dans les sources retrouvées. Les véhicules orphelins et le code réseau demeurent des pièces de provenance. |
 | [13. Skybox Selector](REVIVAL_CENSUS.md#archive-census-13) | Comparer le timing et le rendu TV3D natifs. La durée de zoom, la balade à 6 degrés/s et le cadrage sont des adaptations ; Lost Valley conserve la correction des directions historiques. |
 | [14. Car Selector](REVIVAL_CENSUS.md#archive-census-14) | Le callback de sélection du C++ était vide. Le mélange WebGL et le relief de présentation sont adaptés. La parité des pneus et des vitres reste à mesurer. |
-| [15. CubX Hub World](REVIVAL_CENSUS.md#archive-census-15) | Relier les seize acteurs et l’alphabet. Confirmer le transport des programmes et la réception sur carte. |
+| [15. CubX Hub World](REVIVAL_CENSUS.md#archive-census-15) | Retrouver les appels des huit études et de WriteString dans un hôte. Confirmer le transport des programmes et la réception sur carte. |
 | [16. CubZ Animated Cube Menu](REVIVAL_CENSUS.md#archive-census-16) | Retrouver les modèles Btn1.tvm à Btn32.tvm et BtnExit.tvm. CubZ est resté une maquette avec des touches sans action. Reprendre les liens de clic établis par les sources. Les neuf commits Azure sont déjà dans la copie locale examinée. |
 | [17. FlightX Pipe Flight](REVIVAL_CENSUS.md#archive-census-17) | Parcours originaux, réglages fins et réception humaine des modes. |
 | [18. Notes Manager](REVIVAL_CENSUS.md#archive-census-18) | NoteMgrGUI.layout demeure introuvable dans les racines inspectées. Aucun modèle natif de texte, édition, suppression ou persistance n’a été établi. |

@@ -12,6 +12,67 @@ four source-font time displays, with undo/redo through ordinary world commands. 
 indicators are local previews. **Emporter cette scène dans le Studio** freezes the visible
 pose, keeping hidden source actors and user edits for normal save, reopen and JSON export.
 
+## CubX actor and lettering workshop
+
+Open **Archives → CubZ → Atelier CubX** or `?app=cubx&view=atelier`.
+The same workshop is linked from the Atmel welcome. Select an actor, play it
+once or step through individual frames. Send a looping copy, the visible pose
+or lettering alone to Studio. Each choice produces an ordinary v2 document.
+The preview clock and camera are local to the workshop. A loop starts at
+frame zero in Studio. A still samples local transforms and keeps the original
+hierarchy, so a hinge and its children can still be edited together.
+
+### Actor families
+
+All 16 files come from `Yanik C++ BCKUP/Media/CubXActor`. The existing
+`src/content/cubx-atmel-sources.json` pins the bytes. The existing generated
+bundle keeps the raw TVA frames, pivots and geometry. The workshop reads
+one actor at a time, applying the CubZ MANI passive quaternion conversion,
+one Z reflection and the 0.03 scene scale. Source ranges are inclusive.
+
+| Family | Nodes / meshes per file | Frames at 30 fps | Evidence |
+| --- | --- | --- | --- |
+| CubXGet2–8 | 29 / 23 | 0–100 | CubX.cpp:61–69 constructs the seven Get filenames |
+| CubXOpen | 28 / 23 | 0–100 | CubX.cpp:54 opens this file |
+| CubXRot1–7 | 22 / 20 | 0–20 for 1 and 3, 0–30 for the others | Separate study rigs |
+| CubeOpensolo | 8 / 4 | 0–50 | Isolated opening study |
+
+At archive revision `f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25`, the C++
+variable named CubXRotActor loads **Get**. The same path occurs in the
+AtmelCubx, AtmelCubx 1 and AtmelCubxCar backup controllers. A tracked
+C++/header/C# search for CubXRot followed by a number or format marker
+and for CubeOpensolo found no launch binding. These studies are selectable
+in the workshop only. Their materials, framing and looping option are Web
+presentation choices. They do not supply CubZ's missing internal buttons.
+
+### Lettering
+
+`AtmelCubx/AtmelCubx/CubXScene.cpp:15–16,399–431,433–606` loads the
+36 TVMs, rotates X by −90° and defines WriteString. The twenty clock digits
+remain part of the original welcome. No active WriteString call was found
+in that host. The interactive composer is a Web use of the recovered helper.
+
+`scripts/vendor-cubx-workshop.mjs --archive=PATH --check` verifies every
+letter and number against both `Yanik C++ BCKUP/Media/Alphabet` and
+`Archive/bckup/BallZ2015.bckup/Media/Alphabet`. The two sets are byte-identical.
+The script checks the shipped archive-glyph indices and every coordinate after
+pivot recovery (error below 0.002 source units). Only widths, fit spans, source
+centers and pins are added in `src/content/cubx-font.json`. Saved scenes
+reuse the published model IDs. No asset URL changes are required.
+
+WriteString uses 50 slots. Both cases map to capital letters. Unsupported
+characters advance an empty slot. The point is a radius-10 sphere lowered
+20 source units. The Studio primitive controls radial tessellation. The
+**Pivots et pas d’origine** option restores the raw offsets and 55-unit
+advance within a centered line. Several letter origins lie well outside their
+geometry. The default layout centers each glyph and widens cells for broad
+letters. The composer uses zero Y rotation, a chosen color, and a uniform
+presentation scale. Placement below an actor is a Web composition.
+
+Run `test/cubx-workshop.test.mjs` and the locked `cubx-workshop` journey
+for source poses, animated and static handoff, lettering, history, narrow
+layouts, foreign scene protection and Studio playback.
+
 ## Idle camera
 
 In AtmelCubx/AtmelCubx, Global.cpp:21 starts disabled. TV3DCEGUI.cpp:69–114
@@ -62,7 +123,7 @@ serial port, device, private host or native engine is opened.
 | `CubXBtn1.tvm` … `CubXBtn8.tvm` | Eight original 24-vertex selection volumes; hidden geometry is picked explicitly only while this closed rig is active |
 | `CubXGet2.tva` … `CubXGet8.tva` | Seven independent complete actors, 29 nodes / 23 meshes each, native 0–100 frames at 30 fps |
 | `CubXOpen.tva` | Complete opening actor, 28 nodes / 23 meshes, all changing keys and terminal hold retained |
-| `CubXRot1..7.tva`, `CubeOpensolo.tva` | Eight additional studies preserved in the source bundle; not presented as completed interactive scenes |
+| `CubXRot1..7.tva`, `CubeOpensolo.tva` | Eight studies playable individually in the workshop, separate from the eight menu actors |
 | `AtmelCubx/AtmelCubx/CubX.cpp`, `CubXScene.cpp` and companion classes | Controller evidence, placements, size semantics, texture overrides, source glyph offsets and terrain parameters |
 | `Media/Models/Earth.TVM`, `Sphere.tvm`, `Box.tvm`, `fleche.TVM`, `MenuDomo.TVM` | Earth/grid, System/Tools cubes, arrow, gold indicators and detailed original panel; MenuDomo has 14,422 vertices / 28,524 triangles |
 | `Media/Alphabet/0.tvm` … `9.tvm` | All ten original numeric glyphs, used directly in twenty editable digit meshes and also discoverable as Studio models |

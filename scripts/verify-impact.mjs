@@ -56,7 +56,8 @@ const RULES = [
   { match: /^(?:src\/archive-shadow-room2-scene\.ts|src\/content\/shadow-room2\.json|scripts\/vendor-shadow-room2\.mjs)$/, checks: ["archive-host-recovery", "meshlight", "studio-simple", "roundtrip"], label: "Room2 source composition and Studio", deploy: true },
   // CubZ owns only its authored document and application surface. Its ordinary v2
   // runtime, host and motion sampler retain the full-suite fallback below.
-  { match: /^src\/(?:cubz-menu(?:-(?:app|scene|buttons))?\.(?:ts|css)|content\/cubz-button-references\.json)$/, checks: ["cubz-menu", "cubz-buttons", "cubz-studio-framing", "cubx-atmel", "studio-simple", "my-creations", "roundtrip"], label: "CubZ authored mechanical menu and Studio handoff", deploy: true },
+  { match: /^src\/(?:cubx-workshop(?:-(?:app|scene))?\.(?:ts|css)|content\/cubx-font\.json)$/, checks: ["cubx-workshop", "cubx-atmel", "studio-simple", "roundtrip"], label: "CubX native animation and lettering workshop", deploy: true },
+  { match: /^src\/(?:cubz-menu(?:-(?:app|scene|buttons))?\.(?:ts|css)|content\/cubz-button-references\.json)$/, checks: ["cubz-menu", "cubz-buttons", "cubz-studio-framing", "cubx-atmel", "cubx-workshop", "studio-simple", "my-creations", "roundtrip"], label: "CubZ authored mechanical menu and Studio handoff", deploy: true },
   { match: /^scripts\/(?:audit-cubz-buttons|vendor-cubz-button-references)\.mjs$/, checks: [], label: "read-only CubZ source verification and export", deploy: false },
   { match: /^scripts\/audit-atmel-rtc\.mjs$/, checks: [], label: "read-only Atmel firmware verification", deploy: false },
   { match: /^scripts\/audit-scene3d-layouts\.mjs$/, checks: [], label: "read-only Scene3D layout verification", deploy: false },

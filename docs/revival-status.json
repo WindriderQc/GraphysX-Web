@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-12-19",
+  "updated": "2026-12-20",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -545,9 +545,9 @@
     },
     {
       "id": "cubx-actor-lineage",
-      "disposition": "partial-counterpart",
-      "implementation": "src/cubx-atmel-scene.ts",
-      "note": "The lineage inspector and Atmel/CubZ families are distinct evidence."
+      "disposition": "modern-counterpart",
+      "implementation": "src/cubx-workshop-scene.ts",
+      "note": "All 16 CubXActor files are playable with native ranges. Eight menu actors and eight standalone studies remain distinct. The composer reuses all 36 glyph meshes."
     },
     {
       "id": "cubz-tva-animation",

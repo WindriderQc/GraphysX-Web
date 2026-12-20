@@ -30,6 +30,7 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
     <section class="gx-cubz-card" aria-labelledby="gx-atmel-title">
       <div class="gx-cubz-kicker">CUBX ATMEL <span>LA SCÈNE COMPOSÉE</span></div><h1 id="gx-atmel-title">L’accueil<br>reprend vie.</h1>
       <p class="gx-cubz-intro">Le menu animé, sa Terre et ses afficheurs d’origine. Ouvre un des huit cubes ou explore la scène autour.</p>
+      <a class="gx-cubz-atmel-link" data-atmel-destination href="${route("cubx","atelier")}">Atelier · 16 animations et texte 3D →</a>
       <nav class="gx-atmel-views" aria-label="Explorer l’accueil Atmel"><button type="button" data-atmel-view="menu" aria-pressed="true">Les huit cubes</button><button type="button" data-atmel-view="overview" aria-pressed="false">L’accueil complet</button><button type="button" data-atmel-view="panel" aria-pressed="false">Le panneau Atmel</button></nav>
       <fieldset class="gx-cubz-choices"><legend>Quel cube veux-tu ouvrir ?</legend><div>${Array.from({ length: 8 }, (_, i) => `<button type="button" data-atmel-choice="${i + 1}" aria-label="Ouvrir le cube ${i + 1}" aria-pressed="false"><small>CUBE</small><b>0${i + 1}</b></button>`).join("")}</div></fieldset>
       <div class="gx-cubz-status"><span data-atmel-status role="status"></span><div class="gx-cubz-progress" aria-hidden="true"><i></i></div></div>
