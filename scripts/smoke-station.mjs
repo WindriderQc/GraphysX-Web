@@ -181,6 +181,13 @@ try {
   await page.waitForFunction(() => window.graphysxStation?.state().earth === "ready", null, { timeout: SMOKE_TIMEOUT });
   await page.waitForFunction(() => document.getElementById("station-readout")?.textContent?.startsWith("DÉMO"), null, { timeout: SMOKE_TIMEOUT });
   const demoState = await page.evaluate(() => window.graphysxStation.state());
+  // Mode buttons toggle one option each and keep the others.
+  const modes = await page.evaluate(() => [...document.querySelectorAll("#station-modes a")].map((link) => ({ text: link.textContent, pressed: link.getAttribute("aria-pressed"), href: link.getAttribute("href") })));
+  assert.deepEqual(modes, [
+    { text: "Démo", pressed: "true", href: "/station.html?at=2026-12-20T23%3A30%3A00Z&view=station&intro=0" },
+    { text: "Sans intro", pressed: "true", href: "/station.html?at=2026-12-20T23%3A30%3A00Z&view=station&demo=1" },
+    { text: "Départ à la station", pressed: "true", href: "/station.html?at=2026-12-20T23%3A30%3A00Z&intro=0&demo=1" },
+  ]);
   assert.equal(demoState.demo, true);
   assert.equal(demoState.satellites.count, 10);
   assert.equal(demoState.satellites.status, "available");
