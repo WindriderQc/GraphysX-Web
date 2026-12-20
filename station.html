@@ -67,6 +67,47 @@
         outline: 2px solid #ffffff;
         outline-offset: 3px;
       }
+      #station-modes {
+        pointer-events: auto;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+      }
+      #station-modes a {
+        min-height: 48px;
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 20px;
+        border: 1px solid #4a5a82;
+        border-radius: 999px;
+        background: rgba(10, 18, 40, 0.7);
+        color: #c9d3ee;
+        font-size: 16px;
+        text-decoration: none;
+      }
+      #station-modes a::before {
+        content: "";
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 1px solid currentColor;
+      }
+      #station-modes a[aria-pressed="true"] {
+        border-color: #7ff0b8;
+        color: #ffffff;
+        background: rgba(30, 120, 90, 0.35);
+      }
+      #station-modes a[aria-pressed="true"]::before {
+        background: #7ff0b8;
+        border-color: #7ff0b8;
+      }
+      #station-modes a:focus-visible {
+        outline: 2px solid #ffffff;
+        outline-offset: 3px;
+      }
       #station-readout {
         margin: 0;
         font-size: 12px;
@@ -81,6 +122,11 @@
       <h1>Nestor VR · Station</h1>
       <p id="station-status" role="status">Vérification de la réalité virtuelle…</p>
       <button id="station-enter" type="button" disabled>Entrer dans la station</button>
+      <nav id="station-modes" aria-label="Options de la station">
+        <a data-param="demo" data-value="1" href="?demo=1">Démo</a>
+        <a data-param="intro" data-value="0" href="?intro=0">Sans intro</a>
+        <a data-param="view" data-value="station" href="?view=station">Départ à la station</a>
+      </nav>
       <p id="station-readout" aria-live="off"></p>
     </div>
     <script type="module" src="/src/station/station-main.ts"></script>

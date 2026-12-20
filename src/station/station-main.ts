@@ -467,6 +467,18 @@ const xrSession = new VrSessionController({
 const status = document.getElementById("station-status") as HTMLElement;
 const enterButton = document.getElementById("station-enter") as HTMLButtonElement;
 const readout = document.getElementById("station-readout") as HTMLElement;
+// Mode buttons: each toggles one option of the address, so nothing has to be typed on the Quest.
+// `?at=` and `?live=` are kept as they are.
+for (const link of document.querySelectorAll<HTMLAnchorElement>("#station-modes a[data-param]")) {
+  const name = link.dataset.param ?? "";
+  const value = link.dataset.value ?? "";
+  const on = params.get(name) === value;
+  const next = new URLSearchParams(params);
+  if (on) next.delete(name); else next.set(name, value);
+  const query = next.toString();
+  link.href = `${window.location.pathname}${query ? `?${query}` : ""}`;
+  link.setAttribute("aria-pressed", String(on));
+}
 
 const FRENCH: Record<VrSessionPhase, string> = {
   checking: "Vérification de la réalité virtuelle…",
