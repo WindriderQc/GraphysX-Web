@@ -56,6 +56,16 @@ function avatar(name) {
 const model = fbx("Models/Ethan.fbx"), targetAvatar = avatar("Models/Ethan.fbx");
 const targetBones = [];
 model.traverse(object => { if (object.isBone) targetBones.push(object); });
+// FBXLoader creates extra skin-joint children for the glasses/body clusters
+// that share facial nodes. Preserve their own bind transforms and give those
+// auxiliary joints unique names before constructing animation tracks.
+const names = new Set();
+for (const bone of targetBones) {
+  const originalName = bone.name;
+  let suffix = 1;
+  while (names.has(bone.name)) bone.name = originalName + "_skin" + suffix++;
+  names.add(bone.name);
+}
 const targetRest = new Map(targetBones.map(bone => [bone.name, {
   local: bone.quaternion.clone(), position: bone.position.clone(), world: bone.getWorldQuaternion(new THREE.Quaternion()),
   worldPosition: bone.getWorldPosition(new THREE.Vector3()),

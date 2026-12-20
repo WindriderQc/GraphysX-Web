@@ -39,6 +39,10 @@ test('the authored Ethan model, clip ranges and baked navigation are preserved',
  assert.equal(hash(glb),witness.sha256);
  const gltf=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)));
  assert.equal(gltf.skins.length,2);
+ const joints=[...new Set(gltf.skins.flatMap(skin=>skin.joints))].map(i=>gltf.nodes[i]);
+ assert.equal(new Set(joints.map(joint=>joint.name)).size,joints.length,'Shared facial skin joints keep unique identities');
+ const head=gltf.nodes.find(node=>node.name==='EthanHead');
+ assert.ok(Math.hypot(...head.translation)>9,'The original head joint keeps its neck offset');
  assert.deepEqual(gltf.animations.map(a=>a.name),['Idle','Walk']);
  assert.equal(gltf.images.length,3);
  assert.deepEqual(witness.clips.map(c=>[c.firstFrame,Math.round(c.lastFrame*10)/10]),[[445,517],[215.2,244.9]]);
