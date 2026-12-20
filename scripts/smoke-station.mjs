@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { SMOKE_TIMEOUT, applySmokeTimeout, launchSmokeBrowser } from "./smoke-harness.mjs";
 
-// Nestor VR's station page as a desktop browser meets it (lots NVR-C1 to NVR-C5). Headless Chromium has no
+// Nestor VR's station page as a desktop browser meets it (lots NVR-C1 to NVR-C7). Headless Chromium has no
 // immersive VR, so this checks what can be checked off the headset: the page runs its own single
 // loop, draws the star field, says in French that VR needs the Quest browser, hides the enter
 // button, exposes its read-only probe and never asks another origin for anything. With a frozen
@@ -37,7 +37,12 @@ try {
   await page.waitForTimeout(500);
   const second = await page.evaluate(() => window.graphysxStation.state());
   assert.ok(second.frames > first.frames, "the frame loop keeps running");
-  assert.equal(second.lot, "NVR-C5");
+  assert.equal(second.lot, "NVR-C7");
+  // Entry scene (lot NVR-C7): it starts in the dark and ends; a capture mid-way for the eye.
+  assert.ok(first.intro < 1, `the entry scene is playing (${first.intro})`);
+  await page.waitForFunction(() => window.graphysxStation.state().intro >= 0.45, null, { timeout: SMOKE_TIMEOUT });
+  await page.screenshot({ path: path.join(ART, "station-intro.png") });
+  await page.waitForFunction(() => window.graphysxStation.state().intro >= 1, null, { timeout: SMOKE_TIMEOUT });
   await page.waitForFunction(() => window.graphysxStation.state().earth !== "loading", null, { timeout: SMOKE_TIMEOUT });
   const sky = await page.evaluate(() => window.graphysxStation.state());
   assert.equal(sky.earth, "ready", "Earth maps loaded from the same origin");
@@ -79,7 +84,7 @@ try {
   // shows no telemetry: every reactor is grey. A test-only GPU payload then lights them through
   // the host API; a malformed one is refused.
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto(`${BASE}station.html?at=2026-12-20T23:30:00Z&view=station`, { waitUntil: "domcontentloaded", timeout: SMOKE_TIMEOUT });
+  await page.goto(`${BASE}station.html?at=2026-12-20T23:30:00Z&view=station&intro=0`, { waitUntil: "domcontentloaded", timeout: SMOKE_TIMEOUT });
   await page.waitForFunction(() => window.graphysxStation?.state().earth === "ready", null, { timeout: SMOKE_TIMEOUT });
   await page.waitForTimeout(800);
   const grey = await page.evaluate(() => window.graphysxStation.state().station);
@@ -128,6 +133,36 @@ try {
   assert.deepEqual(sats.byResult, { success: 2, failure: 1, unobserved: 3 });
   await page.screenshot({ path: path.join(ART, "station-satellites.png") });
   out.satellites = sats;
+
+  // Gestures as calls (lot NVR-C6). The page opened at the station: a held satellite opens its
+  // screen, unknown ids are refused, zoom stays within its caps, and the Moon is two seconds away.
+  const opened = await page.evaluate(() => window.graphysxStation.state().nav);
+  assert.equal(opened.level, "station");
+  assert.equal(await page.evaluate(() => window.graphysxStation.openSatellite("operations:gmail-triage")), true);
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), "operations:gmail-triage");
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(ART, "station-screen.png") });
+  await page.evaluate(() => window.graphysxStation.closeSatellite());
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), null);
+  assert.equal(await page.evaluate(() => window.graphysxStation.openSatellite("nope")), false);
+  await page.evaluate(() => { window.graphysxStation.zoom(1000); });
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().nav.stationScale), 0.45);
+  await page.evaluate(() => { window.graphysxStation.zoom(0.0001); window.graphysxStation.zoom(1.6); window.graphysxStation.turn(0.25); });
+  const zoomed = await page.evaluate(() => window.graphysxStation.state().nav);
+  assert.ok(Math.abs(zoomed.stationScale - 2.2 / 1.6) < 1e-9, `zoom from the far cap: ${zoomed.stationScale}`);
+  assert.ok(Math.abs(zoomed.userYaw - 0.25) < 1e-9);
+  assert.equal(await page.evaluate(() => window.graphysxStation.surface()), true);
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().nav.moving), true);
+  await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.level === "moon" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
+  const back = await page.evaluate(() => window.graphysxStation.state().nav);
+  assert.equal(back.userYaw, 0, "arriving faces the subject again");
+  await page.screenshot({ path: path.join(ART, "station-moon.png") });
+  assert.equal(await page.evaluate(() => window.graphysxStation.surface()), false, "already on the Moon");
+  // From the Moon, a ray straight up the sky picks nothing; a dive goes back.
+  assert.equal((await page.evaluate(() => window.graphysxStation.aim([0, 0, 0], [0, -1, 0]))).mode, "turn");
+  assert.equal(await page.evaluate(() => window.graphysxStation.dive()), true);
+  await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.level === "station" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
+  out.nav = { opened, zoomed, back };
 
   out.state = second;
   assert.deepEqual(outside, [], `no outside requests: ${outside.join(", ")}`);

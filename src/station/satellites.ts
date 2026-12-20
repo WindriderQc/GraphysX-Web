@@ -1,6 +1,6 @@
 import {
   BoxGeometry, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Line, LineBasicMaterial, Mesh,
-  MeshStandardMaterial, PlaneGeometry, type Object3D,
+  MeshStandardMaterial, PlaneGeometry, type Object3D, Vector3,
 } from "three";
 import { idHash, orbitPeriod, orbitRadius, type OrbitResult, type OrbitSatellite } from "./station-data";
 
@@ -38,7 +38,11 @@ export interface StationSatellites {
   group: Group;
   update(satellites: OrbitSatellite[], status: "none" | "available" | "stale" | "unavailable"): void;
   tick(seconds: number, nowMs: number): void;
-  summary(): { count: number; byResult: Record<string, number>; status: string };
+  summary(): { count: number; byResult: Record<string, number>; status: string; revealed: number };
+  /** The satellites a pinch can reach, with their positions in world space (fresh each call). */
+  targets(): { id: string; satellite: OrbitSatellite; position: Vector3 }[];
+  /** Entry scene: the share of satellites lit, 0 to 1, in a stable order. */
+  setReveal(fraction: number): void;
   dispose(): void;
 }
 
@@ -66,6 +70,7 @@ export function createSatellites(stationRoot: Object3D, anchorOf: (hostId: strin
   stationRoot.add(group);
   const live = new Map<string, Live>();
   let viewStatus: "none" | "available" | "stale" | "unavailable" = "none";
+  let reveal = 1;
   const colour = new Color();
 
   function centreFor(satellite: OrbitSatellite): Object3D {
@@ -140,6 +145,9 @@ export function createSatellites(stationRoot: Object3D, anchorOf: (hostId: strin
       }
     },
     tick(seconds, nowMs) {
+      const order = [...live.keys()].sort();
+      const lit = Math.round(reveal * order.length);
+      order.forEach((id, index) => { const entry = live.get(id); if (entry) entry.pivot.visible = index < lit; });
       for (const entry of live.values()) {
         const angle = entry.phase + ((nowMs / 1000) / entry.period) * Math.PI * 2;
         entry.body.position.set(Math.cos(angle) * entry.radius, 0, Math.sin(angle) * entry.radius);
@@ -157,8 +165,16 @@ export function createSatellites(stationRoot: Object3D, anchorOf: (hostId: strin
         const key = !entry.satellite.observed ? "unobserved" : entry.satellite.lastResult;
         byResult[key] = (byResult[key] ?? 0) + 1;
       }
-      return { count: live.size, byResult, status: viewStatus };
+      return { count: live.size, byResult, status: viewStatus, revealed: reveal };
     },
+    targets() {
+      return [...live.values()].filter((entry) => entry.pivot.visible).map((entry) => ({
+        id: entry.satellite.id,
+        satellite: entry.satellite,
+        position: entry.body.getWorldPosition(new Vector3()),
+      }));
+    },
+    setReveal(fraction) { reveal = Math.min(1, Math.max(0, fraction)); },
     dispose() {
       for (const entry of live.values()) remove(entry);
       live.clear();

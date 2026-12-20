@@ -18,12 +18,19 @@
  *   `?view=station` frames the station on a screen (checks and screenshots).
  * - NVR-C5: the satellites, one per recurring job of Core's agentx.orbit-live/v1 contract
  *   (`setOrbitState`, or `/api/nerve-center/orbits/live` with `?live=core`).
+ * - NVR-C6: the hands. Pinch empty space and sweep to turn; pinch with both hands and spread to
+ *   zoom (capped); aim and pinch the station from the Moon to dive into it, the Moon beacon from
+ *   the station to come back; pinch a satellite and hold to read its screen, release to close.
+ *   Controllers do the same with the trigger. Every gesture is also a `graphysxStation` call.
+ * - NVR-C7: the entry. Black, the Sun rises behind the Earth, the satellites light one by one,
+ *   in eight seconds, replayed on entering the headset (`?intro=0` skips it). The dive lasts two
+ *   seconds, eased, with the edges of the view darkened while moving.
  * Design and lots: agentx-home backlog/architecture/2026-12-19-nestor-vr/.
  */
 import {
   AdditiveBlending, CanvasTexture, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, Mesh,
-  MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, RingGeometry, Scene, SRGBColorSpace, Vector3,
-  WebGLRenderer,
+  MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, RingGeometry, Scene, ShaderMaterial, SphereGeometry,
+  SRGBColorSpace, Vector3, WebGLRenderer, BackSide, type Object3D,
 } from "three";
 import { VrInputRig, type VrInputAction } from "../xr/vr-input";
 import { VrSessionController, type VrSessionPhase } from "../xr/vr-session";
@@ -36,6 +43,9 @@ import { earthOrientation, subsolarPoint, type SubsolarPoint } from "./sun-posit
 import { createStationModel, STATION_GPUS } from "./station-model";
 import { createOrbitLiveState, gpuFor, parseGpuStatus, reactorLook, unwrapCoreEnvelope, type GpuStatus } from "./station-data";
 import { createSatellites } from "./satellites";
+import { createSatelliteScreen } from "./satellite-screen";
+import { createNavigator } from "./station-nav";
+import { ease, pickByAngle, pinchScale, yawDelta, type AimCandidate } from "./station-gestures";
 import { createEcosystemLiveState } from "../ecosystem-live-state";
 
 const PROFILE = "quality" as const;
@@ -68,10 +78,14 @@ camera.lookAt(0, 1.4, -10);
 const rig = new Group();
 rig.name = "Station.Rig";
 scene.add(rig);
+rig.add(camera);
 
 // The Sun keeps one direction in the scene: from the left, a little above the horizon, so the
 // Earth shows its terminator and its night side to the observer.
 const SUN_DIRECTION = new Vector3(-1, 0.2, 0.06).normalize();
+// Entry scene: the Sun starts hidden behind the Earth and rises past its left limb.
+const SUN_BEHIND_EARTH = new Vector3(-0.08, 0.24, -1).normalize();
+const sunNow = SUN_DIRECTION.clone();
 scene.add(new HemisphereLight("#8aa2d8", "#0a0a0c", 0.18));
 const sunlight = new DirectionalLight("#fff3e2", 2.6);
 sunlight.position.copy(SUN_DIRECTION).multiplyScalar(50);
@@ -116,6 +130,9 @@ const viewStation = params.get("view") === "station";
 const live = createEcosystemLiveState();
 const orbits = createOrbitLiveState();
 const satellites = createSatellites(station.group, (id) => station.anchorOf(id));
+const screen = createSatelliteScreen();
+scene.add(screen.mesh);
+let screenHeldBy: XRHandedness | "api" | null = null;
 function applyOrbits(): void {
   const view = orbits.view();
   satellites.update(view.satellites, view.status);
@@ -185,6 +202,63 @@ const pulses = Array.from({ length: 4 }, () => {
   return { mesh, age: 1 };
 });
 
+// ---------------------------------------------------------------- where the observer stands (C6, C7)
+const earthCentre = earth.group.position.clone();
+const nav = createNavigator({ earthCentre });
+const STATION_VIEW_OFFSET = new Vector3(-0.55, 0.4, 1.25);
+const stationCentre = new Vector3();
+const stationEyeOffset = new Vector3();
+const navInputs = {
+  stationCentre,
+  stationEye: (scale: number) => station.group.localToWorld(stationEyeOffset.copy(STATION_VIEW_OFFSET).multiplyScalar(scale)),
+};
+if (viewStation) { nav.dive(); nav.settle(); }
+
+// The Moon beacon: where the observer sat. Seen from the station, pinch it to come back.
+const beacon = new Mesh(
+  new RingGeometry(0.16, 0.22, 48),
+  new MeshBasicMaterial({ color: "#cfe4ff", transparent: true, opacity: 0.8, side: DoubleSide, blending: AdditiveBlending, depthWrite: false }),
+);
+beacon.name = "Station.MoonBeacon";
+beacon.position.set(0, -0.35, 0);
+beacon.rotation.x = -Math.PI / 2;
+scene.add(beacon);
+
+// One veil around the eyes: black for the entry, the edges only while diving.
+const veilMaterial = new ShaderMaterial({
+  uniforms: { amount: { value: 0 }, centre: { value: 1 } },
+  vertexShader: "varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: "uniform float amount; uniform float centre; varying vec3 vDir;"
+    + " void main(){ float edge = smoothstep(0.06, 0.55, 1.0 + vDir.z); float a = amount * mix(centre, 1.0, edge); gl_FragColor = vec4(0.0, 0.0, 0.004, clamp(a, 0.0, 1.0)); }",
+  transparent: true,
+  depthTest: false,
+  depthWrite: false,
+  side: BackSide,
+});
+const veil = new Mesh(new SphereGeometry(0.25, 24, 16), veilMaterial);
+veil.name = "Station.Veil";
+veil.renderOrder = 1000;
+veil.frustumCulled = false;
+camera.add(veil);
+
+const INTRO_SECONDS = 8;
+const introWanted = params.get("intro") !== "0";
+let introElapsed = introWanted ? 0 : INTRO_SECONDS;
+function restartIntro(): void { if (introWanted) introElapsed = 0; }
+function applyIntro(seconds: number): number {
+  introElapsed = Math.min(INTRO_SECONDS, introElapsed + seconds);
+  const t = introElapsed;
+  // 0–1.6 s out of black; 0.6–5.5 s the Sun rises past the Earth; 4–7.5 s satellites light up.
+  const sweep = ease((t - 0.6) / 4.9);
+  sunNow.copy(SUN_BEHIND_EARTH).lerp(SUN_DIRECTION, sweep).normalize();
+  earth.setSunDirection(sunNow);
+  sunlight.position.copy(sunNow).multiplyScalar(50);
+  sunlight.intensity = 2.6 * (0.15 + 0.85 * sweep);
+  sun.group.position.copy(sunNow).multiplyScalar(700);
+  satellites.setReveal((t - 4) / 3.5);
+  return 1 - ease(t / 1.6);
+}
+
 // ---------------------------------------------------------------- in-headset panel
 const panelCanvas = document.createElement("canvas");
 panelCanvas.width = 768;
@@ -214,8 +288,66 @@ const anchorPoint = new Vector3();
 const xrInput = new VrInputRig(renderer, onXrAction);
 rig.add(xrInput.group);
 
+// A held pinch: what it grabbed, and where the hand was (in the tracking space of the rig).
+type Hold = { mode: "turn" | "satellite" | "station" | "beacon"; anchor: Object3D; start: Vector3; last: Vector3; at: number; target?: string };
+const holds = new Map<XRHandedness, Hold>();
+let zoomBase: { distance: number; applied: number } | null = null;
+const rayOrigin = new Vector3();
+const rayDirection = new Vector3();
+const rayQuaternion = new Quaternion();
+const TAP_SECONDS = 0.6;
+const TAP_METRES = 0.05;
+
+/** What a ray from this pose would pick, at the current level. Large cones: a near miss lands. */
+function aimAt(origin: Vector3, direction: Vector3): { mode: Hold["mode"]; target?: string } {
+  if (nav.moving()) return { mode: "turn" };
+  if (nav.level() === "moon") {
+    station.group.getWorldPosition(stationCentre);
+    return pickByAngle(origin, direction, [{ position: stationCentre, maxAngle: 0.14 }]) === 0 ? { mode: "station" } : { mode: "turn" };
+  }
+  const targets = satellites.targets();
+  const candidates: AimCandidate[] = targets.map((entry) => ({ position: entry.position, maxAngle: 0.09 }));
+  candidates.push({ position: beacon.getWorldPosition(new Vector3()), maxAngle: 0.12 });
+  const index = pickByAngle(origin, direction, candidates);
+  if (index < 0) return { mode: "turn" };
+  if (index === targets.length) return { mode: "beacon" };
+  return { mode: "satellite", target: targets[index].id };
+}
+
+function openSatellite(id: string, by: XRHandedness | "api"): boolean {
+  const entry = satellites.targets().find((target) => target.id === id) ?? null;
+  if (!entry) return false;
+  screen.open(entry.satellite, Date.now());
+  screenHeldBy = by;
+  return true;
+}
+function closeSatellite(): void {
+  screen.close();
+  screenHeldBy = null;
+}
+
 function onXrAction(event: VrInputAction): void {
-  if (event.phase !== "start" || event.cancelled) return;
+  if (event.action !== "select") return;
+  if (event.phase === "end") {
+    const hold = holds.get(event.handedness);
+    holds.delete(event.handedness);
+    zoomBase = null;
+    if (!hold || event.cancelled) { if (screenHeldBy === event.handedness) closeSatellite(); return; }
+    const tap = (performance.now() - hold.at) / 1000 < TAP_SECONDS && hold.start.distanceTo(event.anchor.position) < TAP_METRES;
+    if (hold.mode === "satellite" && screenHeldBy === event.handedness) closeSatellite();
+    if (hold.mode === "station" && tap) nav.dive();
+    if (hold.mode === "beacon" && tap) nav.surface();
+    return;
+  }
+  if (event.cancelled) return;
+  event.ray.getWorldPosition(rayOrigin);
+  event.ray.getWorldQuaternion(rayQuaternion);
+  rayDirection.set(0, 0, -1).applyQuaternion(rayQuaternion);
+  const aim = aimAt(rayOrigin, rayDirection);
+  holds.set(event.handedness, {
+    ...aim, anchor: event.anchor, start: event.anchor.position.clone(), last: event.anchor.position.clone(), at: performance.now(),
+  });
+  if (aim.mode === "satellite" && aim.target) openSatellite(aim.target, event.handedness);
   pinches += 1;
   lastPinchHand = event.handedness;
   event.anchor.getWorldPosition(anchorPoint);
@@ -251,6 +383,7 @@ const xrSession = new VrSessionController({
   },
   onStarted: (session) => {
     meter.reset();
+    restartIntro();
     xrInput.setActive(session.visibilityState === "visible");
   },
   onInterrupted: () => xrInput.setActive(false),
@@ -358,8 +491,28 @@ let orientTimer = 10;
 let liveTimer = 1;
 const stationPoint = new Vector3();
 const viewerPoint = new Vector3();
-const STATION_VIEW_OFFSET = new Vector3(-0.55, 0.4, 1.25);
-const viewOffset = new Vector3();
+const headPoint = new Vector3();
+const DESK_MOON_CAMERA = new Vector3(0, 0.08, 1.1);
+const DESK_MOON_TARGET = new Vector3(0, 1.4, -10);
+
+/** Sweeps and spreads of held pinches on empty space. */
+function applyHolds(): void {
+  const turning = [...holds.values()].filter((hold) => hold.mode === "turn");
+  headPoint.copy(camera.position);
+  if (turning.length >= 2) {
+    const distance = turning[0].anchor.position.distanceTo(turning[1].anchor.position);
+    if (!zoomBase) zoomBase = { distance, applied: 1 };
+    const scale = pinchScale(zoomBase.distance, distance);
+    nav.zoom(scale / zoomBase.applied);
+    zoomBase.applied = scale;
+  } else if (turning.length === 1 && !nav.moving()) {
+    const hold = turning[0];
+    // Grab the sky and drag it: the hand going right turns the observer left.
+    nav.turn(-yawDelta(hold.last, hold.anchor.position, headPoint));
+  }
+  for (const hold of turning) hold.last.copy(hold.anchor.position);
+}
+
 function frame(time: number, xrFrame?: XRFrame): void {
   const nowMs = performance.now();
   const seconds = Math.min(0.1, (nowMs - previous) / 1000);
@@ -379,15 +532,36 @@ function frame(time: number, xrFrame?: XRFrame): void {
   }
   earth.tick(elapsed);
   orbit.rotation.y = 0.6 + ((Date.now() / 1000) % ORBIT_PERIOD_S) / ORBIT_PERIOD_S * Math.PI * 2;
-  if (viewStation && !renderer.xr.isPresenting) {
-    // From the station's front, on its sunlit side.
-    station.group.getWorldPosition(stationPoint);
-    camera.position.copy(station.group.localToWorld(viewOffset.copy(STATION_VIEW_OFFSET)));
-    camera.lookAt(stationPoint);
+  const black = applyIntro(seconds);
+  applyHolds();
+  orbit.updateMatrixWorld(true);
+  station.group.getWorldPosition(stationCentre);
+  stationPoint.copy(stationCentre);
+  const pose = nav.update(seconds, navInputs);
+  rig.position.copy(pose.position);
+  rig.rotation.y = pose.yaw;
+  if (!renderer.xr.isPresenting) {
+    // On a screen: a step back on the Moon, or framed on the station's sunlit front.
+    if (pose.level === "moon" && !pose.moving) {
+      camera.position.copy(DESK_MOON_CAMERA);
+      camera.lookAt(DESK_MOON_TARGET);
+    } else {
+      camera.position.set(0, 0, 0);
+      camera.lookAt(pose.level === "station" ? stationPoint : DESK_MOON_TARGET);
+    }
   }
+  veilMaterial.uniforms.amount.value = Math.max(black, pose.fade);
+  veilMaterial.uniforms.centre.value = black > pose.fade ? 1 : 0.12;
+  veil.visible = veilMaterial.uniforms.amount.value > 0.002;
+  beacon.visible = pose.level === "station" || pose.moving;
   camera.getWorldPosition(viewerPoint);
   station.tick(elapsed, viewerPoint);
   satellites.tick(seconds, Date.now());
+  const shown = screen.shown();
+  if (shown) {
+    const entry = satellites.targets().find((target) => target.id === shown);
+    if (entry) screen.place(entry.position, camera); else closeSatellite();
+  }
 
   for (const pulse of pulses) {
     if (pulse.age >= 1) continue;
@@ -428,12 +602,22 @@ declare global {
       setGpuStatus(value: unknown): boolean;
       /** Core's agentx.orbit-live/v1 payload, or null when unavailable. */
       setOrbitState(value: unknown): boolean;
+      /** Gestures as calls: dive into the station, come back to the Moon, turn, zoom. */
+      dive(): boolean;
+      surface(): boolean;
+      turn(radians: number): void;
+      zoom(factor: number): void;
+      /** Open a satellite's screen (as a held pinch would), or close it. */
+      openSatellite(id: string): boolean;
+      closeSatellite(): void;
+      /** What a ray (world origin, direction) would pick right now. */
+      aim(origin: [number, number, number], direction: [number, number, number]): { mode: string; target?: string };
     };
   }
 }
 window.graphysxStation = {
   state: () => ({
-    lot: "NVR-C5",
+    lot: "NVR-C7",
     xr: xrSession.snapshot.phase,
     frames: meter.reading().frames,
     fps: meter.reading().fps,
@@ -450,7 +634,18 @@ window.graphysxStation = {
     subsolar: { latDeg: Number(subsolar.latDeg.toFixed(3)), lonDeg: Number(subsolar.lonDeg.toFixed(3)) },
     station: { modules: station.moduleIds.length, reactors: station.reactors(), live: live.view()?.status ?? "none", pollCore },
     satellites: satellites.summary(),
+    nav: nav.snapshot(),
+    intro: Number((introElapsed / INTRO_SECONDS).toFixed(3)),
+    screen: screen.shown(),
+    holds: holds.size,
   }),
+  dive: () => nav.dive(),
+  surface: () => nav.surface(),
+  turn: (radians) => nav.turn(radians),
+  zoom: (factor) => nav.zoom(factor),
+  openSatellite: (id) => openSatellite(id, "api"),
+  closeSatellite,
+  aim: (origin, direction) => aimAt(new Vector3(...origin), new Vector3(...direction).normalize()),
   setLiveState,
   setGpuStatus,
   setOrbitState,

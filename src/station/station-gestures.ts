@@ -1,0 +1,82 @@
+import { Vector3 } from "three";
+
+/**
+ * Gesture math for the station (lot NVR-C6). Pure: vectors in, numbers out, so the Node tests
+ * can check every rule without a headset.
+ *
+ * - One hand pinching on empty space, moved sideways: the world turns around the observer.
+ * - Two hands pinching, moved apart or together: zoom (Earth closer on the Moon; the station
+ *   bigger once dived into it).
+ * - Aim and pinch: the candidate closest to the ray within a generous cone wins (large targets,
+ *   a magnet toward the nearest), so a slightly off pinch still lands.
+ */
+
+/** Signed yaw change, in radians, of a hand moving around the observer's vertical axis. */
+export function yawDelta(previous: Vector3, next: Vector3, centre: Vector3 = new Vector3()): number {
+  const a = Math.atan2(previous.x - centre.x, previous.z - centre.z);
+  const b = Math.atan2(next.x - centre.x, next.z - centre.z);
+  let delta = b - a;
+  if (delta > Math.PI) delta -= Math.PI * 2;
+  if (delta < -Math.PI) delta += Math.PI * 2;
+  // A hand closer than 15 cm to the axis turns too fast to be intentional.
+  const reach = Math.min(Math.hypot(previous.x - centre.x, previous.z - centre.z), Math.hypot(next.x - centre.x, next.z - centre.z));
+  return reach < 0.15 ? 0 : delta;
+}
+
+/** How much two hands spread since the pinch began: above 1 zooms in, below 1 zooms out. */
+export function pinchScale(startDistance: number, distance: number): number {
+  if (!(startDistance > 0.02) || !(distance > 0)) return 1;
+  return distance / startDistance;
+}
+
+export type AimCandidate = { position: Vector3; maxAngle: number };
+
+/**
+ * The index of the candidate nearest the ray in angle, within each candidate's own cone
+ * (radians), or -1. Candidates behind the hand never match.
+ */
+export function pickByAngle(origin: Vector3, direction: Vector3, candidates: readonly AimCandidate[]): number {
+  let best = -1;
+  let bestAngle = Infinity;
+  const to = new Vector3();
+  const dir = direction.clone().normalize();
+  candidates.forEach((candidate, index) => {
+    to.copy(candidate.position).sub(origin);
+    const distance = to.length();
+    if (distance < 1e-6) return;
+    const cos = to.dot(dir) / distance;
+    if (cos <= 0) return;
+    const angle = Math.acos(Math.min(1, cos));
+    if (angle <= candidate.maxAngle && angle < bestAngle) {
+      best = index;
+      bestAngle = angle;
+    }
+  });
+  return best;
+}
+
+/** Ease in and out (smoothstep), for the dive and the entry. */
+export function ease(t: number): number {
+  const x = Math.min(1, Math.max(0, t));
+  return x * x * (3 - 2 * x);
+}
+
+/** French relative time for the satellite screen: "il y a 12 min", "dans 3 h". */
+export function relativeWords(iso: string | null, nowMs: number): string {
+  if (!iso) return "inconnu";
+  const delta = Date.parse(iso) - nowMs;
+  const minutes = Math.round(Math.abs(delta) / 60_000);
+  const words = minutes < 1 ? "moins d’une minute" : minutes < 60 ? `${minutes} min` : minutes < 48 * 60
+    ? `${Math.round(minutes / 60)} h` : `${Math.round(minutes / 1440)} jours`;
+  return delta < 0 ? `il y a ${words}` : `dans ${words}`;
+}
+
+/** French cadence words: "chaque heure", "toutes les 15 min", "chaque jour". */
+export function cadenceWords(seconds: number | null): string {
+  if (seconds === null) return "fréquence inconnue";
+  if (seconds % 604800 === 0) return seconds === 604800 ? "chaque semaine" : `toutes les ${seconds / 604800} semaines`;
+  if (seconds % 86400 === 0) return seconds === 86400 ? "chaque jour" : `tous les ${seconds / 86400} jours`;
+  if (seconds % 3600 === 0) return seconds === 3600 ? "chaque heure" : `toutes les ${seconds / 3600} h`;
+  if (seconds % 60 === 0) return seconds === 60 ? "chaque minute" : `toutes les ${seconds / 60} min`;
+  return `toutes les ${seconds} s`;
+}
