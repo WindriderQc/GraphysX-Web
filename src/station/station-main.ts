@@ -10,7 +10,12 @@
  *   real day and night, city lights on the night side and a warm light on Québec City.
  *   `?at=<ISO date>` freezes the clock (for checks and screenshots).
  *
- * No AgentX data yet: the station and its satellites arrive in later lots.
+ * - NVR-C3/C4: the station in low orbit, one module per machine of the dated ecosystem map and
+ *   one reactor per GPU. Live states and GPU telemetry come only from Core: through
+ *   `window.graphysxStation.setLiveState / setGpuStatus` (a host page), or by polling Core's
+ *   same-origin routes when Core serves this page (`?live=core`, lot NVR-B2). Without them the
+ *   halos and reactors stay grey: nothing is shown healthy that was not observed.
+ *   `?view=station` frames the station on a screen (checks and screenshots).
  * Design and lots: agentx-home backlog/architecture/2026-12-19-nestor-vr/.
  */
 import {
@@ -26,6 +31,9 @@ import { createEarth } from "./earth";
 import { FrameMeter } from "./frame-meter";
 import { createStarField } from "./star-field";
 import { earthOrientation, subsolarPoint, type SubsolarPoint } from "./sun-position";
+import { createStationModel, STATION_GPUS } from "./station-model";
+import { gpuFor, parseGpuStatus, reactorLook, type GpuStatus } from "./station-data";
+import { createEcosystemLiveState } from "../ecosystem-live-state";
 
 const PROFILE = "quality" as const;
 const params = new URLSearchParams(window.location.search);
@@ -85,6 +93,71 @@ function orientEarth(): void {
 }
 orientEarth();
 earth.ready.catch(() => { /* status() reports the failure; the sky stays usable. */ });
+
+// ---------------------------------------------------------------- the station (C3, C4)
+// Low orbit, inclined like the ISS. An artistic period of ten minutes: it moves, but slowly
+// enough to follow and, later, to reach for.
+const ORBIT_RADIUS = 4.3;
+const ORBIT_PERIOD_S = 600;
+const orbit = new Group();
+orbit.name = "Station.Orbit";
+orbit.rotation.z = (51.6 * Math.PI) / 180;
+orbit.rotation.y = 0.6;
+earth.group.add(orbit);
+const station = createStationModel();
+station.group.position.set(ORBIT_RADIUS, 0, 0);
+station.group.rotation.y = Math.PI / 2;
+orbit.add(station.group);
+const viewStation = params.get("view") === "station";
+
+const live = createEcosystemLiveState();
+let gpuStatus: GpuStatus | null = null;
+let gpuReceivedAt: number | null = null;
+function applyLive(): void {
+  const view = live.view();
+  for (const id of station.moduleIds) {
+    const node = view?.nodes.find((entry) => entry.id === id);
+    station.setNodeColour(id, node ? node.colour : null);
+  }
+}
+function applyGpu(): void {
+  // A reading older than a minute is not shown as current.
+  const fresh = gpuReceivedAt !== null && Date.now() - gpuReceivedAt < 60_000 ? gpuStatus : null;
+  for (const [hostId, cards] of Object.entries(STATION_GPUS)) {
+    cards.forEach((_, index) => station.setReactor(hostId, index, reactorLook(gpuFor(fresh, hostId, index))));
+  }
+}
+applyLive();
+applyGpu();
+function setLiveState(value: unknown): boolean {
+  const accepted = live.set(value);
+  if (accepted) applyLive();
+  return accepted;
+}
+function setGpuStatus(value: unknown): boolean {
+  if (value === null) { gpuStatus = null; gpuReceivedAt = null; applyGpu(); return true; }
+  const parsed = parseGpuStatus(value);
+  if (!parsed) return false;
+  gpuStatus = parsed;
+  gpuReceivedAt = Date.now();
+  applyGpu();
+  return true;
+}
+// When Core serves this page (lot NVR-B2), read its routes on the same origin every ten seconds.
+const pollCore = params.get("live") === "core";
+async function pollOnce(): Promise<void> {
+  const read = async (url: string): Promise<unknown> => {
+    const response = await fetch(url, { credentials: "same-origin", headers: { accept: "application/json" } });
+    if (!response.ok) throw new Error(`${url}: ${response.status}`);
+    return response.json();
+  };
+  try { setLiveState(await read("/api/nerve-center/ecosystem/live")); } catch { setLiveState(null); }
+  try { setGpuStatus(await read("/api/nerve-center/inference/gpu-status")); } catch { setGpuStatus(null); }
+}
+if (pollCore) {
+  void pollOnce();
+  window.setInterval(() => { void pollOnce(); }, 10_000);
+}
 
 // Pinch feedback: a short expanding ring where the pinch happened. A small fixed pool.
 const pulses = Array.from({ length: 4 }, () => {
@@ -225,6 +298,13 @@ function clockWords(): string {
   return frozenAt === null ? local : `${local} (figée)`;
 }
 
+function stationWords(): string {
+  const view = live.view();
+  if (!view) return "sans télémétrie";
+  if (view.status === "available") return "états en direct";
+  return view.status === "stale" ? "états périmés" : "source indisponible";
+}
+
 let panelTimer = 0;
 function paintPanel(): void {
   const context = panelCanvas.getContext("2d");
@@ -249,7 +329,7 @@ function paintPanel(): void {
   context.fillText(`${fps ?? "–"} images/s (cible ${target}) · pire ${reading.worstMs ?? "–"} ms`, 36, 118);
   context.fillStyle = "#c9d3ee";
   context.fillText(`${clockWords()} · Soleil au zénith : ${latLonWords(subsolar)}`, 36, 166);
-  context.fillText("Nuages : image fixe (le relais en direct vient ensuite)", 36, 214);
+  context.fillText(`Nuages : image fixe · Station : ${stationWords()}`, 36, 214);
   const sources = hands ? `${hands} main${hands > 1 ? "s" : ""}` : controllers ? `${controllers} manette${controllers > 1 ? "s" : ""}` : "aucune main";
   context.fillText(`${sources} · ${pinches} pincement${pinches > 1 ? "s" : ""}`, 36, 262);
   panelTexture.needsUpdate = true;
@@ -259,6 +339,11 @@ function paintPanel(): void {
 let previous = performance.now();
 let elapsed = 0;
 let orientTimer = 10;
+let liveTimer = 1;
+const stationPoint = new Vector3();
+const viewerPoint = new Vector3();
+const STATION_VIEW_OFFSET = new Vector3(-0.55, 0.4, 1.25);
+const viewOffset = new Vector3();
 function frame(time: number, xrFrame?: XRFrame): void {
   const nowMs = performance.now();
   const seconds = Math.min(0.1, (nowMs - previous) / 1000);
@@ -277,6 +362,15 @@ function frame(time: number, xrFrame?: XRFrame): void {
     orientEarth();
   }
   earth.tick(elapsed);
+  orbit.rotation.y = 0.6 + ((Date.now() / 1000) % ORBIT_PERIOD_S) / ORBIT_PERIOD_S * Math.PI * 2;
+  if (viewStation && !renderer.xr.isPresenting) {
+    // From the station's front, on its sunlit side.
+    station.group.getWorldPosition(stationPoint);
+    camera.position.copy(station.group.localToWorld(viewOffset.copy(STATION_VIEW_OFFSET)));
+    camera.lookAt(stationPoint);
+  }
+  camera.getWorldPosition(viewerPoint);
+  station.tick(elapsed, viewerPoint);
 
   for (const pulse of pulses) {
     if (pulse.age >= 1) continue;
@@ -284,6 +378,13 @@ function frame(time: number, xrFrame?: XRFrame): void {
     pulse.mesh.scale.setScalar(1 + pulse.age * 3);
     (pulse.mesh.material as MeshBasicMaterial).opacity = 0.9 * (1 - pulse.age);
     pulse.mesh.visible = pulse.age < 1;
+  }
+
+  liveTimer -= seconds;
+  if (liveTimer <= 0) {
+    liveTimer = 1;
+    applyLive(); // Freshness changes with the clock, even without a new read.
+    applyGpu();
   }
 
   panelTimer -= seconds;
@@ -301,12 +402,18 @@ renderer.setAnimationLoop(frame);
 // ---------------------------------------------------------------- read-only probe for smokes
 declare global {
   interface Window {
-    graphysxStation?: { state(): Record<string, unknown> };
+    graphysxStation?: {
+      state(): Record<string, unknown>;
+      /** Core's agentx.ecosystem-live payload, or null when the source is unavailable. */
+      setLiveState(value: unknown): boolean;
+      /** Core's GPU telemetry (gpu-status shape), or null when unavailable. */
+      setGpuStatus(value: unknown): boolean;
+    };
   }
 }
 window.graphysxStation = {
   state: () => ({
-    lot: "NVR-C2",
+    lot: "NVR-C4",
     xr: xrSession.snapshot.phase,
     frames: meter.reading().frames,
     fps: meter.reading().fps,
@@ -321,5 +428,8 @@ window.graphysxStation = {
     earth: earth.status(),
     frozenAt: frozenAt === null ? null : new Date(frozenAt).toISOString(),
     subsolar: { latDeg: Number(subsolar.latDeg.toFixed(3)), lonDeg: Number(subsolar.lonDeg.toFixed(3)) },
+    station: { modules: station.moduleIds.length, reactors: station.reactors(), live: live.view()?.status ?? "none", pollCore },
   }),
+  setLiveState,
+  setGpuStatus,
 };

@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { SMOKE_TIMEOUT, applySmokeTimeout, launchSmokeBrowser } from "./smoke-harness.mjs";
 
-// Nestor VR's station page as a desktop browser meets it (lots NVR-C1 and NVR-C2). Headless Chromium has no
+// Nestor VR's station page as a desktop browser meets it (lots NVR-C1 to NVR-C4). Headless Chromium has no
 // immersive VR, so this checks what can be checked off the headset: the page runs its own single
 // loop, draws the star field, says in French that VR needs the Quest browser, hides the enter
 // button, exposes its read-only probe and never asks another origin for anything. With a frozen
@@ -37,7 +37,7 @@ try {
   await page.waitForTimeout(500);
   const second = await page.evaluate(() => window.graphysxStation.state());
   assert.ok(second.frames > first.frames, "the frame loop keeps running");
-  assert.equal(second.lot, "NVR-C2");
+  assert.equal(second.lot, "NVR-C4");
   await page.waitForFunction(() => window.graphysxStation.state().earth !== "loading", null, { timeout: SMOKE_TIMEOUT });
   const sky = await page.evaluate(() => window.graphysxStation.state());
   assert.equal(sky.earth, "ready", "Earth maps loaded from the same origin");
@@ -74,6 +74,40 @@ try {
   assert.ok(out.phone.left >= 0 && out.phone.right <= out.phone.width, "chrome fits a phone");
   assert.ok(out.phone.scroll <= out.phone.width, "no horizontal scroll");
   await page.screenshot({ path: path.join(ART, "station-phone.png") });
+
+  // The station (lots NVR-C3, NVR-C4), framed on a screen with ?view=station. Without Core it
+  // shows no telemetry: every reactor is grey. A test-only GPU payload then lights them through
+  // the host API; a malformed one is refused.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(`${BASE}station.html?at=2026-12-20T23:30:00Z&view=station`, { waitUntil: "domcontentloaded", timeout: SMOKE_TIMEOUT });
+  await page.waitForFunction(() => window.graphysxStation?.state().earth === "ready", null, { timeout: SMOKE_TIMEOUT });
+  await page.waitForTimeout(800);
+  const grey = await page.evaluate(() => window.graphysxStation.state().station);
+  assert.equal(grey.live, "none");
+  assert.equal(grey.pollCore, false);
+  assert.ok(grey.modules >= 7, `modules: ${grey.modules}`);
+  assert.equal(grey.reactors.length, 4, "one reactor per GPU of the map");
+  assert.ok(grey.reactors.every((reactor) => reactor.label === "Sans télémétrie"), "no telemetry shown without Core");
+  await page.screenshot({ path: path.join(ART, "station-grey.png") });
+  const sample = { hosts: [
+    { hostId: "UGAlien", state: "fresh", sampledAt: "2026-12-20T23:29:58Z", gpus: [
+      { index: 0, name: "NVIDIA GeForce RTX 3090", utilizationPct: 87, vramUsedMiB: 21000, vramTotalMiB: 24576, temperatureC: 71 },
+      { index: 1, name: "NVIDIA GeForce RTX 3090", utilizationPct: 0, vramUsedMiB: 1200, vramTotalMiB: 24576, temperatureC: 39 } ] },
+    { hostId: "UGFrank", state: "stale", sampledAt: "2026-12-20T23:10:00Z" },
+    { hostId: "UGBrutal", state: "fresh", sampledAt: "2026-12-20T23:29:58Z", gpus: [
+      { index: 0, name: "NVIDIA GeForce RTX 5070 Ti", utilizationPct: 35, vramUsedMiB: 9000, vramTotalMiB: 16303, temperatureC: 52 } ] } ] };
+  assert.equal(await page.evaluate((value) => window.graphysxStation.setGpuStatus(value), sample), true);
+  assert.equal(await page.evaluate(() => window.graphysxStation.setGpuStatus({ hosts: [{ hostId: "x", state: "fresh", gpus: [{}] }] })), false);
+  assert.equal(await page.evaluate(() => window.graphysxStation.setLiveState({ contract: "nope" })), false);
+  await page.waitForTimeout(600);
+  const lit = await page.evaluate(() => window.graphysxStation.state().station.reactors);
+  const label = (host, index) => lit.find((reactor) => reactor.hostId === host && reactor.index === index).label;
+  assert.match(label("ugalien", 0), /87 % · 71 °C/);
+  assert.match(label("ugalien", 1), /0 % · 39 °C/);
+  assert.equal(label("ugfrank", 0), "Sans télémétrie", "a stale host carries no numbers");
+  assert.match(label("ugbrutal", 0), /35 %/);
+  await page.screenshot({ path: path.join(ART, "station-lit.png") });
+  out.station = { grey, lit };
 
   out.state = second;
   assert.deepEqual(outside, [], `no outside requests: ${outside.join(", ")}`);

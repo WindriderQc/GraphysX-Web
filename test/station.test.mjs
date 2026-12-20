@@ -100,3 +100,30 @@ test("earth orientation puts the subsolar point under the Sun with north kept up
   const noon = earthOrientation(subsolarPoint(new Date("2026-12-20T17:00:00Z")), sun);
   assert.ok(earthFixedVector(46.81, -71.21).applyQuaternion(noon).dot(sun) > 0.2, "Québec is lit around local noon");
 });
+
+const { parseGpuStatus, reactorLook, gpuFor } = await importBrowserModule(new URL("../src/station/station-data.ts", import.meta.url));
+
+test("GPU telemetry is parsed defensively and stale hosts carry no numbers", () => {
+  const status = parseGpuStatus({ hosts: [
+    { hostId: "UGAlien", state: "fresh", sampledAt: "2026-12-20T00:36:37Z", gpus: [{ index: 0, name: "RTX 3090", utilizationPct: 140, vramUsedMiB: 18998, vramTotalMiB: 24576, temperatureC: 52 }] },
+    { hostId: "UGFrank", state: "stale", sampledAt: null },
+  ] });
+  assert.equal(status.hosts[0].hostId, "ugalien");
+  assert.equal(status.hosts[0].gpus[0].utilizationPct, 100, "clamped");
+  assert.deepEqual(status.hosts[1].gpus, []);
+  assert.equal(gpuFor(status, "ugfrank", 0), null);
+  assert.equal(gpuFor(status, "ugalien", 0).name, "RTX 3090");
+  assert.equal(parseGpuStatus({ hosts: [{ hostId: "a", state: "fresh", gpus: [{ index: 0 }] }] }), null);
+  assert.equal(parseGpuStatus({ hosts: [{ hostId: "bad host!", state: "fresh", gpus: [] }] }), null);
+  assert.equal(parseGpuStatus([]), null);
+});
+
+test("reactor look: grey without telemetry, brighter with load, warmer with heat", () => {
+  assert.equal(reactorLook(null).label, "Sans télémétrie");
+  const idle = reactorLook({ index: 0, name: "G", utilizationPct: 0, vramUsedMiB: 0, vramTotalMiB: 10, temperatureC: 40 });
+  const busy = reactorLook({ index: 0, name: "G", utilizationPct: 100, vramUsedMiB: 5, vramTotalMiB: 10, temperatureC: 85 });
+  assert.ok(busy.intensity > idle.intensity && idle.intensity > reactorLook(null).intensity);
+  assert.equal(idle.colour, "#4ff2ff");
+  assert.equal(busy.colour, "#ff667a");
+  assert.equal(busy.vramFraction, 0.5);
+});
