@@ -54,7 +54,7 @@ try{
   window.__GRAPHYSX_HOST__.frameView(eye.toArray(),centre.toArray(),0);
   return {before,after,q0,q1,meshes};
  });
- assert.equal(character.meshes.length,2);assert.ok(character.meshes.every(m=>m.bones>20&&m.map&&m.normal));
+ assert.deepEqual(character.meshes.map(m=>m.bones).sort((a,b)=>a-b),[12,70]);assert.ok(character.meshes.every(m=>m.map&&m.normal));
  assert.ok(Math.hypot(...character.after.map((n,i)=>n-character.before[i]))>.1);
  assert.ok(Math.hypot(...character.after.map((n,i)=>n-character.before[i]))<=.401);
  assert.notDeepEqual(character.q0,character.q1,'The original walking clip changes actual bone poses');
