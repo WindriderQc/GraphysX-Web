@@ -9,6 +9,11 @@ les modifications et les références non résolues voyagent ensemble dans « Me
 Routes directes : `?app=xml-worlds&world=myworld`,
 `?app=xml-worlds&world=myworld-copy`, `?app=xml-worlds&world=testworld`.
 
+Le volet **Les 5 scènes StockRoom** ouvre aussi BaseScene, test1, Suzanne1,
+Suzanne2 et Suzanne1bkp dans le Studio avec leurs fichiers XML originaux,
+les maillages X résolus et le cycle BonedGate.
+[Détails des cinq documents](STOCKROOM_SCENES_REVIVAL.md).
+
 ## Ce qui vient des sources
 
 Les trois fichiers proviennent de `GraphysX/Archive/bckup/BallZ2015.bckup/Media/`.

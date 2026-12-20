@@ -44,6 +44,14 @@ try {
     const host = window.__GRAPHYSX_HOST__;
 
     const models = api.query({ tag: "archive-mesh" });
+    const terrain = host.world.getEntityObject("world1-terrain");
+    const materialNames = [];
+    terrain.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        materialNames.push({ name: material.name, textured: Boolean(material.map) });
+      }
+    });
     const status0 = api.rules.status();
     const entityCount = api.state().entities.length;
 
@@ -69,8 +77,10 @@ try {
 
     // --- the elevator genuinely moves --------------------------------------------------
     const elevatorBefore = api.query({ ids: ["world1-elevator-body"] })[0].position[1];
+    const visualBefore = api.query({ ids: ["world1-elevator"] })[0].position[1];
     for (let i = 0; i < 150; i++) api.step(1 / 60);
     const elevatorAfter = api.query({ ids: ["world1-elevator-body"] })[0].position[1];
+    const visualAfter = api.query({ ids: ["world1-elevator"] })[0].position[1];
 
     // --- bloom + markerless light are live scene data ----------------------------------
     const post = api.state().environment.post;
@@ -93,6 +103,8 @@ try {
       armed: { checkpoints: status0.checkpointCount, collectibles: status0.collectibleCount, phase: status0.phase },
       descent,
       elevatorMoved: Math.abs(elevatorAfter - elevatorBefore),
+      elevatorVisualError: Math.abs((elevatorAfter - elevatorBefore) - (visualAfter - visualBefore)),
+      materialNames,
       bloom: post?.bloom?.strength ?? null,
       envelopeFar: envelope?.cameraFar ?? null,
       finalPhase: finalStatus.phase,
@@ -102,6 +114,14 @@ try {
     };
   });
 
+  await page.waitForFunction(() => window.__GRAPHYSX__.query({tag: "archive-mesh"}).every(model=>model.asset?.status==="ready"));
+  await page.evaluate(() => {
+    const {api,world} = window.__GRAPHYSX_HOST__;
+    api.pause(true);
+    const center = world.getEntityObject("world1-terrain").position;
+    window.__GRAPHYSX_HOST__.frameView([center.x-66, center.y+52, center.z-60], center.toArray(), 0);
+  });
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   await page.screenshot({ path: path.join(ART, "world1.png"), fullPage: false });
 } catch (e) {
   out.fatal = String(e);
@@ -125,6 +145,9 @@ const ok =
   r.descent?.restedAbove === true &&
   typeof r.descent?.velocity === "number" && r.descent.velocity < 0.5 &&
   r.elevatorMoved > 0.4 &&
+  r.elevatorVisualError < .002 &&
+  r.materialNames?.length === 4 &&
+  r.materialNames.every(material => material.textured) &&
   r.bloom === 0.55 &&
   r.envelopeFar === 420 &&
   r.finalPhase === "complete" &&

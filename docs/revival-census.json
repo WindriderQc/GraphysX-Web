@@ -37,8 +37,8 @@
     },
     {
       "title": "6. Scènes, éditeurs et fidélité visuelle",
-      "work": "Comparer les commandes et formats de l’éditeur Scene3D, les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus indépendante du catalogue. Les 61 entrées de la grille sont éditables, dont les 28 poses du port. Treize entrées attendent encore leurs fichiers.",
-      "references": ["REVIVAL_AND_UX.md", "PROTOTYPES_REVIVAL.md", "PREVIEWS.md", "EMITTER_ANIMATION_REVIVAL.md"]
+      "work": "Cinq XML StockRoom et les 28 objets actifs ouvrent dans le Studio, dont le cycle BonedGate. World1 retrouve ses neuf groupes de matériaux et deux textures natives. Comparer les commandes et formats de l’éditeur Scene3D, les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus indépendante du catalogue. Les 61 entrées de la grille sont éditables, dont les 28 poses du port. Treize entrées attendent encore leurs fichiers.",
+      "references": ["REVIVAL_AND_UX.md", "PROTOTYPES_REVIVAL.md", "PREVIEWS.md", "EMITTER_ANIMATION_REVIVAL.md", "STOCKROOM_SCENES_REVIVAL.md"]
     },
     {
       "title": "7. Matériel et protocoles",
@@ -213,10 +213,15 @@
         "datedFinding": "Tile editor/live preview exist; exact `EditorScreen.layout` restores the transform/mass/static/debug and Save/Load/Clear/Add X/Add TVM/Delete vocabulary, while full scene authoring remains"
       },
       "disposition": "mapped-current",
-      "current": "Le Studio permet modifier, sauvegarder, rouvrir et annuler des documents v2.",
-      "remaining": "Les commandes de l’éditeur natif restent des éléments de provenance ; les formats non intégrés demandent leur adaptateur.",
+      "current": "Le Studio modifie, sauvegarde, rouvre et annule les documents v2. Cinq XML StockRoom sont de nouveau accessibles dans le Studio, avec leurs 28 objets actifs, leurs tables de types et quatre modèles X à leur pivot. Le fichier original est téléchargeable.",
+      "remaining": "Recouper les autres commandes et formats de l’éditeur Scene3D. L’export XML v1.2 garde ses limites ; les modèles et animations se conservent intégralement en v2.",
       "implementation": [
-        "src/studio-simple.ts"
+        "src/studio-simple.ts",
+        "src/agent-world-legacy-xml.ts",
+        "src/stockroom-scenes.ts",
+        "src/content/stockroom-scenes.json",
+        "scripts/vendor-stockroom-scenes.mjs",
+        "docs/STOCKROOM_SCENES_REVIVAL.md"
       ],
       "destinations": [
         {
@@ -225,11 +230,21 @@
           "entry": "Accueil → Studio",
           "file": "src/main.ts",
           "token": "showViewport"
+        },
+        {
+          "kind": "route",
+          "id": "?app=xml-worlds",
+          "entry": "Archives → Mondes XML → Les 5 scènes StockRoom",
+          "file": "src/archive-xml-worlds-app.ts",
+          "token": "data-xml-stockroom-open"
         }
       ],
       "verification": [
         "scripts/smoke-studio-simple.mjs",
-        "scripts/smoke-my-creations.mjs"
+        "scripts/smoke-my-creations.mjs",
+        "test/stockroom-recovery.test.mjs",
+        "scripts/smoke-stockroom-scenes.mjs",
+        "scripts/smoke-scenenet-xml.mjs"
       ]
     },
     {
@@ -1161,7 +1176,7 @@
         "datedFinding": "Correct 40×40 arena is live with 208 walls, 45 chain assemblies, 15 checkpoints, three pistons, two effects, exact 0.3-radius BallZ/start/gates and three laps; CubX actors, Airplane integration, legacy HUD/camera and exact old bindings remain"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu, saute depuis le sol et retrouve le rebond, le glissement et l’inertie mesurés avec Newton. Les murs ASCII sont fixes. Le Studio conserve ces réglages. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes. Le suivi sur cinq secondes réduit l’erreur RMS de position de 1,218 à 0,193 unité.",
+      "current": "Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu, saute depuis le sol et retrouve le rebond, le glissement et l’inertie mesurés avec Newton. Les murs ASCII sont fixes. Le Studio conserve ces réglages. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes. Le suivi sur cinq secondes réduit l’erreur RMS de position de 1,218 à 0,193 unité. L’étude Studio ouvre également Suzanne1.xml et sa sauvegarde avec Airplane.x, le panneau Zack, PistonTrigger et FinishLine.",
       "remaining": "Le premier contact ou son absence concorde dans 25 essais. Affiner l’impulsion au sol de l’avion, les chocs de queue et de travers, la rotation pendant le choc et les contacts successifs. Les modes TODO restent documentés.",
       "implementation": [
         "src/archive-suzanne1-scene.ts",
@@ -1172,7 +1187,12 @@
         "src/scene3d-contacts.ts",
         "src/scene3d-host-scene.ts",
         "src/content/suzanne-airframe-faces.json",
-        "src/physics/rapier-physics-engine.ts"
+        "src/physics/rapier-physics-engine.ts",
+        "src/agent-world-legacy-xml.ts",
+        "src/stockroom-scenes.ts",
+        "src/content/stockroom-scenes.json",
+        "scripts/vendor-stockroom-scenes.mjs",
+        "docs/STOCKROOM_SCENES_REVIVAL.md"
       ],
       "destinations": [
         {
@@ -1188,6 +1208,13 @@
           "entry": "Jeux ou Archives → Petits jeux · les versions d’origine",
           "file": "src/main.ts",
           "token": "id === \"native-games\""
+        },
+        {
+          "kind": "route",
+          "id": "?app=xml-worlds",
+          "entry": "Archives → Mondes XML → Les 5 scènes StockRoom",
+          "file": "src/archive-xml-worlds-app.ts",
+          "token": "data-xml-stockroom-open"
         }
       ],
       "verification": [
@@ -1202,7 +1229,10 @@
         "scripts/fixtures/suzanne-landing.json",
         "scripts/probe-suzanne-extremes.mjs",
         "scripts/smoke-suzanne-contacts.mjs",
-        "test/native-gameplay-composition.test.mjs"
+        "test/native-gameplay-composition.test.mjs",
+        "test/stockroom-recovery.test.mjs",
+        "scripts/smoke-stockroom-scenes.mjs",
+        "scripts/smoke-scenenet-xml.mjs"
       ]
     },
     {
@@ -1218,8 +1248,8 @@
         "datedFinding": "Dedicated visit preserves the exact 40×40 composition, 315 collision cubes, 15 rings, chains, pistons, gates, effects, SuperCage player, Airplane, BonedGate and billboard; it exposes the shipped two-pickup/no-lap-target rule conflict without inventing corrected play"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes. La chute sur cinq secondes est mesurée.",
-      "remaining": "Le premier contact ou son absence concorde dans 25 essais. Affiner l’impulsion au sol de l’avion, les chocs de queue et de travers, la rotation pendant le choc et les contacts successifs. Les modes TODO restent documentés.",
+      "current": "Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes. La chute sur cinq secondes est mesurée. Suzanne2.xml est accessible dans une étude Studio avec les trois objets d’origine. BonedGate rejoue son cycle Global à 24 Hz sur un corps cinématique.",
+      "remaining": "Le premier contact ou son absence concorde dans 25 essais. Affiner l’impulsion au sol de l’avion, les chocs de queue et de travers, la rotation pendant le choc et les contacts successifs. Les modes TODO restent documentés. Le lien natif entre l’animation de BonedGate et la course reste à établir.",
       "implementation": [
         "src/archive-suzanne2-scene.ts",
         "src/native-games-scene.ts",
@@ -1229,7 +1259,12 @@
         "src/scene3d-contacts.ts",
         "src/scene3d-host-scene.ts",
         "src/content/suzanne-airframe-faces.json",
-        "src/physics/rapier-physics-engine.ts"
+        "src/physics/rapier-physics-engine.ts",
+        "src/agent-world-legacy-xml.ts",
+        "src/stockroom-scenes.ts",
+        "src/content/stockroom-scenes.json",
+        "scripts/vendor-stockroom-scenes.mjs",
+        "docs/STOCKROOM_SCENES_REVIVAL.md"
       ],
       "destinations": [
         {
@@ -1245,6 +1280,13 @@
           "entry": "Jeux ou Archives → Petits jeux · les versions d’origine",
           "file": "src/main.ts",
           "token": "id === \"native-games\""
+        },
+        {
+          "kind": "route",
+          "id": "?app=xml-worlds",
+          "entry": "Archives → Mondes XML → Les 5 scènes StockRoom",
+          "file": "src/archive-xml-worlds-app.ts",
+          "token": "data-xml-stockroom-open"
         }
       ],
       "verification": [
@@ -1259,7 +1301,10 @@
         "scripts/fixtures/suzanne-landing.json",
         "scripts/probe-suzanne-extremes.mjs",
         "scripts/smoke-suzanne-contacts.mjs",
-        "test/native-gameplay-composition.test.mjs"
+        "test/native-gameplay-composition.test.mjs",
+        "test/stockroom-recovery.test.mjs",
+        "scripts/smoke-stockroom-scenes.mjs",
+        "scripts/smoke-scenenet-xml.mjs"
       ]
     },
     {
@@ -1275,10 +1320,13 @@
         "datedFinding": "Decoded geometry is visitable with a prototype ring trial; materials/original intent remain"
       },
       "disposition": "mapped-current",
-      "current": "World1 est accessible comme monde récupéré avec un défi actuel.",
-      "remaining": "Matériaux et intention native ; distinguer le défi ajouté.",
+      "current": "Les six TVM de World1 sont redécodés à partir de leurs octets originaux. Les neuf groupes de matériaux et les textures wood.jpg et Slide3.png du terrain sont restitués. Le modèle de l’ascenseur accompagne son collider dans le défi actuel.",
+      "remaining": "Retrouver l’hôte natif et qualifier l’intention historique. Les tokens yellowtwoway et Damiersmall. restent consignés avec les UV nuls. Les collisions et règles de descente sont adaptées.",
       "implementation": [
-        "src/archive-world1-scene.ts"
+        "src/archive-world1-scene.ts",
+        "src/content/world1-native-materials.json",
+        "scripts/vendor-world1-materials.mjs",
+        "docs/STOCKROOM_SCENES_REVIVAL.md"
       ],
       "destinations": [
         {
@@ -1290,7 +1338,8 @@
         }
       ],
       "verification": [
-        "scripts/smoke-world1.mjs"
+        "scripts/smoke-world1.mjs",
+        "test/stockroom-recovery.test.mjs"
       ]
     },
     {

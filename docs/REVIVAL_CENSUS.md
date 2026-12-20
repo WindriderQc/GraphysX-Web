@@ -74,15 +74,16 @@ Contrôles liés : [smoke-results-browser.mjs](../scripts/smoke-results-browser.
 
 Source : 1. Scene3D application flow, ligne 51 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le Studio permet modifier, sauvegarder, rouvrir et annuler des documents v2.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le Studio modifie, sauvegarde, rouvre et annule les documents v2. Cinq XML StockRoom sont de nouveau accessibles dans le Studio, avec leurs 28 objets actifs, leurs tables de types et quatre modèles X à leur pivot. Le fichier original est téléchargeable.
 
 - Accueil → Studio — `studio` ; [branchement](../src/main.ts).
+- Archives → Mondes XML → Les 5 scènes StockRoom — [?app=xml-worlds](https://graphysx.specialblend.ca/?app=xml-worlds) ; [branchement](../src/archive-xml-worlds-app.ts).
 
-À poursuivre : Les commandes de l’éditeur natif restent des éléments de provenance ; les formats non intégrés demandent leur adaptateur.
+À poursuivre : Recouper les autres commandes et formats de l’éditeur Scene3D. L’export XML v1.2 garde ses limites ; les modèles et animations se conservent intégralement en v2.
 
-Implémentation / données : [src/studio-simple.ts](../src/studio-simple.ts).
+Implémentation / données : [src/studio-simple.ts](../src/studio-simple.ts), [src/agent-world-legacy-xml.ts](../src/agent-world-legacy-xml.ts), [src/stockroom-scenes.ts](../src/stockroom-scenes.ts), [src/content/stockroom-scenes.json](../src/content/stockroom-scenes.json), [scripts/vendor-stockroom-scenes.mjs](../scripts/vendor-stockroom-scenes.mjs), [docs/STOCKROOM_SCENES_REVIVAL.md](../docs/STOCKROOM_SCENES_REVIVAL.md).
 
-Contrôles liés : [smoke-studio-simple.mjs](../scripts/smoke-studio-simple.mjs), [smoke-my-creations.mjs](../scripts/smoke-my-creations.mjs).
+Contrôles liés : [smoke-studio-simple.mjs](../scripts/smoke-studio-simple.mjs), [smoke-my-creations.mjs](../scripts/smoke-my-creations.mjs), [stockroom-recovery.test.mjs](../test/stockroom-recovery.test.mjs), [smoke-stockroom-scenes.mjs](../scripts/smoke-stockroom-scenes.mjs), [smoke-scenenet-xml.mjs](../scripts/smoke-scenenet-xml.mjs).
 
 <a id="archive-census-06"></a>
 ## 6. Math Game Screen
@@ -442,47 +443,49 @@ Contrôles liés : [ballz18.test.mjs](../test/ballz18.test.mjs), [ballz18-contac
 
 Source : 4. Authored BallZ arenas, ligne 109 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu, saute depuis le sol et retrouve le rebond, le glissement et l’inertie mesurés avec Newton. Les murs ASCII sont fixes. Le Studio conserve ces réglages. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes. Le suivi sur cinq secondes réduit l’erreur RMS de position de 1,218 à 0,193 unité.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 1 porte les deux anneaux parmi quinze, le HUD, la caméra, le tracé du dernier tour et le vol d’AirplaneLP sur le trajet StockRoom avec l’avance et la visée mesurées dans TV3D. La bille SuperCage roule au clic maintenu, saute depuis le sol et retrouve le rebond, le glissement et l’inertie mesurés avec Newton. Les murs ASCII sont fixes. Le Studio conserve ces réglages. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes. Le suivi sur cinq secondes réduit l’erreur RMS de position de 1,218 à 0,193 unité. L’étude Studio ouvre également Suzanne1.xml et sa sauvegarde avec Airplane.x, le panneau Zack, PistonTrigger et FinishLine.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne1` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
+- Archives → Mondes XML → Les 5 scènes StockRoom — [?app=xml-worlds](https://graphysx.specialblend.ca/?app=xml-worlds) ; [branchement](../src/archive-xml-worlds-app.ts).
 
 À poursuivre : Le premier contact ou son absence concorde dans 25 essais. Affiner l’impulsion au sol de l’avion, les chocs de queue et de travers, la rotation pendant le choc et les contacts successifs. Les modes TODO restent documentés.
 
-Implémentation / données : [src/archive-suzanne1-scene.ts](../src/archive-suzanne1-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/suzanne-airplane-scene.ts](../src/suzanne-airplane-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json), [src/scene3d-cubx-scene.ts](../src/scene3d-cubx-scene.ts), [src/scene3d-contacts.ts](../src/scene3d-contacts.ts), [src/scene3d-host-scene.ts](../src/scene3d-host-scene.ts), [src/content/suzanne-airframe-faces.json](../src/content/suzanne-airframe-faces.json), [src/physics/rapier-physics-engine.ts](../src/physics/rapier-physics-engine.ts).
+Implémentation / données : [src/archive-suzanne1-scene.ts](../src/archive-suzanne1-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/suzanne-airplane-scene.ts](../src/suzanne-airplane-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json), [src/scene3d-cubx-scene.ts](../src/scene3d-cubx-scene.ts), [src/scene3d-contacts.ts](../src/scene3d-contacts.ts), [src/scene3d-host-scene.ts](../src/scene3d-host-scene.ts), [src/content/suzanne-airframe-faces.json](../src/content/suzanne-airframe-faces.json), [src/physics/rapier-physics-engine.ts](../src/physics/rapier-physics-engine.ts), [src/agent-world-legacy-xml.ts](../src/agent-world-legacy-xml.ts), [src/stockroom-scenes.ts](../src/stockroom-scenes.ts), [src/content/stockroom-scenes.json](../src/content/stockroom-scenes.json), [scripts/vendor-stockroom-scenes.mjs](../scripts/vendor-stockroom-scenes.mjs), [docs/STOCKROOM_SCENES_REVIVAL.md](../docs/STOCKROOM_SCENES_REVIVAL.md).
 
-Contrôles liés : [smoke-suzanne1.mjs](../scripts/smoke-suzanne1.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-archive-host-recovery.mjs](../scripts/smoke-archive-host-recovery.mjs), [probe-suzanne-extremes.cpp](../scripts/probe-suzanne-extremes.cpp), [vendor-suzanne-extremes.mjs](../scripts/vendor-suzanne-extremes.mjs), [suzanne-extremes.json](../scripts/fixtures/suzanne-extremes.json), [suzanne-landing.json](../scripts/fixtures/suzanne-landing.json), [probe-suzanne-extremes.mjs](../scripts/probe-suzanne-extremes.mjs), [smoke-suzanne-contacts.mjs](../scripts/smoke-suzanne-contacts.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs).
+Contrôles liés : [smoke-suzanne1.mjs](../scripts/smoke-suzanne1.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-archive-host-recovery.mjs](../scripts/smoke-archive-host-recovery.mjs), [probe-suzanne-extremes.cpp](../scripts/probe-suzanne-extremes.cpp), [vendor-suzanne-extremes.mjs](../scripts/vendor-suzanne-extremes.mjs), [suzanne-extremes.json](../scripts/fixtures/suzanne-extremes.json), [suzanne-landing.json](../scripts/fixtures/suzanne-landing.json), [probe-suzanne-extremes.mjs](../scripts/probe-suzanne-extremes.mjs), [smoke-suzanne-contacts.mjs](../scripts/smoke-suzanne-contacts.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs), [stockroom-recovery.test.mjs](../test/stockroom-recovery.test.mjs), [smoke-stockroom-scenes.mjs](../scripts/smoke-stockroom-scenes.mjs), [smoke-scenenet-xml.mjs](../scripts/smoke-scenenet-xml.mjs).
 
 <a id="archive-census-30"></a>
 ## 30. Suzanne 2
 
 Source : 4. Authored BallZ arenas, ligne 110 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes. La chute sur cinq secondes est mesurée.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes. La chute sur cinq secondes est mesurée. Suzanne2.xml est accessible dans une étude Studio avec les trois objets d’origine. BonedGate rejoue son cycle Global à 24 Hz sur un corps cinématique.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-suzanne2` ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
+- Archives → Mondes XML → Les 5 scènes StockRoom — [?app=xml-worlds](https://graphysx.specialblend.ca/?app=xml-worlds) ; [branchement](../src/archive-xml-worlds-app.ts).
 
-À poursuivre : Le premier contact ou son absence concorde dans 25 essais. Affiner l’impulsion au sol de l’avion, les chocs de queue et de travers, la rotation pendant le choc et les contacts successifs. Les modes TODO restent documentés.
+À poursuivre : Le premier contact ou son absence concorde dans 25 essais. Affiner l’impulsion au sol de l’avion, les chocs de queue et de travers, la rotation pendant le choc et les contacts successifs. Les modes TODO restent documentés. Le lien natif entre l’animation de BonedGate et la course reste à établir.
 
-Implémentation / données : [src/archive-suzanne2-scene.ts](../src/archive-suzanne2-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/suzanne-airplane-scene.ts](../src/suzanne-airplane-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json), [src/scene3d-cubx-scene.ts](../src/scene3d-cubx-scene.ts), [src/scene3d-contacts.ts](../src/scene3d-contacts.ts), [src/scene3d-host-scene.ts](../src/scene3d-host-scene.ts), [src/content/suzanne-airframe-faces.json](../src/content/suzanne-airframe-faces.json), [src/physics/rapier-physics-engine.ts](../src/physics/rapier-physics-engine.ts).
+Implémentation / données : [src/archive-suzanne2-scene.ts](../src/archive-suzanne2-scene.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [src/suzanne-airplane-scene.ts](../src/suzanne-airplane-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json), [src/scene3d-cubx-scene.ts](../src/scene3d-cubx-scene.ts), [src/scene3d-contacts.ts](../src/scene3d-contacts.ts), [src/scene3d-host-scene.ts](../src/scene3d-host-scene.ts), [src/content/suzanne-airframe-faces.json](../src/content/suzanne-airframe-faces.json), [src/physics/rapier-physics-engine.ts](../src/physics/rapier-physics-engine.ts), [src/agent-world-legacy-xml.ts](../src/agent-world-legacy-xml.ts), [src/stockroom-scenes.ts](../src/stockroom-scenes.ts), [src/content/stockroom-scenes.json](../src/content/stockroom-scenes.json), [scripts/vendor-stockroom-scenes.mjs](../scripts/vendor-stockroom-scenes.mjs), [docs/STOCKROOM_SCENES_REVIVAL.md](../docs/STOCKROOM_SCENES_REVIVAL.md).
 
-Contrôles liés : [smoke-suzanne2.mjs](../scripts/smoke-suzanne2.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-archive-host-recovery.mjs](../scripts/smoke-archive-host-recovery.mjs), [probe-suzanne-extremes.cpp](../scripts/probe-suzanne-extremes.cpp), [vendor-suzanne-extremes.mjs](../scripts/vendor-suzanne-extremes.mjs), [suzanne-extremes.json](../scripts/fixtures/suzanne-extremes.json), [suzanne-landing.json](../scripts/fixtures/suzanne-landing.json), [probe-suzanne-extremes.mjs](../scripts/probe-suzanne-extremes.mjs), [smoke-suzanne-contacts.mjs](../scripts/smoke-suzanne-contacts.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs).
+Contrôles liés : [smoke-suzanne2.mjs](../scripts/smoke-suzanne2.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-archive-host-recovery.mjs](../scripts/smoke-archive-host-recovery.mjs), [probe-suzanne-extremes.cpp](../scripts/probe-suzanne-extremes.cpp), [vendor-suzanne-extremes.mjs](../scripts/vendor-suzanne-extremes.mjs), [suzanne-extremes.json](../scripts/fixtures/suzanne-extremes.json), [suzanne-landing.json](../scripts/fixtures/suzanne-landing.json), [probe-suzanne-extremes.mjs](../scripts/probe-suzanne-extremes.mjs), [smoke-suzanne-contacts.mjs](../scripts/smoke-suzanne-contacts.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs), [stockroom-recovery.test.mjs](../test/stockroom-recovery.test.mjs), [smoke-stockroom-scenes.mjs](../scripts/smoke-stockroom-scenes.mjs), [smoke-scenenet-xml.mjs](../scripts/smoke-scenenet-xml.mjs).
 
 <a id="archive-census-31"></a>
 ## 31. World 1
 
 Source : 5. BallZ world and slide concepts, ligne 125 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** World1 est accessible comme monde récupéré avec un défi actuel.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les six TVM de World1 sont redécodés à partir de leurs octets originaux. Les neuf groupes de matériaux et les textures wood.jpg et Slide3.png du terrain sont restitués. Le modèle de l’ascenseur accompagne son collider dans le défi actuel.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-world1` ; [branchement](../src/main.ts).
 
-À poursuivre : Matériaux et intention native ; distinguer le défi ajouté.
+À poursuivre : Retrouver l’hôte natif et qualifier l’intention historique. Les tokens yellowtwoway et Damiersmall. restent consignés avec les UV nuls. Les collisions et règles de descente sont adaptées.
 
-Implémentation / données : [src/archive-world1-scene.ts](../src/archive-world1-scene.ts).
+Implémentation / données : [src/archive-world1-scene.ts](../src/archive-world1-scene.ts), [src/content/world1-native-materials.json](../src/content/world1-native-materials.json), [scripts/vendor-world1-materials.mjs](../scripts/vendor-world1-materials.mjs), [docs/STOCKROOM_SCENES_REVIVAL.md](../docs/STOCKROOM_SCENES_REVIVAL.md).
 
-Contrôles liés : [smoke-world1.mjs](../scripts/smoke-world1.mjs).
+Contrôles liés : [smoke-world1.mjs](../scripts/smoke-world1.mjs), [stockroom-recovery.test.mjs](../test/stockroom-recovery.test.mjs).
 
 <a id="archive-census-32"></a>
 ## 32. Map 1 (2011)

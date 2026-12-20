@@ -281,7 +281,7 @@ import {
 // Type-only on purpose: the media library imports runtime types back, and a value
 // import here would make that a real cycle instead of an erased one.
 import type { GraphysXAgentMediaApi } from "./agent-world-media";
-import type { AgentWorldLegacyXmlExportConversion } from "./agent-world-legacy-xml";
+import type { AgentWorldLegacyXmlExportConversion, AgentWorldLegacyXmlOptions } from "./agent-world-legacy-xml";
 
 export const GRAPHYSX_AGENT_WORLD_SCHEMA = "graphysx.agent-world/v2" as const;
 export const GRAPHYSX_AGENT_WORLD_STATE_SCHEMA = "graphysx.agent-world-state/v2" as const;
@@ -1305,7 +1305,7 @@ export type GraphysXAgentWorldApi = {
   formulas(): readonly AgentWorldFormulaDescriptor[];
   /** The recovered Living Forest genome presets (nature-lab.ts). */
   dna(): readonly AgentWorldDnaDescriptor[];
-  importLegacyXml(xml: string, options?: { id?: string; label?: string }): AgentWorldResult<{
+  importLegacyXml(xml: string, options?: AgentWorldLegacyXmlOptions): AgentWorldResult<{
     state: AgentWorldState;
     sourceEntityCount: number;
     convertedEntityCount: number;
