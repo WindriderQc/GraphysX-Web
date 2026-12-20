@@ -1,7 +1,7 @@
 # Impreza: native parts and the two CarScene worlds
 
 Open **Archives → Impreza · les mondes retrouvés**, or `/?app=impreza`.
-The welcome offers Atmel and RacinX, model inspection, free driving with keyboard or
+The welcome offers Atmel, RacinX, two archive driving studies, model inspection, free driving with keyboard or
 simultaneous touch, reset, pause and an editable Studio copy. Studio copies the current
 authored document, preserving edits and additions made through the API, at its recorded
 departure. Normal mode records a settled start; source-height replay records the native
@@ -80,8 +80,87 @@ lift. The terrain lies below that plane, so its Studio entity starts hidden. Whe
 uses the full 4096-unit floor, the 16 repeats and the signed DUDV produced by TV3D, with
 the Web reflection and refraction captures. `InitSound()` in the recovered vehicle sources
 is a stub. The archived network source has no complete vehicle multiplayer loop.
-Orphan Jeep/FreeCar/Primera assets, modern oval/hillclimb courses and the separate selector
-prototype are not certified historical vehicle choices or source worlds in this release.
+The modern oval/hillclimb courses and separate selector prototype still have no
+confirmed binding to these historic CarScene modes.
+
+## The depot and two driving studies
+
+[Les tremplins](https://graphysx.specialblend.ca/?app=impreza&world=ramps&vehicle=truck)
+opens the full terrain.dbo composition.
+[La vallée](https://graphysx.specialblend.ca/?app=impreza&world=valley&vehicle=primera)
+isolates the original terrainbase.obj at its own scale. Choose truck, jeep,
+primera or gt4. Changing chapter, vehicle or resetting starts a fresh
+composition. Send a scene to Studio to keep the editable departure,
+four active wheels, three parked displays and independent collision surfaces.
+
+[The conversion record](../src/content/motor-park.json) covers 25 files in
+`Yanik C++ BCKUP/Media/Models/cars/` at GraphysX
+`f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25`. It contains input and output SHA-256,
+3DS object names and face counts, TVM texture ids resolved to filenames,
+wheel centres, pivots and both DBO matrices. The corresponding subtree was
+absent from the alternate Datalake checkout at
+`e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d`.
+
+### The recovered composition
+
+`vehicle/terrain.dbo` is a MAGICDBO v1 export by gile[s] 1.32. Its root frame
+has two child frames linked as siblings. Field 102 of each child is the
+local matrix. Fields 111 through 116 in each mesh supply vertex format,
+stride, counts and buffers. Reflect Z and reverse triangle winding.
+The terrain at byte 286 scales X and Z by five. The ramps at byte 53594
+translate Y by −11.249957084655762 independently of that scale.
+Each of the 1,922 terrain triangles and all 220 ramp triangles match
+the corresponding OBJ positions rounded to four decimals. This recovers
+the five OBJ names and editable pivots while retaining the DBO vertices,
+normals and texture seams. A common lift of 7.349957084655762 puts the
+Box01 deck at zero without disturbing the two frame transforms.
+The standalone valley uses +19.988014 to bring its basin to zero.
+
+Texture records 141–145 name floor.png, terrain_lightmap.png and their
+UV channels. The terrain uses both sets. The converter flattens the tiled
+floor and twice the lightmap product into one 512² texture for the existing
+mesh material. The ramps sample the original lightmap directly. The separate
+valley uses the OBJ UVs and the floor tile alone. Lighting, filtering and
+the resulting Web colours are adaptations. The local DBO decoder reads
+only the required chunks. Its output excludes exporter registration data.
+
+### Models and driving
+
+- FreeCar.tvm matches all 661 triangles in both copies of primera.3DS,
+  comparing (x,z,y) with tolerance 0.0001 per component before Web conversion.
+  MGR4 texture slots reference PRIMERA.BMP and the matching wheel maps in
+  the post-MEND table. Groups 11–13 have empty slots and reuse the other
+  front wheel's three maps. Wheel groups FL, FR, RL, RR are 11–13, 2–4,
+  8–10 and 5–7. Display scale is 0.01.
+- GT4.tvm has 8,345 triangles. gt4.3DS names front, rear and brake objects.
+  Groups 0/2, 12/10, 9/8 and 13/11 form the rolling assemblies. The 7,542
+  vertices of groups 5 and 6 form the chassis hull. Glass, trim and lights
+  are attached visual children. GT4 WORK.jpg follows the TVM slots.
+  Display scale is 0.073. Both cars rotate 180 degrees after Z reflection.
+- Jeep.tvm has 1,560 triangles including a rear spare. The Jeep.3DS group
+  counts agree. The TVM table supplies no texture paths. Use ochre paint,
+  glass and four separate tire.x road wheels. Rotate +X toward −Z after
+  reflection and scale by 0.4. Half-track is 0.93, Y −1.18 and Z ±1.36.
+- vehicle/truck.x and tire.x have identity frames, 782 and 168 faces and
+  one diffuse material each. Both truck.bod and truck_test.bod name truck.x
+  at byte 4. The remaining binary physics fields are opaque. Use +X toward
+  −Z for the truck and the tyre's existing X axle. Half-track 0.98, Y −0.28,
+  Z −1.35 and 1.93 are fitted to the wheel openings.
+
+The four new rigs use adapted Rapier suspension, rear drive force 4600,
+mass 1500, radii 0.497, 0.2943 or 0.33 and speed cap 24. Spawn points,
+parked exhibits without collision and the choice of vehicle belong to the Web
+garage. AtmelCubx/AtmelCubx and the RacinX and RacinX2 backups each load
+chassis.tvm and wheel_l/r.tvm from Vehicule.cpp:20. A tracked-source
+search across CPP, H, CS and VB for FreeCar., primera.3ds, Jeep.tvm,
+GT4.tvm, jumps.obj, terrainbase.obj, truck.x and tire.x found no binding.
+A historical launch of these driving studies remains unverified.
+
+Run `node scripts/vendor-motor-park.mjs --archive=PATH --check`,
+`test/motor-park.test.mjs` and the locked motor-park and impreza journeys.
+The park test drives all eight combinations, updates both scenes through
+Studio, exports and reopens them across process restarts and exercises
+touch and reimport. The original Impreza asset IDs and URLs are unchanged.
 
 ## Shared vehicle vocabulary and validation
 

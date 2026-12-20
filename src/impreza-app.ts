@@ -2,18 +2,26 @@ import { Vector3 } from "three";
 import type { PlatformHost } from "./platform-host";
 import { buildImprezaWorld, IMPREZA_PLAYER } from "./impreza-scene";
 import { loadImprezaSource, type ImprezaWorldId } from "./impreza-source";
+import { buildMotorPark, isPark, vehicleFor, vehicles, type ParkWorld } from "./motor-park";
 import "./impreza.css";
 
 export type ImprezaApplication = { state: () => unknown; advanceTime: (milliseconds: number) => unknown; dispose: () => void };
 export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit: () => void, onStudio: () => void): Promise<ImprezaApplication> {
   const surface = document.createElement("main"); surface.className = "gx-impreza"; surface.setAttribute("aria-label", "Impreza · les mondes retrouvés");
   surface.innerHTML = '<p class="gx-impreza-loading" role="status">Ouverture des modèles TVM…</p>'; root.append(surface);
-  const source = await loadImprezaSource().catch(error => { surface.remove(); throw error; });
+  // A replacement can reuse a world id, even during the source fetch.
+  let foreign = false, composing = false;
+  const watchWorld = host.world.subscribeEvents(event => {
+    if (event.type === "world.loaded" && event.data.reason === "replace" && !composing) foreign = true;
+  });
+  const source = await loadImprezaSource().catch(error => { watchWorld(); surface.remove(); throw error; });
   const { api } = host, previousTitle = document.title, previousLanguage = document.documentElement.lang, previousControls = host.orbitEnabled;
   const clock = () => host.world.getClock();
   document.title = "Impreza · les mondes retrouvés · GraphysX"; document.documentElement.lang = "fr";
   const previousBodyClass = document.body.classList.contains("gx-impreza-active"); document.body.classList.add("gx-impreza-active");
-  let world: ImprezaWorldId = new URLSearchParams(location.search).get("world") === "racinx" ? "racinx" : "atmel";
+  const params = new URLSearchParams(location.search), initial = params.get("world") ?? "";
+  let world: ImprezaWorldId | ParkWorld = isPark(initial) || initial === "racinx" ? initial : "atmel";
+  let vehicle = vehicleFor(params.get("vehicle"));
   let mode: "inspect" | "drive" = "inspect", disposed = false, ready = false, pendingDrive = false, notice = "", modelReady = 0, modelTotal = 0;
   let sourceDrop = false, lastUi = "";
   const held = new Map<string, string>(), controls = { thrust: 0, turn: 0, brake: 0 };
@@ -21,18 +29,24 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
   surface.innerHTML = `
     <header class="gx-impreza-header"><button type="button" data-impreza-exit>← Accueil</button><span>GraphysX <i>/</i> Archives <i>/</i> Impreza</span><button type="button" data-impreza-studio>Ouvrir dans le Studio ↗</button></header>
     <section class="gx-impreza-card" aria-labelledby="gx-impreza-title">
-      <div class="gx-impreza-kicker">ARCHIVES / TVM <span>LA REPRISE JOUABLE</span></div>
-      <h1 id="gx-impreza-title">Une Impreza. <br>Deux époques.</h1>
-      <p class="gx-impreza-intro">La carrosserie et ses quatre roues d’origine. Choisis un monde, puis prends le volant.</p>
+      <div class="gx-impreza-kicker">ARCHIVES / GARAGE <span>TVM · X · OBJ</span></div>
+      <h1 id="gx-impreza-title">Le garage <br>des archives</h1>
+      <p class="gx-impreza-intro">Retrouve les deux scènes C++ de l’Impreza ou essaie les véhicules du dépôt sur deux parcours libres.</p>
       <fieldset class="gx-impreza-worlds"><legend>Quel chapitre explorer ?</legend>
         <button type="button" data-impreza-world="atmel" aria-pressed="false"><small>01 / ATMEL</small><b>Le premier terrain</b><span>Sol plat · quatre voitures</span></button>
         <button type="button" data-impreza-world="racinx" aria-pressed="false"><small>02 / RACINX</small><b>Le relief retrouvé</b><span>RecTrack5 · cent anneaux</span></button>
+        <button type="button" data-impreza-world="ramps" aria-pressed="false"><small>03 / DÉPÔT</small><b>Les tremplins</b><span>Terrain DBO · 5 pièces</span></button>
+        <button type="button" data-impreza-world="valley" aria-pressed="false"><small>04 / DÉPÔT</small><b>La vallée</b><span>Relief OBJ · essai Web</span></button>
       </fieldset>
+      <label class="gx-park-picker" hidden>Véhicule
+        <select data-park-vehicle>${Object.entries(vehicles).map(([key,name]) => `<option value="${key}">${name}</option>`).join("")}</select>
+      </label>
       <p class="gx-impreza-source-caption" data-impreza-caption></p>
       <button class="gx-impreza-primary" type="button" data-impreza-drive disabled>Prendre le volant →</button>
       <div class="gx-impreza-secondary"><button type="button" data-impreza-frame>Voir la voiture</button><button type="button" data-impreza-overview>Explorer le terrain</button></div>
       <p class="gx-impreza-status" role="status" data-impreza-status></p>
       <details class="gx-impreza-provenance"><summary>Retrouvé, adapté, encore absent</summary>
+        <p><b>Dépôt · adaptation Web</b> — Le fichier terrain.dbo assemble la vallée et les cinq pièces des tremplins. La vallée seule reprend le relief OBJ sans agrandissement. Le camion utilise truck.x et tire.x. La Jeep emprunte ses pneus. FreeCar reprend la Primera. Ses roues et celles de la GT4 proviennent des groupes TVM. Les positions de départ, les véhicules exposés sans collision, les couleurs du terrain et la conduite sont des choix Web. Aucun menu historique pour ces essais n’a été retrouvé.</p>
         <p><b>Retrouvé :</b> chassis.TVM, wheel_l.TVM, wheel_r.TVM et leurs textures. Les deux terrains, les quatre placements de roues et les 100 anneaux de RacinX proviennent du C++.</p>
         <p><b>Adapté :</b> conduite Rapier, suspension, éclairage et caméra. La propulsion arrière et la direction avant suivent le code source; leur réponse physique n’est pas certifiée identique. Tous les objets sont remontés de 400 m ensemble. Le départ courant évite la longue chute native; une commande permet de la rejouer.</p>
         <p>Dans Atmel, le témoin 0 est décalé de 6 m pour éviter son chevauchement natif avec le joueur. Les trois témoins sont sans IA. Dans RacinX, les adversaires étaient commentés. Beaucoup d’anneaux dépassent le terrain : ce tracé n’est pas une course terminée.</p>
@@ -42,9 +56,11 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
       </details>
       <p class="gx-impreza-help">Glisse pour regarder · molette pour zoomer</p>
     </section>
-    <section class="gx-impreza-dashboard" aria-label="Conduite" hidden><div><small>IMPREZA STi</small><b><span data-impreza-speed>0</span> <em>km/h</em></b><span data-impreza-contact>4 roues au sol</span></div><p>↑ / Z / W : accélérer · ↓ / S : reculer<br>← / Q / A et → / D : tourner · Ctrl droit / Espace : frein<br>R : départ · P / Échap : pause</p><div class="gx-impreza-drive-actions"><button type="button" data-impreza-pause>Pause</button><button type="button" data-impreza-reset aria-label="Revenir au départ">Au départ</button><button type="button" data-impreza-inspect>Regarder le modèle</button></div><p role="status" data-impreza-drive-status></p></section>
+    <section class="gx-impreza-dashboard" aria-label="Conduite" hidden><div><small data-park-name>IMPREZA STi</small><b><span data-impreza-speed>0</span> <em>km/h</em></b><span data-impreza-contact>4 roues au sol</span></div><p>↑ / Z / W : accélérer · ↓ / S : reculer<br>← / Q / A et → / D : tourner · Ctrl droit / Espace : frein<br>R : départ · P / Échap : pause</p><div class="gx-impreza-drive-actions"><button type="button" data-impreza-pause>Pause</button><button type="button" data-impreza-reset aria-label="Revenir au départ">Au départ</button><button type="button" data-impreza-inspect>Regarder le modèle</button></div><p role="status" data-impreza-drive-status></p></section>
     <div class="gx-impreza-touch" aria-label="Commandes tactiles" hidden><div><button type="button" data-impreza-input="left" aria-label="Tourner à gauche">←</button><button type="button" data-impreza-input="right" aria-label="Tourner à droite">→</button></div><div><button type="button" data-impreza-input="brake">Frein</button><button type="button" data-impreza-input="reverse" aria-label="Reculer">↓</button><button type="button" data-impreza-input="forward" aria-label="Accélérer">↑</button></div></div>`;
   const find = <T extends HTMLElement = HTMLElement>(selector: string): T => surface.querySelector<T>(selector)!;
+  const picker = find<HTMLSelectElement>("[data-park-vehicle]");
+  picker.value = vehicle;
   const player = () => api.query({ ids: [IMPREZA_PLAYER] })[0];
   const send = () => {
     // CLVehicule::ManageInput gives acceleration and left steering priority.
@@ -52,12 +68,17 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
     controls.thrust = actions.includes("forward") ? 1 : actions.includes("reverse") ? -1 : 0;
     controls.turn = actions.includes("left") ? -1 : actions.includes("right") ? 1 : 0;
     controls.brake = Number(actions.includes("brake"));
-    if (ready) api.steerLive(IMPREZA_PLAYER, controls);
+    if (ready && !foreign) api.steerLive(IMPREZA_PLAYER, controls);
   };
   const release = () => { held.clear(); send(); };
   const frame = () => {
-    const car = player(); if (!car) return;
+    const car = player(); if (foreign || !car) return;
     const [x, y, z] = car.position;
+    if (isPark(world)) {
+      host.frameView(compact.matches ? [x + 6,y + 4,z - 8] : [x + 5.8,y + 3,z - 6.4],
+        compact.matches ? [x,y - 1.6,z] : [x + 1.35,y + .55,z],0);
+      return;
+    }
     host.frameView(compact.matches ? [x + 6, y + 4.2, z + 8] : [x + 7, y + 3.6, z + 8], compact.matches ? [x, y - 1.9, z] : [x - 1.5, y + .5, z], 0);
   };
   const inspect = () => { release(); mode = "inspect"; api.pause(true); host.setOrbitEnabled(previousControls); frame(); refresh(); };
@@ -66,18 +87,25 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
     release(); mode = "drive"; notice = sourceDrop ? "Chute historique : l’impact peut retourner la voiture. Reviens au départ pour repartir." : ""; api.pause(false); host.setOrbitEnabled(false);
     position.copy(host.camera.position); look.copy(host.orbitTarget); refresh();
   };
-  const rebuild = (nextWorld = world, drop = false, drive = false) => {
+  const rebuild = (nextWorld: ImprezaWorldId | ParkWorld = world, drop = false, drive = false) => {
+    if (foreign) { refresh(); return; }
     release(); world = nextWorld; sourceDrop = drop; mode = "inspect"; ready = false; modelReady = 0; pendingDrive = drive; notice = "";
-    const result = api.create(buildImprezaWorld(source, world, drop));
-    if (!result.ok) throw new Error(result.error ?? "Could not compose Impreza world");
+    composing = true;
+    try {
+      const result = api.create(isPark(world) ? buildMotorPark(source, world, vehicle) : buildImprezaWorld(source, world, drop));
+      if (!result.ok) throw new Error(result.error ?? "Could not compose Impreza world");
+    } finally { composing = false; }
     api.pause(true); host.applyEnvironment(); host.setOrbitEnabled(previousControls);
     modelTotal = api.query({ type: "model" }).length; frame(); refresh();
-    const url = new URL(location.href); url.searchParams.set("world", world); history.replaceState(null, "", url.pathname + url.search);
+    const url = new URL(location.href); url.searchParams.set("world", world);
+    if (isPark(world)) url.searchParams.set("vehicle", vehicle);
+    else url.searchParams.delete("vehicle");
+    history.replaceState(null, "", url.pathname + url.search);
   };
   const refresh = () => {
     if (disposed) return;
     const car = player(), paused = clock().paused;
-    const changedWorld = clock().worldId !== `archive-impreza-${world}`;
+    const changedWorld = foreign || clock().worldId !== `archive-impreza-${world}`;
     if (changedWorld) { held.clear(); Object.assign(controls, { thrust: 0, turn: 0, brake: 0 }); ready = false; pendingDrive = false; mode = "inspect"; host.setOrbitEnabled(previousControls); notice = "La scène a changé. Continue dans le Studio pour la conserver."; }
     if (!ready && !changedWorld) {
       const models = api.query({ type: "model" }); modelReady = models.filter(e => e.asset?.status === "ready").length;
@@ -92,8 +120,16 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
       surface.querySelectorAll<HTMLButtonElement>("[data-impreza-world]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.imprezaWorld === world)));
       find<HTMLButtonElement>("[data-impreza-drive]").disabled = !ready;
       find<HTMLButtonElement>("[data-impreza-studio]").disabled = !ready && !changedWorld;
-      find<HTMLButtonElement>("[data-impreza-drop]").disabled = !ready;
-      find("[data-impreza-caption]").textContent = world === "atmel" ? "CarScene / AtmelCubx · le terrain de 512 × 512 m était entièrement plat." : "CarScene / RacinX · le relief RecTrack5 et le tracé diagonal des anneaux.";
+      find<HTMLButtonElement>("[data-impreza-drop]").disabled = !ready || isPark(world);
+      find("[data-impreza-drop]").hidden = isPark(world);
+      find(".gx-park-picker").hidden = !isPark(world);
+      find("[data-park-name]").textContent = isPark(world) ? vehicles[vehicle] : "IMPREZA STi";
+      picker.disabled = changedWorld;
+      find<HTMLButtonElement>("[data-impreza-overview]").disabled = changedWorld;
+      find<HTMLButtonElement>("[data-impreza-frame]").disabled = changedWorld;
+      surface.querySelectorAll<HTMLButtonElement>("[data-impreza-world]").forEach(button => button.disabled = changedWorld);
+      find("[data-impreza-caption]").textContent = world === "ramps" ? "terrain.dbo · Descends la grande rampe ou explore les chemins de traverse." :
+        world === "valley" ? "terrainbase.obj · Parcours libre sur les 1 922 triangles du relief." : world === "atmel" ? "CarScene / AtmelCubx · le terrain de 512 × 512 m était entièrement plat." : "CarScene / RacinX · le relief RecTrack5 et le tracé diagonal des anneaux.";
       find("[data-impreza-status]").textContent = notice || (ready ? "Les pièces d’origine sont chargées. À toi de conduire." : `Chargement des pièces : ${modelReady} / ${modelTotal}…`);
       find(".gx-impreza-dashboard").hidden = mode !== "drive"; find(".gx-impreza-touch").hidden = mode !== "drive";
       find("[data-impreza-pause]").textContent = paused ? "Reprendre" : "Pause";
@@ -109,18 +145,23 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
   find("[data-impreza-frame]").addEventListener("click", frame);
   find("[data-impreza-reset]").addEventListener("click", () => rebuild(world, false, true));
   find("[data-impreza-drop]").addEventListener("click", () => rebuild(world, true, true));
-  find("[data-impreza-overview]").addEventListener("click", () => { release(); api.pause(true); host.frameView([180, 170, 180], [world === "racinx" ? 70 : 0, 0, world === "racinx" ? -70 : 0], 0); });
+  find("[data-impreza-overview]").addEventListener("click", () => { release(); api.pause(true); if (isPark(world)) host.frameView([145, 165, 170], [0,0,0], 0); else host.frameView([180, 170, 180], [world === "racinx" ? 70 : 0, 0, world === "racinx" ? -70 : 0], 0); });
   find("[data-impreza-exit]").addEventListener("click", () => { release(); api.pause(true); onExit(); });
   find("[data-impreza-studio]").addEventListener("click", () => {
-    if (clock().worldId !== `archive-impreza-${world}`) { release(); api.pause(true); onStudio(); return; }
+    if (foreign || clock().worldId !== `archive-impreza-${world}`) { release(); api.pause(true); onStudio(); return; }
     if (!ready) return;
     const authored = api.exportDocument(); if (!authored) return;
     release(); api.pause(true);
+    composing = true;
     const created = api.create(authored);
+    composing = false;
     if (!created.ok) { notice = "La copie n’a pas pu s’ouvrir dans le Studio."; refresh(); return; }
     api.pause(true); frame(); api.select([IMPREZA_PLAYER]); onStudio();
   });
-  surface.querySelectorAll<HTMLButtonElement>("[data-impreza-world]").forEach(button => button.addEventListener("click", () => rebuild(button.dataset.imprezaWorld as ImprezaWorldId)));
+  surface.querySelectorAll<HTMLButtonElement>("[data-impreza-world]").forEach(button => button.addEventListener("click", () => rebuild(button.dataset.imprezaWorld as ImprezaWorldId | ParkWorld)));
+  picker.onchange = () => {
+    if (isPark(world) && !picker.disabled) { vehicle = vehicleFor(picker.value); rebuild(); }
+  };
   const keyAction = (code: string) => ({ ArrowUp: "forward", KeyW: "forward", KeyZ: "forward", ArrowDown: "reverse", KeyS: "reverse", ArrowLeft: "left", KeyA: "left", KeyQ: "left", ArrowRight: "right", KeyD: "right", ControlRight: "brake", Space: "brake" })[code];
   const keyDown = (event: KeyboardEvent) => {
     const handbrake = event.code === "ControlRight" || (held.has("key:ControlRight") && event.code.startsWith("Arrow"));
@@ -152,9 +193,9 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
   const unsubscribe = host.subscribeFrame(delta => {
     if (disposed) return;
     const car = player();
-    if (mode === "drive" && car) {
+    if (!foreign && mode === "drive" && car) {
       const [x, y, z] = car.position;
-      if ((Math.abs(x) > 253 || Math.abs(z) > 253 || y < -30) && !clock().paused) { release(); api.pause(true); notice = "Bord du terrain retrouvé. Reviens au départ pour continuer."; }
+      if ((Math.max(Math.abs(x),Math.abs(z)) > (world === "ramps" ? 820 : 253) || y < -30) && !clock().paused) { release(); api.pause(true); notice = "Bord du terrain retrouvé. Reviens au départ pour continuer."; }
       const object = host.world.getEntityObject(IMPREZA_PLAYER);
       if (object) {
         direction.set(0, 0, 1).applyQuaternion(object.quaternion); direction.y = 0; direction.normalize();
@@ -168,14 +209,16 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
   });
   rebuild();
   const state = () => ({ id: "impreza", world, mode, ready, sourceDrop, paused: clock().paused, controls: { ...controls }, loadedModels: modelReady, models: modelTotal,
-    player: player()?.position, vehicle: player()?.steering?.vehicle, sourceRings: source.worlds[world].rings?.length ?? 0, sourceOpponents: source.worlds[world].opponents.length,
-    adapters: ["Rapier handling", "all roots translated +400Y", "settled default spawn", "Atmel opponent0 separated", "source water hidden", "no historic race or AI"], notice });
+    player: player()?.position, vehicle: player()?.steering?.vehicle, parkVehicle: isPark(world) ? vehicle : null,
+    sourceRings: isPark(world) ? 0 : source.worlds[world].rings?.length ?? 0,
+    sourceOpponents: isPark(world) ? 0 : source.worlds[world].opponents.length,
+    adapters: isPark(world) ? ["Web driving composition", "Rapier handling", "parked exhibits without collision"] : ["Rapier handling", "all roots translated +400Y", "settled default spawn", "Atmel opponent0 separated", "source water hidden", "no historic race or AI"], notice });
   return {
     state,
     advanceTime: milliseconds => { api.step(Math.max(0, milliseconds) / 1000); refresh(); return state(); },
     dispose: () => {
       if (disposed) return;
-      release(); disposed = true; unsubscribe(); window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); window.removeEventListener("blur", loseFocus); document.removeEventListener("visibilitychange", visibility); compact.removeEventListener("change", resize);
+      release(); disposed = true; watchWorld(); unsubscribe(); window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); window.removeEventListener("blur", loseFocus); document.removeEventListener("visibilitychange", visibility); compact.removeEventListener("change", resize);
       host.setOrbitEnabled(previousControls); document.title = previousTitle; document.documentElement.lang = previousLanguage; surface.remove();
       document.body.classList.toggle("gx-impreza-active", previousBodyClass);
     },
