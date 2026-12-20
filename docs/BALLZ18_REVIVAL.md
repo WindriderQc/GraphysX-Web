@@ -61,8 +61,40 @@ The app uses one shared host frame loop. Player input uses the same public torqu
 controller as the saved rival; there is no app-owned second physics implementation.
 The source scene and all model resources remain ordinary editable v2 content.
 The path cursor, target marker reference and controller configuration survive a
-Studio save. Entering Studio freezes both current physical poses through ordinary
-API transform edits, so an advanced saved pilot resumes beside the correct target.
+Studio save. Entering Studio freezes the two balls and Ethan's current position
+through ordinary API transform edits, so they resume beside the correct target.
+
+## Ethan and the original navigation mesh
+
+The Level01 AIThirdPersonController instance (474715192) is restored in both
+BallZ18 entries. Its serialized start is (2.9686143, 0.1, 0.7850505) in Unity.
+The navigation mesh and actor use reflected X to match the recovered Blender
+course. The character follows the same moving TargetMarker as BallAI.
+
+- [Model source record](../src/content/ballz18-character-model.json) preserves the
+  Ethan FBX, EthanGrey material, three original texture bytes and both humanoid
+  animation inputs. The GLB has two skinned meshes and 53 retargeted humanoid
+  bones per clip. Idle uses frames 445–517 and Walk uses 215.2–244.9 at 30 Hz.
+- [Navigation source record](../src/content/ballz18-navmesh.json) extracts six
+  tiles, 29 convex polygons, 86 directed links and the height mesh from the
+  serialized NavMeshData. The navigator follows polygon portals and valid
+  directed links with speed 1 m/s, acceleration 10 m/s², turn limit 120°/s
+  and a 0.2 m stopping distance. It replans when the marker moves.
+- The Unity profile restores a Rapier kinematic capsule (radius 0.3 m,
+  height 1.6 m, friction zero). Its Enemy1 contact advances TargetLooper
+  with the shared one-second cooldown. The modern three-lap challenge
+  includes the animated character while retaining its previous race contacts.
+- Animation retargeting, in-place locomotion, portal routing, ground placement,
+  link traversal and the capsule controller are Web adaptations. The source
+  Unity Animator's full state machine, root-motion trajectory, avoidance and
+  exact PhysX interactions still require a matching Unity player trace.
+
+The Studio exposes the moving character and its child skinned model. Pause,
+step, restart, named save and cold reopen use the shared scene runtime.
+Regenerate with `node scripts/vendor-ballz18-character.mjs --check` and
+`python scripts/vendor-ballz18-navmesh.py --check` (UnityPy 1.23.0).
+Both read the original project and write only product assets when run without
+`--check`. The source records pin the original inputs by SHA-256.
 The source start marks remain in the rules and hidden evidence. Lap timing is a new
 run after reopening, rather than a saved race session. Live key/pointer inputs are
 never serialized. Restart preserves edits.
@@ -126,8 +158,8 @@ scenes on both the three-lap route and the recurring Unity profile.
   RollerBall (958326414) is on layer 9, excluded from both racers and the
   layer-0 gates. AIThirdPersonController (474715192) has a ZeroFriction
   capsule and targets transform 1317858883. The NavMesh reference resolves
-  to `Assets/!Scenes/Level1/NavMesh.asset`. Its animated navigation, possible
-  bumps and Enemy1 entries need a Unity run. No static stand-in was added.
+  to `Assets/!Scenes/Level1/NavMesh.asset`. The actor and original navigation
+  data are now integrated above. Animated capsule contact parity needs a Unity run.
 
 ### Native comparison
 
@@ -185,9 +217,9 @@ Under `Standard Assets/Characters/ThirdPersonCharacter`, the prefab
 (lines 2384–2413 and 2596–2606) enables root motion, speed 1, acceleration
 10, angular speed 120 and stopping distance 0.2. Scripts/AICharacterControl.cs
 disables agent rotation, calls SetDestination on the target and passes
-desiredVelocity or zero to the character. Neither a baked path alone nor
-the rigid-body SDK measures animated capsule contacts. A matching Unity
-player trace with the active agent, root motion and ball is still needed.
+desiredVelocity or zero to the character. The Web navigator and animation
+adapter use these recovered inputs. A matching Unity player trace with the
+active agent, root motion and ball is still needed for contact parity.
 
 ### Repeat the CPU comparison
 
@@ -223,13 +255,15 @@ node scripts/audit-revival-census.mjs --archive=C:/Users/Yanik/codes/GraphysX
 node scripts/verify.mjs --wait
 ```
 
-`smoke-ballz18.mjs` checks native bounds, the real Games/Archives entries, countdown,
+`smoke-ballz18.mjs` checks native bounds, the real Games/Archives entries, Ethan's
+skinned animation and navigation before and after saving, countdown,
 input release, grounded jumping, actual three-lap player and rival physics, pause,
 edit-preserving restart, full Studio/IndexedDB/cold reopen, saved AI execution and
 320/390/844 layouts. Its test driver only submits ordinary steering; it cannot move
 the body or alter gates/scores. `smoke-ballz18-lifecycle.mjs` checks delayed metadata
 against foreign same-ID documents and a world already handed to Studio.
-`smoke-ballz18-contacts.mjs` checks the source profile before and after a
+`smoke-ballz18-contacts.mjs` checks the source capsule and shared Enemy1 marker
+advancement as well as the existing source profile before and after a
 camera edit, named save and browser process restart.
 
 The linked checks describe coverage. Actual local, hosted CI, deployed-revision and

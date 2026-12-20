@@ -147,6 +147,7 @@ export async function buildAssetCatalog() {
       format: "graphysx-mesh-json", url: `/assets/kidx/${file}`, source: payload.provenance.source });
   }
   entries.push({ id: "archive-playground-airplane", label: "Playground · Airplane GLB d’origine", category: "vehicle", format: "gltf", url: "/assets/threejs-playground/media/Airplane.glb", source: "SBQC/public/Projects/3D Playground/Media/Airplane.glb" });
+  entries.push({ id: "archive-ballz18-ethan", label: "BallZ18 · Ethan", category: "character", format: "gltf", url: "/assets/ports/ballz18/ethan.glb", source: "BallZ18/Assets/Standard Assets/Characters/ThirdPersonCharacter/Models/Ethan.fbx" });
   const duplicates = entries.map((entry) => entry.id).filter((id, index, all) => all.indexOf(id) !== index);
   if (duplicates.length > 0) throw new Error(`Duplicate asset ids: ${duplicates.join(", ")}`);
   return entries;

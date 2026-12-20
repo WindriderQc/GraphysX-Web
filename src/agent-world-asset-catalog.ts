@@ -197,5 +197,6 @@ export const GRAPHYSX_AGENT_WORLD_ASSET_CATALOG: readonly AgentWorldAssetDescrip
   { id: "ev3-driving-gear-8", label: "EV3 gear-8", category: "vehicle", format: "graphysx-mesh-json", url: "/assets/kidx/ev3-driving-gear-8.json", source: "LDraw official parts library; original KidX chassis layout and motor cables" },
   { id: "ev3-driving-wheel-left", label: "EV3 wheel-left", category: "vehicle", format: "graphysx-mesh-json", url: "/assets/kidx/ev3-driving-wheel-left.json", source: "LDraw official parts library; original KidX chassis layout and motor cables" },
   { id: "ev3-driving-wheel-right", label: "EV3 wheel-right", category: "vehicle", format: "graphysx-mesh-json", url: "/assets/kidx/ev3-driving-wheel-right.json", source: "LDraw official parts library; original KidX chassis layout and motor cables" },
-  { id: "archive-playground-airplane", label: "Playground · Airplane GLB d’origine", category: "vehicle", format: "gltf", url: "/assets/threejs-playground/media/Airplane.glb", source: "SBQC/public/Projects/3D Playground/Media/Airplane.glb" }
+  { id: "archive-playground-airplane", label: "Playground · Airplane GLB d’origine", category: "vehicle", format: "gltf", url: "/assets/threejs-playground/media/Airplane.glb", source: "SBQC/public/Projects/3D Playground/Media/Airplane.glb" },
+  { id: "archive-ballz18-ethan", label: "BallZ18 · Ethan", category: "character", format: "gltf", url: "/assets/ports/ballz18/ethan.glb", source: "BallZ18/Assets/Standard Assets/Characters/ThirdPersonCharacter/Models/Ethan.fbx" }
 ] as const;

@@ -98,6 +98,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     race.disabled = !owned() || !ready || authored;
     race.value = raceOption;
     let summary = p?.summary ?? "Les sources sont en cours de lecture.";
+    if (p?.base === "ballz18") summary += " Ethan retrouve sa marche et le trajet de navigation d’origine. Sa capsule peut déclencher le repère BallAI.";
     if (p?.kind === "collection") {
       summary = cubxView !== null
         ? "CubX " + (cubxView + 1) + " sur 2. Le cycle d’origine de 25 secondes s’anime pendant la partie."

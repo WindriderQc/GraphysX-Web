@@ -1,6 +1,7 @@
 import type { Vector3 } from "three";
 import type { AgentWorldRulesDefinition, AgentWorldRunStatus, ArenaCameraOrbit } from "./agent-world-rules";
 import type { GraphysXAgentWorldApi } from "./agent-world-runtime";
+import { BALLZ18_CHARACTER_TAG } from "./ballz18-character";
 
 export type GamePresentation = NonNullable<AgentWorldRulesDefinition["presentation"]>;
 
@@ -39,7 +40,7 @@ export function presentationHud(presentation: GamePresentation, run: AgentWorldR
 /** Freeze real bodies, without replacing geometry, hidden entities or authored properties. */
 export function keepPresentationPoses(api: GraphysXAgentWorldApi): void {
   api.pause(true);
-  const bodies = api.query({}).filter(e => e.physics?.mode === "dynamic");
+  const bodies = api.query({}).filter(e => e.physics?.mode === "dynamic" || e.tags.includes(BALLZ18_CHARACTER_TAG));
   for (let i = 0; i < bodies.length; i += 64) {
     const result = api.transaction(bodies.slice(i, i + 64).map(e => ({ op: "update" as const, id: e.id, patch: { transform: { position: e.position, rotationDegrees: e.rotationDegrees } } })));
     if (!result.ok) throw Error(result.error ?? "Cannot freeze the current bodies");

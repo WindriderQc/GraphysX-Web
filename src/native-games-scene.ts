@@ -47,7 +47,7 @@ export function composeNativeGame(api: GraphysXAgentWorldApi, source: NativeGame
   if (profile.base === "suzanne1") assertCreated(composeSuzanne1(api));
   else if (profile.base === "suzanne2") assertCreated(composeSuzanne2(api));
   else if (profile.base === "level3") assertCreated(composeArchiveLevel3(api));
-  else if (profile.base === "ballz18") { if (!ballz18) throw Error("Missing Unity source"); assertCreated(api.create(buildBallz18(ballz18))); }
+  else if (profile.base === "ballz18") { if (!ballz18) throw Error("Missing Unity source"); assertCreated(api.create(buildBallz18(ballz18, true))); }
   else {
     const original = ARCHIVE_BALLZ_LEVELS[profile.base === "archive1" ? 0 : 1];
     // The Cup closes open edges. BallZScreen lets the ball fall to call AirplaneLP.

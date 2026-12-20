@@ -5,6 +5,17 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Ethan et le NavMesh de BallZ18
+
+Les deux entrées de Level01 retrouvent Ethan, ses textures, sa marche et son
+animation au repos. Le personnage autonome poursuit le repère de BallAI
+sur 29 polygones et 86 liaisons d'origine. Dans le profil Unity, sa capsule
+Rapier peut pousser les billes et déclencher le changement de cible.
+Le défi actuel garde ses contacts de course. Les deux scènes sont éditables
+et sauvegardables avec le personnage dans le Studio. La reproduction exacte
+du mouvement racine et des contacts PhysX reste à comparer dans Unity.
+[Sources et reproduction](BALLZ18_REVIVAL.md#ethan-and-the-original-navigation-mesh).
+
 ## Atelier CubX du 20 décembre 2026
 
 Depuis **Archives → CubZ → Atelier CubX**, les seize animations sont lisibles
@@ -54,7 +65,7 @@ restent adaptés et mesurés.
 
 - [ArduinoGUI](NATIVE_GAMEPLAY_REVIVAL.md#reprise-des-contacts-bille-canettes-après-la-pr-247) retrouve 123 pas de contact sur le tour enregistré, contre 3 dans la PR #247 et 209 dans Newton. Les douze chutes passent de 0,290 à 0,241 unité d’écart RMS des hauteurs.
 - [Suzanne](NATIVE_GAMEPLAY_REVIVAL.md#rebond-de-lavion-sur-cinq-secondes) réduit l’écart de position pendant la chute. La vitesse angulaire et la séquence des rebonds divergent encore.
-- [BallZ18](BALLZ18_REVIVAL.md) couvre 22 essais PhysX. Le mouvement animé sur NavMesh demande un témoin Unity.
+- [BallZ18](BALLZ18_REVIVAL.md) couvre 22 essais PhysX. Le personnage sur NavMesh est revenu et la comparaison exacte avec Unity demeure ouverte.
 - [ZombieKiller](ZOMBIEKILLER_REVIVAL.md) reprend le cycle de 21 appels de Human. La chasse reste une création Web.
 - [Impreza](IMPREZA_REVIVAL.md) retrouve Ctrl droit et les priorités des touches. [FlightX](FLIGHTX_REVIVAL.md) reproduit les quaternions TV3D de la visite source. Les quatre modes modernes conservent leur pilotage.
 
@@ -101,7 +112,7 @@ Le [banc PhysX de Level01](BALLZ18_REVIVAL.md#native-comparison) mesure 18 cas.
 Le défi de trois tours et le profil Unity reprennent les pas de 20 ms, le seuil
 de rebond de 2 m/s, le saut sur la piste et le volume de passage de BallAI.
 Le Studio conserve ces réglages et les anciennes scènes gardent leurs paramètres.
-Le banc isolé laisse ouverts les contacts simultanés et le personnage sur NavMesh.
+Le banc isolé laisse ouverte la comparaison des contacts simultanés sous Unity.
 
 ## Contacts de Suzanne du 17 décembre 2026
 

@@ -42,6 +42,23 @@ try{
  const solids=await page.evaluate(()=>window.__GRAPHYSX__.query({type:'model'}).filter(e=>e.physics).map(e=>[e.id,e.physics.collider.effective]).sort());
  assert.deepEqual(solids,[['ballz18-level-0','trimesh'],['ballz18-wood','auto']]);
  receipts.push({solids});
+ const character=await page.evaluate(()=>{
+  const {api,world}=window.__GRAPHYSX_HOST__,id='ballz18-character',model=world.getEntityObject(id+'-model');
+  const actor=()=>api.query({ids:[id]})[0],bone=model.getObjectByName('EthanLeftLeg');
+  const meshes=[];model.traverse(o=>{if(o.isSkinnedMesh)meshes.push({bones:o.skeleton.bones.length,map:!!o.material.map,normal:!!o.material.normalMap});});
+  const before=actor().position,q0=bone.quaternion.toArray();
+  const r=api.step(.4);if(!r.ok)throw Error(r.error);
+  const after=actor().position,q1=bone.quaternion.toArray();
+  const centre=world.getEntityObject(id).position.clone(),facing=world.getEntityObject(id).quaternion;
+  const eye=centre.clone().add(centre.clone().set(1.8,.5,3).applyQuaternion(facing));
+  window.__GRAPHYSX_HOST__.frameView(eye.toArray(),centre.toArray(),0);
+  return {before,after,q0,q1,meshes};
+ });
+ assert.equal(character.meshes.length,2);assert.ok(character.meshes.every(m=>m.bones>20&&m.map&&m.normal));
+ assert.ok(Math.hypot(...character.after.map((n,i)=>n-character.before[i]))>.1);
+ assert.ok(Math.hypot(...character.after.map((n,i)=>n-character.before[i]))<=.401);
+ assert.notDeepEqual(character.q0,character.q1,'The original walking clip changes actual bone poses');
+ await shot(page,'ballz18-ethan-walking');await page.click('[data-b18-frame]');receipts.push({character});
  const initial=await state(page);assert.ok(initial.player.position[1]<2&&initial.player.position[1]>.4,'Settling retains the live body pose');
  await page.click('[data-b18-start]');const stationary=(await state(page)).player.position;await page.keyboard.down('ArrowUp');await page.evaluate(()=>window.advanceTime(400));assert.deepEqual((await state(page)).player.position,stationary);
  await page.click('[data-b18-pause]');const pausedCue=(await state(page)).countdown;await page.evaluate(()=>window.advanceTime(1000));assert.equal((await state(page)).countdown,pausedCue);await page.keyboard.up('ArrowUp');await page.click('[data-b18-pause]');await page.evaluate(()=>window.advanceTime(3200));
@@ -76,14 +93,14 @@ try{
  await page.evaluate(()=>{const a=window.__GRAPHYSX__;for(const [id,patch]of [['ballz18-level-0',{label:'My restored circuit',modelMaterialOverrides:{}}],['ballz18-rival',{steering:{force:4.75}}]]){const r=a.update(id,patch);if(!r.ok)throw Error(r.error);}});
  await page.click('[data-b18-restart]');await page.evaluate(()=>window.advanceTime(3600));await page.click('[data-b18-pause]');assert.equal((await state(page)).rival.steering.force,4.75);
  const midRace=await page.evaluate(()=>{const a=window.__GRAPHYSX__;for(let i=0;i<300;i++){if(a.query({ids:['ballz18-rival']})[0].steering.waypoints.index===3)break;const r=a.step(.1);if(!r.ok)throw Error(r.error);}return a.query({ids:['ballz18-rival']})[0];});assert.equal(midRace.steering.waypoints.index,3,'Save a genuinely advanced pilot, not just a fresh start');
- const expected=await sceneDocument(page),poses=JSON.parse(JSON.stringify(await page.evaluate(()=>window.__GRAPHYSX__.query({ids:['ballz18-player','ballz18-rival']}).map(p=>({id:p.id,position:p.position,rotationDegrees:p.rotationDegrees})))));for(const p of poses){const e=expected.entities.find(e=>e.id===p.id);e.transform.position=p.position;e.transform.rotationDegrees=p.rotationDegrees;}
+ const expected=await sceneDocument(page),poses=JSON.parse(JSON.stringify(await page.evaluate(()=>window.__GRAPHYSX__.query({ids:['ballz18-player','ballz18-rival','ballz18-character']}).map(p=>({id:p.id,position:p.position,rotationDegrees:p.rotationDegrees})))));for(const p of poses){const e=expected.entities.find(e=>e.id===p.id);e.transform.position=p.position;e.transform.rotationDegrees=p.rotationDegrees;}
  await page.click('[data-b18-studio]');await page.locator('.gx-studio-simple:not([hidden])').waitFor();await same(await sceneDocument(page),expected,'Studio preserves every field and explicitly freezes the two current physical poses');assert.equal(await page.locator('.gx-ballz18').count(),0);
  await page.evaluate(()=>window.__GRAPHYSX_HOST__.setFramesSuspended(false));await namedSave(page,'BallZ18 retrouvé');const raw=await readStoredScene(page,'BallZ18 retrouvé');await same(JSON.parse(raw),expected,'Named IndexedDB save preserves every authored field');const savedUrl=page.url();await context.close();
  ({page,context}=await open());await page.goto(savedUrl);
- await page.waitForFunction(target=>{const a=window.__GRAPHYSX__,models=a?.query({type:'model'})??[];return a?.state().world.id===target.id&&a.query().length===target.count&&models.length===10&&models.every(m=>m.asset?.status==='ready');},{id:expected.id,count:expected.entities.length});
+ await page.waitForFunction(target=>{const a=window.__GRAPHYSX__,models=a?.query({type:'model'})??[];return a?.state().world.id===target.id&&a.query().length===target.count&&models.length===11&&models.every(m=>m.asset?.status==='ready');},{id:expected.id,count:expected.entities.length});
  await page.locator('.gx-studio-simple:not([hidden])').waitFor();assert.equal(await page.evaluate(()=>window.__GRAPHYSX_HOST__.mode),'editor');assert.equal(await page.evaluate(()=>JSON.parse(window.render_game_to_text()).studio.experience),'simple');
  await same(await sceneDocument(page),expected,'Cold reopen preserves the full saved document');
- const persistent=await page.evaluate(()=>{const a=window.__GRAPHYSX__;a.pause(true);window.__GRAPHYSX_HOST__.setFramesSuspended(true);const before=a.query({ids:['ballz18-rival']})[0].position;const r=a.step(1);if(!r.ok)throw Error(r.error);return {before,after:a.query({ids:['ballz18-rival']})[0].position,index:a.query({ids:['ballz18-rival']})[0].steering.waypoints.index};});assert.ok(Math.hypot(...persistent.after.map((n,i)=>n-persistent.before[i]))>.1,'The saved AI controller works from Studio without the game application');assert.equal(persistent.index,3);await shot(page,'ballz18-studio-cold-reopened');
+ const persistent=await page.evaluate(()=>{const a=window.__GRAPHYSX__;a.pause(true);window.__GRAPHYSX_HOST__.setFramesSuspended(true);const before=a.query({ids:['ballz18-rival']})[0].position,ethanBefore=a.query({ids:['ballz18-character']})[0].position;const r=a.step(1);if(!r.ok)throw Error(r.error);return {before,after:a.query({ids:['ballz18-rival']})[0].position,index:a.query({ids:['ballz18-rival']})[0].steering.waypoints.index,ethanBefore,ethanAfter:a.query({ids:['ballz18-character']})[0].position};});assert.ok(Math.hypot(...persistent.after.map((n,i)=>n-persistent.before[i]))>.1,'The saved AI controller works from Studio without the game application');assert.equal(persistent.index,3);assert.ok(Math.hypot(...persistent.ethanAfter.map((n,i)=>n-persistent.ethanBefore[i]))>.1,'The saved Ethan navigation resumes in Studio');await shot(page,'ballz18-studio-cold-reopened');
  receipts.push({nativeObjects:8,bounds,countdownCues:4,groundedJump:jump,physicalThreeLaps:true,saveCharacters:raw.length,completeColdReopen:true,persistentAi:true});await context.close();
  for(const viewport of [{width:390,height:844},{width:320,height:740},{width:844,height:390}]){
   const {page,context}=await open(viewport);await page.goto(new URL('?intro=0',base).href);await page.locator('.gx-go-archive').click();await page.locator('[data-scene-id="archive-ballz18-ai"]').click();await ready(page);

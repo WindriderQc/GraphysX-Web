@@ -2,6 +2,7 @@ import {Box3,Plane,Raycaster,Vector2,Vector3} from "three";
 import type {PlatformHost} from "./platform-host";
 import type {AgentWorldVector3} from "./agent-world-runtime";
 import {buildBallz18,BALLZ18_ID,BALLZ18_PLAYER,BALLZ18_RIVAL,BALLZ18_SOURCE,type Ballz18Source} from "./ballz18-scene";
+import { BALLZ18_CHARACTER_ID } from "./ballz18-character";
 import "./ballz18.css";
 type Phase="loading"|"menu"|"countdown"|"running"|"complete"|"fallen"|"foreign"|"error";
 type Direction="up"|"down"|"left"|"right";
@@ -49,7 +50,7 @@ export function mountBallz18(root:HTMLElement,host:PlatformHost,onHome:()=>void,
   el("[data-b18-menu]").hidden=playing;el("[data-b18-hud]").hidden=!playing;el("[data-b18-touch]").hidden=phase!=="running"||paused;
   el<HTMLButtonElement>("[data-b18-start]").disabled=!ready||!owned();el("[data-b18-start]").textContent=ready?"C’est parti · 3 tours":"Chargement du circuit…";
   for(const s of ["[data-b18-frame]","[data-b18-path]","[data-b18-markers]"])el<HTMLButtonElement>(s).disabled=!ready||!owned();
-  el("[data-b18-notice]").textContent=notice||(phase==="foreign"?"Une autre scène est ouverte. Le Studio la conservera.":ready?"Prêt · 8 objets Blender, une cage FBX et BallAI.":"Chargement des modèles et de leurs collisions…");
+  el("[data-b18-notice]").textContent=notice||(phase==="foreign"?"Une autre scène est ouverte. Le Studio la conservera.":ready?"Prêt · circuit, BallAI et Ethan animé.":"Chargement des modèles et de leurs collisions…");
   el("[data-b18-lap]").textContent=Math.min(run?.lap??0,3)+" / 3";el("[data-b18-time]").textContent=(phase==="countdown"?0:run?.elapsedSeconds??0).toFixed(1).replace(".",",")+" s";el("[data-b18-rival]").textContent=Math.min(rival?.lap??0,3)+" / 3";
   el("[data-b18-count]").hidden=phase!=="countdown"&&!paused&&!(phase==="running"&&cue==="GO"&&(run?.elapsedSeconds??0)<.5);el("[data-b18-count]").textContent=paused?"Pause":cue;
   el("[data-b18-pause]").textContent=paused?"Reprendre":"Pause";el("[data-b18-camera]").textContent=following?"Vue d’ensemble":"Suivre ma bille";
@@ -70,7 +71,7 @@ export function mountBallz18(root:HTMLElement,host:PlatformHost,onHome:()=>void,
    api.pause(true);
    // Freeze the physical pose into ordinary authored transforms. The saved pilot
    // cursor must resume beside its current target, rather than back at the start.
-   const result=api.transaction(api.query({ids:[BALLZ18_PLAYER,BALLZ18_RIVAL]}).map(p=>({op:"update" as const,id:p.id,patch:{transform:{position:p.position,rotationDegrees:p.rotationDegrees}}})));
+   const result=api.transaction(api.query({ids:[BALLZ18_PLAYER,BALLZ18_RIVAL,BALLZ18_CHARACTER_ID]}).map(p=>({op:"update" as const,id:p.id,patch:{transform:{position:p.position,rotationDegrees:p.rotationDegrees}}})));
    if(!result.ok){notice=result.error??"Préparation du Studio impossible.";render();return;}
   }onStudio();
  });listen("[data-b18-start]",start);listen("[data-b18-restart]",start);listen("[data-b18-again]",start);listen("[data-b18-pause]",togglePause);listen("[data-b18-jump]",jump);
