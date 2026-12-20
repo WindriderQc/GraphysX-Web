@@ -32,7 +32,7 @@
     },
     {
       "title": "5. Impreza, RacinX et FlightX",
-      "work": "Le frein arrière et les priorités clavier Atmel sont repris. Les rotations combinées de la visite FlightX sont mesurées dans TV3D. Mesurer pneus, adhérence, suspensions et vitres, recouper les véhicules orphelins, les entrées audio et réseau et les modes portés de RacinX. Retrouver et qualifier les tracés FlightX, le pilotage et les quatre formes de vol avec une réception humaine. Le relief et l’eau du Garage disposent déjà de mesures TV3D. Le mélange optique Web, les matériaux et les écarts de conduite restent à qualifier.",
+      "work": "Le frein arrière et les priorités clavier Atmel sont repris. Les rotations combinées de la visite FlightX sont mesurées dans TV3D. Mesurer pneus, adhérence, suspensions et vitres, rechercher les branchements historiques des véhicules du dépôt et qualifier les entrées audio et réseau de RacinX. La vallée et les tremplins du DBO sont accessibles avec le camion, la Jeep, la Primera et la GT4. Retrouver et qualifier les tracés FlightX, le pilotage et les quatre formes de vol avec une réception humaine. Le relief et l’eau du Garage disposent déjà de mesures TV3D. Le mélange optique Web, les matériaux et les écarts de conduite restent à qualifier.",
       "references": ["IMPREZA_REVIVAL.md", "SELECTORS_REVIVAL.md", "FLIGHTX_REVIVAL.md", "FLIGHTX_MODES.md"]
     },
     {
@@ -510,23 +510,29 @@
         "datedFinding": "One Impreza/Piste trial works. First-person intent confirms more cars and eventual vehicle/BallZ multiplayer were planned evolution, not completed features missing from this scene; terrain/opponents/network remain unfinished"
       },
       "disposition": "mapped-current",
-      "current": "Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D. Les commandes donnent priorité à ↑ et ← et reprennent le frein arrière Ctrl droit d’Atmel.",
-      "remaining": "Le réglage du solveur et des pneus reste adapté à Rapier. InitSound est un stub dans les sources retrouvées. Les véhicules orphelins et le code réseau demeurent des pièces de provenance.",
+      "current": "Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D. Les commandes donnent priorité à ↑ et ← et reprennent le frein arrière Ctrl droit d’Atmel. Dans le dépôt, quatre autres véhicules roulent sur les cinq modules et le terrain de terrain.dbo ou sur le relief OBJ seul. Les 661 triangles de FreeCar correspondent à la Primera.",
+      "remaining": "Le réglage du solveur et des pneus reste adapté à Rapier. InitSound est un stub dans les sources retrouvées. Le lancement historique du DBO et des quatre véhicules du dépôt reste à établir. Leur conduite est une adaptation Web. Le réseau reste incomplet.",
       "implementation": [
         "src/impreza-scene.ts",
-        "src/impreza-app.ts"
+        "src/impreza-app.ts",
+        "src/motor-park.ts",
+        "src/content/motor-park.json",
+        "scripts/vendor-motor-park.mjs",
+        "scripts/motor-park-dbo.mjs"
       ],
       "destinations": [
         {
           "kind": "route",
           "id": "?app=impreza",
-          "entry": "Accueil → Archives → Impreza",
+          "entry": "Accueil → Archives → Impreza → Atmel, RacinX, Les tremplins ou La vallée → Studio",
           "file": "src/main.ts",
           "token": "id === \"impreza\""
         }
       ],
       "verification": [
-        "scripts/smoke-impreza.mjs"
+        "scripts/smoke-impreza.mjs",
+        "scripts/smoke-motor-park.mjs",
+        "test/motor-park.test.mjs"
       ]
     },
     {

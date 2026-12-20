@@ -185,15 +185,15 @@ Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), 
 
 Source : 3. Implemented legacy scene classes and modes, ligne 74 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D. Les commandes donnent priorité à ↑ et ← et reprennent le frein arrière Ctrl droit d’Atmel.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D. Les commandes donnent priorité à ↑ et ← et reprennent le frein arrière Ctrl droit d’Atmel. Dans le dépôt, quatre autres véhicules roulent sur les cinq modules et le terrain de terrain.dbo ou sur le relief OBJ seul. Les 661 triangles de FreeCar correspondent à la Primera.
 
-- Accueil → Archives → Impreza — [?app=impreza](https://graphysx.specialblend.ca/?app=impreza) ; [branchement](../src/main.ts).
+- Accueil → Archives → Impreza → Atmel, RacinX, Les tremplins ou La vallée → Studio — [?app=impreza](https://graphysx.specialblend.ca/?app=impreza) ; [branchement](../src/main.ts).
 
-À poursuivre : Le réglage du solveur et des pneus reste adapté à Rapier. InitSound est un stub dans les sources retrouvées. Les véhicules orphelins et le code réseau demeurent des pièces de provenance.
+À poursuivre : Le réglage du solveur et des pneus reste adapté à Rapier. InitSound est un stub dans les sources retrouvées. Le lancement historique du DBO et des quatre véhicules du dépôt reste à établir. Leur conduite est une adaptation Web. Le réseau reste incomplet.
 
-Implémentation / données : [src/impreza-scene.ts](../src/impreza-scene.ts), [src/impreza-app.ts](../src/impreza-app.ts).
+Implémentation / données : [src/impreza-scene.ts](../src/impreza-scene.ts), [src/impreza-app.ts](../src/impreza-app.ts), [src/motor-park.ts](../src/motor-park.ts), [src/content/motor-park.json](../src/content/motor-park.json), [scripts/vendor-motor-park.mjs](../scripts/vendor-motor-park.mjs), [scripts/motor-park-dbo.mjs](../scripts/motor-park-dbo.mjs).
 
-Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs).
+Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs), [smoke-motor-park.mjs](../scripts/smoke-motor-park.mjs), [motor-park.test.mjs](../test/motor-park.test.mjs).
 
 <a id="archive-census-13"></a>
 ## 13. Skybox Selector

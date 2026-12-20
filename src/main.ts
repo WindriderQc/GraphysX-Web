@@ -1569,8 +1569,8 @@ if (appParam === "quest3") {
             {
               id: "archive-impreza-worlds", label: "Impreza · les mondes retrouvés",
               openLabel: "Prendre le volant",
-              summary: "Retrouve le châssis TVM et ses quatre roues : conduis sur le terrain Atmel ou dans RacinX, puis ouvre une copie dans le Studio.",
-              meta: "2 CarScene C++ · modèles et textures d’origine · conduite Rapier adaptée · 100 anneaux RacinX",
+              summary: "Conduis l’Impreza dans Atmel et RacinX ou essaie la Jeep, la Primera, la GT4 et le camion sur les tremplins et dans la vallée.",
+              meta: "2 CarScene C++ · 2 parcours Web · 5 véhicules · Studio",
               open: () => {
                 const destination = new URL(import.meta.env.BASE_URL, window.location.href);
                 destination.searchParams.set("app", "impreza");

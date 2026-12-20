@@ -14,6 +14,18 @@ neuf groupes de matériaux, ainsi que les images wood.jpg et Slide3.png du terra
 Le modèle visible de l’ascenseur suit son déplacement physique.
 [Sources, adaptations et reproduction](STOCKROOM_SCENES_REVIVAL.md).
 
+## Les tremplins et la vallée du garage
+
+Dans **Archives → Impreza**, les deux scènes C++ restent séparées des
+essais du dépôt. [Les tremplins](https://graphysx.specialblend.ca/?app=impreza&world=ramps)
+reprennent les deux cadres de terrain.dbo et la carte d’éclairage.
+[La vallée](https://graphysx.specialblend.ca/?app=impreza&world=valley) ouvre le relief OBJ
+à sa taille initiale. Camion, Jeep, Primera et GT4 se conduisent sur les
+deux parcours. Le Studio conserve le véhicule choisi, ses roues, les
+modèles exposés et les surfaces de collision. Les départs et les réglages
+Rapier relèvent du portage Web. Le lancement d’époque reste inconnu.
+[Provenance du garage](IMPREZA_REVIVAL.md) · [Empreintes](../src/content/motor-park.json)
+
 ## Ethan et le NavMesh de BallZ18
 
 Les deux entrées de Level01 retrouvent Ethan, ses textures, sa marche et son
