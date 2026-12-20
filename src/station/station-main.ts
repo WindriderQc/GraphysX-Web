@@ -18,7 +18,8 @@
  *   `?view=station` frames the station on a screen (checks and screenshots).
  * - NVR-C5: the satellites, one per recurring job of Core's agentx.orbit-live/v1 contract
  *   (`setOrbitState`, or `/api/nerve-center/orbits/live` with `?live=core`).
- * - NVR-C6: the hands. Pinch empty space and sweep to turn; pinch with both hands and spread to
+ * - NVR-C6: the hands. The observer orbits what they look at: pinch empty space and drag to orbit;
+ *   pinch with both hands and spread to
  *   zoom (capped); aim and pinch the station from the Moon to dive into it, the Moon beacon from
  *   the station to come back; pinch a satellite and hold to read its screen, release to close.
  *   Controllers do the same with the trigger. Every gesture is also a `graphysxStation` call.
@@ -271,13 +272,11 @@ const pulses = Array.from({ length: 4 }, () => {
 
 // ---------------------------------------------------------------- where the observer stands (C6, C7)
 const earthCentre = earth.group.position.clone();
-const nav = createNavigator({ earthCentre });
-const STATION_VIEW_OFFSET = new Vector3(-0.55, 0.4, 1.25);
+// The station is first seen from its sunlit side.
+const nav = createNavigator({ earthCentre, earthRadius: earth.radius, stationYaw: Math.atan2(SUN_DIRECTION.x, SUN_DIRECTION.z) });
 const stationCentre = new Vector3();
-const stationEyeOffset = new Vector3();
 const navInputs = {
   stationCentre,
-  stationEye: (scale: number) => station.group.localToWorld(stationEyeOffset.copy(STATION_VIEW_OFFSET).multiplyScalar(scale)),
 };
 if (viewStation) { nav.dive(); nav.settle(); }
 
@@ -356,7 +355,7 @@ const xrInput = new VrInputRig(renderer, onXrAction);
 rig.add(xrInput.group);
 
 // A held pinch: what it grabbed, and where the hand was (in the tracking space of the rig).
-type Hold = { mode: "turn" | "satellite" | "station" | "beacon"; anchor: Object3D; start: Vector3; last: Vector3; at: number; target?: string };
+type Hold = { mode: "turn" | "satellite" | "station" | "beacon" | "earth"; anchor: Object3D; start: Vector3; last: Vector3; at: number; target?: string };
 const holds = new Map<XRHandedness, Hold>();
 let zoomBase: { distance: number; applied: number } | null = null;
 const rayOrigin = new Vector3();
@@ -365,20 +364,28 @@ const rayQuaternion = new Quaternion();
 const TAP_SECONDS = 0.6;
 const TAP_METRES = 0.05;
 
-/** What a ray from this pose would pick, at the current level. Large cones: a near miss lands. */
+/**
+ * What a ray would pick. Small things first (satellites while orbiting the station, the station,
+ * the Moon beacon), with generous cones so a near miss lands; then the Earth's disc. Nothing:
+ * the pinch orbits.
+ */
 function aimAt(origin: Vector3, direction: Vector3): { mode: Hold["mode"]; target?: string } {
   if (nav.moving()) return { mode: "turn" };
-  if (nav.level() === "moon") {
-    station.group.getWorldPosition(stationCentre);
-    return pickByAngle(origin, direction, [{ position: stationCentre, maxAngle: 0.14 }]) === 0 ? { mode: "station" } : { mode: "turn" };
+  station.group.getWorldPosition(stationCentre);
+  const small: { mode: Hold["mode"]; target?: string; candidate: AimCandidate }[] = [];
+  if (nav.focus() === "station") {
+    for (const entry of satellites.targets()) small.push({ mode: "satellite", target: entry.id, candidate: { position: entry.position, maxAngle: 0.09 } });
+  } else {
+    small.push({ mode: "station", candidate: { position: stationCentre, maxAngle: 0.14 } });
   }
-  const targets = satellites.targets();
-  const candidates: AimCandidate[] = targets.map((entry) => ({ position: entry.position, maxAngle: 0.09 }));
-  candidates.push({ position: beacon.getWorldPosition(new Vector3()), maxAngle: 0.12 });
-  const index = pickByAngle(origin, direction, candidates);
-  if (index < 0) return { mode: "turn" };
-  if (index === targets.length) return { mode: "beacon" };
-  return { mode: "satellite", target: targets[index].id };
+  if (!nav.home()) small.push({ mode: "beacon", candidate: { position: beacon.getWorldPosition(new Vector3()), maxAngle: 0.12 } });
+  const index = pickByAngle(origin, direction, small.map((entry) => entry.candidate));
+  if (index >= 0) return { mode: small[index].mode, target: small[index].target };
+  if (nav.focus() !== "earth") {
+    const distance = Math.max(earth.radius * 1.01, origin.distanceTo(earthCentre));
+    if (pickByAngle(origin, direction, [{ position: earthCentre, maxAngle: Math.asin(earth.radius / distance) }]) === 0) return { mode: "earth" };
+  }
+  return { mode: "turn" };
 }
 
 function openSatellite(id: string, by: XRHandedness | "api"): boolean {
@@ -394,7 +401,10 @@ function closeSatellite(): void {
 }
 
 function onXrAction(event: VrInputAction): void {
-  if (event.action !== "select") return;
+  // With hands, the Quest's pinch reaches the rig as a "grab" (VrInputRig maps a hand's native
+  // select there); with controllers, the trigger is "select" and the grip button is ignored.
+  const pinch = event.source.hand ? event.action === "grab" : event.action === "select";
+  if (!pinch) return;
   if (event.phase === "end") {
     const hold = holds.get(event.handedness);
     holds.delete(event.handedness);
@@ -404,12 +414,19 @@ function onXrAction(event: VrInputAction): void {
     if (hold.mode === "satellite" && screenHeldBy === event.handedness) closeSatellite();
     if (hold.mode === "station" && tap) nav.dive();
     if (hold.mode === "beacon" && tap) nav.surface();
+    if (hold.mode === "earth" && tap) nav.focusEarth(rig.position);
     return;
   }
   if (event.cancelled) return;
-  event.ray.getWorldPosition(rayOrigin);
-  event.ray.getWorldQuaternion(rayQuaternion);
-  rayDirection.set(0, 0, -1).applyQuaternion(rayQuaternion);
+  if (event.ray.visible) {
+    event.ray.getWorldPosition(rayOrigin);
+    event.ray.getWorldQuaternion(rayQuaternion);
+    rayDirection.set(0, 0, -1).applyQuaternion(rayQuaternion);
+  } else {
+    // No valid pointing ray (a hand held low or turned in): aim from the eyes through the fingers.
+    camera.getWorldPosition(rayOrigin);
+    event.anchor.getWorldPosition(rayDirection).sub(rayOrigin).normalize();
+  }
   const aim = aimAt(rayOrigin, rayDirection);
   holds.set(event.handedness, {
     ...aim, anchor: event.anchor, start: event.anchor.position.clone(), last: event.anchor.position.clone(), at: performance.now(),
@@ -580,6 +597,8 @@ const DESK_MOON_CAMERA = new Vector3(0, 0.08, 1.1);
 const DESK_MOON_TARGET = new Vector3(0, 1.4, -10);
 
 /** Sweeps and spreads of held pinches on empty space. */
+const ORBIT_GAIN = 3;
+const ORBIT_GAIN_VERTICAL = 3.5; // Radians per metre of hand travel.
 function applyHolds(): void {
   const turning = [...holds.values()].filter((hold) => hold.mode === "turn");
   headPoint.copy(camera.position);
@@ -591,8 +610,9 @@ function applyHolds(): void {
     zoomBase.applied = scale;
   } else if (turning.length === 1 && !nav.moving()) {
     const hold = turning[0];
-    // Grab the sky and drag it: the hand going right turns the observer left.
-    nav.turn(-yawDelta(hold.last, hold.anchor.position, headPoint));
+    // Grab what is looked at and turn it: the hand going right or up spins it that way, so the
+    // observer orbits the other way around it.
+    nav.orbit(yawDelta(hold.last, hold.anchor.position, headPoint) * ORBIT_GAIN, -(hold.anchor.position.y - hold.last.y) * ORBIT_GAIN_VERTICAL);
   }
   for (const hold of turning) hold.last.copy(hold.anchor.position);
 }
@@ -625,19 +645,19 @@ function frame(time: number, xrFrame?: XRFrame): void {
   rig.position.copy(pose.position);
   rig.rotation.y = pose.yaw;
   if (!renderer.xr.isPresenting) {
-    // On a screen: a step back on the Moon, or framed on the station's sunlit front.
-    if (pose.level === "moon" && !pose.moving) {
+    // On a screen: a step back on the Moon at home, otherwise straight at the focus.
+    if (pose.home && !pose.moving) {
       camera.position.copy(DESK_MOON_CAMERA);
       camera.lookAt(DESK_MOON_TARGET);
     } else {
       camera.position.set(0, 0, 0);
-      camera.lookAt(pose.level === "station" ? stationPoint : DESK_MOON_TARGET);
+      camera.lookAt(pose.focus === "station" ? stationPoint : pose.home ? DESK_MOON_TARGET : earthCentre);
     }
   }
   veilMaterial.uniforms.amount.value = Math.max(black, pose.fade);
   veilMaterial.uniforms.centre.value = black > pose.fade ? 1 : 0.12;
   veil.visible = veilMaterial.uniforms.amount.value > 0.002;
-  beacon.visible = pose.level === "station" || pose.moving;
+  beacon.visible = !pose.home || pose.moving;
   camera.getWorldPosition(viewerPoint);
   station.tick(elapsed, viewerPoint);
   satellites.tick(seconds, Date.now());
@@ -691,6 +711,10 @@ declare global {
       dive(): boolean;
       surface(): boolean;
       turn(radians: number): void;
+      /** Orbit the focus (radians, around the vertical, then up or down). */
+      orbit(yaw: number, pitch: number): void;
+      /** Make the Earth the focus. */
+      focusEarth(): boolean;
       zoom(factor: number): void;
       /** Open a satellite's screen (as a held pinch would), or close it. */
       openSatellite(id: string): boolean;
@@ -731,7 +755,9 @@ window.graphysxStation = {
   setCloudMap,
   dive: () => nav.dive(),
   surface: () => nav.surface(),
-  turn: (radians) => nav.turn(radians),
+  turn: (radians) => nav.orbit(radians, 0),
+  orbit: (deltaYaw, deltaPitch) => nav.orbit(deltaYaw, deltaPitch),
+  focusEarth: () => nav.focusEarth(rig.position),
   zoom: (factor) => nav.zoom(factor),
   openSatellite: (id) => openSatellite(id, "api"),
   closeSatellite,
