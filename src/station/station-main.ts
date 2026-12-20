@@ -25,12 +25,15 @@
  * - NVR-C7: the entry. Black, the Sun rises behind the Earth, the satellites light one by one,
  *   in eight seconds, replayed on entering the headset (`?intro=0` skips it). The dive lasts two
  *   seconds, eased, with the edges of the view darkened while moving.
+ * - NVR-B3 (scene side): with `?live=core` the clouds are Core's dated map (`/api/station/clouds`),
+ *   checked every ten minutes, shown with its date and "Contains modified EUMETSAT data"; until
+ *   then, and whenever Core has none, the fixed map stays and says so.
  * Design and lots: agentx-home backlog/architecture/2026-12-19-nestor-vr/.
  */
 import {
   AdditiveBlending, CanvasTexture, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, Mesh,
   MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, RingGeometry, Scene, ShaderMaterial, SphereGeometry,
-  SRGBColorSpace, Vector3, WebGLRenderer, BackSide, type Object3D,
+  SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, BackSide, type Object3D,
 } from "three";
 import { VrInputRig, type VrInputAction } from "../xr/vr-input";
 import { VrSessionController, type VrSessionPhase } from "../xr/vr-session";
@@ -41,7 +44,7 @@ import { FrameMeter } from "./frame-meter";
 import { createStarField } from "./star-field";
 import { earthOrientation, subsolarPoint, type SubsolarPoint } from "./sun-position";
 import { createStationModel, STATION_GPUS } from "./station-model";
-import { createOrbitLiveState, gpuFor, parseGpuStatus, reactorLook, unwrapCoreEnvelope, type GpuStatus } from "./station-data";
+import { createOrbitLiveState, gpuFor, parseCloudMeta, parseGpuStatus, reactorLook, unwrapCoreEnvelope, type GpuStatus } from "./station-data";
 import { createSatellites } from "./satellites";
 import { createSatelliteScreen } from "./satellite-screen";
 import { createNavigator } from "./station-nav";
@@ -185,6 +188,61 @@ async function pollOnce(): Promise<void> {
   try { setLiveState(await read("/api/nerve-center/ecosystem/live")); } catch { setLiveState(null); }
   try { setGpuStatus(await read("/api/nerve-center/inference/gpu-status")); } catch { setGpuStatus(null); }
   try { setOrbitState(await read("/api/nerve-center/orbits/live")); } catch { setOrbitState(null); }
+}
+// ---------------------------------------------------------------- real clouds (B3)
+type CloudState = { source: "fixed" | "core"; acquiredAt: string | null; stale: boolean; attribution: string | null };
+const cloudState: CloudState = { source: "fixed", acquiredAt: null, stale: false, attribution: null };
+const cloudLoader = new TextureLoader();
+let cloudLoading: string | null = null;
+/** Apply a same-origin cloud image with its Core meta. Resolves false if either is refused. */
+async function setCloudMap(url: string, meta: unknown): Promise<boolean> {
+  const parsed = parseCloudMeta(meta);
+  if (!parsed || typeof url !== "string") return false;
+  let target: URL;
+  try { target = new URL(url, window.location.href); } catch { return false; }
+  if (target.origin !== window.location.origin && target.protocol !== "blob:") return false;
+  if (cloudLoading === parsed.acquiredAt || (cloudState.source === "core" && cloudState.acquiredAt === parsed.acquiredAt)) {
+    cloudState.stale = parsed.stale;
+    return true;
+  }
+  cloudLoading = parsed.acquiredAt;
+  try {
+    const texture = await cloudLoader.loadAsync(target.href);
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 4;
+    earth.setCloudMap(texture);
+    Object.assign(cloudState, { source: "core", acquiredAt: parsed.acquiredAt, stale: parsed.stale, attribution: parsed.attribution });
+    return true;
+  } catch {
+    return false; // The previous map stays: a failed load never replaces a good one.
+  } finally {
+    cloudLoading = null;
+  }
+}
+async function pollClouds(): Promise<void> {
+  try {
+    const metaResponse = await fetch("/api/station/clouds/meta", { credentials: "same-origin", headers: { accept: "application/json" } });
+    if (!metaResponse.ok) return;
+    const meta = parseCloudMeta(await metaResponse.json());
+    if (!meta) return;
+    if (cloudState.source === "core" && cloudState.acquiredAt === meta.acquiredAt) { cloudState.stale = meta.stale; return; }
+    const image = await fetch("/api/station/clouds", { credentials: "same-origin" });
+    if (!image.ok) return;
+    // The header dates these exact bytes, in case a newer map was published between the two reads.
+    const acquiredAt = image.headers.get("x-clouds-acquired-at") ?? meta.acquiredAt;
+    const blobUrl = URL.createObjectURL(await image.blob());
+    try { await setCloudMap(blobUrl, { ...meta, acquiredAt }); } finally { URL.revokeObjectURL(blobUrl); }
+  } catch { /* Core unreachable: keep the map we have, with its date. */ }
+}
+if (pollCore) {
+  void pollClouds();
+  window.setInterval(() => { void pollClouds(); }, 600_000);
+}
+function cloudWords(): string {
+  if (cloudState.source !== "core" || !cloudState.acquiredAt) return "image fixe";
+  const at = new Date(cloudState.acquiredAt);
+  const words = `${at.getUTCDate()} ${["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][at.getUTCMonth()]} ${String(at.getUTCHours()).padStart(2, "0")} h ${String(at.getUTCMinutes()).padStart(2, "0")} UTC`;
+  return cloudState.stale ? `${words} (périmés)` : words;
 }
 if (pollCore) {
   void pollOnce();
@@ -477,10 +535,15 @@ function paintPanel(): void {
   context.fillText(`${fps ?? "–"} images/s (cible ${target}) · pire ${reading.worstMs ?? "–"} ms`, 36, 118);
   context.fillStyle = "#c9d3ee";
   context.fillText(`${clockWords()} · Soleil au zénith : ${latLonWords(subsolar)}`, 36, 166);
-  context.fillText(`Nuages : image fixe · Station : ${stationWords()}`, 36, 214);
+  context.fillText(`Nuages : ${cloudWords()} · Station : ${stationWords()}`, 36, 214);
   const sources = hands ? `${hands} main${hands > 1 ? "s" : ""}` : controllers ? `${controllers} manette${controllers > 1 ? "s" : ""}` : "aucune main";
   const orbitSummary = satellites.summary();
   context.fillText(`${sources} · ${pinches} pincement${pinches > 1 ? "s" : ""} · ${orbitSummary.count} satellite${orbitSummary.count > 1 ? "s" : ""}`, 36, 262);
+  if (cloudState.attribution) {
+    context.font = "22px system-ui, sans-serif";
+    context.fillStyle = "#8f9bb8";
+    context.fillText(cloudState.attribution, 36, 304);
+  }
   panelTexture.needsUpdate = true;
 }
 
@@ -584,7 +647,8 @@ function frame(time: number, xrFrame?: XRFrame): void {
     panelTimer = 0.25;
     paintPanel();
     const reading = meter.reading();
-    readout.textContent = `${reading.fps ?? "–"} images/s · Soleil au zénith : ${latLonWords(subsolar)}`;
+    const cloudNote = cloudState.attribution ? ` · Nuages : ${cloudWords()} · ${cloudState.attribution}` : "";
+    readout.textContent = `${reading.fps ?? "–"} images/s · Soleil au zénith : ${latLonWords(subsolar)}${cloudNote}`;
   }
 
   renderer.render(scene, camera);
@@ -612,6 +676,8 @@ declare global {
       closeSatellite(): void;
       /** What a ray (world origin, direction) would pick right now. */
       aim(origin: [number, number, number], direction: [number, number, number]): { mode: string; target?: string };
+      /** Core's dated cloud map: a same-origin image and its `/api/station/clouds/meta` answer. */
+      setCloudMap(url: string, meta: unknown): Promise<boolean>;
     };
   }
 }
@@ -638,7 +704,9 @@ window.graphysxStation = {
     intro: Number((introElapsed / INTRO_SECONDS).toFixed(3)),
     screen: screen.shown(),
     holds: holds.size,
+    clouds: { ...cloudState },
   }),
+  setCloudMap,
   dive: () => nav.dive(),
   surface: () => nav.surface(),
   turn: (radians) => nav.turn(radians),

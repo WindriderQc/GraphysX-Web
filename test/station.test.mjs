@@ -275,3 +275,13 @@ test("zoom is capped on the Moon and at the station", () => {
   const inputs = { stationCentre: new Vector3(0, 0, -5), stationEye: (scale) => new Vector3(0, 0, -5 + scale) };
   assert.ok(nav.update(0.016, inputs).position.distanceTo(new Vector3(0, 0, -5 + STATION_SCALE_MAX)) < 1e-9);
 });
+
+test("Core's cloud meta is read through its envelope, dated and attributed", async () => {
+  const { parseCloudMeta } = await importBrowserModule(new URL("../src/station/station-data.ts", import.meta.url));
+  const meta = { status: "success", data: { acquiredAt: "2026-12-20T15:00:00Z", expiresAt: "2026-12-20T21:00:00.000Z", stale: false, width: 4096, height: 2048, mimeType: "image/jpeg", attribution: "Contains modified EUMETSAT data" } };
+  assert.deepEqual(parseCloudMeta(meta), { acquiredAt: "2026-12-20T15:00:00.000Z", expiresAt: "2026-12-20T21:00:00.000Z", stale: false, attribution: "Contains modified EUMETSAT data" });
+  assert.equal(parseCloudMeta({ ...meta.data, stale: true, attribution: "" }).attribution, "Contains modified EUMETSAT data", "the attribution is never dropped");
+  assert.equal(parseCloudMeta({ ...meta.data, acquiredAt: "hier" }), null);
+  assert.equal(parseCloudMeta({ ...meta.data, stale: "non" }), null);
+  assert.equal(parseCloudMeta(null), null);
+});
