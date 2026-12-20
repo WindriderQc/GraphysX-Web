@@ -56,6 +56,7 @@ const RULES = [
   { match: /^(?:src\/(?:kidx-|ev3-)|public\/assets\/kidx\/|scripts\/kidx-)/, checks: KIDX, label: "KidX workshop", deploy: true },
   { match: /^src\/island[-.]/, checks: family("island"), label: "Clawblox island viewer", deploy: true },
   { match: /^(?:src\/archive-shadow-room2-scene\.ts|src\/content\/shadow-room2\.json|scripts\/vendor-shadow-room2\.mjs)$/, checks: ["archive-host-recovery", "meshlight", "studio-simple", "roundtrip"], label: "Room2 source composition and Studio", deploy: true },
+  { match: /^(?:src\/(?:impreza-(?:app|scene)\.ts|impreza\.css|motor-park\.ts|content\/motor-park\.json)|public\/assets\/(?:ports\/archive-park-|vehicles\/park-v1-))/, checks: ["motor-park", "impreza", "studio-simple", "roundtrip", "product-assets"], label: "Impreza and archive driving compositions", deploy: true },
   // CubZ owns only its authored document and application surface. Its ordinary v2
   // runtime, host and motion sampler retain the full-suite fallback below.
   { match: /^src\/(?:cubx-workshop(?:-(?:app|scene))?\.(?:ts|css)|content\/cubx-font\.json)$/, checks: ["cubx-workshop", "cubx-atmel", "studio-simple", "roundtrip"], label: "CubX native animation and lettering workshop", deploy: true },

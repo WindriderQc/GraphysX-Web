@@ -1,0 +1,552 @@
+{
+  "folder": "Yanik C++ BCKUP/Media/Models/cars/",
+  "revision": "f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25",
+  "sources": {
+    "Primera.BMP": "09610a896b40e5893e30e9ae71918560e3a95c8f2c55aa3ff1336f222b635a9c",
+    "Primera/maps/Primera.BMP": "09610a896b40e5893e30e9ae71918560e3a95c8f2c55aa3ff1336f222b635a9c",
+    "KlTire1.bmp": "e7af2d822dba6389e755e0a05352103ef4a7390328e317dd3e231d4f47c31a59",
+    "Primera/maps/KlTire1.bmp": "e7af2d822dba6389e755e0a05352103ef4a7390328e317dd3e231d4f47c31a59",
+    "KlWhl1.bmp": "ad9eea1dde1ef735e94ef46baa01337723f92fd7e4343a991bf6400bfb6eb1bd",
+    "Primera/maps/KlWhl1.bmp": "ad9eea1dde1ef735e94ef46baa01337723f92fd7e4343a991bf6400bfb6eb1bd",
+    "KlWhl1b.bmp": "854f0ee851a09dfeb893e4a35cc7f32fd209430ef8b5c55bdd37750f055f2749",
+    "Primera/maps/KlWhl1b.bmp": "854f0ee851a09dfeb893e4a35cc7f32fd209430ef8b5c55bdd37750f055f2749",
+    "GT4 WORK.jpg": "635b4b8316cb2a38b46bec89f8b65b6da59efc5c3161df3b438b257af7cc305e",
+    "FreeCar.tvm": "735fc8962b267d437fa73e0ff1de454c19f70f7c1cfaed84b7678b50be67466c",
+    "primera.3DS": "da0f1885198d728bf5f88ae56c641a31ee0e662c6b40000605e338abf1d4305c",
+    "Primera/primera.3DS": "da0f1885198d728bf5f88ae56c641a31ee0e662c6b40000605e338abf1d4305c",
+    "GT4.tvm": "5195a5fbffb8667400aa3a935aa3bc294df0b886e490e9096cff7904b4372a1f",
+    "gt4.3DS": "3d1fdb24d6cda6bb36d134b6ea474e3351863b076127afbae39323e6278a54cf",
+    "Jeep.tvm": "544665d938d7f9564bf4e324ecf5814f87815b30245851b1a5594945da1ac9b6",
+    "Jeep.3DS": "cebe914d18955dcd27a61a529960c903eafb357d10711520402ff5f5525fb272",
+    "vehicle/truck.x": "fec0f5c0c121ea40f189679bc96dfdd08bbc724fc1598d1122be3b36e1d986c1",
+    "vehicle/tire.x": "5b1bac520c0fe1b22574257dfc8bae2103c7abc1d032a396c4db5971dea9d771",
+    "vehicle/truck.bod": "164f6509dce8fc45610c759cc9f462f91454dec237f2e2852eac74a1af190a2a",
+    "vehicle/truck_test.bod": "b66a0ee698a7978421afde1745d936e200e328337c478172dededb1153f8d672",
+    "vehicle/terrain.dbo": "23c02ae5763a4b6b854ae8cfd72e755b736256d0ac3eef4a9878bdc6f0fb2813",
+    "vehicle/terrain_lightmap.png": "ab40da48ba03ff1972fced203a07309bbb99fdbd2b2efcf55357fa4b3aee149e",
+    "vehicle/floor.png": "c0edd2c7dccedd43d998e34ac478ce057e8cb4e06dd6210824852e701031011a",
+    "vehicle/terrainbase.obj": "f341cbe7b7a71eb89881acadb74410038893f4b4aca651aba9c70aa0f1713af8",
+    "vehicle/jumps.obj": "7d3694e7404eeff5d6bdf098ceb8d85a1265ff75e5acaad7253f378fae352551"
+  },
+  "parts": {
+    "primera": {
+      "id": "archive-park-primera-v1",
+      "file": "FreeCar.tvm",
+      "triangles": 485,
+      "vertices": 830,
+      "sha256": "79a759ae5580726ba79b63e74f6c6e48f2a28b5b5be34d3d75bff6d53cf4255e"
+    },
+    "primera-fl": {
+      "id": "archive-park-primera-fl-v1",
+      "file": "FreeCar.tvm",
+      "triangles": 44,
+      "vertices": 87,
+      "sha256": "71c76a424a79020cc14ff20647355124d7703feb81b08080a562edef16fbb049"
+    },
+    "primera-fr": {
+      "id": "archive-park-primera-fr-v1",
+      "file": "FreeCar.tvm",
+      "triangles": 44,
+      "vertices": 87,
+      "sha256": "60a19ce4e9a06623a2bb07c758c80f4026fd6d918aafb1a1650e0caaee031d18"
+    },
+    "primera-rl": {
+      "id": "archive-park-primera-rl-v1",
+      "file": "FreeCar.tvm",
+      "triangles": 44,
+      "vertices": 87,
+      "sha256": "8dd7e95021e978eb4963bdb5c89b92e76858ac2e4e96779eaf9230f90defbd10"
+    },
+    "primera-rr": {
+      "id": "archive-park-primera-rr-v1",
+      "file": "FreeCar.tvm",
+      "triangles": 44,
+      "vertices": 87,
+      "sha256": "85e067f24fb438209496dba850ad649f2baa92e9b0f562f2e848f7d9e61c3e66"
+    },
+    "gt4": {
+      "id": "archive-park-gt4-v1",
+      "file": "GT4.tvm",
+      "triangles": 4809,
+      "vertices": 7542,
+      "sha256": "39d072859b5a260bec46f6512e1ea10fb8b7cd53d1775cbf819f957fb407d221"
+    },
+    "gt4-trim": {
+      "id": "archive-park-gt4-trim-v1",
+      "file": "GT4.tvm",
+      "triangles": 976,
+      "vertices": 1918,
+      "sha256": "2e63db7835c015e3221ad287fc1d687fafca763a61843ee24c971ca82abefd56"
+    },
+    "gt4-fl": {
+      "id": "archive-park-gt4-fl-v1",
+      "file": "GT4.tvm",
+      "triangles": 640,
+      "vertices": 864,
+      "sha256": "cfb5331da656fb90d330c04f5dc4a87f7e81aa675096dc4e423b8de8ca0fb0a1"
+    },
+    "gt4-fr": {
+      "id": "archive-park-gt4-fr-v1",
+      "file": "GT4.tvm",
+      "triangles": 640,
+      "vertices": 864,
+      "sha256": "696fa5f1d2c569b6d400fd9038835d8375b4be860bf36da0f451133b16799271"
+    },
+    "gt4-rl": {
+      "id": "archive-park-gt4-rl-v1",
+      "file": "GT4.tvm",
+      "triangles": 640,
+      "vertices": 864,
+      "sha256": "bef2e6b18fd951c61a151dd791f2fc0f64390430df5a532778b378261ab0cb5a"
+    },
+    "gt4-rr": {
+      "id": "archive-park-gt4-rr-v1",
+      "file": "GT4.tvm",
+      "triangles": 640,
+      "vertices": 864,
+      "sha256": "5f629b1f3f6fd7e696e983f6d0a2a46a8bf94fbe53ac18d551f066a1235dda6d"
+    },
+    "jeep": {
+      "id": "archive-park-jeep-v1",
+      "file": "Jeep.tvm",
+      "triangles": 1560,
+      "vertices": 1897,
+      "sha256": "5add8b26c447b9c7df13b7560d6455b3d1d175c9640aa71ebe946c5f723429e7"
+    },
+    "truck": {
+      "id": "archive-park-truck-v1",
+      "file": "vehicle/truck.x",
+      "triangles": 782,
+      "vertices": 1456,
+      "sha256": "5319ad3226e28c254386795cd3cd70d57264d4ac3f274435435746765ff154cc"
+    },
+    "tire": {
+      "id": "archive-park-tire-v1",
+      "file": "vehicle/tire.x",
+      "triangles": 168,
+      "vertices": 116,
+      "sha256": "d52e6405f26a99ef4a3f227ec044d055232ca5bbed03bc82f8820eff09291f12"
+    },
+    "valley": {
+      "id": "archive-park-valley-v1",
+      "file": "vehicle/terrain.dbo",
+      "triangles": 1922,
+      "vertices": 5766,
+      "sha256": "a510ac5bbf0da98f4501446a59657db761014cbf8c1dce8be8aa7c2db71f5714"
+    },
+    "basin": {
+      "id": "archive-park-basin-v1",
+      "file": "vehicle/terrainbase.obj",
+      "triangles": 1922,
+      "vertices": 5766,
+      "sha256": "4a6a1dbc298b0f68bfff115a591072ad6164d531f89a0b2bb190927e1e6cf36b"
+    },
+    "ramp-box01": {
+      "id": "archive-park-ramp-box01-v1",
+      "file": "vehicle/terrain.dbo",
+      "triangles": 12,
+      "vertices": 36,
+      "sha256": "1d54b51c2fd7a75b3b8da632e79ffbcde2da2aba25129c18ef78f2ef9b407a5a"
+    },
+    "ramp-box03": {
+      "id": "archive-park-ramp-box03-v1",
+      "file": "vehicle/terrain.dbo",
+      "triangles": 60,
+      "vertices": 180,
+      "sha256": "e1afb960c3cea7097e3e9a3337b4510ecbac165d85bca6225518e4cf30101c90"
+    },
+    "ramp-duplicate01": {
+      "id": "archive-park-ramp-duplicate01-v1",
+      "file": "vehicle/terrain.dbo",
+      "triangles": 60,
+      "vertices": 180,
+      "sha256": "ded2619d49b5eb437bd96d6e524d7f358d563e8e10fbc6e133135647ee0060e0"
+    },
+    "ramp-box04": {
+      "id": "archive-park-ramp-box04-v1",
+      "file": "vehicle/terrain.dbo",
+      "triangles": 44,
+      "vertices": 132,
+      "sha256": "c2f3c9f0c35e9fa7bc1b3644929090d7fdff298e9cc84992d776ed2785cb5df6"
+    },
+    "ramp-duplicate02": {
+      "id": "archive-park-ramp-duplicate02-v1",
+      "file": "vehicle/terrain.dbo",
+      "triangles": 44,
+      "vertices": 132,
+      "sha256": "b5e98ba737d7684d3bbe7d0ca71f735d66fd481bd8dcefff0ba9e457f1b352de"
+    }
+  },
+  "comparison": {
+    "primera": {
+      "reference": "primera.3DS",
+      "objects": [
+        [
+          "Object02",
+          483
+        ],
+        [
+          "Cylinder10",
+          44
+        ],
+        [
+          "Cylinder09",
+          44
+        ],
+        [
+          "Cylinder08",
+          44
+        ],
+        [
+          "Cylinder01",
+          44
+        ],
+        [
+          "Rectangle0",
+          2
+        ]
+      ],
+      "maps": [
+        "PRIMERA.BMP",
+        "PRIMERA.BMP",
+        "KLTIRE1.BMP",
+        "KLWHL1.BMP",
+        "KLWHL1B.BMP",
+        "KLTIRE1.BMP",
+        "KLWHL1.BMP",
+        "KLWHL1B.BMP",
+        "KLTIRE1.BMP",
+        "KLWHL1.BMP",
+        "KLWHL1B.BMP",
+        null,
+        null,
+        null,
+        "PRIMERA.BMP"
+      ]
+    },
+    "gt4": {
+      "reference": "gt4.3DS",
+      "objects": [
+        [
+          "gt4 wh fro",
+          564
+        ],
+        [
+          "gt4 ref bo",
+          80
+        ],
+        [
+          "gt4 wh br ",
+          76
+        ],
+        [
+          "gt4 glass",
+          140
+        ],
+        [
+          "gt4 ref la",
+          392
+        ],
+        [
+          "gt4 non re",
+          2877
+        ],
+        [
+          "gt4 ref b0",
+          1932
+        ],
+        [
+          "gt4 non r0",
+          364
+        ],
+        [
+          "gt4 wh br0",
+          76
+        ],
+        [
+          "gt4 wh rea",
+          564
+        ],
+        [
+          "gt4 wh br1",
+          76
+        ],
+        [
+          "gt4 wh br2",
+          76
+        ],
+        [
+          "gt4 wh fr0",
+          564
+        ],
+        [
+          "gt4 wh re0",
+          564
+        ]
+      ],
+      "maps": [
+        "GT4 WORK.JPG",
+        "GT4 WORK.JPG",
+        "GT4 WORK.JPG",
+        null,
+        null,
+        "GT4 WORK.JPG",
+        "GT4 WORK.JPG",
+        "GT4 WORK.JPG",
+        "GT4 WORK.JPG",
+        "GT4 WORK.JPG",
+        "GT4 WORK.JPG",
+        "GT4 WORK.JPG",
+        "GT4 WORK.JPG",
+        "GT4 WORK.JPG"
+      ]
+    },
+    "jeep": {
+      "reference": "Jeep.3DS",
+      "objects": [
+        [
+          "Default_Na",
+          132
+        ],
+        [
+          "_",
+          104
+        ],
+        [
+          "_1",
+          366
+        ],
+        [
+          "_2",
+          22
+        ],
+        [
+          "_3",
+          68
+        ],
+        [
+          "_4",
+          162
+        ],
+        [
+          "_5",
+          114
+        ],
+        [
+          "_6",
+          64
+        ],
+        [
+          "_7",
+          24
+        ],
+        [
+          "_8",
+          4
+        ],
+        [
+          "_9",
+          58
+        ],
+        [
+          "_0",
+          40
+        ],
+        [
+          "_11",
+          150
+        ],
+        [
+          "_21",
+          224
+        ],
+        [
+          "_31",
+          28
+        ]
+      ],
+      "maps": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    }
+  },
+  "wheels": {
+    "primera": [
+      {
+        "part": "primera-fl",
+        "offset": [
+          -0.7566090774536133,
+          0.30488309800624847,
+          -1.4220120239257812
+        ]
+      },
+      {
+        "part": "primera-fr",
+        "offset": [
+          0.7566140365600587,
+          0.30488313615322116,
+          -1.4220123291015625
+        ]
+      },
+      {
+        "part": "primera-rl",
+        "offset": [
+          -0.7566081619262696,
+          0.30488321244716643,
+          1.2775710678100587
+        ]
+      },
+      {
+        "part": "primera-rr",
+        "offset": [
+          0.7566144943237305,
+          0.3048832505941391,
+          1.2775709533691406
+        ]
+      }
+    ],
+    "gt4": [
+      {
+        "part": "gt4-fl",
+        "offset": [
+          -0.794314221382141,
+          0.32351397508010266,
+          -1.2363163294792174
+        ]
+      },
+      {
+        "part": "gt4-fr",
+        "offset": [
+          0.7952496118545531,
+          0.3235140305571258,
+          -1.2363166427612304
+        ]
+      },
+      {
+        "part": "gt4-rl",
+        "offset": [
+          -0.7943140125274658,
+          0.32351415130123495,
+          1.376803575515747
+        ]
+      },
+      {
+        "part": "gt4-rr",
+        "offset": [
+          0.7952494029998779,
+          0.32351415456458926,
+          1.3768035058975219
+        ]
+      }
+    ],
+    "jeep": []
+  },
+  "frames": {
+    "terrain": [
+      5,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      5,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "jumps": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      -11.249957084655762,
+      0,
+      1
+    ]
+  },
+  "surfaces": [
+    {
+      "key": "valley",
+      "name": "terrain",
+      "pivot": [
+        -5,
+        0.07322311401367188,
+        5
+      ]
+    },
+    {
+      "key": "ramp-box01",
+      "name": "Box01",
+      "pivot": [
+        4.5,
+        -5.299999952316284,
+        14.5
+      ]
+    },
+    {
+      "key": "ramp-box03",
+      "name": "Box03",
+      "pivot": [
+        5,
+        1.5333337783813477,
+        96.13574409484863
+      ]
+    },
+    {
+      "key": "ramp-duplicate01",
+      "name": "Duplicate01",
+      "pivot": [
+        4.999992072582245,
+        7.908334255218506,
+        -76.63574331998825
+      ]
+    },
+    {
+      "key": "ramp-box04",
+      "name": "Box04",
+      "pivot": [
+        -35.02309703826904,
+        -4.849358797073364,
+        15.03571343421936
+      ]
+    },
+    {
+      "key": "ramp-duplicate02",
+      "name": "Duplicate02",
+      "pivot": [
+        47.97309112548828,
+        -1.1743578910827637,
+        15.13095235824585
+      ]
+    }
+  ]
+}

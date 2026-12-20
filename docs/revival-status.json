@@ -644,7 +644,7 @@
       "id": "vehicles-flight",
       "state": "partial",
       "evidence": "docs/IMPREZA_REVIVAL.md",
-      "next": "Piste Ovale has its exact MGR4 surface in the gallery. Native audio/network, solver/tire semantics, orphan-car bindings and historical FlightX layouts remain open."
+      "next": "Piste Ovale has its exact MGR4 surface in the gallery. The garage restores the two terrain.dbo frames, a separate terrainbase OBJ and four drivable vehicle assemblies. FreeCar matches all 661 Primera faces. See src/content/motor-park.json and scripts/smoke-motor-park.mjs. Native audio/network, solver/tire semantics, orphan-car bindings and historical FlightX layouts remain open."
     },
     {
       "id": "device-integration",
