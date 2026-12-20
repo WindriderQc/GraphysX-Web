@@ -1,0 +1,253 @@
+import {
+  AdditiveBlending, BoxGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, EdgesGeometry, Group,
+  LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RingGeometry,
+  SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, TorusGeometry, Vector3, type BufferGeometry, type Material,
+  type Object3D,
+} from "three";
+import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
+import { reactorLook, type ReactorLook } from "./station-data";
+
+/**
+ * The station: the AgentX homelab as an orbital station. One module per machine of the dated
+ * ecosystem map (src/ecosystem-data.ts, ids `eco-node:<id>`), one reactor per GPU, the edge
+ * devices as a sensor cluster, spare hardware as dim wireframe pods. Halos carry the live
+ * state Core provides (contract agentx.ecosystem-live); without it they stay a neutral grey —
+ * nothing is shown healthy that was not observed.
+ */
+const UNKNOWN = "#9aa8be";
+
+/** GPUs per host, from the map's specs. The map, not telemetry, says how many cards there are. */
+export const STATION_GPUS: Readonly<Record<string, readonly string[]>> = {
+  ugfrank: ["RTX 3080 Ti"],
+  ugalien: ["RTX 3090", "RTX 3090"],
+  ugbrutal: ["RTX 5070 Ti"],
+};
+
+type Module = { id: string; halo: MeshBasicMaterial; label: Sprite | null; anchor: Object3D };
+type Reactor = { hostId: string; index: number; core: MeshBasicMaterial; glow: MeshBasicMaterial; ring: Mesh; ringMaterial: MeshBasicMaterial; look: ReactorLook };
+
+export interface StationModel {
+  group: Group;
+  moduleIds: string[];
+  reactorCount: number;
+  setNodeColour(id: string, colour: string | null): void;
+  setReactor(hostId: string, index: number, look: ReactorLook): void;
+  reactors(): Array<{ hostId: string; index: number; label: string }>;
+  /** Fade labels by distance from the viewer (readable only when close). */
+  tick(elapsedSeconds: number, viewer: Vector3): void;
+  dispose(): void;
+}
+
+function labelSprite(name: string, subtitle: string): Sprite {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 128;
+  const context = canvas.getContext("2d");
+  if (context) {
+    context.fillStyle = "rgba(6, 12, 26, 0.72)";
+    context.beginPath();
+    context.roundRect(2, 2, 508, 124, 22);
+    context.fill();
+    context.fillStyle = "#eef3ff";
+    context.font = "600 46px system-ui, sans-serif";
+    context.fillText(name, 26, 60);
+    context.fillStyle = "#9fb0d4";
+    context.font = "400 30px system-ui, sans-serif";
+    context.fillText(subtitle.slice(0, 30), 26, 104);
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  const sprite = new Sprite(new SpriteMaterial({ map: texture, transparent: true, depthWrite: false, depthTest: false, opacity: 0 }));
+  sprite.scale.set(0.3, 0.075, 1);
+  sprite.renderOrder = 10;
+  return sprite;
+}
+
+export function createStationModel(): StationModel {
+  const group = new Group();
+  group.name = "Station.Model";
+  const geometries: BufferGeometry[] = [];
+  const materials: Material[] = [];
+  const keep = <T extends BufferGeometry>(geometry: T): T => { geometries.push(geometry); return geometry; };
+  const mat = <T extends Material>(material: T): T => { materials.push(material); return material; };
+
+  const hull = mat(new MeshStandardMaterial({ color: "#dfe3ea", roughness: 0.45, metalness: 0.35 }));
+  const dark = mat(new MeshStandardMaterial({ color: "#3a404c", roughness: 0.6, metalness: 0.5 }));
+  const panelMaterial = mat(new MeshStandardMaterial({ color: "#1c2a6b", emissive: "#0b1640", emissiveIntensity: 0.35, roughness: 0.3, metalness: 0.7, side: DoubleSide }));
+  const frameMaterial = mat(new MeshStandardMaterial({ color: "#c9a24a", roughness: 0.4, metalness: 0.8 }));
+
+  // Truss and solar wings.
+  const truss = new Mesh(keep(new BoxGeometry(1.7, 0.035, 0.035)), dark);
+  group.add(truss);
+  const panelGeometry = keep(new PlaneGeometry(0.46, 0.2));
+  const frameGeometry = keep(new BoxGeometry(0.47, 0.006, 0.006));
+  for (const side of [-1, 1]) {
+    for (const offset of [-0.13, 0.13]) {
+      const wing = new Group();
+      wing.position.set(side * 0.62, 0, offset);
+      const panel = new Mesh(panelGeometry, panelMaterial);
+      panel.rotation.x = -Math.PI / 2;
+      wing.add(panel);
+      for (const z of [-0.1, 0.1]) {
+        const bar = new Mesh(frameGeometry, frameMaterial);
+        bar.position.z = z;
+        wing.add(bar);
+      }
+      group.add(wing);
+    }
+  }
+
+  const modules = new Map<string, Module>();
+  const reactors: Reactor[] = [];
+  const reactorCore = keep(new SphereGeometry(0.022, 16, 12));
+  const reactorGlow = keep(new SphereGeometry(0.05, 16, 12));
+  const haloGeometry = keep(new TorusGeometry(0.115, 0.006, 8, 48));
+
+  function addModule(id: string, radius: number, length: number, position: Vector3, axis: "x" | "z"): Group {
+    const node = ecoNode(id);
+    const anchor = new Group();
+    anchor.name = `eco-node:${id}`;
+    anchor.position.copy(position);
+    const body = new Mesh(keep(new CylinderGeometry(radius, radius, length, 32)), hull);
+    if (axis === "z") body.rotation.x = Math.PI / 2;
+    else body.rotation.z = Math.PI / 2;
+    anchor.add(body);
+    for (const end of [-1, 1]) {
+      const cap = new Mesh(keep(new CylinderGeometry(radius * 1.04, radius * 1.04, 0.012, 32)), dark);
+      cap.rotation.copy(body.rotation);
+      if (axis === "z") cap.position.z = (end * length) / 2;
+      else cap.position.x = (end * length) / 2;
+      anchor.add(cap);
+    }
+    const halo = mat(new MeshBasicMaterial({ color: UNKNOWN, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false }));
+    const ring = new Mesh(haloGeometry, halo);
+    ring.scale.setScalar(radius / 0.1);
+    if (axis === "x") ring.rotation.y = Math.PI / 2;
+    anchor.add(ring);
+    const label = labelSprite(node?.name ?? id, node?.subtitle ?? "");
+    label.position.set(0, radius + 0.11, 0);
+    anchor.add(label);
+    group.add(anchor);
+    modules.set(id, { id, halo, label, anchor });
+    return anchor;
+  }
+
+  function addReactors(hostId: string, anchor: Group, at: Vector3, spread: Vector3): void {
+    const cards = STATION_GPUS[hostId] ?? [];
+    cards.forEach((_, index) => {
+      const offset = spread.clone().multiplyScalar(index - (cards.length - 1) / 2);
+      const holder = new Group();
+      holder.position.copy(at).add(offset);
+      const core = mat(new MeshBasicMaterial({ color: UNKNOWN }));
+      const glow = mat(new MeshBasicMaterial({ color: UNKNOWN, transparent: true, opacity: 0.15, blending: AdditiveBlending, depthWrite: false }));
+      holder.add(new Mesh(reactorCore, core), new Mesh(reactorGlow, glow));
+      const ringMaterial = mat(new MeshBasicMaterial({ color: UNKNOWN, transparent: true, opacity: 0.9, side: DoubleSide, blending: AdditiveBlending, depthWrite: false }));
+      const ring = new Mesh(keep(new RingGeometry(0.03, 0.036, 48, 1, 0, 0.0001)), ringMaterial);
+      holder.add(ring);
+      anchor.add(holder);
+      reactors.push({ hostId, index, core, glow, ring, ringMaterial, look: reactorLook(null) });
+    });
+  }
+
+  // UGFrank (services and data) and its storage drum; UGAlien (local AI); UGBrutal with devX.
+  const frank = addModule("ugfrank", 0.1, 0.42, new Vector3(-0.32, 0, 0), "z");
+  addReactors("ugfrank", frank, new Vector3(0, 0, 0.25), new Vector3(0, 0, 0));
+  const nas = new Mesh(keep(new CylinderGeometry(0.055, 0.055, 0.12, 24)), hull);
+  nas.name = "eco-node:nas";
+  nas.position.set(-0.32, -0.15, 0.05);
+  group.add(nas);
+  const alien = addModule("ugalien", 0.095, 0.4, new Vector3(0.32, 0, 0), "z");
+  addReactors("ugalien", alien, new Vector3(0, 0, 0.24), new Vector3(0.09, 0, 0));
+  const brutal = addModule("ugbrutal", 0.08, 0.3, new Vector3(0, -0.2, 0), "x");
+  addReactors("ugbrutal", brutal, new Vector3(0.18, 0, 0), new Vector3(0, 0, 0));
+  const devx = new Mesh(keep(new SphereGeometry(0.045, 20, 14)), hull);
+  devx.name = "eco-node:devx";
+  devx.position.set(-0.2, -0.2, 0);
+  group.add(devx);
+  const hub = new Mesh(keep(new CylinderGeometry(0.07, 0.07, 0.26, 28)), hull);
+  hub.rotation.x = Math.PI / 2;
+  group.add(hub);
+  const spine = new Mesh(keep(new BoxGeometry(0.025, 0.2, 0.025)), dark);
+  spine.position.y = -0.1;
+  group.add(spine);
+
+  // Edge devices: a sensor cluster on a mast above the hub.
+  const mast = new Mesh(keep(new BoxGeometry(0.012, 0.22, 0.012)), dark);
+  mast.position.y = 0.11;
+  group.add(mast);
+  const edge = ECOSYSTEM_NODES.filter((node) => node.kind === "edge");
+  edge.forEach((node, index) => {
+    const pod = new Mesh(keep(new BoxGeometry(0.045, 0.03, 0.045)), hull);
+    const angle = (index / edge.length) * Math.PI * 2;
+    pod.name = `eco-node:${node.id}`;
+    pod.position.set(Math.cos(angle) * 0.07, 0.22, Math.sin(angle) * 0.07);
+    group.add(pod);
+    const halo = mat(new MeshBasicMaterial({ color: UNKNOWN, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false }));
+    const light = new Mesh(keep(new SphereGeometry(0.009, 10, 8)), halo);
+    light.position.y = 0.022;
+    pod.add(light);
+    modules.set(node.id, { id: node.id, halo, label: null, anchor: pod });
+  });
+
+  // Spare hardware, no role yet: dim wireframe pods on a side boom.
+  const spares = ECOSYSTEM_NODES.filter((node) => node.kind === "spare");
+  const wire = mat(new LineBasicMaterial({ color: "#5b6478", transparent: true, opacity: 0.3 }));
+  const boom = new Mesh(keep(new BoxGeometry(0.012, 0.012, 0.3)), dark);
+  boom.position.set(0, 0, -0.28);
+  group.add(boom);
+  spares.forEach((node, index) => {
+    const box = new LineSegments(keep(new EdgesGeometry(keep(new BoxGeometry(0.04, 0.04, 0.04)))), wire);
+    box.name = `eco-node:${node.id}`;
+    box.position.set(index % 2 === 0 ? -0.045 : 0.045, 0, -0.2 - Math.floor(index / 2) * 0.07);
+    group.add(box);
+  });
+
+  const colour = new Color();
+  return {
+    group,
+    moduleIds: [...modules.keys()],
+    reactorCount: reactors.length,
+    setNodeColour(id, value) {
+      const module = modules.get(id);
+      if (!module) return;
+      module.halo.color.set(value ?? UNKNOWN);
+    },
+    setReactor(hostId, index, look) {
+      const reactor = reactors.find((entry) => entry.hostId === hostId && entry.index === index);
+      if (!reactor) return;
+      reactor.look = look;
+      colour.set(look.colour);
+      reactor.core.color.copy(colour).multiplyScalar(0.35 + look.intensity * 0.9);
+      reactor.glow.color.copy(colour);
+      reactor.glow.opacity = 0.05 + look.intensity * 0.45;
+      reactor.ringMaterial.color.copy(colour);
+      reactor.ring.geometry.dispose();
+      reactor.ring.geometry = new RingGeometry(0.03, 0.036, 48, 1, Math.PI / 2, Math.max(0.0001, look.vramFraction * Math.PI * 2));
+    },
+    reactors: () => reactors.map((reactor) => ({ hostId: reactor.hostId, index: reactor.index, label: reactor.look.label })),
+    tick(elapsed, viewer) {
+      const world = new Vector3();
+      for (const module of modules.values()) {
+        if (!module.label) continue;
+        module.label.getWorldPosition(world);
+        const distance = world.distanceTo(viewer);
+        (module.label.material as SpriteMaterial).opacity = Math.max(0, Math.min(1, (2.6 - distance) / 1.2));
+      }
+      for (const reactor of reactors) {
+        const pulse = 1 + Math.sin(elapsed * (1.5 + reactor.look.intensity * 4) + reactor.index) * 0.08 * reactor.look.intensity;
+        reactor.glow.opacity = (0.05 + reactor.look.intensity * 0.45) * pulse;
+      }
+    },
+    dispose() {
+      for (const geometry of geometries) geometry.dispose();
+      for (const reactor of reactors) reactor.ring.geometry.dispose();
+      for (const material of materials) material.dispose();
+      for (const module of modules.values()) {
+        if (!module.label) continue;
+        (module.label.material as SpriteMaterial).map?.dispose();
+        module.label.material.dispose();
+      }
+      group.removeFromParent();
+    },
+  };
+}
