@@ -25,7 +25,7 @@ describe("verification by changed area", () => {
     const plan = selectVerification(files);
     assert.equal(plan.deploy, true);
     assert.deepEqual(new Set(names(plan)), new Set([
-      "xml-worlds", "xml-worlds-lifecycle", "native-particles", "native-particles-lifecycle", "emitter-animation",
+      "xml-worlds", "xml-worlds-lifecycle", "stockroom-scenes", "native-particles", "native-particles-lifecycle", "emitter-animation",
       "studio-simple", "my-creations", "roundtrip", "standalone", "product-assets", "asset-guard",
     ]));
     for (const shared of ["src/agent-world-particles.ts", "src/agent-world-runtime.ts", "scripts/product-assets.mjs"]) {
