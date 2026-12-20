@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { SMOKE_TIMEOUT, applySmokeTimeout, launchSmokeBrowser } from "./smoke-harness.mjs";
 
-// Nestor VR's station page as a desktop browser meets it (lots NVR-C1 to NVR-C4). Headless Chromium has no
+// Nestor VR's station page as a desktop browser meets it (lots NVR-C1 to NVR-C5). Headless Chromium has no
 // immersive VR, so this checks what can be checked off the headset: the page runs its own single
 // loop, draws the star field, says in French that VR needs the Quest browser, hides the enter
 // button, exposes its read-only probe and never asks another origin for anything. With a frozen
@@ -37,7 +37,7 @@ try {
   await page.waitForTimeout(500);
   const second = await page.evaluate(() => window.graphysxStation.state());
   assert.ok(second.frames > first.frames, "the frame loop keeps running");
-  assert.equal(second.lot, "NVR-C4");
+  assert.equal(second.lot, "NVR-C5");
   await page.waitForFunction(() => window.graphysxStation.state().earth !== "loading", null, { timeout: SMOKE_TIMEOUT });
   const sky = await page.evaluate(() => window.graphysxStation.state());
   assert.equal(sky.earth, "ready", "Earth maps loaded from the same origin");
@@ -108,6 +108,26 @@ try {
   assert.match(label("ugbrutal", 0), /35 %/);
   await page.screenshot({ path: path.join(ART, "station-lit.png") });
   out.station = { grey, lit };
+
+  // Satellites (lot NVR-C5): a test-only orbit-live payload, enveloped the way Core answers.
+  const generatedAt = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + 120_000).toISOString();
+  const orbit = { status: "success", data: { contract: "agentx.orbit-live/v1", generatedAt, expiresAt, satellites: [
+    { id: "operations:gmail-triage", name: "Tri des courriels", scope: "host", hostId: "ugfrank", cadenceSeconds: 3600, observed: true, lastRunAt: generatedAt, lastResult: "success", nextRunAt: expiresAt },
+    { id: "ugalien:probe", name: "Sonde", scope: "host", hostId: "ugalien", cadenceSeconds: 60, observed: true, lastRunAt: generatedAt, lastResult: "failure", nextRunAt: null },
+    { id: "ugbrutal:copies", name: "Copies", scope: "host", hostId: "ugbrutal", cadenceSeconds: 86400, observed: false, lastRunAt: null, lastResult: "missed", nextRunAt: null },
+    { id: "operations:backup", name: "Sauvegarde", scope: "fleet", hostId: null, cadenceSeconds: 86400, observed: true, lastRunAt: generatedAt, lastResult: "success", nextRunAt: null },
+    { id: "operations:weekly", name: "Revue", scope: "fleet", hostId: null, cadenceSeconds: 604800, observed: false, lastRunAt: null, lastResult: "unknown", nextRunAt: null },
+    { id: "core:unknown", name: "Inconnu", scope: "fleet", hostId: null, cadenceSeconds: null, observed: false, lastRunAt: null, lastResult: "unknown", nextRunAt: null } ] } };
+  assert.equal(await page.evaluate((value) => window.graphysxStation.setOrbitState(value), orbit), true);
+  assert.equal(await page.evaluate(() => window.graphysxStation.setOrbitState({ contract: "agentx.orbit-live/v1", satellites: [] })), false);
+  await page.waitForTimeout(1200);
+  const sats = await page.evaluate(() => window.graphysxStation.state().satellites);
+  assert.equal(sats.count, 6);
+  assert.equal(sats.status, "available");
+  assert.deepEqual(sats.byResult, { success: 2, failure: 1, unobserved: 3 });
+  await page.screenshot({ path: path.join(ART, "station-satellites.png") });
+  out.satellites = sats;
 
   out.state = second;
   assert.deepEqual(outside, [], `no outside requests: ${outside.join(", ")}`);

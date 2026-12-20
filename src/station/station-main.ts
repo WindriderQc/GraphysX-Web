@@ -16,6 +16,8 @@
  *   same-origin routes when Core serves this page (`?live=core`, lot NVR-B2). Without them the
  *   halos and reactors stay grey: nothing is shown healthy that was not observed.
  *   `?view=station` frames the station on a screen (checks and screenshots).
+ * - NVR-C5: the satellites, one per recurring job of Core's agentx.orbit-live/v1 contract
+ *   (`setOrbitState`, or `/api/nerve-center/orbits/live` with `?live=core`).
  * Design and lots: agentx-home backlog/architecture/2026-12-19-nestor-vr/.
  */
 import {
@@ -32,7 +34,8 @@ import { FrameMeter } from "./frame-meter";
 import { createStarField } from "./star-field";
 import { earthOrientation, subsolarPoint, type SubsolarPoint } from "./sun-position";
 import { createStationModel, STATION_GPUS } from "./station-model";
-import { gpuFor, parseGpuStatus, reactorLook, type GpuStatus } from "./station-data";
+import { createOrbitLiveState, gpuFor, parseGpuStatus, reactorLook, unwrapCoreEnvelope, type GpuStatus } from "./station-data";
+import { createSatellites } from "./satellites";
 import { createEcosystemLiveState } from "../ecosystem-live-state";
 
 const PROFILE = "quality" as const;
@@ -111,6 +114,17 @@ orbit.add(station.group);
 const viewStation = params.get("view") === "station";
 
 const live = createEcosystemLiveState();
+const orbits = createOrbitLiveState();
+const satellites = createSatellites(station.group, (id) => station.anchorOf(id));
+function applyOrbits(): void {
+  const view = orbits.view();
+  satellites.update(view.satellites, view.status);
+}
+function setOrbitState(value: unknown): boolean {
+  const accepted = orbits.set(value);
+  if (accepted) applyOrbits();
+  return accepted;
+}
 let gpuStatus: GpuStatus | null = null;
 let gpuReceivedAt: number | null = null;
 function applyLive(): void {
@@ -130,7 +144,7 @@ function applyGpu(): void {
 applyLive();
 applyGpu();
 function setLiveState(value: unknown): boolean {
-  const accepted = live.set(value);
+  const accepted = live.set(value === null ? null : unwrapCoreEnvelope(value));
   if (accepted) applyLive();
   return accepted;
 }
@@ -153,6 +167,7 @@ async function pollOnce(): Promise<void> {
   };
   try { setLiveState(await read("/api/nerve-center/ecosystem/live")); } catch { setLiveState(null); }
   try { setGpuStatus(await read("/api/nerve-center/inference/gpu-status")); } catch { setGpuStatus(null); }
+  try { setOrbitState(await read("/api/nerve-center/orbits/live")); } catch { setOrbitState(null); }
 }
 if (pollCore) {
   void pollOnce();
@@ -331,7 +346,8 @@ function paintPanel(): void {
   context.fillText(`${clockWords()} · Soleil au zénith : ${latLonWords(subsolar)}`, 36, 166);
   context.fillText(`Nuages : image fixe · Station : ${stationWords()}`, 36, 214);
   const sources = hands ? `${hands} main${hands > 1 ? "s" : ""}` : controllers ? `${controllers} manette${controllers > 1 ? "s" : ""}` : "aucune main";
-  context.fillText(`${sources} · ${pinches} pincement${pinches > 1 ? "s" : ""}`, 36, 262);
+  const orbitSummary = satellites.summary();
+  context.fillText(`${sources} · ${pinches} pincement${pinches > 1 ? "s" : ""} · ${orbitSummary.count} satellite${orbitSummary.count > 1 ? "s" : ""}`, 36, 262);
   panelTexture.needsUpdate = true;
 }
 
@@ -371,6 +387,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
   }
   camera.getWorldPosition(viewerPoint);
   station.tick(elapsed, viewerPoint);
+  satellites.tick(seconds, Date.now());
 
   for (const pulse of pulses) {
     if (pulse.age >= 1) continue;
@@ -385,6 +402,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
     liveTimer = 1;
     applyLive(); // Freshness changes with the clock, even without a new read.
     applyGpu();
+    applyOrbits();
   }
 
   panelTimer -= seconds;
@@ -408,12 +426,14 @@ declare global {
       setLiveState(value: unknown): boolean;
       /** Core's GPU telemetry (gpu-status shape), or null when unavailable. */
       setGpuStatus(value: unknown): boolean;
+      /** Core's agentx.orbit-live/v1 payload, or null when unavailable. */
+      setOrbitState(value: unknown): boolean;
     };
   }
 }
 window.graphysxStation = {
   state: () => ({
-    lot: "NVR-C4",
+    lot: "NVR-C5",
     xr: xrSession.snapshot.phase,
     frames: meter.reading().frames,
     fps: meter.reading().fps,
@@ -429,7 +449,9 @@ window.graphysxStation = {
     frozenAt: frozenAt === null ? null : new Date(frozenAt).toISOString(),
     subsolar: { latDeg: Number(subsolar.latDeg.toFixed(3)), lonDeg: Number(subsolar.lonDeg.toFixed(3)) },
     station: { modules: station.moduleIds.length, reactors: station.reactors(), live: live.view()?.status ?? "none", pollCore },
+    satellites: satellites.summary(),
   }),
   setLiveState,
   setGpuStatus,
+  setOrbitState,
 };
