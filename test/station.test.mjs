@@ -115,7 +115,9 @@ test("GPU telemetry is parsed defensively and stale hosts carry no numbers", () 
   assert.equal(gpuFor(status, "ugalien", 0).name, "RTX 3090");
   assert.equal(parseGpuStatus({ hosts: [{ hostId: "a", state: "fresh", gpus: [{ index: 0 }] }] }), null);
   assert.equal(parseGpuStatus({ hosts: [{ hostId: "bad host!", state: "fresh", gpus: [] }] }), null);
-  assert.equal(parseGpuStatus([]), null);
+  assert.deepEqual(parseGpuStatus([]), { hosts: [] }, "Core answering no rows is a valid, empty read");
+  assert.equal(parseGpuStatus("x"), null);
+  assert.equal(parseGpuStatus([{ telemetry: {} }]), null, "a row needs a host id");
 });
 
 test("reactor look: grey without telemetry, brighter with load, warmer with heat", () => {
@@ -126,4 +128,61 @@ test("reactor look: grey without telemetry, brighter with load, warmer with heat
   assert.equal(idle.colour, "#4ff2ff");
   assert.equal(busy.colour, "#ff667a");
   assert.equal(busy.vramFraction, 0.5);
+});
+
+const { parseOrbitLive, createOrbitLiveState, cadenceRank, orbitRadius, orbitPeriod, idHash, unwrapCoreEnvelope } = await importBrowserModule(new URL("../src/station/station-data.ts", import.meta.url));
+
+const ORBIT = {
+  contract: "agentx.orbit-live/v1", generatedAt: "2026-12-20T18:00:00.000Z", expiresAt: "2026-12-20T18:00:30.000Z",
+  satellites: [
+    { id: "operations:gmail-triage", name: "Tri", scope: "host", hostId: "ugfrank", cadenceSeconds: 3600, observed: true, lastRunAt: "2026-12-20T17:59:00.000Z", lastResult: "success", nextRunAt: "2026-12-20T18:59:00.000Z" },
+    { id: "fleet:x", name: "", scope: "fleet", hostId: null, cadenceSeconds: null, observed: false, lastRunAt: null, lastResult: "missed", nextRunAt: null },
+  ],
+};
+
+test("orbit-live parses Core's contract, enveloped or not, and refuses anything else", () => {
+  assert.equal(parseOrbitLive(ORBIT).satellites.length, 2);
+  assert.equal(parseOrbitLive({ status: "success", data: ORBIT }).satellites[1].name, "fleet:x", "empty name falls back to the id");
+  assert.equal(parseOrbitLive({ ...ORBIT, contract: "agentx.orbit-live/v2" }), null);
+  assert.equal(parseOrbitLive({ ...ORBIT, satellites: [ORBIT.satellites[0], ORBIT.satellites[0]] }), null, "duplicate ids");
+  assert.equal(parseOrbitLive({ ...ORBIT, satellites: [{ ...ORBIT.satellites[0], scope: "planet" }] }), null);
+  assert.equal(parseOrbitLive({ ...ORBIT, satellites: [{ ...ORBIT.satellites[0], hostId: "UG Frank" }] }), null);
+  assert.equal(parseOrbitLive({ ...ORBIT, satellites: Array.from({ length: 65 }, (_, i) => ({ ...ORBIT.satellites[1], id: `s${i}` })) }), null);
+  assert.equal(unwrapCoreEnvelope({ status: "error", data: 1 }).status, "error");
+});
+
+test("orbit state ignores older answers and greys when it expires", () => {
+  const state = createOrbitLiveState();
+  assert.equal(state.view().status, "none");
+  assert.equal(state.set(ORBIT), true);
+  assert.equal(state.view(Date.parse("2026-12-20T18:00:10Z")).status, "available");
+  assert.equal(state.view(Date.parse("2026-12-20T18:00:31Z")).status, "stale");
+  assert.equal(state.set({ ...ORBIT, generatedAt: "2026-12-20T17:00:00.000Z" }), false, "older read refused");
+  assert.equal(state.set(null), true);
+  assert.equal(state.view().status, "unavailable");
+});
+
+test("cadence places frequent jobs close and fast, rare ones wide and slow", () => {
+  assert.equal(cadenceRank(60), 0);
+  assert.equal(cadenceRank(7 * 86400), 1);
+  assert.equal(cadenceRank(null), 0.5);
+  assert.ok(orbitRadius({ scope: "host", cadenceSeconds: 60 }) < orbitRadius({ scope: "host", cadenceSeconds: 86400 }));
+  assert.ok(orbitRadius({ scope: "host", cadenceSeconds: 604800 }) < orbitRadius({ scope: "fleet", cadenceSeconds: 60 }), "fleet orbits enclose the station");
+  assert.ok(orbitPeriod({ cadenceSeconds: 60 }) < orbitPeriod({ cadenceSeconds: 86400 }));
+  assert.equal(idHash("a"), idHash("a"));
+  assert.notEqual(idHash("a"), idHash("b"));
+});
+
+test("Core's GPU route rows convert, and only fresh rows keep numbers", () => {
+  const status = parseGpuStatus({ status: "success", data: [
+    { hostId: "ugalien", telemetry: { status: "fresh", sampledAt: "2026-12-20T18:00:00Z" }, gpus: [
+      { index: 0, name: "RTX 3090", utilization: 12, temperature: 50, vramUsed: 1000, vramTotal: 24576 },
+      { index: 1, name: "RTX 3090", utilization: null, temperature: 40, vramUsed: 0, vramTotal: 24576 } ] },
+    { hostId: "ugfrank", telemetry: { status: "stale" }, gpus: [] },
+    { hostId: "ugbrutal", telemetry: { status: "no_collector_host" }, gpus: [] },
+  ] });
+  assert.equal(gpuFor(status, "ugalien", 0).utilizationPct, 12);
+  assert.equal(gpuFor(status, "ugalien", 1), null, "a card without numbers is not invented");
+  assert.equal(gpuFor(status, "ugfrank", 0), null);
+  assert.equal(status.hosts[2].state, "noData");
 });

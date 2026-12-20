@@ -31,6 +31,8 @@ export interface StationModel {
   moduleIds: string[];
   reactorCount: number;
   setNodeColour(id: string, colour: string | null): void;
+  /** The object a host-scoped satellite circles: the machine's module, or null if unknown. */
+  anchorOf(id: string): Object3D | null;
   setReactor(hostId: string, index: number, look: ReactorLook): void;
   reactors(): Array<{ hostId: string; index: number; label: string }>;
   /** Fade labels by distance from the viewer (readable only when close). */
@@ -207,6 +209,7 @@ export function createStationModel(): StationModel {
     group,
     moduleIds: [...modules.keys()],
     reactorCount: reactors.length,
+    anchorOf: (id) => modules.get(id)?.anchor ?? null,
     setNodeColour(id, value) {
       const module = modules.get(id);
       if (!module) return;

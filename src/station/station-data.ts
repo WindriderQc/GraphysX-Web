@@ -1,10 +1,9 @@
 /**
  * Data the station shows, parsed defensively. Pure: no DOM, no three.js.
  *
- * GPU telemetry: the shape AgentX's `gpu_status` read returns (per host: freshness, sample time
- * and GPUs with utilisation, video memory and temperature). Core serves it at
- * `GET /api/nerve-center/inference/gpu-status`; lot NVR-B2 confirms the HTTP shape when it
- * relays the page. A stale or silent host carries no numbers: the reactor goes grey.
+ * GPU telemetry: accepted in two shapes, the `gpu_status` read (per host: freshness, sample
+ * time, GPUs) and the rows of Core's HTTP route. A stale or silent host carries no numbers:
+ * the reactor goes grey. Orbits: Core's `agentx.orbit-live/v1` (docs/ECOSYSTEM_LIVE.md).
  */
 export type GpuReading = {
   index: number;
@@ -20,7 +19,36 @@ export type GpuStatus = { hosts: GpuHost[] };
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
-export function parseGpuStatus(value: unknown): GpuStatus | null {
+/** Core's routes answer `{ status: "success", data }`; hosts may pass either the envelope or its data. */
+export function unwrapCoreEnvelope(value: unknown): unknown {
+  return record(value) && value.status === "success" && "data" in value ? value.data : value;
+}
+
+/**
+ * Core's HTTP route `GET /api/nerve-center/inference/gpu-status` answers one row per configured
+ * host: `{ hostId, telemetry: { status }, gpus: [{ index, name, utilization, temperature,
+ * vramUsed, vramTotal }] }` (core/routes/nerve-center.js, gpuTelemetryService.projectGpu).
+ * Converted here to the `gpu_status` shape; only a `fresh` host keeps numbers.
+ */
+function fromCoreRows(rows: unknown[]): GpuStatus | null {
+  const hosts: GpuHost[] = [];
+  for (const row of rows) {
+    if (!record(row) || typeof row.hostId !== "string") return null;
+    const telemetry = record(row.telemetry) ? row.telemetry : {};
+    const status = telemetry.status === "fresh" ? "fresh" : telemetry.status === "stale" ? "stale" : "noData";
+    const gpus = status === "fresh" && Array.isArray(row.gpus) ? row.gpus.flatMap((gpu) => {
+      if (!record(gpu) || !finite(gpu.utilization) || !finite(gpu.temperature) || !finite(gpu.vramUsed) || !finite(gpu.vramTotal)) return [];
+      return [{ index: finite(gpu.index) ? gpu.index : 0, name: typeof gpu.name === "string" ? gpu.name : "GPU",
+        utilizationPct: gpu.utilization, vramUsedMiB: gpu.vramUsed, vramTotalMiB: gpu.vramTotal, temperatureC: gpu.temperature }];
+    }) : [];
+    hosts.push({ hostId: row.hostId, state: status, sampledAt: typeof telemetry.sampledAt === "string" ? telemetry.sampledAt : null, gpus });
+  }
+  return parseGpuStatus({ hosts });
+}
+
+export function parseGpuStatus(input: unknown): GpuStatus | null {
+  const value = unwrapCoreEnvelope(input);
+  if (Array.isArray(value)) return fromCoreRows(value);
   if (!record(value) || !Array.isArray(value.hosts)) return null;
   const hosts: GpuHost[] = [];
   for (const entry of value.hosts) {
@@ -71,4 +99,99 @@ export function gpuFor(status: GpuStatus | null, hostId: string, index: number):
   const host = status?.hosts.find((entry) => entry.hostId === hostId);
   if (!host || host.state !== "fresh") return null;
   return host.gpus.find((gpu) => gpu.index === index) ?? null;
+}
+
+// ---------------------------------------------------------------- orbits (lot NVR-C5)
+
+export type OrbitResult = "success" | "failure" | "missed" | "unknown";
+export type OrbitSatellite = {
+  id: string;
+  name: string;
+  scope: "host" | "fleet";
+  hostId: string | null;
+  cadenceSeconds: number | null;
+  observed: boolean;
+  lastRunAt: string | null;
+  lastResult: OrbitResult;
+  nextRunAt: string | null;
+};
+export type OrbitLivePayload = { contract: "agentx.orbit-live/v1"; generatedAt: string; expiresAt: string; satellites: OrbitSatellite[] };
+
+const instant = (value: unknown): value is string => typeof value === "string" && Number.isFinite(Date.parse(value));
+const RESULTS = new Set(["success", "failure", "missed", "unknown"]);
+
+/** Core's `agentx.orbit-live/v1` (enveloped or not). Refuses anything off-contract. */
+export function parseOrbitLive(input: unknown): OrbitLivePayload | null {
+  const value = unwrapCoreEnvelope(input);
+  if (!record(value) || value.contract !== "agentx.orbit-live/v1" || !instant(value.generatedAt) || !instant(value.expiresAt)) return null;
+  if (!Array.isArray(value.satellites) || value.satellites.length > 64) return null;
+  const seen = new Set<string>();
+  const satellites: OrbitSatellite[] = [];
+  for (const entry of value.satellites) {
+    if (!record(entry) || typeof entry.id !== "string" || !entry.id || seen.has(entry.id)) return null;
+    seen.add(entry.id);
+    const scope = entry.scope === "host" || entry.scope === "fleet" ? entry.scope : null;
+    if (!scope || !RESULTS.has(String(entry.lastResult)) || typeof entry.observed !== "boolean") return null;
+    if (entry.hostId !== null && (typeof entry.hostId !== "string" || !/^[a-z0-9._-]{1,64}$/.test(entry.hostId))) return null;
+    if (entry.cadenceSeconds !== null && !(finite(entry.cadenceSeconds) && entry.cadenceSeconds > 0)) return null;
+    for (const key of ["lastRunAt", "nextRunAt"] as const) if (entry[key] !== null && !instant(entry[key])) return null;
+    satellites.push({
+      id: entry.id,
+      name: typeof entry.name === "string" && entry.name ? entry.name.slice(0, 80) : entry.id,
+      scope,
+      hostId: entry.hostId as string | null,
+      cadenceSeconds: entry.cadenceSeconds as number | null,
+      observed: entry.observed,
+      lastRunAt: entry.lastRunAt as string | null,
+      lastResult: entry.lastResult as OrbitResult,
+      nextRunAt: entry.nextRunAt as string | null,
+    });
+  }
+  return { contract: "agentx.orbit-live/v1", generatedAt: value.generatedAt, expiresAt: value.expiresAt, satellites };
+}
+
+/** Newest-wins state with expiry, as the contract asks: older answers are ignored, an expired view greys. */
+export function createOrbitLiveState() {
+  let last: OrbitLivePayload | null = null;
+  let available = false;
+  let enabled = false;
+  return {
+    set(value: unknown): boolean {
+      if (value === null) { enabled = true; available = false; return true; }
+      const next = parseOrbitLive(value);
+      if (!next) return false;
+      if (last && Date.parse(next.generatedAt) < Date.parse(last.generatedAt)) return false;
+      last = next; available = true; enabled = true;
+      return true;
+    },
+    view(now = Date.now()): { status: "none" | "available" | "stale" | "unavailable"; satellites: OrbitSatellite[] } {
+      if (!enabled) return { status: "none", satellites: [] };
+      if (!last) return { status: "unavailable", satellites: [] };
+      const status = !available ? "unavailable" : now >= Date.parse(last.expiresAt) ? "stale" : "available";
+      return { status, satellites: last.satellites };
+    },
+  };
+}
+
+const LOG_MIN = Math.log(60);          // A job every minute: the tightest orbit.
+const LOG_MAX = Math.log(7 * 86_400);  // A weekly job: the widest.
+/** 0 for the most frequent jobs, 1 for weekly or slower; 0.5 when the cadence is unknown. */
+export function cadenceRank(cadenceSeconds: number | null): number {
+  if (cadenceSeconds === null) return 0.5;
+  return Math.min(1, Math.max(0, (Math.log(cadenceSeconds) - LOG_MIN) / (LOG_MAX - LOG_MIN)));
+}
+/** Orbit radius in metres around a module (host scope) or the whole station (fleet scope). */
+export function orbitRadius(satellite: Pick<OrbitSatellite, "scope" | "cadenceSeconds">): number {
+  const rank = cadenceRank(satellite.cadenceSeconds);
+  return satellite.scope === "host" ? 0.17 + rank * 0.17 : 0.95 + rank * 0.65;
+}
+/** Visual period in seconds: frequent jobs circle fast and close, rare ones slow and far. */
+export function orbitPeriod(satellite: Pick<OrbitSatellite, "cadenceSeconds">): number {
+  return 18 + cadenceRank(satellite.cadenceSeconds) * 160;
+}
+/** A stable 0..1 number per id (orbit tilt and phase), so a satellite keeps its path across reads. */
+export function idHash(id: string): number {
+  let hash = 2166136261;
+  for (let index = 0; index < id.length; index += 1) hash = Math.imul(hash ^ id.charCodeAt(index), 16777619);
+  return (hash >>> 0) / 4294967296;
 }
