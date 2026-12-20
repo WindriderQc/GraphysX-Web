@@ -186,3 +186,92 @@ test("Core's GPU route rows convert, and only fresh rows keep numbers", () => {
   assert.equal(gpuFor(status, "ugfrank", 0), null);
   assert.equal(status.hosts[2].state, "noData");
 });
+
+// ---------------------------------------------------------------- NVR-C6/C7: gestures and navigation
+const { yawDelta, pinchScale, pickByAngle, ease, relativeWords, cadenceWords } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
+const { createNavigator, DIVE_SECONDS, MOON_DOLLY_MAX, STATION_SCALE_MIN, STATION_SCALE_MAX } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
+
+test("a hand sweeping around the head gives a signed yaw, and none too close to the axis", () => {
+  const front = new Vector3(0, 0, -0.4);
+  const right = new Vector3(0.4 * Math.sin(0.3), 0, -0.4 * Math.cos(0.3));
+  assert.ok(Math.abs(yawDelta(front, right) + 0.3) < 1e-9, "moving right is a negative yaw");
+  assert.ok(Math.abs(yawDelta(right, front) - 0.3) < 1e-9);
+  // Across the back seam (±π) the step stays small.
+  assert.ok(Math.abs(yawDelta(new Vector3(-0.01, 0, 0.4), new Vector3(0.01, 0, 0.4))) < 0.06);
+  assert.equal(yawDelta(new Vector3(0.05, 0, -0.05), new Vector3(-0.05, 0, -0.05)), 0);
+});
+
+test("two-hand zoom is the spread ratio, neutral when the start is degenerate", () => {
+  assert.equal(pinchScale(0.2, 0.4), 2);
+  assert.equal(pinchScale(0.4, 0.2), 0.5);
+  assert.equal(pinchScale(0.01, 0.4), 1);
+  assert.equal(pinchScale(0.2, 0), 1);
+});
+
+test("aiming picks the nearest target in angle within its cone, never one behind", () => {
+  const origin = new Vector3();
+  const forward = new Vector3(0, 0, -1);
+  const candidates = [
+    { position: new Vector3(0.3, 0, -3), maxAngle: 0.15 },
+    { position: new Vector3(0.1, 0, -3), maxAngle: 0.15 },
+    { position: new Vector3(0, 0, 3), maxAngle: 3.2 },
+  ];
+  assert.equal(pickByAngle(origin, forward, candidates), 1);
+  assert.equal(pickByAngle(origin, new Vector3(1, 0, 0), candidates), -1);
+  assert.equal(pickByAngle(origin, forward, [{ position: new Vector3(1, 0, -3), maxAngle: 0.15 }]), -1);
+});
+
+test("satellite screen words are French and relative", () => {
+  const now = Date.parse("2026-12-20T12:00:00Z");
+  assert.equal(relativeWords("2026-12-20T11:48:00Z", now), "il y a 12 min");
+  assert.equal(relativeWords("2026-12-20T15:00:00Z", now), "dans 3 h");
+  assert.equal(relativeWords("2026-12-17T12:00:00Z", now), "il y a 3 jours");
+  assert.equal(relativeWords(null, now), "inconnu");
+  assert.equal(cadenceWords(3600), "chaque heure");
+  assert.equal(cadenceWords(900), "toutes les 15 min");
+  assert.equal(cadenceWords(86400), "chaque jour");
+  assert.equal(cadenceWords(604800), "chaque semaine");
+  assert.equal(cadenceWords(null), "fréquence inconnue");
+  assert.equal(ease(0), 0);
+  assert.equal(ease(1), 1);
+  assert.equal(ease(0.5), 0.5);
+});
+
+test("the dive takes two eased seconds, darkens the edges, and arrives facing the station", () => {
+  const nav = createNavigator({ earthCentre: new Vector3(0, 2.6, -10) });
+  const inputs = { stationCentre: new Vector3(3, 4, -9), stationEye: (scale) => new Vector3(3, 4, -9).add(new Vector3(0, 0, 1.25 * scale)) };
+  let pose = nav.update(0.016, inputs);
+  assert.equal(pose.level, "moon");
+  assert.equal(pose.yaw, 0);
+  nav.turn(0.4);
+  assert.equal(nav.dive(), true);
+  assert.equal(nav.dive(), false, "a second dive changes nothing");
+  pose = nav.update(DIVE_SECONDS / 2, inputs);
+  assert.ok(pose.moving && pose.fade > 0.55, `mid-dive fade ${pose.fade}`);
+  const mid = pose.position.clone();
+  assert.ok(Math.abs(mid.x - 1.5) < 1e-9, "eased: half-way at half time");
+  pose = nav.update(DIVE_SECONDS / 2 + 0.01, inputs);
+  assert.equal(pose.moving, false);
+  assert.equal(pose.fade, 0);
+  assert.ok(pose.position.distanceTo(new Vector3(3, 4, -7.75)) < 1e-9);
+  assert.ok(Math.abs(pose.yaw) < 1e-9, "the station is straight ahead (user turn reset)");
+});
+
+test("zoom is capped on the Moon and at the station", () => {
+  const nav = createNavigator({ earthCentre: new Vector3(0, 2.6, -10) });
+  nav.zoom(1e9);
+  assert.equal(nav.snapshot().dolly, MOON_DOLLY_MAX);
+  nav.zoom(1e-9);
+  assert.equal(nav.snapshot().dolly, 0, "never behind the seat");
+  nav.zoom(0);
+  nav.zoom(Number.NaN);
+  assert.equal(nav.snapshot().dolly, 0);
+  nav.dive();
+  nav.settle();
+  nav.zoom(1e9);
+  assert.equal(nav.snapshot().stationScale, STATION_SCALE_MIN);
+  nav.zoom(1e-9);
+  assert.equal(nav.snapshot().stationScale, STATION_SCALE_MAX);
+  const inputs = { stationCentre: new Vector3(0, 0, -5), stationEye: (scale) => new Vector3(0, 0, -5 + scale) };
+  assert.ok(nav.update(0.016, inputs).position.distanceTo(new Vector3(0, 0, -5 + STATION_SCALE_MAX)) < 1e-9);
+});
