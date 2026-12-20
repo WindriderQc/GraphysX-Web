@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { SMOKE_TIMEOUT, applySmokeTimeout, launchSmokeBrowser } from "./smoke-harness.mjs";
 
-// Nestor VR's station page as a desktop browser meets it (lots NVR-C1 to NVR-C7). Headless Chromium has no
+// Nestor VR's station page as a desktop browser meets it (lots NVR-C1 to NVR-C7, and the scene side of NVR-B3). Headless Chromium has no
 // immersive VR, so this checks what can be checked off the headset: the page runs its own single
 // loop, draws the star field, says in French that VR needs the Quest browser, hides the enter
 // button, exposes its read-only probe and never asks another origin for anything. With a frozen
@@ -163,6 +163,18 @@ try {
   assert.equal(await page.evaluate(() => window.graphysxStation.dive()), true);
   await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.level === "station" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
   out.nav = { opened, zoomed, back };
+
+  // Real clouds (NVR-B3, scene side): a same-origin image with Core's meta replaces the fixed map
+  // and is shown dated and attributed; a malformed meta or another origin is refused.
+  const cloudMeta = { status: "success", data: { acquiredAt: "2026-12-20T15:00:00Z", expiresAt: "2026-12-20T21:00:00Z", stale: false, width: 2048, height: 1024, mimeType: "image/png", attribution: "Contains modified EUMETSAT data" } };
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().clouds.source), "fixed");
+  assert.equal(await page.evaluate((meta) => window.graphysxStation.setCloudMap("/assets/sbqc/orbital/earth-clouds.png", { ...meta, data: { ...meta.data, stale: "x" } }), cloudMeta), false);
+  assert.equal(await page.evaluate((meta) => window.graphysxStation.setCloudMap("https://example.invalid/clouds.png", meta), cloudMeta), false);
+  assert.equal(await page.evaluate((meta) => window.graphysxStation.setCloudMap("/assets/sbqc/orbital/earth-clouds.png", meta), cloudMeta), true);
+  const clouds = await page.evaluate(() => window.graphysxStation.state().clouds);
+  assert.deepEqual(clouds, { source: "core", acquiredAt: "2026-12-20T15:00:00.000Z", stale: false, attribution: "Contains modified EUMETSAT data" });
+  await page.waitForFunction(() => document.getElementById("station-readout")?.textContent?.includes("Contains modified EUMETSAT data"), null, { timeout: SMOKE_TIMEOUT });
+  out.clouds = clouds;
 
   out.state = second;
   assert.deepEqual(outside, [], `no outside requests: ${outside.join(", ")}`);

@@ -1,7 +1,4 @@
-import {
-  AdditiveBlending, Group, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, Quaternion, ShaderMaterial,
-  SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, type Texture,
-} from "three";
+import { AdditiveBlending, Group, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, Quaternion, ShaderMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, type Texture } from "three";
 import { STATION_TEXTURES, HOME } from "./station-assets";
 import { earthFixedVector } from "./sun-position";
 
@@ -19,6 +16,8 @@ export interface StationEarth {
   status(): "loading" | "ready" | "error";
   setSunDirection(direction: Vector3): void;
   setOrientation(rotation: Quaternion): void;
+  /** Replace the cloud layer (Core's dated map); the Earth keeps its previous layer until then. */
+  setCloudMap(texture: Texture): void;
   tick(elapsedSeconds: number): void;
   dispose(): void;
 }
@@ -160,6 +159,7 @@ export function createEarth(options: { radius?: number; sunDirection: Vector3 })
   home.renderOrder = 3;
   globe.add(home);
 
+  let liveClouds = false;
   const ready = Promise.all([
     load(STATION_TEXTURES.earthDay, true),
     load(STATION_TEXTURES.earthNight, true),
@@ -169,7 +169,7 @@ export function createEarth(options: { radius?: number; sunDirection: Vector3 })
     surfaceMaterial.uniforms.dayMap.value = day;
     surfaceMaterial.uniforms.nightMap.value = night;
     surfaceMaterial.uniforms.oceanMap.value = ocean;
-    cloudMaterial.uniforms.cloudMap.value = cloud;
+    if (!liveClouds) cloudMaterial.uniforms.cloudMap.value = cloud;
     surface.visible = true;
     clouds.visible = true;
     state = "ready";
@@ -186,6 +186,14 @@ export function createEarth(options: { radius?: number; sunDirection: Vector3 })
     status: () => state,
     setSunDirection(direction) { sun.value.copy(direction).normalize(); },
     setOrientation(rotation) { globe.quaternion.copy(rotation); },
+    setCloudMap(texture) {
+      const previous = cloudMaterial.uniforms.cloudMap.value as Texture | null;
+      cloudMaterial.uniforms.cloudMap.value = texture;
+      textures.push(texture);
+      if (previous && previous !== texture && liveClouds) previous.dispose();
+      liveClouds = true;
+      clouds.visible = surface.visible;
+    },
     tick(elapsed) { homeMaterial.opacity = 0.7 + Math.sin(elapsed * 1.6) * 0.3; },
     dispose() {
       for (const mesh of [surface, clouds, atmosphere, home]) mesh.geometry.dispose();

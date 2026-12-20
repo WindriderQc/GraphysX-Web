@@ -20,6 +20,20 @@ const record = (value: unknown): value is Record<string, unknown> => !!value && 
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
 /** Core's routes answer `{ status: "success", data }`; hosts may pass either the envelope or its data. */
+/** Core's dated cloud map, from `GET /api/station/clouds/meta` (AgentX docs/ECOSYSTEM_LIVE.md). */
+export type CloudMeta = { acquiredAt: string; expiresAt: string | null; stale: boolean; attribution: string };
+
+export function parseCloudMeta(value: unknown): CloudMeta | null {
+  const data = unwrapCoreEnvelope(value) as Record<string, unknown> | null;
+  if (!data || typeof data !== "object") return null;
+  const acquiredAt = data.acquiredAt;
+  if (typeof acquiredAt !== "string" || !Number.isFinite(Date.parse(acquiredAt))) return null;
+  const expiresAt = typeof data.expiresAt === "string" && Number.isFinite(Date.parse(data.expiresAt)) ? data.expiresAt : null;
+  if (typeof data.stale !== "boolean") return null;
+  const attribution = typeof data.attribution === "string" && data.attribution.trim() ? data.attribution.trim().slice(0, 120) : "Contains modified EUMETSAT data";
+  return { acquiredAt: new Date(acquiredAt).toISOString(), expiresAt, stale: data.stale, attribution };
+}
+
 export function unwrapCoreEnvelope(value: unknown): unknown {
   return record(value) && value.status === "success" && "data" in value ? value.data : value;
 }
