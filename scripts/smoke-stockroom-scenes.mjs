@@ -120,7 +120,8 @@ async function measureGate() {
     }
     const after = api.query({ids:[entity.id]})[0];
     const anchor = host.world.getEntityObject(entity.id).position;
-    host.frameView([anchor.x + 4, anchor.y + 3.4, anchor.z - 7], [anchor.x - 2.5, anchor.y + .2, anchor.z + 3.5], 0);
+    const target = [anchor.x - 3.8, anchor.y - 1.2, anchor.z + 1.7];
+    host.frameView([target[0] + 6, target[1] + 4.5, target[2] - 10], target, 0);
     return {id: entity.id, collider: before.physics.collider.effective, mode: before.physics.mode, track, before: before.position, after: after.position, samples};
   });
   assert.equal(sample.collider, "convex-hull");
@@ -182,7 +183,12 @@ try {
   await context.close();
   await open(savedUrl);
   await page.locator(".gx-studio-simple:not([hidden])").waitFor();
-  await page.waitForFunction(()=>window.__GRAPHYSX__?.query({type:"model"}).every(model=>model.asset?.status==="ready"&&model.physics?.collider?.effective!=="pending"));
+  await page.waitForFunction(({id,gateId})=>{
+    const api=window.__GRAPHYSX__,models=api?.query({type:"model"})??[];
+    return api?.state()?.world.id===id&&models.length===2
+      &&models.every(model=>model.asset?.status==="ready")
+      &&api.query({ids:[gateId]})[0]?.physics?.collider?.effective==="convex-hull";
+  },{id:expected.id,gateId:gameGate.id});
   assert.deepEqual(canonicalScene(await sceneDocument(page)),canonicalScene(expected));
   const coldGate=await measureGate();
   assert.deepEqual(coldGate.track,gameGate.track);
