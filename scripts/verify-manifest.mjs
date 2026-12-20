@@ -125,7 +125,7 @@ export const VERIFY_SMOKES = [
   { name: "ballz", tier: "apps", script: "scripts/smoke-ballz.mjs", covers: "levels.play(): grid materialises, ball rests, walls stop it, gate + ring fire" },
   { name: "games", tier: "apps", script: "scripts/smoke-games.mjs", covers: "front door: showroom -> Games shelf -> playing a level -> back" },
   { name: "math-lab", tier: "apps", script: "scripts/smoke-math-lab.mjs", covers: "Math Lab page: Browse row opens it, typed blocks drawn by <llmx-stage> with live sliders (v2, v3, v4), invalid block refused whole, address round trip, phone layout, no outside requests" },
-  { name: "station", tier: "apps", script: "scripts/smoke-station.mjs", covers: "Nestor VR station page: loads with its own loop, star field drawn, French status without WebXR, enter button hidden, read-only probe, no outside requests" },
+  { name: "station", tier: "apps", script: "scripts/smoke-station.mjs", covers: "Nestor VR station page: loads with its own loop, star field drawn, real-time Earth maps and subsolar point, French status without WebXR, enter button hidden, read-only probe, no outside requests" },
   { name: "cyber-race", tier: "apps", script: "scripts/smoke-cyber-race.mjs", covers: "Cyber Race page: Games shelf row opens it, pad menu starts a race, a full film run reaches GAME OVER, no film requests online, Quit returns to the front door" },
   { name: "archive-cup", tier: "apps", script: "scripts/smoke-archive-cup.mjs", covers: "nine-round campaign: persistent unlocks, medal totals, personal ghost, return to standings" },
   { name: "overlay", tier: "apps", script: "scripts/smoke-overlay.mjs", covers: "2D overlay layer: off by default, one shared loop, draws over 3D, round-trips" },

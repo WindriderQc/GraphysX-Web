@@ -1,24 +1,41 @@
 /**
- * Nestor VR — the station page (lot NVR-C1, the WebXR foundation).
+ * Nestor VR — the station page.
  *
  * A standalone page, like Cyber Race: its own renderer and its own single frame loop. It
- * enters immersive VR on the Quest with hand tracking (controllers as a fallback), shows a
- * still star field, a beacon to pinch and an in-headset panel with the measured frame rate.
- * No AgentX data yet: the Earth, the station and its satellites arrive in later lots.
+ * enters immersive VR on the Quest with hand tracking (controllers as a fallback).
+ *
+ * - NVR-C1: the WebXR foundation (session, hands, refresh rate, frame meter, pinch feedback).
+ * - NVR-C2: the real sky. The observer sits on the Moon; the Sun keeps a fixed direction and
+ *   the Earth turns so that the point where the Sun is overhead right now faces it, giving the
+ *   real day and night, city lights on the night side and a warm light on Québec City.
+ *   `?at=<ISO date>` freezes the clock (for checks and screenshots).
+ *
+ * No AgentX data yet: the station and its satellites arrive in later lots.
  * Design and lots: agentx-home backlog/architecture/2026-12-19-nestor-vr/.
  */
 import {
-  AdditiveBlending, CanvasTexture, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, RingGeometry, Scene, SRGBColorSpace,
-  Vector3, WebGLRenderer,
+  AdditiveBlending, CanvasTexture, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, Mesh,
+  MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, RingGeometry, Scene, SRGBColorSpace, Vector3,
+  WebGLRenderer,
 } from "three";
 import { VrInputRig, type VrInputAction } from "../xr/vr-input";
 import { VrSessionController, type VrSessionPhase } from "../xr/vr-session";
 import { QUEST_PROFILES, negotiateQuestRate } from "../xr/quest-profile";
+import { createMoonGround, createSun } from "./celestial";
+import { createEarth } from "./earth";
 import { FrameMeter } from "./frame-meter";
 import { createStarField } from "./star-field";
+import { earthOrientation, subsolarPoint, type SubsolarPoint } from "./sun-position";
 
 const PROFILE = "quality" as const;
+const params = new URLSearchParams(window.location.search);
+const frozenAt = (() => {
+  const raw = params.get("at");
+  if (!raw) return null;
+  const at = Date.parse(raw);
+  return Number.isFinite(at) ? at : null;
+})();
+const now = (): Date => new Date(frozenAt ?? Date.now());
 
 // ---------------------------------------------------------------- renderer and scene
 const canvas = document.getElementById("station-canvas") as HTMLCanvasElement;
@@ -30,37 +47,44 @@ renderer.xr.setReferenceSpaceType("local");
 renderer.xr.setFoveation(QUEST_PROFILES[PROFILE].foveation);
 
 const scene = new Scene();
-scene.background = new Color("#010205");
+scene.background = new Color("#000104");
 // On a screen the camera steps back a little; in the headset the XR pose replaces it.
 const camera = new PerspectiveCamera(60, 1, 0.05, 2000);
 camera.position.set(0, 0.08, 1.1);
+camera.lookAt(0, 1.4, -10);
 
-// Seated: in the "local" space the origin is the head at session start, so everything the
-// person interacts with sits slightly below eye level and about an arm's length away.
+// Seated: in the "local" space the origin is the head at session start.
 const rig = new Group();
 rig.name = "Station.Rig";
 scene.add(rig);
-scene.add(new HemisphereLight("#9fb8ff", "#05070c", 0.5));
-// One directional key light: the future Sun (lot C2 places it at its real position).
-const sun = new DirectionalLight("#fff4e0", 2.2);
-sun.position.set(-3, 2, 1.5);
-scene.add(sun);
+
+// The Sun keeps one direction in the scene: from the left, a little above the horizon, so the
+// Earth shows its terminator and its night side to the observer.
+const SUN_DIRECTION = new Vector3(-1, 0.2, 0.06).normalize();
+scene.add(new HemisphereLight("#8aa2d8", "#0a0a0c", 0.18));
+const sunlight = new DirectionalLight("#fff3e2", 2.6);
+sunlight.position.copy(SUN_DIRECTION).multiplyScalar(50);
+scene.add(sunlight);
 
 const stars = createStarField();
 scene.add(stars.group);
+const sun = createSun(SUN_DIRECTION);
+scene.add(sun.group);
+const ground = createMoonGround();
+scene.add(ground.mesh);
 
-// The beacon: something to point at and pinch, so the first validation is about hands.
-const beaconMaterial = new MeshStandardMaterial({ color: "#3a5cff", emissive: "#2747ff", emissiveIntensity: 0.25, roughness: 0.3, metalness: 0.35, flatShading: true });
-const beacon = new Mesh(new IcosahedronGeometry(0.09, 2), beaconMaterial);
-beacon.name = "Station.Beacon";
-beacon.position.set(0, -0.12, -0.75);
-rig.add(beacon);
-const halo = new Mesh(
-  new RingGeometry(0.12, 0.135, 64),
-  new MeshBasicMaterial({ color: "#7fa6ff", transparent: true, opacity: 0.55, side: DoubleSide, blending: AdditiveBlending, depthWrite: false }),
-);
-halo.position.copy(beacon.position);
-rig.add(halo);
+// The Earth, big above the lunar horizon (an artistic scale: the real one would be 2 degrees).
+const earth = createEarth({ radius: 3.2, sunDirection: SUN_DIRECTION });
+earth.group.position.set(0, 2.6, -10); // Clear of the curved horizon, a little above eye level.
+scene.add(earth.group);
+let subsolar: SubsolarPoint = subsolarPoint(now());
+const orientation = new Quaternion();
+function orientEarth(): void {
+  subsolar = subsolarPoint(now());
+  earth.setOrientation(earthOrientation(subsolar, SUN_DIRECTION, undefined, orientation));
+}
+orientEarth();
+earth.ready.catch(() => { /* status() reports the failure; the sky stays usable. */ });
 
 // Pinch feedback: a short expanding ring where the pinch happened. A small fixed pool.
 const pulses = Array.from({ length: 4 }, () => {
@@ -76,11 +100,11 @@ const pulses = Array.from({ length: 4 }, () => {
 // ---------------------------------------------------------------- in-headset panel
 const panelCanvas = document.createElement("canvas");
 panelCanvas.width = 768;
-panelCanvas.height = 288;
+panelCanvas.height = 336;
 const panelTexture = new CanvasTexture(panelCanvas);
 panelTexture.colorSpace = SRGBColorSpace;
 const panel = new Mesh(
-  new PlaneGeometry(0.48, 0.18),
+  new PlaneGeometry(0.48, 0.21),
   new MeshBasicMaterial({ map: panelTexture, transparent: true, depthWrite: false }),
 );
 panel.name = "Station.Panel";
@@ -97,7 +121,6 @@ let controllers = 0;
 let requestedHz: number | null = null;
 let activeHz: number | null = null;
 let rateNote: string | null = null;
-let beaconFlash = 0;
 const anchorPoint = new Vector3();
 
 const xrInput = new VrInputRig(renderer, onXrAction);
@@ -107,7 +130,6 @@ function onXrAction(event: VrInputAction): void {
   if (event.phase !== "start" || event.cancelled) return;
   pinches += 1;
   lastPinchHand = event.handedness;
-  beaconFlash = 1;
   event.anchor.getWorldPosition(anchorPoint);
   const pulse = pulses.find((entry) => entry.age >= 1) ?? pulses[0];
   pulse.mesh.position.copy(anchorPoint);
@@ -191,6 +213,18 @@ window.addEventListener("resize", resize);
 resize();
 
 // ---------------------------------------------------------------- panel painting
+const fmt = new Intl.NumberFormat("fr-CA", { maximumFractionDigits: 1 });
+function latLonWords(point: SubsolarPoint): string {
+  const lat = `${fmt.format(Math.abs(point.latDeg))}° ${point.latDeg >= 0 ? "N" : "S"}`;
+  const lon = `${fmt.format(Math.abs(point.lonDeg))}° ${point.lonDeg >= 0 ? "E" : "O"}`;
+  return `${lat} · ${lon}`;
+}
+function clockWords(): string {
+  const date = now();
+  const local = new Intl.DateTimeFormat("fr-CA", { hour: "2-digit", minute: "2-digit", timeZoneName: "short" }).format(date);
+  return frozenAt === null ? local : `${local} (figée)`;
+}
+
 let panelTimer = 0;
 function paintPanel(): void {
   const context = panelCanvas.getContext("2d");
@@ -208,40 +242,41 @@ function paintPanel(): void {
   context.stroke();
   context.fillStyle = "#e8eeff";
   context.font = "600 40px system-ui, sans-serif";
-  context.fillText("Station · socle WebXR", 36, 70);
-  context.font = "500 34px system-ui, sans-serif";
+  context.fillText("Station · ciel réel", 36, 66);
+  context.font = "500 30px system-ui, sans-serif";
   const ok = fps !== null && fps >= target - 2;
   context.fillStyle = fps === null ? "#9aa6c4" : ok ? "#7ff0b8" : "#ffb35c";
-  context.fillText(`${fps ?? "–"} images/s  (cible ${target})`, 36, 132);
+  context.fillText(`${fps ?? "–"} images/s (cible ${target}) · pire ${reading.worstMs ?? "–"} ms`, 36, 118);
   context.fillStyle = "#c9d3ee";
-  context.fillText(`Pire image : ${reading.worstMs ?? "–"} ms`, 36, 184);
+  context.fillText(`${clockWords()} · Soleil au zénith : ${latLonWords(subsolar)}`, 36, 166);
+  context.fillText("Nuages : image fixe (le relais en direct vient ensuite)", 36, 214);
   const sources = hands ? `${hands} main${hands > 1 ? "s" : ""}` : controllers ? `${controllers} manette${controllers > 1 ? "s" : ""}` : "aucune main";
-  context.fillText(`${sources} · ${pinches} pincement${pinches > 1 ? "s" : ""}`, 36, 236);
+  context.fillText(`${sources} · ${pinches} pincement${pinches > 1 ? "s" : ""}`, 36, 262);
   panelTexture.needsUpdate = true;
 }
 
 // ---------------------------------------------------------------- the one frame loop
 let previous = performance.now();
 let elapsed = 0;
+let orientTimer = 10;
 function frame(time: number, xrFrame?: XRFrame): void {
-  const now = performance.now();
-  const seconds = Math.min(0.1, (now - previous) / 1000);
-  previous = now;
+  const nowMs = performance.now();
+  const seconds = Math.min(0.1, (nowMs - previous) / 1000);
+  previous = nowMs;
   elapsed += seconds;
   meter.tick(time);
 
   xrInput.setActive(!!xrFrame);
-  panel.visible = renderer.xr.isPresenting; // The page chrome already says this on a screen.
   xrInput.update(seconds);
+  panel.visible = renderer.xr.isPresenting; // The page chrome already says this on a screen.
 
-  // The sky stays still in the headset (comfort); on a screen it drifts very slowly.
-  if (!renderer.xr.isPresenting) stars.group.rotation.y = elapsed * 0.004;
-
-  beaconFlash = Math.max(0, beaconFlash - seconds * 2.5);
-  beacon.rotation.y += seconds * 0.35;
-  beacon.rotation.x += seconds * 0.12;
-  beaconMaterial.emissiveIntensity = 0.25 + beaconFlash * 2.6 + Math.sin(elapsed * 2) * 0.06;
-  halo.scale.setScalar(1 + beaconFlash * 0.5);
+  // The Earth turns at its real rate: re-aim it every ten seconds (a 2.5-arcminute step).
+  orientTimer -= seconds;
+  if (orientTimer <= 0) {
+    orientTimer = 10;
+    orientEarth();
+  }
+  earth.tick(elapsed);
 
   for (const pulse of pulses) {
     if (pulse.age >= 1) continue;
@@ -256,7 +291,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
     panelTimer = 0.25;
     paintPanel();
     const reading = meter.reading();
-    readout.textContent = `${reading.fps ?? "–"} images/s · ${pinches} pincement${pinches > 1 ? "s" : ""}`;
+    readout.textContent = `${reading.fps ?? "–"} images/s · Soleil au zénith : ${latLonWords(subsolar)}`;
   }
 
   renderer.render(scene, camera);
@@ -271,7 +306,7 @@ declare global {
 }
 window.graphysxStation = {
   state: () => ({
-    lot: "NVR-C1",
+    lot: "NVR-C2",
     xr: xrSession.snapshot.phase,
     frames: meter.reading().frames,
     fps: meter.reading().fps,
@@ -283,5 +318,8 @@ window.graphysxStation = {
     activeHz,
     rateNote,
     stars: stars.counts,
+    earth: earth.status(),
+    frozenAt: frozenAt === null ? null : new Date(frozenAt).toISOString(),
+    subsolar: { latDeg: Number(subsolar.latDeg.toFixed(3)), lonDeg: Number(subsolar.lonDeg.toFixed(3)) },
   }),
 };
