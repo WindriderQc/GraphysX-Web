@@ -3,10 +3,11 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { SMOKE_TIMEOUT, applySmokeTimeout, launchSmokeBrowser } from "./smoke-harness.mjs";
 
-// Nestor VR's station page as a desktop browser meets it (lot NVR-C1). Headless Chromium has no
+// Nestor VR's station page as a desktop browser meets it (lots NVR-C1 and NVR-C2). Headless Chromium has no
 // immersive VR, so this checks what can be checked off the headset: the page runs its own single
 // loop, draws the star field, says in French that VR needs the Quest browser, hides the enter
-// button, exposes its read-only probe and never asks another origin for anything. Hands, pinches
+// button, exposes its read-only probe and never asks another origin for anything. With a frozen
+// clock (?at=) the Earth loads its maps and the subsolar point matches the date. Hands, pinches
 // and 90 frames per second are accepted in the headset (validation V1), not here.
 
 const BASE = (process.env.SMOKE_BASE || "http://127.0.0.1:4173/").replace(/\/?$/, "/");
@@ -28,7 +29,7 @@ try {
     if (!["data:", "blob:"].includes(url.protocol) && url.origin !== origin) outside.push(request.url());
   });
 
-  await page.goto(`${BASE}station.html`, { waitUntil: "domcontentloaded", timeout: SMOKE_TIMEOUT });
+  await page.goto(`${BASE}station.html?at=2026-12-20T23:30:00Z`, { waitUntil: "domcontentloaded", timeout: SMOKE_TIMEOUT });
   await page.waitForFunction(() => !!window.graphysxStation, null, { timeout: SMOKE_TIMEOUT });
   // The loop runs: frames keep arriving.
   await page.waitForFunction(() => window.graphysxStation.state().frames > 30, null, { timeout: SMOKE_TIMEOUT });
@@ -36,7 +37,14 @@ try {
   await page.waitForTimeout(500);
   const second = await page.evaluate(() => window.graphysxStation.state());
   assert.ok(second.frames > first.frames, "the frame loop keeps running");
-  assert.equal(second.lot, "NVR-C1");
+  assert.equal(second.lot, "NVR-C2");
+  await page.waitForFunction(() => window.graphysxStation.state().earth !== "loading", null, { timeout: SMOKE_TIMEOUT });
+  const sky = await page.evaluate(() => window.graphysxStation.state());
+  assert.equal(sky.earth, "ready", "Earth maps loaded from the same origin");
+  assert.equal(sky.frozenAt, "2026-12-20T23:30:00.000Z");
+  // 20 December, 23:30 UTC: the Sun is overhead near 23.4° S, over the western Pacific.
+  assert.ok(Math.abs(sky.subsolar.latDeg + 23.4) < 0.3, `subsolar latitude ${sky.subsolar.latDeg}`);
+  assert.ok(Math.abs(sky.subsolar.lonDeg + 173.0) < 1.5, `subsolar longitude ${sky.subsolar.lonDeg}`);
   assert.equal(second.pinches, 0, "no pinch without a headset");
   assert.ok(second.stars.stars > 1000 && second.stars.band > 1000 && second.stars.bright > 50, "star field counts");
 
