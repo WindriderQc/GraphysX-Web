@@ -128,6 +128,8 @@ export default defineConfig(({ command, mode }) => {
           "ballsy-giant": path.resolve("ballsy-giant.html"),
           // The Math Lab without an assistant: type a block, see the Math Game picture (docs/MATH_LAB_PAGE.md).
           "math-lab": path.resolve("math-lab.html"),
+          // Nestor VR: the AgentX station in the Quest (agentx-home backlog/architecture/2026-12-19-nestor-vr/).
+          station: path.resolve("station.html"),
         },
       },
     },
