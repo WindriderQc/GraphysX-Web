@@ -189,7 +189,7 @@ test("Core's GPU route rows convert, and only fresh rows keep numbers", () => {
 
 // ---------------------------------------------------------------- NVR-C6/C7: gestures and navigation
 const { yawDelta, pinchScale, pickByAngle, ease, relativeWords, cadenceWords } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
-const { createNavigator, DIVE_SECONDS, MOON_DOLLY_MAX, STATION_SCALE_MIN, STATION_SCALE_MAX } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
+const { createNavigator, DIVE_SECONDS, STATION_DISTANCE, PITCH_MIN, PITCH_MAX, MIN_EYE_Y } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
 
 test("a hand sweeping around the head gives a signed yaw, and none too close to the axis", () => {
   const front = new Vector3(0, 0, -0.4);
@@ -237,43 +237,75 @@ test("satellite screen words are French and relative", () => {
   assert.equal(ease(0.5), 0.5);
 });
 
-test("the dive takes two eased seconds, darkens the edges, and arrives facing the station", () => {
-  const nav = createNavigator({ earthCentre: new Vector3(0, 2.6, -10) });
-  const inputs = { stationCentre: new Vector3(3, 4, -9), stationEye: (scale) => new Vector3(3, 4, -9).add(new Vector3(0, 0, 1.25 * scale)) };
+test("the dive takes two eased seconds, darkens the edges, and arrives facing the station at eye level", () => {
+  const nav = createNavigator({ earthCentre: new Vector3(0, 2.6, -10), earthRadius: 3.2, stationYaw: 0 });
+  const inputs = { stationCentre: new Vector3(3, 4, -9) };
   let pose = nav.update(0.016, inputs);
-  assert.equal(pose.level, "moon");
+  assert.equal(pose.focus, "earth");
+  assert.equal(pose.home, true);
   assert.equal(pose.yaw, 0);
-  nav.turn(0.4);
+  assert.ok(pose.position.length() < 1e-9, "the seat on the Moon");
   assert.equal(nav.dive(), true);
   assert.equal(nav.dive(), false, "a second dive changes nothing");
   pose = nav.update(DIVE_SECONDS / 2, inputs);
   assert.ok(pose.moving && pose.fade > 0.55, `mid-dive fade ${pose.fade}`);
-  const mid = pose.position.clone();
-  assert.ok(Math.abs(mid.x - 1.5) < 1e-9, "eased: half-way at half time");
   pose = nav.update(DIVE_SECONDS / 2 + 0.01, inputs);
   assert.equal(pose.moving, false);
   assert.equal(pose.fade, 0);
-  assert.ok(pose.position.distanceTo(new Vector3(3, 4, -7.75)) < 1e-9);
-  assert.ok(Math.abs(pose.yaw) < 1e-9, "the station is straight ahead (user turn reset)");
+  const offset = pose.position.clone().sub(inputs.stationCentre);
+  assert.ok(Math.abs(offset.length() - STATION_DISTANCE.start) < 1e-9, "at the start distance");
+  assert.ok(Math.abs(Math.atan2(offset.y, Math.hypot(offset.x, offset.z)) - 0.12) < 1e-9, "barely above: the station is ahead, not underfoot");
+  // Facing the station: the rig's forward (-Z turned by yaw) points at it horizontally.
+  const forward = new Vector3(-Math.sin(pose.yaw), 0, -Math.cos(pose.yaw));
+  const toStation = inputs.stationCentre.clone().sub(pose.position).setY(0).normalize();
+  assert.ok(forward.dot(toStation) > 0.9999);
 });
 
-test("zoom is capped on the Moon and at the station", () => {
-  const nav = createNavigator({ earthCentre: new Vector3(0, 2.6, -10) });
-  nav.zoom(1e9);
-  assert.equal(nav.snapshot().dolly, MOON_DOLLY_MAX);
+test("orbiting turns around the focus at a constant distance, with pitch capped and never under the Moon", () => {
+  const nav = createNavigator({ earthCentre: new Vector3(0, 2.6, -10), earthRadius: 3.2, stationYaw: 0 });
+  const inputs = { stationCentre: new Vector3(3, 4, -9) };
+  nav.dive();
+  nav.settle();
+  nav.orbit(Math.PI / 2, 0);
+  let pose = nav.update(0.016, inputs);
+  assert.ok(Math.abs(pose.position.distanceTo(inputs.stationCentre) - STATION_DISTANCE.start) < 1e-9);
+  assert.ok(pose.position.x > inputs.stationCentre.x + 1, "a quarter turn moves the eye to the side");
+  nav.orbit(0, 10);
+  assert.equal(nav.snapshot().pitch, PITCH_MAX);
+  nav.orbit(0, -10);
+  assert.equal(nav.snapshot().pitch, PITCH_MIN);
+  // Around the Earth, low on its orbit near the Moon: the eye slides up instead of sinking.
+  nav.focusEarth(pose.position);
+  nav.settle();
   nav.zoom(1e-9);
-  assert.equal(nav.snapshot().dolly, 0, "never behind the seat");
+  nav.orbit(0, -10);
+  pose = nav.update(0.016, inputs);
+  assert.ok(pose.position.y >= MIN_EYE_Y - 1e-9, `eye height ${pose.position.y}`);
+  assert.equal(nav.surface(), true);
+  nav.settle();
+  pose = nav.update(0.016, inputs);
+  assert.ok(pose.home && pose.position.length() < 1e-9 && pose.yaw === 0, "the beacon brings the seat back exactly");
+  assert.equal(nav.surface(), false);
+});
+
+test("zoom is capped around the Earth and the station, and ignores nonsense", () => {
+  const nav = createNavigator({ earthCentre: new Vector3(0, 2.6, -10), earthRadius: 3.2 });
+  nav.zoom(1e9);
+  assert.equal(nav.snapshot().distance, 3.2 * 1.6, "never inside the Earth");
+  assert.equal(nav.snapshot().home, false);
+  nav.zoom(1e-9);
+  assert.equal(nav.snapshot().distance, nav.distanceLimits().max);
+  const before = nav.snapshot().distance;
   nav.zoom(0);
   nav.zoom(Number.NaN);
-  assert.equal(nav.snapshot().dolly, 0);
+  nav.orbit(Number.NaN, 0);
+  assert.equal(nav.snapshot().distance, before);
   nav.dive();
   nav.settle();
   nav.zoom(1e9);
-  assert.equal(nav.snapshot().stationScale, STATION_SCALE_MIN);
+  assert.equal(nav.snapshot().distance, STATION_DISTANCE.min);
   nav.zoom(1e-9);
-  assert.equal(nav.snapshot().stationScale, STATION_SCALE_MAX);
-  const inputs = { stationCentre: new Vector3(0, 0, -5), stationEye: (scale) => new Vector3(0, 0, -5 + scale) };
-  assert.ok(nav.update(0.016, inputs).position.distanceTo(new Vector3(0, 0, -5 + STATION_SCALE_MAX)) < 1e-9);
+  assert.equal(nav.snapshot().distance, STATION_DISTANCE.max);
 });
 
 test("Core's cloud meta is read through its envelope, dated and attributed", async () => {

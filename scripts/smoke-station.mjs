@@ -135,9 +135,10 @@ try {
   out.satellites = sats;
 
   // Gestures as calls (lot NVR-C6). The page opened at the station: a held satellite opens its
-  // screen, unknown ids are refused, zoom stays within its caps, and the Moon is two seconds away.
+  // screen, unknown ids are refused, zoom stays within its caps, orbiting turns around the focus,
+  // the Earth can be the focus, and the Moon is two seconds away.
   const opened = await page.evaluate(() => window.graphysxStation.state().nav);
-  assert.equal(opened.level, "station");
+  assert.equal(opened.focus, "station");
   assert.equal(await page.evaluate(() => window.graphysxStation.openSatellite("operations:gmail-triage")), true);
   assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), "operations:gmail-triage");
   await page.waitForTimeout(400);
@@ -146,22 +147,27 @@ try {
   assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), null);
   assert.equal(await page.evaluate(() => window.graphysxStation.openSatellite("nope")), false);
   await page.evaluate(() => { window.graphysxStation.zoom(1000); });
-  assert.equal(await page.evaluate(() => window.graphysxStation.state().nav.stationScale), 0.45);
-  await page.evaluate(() => { window.graphysxStation.zoom(0.0001); window.graphysxStation.zoom(1.6); window.graphysxStation.turn(0.25); });
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().nav.distance), 0.6);
+  await page.evaluate(() => { window.graphysxStation.zoom(0.0001); window.graphysxStation.zoom(1.6); window.graphysxStation.orbit(1.2, 0.3); });
   const zoomed = await page.evaluate(() => window.graphysxStation.state().nav);
-  assert.ok(Math.abs(zoomed.stationScale - 2.2 / 1.6) < 1e-9, `zoom from the far cap: ${zoomed.stationScale}`);
-  assert.ok(Math.abs(zoomed.userYaw - 0.25) < 1e-9);
+  assert.ok(Math.abs(zoomed.distance - 3.5 / 1.6) < 1e-9, `zoom from the far cap: ${zoomed.distance}`);
+  assert.ok(Math.abs(zoomed.yaw - opened.yaw - 1.2) < 1e-9 && Math.abs(zoomed.pitch - opened.pitch - 0.3) < 1e-9, "orbit around the station");
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(ART, "station-orbited.png") });
+  assert.equal(await page.evaluate(() => window.graphysxStation.focusEarth()), true);
+  await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "earth" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
+  await page.screenshot({ path: path.join(ART, "station-earth-focus.png") });
   assert.equal(await page.evaluate(() => window.graphysxStation.surface()), true);
   assert.equal(await page.evaluate(() => window.graphysxStation.state().nav.moving), true);
-  await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.level === "moon" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
+  await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.home && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
   const back = await page.evaluate(() => window.graphysxStation.state().nav);
-  assert.equal(back.userYaw, 0, "arriving faces the subject again");
+  assert.equal(back.focus, "earth");
   await page.screenshot({ path: path.join(ART, "station-moon.png") });
   assert.equal(await page.evaluate(() => window.graphysxStation.surface()), false, "already on the Moon");
-  // From the Moon, a ray straight up the sky picks nothing; a dive goes back.
+  // From the Moon, a ray at the ground picks nothing: the pinch orbits. A dive goes back.
   assert.equal((await page.evaluate(() => window.graphysxStation.aim([0, 0, 0], [0, -1, 0]))).mode, "turn");
   assert.equal(await page.evaluate(() => window.graphysxStation.dive()), true);
-  await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.level === "station" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
+  await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "station" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
   out.nav = { opened, zoomed, back };
 
   // Real clouds (NVR-B3, scene side): a same-origin image with Core's meta replaces the fixed map
