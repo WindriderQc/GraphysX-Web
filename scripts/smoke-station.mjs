@@ -176,6 +176,18 @@ try {
   await page.waitForFunction(() => document.getElementById("station-readout")?.textContent?.includes("Contains modified EUMETSAT data"), null, { timeout: SMOKE_TIMEOUT });
   out.clouds = clouds;
 
+  // ?demo=1: made-up satellites and reactors, labelled DÉMO, to try the headset without Core.
+  await page.goto(`${BASE}station.html?at=2026-12-20T23:30:00Z&view=station&intro=0&demo=1`, { waitUntil: "domcontentloaded", timeout: SMOKE_TIMEOUT });
+  await page.waitForFunction(() => window.graphysxStation?.state().earth === "ready", null, { timeout: SMOKE_TIMEOUT });
+  await page.waitForFunction(() => document.getElementById("station-readout")?.textContent?.startsWith("DÉMO"), null, { timeout: SMOKE_TIMEOUT });
+  const demoState = await page.evaluate(() => window.graphysxStation.state());
+  assert.equal(demoState.demo, true);
+  assert.equal(demoState.satellites.count, 10);
+  assert.equal(demoState.satellites.status, "available");
+  assert.ok(demoState.station.reactors.every((reactor) => reactor.label !== "Sans télémétrie"), "demo reactors are lit");
+  await page.screenshot({ path: path.join(ART, "station-demo.png") });
+  out.demo = demoState.satellites;
+
   out.state = second;
   assert.deepEqual(outside, [], `no outside requests: ${outside.join(", ")}`);
   assert.deepEqual(errors, [], `no console errors: ${errors.join(" | ")}`);

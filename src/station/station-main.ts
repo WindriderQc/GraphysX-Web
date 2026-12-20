@@ -28,6 +28,8 @@
  * - NVR-B3 (scene side): with `?live=core` the clouds are Core's dated map (`/api/station/clouds`),
  *   checked every ten minutes, shown with its date and "Contains modified EUMETSAT data"; until
  *   then, and whenever Core has none, the fixed map stays and says so.
+ * - `?demo=1`: made-up satellites and reactors to try the headset without Core, labelled DÉMO
+ *   everywhere; ignored when `?live=core`.
  * Design and lots: agentx-home backlog/architecture/2026-12-19-nestor-vr/.
  */
 import {
@@ -46,6 +48,7 @@ import { earthOrientation, subsolarPoint, type SubsolarPoint } from "./sun-posit
 import { createStationModel, STATION_GPUS } from "./station-model";
 import { createOrbitLiveState, gpuFor, parseCloudMeta, parseGpuStatus, reactorLook, unwrapCoreEnvelope, type GpuStatus } from "./station-data";
 import { createSatellites } from "./satellites";
+import { demoGpus, demoOrbits } from "./station-demo";
 import { createSatelliteScreen } from "./satellite-screen";
 import { createNavigator } from "./station-nav";
 import { ease, pickByAngle, pinchScale, yawDelta, type AimCandidate } from "./station-gestures";
@@ -179,6 +182,7 @@ function setGpuStatus(value: unknown): boolean {
 }
 // When Core serves this page (lot NVR-B2), read its routes on the same origin every ten seconds.
 const pollCore = params.get("live") === "core";
+const demo = !pollCore && params.get("demo") === "1";
 async function pollOnce(): Promise<void> {
   const read = async (url: string): Promise<unknown> => {
     const response = await fetch(url, { credentials: "same-origin", headers: { accept: "application/json" } });
@@ -188,6 +192,11 @@ async function pollOnce(): Promise<void> {
   try { setLiveState(await read("/api/nerve-center/ecosystem/live")); } catch { setLiveState(null); }
   try { setGpuStatus(await read("/api/nerve-center/inference/gpu-status")); } catch { setGpuStatus(null); }
   try { setOrbitState(await read("/api/nerve-center/orbits/live")); } catch { setOrbitState(null); }
+}
+if (demo) {
+  const feed = () => { setOrbitState(demoOrbits(Date.now())); setGpuStatus(demoGpus(Date.now())); };
+  feed();
+  window.setInterval(feed, 10_000);
 }
 // ---------------------------------------------------------------- real clouds (B3)
 type CloudState = { source: "fixed" | "core"; acquiredAt: string | null; stale: boolean; attribution: string | null };
@@ -528,7 +537,7 @@ function paintPanel(): void {
   context.stroke();
   context.fillStyle = "#e8eeff";
   context.font = "600 40px system-ui, sans-serif";
-  context.fillText("Station · ciel réel", 36, 66);
+  context.fillText(demo ? "DÉMO · données fictives" : "Station · ciel réel", 36, 66);
   context.font = "500 30px system-ui, sans-serif";
   const ok = fps !== null && fps >= target - 2;
   context.fillStyle = fps === null ? "#9aa6c4" : ok ? "#7ff0b8" : "#ffb35c";
@@ -648,7 +657,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
     paintPanel();
     const reading = meter.reading();
     const cloudNote = cloudState.attribution ? ` · Nuages : ${cloudWords()} · ${cloudState.attribution}` : "";
-    readout.textContent = `${reading.fps ?? "–"} images/s · Soleil au zénith : ${latLonWords(subsolar)}${cloudNote}`;
+    readout.textContent = `${demo ? "DÉMO, données fictives · " : ""}${reading.fps ?? "–"} images/s · Soleil au zénith : ${latLonWords(subsolar)}${cloudNote}`;
   }
 
   renderer.render(scene, camera);
@@ -705,6 +714,7 @@ window.graphysxStation = {
     screen: screen.shown(),
     holds: holds.size,
     clouds: { ...cloudState },
+    demo,
   }),
   setCloudMap,
   dive: () => nav.dive(),
