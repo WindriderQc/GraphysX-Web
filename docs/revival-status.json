@@ -92,7 +92,12 @@
       "sourceFamily": "Yanik C++ BCKUP/Media/Models/Dominus Art",
       "modelCount": 65,
       "sourcePortPlacements": 28,
-      "objectLibrary": { "records": 61, "visible": 48, "unresolved": 13, "verification": "scripts/vendor-object-library.mjs" },
+      "objectLibrary": {
+        "records": 61,
+        "visible": 48,
+        "unresolved": 13,
+        "verification": "scripts/vendor-object-library.mjs"
+      },
       "discovered": [
         "port_crateshed.X: 274 vertices, 176 triangles and four original material bindings recovered from binary X.",
         "renzokscale.X: 917 vertices, 1118 triangles and the original RENZOKDO.JPG recovered from binary X.",
@@ -494,6 +499,52 @@
       ],
       "documentation": "docs/NATIVE_GAMEPLAY_REVIVAL.md",
       "hostEvidence": "public/assets/ports/scene3d-finish.json"
+    },
+    {
+      "id": "stockroom-scenes",
+      "phase": "ported",
+      "fidelity": "source-xml-and-native-model-origin-with-web-motion",
+      "route": "?app=xml-worlds",
+      "evidence": "src/content/stockroom-scenes.json",
+      "implementation": "src/agent-world-legacy-xml.ts",
+      "sourceDocuments": 5,
+      "sourceRecords": 28,
+      "models": 4,
+      "gateAnimationKeys": 200,
+      "discovered": [
+        "BaseScene, test1, Suzanne1, Suzanne2 and Suzanne1bkp preserve the source XML and active records; their real X meshes open at their native pivots.",
+        "BonedGate Global contains a 24 Hz animated Armature translation, recovered as a Web kinematic track."
+      ],
+      "remaining": [
+        "The original host playing the gate animation and exact native physics remain unestablished."
+      ],
+      "verification": [
+        "test/stockroom-recovery.test.mjs",
+        "scripts/smoke-stockroom-scenes.mjs",
+        "scripts/smoke-scenenet-xml.mjs"
+      ]
+    },
+    {
+      "id": "world1-materials",
+      "phase": "ported",
+      "fidelity": "native-material-groups-and-original-terrain-textures",
+      "route": "archive-world1",
+      "evidence": "src/content/world1-native-materials.json",
+      "implementation": "src/archive-world1-scene.ts",
+      "sourceModels": 6,
+      "materialSlots": 9,
+      "nativeTextures": 2,
+      "discovered": [
+        "Both archival copies match the six TVMs. Level3.TVM embeds four wood and Slide3 material bindings.",
+        "The original elevator mesh now follows the moving collider."
+      ],
+      "remaining": [
+        "The historical assembly host and original gameplay remain unestablished. Some texture tokens have zero UV buffers."
+      ],
+      "verification": [
+        "test/stockroom-recovery.test.mjs",
+        "scripts/smoke-world1.mjs"
+      ]
     }
   ],
   "nativeParticleLibrary": {
@@ -594,8 +645,9 @@
     },
     {
       "id": "stockroom-xml-artifact",
-      "disposition": "needs-review",
-      "note": "Keep serializer evidence distinct from authored worlds."
+      "disposition": "graduated",
+      "note": "The BaseScene and test1 serialized compositions and the three Suzanne XML documents now open as editable native-source scenes.",
+      "experience": "stockroom-scenes"
     },
     {
       "id": "suzanne2-ascii",
@@ -693,7 +745,10 @@
     "date": "2026-12-13",
     "readOnly": true,
     "documentation": "docs/REVIVAL_STATUS.md",
-    "cubX3dsObjects": ["Cyl", "Box"],
+    "cubX3dsObjects": [
+      "Cyl",
+      "Box"
+    ],
     "toolkitGitRevisions": 6,
     "testWorldSubstitute": "public/assets/ports/archive-xml-dominus-bush-v1.json",
     "level3Reliefs": "public/assets/ports/arduino-native/metal03-variants-v1.json"

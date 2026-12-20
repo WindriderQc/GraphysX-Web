@@ -7,10 +7,13 @@ import {
   type AgentWorldVector3
 } from "./agent-world-runtime";
 import type { AgentWorldTextureId } from "./agent-world-textures";
+import { bonedGateTrack, matchStockroomDocument, stockroomModel } from "./stockroom-scenes";
 
 export type AgentWorldLegacyXmlOptions = {
   id?: string;
   label?: string;
+  /** Import original native coordinates and resolve pinned archive mesh paths. */
+  nativeSource?: boolean;
 };
 
 export type AgentWorldLegacyXmlConversion = {
@@ -75,21 +78,33 @@ export function convertLegacyGraphysXXml(xml: string, options: AgentWorldLegacyX
 
   const warnings: string[] = [];
   const usedIds = new Set<string>();
+  const stockroom = matchStockroomDocument(xml);
+  const native = options.nativeSource === true || Boolean(stockroom);
+  const actions = native ? nativeActionTable(document.documentElement) : new Map<number, string>();
   const entities = sourceObjects.flatMap((object, index) => {
-    const converted = convertObject(object, index, usedIds, warnings);
+    const converted = native ? convertNativeObject(object, index, usedIds, warnings, actions) : convertObject(object, index, usedIds, warnings);
     return converted ? [converted] : [];
   });
-  const id = stableId(options.id || document.documentElement.getAttribute("Name") || "legacy-graphysx-world", "legacy-graphysx-world");
+  const id = stableId(options.id || (stockroom ? "stockroom-" + stockroom.id : document.documentElement.getAttribute("Name")) || "legacy-graphysx-world", "legacy-graphysx-world");
   return {
     definition: {
       schema: GRAPHYSX_AGENT_WORLD_SCHEMA,
       id,
-      label: options.label?.trim() || `${readValue(document.documentElement, ["Name"]) || "Legacy GraphysX"} Import`,
-      environment: {
+      label: options.label?.trim() || stockroom?.label || `${readValue(document.documentElement, ["Name"]) || "Legacy GraphysX"} Import`,
+      environment: native ? {
+        background: "#162b3b",
+        ground: { visible: false, size: 100, color: "#15282d", grid: false, gridColor: "#4a8f98" },
+        envelope: { cameraFar: 2000, fogNear: 600, fogFar: 1800 },
+        physics: { gravity: [0, -9.81, 0] },
+      } : {
         background: "#07131d",
         ground: { visible: true, size: 48, color: "#15282d", grid: true, gridColor: "#4a8f98" }
       },
-      entities
+      entities: native ? [
+        { id: uniqueLegacyId("archive-xml-fill", usedIds), type: "ambient-light", label: "Lumière de lecture", intensity: 1.2, material: { color: "#ffffff" } },
+        { id: uniqueLegacyId("archive-xml-key", usedIds), type: "directional-light", label: "Lumière principale", intensity: 2.4, transform: { position: [20, 40, 30] }, material: { color: "#ffffff" } },
+        ...entities,
+      ] : entities
     },
     sourceEntityCount: sourceObjects.length,
     convertedEntityCount: entities.length,
@@ -164,10 +179,8 @@ function convertObject(object: Element, index: number, usedIds: Set<string>, war
   const typeCode = readLegacyTypeCode(object);
   const sourceName = readValue(object, ["Name"]) || `Legacy Object ${index + 1}`;
   const baseId = stableId(sourceName, `legacy-object-${index + 1}`);
-  let id = baseId;
-  for (let suffix = 2; usedIds.has(id); suffix += 1) id = `${baseId}-${suffix}`.slice(0, 80);
+  const id = uniqueLegacyId(baseId, usedIds);
   if (id !== baseId) warnings.push(`${sourceName}: duplicate legacy Name assigned stable id ${id}`);
-  usedIds.add(id);
   const position = readVector(object, "Pos", [0, 0, 0]);
   const rotation = readVector(object, "Rot", [0, 0, 0]);
   const scale = readVector(object, "Scale", [1, 1, 1]).map((value) => Math.max(0.001, Math.abs(value))) as AgentWorldVector3;
@@ -208,6 +221,90 @@ function convertObject(object: Element, index: number, usedIds: Set<string>, war
     visible: enabled,
     tags
   };
+}
+
+function uniqueLegacyId(baseId: string, usedIds: Set<string>): string {
+  let id = baseId;
+  for (let suffix = 2; usedIds.has(id); suffix++) {
+    const ending = "-" + suffix;
+    id = baseId.slice(0, 80 - ending.length) + ending;
+  }
+  usedIds.add(id);
+  return id;
+}
+
+function nativeActionTable(root: Element): Map<number, string> {
+  const header = readValue(root, ["ActionsHeader", "Actions"]);
+  const objectLine = header.split(/\r?\n/).find(line => /\b0\s*=/.test(line)) ?? "";
+  return new Map([...objectLine.matchAll(/\b(\d+)\s*=\s*([A-Z][A-Z0-9_]*)/g)].map(match => [Number(match[1]), match[2]]));
+}
+
+/** Read the original per-document type table, model origin, and native dimensions. */
+function convertNativeObject(object: Element, index: number, usedIds: Set<string>, warnings: string[], actions: Map<number, string>): AgentWorldEntityDefinition {
+  const rawType = readValue(object, ["Type"]), sourceName = readValue(object, ["Name"]) || `Legacy Object ${index + 1}`;
+  const action = actions.get(Number(rawType)) ?? rawType.toUpperCase();
+  const geom = readGeometryCode(readValue(object, ["Geom", "Geometry"]));
+  const baseId = stableId(sourceName, `legacy-object-${index + 1}`), id = uniqueLegacyId(baseId, usedIds);
+  if (id !== baseId) warnings.push(`${sourceName}: duplicate legacy Name assigned stable id ${id}`);
+  const sourcePosition = readVector(object, "Pos", [0, 0, 0]), sourceRotation = readVector(object, "Rot", [0, 0, 0]);
+  const position: AgentWorldVector3 = [sourcePosition[0], sourcePosition[1], -sourcePosition[2]];
+  const rotationDegrees: AgentWorldVector3 = [-sourceRotation[0], -sourceRotation[1], sourceRotation[2]];
+  const size = readVector(object, "Scale", [1, 1, 1]).map(value => Math.max(.001, Math.abs(value))) as AgentWorldVector3;
+  const visible = booleanValue(readValue(object, ["Enabled", "bEnable"]), true);
+  const mass = Math.max(0, finiteNumber(readValue(object, ["masse", "Mass"]), 0));
+  const controlled = booleanValue(readValue(object, ["MeshControlled"]), false);
+  const newton = legacyPhysicsMaterialCode(readValue(object, ["NewtonMat", "iNewtonMat"]));
+  const meshPath = readValue(object, ["PathToMesh"]), textureName = readValue(object, ["TextureName"]);
+  const texture = textureName.toLowerCase() === "zack.jpg" ? "zack" : legacyTextureId(textureName);
+  const material: AgentWorldEntityDefinition["material"] = {
+    color: texture ? "#ffffff" : "#d2d8da", roughness: .65, ...(texture ? { texture: { id: texture } } : {}),
+  };
+  const base: AgentWorldEntityDefinition = {
+    id, label: id === baseId ? sourceName : sourceName + " · " + (index + 1), type: "group", visible,
+    transform: { position, rotationDegrees, scale: size },
+    tags: ["legacy-xml", "native-source", "legacy:source-index-" + index, "legacy:source-name-" + sourceName.slice(0, 100), "legacy:action-" + action.toLowerCase(), "legacy:type-" + rawType.slice(0, 20),
+      "legacy:mass-" + mass, "legacy:mesh-controlled-" + controlled, "legacy:newton-" + newton,
+      ...(meshPath ? ["legacy-mesh:" + meshPath.replace(/\\/g, "/").slice(-85)] : []),
+      ...(textureName ? ["legacy-texture:" + textureName.slice(0, 50)] : [])],
+  };
+  const physical = action.startsWith("PHYSIC") || action === "PHYSPRIMITIVE";
+  const physics: AgentWorldPhysics | undefined = physical ? {
+    mode: action === "PHYSICXSTATIC" || mass === 0 ? "static" : controlled ? "kinematic" : "dynamic",
+    mass, material: legacyPhysicsMaterialName(newton, 0),
+  } : undefined;
+  const model = meshPath ? stockroomModel(meshPath) : undefined;
+  if (model) {
+    const collider = physics?.mode === "static" ? "trimesh" : model.vertices <= 8192 ? "convex-hull" : "auto";
+    const [width, height, depth] = model.bounds.size;
+    const animated = model.name === "boned-gate" && physics?.mode === "kinematic";
+    return {
+      ...base, type: "model", asset: { url: model.url, format: "graphysx-mesh-json" },
+      geometry: { width, height, depth }, tags: [...base.tags!, "stockroom-model:" + model.name],
+      ...(physics ? { physics: { ...physics, collider } } : {}),
+      ...(animated ? { behaviors: [bonedGateTrack(position, size)] } : {}),
+    };
+  }
+  if (action === "BILLBOARD") {
+    // Native TV3D's bottom-center billboard pivot was measured in StockRoom.
+    return {
+      ...base, type: "plane", geometry: { width: size[0], depth: size[1] },
+      transform: { position: [position[0], position[1] + size[1] / 2, position[2]], rotationDegrees: [90, 0, 0], scale: [1, 1, 1] },
+      material: { ...material, side: "double" },
+    };
+  }
+  const kind = action === "PRIMITIVE" || action === "PHYSPRIMITIVE"
+    ? ["CUBE", "SPHERE", "CYLINDER", "CONE"][geom] : action.replace(/^PHYSIC/, "");
+  let primitive: Pick<AgentWorldEntityDefinition, "type" | "geometry"> | undefined;
+  if (kind === "CUBE") primitive = { type: "box", geometry: { width: size[0], height: size[1], depth: size[2] } };
+  if (kind === "SPHERE") primitive = { type: "sphere", geometry: { radius: size[0], radialSegments: 24 } };
+  if (kind === "CYLINDER" || kind === "CONE") primitive = { type: kind === "CONE" ? "cone" : "cylinder", geometry: { radius: size[0], height: size[1], radialSegments: 12 } };
+  if (kind === "FLOOR") primitive = { type: "plane", geometry: { width: size[0], depth: size[2] } };
+  if (primitive && !meshPath) {
+    if (kind === "CYLINDER" || kind === "CONE") rotationDegrees[2] -= 90;
+    return { ...base, ...primitive, transform: { position, rotationDegrees, scale: [1, 1, 1] }, material, ...(physics ? { physics } : {}) };
+  }
+  warnings.push(`${sourceName}: native ${action} reference retained without a confirmed model (${meshPath || "no mesh path"})`);
+  return { ...base, tags: [...base.tags!, "legacy:unresolved-model"] };
 }
 
 function exportEntity(entity: AgentWorldEntityDefinition, warnings: AgentWorldLegacyXmlExportWarning[]): string | null {

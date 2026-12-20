@@ -44,6 +44,7 @@ import {
   type ArchiveWorld1MeshRecord,
 } from "./archive-world1-manifest";
 import type { PlatformHost } from "./platform-host";
+import nativeMaterials from "./content/world1-native-materials.json";
 
 export const WORLD1_SCENE_ID = "archive-world1";
 
@@ -70,7 +71,7 @@ const flipZ = (z: number): number => 2 * MIRROR_Z - z;
 export const WORLD1_PROVENANCE = {
   source: "src/content/world1-level.json (Level3.TVM assembly)",
   sha256: ARCHIVE_WORLD1_SHA256,
-  faithful: "all six decoded meshes at native span; anchors computed from decoded bounds",
+  faithful: "six original TVM meshes at native span with their source material groups, Float32 UVs, wood.jpg and Slide3.png; anchors from the recovered bounds",
   adapted:
     "one world mirror about the shared z-centre (loader handedness); inferred slab collision with hole openings kept clear; elevator motion between its two decoded levels; holes as ordered checkpoints",
   absent: "no recorded spawn, camera, timer or rings — spawn is the column above hole-1, and none of the rest is imitated",
@@ -78,23 +79,30 @@ export const WORLD1_PROVENANCE = {
 
 function buildDefinition(): AgentWorldDefinition {
   const entities: AgentWorldEntityDefinition[] = [];
+  const holes = [record("hole-1"), record("hole-2")];
+  const elevator = record("elevator");
+  const [ex, ey, ez] = centre(elevator);
+  const elevatorSpan = (holes[1].bounds.min[1] - ey) * 0.5;
+  const elevatorMotion = { type: "bob" as const, axis: "y" as const, amplitude: Math.abs(elevatorSpan), frequencyHz: 0.12 };
 
   // ---- the six recovered meshes, assembled ------------------------------------------
   for (const mesh of ARCHIVE_WORLD1_MESHES) {
-    const [cx, cy, cz] = centre(mesh);
+    const native = nativeMaterials.models.find(record => record.role === mesh.role);
+    if (!native) throw new Error("Missing World 1 native material record: " + mesh.role);
+    const [cx, cy, cz] = native.bounds.min.map((value, axis) => (value + native.bounds.max[axis]) / 2);
     entities.push({
       id: mesh.id,
       type: "model",
       label: `${mesh.role} (${mesh.source})`,
       transform: { position: [cx, cy, flipZ(cz)] },
-      asset: { id: mesh.id, url: mesh.url, format: "graphysx-mesh-json", fitSize: mesh.nativeFitSize },
+      asset: { id: mesh.id, url: native.url, format: "graphysx-mesh-json", fitSize: native.nativeFitSize },
+      ...(mesh.role === "elevator" ? { behaviors: [elevatorMotion] } : {}),
       // Collision is the slab field below; the meshes are the faithful visual layer.
       tags: ["world1", "archive-mesh", mesh.role],
     });
   }
 
   // ---- inferred collision: the slab field, with hole openings kept clear ------------
-  const holes = [record("hole-1"), record("hole-2")];
   const openings = holes.map((hole) => ({
     minX: hole.bounds.min[0] + 1.5,
     maxX: hole.bounds.max[0] - 1.5,
@@ -124,9 +132,6 @@ function buildDefinition(): AgentWorldDefinition {
   }
 
   // ---- the elevator: kinematic, riding between its two decoded levels --------------
-  const elevator = record("elevator");
-  const [ex, ey, ez] = centre(elevator);
-  const elevatorSpan = (holes[1].bounds.min[1] - ey) * 0.5;
   entities.push({
     id: "world1-elevator-body",
     type: "box",
@@ -135,7 +140,9 @@ function buildDefinition(): AgentWorldDefinition {
     geometry: { width: elevator.bounds.size[0], height: 0.4, depth: elevator.bounds.size[2] },
     material: { color: "#3b4f63", roughness: 0.4, metalness: 0.3 },
     physics: { mode: "kinematic" },
-    behaviors: [{ type: "bob", axis: "y", amplitude: Math.abs(elevatorSpan), frequencyHz: 0.12 }],
+    behaviors: [elevatorMotion],
+    visible: false,
+    castShadow: false,
     tags: ["world1", "elevator"],
   });
 

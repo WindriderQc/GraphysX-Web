@@ -5,6 +5,15 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## StockRoom, BonedGate et World1
+
+Les cinq documents de l’éditeur SceneNET ouvrent leurs 28 objets actifs depuis
+Mondes XML, et leur import utilise les modèles X à leur pivot. Suzanne2 retrouve
+les 200 clés de la porte BonedGate. Les six TVM de World1 retrouvent leurs
+neuf groupes de matériaux, ainsi que les images wood.jpg et Slide3.png du terrain.
+Le modèle visible de l’ascenseur suit son déplacement physique.
+[Sources, adaptations et reproduction](STOCKROOM_SCENES_REVIVAL.md).
+
 ## Ethan et le NavMesh de BallZ18
 
 Les deux entrées de Level01 retrouvent Ethan, ses textures, sa marche et son

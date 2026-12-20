@@ -163,6 +163,8 @@ export async function productAssetManifest() {
   // than the asset catalog (they are a world, not palette vocabulary), so the release
   // manifest scrapes that module the same way it scrapes the level styles.
   for (const url of await anyAssetLiterals("src/archive-world1-manifest.ts")) wanted.add(url);
+  for (const url of await anyAssetLiterals("src/content/world1-native-materials.json")) wanted.add(url);
+  for (const url of await anyAssetLiterals("src/content/stockroom-scenes.json")) wanted.add(url);
   // Complete TVA rigs load only on the CubZ route; their source data is not JS boot code.
   for (const url of await anyAssetLiterals("src/cubz-menu-scene.ts")) wanted.add(url);
   for (const url of await anyAssetLiterals("src/cubx-atmel-scene.ts")) wanted.add(url);
