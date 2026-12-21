@@ -91,6 +91,8 @@ export function createSatelliteScreen(): SatelliteScreen {
       mesh.position.copy(satellitePosition).addScaledVector(toCamera, Math.min(0.35, distance * 0.35));
       mesh.position.y += 0.1;
       camera.getWorldQuaternion(mesh.quaternion);
+      // Readable at any distance: the panel keeps about the size it has at 1.2 m.
+      mesh.scale.setScalar(Math.max(1, mesh.position.distanceTo(cameraPoint) / 1.2));
     },
     dispose() {
       texture.dispose();

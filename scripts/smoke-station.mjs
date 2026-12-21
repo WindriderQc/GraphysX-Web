@@ -38,6 +38,12 @@ try {
   const second = await page.evaluate(() => window.graphysxStation.state());
   assert.ok(second.frames > first.frames, "the frame loop keeps running");
   assert.equal(second.lot, "NVR-C7");
+  // Scale and real sky (after the first headset test): the Earth far and planet-sized, the Moon
+  // in true proportion, the station a model; ArtX's stars, figures and four planets placed.
+  assert.deepEqual(second.scale, { earthRadius: 24, earthDistance: 126, moonRadius: 6.552, stationSpan: 3.4 });
+  assert.equal(second.sky.figures, 5);
+  assert.ok(second.sky.stars >= 60);
+  assert.deepEqual(second.sky.planets.map((planet) => planet.id), ["venus", "mars", "jupiter", "saturn"]);
   // Entry scene (lot NVR-C7): it starts in the dark and ends; a capture mid-way for the eye.
   assert.ok(first.intro < 1, `the entry scene is playing (${first.intro})`);
   await page.waitForFunction(() => window.graphysxStation.state().intro >= 0.45, null, { timeout: SMOKE_TIMEOUT });
@@ -147,16 +153,25 @@ try {
   assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), null);
   assert.equal(await page.evaluate(() => window.graphysxStation.openSatellite("nope")), false);
   await page.evaluate(() => { window.graphysxStation.zoom(1000); });
-  assert.equal(await page.evaluate(() => window.graphysxStation.state().nav.distance), 0.6);
+  const limits = opened.limits;
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().nav.distance), limits.min);
   await page.evaluate(() => { window.graphysxStation.zoom(0.0001); window.graphysxStation.zoom(1.6); window.graphysxStation.orbit(1.2, 0.3); });
   const zoomed = await page.evaluate(() => window.graphysxStation.state().nav);
-  assert.ok(Math.abs(zoomed.distance - 3.5 / 1.6) < 1e-9, `zoom from the far cap: ${zoomed.distance}`);
+  assert.ok(Math.abs(zoomed.distance - limits.max / 1.6) < 1e-9, `zoom from the far cap: ${zoomed.distance}`);
   assert.ok(Math.abs(zoomed.yaw - opened.yaw - 1.2) < 1e-9 && Math.abs(zoomed.pitch - opened.pitch - 0.3) < 1e-9, "orbit around the station");
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(ART, "station-orbited.png") });
   assert.equal(await page.evaluate(() => window.graphysxStation.focusEarth()), true);
   await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "earth" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
   await page.screenshot({ path: path.join(ART, "station-earth-focus.png") });
+  // Far out behind the seat, looking back at the Earth: the Moon shows as a ball, in proportion.
+  await page.evaluate(() => {
+    const nav = window.graphysxStation.state().nav;
+    window.graphysxStation.orbit(-nav.yaw, Math.asin(-32 / Math.hypot(32, 122)) - nav.pitch);
+    window.graphysxStation.zoom(1e-6);
+  });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(ART, "station-moon-ball.png") });
   assert.equal(await page.evaluate(() => window.graphysxStation.surface()), true);
   assert.equal(await page.evaluate(() => window.graphysxStation.state().nav.moving), true);
   await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.home && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
