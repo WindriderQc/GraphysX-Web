@@ -622,7 +622,9 @@ if (appParam === "quest3") {
         sceneBrowser?.setEnabled(false);
         showroomEnvironment?.(); showroomEnvironment = null;
         const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", id);
-        const profile = new URLSearchParams(location.search).get("profile"); if (profile) destination.searchParams.set("profile", profile);
+        const requested = new URLSearchParams(location.search);
+        const profile = requested.get("profile"); if (profile) destination.searchParams.set("profile", profile);
+        if (profile === "scene3d-suzanne2" && requested.get("gate") === "animated") destination.searchParams.set("gate", "animated");
         if (explicitStore) destination.searchParams.set("store", explicitStore);
         history.replaceState(null, "", destination.pathname + destination.search);
         void import("./native-games-app").then(({ mountNativeGames }) => {

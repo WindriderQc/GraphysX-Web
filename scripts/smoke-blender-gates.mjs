@@ -120,10 +120,16 @@ try {
   assert.equal(original.physics.mode,"dynamic");
   assert.ok(!original.behaviors?.length);
   await page.selectOption("[data-ng-gate-mode]","animated");
-  await page.waitForFunction(()=>{
+  const animatedReady=()=>page.waitForFunction(()=>{
     const api=window.__GRAPHYSX__,gate=api?.query({ids:["suzanne2-boned-gate"]})[0];
     return JSON.parse(window.render_game_to_text?.()??"{}").application?.ready&&gate?.physics?.mode==="kinematic"&&gate.physics.collider?.effective==="convex-hull";
   });
+  await animatedReady();
+  assert.equal(new URL(page.url()).searchParams.get("gate"),"animated");
+  await page.reload();
+  await animatedReady();
+  assert.equal(new URL(page.url()).searchParams.get("gate"),"animated");
+  assert.equal(await page.locator("[data-ng-gate-mode]").inputValue(),"animated");
   await page.click("[data-ng-play]");
   const race=await measure("suzanne2-boned-gate",200);
   const rules=await page.evaluate(()=>window.__GRAPHYSX__.rules.status());
