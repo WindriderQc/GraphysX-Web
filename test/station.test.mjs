@@ -361,3 +361,30 @@ test("the ISS's TLE: epoch read from line 1, malformed bodies refused, altitude 
   assert.ok(Math.abs(drawnRadius(6371 + 420, 3.2) - 3.2 * (1 + (3 * 420) / 6371)) < 1e-9);
   assert.equal(drawnRadius(6000, 3.2), 3.2, "never below the surface");
 });
+
+test("the ISS uses the newest matching Core observation and never falls back to another origin", async (t) => {
+  const { readIssTle, ISS_TLE_URL } = await importBrowserModule(new URL("../src/station/iss.ts", import.meta.url));
+  const tle1 = "1 25544U 98067A   26354.41562872  .00003729  00000+0  73459-4 0  9997";
+  const tle2 = "2 25544  51.6318  98.3758 0006892 148.4938 211.6465 15.49931469600628";
+  const iss = { noradId: "25544", tle1, tle2 };
+  const data = [
+    null, { payload: { ...iss, noradId: "12345" } },
+    { payload: { ...iss, tle2: tle2.replace("25544", "12345") } },
+    { payload: { ...iss, tle1: "1 25544U" } },
+    { payload: iss }, { payload: { ...iss, tle1: tle1.replace("26354", "26231") } },
+  ];
+  const replies = [
+    Response.json({ status: "success", data }), Response.json({ status: "success", data: data.slice(0, 4) }),
+    Response.json({ status: "error", data }), new Response(null, { status: 503 }), new Response("standalone"),
+  ];
+  const fetch = t.mock.method(globalThis, "fetch", async () => replies.shift());
+  assert.equal(await readIssTle("core"), `${tle1}\n${tle2}`);
+  for (let i = 0; i < 3; i++) assert.equal(await readIssTle("core"), null);
+  assert.equal(fetch.mock.callCount(), 4);
+  for (const call of fetch.mock.calls) {
+    assert.equal(call.arguments[0], "/api/data-toolbox/live-data/satellites/latest?limit=100");
+    assert.equal(call.arguments[1].mode, "same-origin");
+  }
+  assert.equal(await readIssTle("sbqc"), "standalone");
+  assert.equal(fetch.mock.calls[4].arguments[0], ISS_TLE_URL);
+});

@@ -2,12 +2,14 @@ import {
   BoxGeometry, BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, Line, LineBasicMaterial, Mesh, MeshStandardMaterial,
   PlaneGeometry, Quaternion, SRGBColorSpace, Sprite, SpriteMaterial, Vector3, DoubleSide,
 } from "three";
+// Core relays only the entry and its declared static module dependencies.
+import * as sat from "satellite.js";
 
 /**
  * The real ISS on its real orbit (Nestor VR, requested after the first headset test).
  *
- * Same source and method as the Family ISS Live scene (`src/family-iss-scene.ts`): the TLE from
- * the SBQC proxy of Celestrak (`https://specialblend.ca/api/tle`), propagated with SGP4
+ * Core supplies the stored satellite feed. Standalone pages use the same SBQC proxy of
+ * Celestrak as Family ISS Live. In both cases the TLE is propagated with SGP4
  * (satellite.js) at wall-clock time. A TLE older than 48 hours is shown as stale (dimmed and
  * labelled); without one the ISS is not drawn at all, never guessed.
  *
@@ -79,14 +81,37 @@ function label(text: string): Sprite {
   return sprite;
 }
 
-type SatelliteModule = typeof import("satellite.js");
+type IssSource = "core" | "sbqc";
+
+/** Core's latest feed is newest first. Keep both lines from the same ISS observation. */
+export async function readIssTle(source: IssSource): Promise<string | null> {
+  if (source === "sbqc") {
+    const response = await fetch(ISS_TLE_URL, { headers: { accept: "text/plain" } });
+    return response.ok ? response.text() : null;
+  }
+  const response = await fetch("/api/data-toolbox/live-data/satellites/latest?limit=100", {
+    mode: "same-origin", headers: { accept: "application/json" },
+  });
+  if (!response.ok) return null;
+  const body = await response.json();
+  if (body?.status !== "success" || !Array.isArray(body.data)) return null;
+  for (const row of body.data) {
+    const payload = row?.payload;
+    if (String(payload?.noradId) !== "25544") continue;
+    const { tle1, tle2 } = payload;
+    if (typeof tle1 !== "string" || typeof tle2 !== "string") continue;
+    if (!/^1 25544[A-Z ]/.test(tle1) || !tle2.startsWith("2 25544 ") || /[\r\n]/.test(tle1 + tle2)) continue;
+    const text = `${tle1}\n${tle2}`;
+    if (parseTle(text)) return text;
+  }
+  return null;
+}
 
 export interface RealIss {
   /** Add to the Earth's group (local units, unrotated): the module applies the Earth's rotation. */
   group: Group;
   setTle(text: string, nowMs: number): Promise<boolean>;
-  /** Fetch the TLE from the SBQC proxy. */
-  load(nowMs: number): Promise<boolean>;
+  load(nowMs: number, source: IssSource): Promise<boolean>;
   /** Place the ISS for this instant and this Earth orientation. */
   update(nowMs: number, earthRotation: Quaternion): void;
   reading(): IssReading;
@@ -125,18 +150,12 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17): RealI
   path.frustumCulled = false;
   group.add(path);
 
-  let sat: SatelliteModule | null = null;
-  let satrec: import("satellite.js").SatRec | null = null;
+  let satrec: sat.SatRec | null = null;
   let epochMs: number | null = null;
   let status: IssStatus = "loading";
   const current: IssReading = { status, epoch: null, ageHours: null, latDeg: null, lonDeg: null, altKm: null };
   const point = new Vector3();
   const next = new Vector3();
-
-  async function ensureLibrary(): Promise<SatelliteModule> {
-    sat ??= await import("satellite.js");
-    return sat;
-  }
 
   function eciToLocal(position: { x: number; y: number; z: number }, gmst: number, rotation: Quaternion, out: Vector3): Vector3 {
     const cosG = Math.cos(gmst), sinG = Math.sin(gmst);
@@ -147,7 +166,7 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17): RealI
   }
 
   function propagate(nowMs: number): { x: number; y: number; z: number } | null {
-    if (!sat || !satrec) return null;
+    if (!satrec) return null;
     const result = sat.propagate(satrec, new Date(nowMs));
     const position = result && typeof result.position === "object" ? result.position : null;
     return position && Number.isFinite(position.x) ? position : null;
@@ -158,26 +177,24 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17): RealI
     async setTle(text, nowMs) {
       const parsed = parseTle(text);
       if (!parsed) return false;
-      const library = await ensureLibrary();
-      const record = library.twoline2satrec(parsed.line1, parsed.line2);
+      const record = sat.twoline2satrec(parsed.line1, parsed.line2);
       if (!record || record.error) return false;
       satrec = record;
       epochMs = parsed.epochMs;
       status = nowMs - parsed.epochMs > ISS_STALE_HOURS * 3600000 ? "stale" : "fresh";
       return true;
     },
-    async load(nowMs) {
+    async load(nowMs, source) {
       try {
-        const response = await fetch(ISS_TLE_URL, { headers: { accept: "text/plain" } });
-        if (!response.ok) throw new Error(String(response.status));
-        if (await this.setTle(await response.text(), nowMs)) return true;
+        const text = await readIssTle(source);
+        if (text && await this.setTle(text, nowMs)) return true;
       } catch { /* No TLE: the ISS is not drawn. */ }
       if (!satrec) status = "unavailable";
       return false;
     },
     update(nowMs, earthRotation) {
       const position = propagate(nowMs);
-      if (!position || !sat) {
+      if (!position) {
         group.visible = false;
         Object.assign(current, { status, latDeg: null, lonDeg: null, altKm: null });
         return;
