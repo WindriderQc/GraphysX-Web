@@ -64,6 +64,7 @@ const RULES = [
   { match: /^scripts\/(?:audit-cubz-buttons|vendor-cubz-button-references)\.mjs$/, checks: [], label: "read-only CubZ source verification and export", deploy: false },
   { match: /^scripts\/audit-atmel-rtc\.mjs$/, checks: [], label: "read-only Atmel firmware verification", deploy: false },
   { match: /^scripts\/audit-scene3d-layouts\.mjs$/, checks: [], label: "read-only Scene3D layout verification", deploy: false },
+  { match: /^scripts\/audit-world1-gate-hosts\.mjs$/, checks: [], label: "read-only World1 and BonedGate source verification", deploy: false },
   { match: /^src\/(?:scene3d-race-options\.ts|content\/scene3d-layout-sources\.json)$/, checks: ["scene3d-race-options", "native-gameplay", "roundtrip"], label: "Scene3D authored race options and Studio persistence", deploy: true },
   { match: /^(?:src\/(?:atmel-rtc\.ts|content\/atmel-(?:rtc|io-controls)-source\.json|cubx-atmel-app\.ts)|scripts\/vendor-atmel-io-controls\.mjs|public\/assets\/ports\/atmel-io-(?:open|closed)-v1\.json)$/, checks: ["device-lab", "cubx-atmel", "studio-simple", "roundtrip"], label: "Atmel firmware simulation and archive entry", deploy: true },
   { match: /^(?:src\/archive-xml-worlds-(?:app|scene)\.ts|public\/assets\/ports\/archive-xml-(?:worlds(?:-v2)?|dominus-bush-v1)\.json|scripts\/(?:archive-xml-source|vendor-xml-worlds)\.mjs)$/, checks: [...family("xml-worlds"), "stockroom-scenes", "studio-simple", "my-creations", "roundtrip"], label: "archived XML documents and Studio handoff", deploy: true },

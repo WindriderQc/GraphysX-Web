@@ -46,6 +46,10 @@ test("World1 is a disjoint exact-coordinate partition of the master triangles an
 });
 
 test("the three recovered Blender studies retain source pivots, keyed motion and every published model", async () => {
+  const lineage = json("src/content/blender-gate-studies.json").xLineage;
+  assert.equal(lineage.sameLocalMeshAndFrame,true);
+  assert.equal(lineage.bodyAnimation,false);
+  assert.equal(lineage.animatedSha256,json("src/content/stockroom-scenes.json").gateAnimation.sha256);
   assert.deepEqual(GATE_STUDIES.map(study => study.objects.length),[8,12,12]);
   assert.deepEqual(GATE_STUDIES.map(study => study.animation.positions.length),[100,251,201]);
   assert.deepEqual(GATE_STUDIES.map(study => study.animation.owner),["GateBlock","GateBlock","Armature"]);
@@ -53,6 +57,8 @@ test("the three recovered Blender studies retain source pivots, keyed motion and
   for (const study of GATE_STUDIES) {
     const document = buildGateStudy(study);
     assert.equal(study.fps,24);
+    assert.equal(study.xVertexCorrespondence.matched,96);
+    assert.ok(study.xVertexCorrespondence.maxDistance<.000002);
     assert.equal(document.entities.filter(entity => entity.type === "model").length,study.objects.length);
     for (const object of study.objects) {
       assert.ok(published.has(object.url));

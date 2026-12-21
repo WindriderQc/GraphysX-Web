@@ -81,10 +81,19 @@ try {
     }, 160, 2);
     // Settle above the lower landing; the rider stays on the moving source platform.
     const settled = drive(second, () => Math.abs(ball().physics.linearVelocity[0]) < .5 && Math.abs(ball().physics.linearVelocity[2]) < .5, 60, 1);
-    const docked = until(() => Math.abs(position("world1-elevator")[2] - elevatorStart[2]) > 18.9, 1300);
+    // Balance the ball on the moving platform using the same controls as on
+    // the plates. A sphere can roll off a flat translating surface.
+    const arrived = () => Math.abs(position("world1-elevator")[2] - elevatorStart[2]) > 18.9;
+    for (let i=0; i<1300 && !arrived(); i+=5) {
+      const lift = position("world1-elevator");
+      steer([second[0],0,lift[2]-.75],3.5);
+      tick(5);
+      if (i%120===0) trace.push(state());
+    }
+    const docked = arrived();
     const dock = state();
     const carriedDistance = Math.abs(dock.p[2] - second[2]);
-    const onDeck = drive([second[0], 0, dock.lift[2] - 9], () => ball().position[2] < dock.lift[2] - 7, 310, 4);
+    const onDeck = drive([second[0], 0, dock.lift[2] - 9], () => ball().position[2] < dock.lift[2] - 7 && ball().position[1] > -10, 310, 4);
     const finish = position("world1-finish-gate");
     const crossing = drive([second[0], 0, finish[2]], () => Math.abs(ball().position[2] - finish[2]) < .7 && Math.abs(ball().physics.linearVelocity[2]) < 1, 400, 5);
     const win = drive(finish, () => api.rules.status().phase === "complete", 900, 7);

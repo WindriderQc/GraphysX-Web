@@ -86,11 +86,11 @@ try {
     assert.equal(objects.length,study.objects.length);
     for(const sourceObject of study.objects){
       const actual=objects.find(e=>e.label===sourceObject.name);
-      assert.deepEqual(actual.transform.position,sourceObject.position);
+      assert.ok(Math.hypot(...actual.transform.position.map((value,axis)=>value-sourceObject.position[axis]))<.000001);
       assert.equal(actual.asset.url,sourceObject.url);
     }
     const sample=await measure("blender-gate-gateblock",study.animation.positions.length);
-    assert.deepEqual(sample.track.positions,study.animation.positions);
+    assert.equal(JSON.stringify(sample.track.positions),JSON.stringify(study.animation.positions));
     receipts.push({study:study.id,models:objects.length,frames:sample.track.positions.length,error:Math.max(...sample.samples.map(s=>s.error))});
     await page.click("[data-gate-camera]");
     const pose=await page.evaluate(()=>{

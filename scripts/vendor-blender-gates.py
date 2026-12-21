@@ -116,11 +116,13 @@ def action_info(action):
         for curve in action.fcurves]}
 
 
-def export_study(id, label, path, evidence, expected, check):
+def export_study(id, label, path, evidence, expected, check, x_vertices):
     assert hash_file(path) == expected, 'Unexpected source revision: ' + path
     bpy.ops.wm.open_mainfile(filepath=path, load_ui=False)
     scene = bpy.context.scene
     gate = scene.objects['GateBlock']
+    distances = [min((point - vertex.co).length for vertex in gate.data.vertices) for point in x_vertices]
+    assert len(x_vertices) == 96 and max(distances) < .000002, label + ' differs from the X source lineage'
     actor = gate if gate.animation_data and gate.animation_data.action else gate.parent
     assert actor and actor.animation_data and actor.animation_data.action
     action = actor.animation_data.action
@@ -155,6 +157,7 @@ def export_study(id, label, path, evidence, expected, check):
     return {
         'id': id, 'label': label, 'source': evidence, 'sha256': expected,
         'fps': fps, 'firstFrame': first, 'lastFrame': last, 'objects': objects,
+        'xVertexCorrespondence': {'matched': len(distances), 'maxDistance': max(distances)},
         'animation': {'owner': actor.name, 'sourceAction': action_info(action), 'positions': positions},
         'camera': {'position': web(camera.matrix_world.to_translation()), 'forward': web(forward),
                    'up': web(quat * Vector((0, 1, 0))), 'fov': math.degrees(angle),
@@ -169,6 +172,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--archive', default='C:/Users/Yanik/codes/GraphysX')
     parser.add_argument('--models', default='E:/Media/Datalake/blenderModel')
+    parser.add_argument('--stockroom', default='E:/Media/Datalake/Tech/Repos/GraphysX/StockRoom')
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
     backup = 'Archive/bckup/BallZ2015.bckup/Media/Blender/Scene1.blend1'
@@ -180,9 +184,27 @@ def main():
         ('scene2', 'Scene2 · Armature', os.path.join(args.models, 'Scene2.blend'), 'Datalake/blenderModel/Scene2.blend',
          'a3b373fa5fc4627417b334274fa9bcfd81c87dd07db4fc5e05e81d45e486aa14'),
     ]
-    studies = [export_study(*(row + (args.check,))) for row in sources]
+    boned = os.path.join(args.stockroom, 'BonedGate.x')
+    body = os.path.join(args.stockroom, 'BonedGateBody.x')
+    with open(boned, 'r') as handle:
+        boned_text = handle.read()
+    with open(body, 'r') as handle:
+        body_text = handle.read()
+    mesh_pattern = r'Mesh \{ // GateBlock mesh\s+(\d+);([\s\S]+?)\n\s*MeshNormals'
+    frame_pattern = r'Frame GateBlock \{\s*FrameTransformMatrix \{\s*([\s\S]*?);;\s*\}'
+    boned_match = re.search(mesh_pattern, boned_text)
+    body_match = re.search(mesh_pattern, body_text)
+    assert re.sub(r'\s', '', boned_match.group(0)) == re.sub(r'\s', '', body_match.group(0))
+    assert re.sub(r'\s', '', re.search(frame_pattern, boned_text).group(1)) == re.sub(r'\s', '', re.search(frame_pattern, body_text).group(1))
+    assert 'AnimationSet Global' in boned_text and 'AnimationSet' not in body_text
+    x_vertices = []
+    for line in boned_match.group(2).strip().splitlines()[:int(boned_match.group(1))]:
+        x_vertices.append(Vector([float(value) for value in line.strip().split(';')[:3]]))
+    studies = [export_study(*(row + (args.check, x_vertices))) for row in sources]
     publish('src/content/blender-gate-studies.json', {
         'schema': 'graphysx.blender-gate-studies/v1', 'coordinates': 'Blender (x,y,z) to Web (x,z,-y)',
+        'xLineage': {'animatedSha256': hash_file(boned), 'bodySha256': hash_file(body),
+                     'sameLocalMeshAndFrame': True, 'bodyAnimation': False},
         'studies': studies,
     }, args.check)
     for study in studies:
