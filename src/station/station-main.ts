@@ -391,8 +391,10 @@ const panel = new Mesh(
   new MeshBasicMaterial({ map: panelTexture, transparent: true, depthWrite: false }),
 );
 panel.name = "Station.Panel";
-panel.position.set(0, -0.42, -0.7);
-panel.rotation.x = -0.45;
+// Fifth headset test: the dashboard sat in the middle of the view. Lower and to the right,
+// turned toward the eyes.
+panel.position.set(0.3, -0.52, -0.6);
+panel.rotation.set(-0.5, -0.45, 0, "YXZ");
 rig.add(panel);
 
 // Navigation buttons under the dashboard (third headset test: "hard to backtrack"), aimed and
@@ -460,10 +462,12 @@ rig.add(xrInput.group);
 // A held pinch: what it grabbed, and where the hand was (in the tracking space of the rig).
 type Hold = {
   mode: "turn" | "satellite" | "module" | "station" | "beacon" | "earth" | "iss" | "home" | "button";
-  anchor: Object3D; start: Vector3; last: Vector3; at: number; target?: string;
+  /** `smooth` follows the hand through a short low-pass filter: tracked fingers jitter by millimetres. */
+  anchor: Object3D; start: Vector3; last: Vector3; smooth: Vector3; at: number; target?: string;
   gesture?: { lock: "zoom" | "turn" | null; pull: number; side: number };
 };
-let twoHandGesture: { lock: "zoom" | "turn" | null; spread: number; pull: number; yaw: number; rise: number } | null = null;
+/** Both hands: each part (zoom, turn, rise) starts once clearly meant, then all three combine. */
+let twoHandGesture: { zoomOn: boolean; yawOn: boolean; riseOn: boolean; spread: number; pull: number; yaw: number; rise: number } | null = null;
 const holds = new Map<XRHandedness, Hold>();
 const rayOrigin = new Vector3();
 const rayDirection = new Vector3();
@@ -516,7 +520,8 @@ function aimAt(origin: Vector3, direction: Vector3): AimResult {
   }
   if (!nav.home()) {
     const position = beacon.getWorldPosition(new Vector3());
-    small.push({ mode: "beacon", position, size: 0.3 * beacon.scale.x, name: "Retour à la Lune", candidate: { position, maxAngle: 0.12 } });
+    // It marks the observation seat beside the Moon, not the Moon itself (fifth headset test).
+    small.push({ mode: "beacon", position, size: 0.3 * beacon.scale.x, name: "Retour au poste", candidate: { position, maxAngle: 0.12 } });
   }
   const index = pickByAngle(origin, direction, small.map((entry) => entry.candidate));
   if (index >= 0) {
@@ -594,21 +599,55 @@ function updateHighlights(): void {
     }
     const held = holds.get(highlight.handedness);
     if (held && held.mode !== "turn") aim = { ...aim, ...held };
-    const shown = aim.mode !== "turn" && aim.position && aim.size;
-    highlight.ring.visible = !!shown;
+    // Fifth headset test: the ring around a big target hid the Earth behind it, and stayed on a
+    // subject whose card was already open. A card's subject now shows neither ring nor name, the
+    // Earth only its name, and a ring never spans more than about 11 degrees of view.
+    const cardId = aim.mode === "satellite" ? aim.target : aim.mode === "module" && aim.target ? `module:${aim.target}` : aim.mode === "iss" ? "iss" : null;
+    const opened = !!cardId && screen.shown() === cardId;
+    const shown = aim.mode !== "turn" && aim.position && aim.size && !opened;
+    highlight.ring.visible = !!shown && aim.mode !== "earth";
     highlight.tag.sprite.visible = !!shown;
     if (!shown || !aim.position || !aim.size) continue;
     const distance = aim.position.distanceTo(highlightEye);
     highlight.ring.position.copy(aim.position);
     highlight.ring.quaternion.copy(camera.getWorldQuaternion(highlightQuaternion));
-    highlight.ring.scale.setScalar(Math.max(aim.size, distance * 0.02));
+    // The ring circles its target and never covers it: a small Pi pod turned the hand's colour
+    // under a ring its own size (fifth headset test, "it went from red to green").
+    const ringRadius = Math.min(Math.max(aim.size * 1.35, distance * 0.03), distance * 0.1);
+    highlight.ring.scale.setScalar(ringRadius);
     highlight.material.opacity = 0.65 + 0.3 * Math.sin(elapsed * 6);
     paintTag(highlight.tag, aim.name ?? "", highlight.handedness === "left" ? "#9ff7df" : "#d9ccff");
     highlight.tag.sprite.position.copy(aim.position);
-    highlight.tag.sprite.position.y += Math.max(aim.size, distance * 0.02) * 1.15;
+    highlight.tag.sprite.position.y += (aim.mode === "earth" ? Math.max(aim.size, distance * 0.02) : ringRadius) * 1.15;
     const tagHeight = distance * 0.045;
     highlight.tag.sprite.scale.set(tagHeight * (512 / 96), tagHeight, 1);
   }
+}
+
+/** The station's own card, opened by the dive (fifth headset test: "what am I looking at?"). */
+function stationCard(): ScreenCard {
+  const view = live.view();
+  const jobs = orbits.view().satellites;
+  const count = (test: (satellite: (typeof jobs)[number]) => boolean) => jobs.filter(test).length;
+  const fresh = gpuReceivedAt !== null && Date.now() - gpuReceivedAt < 60_000 ? gpuStatus : null;
+  const lit = station.reactors().filter((reactor) => gpuFor(fresh, reactor.hostId, reactor.index)).length;
+  return {
+    title: "La station · le homelab",
+    status: view ? (view.status === "available" ? "États observés" : "États périmés") : demo ? "Démo · non observé" : "États non observés",
+    colour: view?.status === "available" ? "#7fe0c4" : "#8e98ad",
+    lines: [
+      `${station.moduleIds.length} modules : une machine chacun`,
+      `${lit} réacteur${lit > 1 ? "s" : ""} sur ${station.reactors().length} avec mesure : les GPU`,
+      `${jobs.length} automatismes en orbite${demo ? " (démo)" : ""}`,
+      `${count((s) => s.observed && s.lastResult === "success")} réussis · ${count((s) => s.observed && s.lastResult === "failure")} en échec · ${count((s) => !s.observed)} jamais observés`,
+      "Anneaux larges : toute la flotte. Bracelets : une machine.",
+    ],
+  };
+}
+function openStationCard(by: XRHandedness | "api"): boolean {
+  screen.openCard("station", stationCard());
+  screenHeldBy = by;
+  return true;
 }
 
 /** A module's fiche: what the map knows, plus what is observed now (or says it is not). */
@@ -673,6 +712,7 @@ function openIssCard(by: XRHandedness | "api"): boolean {
 function screenSubject(id: string): Vector3 | null {
   if (id.startsWith("module:")) return station.anchorOf(id.slice(7))?.getWorldPosition(new Vector3()) ?? null;
   if (id === "iss") { const at = iss.worldPosition(); return at ? new Vector3().fromArray(at) : null; }
+  if (id === "station") return station.group.getWorldPosition(new Vector3());
   return satellites.targets().find((target) => target.id === id)?.position ?? null;
 }
 
@@ -715,7 +755,7 @@ function onXrAction(event: VrInputAction): void {
     // Cards stay open once opened (a moving hand used to lose them): a quick tap on empty space
     // closes the card, as does a tap on its own subject.
     if (hold.mode === "turn" && tap && screen.shown()) closeSatellite();
-    if (hold.mode === "station" && tap) nav.dive(stationCentre);
+    if (hold.mode === "station" && tap && nav.dive(stationCentre)) openStationCard("api");
     if (hold.mode === "button" && tap && hold.target) pressNavButton(hold.target as NavButton["id"]);
     if (hold.mode === "beacon" && tap) nav.surface();
     if (hold.mode === "earth" && tap) nav.focusEarth(rig.position);
@@ -747,10 +787,12 @@ function onXrAction(event: VrInputAction): void {
       otherHold.mode = "turn";
       otherHold.target = undefined;
       otherHold.last.copy(otherHold.anchor.position);
+      otherHold.smooth.copy(otherHold.anchor.position);
     }
   }
   holds.set(event.handedness, {
-    ...aim, anchor: event.anchor, start: event.anchor.position.clone(), last: event.anchor.position.clone(), at: performance.now(),
+    ...aim, anchor: event.anchor, start: event.anchor.position.clone(), last: event.anchor.position.clone(),
+    smooth: event.anchor.position.clone(), at: performance.now(),
   });
   const cardId = aim.mode === "satellite" ? aim.target : aim.mode === "module" && aim.target ? `module:${aim.target}` : null;
   if (cardId && screen.shown() === cardId) closeSatellite();
@@ -922,22 +964,35 @@ const DESK_MOON_CAMERA = new Vector3(0, 0.08, 1.1);
 const DESK_MOON_TARGET = new Vector3(0, 1.4, -10);
 
 /** Sweeps and spreads of held pinches on empty space. */
-const ORBIT_GAIN = 3;
-const ORBIT_GAIN_VERTICAL = 3.5; // Radians per metre of hand travel.
-const TWO_HAND_YAW_GAIN = 1.5;
+// Fifth headset test: turning was far too sensitive and shaky. Lower gains, and hand motion
+// goes through a low-pass filter (SMOOTH_SECONDS) before it moves the view.
+const ORBIT_GAIN = 1.6;
+const ORBIT_GAIN_VERTICAL = 1.8; // Radians per metre of hand travel.
+const TWO_HAND_YAW_GAIN = 1.2;
+const SMOOTH_SECONDS = 0.08;
+/** A pinch on one of these that moves past a tap turns the view, as on empty space (fifth test). */
+const DRAG_TURNS: ReadonlySet<Hold["mode"]> = new Set(["earth", "station", "iss", "home", "beacon"]);
 const PULL_GAIN = 2.5; // 20 cm pulled in: about 1.6 times closer.
 /** Horizontal distance from the head, in the rig's tracking space. */
 function reach(point: Vector3): number {
   return Math.hypot(point.x - headPoint.x, point.z - headPoint.z);
 }
 let systemPinches = 0;
-function applyHolds(): void {
+function applyHolds(seconds: number): void {
   // A hand that turns its palm to the eyes mid-pinch is going for the system menu: let go.
   for (const [handedness, hold] of holds) {
     const slot = xrInput.slots.find((entry) => entry.source?.handedness === handedness);
     if (slot?.source && systemGesture(slot.source)) {
       holds.delete(handedness);
       if (hold.mode === "turn") systemPinches += 1;
+    }
+  }
+  const follow = 1 - Math.exp(-seconds / SMOOTH_SECONDS);
+  for (const hold of holds.values()) {
+    hold.smooth.lerp(hold.anchor.position, follow);
+    if (DRAG_TURNS.has(hold.mode) && hold.smooth.distanceTo(hold.start) >= TAP_METRES) {
+      hold.mode = "turn";
+      hold.target = undefined;
     }
   }
   const turning = [...holds.values()].filter((hold) => hold.mode === "turn");
@@ -947,33 +1002,33 @@ function applyHolds(): void {
   const twoHands = left?.mode === "turn" && right?.mode === "turn";
   if (!twoHands) twoHandGesture = null;
   if (twoHands && left && right) {
-    // Both hands. A gesture does ONE thing (third headset test: zooming also moved everything):
-    // the first few centimetres decide whether it zooms (spread, or pull toward you / push away)
-    // or turns (twist the pair, raise or lower it); then only that, until a hand lets go.
+    // Both hands. Third headset test: zooming also moved everything; fifth: the gesture locked on
+    // its first movement, so a turn could not then zoom. Each part now waits until it is clearly
+    // meant (hand noise stays below these thresholds), then zoom, turn and rise combine.
     if (!nav.moving()) {
-      const step = twoHandStep(left.last, right.last, left.anchor.position, right.anchor.position);
-      const pull = reach(left.last.clone().add(right.last).multiplyScalar(0.5)) - reach(left.anchor.position.clone().add(right.anchor.position).multiplyScalar(0.5));
-      twoHandGesture ??= { lock: null, spread: 0, pull: 0, yaw: 0, rise: 0 };
+      const step = twoHandStep(left.last, right.last, left.smooth, right.smooth);
+      const pull = reach(left.last.clone().add(right.last).multiplyScalar(0.5)) - reach(left.smooth.clone().add(right.smooth).multiplyScalar(0.5));
+      twoHandGesture ??= { zoomOn: false, yawOn: false, riseOn: false, spread: 0, pull: 0, yaw: 0, rise: 0 };
       const gesture = twoHandGesture;
       gesture.spread += Math.log(step.scale);
       gesture.pull += pull;
       gesture.yaw += step.yaw;
       gesture.rise += step.rise;
-      if (!gesture.lock) {
-        const zoomAmount = Math.max(Math.abs(gesture.spread) / 0.12, Math.abs(gesture.pull) / 0.04);
-        const turnAmount = Math.max(Math.abs(gesture.yaw) / 0.15, Math.abs(gesture.rise) / 0.04);
-        if (zoomAmount >= 1 || turnAmount >= 1) gesture.lock = zoomAmount >= turnAmount ? "zoom" : "turn";
+      if (Math.abs(gesture.spread) >= 0.06 || Math.abs(gesture.pull) >= 0.02) gesture.zoomOn = true;
+      if (Math.abs(gesture.yaw) >= 0.08) gesture.yawOn = true;
+      if (Math.abs(gesture.rise) >= 0.02) gesture.riseOn = true;
+      if (gesture.zoomOn) nav.zoom(step.scale * Math.exp(pull * PULL_GAIN));
+      if (gesture.yawOn || gesture.riseOn) {
+        nav.orbit(gesture.yawOn ? step.yaw * TWO_HAND_YAW_GAIN : 0, gesture.riseOn ? -step.rise * ORBIT_GAIN_VERTICAL : 0);
       }
-      if (gesture.lock === "zoom") nav.zoom(step.scale * Math.exp(pull * PULL_GAIN));
-      if (gesture.lock === "turn") nav.orbit(step.yaw * TWO_HAND_YAW_GAIN, -step.rise * ORBIT_GAIN_VERTICAL);
     }
   } else if (turning.length === 1 && !nav.moving()) {
     const hold = turning[0];
     // One hand, also one thing at a time: pulling toward you (or pushing away) zooms; moving
     // sideways or up turns around the subject, as if grabbing it and spinning it.
-    const pull = reach(hold.last) - reach(hold.anchor.position);
-    const sideways = yawDelta(hold.last, hold.anchor.position, headPoint);
-    const rise = hold.anchor.position.y - hold.last.y;
+    const pull = reach(hold.last) - reach(hold.smooth);
+    const sideways = yawDelta(hold.last, hold.smooth, headPoint);
+    const rise = hold.smooth.y - hold.last.y;
     hold.gesture ??= { lock: null, pull: 0, side: 0 };
     hold.gesture.pull += pull;
     hold.gesture.side += Math.hypot(sideways * 0.4, rise);
@@ -985,7 +1040,7 @@ function applyHolds(): void {
     if (hold.gesture.lock === "turn") nav.orbit(sideways * ORBIT_GAIN, -rise * ORBIT_GAIN_VERTICAL);
     if (hold.gesture.lock === "zoom") nav.zoom(Math.exp(pull * PULL_GAIN));
   }
-  for (const hold of turning) hold.last.copy(hold.anchor.position);
+  for (const hold of holds.values()) hold.last.copy(hold.smooth);
 }
 
 function frame(time: number, xrFrame?: XRFrame): void {
@@ -1008,7 +1063,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
   earth.tick(elapsed);
   orbit.rotation.y = 0.6 + ((Date.now() / 1000) % ORBIT_PERIOD_S) / ORBIT_PERIOD_S * Math.PI * 2; // Turning on itself.
   const black = applyIntro(seconds);
-  applyHolds();
+  applyHolds(seconds);
   orbit.updateMatrixWorld(true);
   station.group.getWorldPosition(stationCentre);
   stationPoint.copy(stationCentre);

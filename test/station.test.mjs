@@ -203,7 +203,7 @@ test("Core endpoint labels cannot invalidate the other hosts' GPU readings", () 
 
 // ---------------------------------------------------------------- NVR-C6/C7: gestures and navigation
 const { yawDelta, pinchScale, pickByAngle, ease, relativeWords, cadenceWords, twoHandStep, palmFacesHead } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
-const { createNavigator, DIVE_SECONDS, STATION_DISTANCE, PITCH_MIN, PITCH_MAX } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
+const { createNavigator, DIVE_SECONDS, STATION_DISTANCE, PITCH_MIN, PITCH_MAX, STATION_PITCH_MIN, STATION_PITCH_MAX } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
 
 test("a hand sweeping around the head gives a signed yaw, and none too close to the axis", () => {
   const front = new Vector3(0, 0, -0.4);
@@ -284,6 +284,14 @@ test("orbiting turns around the focus at a constant distance, with pitch capped 
   let pose = nav.update(0.016, inputs);
   assert.ok(Math.abs(pose.position.distanceTo(inputs.stationCentre) - STATION_DISTANCE.start) < 1e-9);
   assert.ok(pose.position.x > inputs.stationCentre.x + 1, "a quarter turn moves the eye to the side");
+  // Around the station the eye climbs and drops much further than around the Earth.
+  nav.orbit(0, 10);
+  assert.equal(nav.snapshot().pitch, STATION_PITCH_MAX);
+  nav.orbit(0, -10);
+  assert.equal(nav.snapshot().pitch, STATION_PITCH_MIN);
+  assert.ok(STATION_PITCH_MAX > PITCH_MAX && STATION_PITCH_MIN < PITCH_MIN);
+  assert.equal(nav.focusEarth(pose.position), true);
+  nav.settle();
   nav.orbit(0, 10);
   assert.equal(nav.snapshot().pitch, PITCH_MAX);
   nav.orbit(0, -10);
@@ -505,4 +513,18 @@ test("Retour walks the views back; approaches keep the Earth behind the subject;
   let closest = Infinity;
   for (let step = 0; step < 40; step += 1) closest = Math.min(closest, nav.update(0.05, { stationCentre: farStation }).position.distanceTo(earthCentre));
   assert.ok(closest >= 24 * 1.25 * 0.95 - 1e-9, `closest to the Earth's centre ${closest}`);
+});
+
+test("« Terre » from the seat leaves the seat and comes closer to the Earth", () => {
+  const nav = createNavigator({ earthCentre: new Vector3(0, 32, -122), earthRadius: 24, stationSpan: 3.4 });
+  const inputs = { stationCentre: new Vector3(20, 4, -30) };
+  const seat = nav.update(0.016, inputs).position.clone();
+  const before = seat.distanceTo(new Vector3(0, 32, -122));
+  assert.equal(nav.home(), true);
+  assert.equal(nav.focusEarth(seat), true, "the Earth button acts from the seat");
+  nav.settle();
+  const pose = nav.update(0.016, inputs);
+  assert.equal(pose.home, false);
+  assert.ok(pose.position.distanceTo(new Vector3(0, 32, -122)) < before * 0.7, "the eye comes closer to the Earth");
+  assert.equal(nav.focusEarth(pose.position), false, "already focused on the Earth, away from the seat");
 });

@@ -205,9 +205,9 @@ export function cadenceRank(cadenceSeconds: number | null): number {
 /** Orbit radius in metres around a module (host scope) or the whole station (fleet scope). */
 export function orbitRadius(satellite: Pick<OrbitSatellite, "scope" | "cadenceSeconds">): number {
   const rank = cadenceRank(satellite.cadenceSeconds);
-  // Host rings stay tight around their module (they share the station's plane with the
-  // neighbours'); fleet rings circle the whole station, wider.
-  return satellite.scope === "host" ? 0.13 + rank * 0.12 : 0.95 + rank * 0.65;
+  // Host rings are bracelets around their module's hull (radius about 0.1): just clear of it,
+  // a little wider for rare jobs. Fleet rings circle the whole station, wider.
+  return satellite.scope === "host" ? 0.15 + rank * 0.06 : 0.95 + rank * 0.65;
 }
 /**
  * Ring colours (third design pass, "Saturn's rings"): the ring says whose job it is, the

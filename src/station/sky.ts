@@ -186,7 +186,9 @@ export function createRealSky(radius = 1500): RealSky {
   const lineGeometry = new BufferGeometry();
   const linePositions = new Float32Array(segments.length * 6);
   lineGeometry.setAttribute("position", new Float32BufferAttribute(linePositions, 3));
-  const lineMaterial = new LineBasicMaterial({ color: new Color("#5d7bb8"), transparent: true, opacity: 0.32, depthWrite: false });
+  // Fifth headset test: the figures' lines were lost in the headset (one-pixel lines at 0.32).
+  // Still soft, but a lighter blue and twice as present.
+  const lineMaterial = new LineBasicMaterial({ color: new Color("#86a6ec"), transparent: true, opacity: 0.6, depthWrite: false });
   const lines = new LineSegments(lineGeometry, lineMaterial);
   lines.frustumCulled = false;
   group.add(lines);

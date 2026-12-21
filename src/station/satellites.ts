@@ -2,7 +2,7 @@ import {
   BoxGeometry, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Line, LineBasicMaterial, Mesh,
   MeshStandardMaterial, PlaneGeometry, type Object3D, Vector3,
 } from "three";
-import { idHash, orbitPeriod, orbitRadius, ringColour, type OrbitResult, type OrbitSatellite } from "./station-data";
+import { cadenceRank, idHash, orbitPeriod, orbitRadius, ringColour, type OrbitResult, type OrbitSatellite } from "./station-data";
 
 /**
  * The satellites: one per recurring job of Core's orbit-live contract. A job that touches only
@@ -64,8 +64,15 @@ function circle(radius: number, gap: boolean): BufferGeometry {
   return geometry;
 }
 
-/** The lean of a machine's rings, radians (about 35 degrees). */
-export const HOST_RING_TILT = 0.6;
+/**
+ * Fifth headset test: leaning rings crossed the station, its wings and the satellites of the
+ * neighbouring modules ("a big chaos"). A machine's rings are now bracelets: each one circles its
+ * module's long axis, clear of the hull, and the rings of one machine stand side by side along
+ * it (frequent jobs toward one end, rare ones toward the other). Fleet rings stay flat and wide.
+ */
+const MODULE_AXES: Readonly<Record<string, "x" | "z">> = { ugbrutal: "x" };
+/** How far along its module a machine's rings spread, in model units. */
+export const HOST_RING_SPREAD = 0.32;
 
 export function createSatellites(stationRoot: Object3D, anchorOf: (hostId: string) => Object3D | null): StationSatellites {
   const group = new Group();
@@ -90,8 +97,20 @@ export function createSatellites(stationRoot: Object3D, anchorOf: (hostId: strin
     // Only the starting angle differs, so rings of the same cadence do not stack satellites.
     // A machine's rings lean on a diagonal (fourth headset test): they read apart from the flat
     // fleet rings and cut less across the station. All lean the same way, so they stay tidy.
-    pivot.rotation.set(satellite.scope === "host" ? HOST_RING_TILT : 0, hash * Math.PI * 2, 0);
     const radius = orbitRadius(satellite);
+    const start = hash * Math.PI * 2;
+    if (satellite.scope === "host" && satellite.hostId && anchorOf(satellite.hostId)) {
+      const along = (cadenceRank(satellite.cadenceSeconds) - 0.5) * HOST_RING_SPREAD;
+      if (MODULE_AXES[satellite.hostId] === "x") {
+        pivot.rotation.set(0, start, Math.PI / 2, "ZYX");
+        pivot.position.set(along, 0, 0);
+      } else {
+        pivot.rotation.set(Math.PI / 2, start, 0, "XYZ");
+        pivot.position.set(0, 0, along);
+      }
+    } else {
+      pivot.rotation.set(0, start, 0);
+    }
     const material = new MeshStandardMaterial({ color: "#d9dee8", emissive: COLOURS.unknown, emissiveIntensity: 0.9, roughness: 0.4, metalness: 0.5, side: DoubleSide });
     const body = new Group();
     body.add(new Mesh(bodyGeometry, material), new Mesh(panelGeometry, material));

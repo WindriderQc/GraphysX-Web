@@ -20,6 +20,9 @@ export type NavFocus = "earth" | "station" | "iss" | "home";
 export const DIVE_SECONDS = 2;
 export const PITCH_MIN = -0.6;
 export const PITCH_MAX = 0.75;
+/** Around the station the eye may climb or drop much further (fifth headset test: always edge-on). */
+export const STATION_PITCH_MIN = -1.2;
+export const STATION_PITCH_MAX = 1.25;
 /** Viewing distances around the station, in metres, for a station of span 1 m (scaled by `stationSpan`). */
 export const STATION_DISTANCE = { min: 0.35, max: 2.6, start: 1.2 };
 
@@ -196,14 +199,17 @@ export function createNavigator(options: {
     canGoBack: () => history.length > 0,
     /** Make the Earth the focus, keeping the side it is seen from. */
     focusEarth(currentEye: Vector3): boolean {
-      if (focus === "earth") return false;
+      // Fifth headset test: from the seat the Earth is already the focus, and « Terre » did nothing.
+      // There it now leaves the seat and comes about halfway closer.
+      if (focus === "earth" && !atHome) return false;
+      const fromSeat = focus === "earth" && atHome;
       begin();
       const angles = anglesOf(currentEye, earthCentre);
       focus = "earth";
       atHome = false;
       yaw = angles.yaw;
       pitch = clamp(angles.pitch, PITCH_MIN, PITCH_MAX);
-      distance = clamp(angles.distance, earthDistance.min, earthDistance.max);
+      distance = clamp(fromSeat ? angles.distance * 0.55 : angles.distance, earthDistance.min, earthDistance.max);
       return true;
     },
     /** Orbit the focus (radians). */
@@ -212,7 +218,9 @@ export function createNavigator(options: {
       if (deltaYaw === 0 && deltaPitch === 0) return;
       atHome = false;
       yaw += deltaYaw;
-      pitch = clamp(pitch + deltaPitch, PITCH_MIN, PITCH_MAX);
+      pitch = focus === "station"
+        ? clamp(pitch + deltaPitch, STATION_PITCH_MIN, STATION_PITCH_MAX)
+        : clamp(pitch + deltaPitch, PITCH_MIN, PITCH_MAX);
     },
     /** Above 1 brings the focus closer, below 1 steps back; capped both ways. */
     zoom(factor: number) {
