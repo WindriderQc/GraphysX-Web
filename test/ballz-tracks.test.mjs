@@ -41,3 +41,23 @@ test('all four original texture bytes and all model URLs are included in product
  const steps=json('public'+source.models.find(m=>m.id==='level-steps').url);
  assert.equal(steps.meshes[0].materials.filter(m=>m.textureUrl).length,3);assert.ok(steps.meshes[0].materials.every(m=>m.textureFlipY===false));
 });
+
+test('the BallZ2015 Level1 master keeps all 23 material slots and can be opened independently',async()=>{
+ const updated=json('public/assets/ports/archive-ballz-tracks-v2.json'),id='level1-ballz2015';
+ assert.deepEqual(updated.ids,[...source.ids,id]);
+ const model=updated.models.find(record=>record.id===id),asset=json('public'+model.url),mesh=asset.meshes[0];
+ assert.deepEqual([model.vertices,model.triangles,model.materialGroups],[460,276,23]);
+ assert.equal(asset.sourceSha256,updated.lineage.level1Copy);
+ assert.equal(mesh.groups.reduce((count,group)=>count+group.count,0),276*3);
+ assert.equal(mesh.materials.length,23);
+ assert.equal(new Set(mesh.materials.map(material=>material.textureUrl)).size,3);
+ assert.deepEqual(updated.lineage.world1GeometryAliases.map(alias=>alias.matchedMasterFaces),[528,528]);
+ const doc=buildBallzTracks(updated,id);validateStoredSceneDefinition(doc);
+ assert.equal(doc.entities.filter(e=>e.type==='model').length,14);
+ assert.equal(doc.entities.find(e=>e.id==='tracks-source-'+id).visible,true);
+ assert.equal(doc.entities.find(e=>e.id==='tracks-source-'+source.ids[0]).visible,false);
+ assert.ok(doc.entities.find(e=>e.id==='tracks-source-'+id+'-pose').tags.includes('unestablished:host-pose'));
+ const published=new Set((await productAssetManifest()).files);
+ assert.ok(published.has(model.url));assert.ok(published.has('/assets/ports/archive-ballz-tracks.json'));
+ for(const texture of updated.textures){assert.ok(published.has(texture.url));assert.equal(createHash('sha256').update(read('public'+texture.url)).digest('hex'),texture.sha256);}
+});

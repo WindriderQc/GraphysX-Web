@@ -43,11 +43,12 @@
         "A single camera-facing 8 × 6 flame plays the eight original black-keyed JPEGs at 10 fps. Its base is anchored at (5, 5, 0), following the C++ billboard call. Studio saves the cycle and the release preserves the old frame model URLs.",
         "The host also builds a ten-box column, the 21-box TrianglePile and TestKinematic as dynamic cubes. The Zack billboard and the shaded cube retain their source textures and poses.",
         "The StockRoom XML defines Airplane.x and Suzanne1.Magician. The V1_3 type table resolves both objects. The other preserved SceneBuilder version uses different numeric types.",
-        "The TV3D probe supplies the extruded position text and confirms the StockRoom billboard's bottom-centre pivot. The scene preserves both panels and the measured BallZ2015 flight."
+        "The TV3D probe supplies the extruded position text and confirms the StockRoom billboard's bottom-centre pivot. The scene preserves both panels and the measured BallZ2015 flight.",
+        "The active CLActorFactory in BallZ2015.bckup constructs Gate1.x and CubXScreensaver.tva; TV3D measures the one-shot Gate1 clip at 24 keys/s with 250 keys. The native Gate1 material, pose track and decorative CubX actor are editable in the host and Studio."
       ],
       "remaining": [
         "Find the runnable native slider revision and compare its full ride. Side travel and sustained rider contact still differ in the bench. Find an original BigWay recording and identify the executable that accompanied the V1_3 StockRoom XML.",
-        "Measure the original pickup opacity curve and compare TV3D colour-key filtering. The latest native probe cannot initialize Direct3D9, and a minimal windowed device returns 0x8876086A."
+        "Measure the original pickup opacity curve and TV3D colour-key filtering. The native Windows renderer succeeded on the new actor measurements."
       ],
       "verification": [
         "scripts/vendor-ballz2015-host.mjs",
@@ -56,8 +57,10 @@
         "scripts/vendor-ballz2015-bigway.mjs",
         "scripts/vendor-ballz2015-stockroom.mjs",
         "scripts/smoke-ballz2015-host.mjs",
-        "scripts/smoke-ballz2015-course.mjs"
-      ]
+        "scripts/smoke-ballz2015-course.mjs",
+        "scripts/vendor-ballz2015-actors.mjs"
+      ],
+      "actorEvidence": "src/content/ballz2015-actors.json"
     },
     {
       "id": "threejs-playground",
@@ -117,15 +120,16 @@
       "phase": "ported",
       "fidelity": "native-geometry-and-poses-with-explicit-physics-adapter",
       "route": "?app=tracks",
-      "evidence": "public/assets/ports/archive-ballz-tracks.json",
+      "evidence": "public/assets/ports/archive-ballz-tracks-v2.json",
       "implementation": "src/archive-ballz-tracks-scene.ts",
-      "sourceStudies": 7,
-      "modelReferences": 9,
-      "exactRuntimeTextures": 4,
+      "sourceStudies": 8,
+      "modelReferences": 10,
+      "exactRuntimeTextures": 6,
       "discovered": [
         "Slide1 Atmel (566 vertices/552 triangles) differs from the StockRoom revision (282/556).",
         "SlideBumpGridTex is a distinct UV/vertex export; SlideLong1 is an existing Level1 alias and Pipe1 belongs to FlightX.",
-        "Scaling down gravity allowed the solver to sleep in mid-air; the modern accelerated drop keeps native poses and tests an independent free-fall control."
+        "Scaling down gravity allowed the solver to sleep in mid-air; the modern accelerated drop keeps native poses and tests an independent free-fall control.",
+        "BallZ2015 Level1.TVM is a distinct study of 460 vertices, 276 triangles and 23 source material slots. Three byte-locked textures bind to its groups. Level.TVM and Level4.TVM match Level.Steps and Level.Slides; the two levelhole exports match the full 528-triangle World1 master."
       ],
       "remaining": [
         "Native input is incomplete and the 100 rings are debug placeholders, not a recovered race.",
@@ -134,7 +138,8 @@
       "verification": [
         "test/ballz-tracks.test.mjs",
         "scripts/smoke-ballz-tracks.mjs",
-        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+        "scripts/smoke-ballz-tracks-lifecycle.mjs",
+        "scripts/vendor-ballz2015-level1.mjs"
       ]
     },
     {
@@ -507,18 +512,20 @@
       "route": "?app=xml-worlds",
       "evidence": "src/content/stockroom-scenes.json",
       "implementation": "src/agent-world-legacy-xml.ts",
-      "sourceDocuments": 5,
-      "sourceRecords": 28,
-      "models": 4,
+      "sourceDocuments": 6,
+      "sourceRecords": 36,
+      "models": 8,
       "gateAnimationKeys": 200,
       "discovered": [
         "EditorScreen opens in Studio with the original composition, PPL cube, camera and additive SceneNET import. GfxNet inspection uses live Rapier debug lines and transient axes.",
         "BaseScene, test1, Suzanne1, Suzanne2 and Suzanne1bkp preserve the source XML and active records; their real X meshes open at their native pivots.",
         "BonedGate Global contains a 24 Hz animated Armature translation, recovered as a Web kinematic track.",
-        "The Scene3D BuildScene path uses PHYSICCUSTOM with the later enum and contains no active actor invocation for BonedGate. An optional race profile plays the original X cycle."
+        "The Scene3D BuildScene path uses PHYSICCUSTOM with the later enum and contains no active actor invocation for BonedGate. An optional race profile plays the original X cycle.",
+        "The backup Suzanne1.xml V1_0 contains eight active records and seven mesh references. Its own Actions table, C++ material enumeration and original convex/tree collision constructors inform the editable scene.",
+        "Gate1 and DoorGate share 250 keys and the same local geometry as BonedGate. A native actor probe confirms the distinct BonedGate 200-key clip at 24 Hz."
       ],
       "remaining": [
-        "Find a compatible V1_3 host and an active original call for the gate animation, if present in another revision. The race playback is a Web study."
+        "Find a compatible V1_3 race host and an active call binding the specific BonedGate clip to Suzanne2. The measured X playback is selectable in the Web race."
       ],
       "verification": [
         "test/stockroom-recovery.test.mjs",
@@ -527,7 +534,8 @@
         "scripts/smoke-stockroom-scenes.mjs",
         "scripts/smoke-scenenet-xml.mjs",
         "scripts/audit-world1-gate-hosts.mjs",
-        "scripts/smoke-blender-gates.mjs"
+        "scripts/smoke-blender-gates.mjs",
+        "scripts/vendor-ballz2015-actors.mjs"
       ]
     },
     {
@@ -543,7 +551,8 @@
       "discovered": [
         "Both archival copies match the six TVMs. Level3.TVM embeds four wood and Slide3 material bindings.",
         "The original elevator mesh now follows the moving collider.",
-        "Every triangle of the textured master Level3.TVM belongs to exactly one of the five sibling TVMs. The two 32-vertex apertures are offset by 11.34 units on X. The game now uses the five partitioned meshes, source-triangle contacts and a kinematic elevator."
+        "Every triangle of the textured master Level3.TVM belongs to exactly one of the five sibling TVMs. The two 32-vertex apertures are offset by 11.34 units on X. The game now uses the five partitioned meshes, source-triangle contacts and a kinematic elevator.",
+        "Two additional levelhole TVMs contain exactly the 528 triangle positions of the master. The active 2011 spherical path and the C++ diagonal slider have separate authored paths. The slope of the geometry-based World1 docking transport is 0.3673 versus 2/3 for that slider."
       ],
       "remaining": [
         "The two origin-placed hole objects in the older source are commented. The active World1 host and its elevator controller remain open. The Web transport and game rules are documented adaptations."
@@ -553,7 +562,9 @@
         "scripts/smoke-world1.mjs",
         "scripts/smoke-world1-studio.mjs",
         "test/gate-world1-revival.test.mjs",
-        "scripts/audit-world1-gate-hosts.mjs"
+        "scripts/audit-world1-gate-hosts.mjs",
+        "scripts/vendor-ballz2015-level1.mjs",
+        "scripts/vendor-ballz2015-actors.mjs"
       ],
       "assembly": "src/content/world1-assembly.json",
       "sourceTriangles": 528,
@@ -572,7 +583,8 @@
       "animationSamples": 552,
       "discovered": [
         "Each gate mesh contains all 96 X-file local vertices within 0.000002 units. The body-only X file has the same local mesh and matrix as the animated export.",
-        "Scene1.blend1, Scene1.blend and Scene2.blend restore their authored models, transforms, lamps, cameras and sampled Blender curves, with preserved source key handles."
+        "Scene1.blend1, Scene1.blend and Scene2.blend restore their authored models, transforms, lamps, cameras and sampled Blender curves, with preserved source key handles.",
+        "The active Gate1 and the Suzanne1.DoorGate X exports retain the same 96 local vertices and identical 250-key position tracks; the native Gate1 call is now included in the BallZ2015 host."
       ],
       "remaining": [
         "The Blender motions and the X Global clip have separate timelines. The rendered appearance and physical contacts use the Web runtime; the original race actor call remains open."
@@ -581,7 +593,8 @@
         "scripts/vendor-blender-gates.py",
         "scripts/audit-world1-gate-hosts.mjs",
         "test/gate-world1-revival.test.mjs",
-        "scripts/smoke-blender-gates.mjs"
+        "scripts/smoke-blender-gates.mjs",
+        "scripts/vendor-ballz2015-actors.mjs"
       ]
     }
   ],

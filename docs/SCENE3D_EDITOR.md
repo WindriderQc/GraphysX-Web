@@ -52,8 +52,8 @@ is commented out. **Ouvrir à la place** and the normal file importer replace
 the document. **Ajouter à la scène** and **Ajouter un fichier XML** convert
 through the existing importer, reserve existing ids and spawn every converted
 record in a single undoable transaction. No extra presentation lights are added.
-The [five StockRoom files](STOCKROOM_SCENES_REVIVAL.md) keep their per-file
-action tables. Edited or unrelated XML follows the existing compatibility
+The [five StockRoom files and the BallZ2015 V1_0 Suzanne backup](STOCKROOM_SCENES_REVIVAL.md)
+keep their per-file action tables. Edited or unrelated XML follows the existing compatibility
 converter. The flat XML export subset remains lossy. Save or export v2 JSON
 to preserve the shader, model origins, physical bodies and gate track.
 

@@ -39,7 +39,7 @@ async function inspect(id) {
   const result = await page.evaluate(xml => {
     const {api,world} = window.__GRAPHYSX_HOST__;
     api.pause(true);
-    const expected = [...new DOMParser().parseFromString(xml, "application/xml").getElementsByTagName("Obj3D")];
+    const expected = [...new DOMParser().parseFromString(xml, "application/xml").querySelectorAll("Obj3D, Object3D")];
     const sourceIndex = entity => Number(entity.tags.find(tag => tag.startsWith("legacy:source-index-")).slice("legacy:source-index-".length));
     const objects = api.exportDocument().entities.filter(entity => entity.tags?.includes("native-source")).sort((a,b)=>sourceIndex(a)-sourceIndex(b));
     const models = objects.filter(object => object.type === "model").map(entity => {
@@ -138,7 +138,7 @@ try {
   await page.locator('[data-scene-id="archive-xml-worlds"]').click();
   await page.waitForFunction(() => JSON.parse(window.render_game_to_text?.() ?? "{}").application?.ready);
   await page.locator("[data-xml-stockroom] summary").click();
-  assert.equal(await page.locator("[data-xml-stockroom-picker] option").count(), 5);
+  assert.equal(await page.locator("[data-xml-stockroom-picker] option").count(), 6);
   await page.selectOption("[data-xml-stockroom-picker]", "base-scene");
   const download = page.waitForEvent("download");
   await page.click("[data-xml-stockroom-download]");
@@ -160,6 +160,54 @@ try {
   const backup = await importOriginal("suzanne1-backup");
   assert.equal(backup.models.length, 3);
   assert.equal(backup.models.filter(model=>model.collider==="trimesh").length,2);
+
+  await archive(page);
+  const originalVersion = "suzanne1-v1-0";
+  await page.selectOption("[data-xml-stockroom-picker]", originalVersion);
+  const xmlDownload = page.waitForEvent("download");
+  await page.click("[data-xml-stockroom-download]");
+  assert.deepEqual(await fs.readFile(await (await xmlDownload).path()), raw(originalVersion));
+  await page.click("[data-xml-stockroom-open]");
+  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  const original = await inspect(originalVersion);
+  assert.equal(original.models.length, 7);
+  assert.equal(original.models.filter(model=>model.collider==="trimesh").length,4);
+  assert.equal(original.models.filter(model=>model.collider==="convex-hull").length,2);
+  // The dense Airplane.x uses the existing automatic bounding-box collider.
+  assert.equal(original.models.find(model=>model.id==="airplane").collider,"auto");
+  const sourceObject = name => original.objects.find(object => object.label === name);
+  assert.deepEqual([sourceObject("TestGravity").physics.mode,sourceObject("TestGravity").physics.material], ["dynamic","wall"]);
+  assert.deepEqual([sourceObject("Suzanne1").physics.mode,sourceObject("Suzanne1").physics.material], ["static","ground"]);
+  assert.deepEqual([sourceObject("Suzanne1.RotatorCube").physics.mode,sourceObject("Suzanne1.RotatorCube").physics.material], ["static","wall"]);
+  assert.equal(sourceObject("Airplane").physics.mode,"kinematic");
+  assert.equal(sourceObject("Suzanne1.Piston").physics.material,"finish");
+  const gravityId = sourceObject("TestGravity").id;
+  const fall = await page.evaluate(id => {
+    const api = window.__GRAPHYSX__;
+    api.pause(true);
+    const initial = api.query({ids:[id]})[0].position[1];
+    const result = api.step(.5);
+    if (!result.ok) throw Error(result.error);
+    return initial - api.query({ids:[id]})[0].position[1];
+  }, gravityId);
+  assert.ok(fall > .5);
+  await selectStudioObject(page, gravityId);
+  await page.getByLabel("Nom de l’objet",{exact:true}).fill("TestGravity · atelier");
+  await page.getByLabel("Nom de l’objet",{exact:true}).press("Tab");
+  const originalEdit = await sceneDocument(page);
+  await namedSave(page,"Suzanne V1_0 · atelier");
+  assert.deepEqual(canonicalScene(JSON.parse(await readStoredScene(page,"Suzanne V1_0 · atelier"))),canonicalScene(originalEdit));
+  const originalUrl = page.url();
+  await context.close();
+  await open(originalUrl);
+  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  await page.waitForFunction(id=>{
+    const api=window.__GRAPHYSX__, models=api?.query({type:"model"})??[];
+    return api?.state().world.id===id&&models.length===7&&models.every(model=>model.asset?.status==="ready"&&model.physics?.collider?.effective!=="pending");
+  },originalEdit.id);
+  assert.deepEqual(canonicalScene(await sceneDocument(page)),canonicalScene(originalEdit));
+  await drawStudio(page); await page.screenshot({path:path.join(output,"suzanne-v1-0-studio-cold.png")});
+  receipts.push({id:originalVersion,fall,namedSave:true,cold:true});
 
   await archive(page);
   await page.selectOption("[data-xml-stockroom-picker]", "suzanne2");
@@ -196,7 +244,7 @@ try {
   receipts.push({id:"cold-gate", samples: coldGate.samples, namedSave:true});
   assert.deepEqual(errors,[]);
   await fs.writeFile(path.join(output,"stockroom-scenes.json"),JSON.stringify({base,passed:true,receipts,errors},null,2));
-  console.log("PASS StockRoom: five original XML documents, 28 active records, four real mesh bindings, animated gate, source download, Studio edit and cold save");
+  console.log("PASS StockRoom and BallZ2015: six original XML documents, 36 active records, eight real mesh bindings, animated gate, source downloads, Studio edits and cold saves");
 } catch (error) {
   if (page && !page.isClosed()) await page.screenshot({path:path.join(output,"stockroom-failure.png")}).catch(()=>{});
   await fs.writeFile(path.join(output,"stockroom-failure.json"),JSON.stringify({error:error.message,receipts,errors},null,2));

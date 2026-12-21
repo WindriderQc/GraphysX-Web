@@ -5,6 +5,21 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Le constructeur des acteurs de BallZ2015 et deux compositions retrouvées
+
+La sauvegarde BallZ2015.bckup lance réellement Gate1.x au démarrage et crée
+CubXScreensaver.tva à l'échelle 0,1. Les deux acteurs rejoignent la scène
+BallZ2015, avec la cadence TV3D mesurée de 24 clés/s et l'arrêt à la dernière
+pose de Gate1 après 10,375 s. Les 96 sommets locaux relient Gate1, DoorGate,
+BonedGate et BonedGateBody. Le cycle distinct de BonedGate a aussi été
+mesuré dans le moteur source. Le déclenchement de cette variante dans Suzanne2
+reste adapté. Les huit objets du Suzanne1.xml V1_0 ouvrent dans le Studio.
+Level1.TVM de BallZ2015 rejoint les pistes d'origine avec ses 23 matières et
+trois textures. Les deux autres exports levelhole reprennent exactement les
+528 triangles du maître World1. Les contrôleurs d'ascenseur retrouvés utilisent
+deux trajets distincts dont le lien avec les pièces World1 reste indéterminé.
+[Sources et mesures](BALLZ2015_ACTOR_LEVEL_REVIVAL.md).
+
 ## Atelier Scene3D
 
 [La scène d’entrée de l’éditeur](SCENE3D_EDITOR.md) réunit les planètes,

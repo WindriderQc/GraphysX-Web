@@ -167,6 +167,7 @@ export async function productAssetManifest() {
   for (const url of await anyAssetLiterals("src/content/world1-assembly.json")) wanted.add(url);
   for (const url of await anyAssetLiterals("src/content/blender-gate-studies.json")) wanted.add(url);
   for (const url of await anyAssetLiterals("src/content/stockroom-scenes.json")) wanted.add(url);
+  for (const url of await anyAssetLiterals("src/content/ballz2015-actors.json")) wanted.add(url);
   // Complete TVA rigs load only on the CubZ route; their source data is not JS boot code.
   for (const url of await anyAssetLiterals("src/cubz-menu-scene.ts")) wanted.add(url);
   for (const url of await anyAssetLiterals("src/cubx-atmel-scene.ts")) wanted.add(url);
@@ -176,6 +177,7 @@ export async function productAssetManifest() {
     for (const asset of await modelManifestAssets(PUBLIC, url)) wanted.add(asset);
   }
   wanted.add("/assets/ports/archive-xml-worlds.json");
+  wanted.add("/assets/ports/archive-ballz-tracks.json");
   const ballz2015Host = JSON.parse(await readFile(path.join(ROOT, "server/ballz2015-host.json"), "utf8"));
   for (const frame of ballz2015Host.fire.frames) {
     wanted.add(frame.modelUrl);

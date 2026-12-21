@@ -13,8 +13,8 @@ const world1 = json("src/content/world1-native-materials.json");
 const {stockroomModel, stockroomXml, matchStockroomDocument, bonedGateTrack, STOCKROOM_DOCUMENTS} =
   await importBrowserModule(new URL("../src/stockroom-scenes.ts", import.meta.url));
 
-test("the five original StockRoom documents retain their complete XML bytes including commented records", () => {
-  assert.deepEqual(stockroom.documents.map(({count}) => count), [18, 1, 2, 3, 4]);
+test("the six original StockRoom and BallZ2015 documents retain their complete XML bytes including commented records", () => {
+  assert.deepEqual(stockroom.documents.map(({count}) => count), [18, 1, 2, 3, 4, 8]);
   for (const document of STOCKROOM_DOCUMENTS) {
     const bytes = Buffer.from(document.xmlBase64, "base64");
     assert.equal(bytes.length, document.bytes);
@@ -22,11 +22,13 @@ test("the five original StockRoom documents retain their complete XML bytes incl
     assert.equal(matchStockroomDocument(stockroomXml(document))?.id, document.id);
     assert.equal(matchStockroomDocument(stockroomXml(document).replace(/\r\n/g, "\n"))?.id, document.id);
     const active = stockroomXml(document).replace(/<!--[\s\S]*?-->/g, "");
-    assert.equal([...active.matchAll(/<Obj3D\b/g)].length, document.count);
+    assert.equal([...active.matchAll(/<(?:Obj3D|Object3D)\b/g)].length, document.count);
   }
   assert.equal(matchStockroomDocument("<Scene3D/>"), undefined);
   assert.equal(stockroomModel("..\\\\StockRoom\\\\Airplane\\\\Airplane.x").name, "airplane");
   assert.equal(stockroomModel("..\\StockRoom\\BonedGate.x").name, "boned-gate");
+  assert.equal(stockroomModel("..\\BallZ2015\\Media\\Suzanne1.blend.x").name, "suzanne-arena");
+  assert.equal(stockroomModel("..\\BallZ2015\\Media\\Suzanne1.RotatorCube.x").name, "suzanne-rotator-cube");
   assert.equal(stockroomModel("http://example.invalid/model.x"), undefined);
 });
 

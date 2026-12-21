@@ -70,6 +70,9 @@ const flight = JSON.parse(await readFile(new URL("./fixtures/prototypes/ballz201
 const textId = "ballz2015-position-text";
 const airplaneId = "ballz2015-stockroom-airplane";
 const magicianId = "ballz2015-stockroom-magician";
+const gateActorId = "ballz2015-gate-actor";
+const cubxActorId = "ballz2015-cubx-actor";
+const actorEvidence = JSON.parse(await readFile(new URL("./fixtures/prototypes/ballz2015-gate-actors-tv3d.json", import.meta.url), "utf8"));
 const bigWayId = "ballz2015-bigway";
 const bigWayPreview = "ballz2015-formation";
 const fixturePath = fileURLToPath(new URL("./fixtures/prototypes/bigway-serialization-example.xml", import.meta.url));
@@ -133,6 +136,36 @@ async function proveBigWayMotion(elapsed) {
   closeEnough(pose.secondY, 0, .05);
 }
 
+async function measureGateActor(restart = false) {
+  const expected = actorEvidence.actors[0].samples.filter(sample => [0, .5, 4, 8, 10.5, 14].includes(sample.elapsed));
+  const measured = await page.evaluate(({id, restart, expected}) => {
+    const {api, world} = window.__GRAPHYSX_HOST__;
+    if (restart) document.querySelector("[data-host-gate-replay]").click();
+    api.pause(true);
+    const track = api.exportDocument().entities.find(entity=>entity.id===id).behaviors[0];
+    const samples = [];
+    for (const source of expected) {
+      const delta = track.startSeconds + source.elapsed - world.getClock().elapsedSeconds;
+      if (delta < -1e-6) continue;
+      if (delta > 1e-6) {
+        const result = api.step(delta);
+        if (!result.ok) throw Error(result.error);
+      }
+      const actual = world.getEntityObject(id).position.toArray();
+      const native = [source.matrix[12],source.matrix[13],-source.matrix[14]];
+      samples.push({elapsed:source.elapsed,actual,error:Math.hypot(...actual.map((value,axis)=>value-native[axis]))});
+    }
+    return {track,samples};
+  }, {id:gateActorId,restart,expected});
+  assert.equal(measured.track.durationSeconds,249/24);
+  assert.equal(measured.track.positions.length,250);
+  assert.equal(measured.track.loop,false);
+  assert.ok(measured.samples.length>=2);
+  assert.ok(Math.max(...measured.samples.map(sample=>sample.error))<.002);
+  assert.deepEqual(measured.samples.at(-1).actual,measured.samples.at(-2).actual,"One-shot gate keeps its final pose");
+  return measured;
+}
+
 try {
   await openBrowser();
   await openPreview();
@@ -192,6 +225,10 @@ try {
   });
   assert.equal(entity(textId).label, "POS: 0, 10, 0");
   assert.deepEqual(entity(textId).transform.position, [0, 10, 0]);
+  assert.deepEqual(entity(cubxActorId).transform.position,[20,5,-10]);
+  assert.deepEqual(entity(cubxActorId).transform.scale,[.1,.1,.1]);
+  assert.equal(original.entities.filter(value=>value.id.startsWith(cubxActorId+"-mesh-")).length,44);
+  assert.equal(entity(gateActorId).physics,undefined);
   await page.selectOption("[data-host-view]", textId);
   await capture("ballz2015-native-position-text");
   const drawnText = await page.evaluate(id => {
@@ -213,6 +250,13 @@ try {
   assert.ok(Math.hypot(...animated.map((value, axis) => value - native[axis])) < .35, "The StockRoom plane follows the measured TV3D flight");
   await page.selectOption("[data-host-view]", airplaneId);
   await capture("ballz2015-stockroom-flight");
+
+  await page.selectOption("[data-host-view]", gateActorId);
+  await capture("ballz2015-gate1-source");
+  const gateNative = await measureGateActor(true);
+  await capture("ballz2015-gate1-finished");
+  await page.selectOption("[data-host-view]", cubxActorId);
+  await capture("ballz2015-cubx-actor");
 
   await openPreview();
   await page.selectOption("[data-host-view]", "ballz2015-boxes");
@@ -311,6 +355,7 @@ try {
   assert.deepEqual(await formationOccluderMasks(), normalLayers);
   assert.deepEqual(authored.entities.find(entity => entity.id === textId).transform.position, [.25, 10, 0]);
   assert.deepEqual(authored.entities.find(value => value.id === lift.id).behaviors, lift.behaviors);
+  assert.deepEqual(authored.entities.find(value=>value.id===gateActorId).behaviors,entity(gateActorId).behaviors);
   assert.deepEqual(authored.joints.find(value => value.id === sliderId), sliderJoint);
   assert.ok(authored.entities.find(value => value.id === "ballz2015-lift-test-driver"));
   assert.equal(authored.entities.filter(value => value.tags?.includes("ballz2015-formation")).length, 8);
@@ -335,6 +380,7 @@ try {
   assert.ok(reopenedLift.floor[2] < -40.12, "the saved joint and gate trial still move in a new browser");
   await proveBigWayMotion(1.5);
   assert.deepEqual(await flameCycle(), expectedCycle);
+  const gateAfterReopen = await measureGateActor();
   await openPreview();
   await page.selectOption("[data-host-view]", bigWayPreview);
   await page.locator(".gx-bigway summary").click();
@@ -356,6 +402,7 @@ try {
     slider: { idle: true, lowerFoot: loaded.floor, gateOverrun: overrun.floor, weightAfterRelease: weighted.floor, savedGateReplayed: true },
     studioAfterRestart: true,
     stockroomFlight: true, stockroomMagician: true, nativePositionText: drawnText, editedPositionTextReopened: true,
+    gateActor: {nativeSamples:gateNative.samples,coldSamples:gateAfterReopen.samples,loop:false,cubxMeshes:44},
     bigWay: { synchronizedCubes: authoredTracks.length, poses: 4, rotations: true, legacyFixtureImported: true, xmlReimported: true, playedAfterReopen: true, courseHandoff: true },
   }) + "\n");
   console.log("PASS BallZ2015 dynamic slider contacts and gate cutoff, BigWay XML and cold Studio replay, StockRoom and flame cycle");
