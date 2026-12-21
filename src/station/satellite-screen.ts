@@ -79,7 +79,8 @@ export function createSatelliteScreen(): SatelliteScreen {
     context.fillText(card.status.slice(0, 36), 34, 120);
     context.fillStyle = "#b8c3da";
     context.font = "25px Inter, system-ui, sans-serif";
-    card.lines.slice(0, 6).forEach((line, index) => context.fillText(line.slice(0, 44), 34, 172 + index * 40));
+    // The last characters of a GPU reading carry the memory total and unit.
+    card.lines.slice(0, 6).forEach((line, index) => context.fillText(line, 34, 172 + index * 40, canvas.width - 68));
     texture.needsUpdate = true;
   }
 
