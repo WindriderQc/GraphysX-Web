@@ -116,9 +116,8 @@ scene.add(sun.group);
 const SKY_SCALE = 7.5;
 const EARTH_RADIUS = 3.2 * SKY_SCALE;
 const EARTH_DISTANCE = 126;
-// The seat floats above the real Moon (its archived map), no generated ground: high enough to
-// see it as a world below, not a blurry floor (third headset test).
-const SEAT_HEIGHT = 2.4;
+/** The closest the eye comes to the Moon's surface (metres). */
+const MOON_CLEARANCE = 1.2;
 const MOON_RADIUS = EARTH_RADIUS * 0.273;
 const STATION_WORLD_SCALE = 2;
 const STATION_SPAN = 1.7 * STATION_WORLD_SCALE;
@@ -126,8 +125,15 @@ const earth = createEarth({ radius: 3.2, sunDirection: SUN_DIRECTION });
 earth.group.scale.setScalar(SKY_SCALE);
 earth.group.position.set(0, 2.6, -10).normalize().multiplyScalar(EARTH_DISTANCE); // A little above the horizon.
 scene.add(earth.group);
+// The lunar complex (fourth headset test): the observer no longer sits on the Moon, whose map is
+// too coarse up close, but beside it with the station: the Moon lower left, the station ahead,
+// the Earth and the sky behind. The station is ours, parked by the Moon; the real ISS keeps the
+// Earth's low orbit to itself.
+const MOON_CENTRE = new Vector3(-9, -5, -20);
+const STATION_PARKING = new Vector3(-1.5, -1, -11);
 const moonBall = createMoonBall(MOON_RADIUS, STATION_TEXTURES.moon);
-moonBall.mesh.position.set(0, -SEAT_HEIGHT - MOON_RADIUS, 0);
+moonBall.mesh.position.copy(MOON_CENTRE);
+moonBall.mesh.rotation.y = -0.6; // Its familiar near side, roughly, toward the observer.
 moonBall.setOpacity(1);
 scene.add(moonBall.mesh);
 // Never contact the public TLE proxy from Core, including on the six-hour refresh.
@@ -152,18 +158,16 @@ orientEarth();
 earth.ready.catch(() => { /* status() reports the failure; the sky stays usable. */ });
 
 // ---------------------------------------------------------------- the station (C3, C4)
-// Low orbit, inclined like the ISS. An artistic period of ten minutes: it moves, but slowly
-// enough to follow and, later, to reach for.
-const ORBIT_RADIUS = 4.3;
+// Parked beside the Moon (see MOON_CENTRE). It turns slowly on itself, once in ten minutes, so
+// every side of it comes round without anyone having to move.
 const ORBIT_PERIOD_S = 600;
 const orbit = new Group();
-orbit.name = "Station.Orbit";
-orbit.rotation.z = (51.6 * Math.PI) / 180;
-orbit.rotation.y = 0.6;
-earth.group.add(orbit);
+orbit.name = "Station.Parking";
+orbit.position.copy(STATION_PARKING);
+orbit.rotation.z = 0.12; // A slight list: a spacecraft, not a building.
+scene.add(orbit);
 const station = createStationModel();
-station.group.scale.setScalar(STATION_WORLD_SCALE / SKY_SCALE);
-station.group.position.set(ORBIT_RADIUS, 0, 0);
+station.group.scale.setScalar(STATION_WORLD_SCALE);
 station.group.rotation.y = Math.PI / 2;
 orbit.add(station.group);
 const viewStation = params.get("view") === "station";
@@ -311,7 +315,7 @@ const nav = createNavigator({
   earthRadius: EARTH_RADIUS,
   stationYaw: Math.atan2(SUN_DIRECTION.x, SUN_DIRECTION.z),
   stationSpan: STATION_SPAN,
-  keepOut: { centre: moonBall.mesh.position, distance: MOON_RADIUS + SEAT_HEIGHT },
+  keepOut: { centre: moonBall.mesh.position, distance: MOON_RADIUS + MOON_CLEARANCE },
   // The ISS is seen from about 3 m: its picture stays sharp instead of filling the view.
   issSpan: 2.4,
 });
@@ -1002,7 +1006,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
     orientEarth();
   }
   earth.tick(elapsed);
-  orbit.rotation.y = 0.6 + ((Date.now() / 1000) % ORBIT_PERIOD_S) / ORBIT_PERIOD_S * Math.PI * 2;
+  orbit.rotation.y = 0.6 + ((Date.now() / 1000) % ORBIT_PERIOD_S) / ORBIT_PERIOD_S * Math.PI * 2; // Turning on itself.
   const black = applyIntro(seconds);
   applyHolds();
   orbit.updateMatrixWorld(true);
