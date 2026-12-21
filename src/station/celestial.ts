@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, CanvasTexture, Group, Mesh, MeshStandardMaterial, RepeatWrapping, RingGeometry, Sprite,
+  AdditiveBlending, CanvasTexture, Group, Mesh, MeshStandardMaterial, RepeatWrapping, RingGeometry, SphereGeometry, Sprite,
   SpriteMaterial, SRGBColorSpace, type Vector3,
 } from "three";
 import { seededRandom } from "./star-field";
@@ -110,4 +110,41 @@ export function createMoonGround(depth = 1.25, extent = 170, curvature = 120): {
       mesh.removeFromParent();
     },
   };
+}
+
+/**
+ * The Moon seen from away (after the first headset test): a real ball in true proportion to the
+ * Earth (0.273 of its radius), lit by the Sun, so it shrinks as the observer leaves the seat.
+ * Close to the seat the flat ground takes over (see `fadeGround`).
+ */
+export function createMoonBall(radius: number): { mesh: Mesh; setOpacity(value: number): void; dispose(): void } {
+  const texture = regolithTexture();
+  texture.repeat.set(6, 3);
+  const material = new MeshStandardMaterial({ map: texture, color: "#c9c7c0", roughness: 1, metalness: 0, transparent: true });
+  const geometry = new SphereGeometry(radius, 64, 40);
+  const mesh = new Mesh(geometry, material);
+  mesh.name = "Station.MoonBall";
+  return {
+    mesh,
+    setOpacity(value) {
+      material.opacity = value;
+      material.depthWrite = value > 0.98;
+      mesh.visible = value > 0.01;
+    },
+    dispose() {
+      geometry.dispose();
+      material.dispose();
+      texture.dispose();
+      mesh.removeFromParent();
+    },
+  };
+}
+
+/** Fade the seat's ground (opaque at the seat, gone a few metres away). */
+export function fadeGround(mesh: Mesh, value: number): void {
+  const material = mesh.material as MeshStandardMaterial;
+  material.transparent = value < 0.999;
+  material.opacity = value;
+  material.depthWrite = value > 0.98;
+  mesh.visible = value > 0.01;
 }

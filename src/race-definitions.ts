@@ -1,3 +1,4 @@
+import { PIPE_RINGS, PIPE_START } from "./pipe-loop";
 import type { ClassicLevelStyleId } from "./classic-level-style";
 
 export type Vec3Tuple = [number, number, number];
@@ -764,7 +765,7 @@ export const RACE_DEFINITIONS: RaceDefinition[] = [
     atmosphere: { cycleSeconds: 150 },
     champion: { name: "KamiGazz", timeMs: 60000, note: "DubCrew 2007 \u2014 the sun-click flight" },
     targetMs: 90000,
-    start: [23.3, 14, 8],
+    start: PIPE_START,
     halfwayZ: -23.3,
     finishZ: 23.3,
     bounds: { minX: -36, maxX: 36, minZ: -36, maxZ: 36, minY: 0 },
@@ -780,22 +781,7 @@ export const RACE_DEFINITIONS: RaceDefinition[] = [
     walls: [],
     scenery: [],
     movingParts: [],
-    rings: [
-      { position: [23.3, 14, 1], yaw: Math.PI, scale: 1.35 },
-      { position: [23.3, 14, -10], yaw: Math.PI, scale: 1.35 },
-      { position: [20, 14, -20], yaw: -2.7, scale: 1.35 },
-      { position: [12, 14, -26], yaw: -2.1, scale: 1.35 },
-      { position: [1, 14, -27], yaw: -Math.PI / 2, scale: 1.35 },
-      { position: [-11, 14, -26], yaw: -1.05, scale: 1.35 },
-      { position: [-20, 14, -20], yaw: -0.45, scale: 1.35 },
-      { position: [-24, 14, -10], yaw: 0, scale: 1.35 },
-      { position: [-24, 14, 2], yaw: 0, scale: 1.35 },
-      { position: [-21, 14, 13], yaw: 0.4, scale: 1.35 },
-      { position: [-14, 14, 22], yaw: 0.9, scale: 1.35 },
-      { position: [-3, 14, 26], yaw: Math.PI / 2, scale: 1.35 },
-      { position: [9, 14, 25], yaw: 1.85, scale: 1.35 },
-      { position: [19, 14, 20], yaw: 2.25, scale: 1.35 }
-    ]
+    rings: PIPE_RINGS
   },
   {
     id: "level1-2011-race",

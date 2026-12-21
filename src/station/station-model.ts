@@ -230,11 +230,13 @@ export function createStationModel(): StationModel {
     reactors: () => reactors.map((reactor) => ({ hostId: reactor.hostId, index: reactor.index, label: reactor.look.label })),
     tick(elapsed, viewer) {
       const world = new Vector3();
+      const scaleProbe = new Vector3();
       for (const module of modules.values()) {
         if (!module.label) continue;
         module.label.getWorldPosition(world);
-        const distance = world.distanceTo(viewer);
-        (module.label.material as SpriteMaterial).opacity = Math.max(0, Math.min(1, (2.6 - distance) / 1.2));
+        // In the station's own units, so the labels behave the same at any model scale.
+        const distance = world.distanceTo(viewer) / group.getWorldScale(scaleProbe).x;
+        (module.label.material as SpriteMaterial).opacity = Math.max(0, Math.min(1, (3.4 - distance) / 1.0));
       }
       for (const reactor of reactors) {
         const pulse = 1 + Math.sin(elapsed * (1.5 + reactor.look.intensity * 4) + reactor.index) * 0.08 * reactor.look.intensity;

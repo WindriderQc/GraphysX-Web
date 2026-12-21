@@ -62,7 +62,7 @@ try {
   await choose(page, "time"); assert.equal(new URL(page.url()).searchParams.get("mode"), "time");
   await page.click("[data-flightx-menu]"); await waitPhase(page, "menu");
   await page.reload(); await waitPhase(page, "menu"); assert.equal((await state(page)).selectedMode, "time");
-  assert.equal(await page.locator("[data-flightx-mode]").count(), 4);
+  assert.equal(await page.locator("[data-flightx-mode]").count(), 5);
   await visiblePlane(page); await capture(page, "menu-desktop");
   await choose(page, "gates");
   await page.locator("#app canvas").first().click({ position: { x: 650, y: 420 } });
@@ -119,7 +119,7 @@ try {
   assert.deepEqual(canonical(await page.evaluate(() => window.__GRAPHYSX__.exportDocument())), canonical(authored));
   await page.goto(new URL("?app=flightx&mode=gates&intro=0", base).href); await waitPhase(page, "menu");
   assert.equal((await state(page)).best.gates, gates.best.gates);
-  assert.deepEqual(errors, []); receipts.push({ device: "desktop", catalogueEntryRefresh: true, modes: 4, realKeyboard: true, pauseBlurReset: true, orderedGates: gates.rules, timedLoop: timed.rules, threeLaps: laps.rules, saveExportReload: true, errors });
+  assert.deepEqual(errors, []); receipts.push({ device: "desktop", catalogueEntryRefresh: true, choices: 5, modes: 4, realKeyboard: true, pauseBlurReset: true, orderedGates: gates.rules, timedLoop: timed.rules, threeLaps: laps.rules, saveExportReload: true, errors });
   await context.close();
   console.log("PASS FlightX modes: all four forms, real controls, shared ordered rules/timer/laps, records and edited Studio/save/export/reload.");
 
@@ -149,7 +149,7 @@ try {
       const rect = await page.locator(selector).boundingBox(); assert.ok(rect && rect.height >= 44 && rect.width >= 44);
     }
     assert.deepEqual(errors, []); receipts.push({ device: "touch", width, menuProjection, simultaneousTouch: true, released: true, threeLaps: true, errors }); await context.close();
-    console.log("PASS FlightX modes " + width + "px: visible native airplane, four choices, simultaneous touch, release and complete three-lap run.");
+    console.log("PASS FlightX modes " + width + "px: visible native airplane, five choices, simultaneous touch, release and complete three-lap run.");
   }
   {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });

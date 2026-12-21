@@ -9,3 +9,5 @@ body.gx-impreza-active .gx-display-settings{display:none!important}
 .gx-park-picker select{min-width:0;max-width:70%;min-height:44px;padding:6px 9px;color:var(--ink);background:#233c32;border:1px solid #9bb28c;border-radius:7px;font:inherit;cursor:pointer}
 .gx-impreza h1{font-size:clamp(26px,3.1vw,40px)}
 @media(max-width:740px){.gx-impreza .gx-impreza-intro,.gx-impreza .gx-impreza-worlds span{display:none}.gx-impreza .gx-impreza-worlds button{padding:8px}.gx-impreza .gx-impreza-card{padding:12px}.gx-impreza .gx-impreza-card h1{font-size:22px;margin:7px 0}}
+
+.gx-impreza-worlds [data-impreza-world=oval]{grid-column:1/-1;min-height:auto}

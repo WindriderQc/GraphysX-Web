@@ -56,7 +56,7 @@ Inventorier les autres sauvegardes, révisions compressées et médias renommés
 | [14. Car Selector](REVIVAL_CENSUS.md#archive-census-14) | Le callback de sélection du C++ était vide. Le mélange WebGL et le relief de présentation sont adaptés. La parité des pneus et des vitres reste à mesurer. |
 | [15. CubX Hub World](REVIVAL_CENSUS.md#archive-census-15) | Retrouver les appels des huit études et de WriteString dans un hôte. Confirmer le transport des programmes et la réception sur carte. |
 | [16. CubZ Animated Cube Menu](REVIVAL_CENSUS.md#archive-census-16) | Retrouver les modèles Btn1.tvm à Btn32.tvm et BtnExit.tvm. CubZ est resté une maquette avec des touches sans action. Reprendre les liens de clic établis par les sources. Les neuf commits Azure sont déjà dans la copie locale examinée. |
-| [17. FlightX Pipe Flight](REVIVAL_CENSUS.md#archive-census-17) | Parcours originaux, réglages fins et réception humaine des modes. |
+| [17. FlightX Pipe Flight](REVIVAL_CENSUS.md#archive-census-17) | Tracés C++ non attestés, pilotage et réception humaine des modes. |
 | [18. Notes Manager](REVIVAL_CENSUS.md#archive-census-18) | NoteMgrGUI.layout demeure introuvable dans les racines inspectées. Aucun modèle natif de texte, édition, suppression ou persistance n’a été établi. |
 | [19. CubX Screensaver](REVIVAL_CENSUS.md#archive-census-19) | Confirmer la cadence de RotateAroundMesh sur TV3D et rechercher un appel reliant CubXScreensaver.tva à cette version. |
 | [20. Input & Device Lab](REVIVAL_CENSUS.md#archive-census-20) | Qualifier la réception physique, le firmware COMOK exact, le circuit Atmel, les timings et la mécanique. Les anciennes alarmes par paires et les réponses synthétiques du prototype Web restent identifiées. |
@@ -91,6 +91,6 @@ Inventorier les autres sauvegardes, révisions compressées et médias renommés
 | [49. Common Room](REVIVAL_CENSUS.md#archive-census-49) | L’hôte CommonRoom1/sky.tvm et son assemblage ne sont pas établis. |
 | [50. Common Room 2 / Sky Space](REVIVAL_CENSUS.md#archive-census-50) | Le stockage de profondeur WebGL et l’éclairage du matériau restent adaptés. Le composant sky.tvm garde sa provenance séparée. |
 | [51. Dominus Environment / Port WIP](REVIVAL_CENSUS.md#archive-census-51) | La source prouve un WIP d’environnement/éditeur, pas un village terminé. Galerie actuelle distincte de la composition. |
-| [52. Piste Ovale / Impreza](REVIVAL_CENSUS.md#archive-census-52) | Le modèle ovale est une maquette dans la Galerie. Les deux CarScene utilisent leurs reliefs propres. La restitution de la physique native des voitures demeure ouverte. |
+| [52. Piste Ovale / Impreza](REVIVAL_CENSUS.md#archive-census-52) | La course reprend un essai du prototype Web. Les deux CarScene utilisent leurs reliefs propres. La restitution de la physique native des voitures demeure ouverte. |
 | [53. ZombieKiller](REVIVAL_CENSUS.md#archive-census-53) | Poursuivre la fidélité Newton/TV3D. Les sources inspectées attestent des sphères Human et d’un squelette Zombie.cpp. Les modèles détaillés et l’arène native autonome restent sans source confirmée. |
 | [54. HLSL Shadow Mapping #23](REVIVAL_CENSUS.md#archive-census-54) | Le stockage de profondeur WebGL et l’éclairage du matériau restent adaptés. Le composant sky.tvm garde sa provenance séparée. |

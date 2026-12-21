@@ -1596,8 +1596,8 @@ if (appParam === "quest3") {
             {
               id: "archive-impreza-worlds", label: "Impreza · les mondes retrouvés",
               openLabel: "Prendre le volant",
-              summary: "Conduis l’Impreza dans Atmel et RacinX ou essaie la Jeep, la Primera, la GT4 et le camion sur les tremplins et dans la vallée.",
-              meta: "2 CarScene C++ · 2 parcours Web · 5 véhicules · Studio",
+              summary: "Conduis l’Impreza dans Atmel et RacinX, chronomètre un tour sur la Piste Ovale ou essaie la Jeep, la Primera, la GT4 et le camion sur les tremplins et dans la vallée.",
+              meta: "2 CarScene C++ · 3 parcours Web · 5 véhicules · Studio",
               open: () => {
                 const destination = new URL(import.meta.env.BASE_URL, window.location.href);
                 destination.searchParams.set("app", "impreza");
@@ -1612,7 +1612,7 @@ if (appParam === "quest3") {
               { world: "common-room", id: "archive-common-room", label: "Common Room", summary: "La coque détaillée de room.tvm et ses textures DDS diffuse et normale. Une visite adaptée au moteur actuel.", meta: "180 sommets · 250 triangles · textures sources · caméra de visite adaptée" },
               { world: "notes", id: "archive-notes", label: "Notes 3D · CubX", summary: "Le bloc spatial de 50 plaques et son ajout séquentiel. Le gestionnaire de texte n’a jamais été retrouvé.", meta: "Composition native · 50 emplacements · ajout, annulation et reprise dans le Studio" },
               { world: "cubz", id: "archive-cubz-tracks", label: "CubZ · étude des pistes TVA", summary: "L’ancienne étude : sept rotations et trois charnières sur des volumes de remplacement. Le menu complet est dans Archives.", meta: "Étude de laboratoire · clés sources · géométrie et pivots adaptés" },
-              { world: "flightx", id: "archive-flightx", label: "FlightX · l’avion retrouvé", openLabel: "Choisir un vol", summary: "Le biplan TVM original : vol libre, portes, chrono ou trois tours. Les parcours actuels restent distincts de la composition C++ et tout s’ouvre dans le Studio.", meta: "Quatre modes actuels · modèles et textures d’origine · source C++ accessible" },
+              { world: "flightx", id: "archive-flightx", label: "FlightX · l’avion retrouvé", openLabel: "Choisir un vol", summary: "Le biplan TVM original : vol libre, portes, chrono, trois tours ou Pipe Loop. Les parcours actuels restent distincts de la composition C++ et tout s’ouvre dans le Studio.", meta: "Cinq modes actuels · modèles et textures d’origine · source C++ accessible" },
             ] as const).map((entry) => ({
               ...entry,
               open: async () => {

@@ -13,7 +13,7 @@ export type KeyframeTrackBehavior = {
   visibility?: [number, boolean][];
 };
 export type FlightBehavior = {
-  id?: string; type: "flight"; speed?: number; rollRateDegrees?: number; pitchUpDegrees?: number; pitchDownDegrees?: number;
+  id?: string; type: "flight"; speed?: number; rollRateDegrees?: number; yawRateDegrees?: number; pitchUpDegrees?: number; pitchDownDegrees?: number;
   /** Existing documents retain +X; native TV3D forward is reflected to -Z. */
   forwardAxis?: "x" | "-z";
 };
@@ -60,12 +60,16 @@ export function validatedFlightInput(input: FlightInput): FlightInput {
   return result;
 }
 
-const axisX = new Vector3(1, 0, 0), axisZ = new Vector3(0, 0, 1);
+const axisY = new Vector3(0, 1, 0), axisX = new Vector3(1, 0, 0), axisZ = new Vector3(0, 0, 1);
 const scratchRotation = new Quaternion(), forward = new Vector3();
 /** Kinematic flight with explicit model forward; old +X documents keep their existing motion. */
 export function stepFlight(pose: FlightPose, behavior: FlightBehavior, seconds: number, tv3dAxes = false): void {
   const degrees = Math.PI / 180;
   const { roll, pitch, thrust, airbrake } = pose.input;
+  // Optional level turns on the roll input. Omitted in the native flight profiles.
+  if (roll && behavior.yawRateDegrees) {
+    pose.rotation.premultiply(scratchRotation.setFromAxisAngle(axisY, roll * behavior.yawRateDegrees * degrees * seconds)).normalize();
+  }
   // ManagePlaneInput samples both axes before rolling. TVQuaternionMultiply
   // then applies the world-space pitch last, equivalent to local X then Z.
   const bank = roll * (behavior.rollRateDegrees ?? (0.9 / degrees)) * degrees * seconds;
