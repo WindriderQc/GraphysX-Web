@@ -1,4 +1,4 @@
-import { CanvasTexture, DoubleSide, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Vector3, type Camera } from "three";
+import { BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Vector3, type Camera } from "three";
 import { cadenceWords, relativeWords } from "./station-gestures";
 import type { OrbitSatellite } from "./station-data";
 
@@ -33,8 +33,12 @@ export interface SatelliteScreen {
   /** Any other card (a module's fiche), under its own id. */
   openCard(id: string, card: ScreenCard): void;
   close(): void;
-  /** Follows the satellite and faces the camera. */
-  place(satellitePosition: Vector3, camera: Camera): void;
+  /**
+   * Pins the card once, where it does not hide its subject, and keeps a thin line from the card to
+   * the subject. `pinAt` fixes the card's place (above the station); otherwise it stands down and
+   * to the right of the subject's direction. It is placed again only if the subject drifts far.
+   */
+  place(subjectPosition: Vector3, camera: Camera, pinAt?: Vector3 | null): void;
   dispose(): void;
 }
 
@@ -54,6 +58,18 @@ export function createSatelliteScreen(): SatelliteScreen {
   const toCamera = new Vector3();
   const cameraPoint = new Vector3();
   const side = new Vector3();
+  // Sixth headset test: a card that moved with its satellite was hard to read. It is pinned where
+  // it opens, with a leader line to its subject.
+  let pinnedFor: string | null = null;
+  const pinnedDirection = new Vector3();
+  const lineGeometry = new BufferGeometry();
+  lineGeometry.setAttribute("position", new Float32BufferAttribute(new Float32Array(6), 3));
+  const lineMaterial = new LineBasicMaterial({ color: "#9fc2ff", transparent: true, opacity: 0.7, depthTest: false });
+  const leader = new Line(lineGeometry, lineMaterial);
+  leader.renderOrder = 19;
+  leader.frustumCulled = false;
+  mesh.add(leader);
+  const local = new Vector3();
 
   function satelliteCard(satellite: OrbitSatellite, nowMs: number): ScreenCard {
     const [status, colour] = satellite.observed ? RESULT_WORDS[satellite.lastResult] ?? RESULT_WORDS.unknown : ["Non observé", "#8e98ad"];
@@ -110,26 +126,44 @@ export function createSatelliteScreen(): SatelliteScreen {
       current = null;
       mesh.visible = false;
     },
-    place(satellitePosition, camera) {
-      // Fifth headset test: a card in front of its subject hid the orbit and the other satellites.
-      // It now stands 0.9 m from the eye, down and to the right of the line toward its subject:
-      // the subject and what surrounds it stay in view, and the card follows the subject's direction.
+    place(subjectPosition, camera, pinAt) {
       camera.getWorldPosition(cameraPoint);
-      toCamera.copy(satellitePosition).sub(cameraPoint);
+      toCamera.copy(subjectPosition).sub(cameraPoint);
       if (toCamera.lengthSq() < 1e-8) toCamera.set(0, 0, -1);
       toCamera.normalize();
-      side.crossVectors(toCamera, UP);
-      if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
-      side.normalize();
-      mesh.position.copy(toCamera).addScaledVector(side, CARD_SIDE).addScaledVector(UP, -CARD_DOWN).normalize()
-        .multiplyScalar(CARD_DISTANCE).add(cameraPoint);
-      camera.getWorldQuaternion(mesh.quaternion);
-      mesh.scale.setScalar(CARD_SCALE);
+      // Placed once per card, and again only when its subject has drifted far from where it was.
+      if (pinnedFor !== current || toCamera.dot(pinnedDirection) < Math.cos(0.7)) {
+        pinnedFor = current;
+        pinnedDirection.copy(toCamera);
+        if (pinAt) {
+          mesh.position.copy(pinAt);
+        } else {
+          // Fifth test: a card in front of its subject hid the orbit and the other satellites.
+          // It stands 0.9 m from the eye, down and to the right of the subject's direction.
+          side.crossVectors(toCamera, UP);
+          if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
+          side.normalize();
+          mesh.position.copy(toCamera).addScaledVector(side, CARD_SIDE).addScaledVector(UP, -CARD_DOWN).normalize()
+            .multiplyScalar(CARD_DISTANCE).add(cameraPoint);
+        }
+        camera.getWorldQuaternion(mesh.quaternion);
+        // The same apparent size wherever it is pinned.
+        mesh.scale.setScalar(CARD_SCALE * Math.max(1, mesh.position.distanceTo(cameraPoint) / CARD_DISTANCE));
+      }
+      mesh.updateMatrixWorld(true);
+      local.copy(subjectPosition);
+      mesh.worldToLocal(local);
+      const edge = local.x < 0 ? -0.18 : 0.18;
+      const positions = lineGeometry.attributes.position.array as Float32Array;
+      positions.set([edge, 0, 0, local.x, local.y, local.z]);
+      lineGeometry.attributes.position.needsUpdate = true;
     },
     dispose() {
       texture.dispose();
       material.dispose();
       mesh.geometry.dispose();
+      lineGeometry.dispose();
+      lineMaterial.dispose();
     },
   };
 }

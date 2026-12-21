@@ -121,6 +121,11 @@ const MOON_CLEARANCE = 1.2;
 const MOON_RADIUS = EARTH_RADIUS * 0.273;
 const STATION_WORLD_SCALE = 2;
 const STATION_SPAN = 1.7 * STATION_WORLD_SCALE;
+/** Where cards show around the station: above it and to the viewer's right, in station spans. */
+const CARD_ABOVE = 0.42 * STATION_SPAN;
+const CARD_RIGHT = 0.45 * STATION_SPAN;
+const cardRight = new Vector3();
+const cardQuaternion = new Quaternion();
 const earth = createEarth({ radius: 3.2, sunDirection: SUN_DIRECTION });
 earth.group.scale.setScalar(SKY_SCALE);
 earth.group.position.set(0, 2.6, -10).normalize().multiplyScalar(EARTH_DISTANCE); // A little above the horizon.
@@ -342,8 +347,13 @@ const beacon = new Mesh(
   new MeshBasicMaterial({ color: "#cfe4ff", transparent: true, opacity: 0.8, side: DoubleSide, blending: AdditiveBlending, depthWrite: false }),
 );
 beacon.name = "Station.MoonBeacon";
-beacon.position.set(0, -0.35, 0);
-beacon.rotation.x = -Math.PI / 2;
+// Sixth test: the beacon stood where the eyes sat, not on the Moon. It now lies on the Moon's
+// surface, on the side that faces the seat; pinching it still brings the observer back.
+{
+  const towardSeat = new Vector3().sub(MOON_CENTRE).normalize();
+  beacon.position.copy(MOON_CENTRE).addScaledVector(towardSeat, MOON_RADIUS * 1.01);
+  beacon.lookAt(beacon.position.clone().add(towardSeat));
+}
 scene.add(beacon);
 
 // One veil around the eyes: black for the entry, the edges only while diving.
@@ -394,8 +404,9 @@ const panel = new Mesh(
 panel.name = "Station.Panel";
 // Fifth headset test: the dashboard sat in the middle of the view. Lower and to the right,
 // turned toward the eyes.
-panel.position.set(0.3, -0.52, -0.6);
-panel.rotation.set(-0.5, -0.45, 0, "YXZ");
+// Sixth test: still too central; twice as far to the right, turned to face the eyes.
+panel.position.set(0.6, -0.52, -0.55);
+panel.rotation.set(-0.5, -0.83, 0, "YXZ");
 rig.add(panel);
 
 // Navigation buttons under the dashboard (third headset test: "hard to backtrack"), aimed and
@@ -472,7 +483,7 @@ type Hold = {
   gesture?: { lock: "zoom" | "turn" | null; pull: number; side: number };
 };
 /** Both hands: each part (zoom, turn, rise) starts once clearly meant, then all three combine. */
-let twoHandGesture: { zoomOn: boolean; yawOn: boolean; riseOn: boolean; spread: number; pull: number; yaw: number; rise: number } | null = null;
+let twoHandGesture: { zoomOn: boolean; yawOn: boolean; riseOn: boolean; sweepOn: boolean; spread: number; pull: number; yaw: number; rise: number; sweep: number } | null = null;
 const holds = new Map<XRHandedness, Hold>();
 const rayOrigin = new Vector3();
 const rayDirection = new Vector3();
@@ -533,7 +544,8 @@ function aimAt(origin: Vector3, direction: Vector3): AimResult {
     const { candidate: _candidate, ...picked } = small[index];
     return picked;
   }
-  if (nav.focus() !== "earth") {
+  // Sixth test: from the seat the Earth could not be pinched (it was already the focus).
+  if (nav.focus() !== "earth" || nav.home()) {
     const distance = Math.max(EARTH_RADIUS * 1.01, origin.distanceTo(earthCentre));
     if (pickByAngle(origin, direction, [{ position: earthCentre, maxAngle: Math.asin(EARTH_RADIUS / distance) }]) === 0) {
       return { mode: "earth", name: "La Terre", position: earthCentre.clone(), size: EARTH_RADIUS * 1.06 };
@@ -993,10 +1005,14 @@ const DESK_MOON_TARGET = new Vector3(0, 1.4, -10);
 /** Sweeps and spreads of held pinches on empty space. */
 // Fifth headset test: turning was far too sensitive and shaky. Lower gains, and hand motion
 // goes through a low-pass filter (SMOOTH_SECONDS) before it moves the view.
-const ORBIT_GAIN = 1.6;
-const ORBIT_GAIN_VERTICAL = 1.8; // Radians per metre of hand travel.
-const TWO_HAND_YAW_GAIN = 1.2;
-const SMOOTH_SECONDS = 0.08;
+// Sixth test: a dead start, then too fast. No waiting threshold for turning any more: the
+// turn starts at once and ramps to full speed over the first RAMP_METRES of travel; lower gains;
+// a shorter filter so the view keeps up with the hand.
+const ORBIT_GAIN = 1.15;
+const ORBIT_GAIN_VERTICAL = 1.3; // Radians per metre of hand travel.
+const TWO_HAND_YAW_GAIN = 1;
+const SMOOTH_SECONDS = 0.05;
+const RAMP_METRES = 0.05;
 /** A pinch on one of these that moves past a tap turns the view, as on empty space (fifth test). */
 const DRAG_TURNS: ReadonlySet<Hold["mode"]> = new Set(["earth", "station", "iss", "home", "beacon"]);
 const PULL_GAIN = 2.5; // 20 cm pulled in: about 1.6 times closer.
@@ -1035,7 +1051,7 @@ function applyHolds(seconds: number): void {
     if (!nav.moving()) {
       const step = twoHandStep(left.last, right.last, left.smooth, right.smooth);
       const pull = reach(left.last.clone().add(right.last).multiplyScalar(0.5)) - reach(left.smooth.clone().add(right.smooth).multiplyScalar(0.5));
-      twoHandGesture ??= { zoomOn: false, yawOn: false, riseOn: false, spread: 0, pull: 0, yaw: 0, rise: 0 };
+      twoHandGesture ??= { zoomOn: false, yawOn: false, riseOn: false, sweepOn: false, spread: 0, pull: 0, yaw: 0, rise: 0, sweep: 0 };
       const gesture = twoHandGesture;
       gesture.spread += Math.log(step.scale);
       gesture.pull += pull;
@@ -1045,9 +1061,14 @@ function applyHolds(seconds: number): void {
       if (Math.abs(gesture.yaw) >= 0.08) gesture.yawOn = true;
       if (Math.abs(gesture.rise) >= 0.02) gesture.riseOn = true;
       if (gesture.zoomOn) nav.zoom(step.scale * Math.exp(pull * PULL_GAIN));
-      if (gesture.yawOn || gesture.riseOn) {
-        nav.orbit(gesture.yawOn ? step.yaw * TWO_HAND_YAW_GAIN : 0, gesture.riseOn ? -step.rise * ORBIT_GAIN_VERTICAL : 0);
-      }
+      // Sixth test: two hands sometimes turned the wrong way. Twisting the pair now turns the
+      // world like a single hand grabbing it does (the observer orbits the other way), and
+      // sweeping both hands sideways turns it like one hand would.
+      const sweep = yawDelta(left.last.clone().add(right.last).multiplyScalar(0.5), left.smooth.clone().add(right.smooth).multiplyScalar(0.5), headPoint);
+      gesture.sweep += sweep;
+      if (Math.abs(gesture.sweep) >= 0.06) gesture.sweepOn = true;
+      const turn = (gesture.yawOn ? -step.yaw * TWO_HAND_YAW_GAIN : 0) + (gesture.sweepOn ? sweep * ORBIT_GAIN : 0);
+      if (turn !== 0 || gesture.riseOn) nav.orbit(turn, gesture.riseOn ? -step.rise * ORBIT_GAIN_VERTICAL : 0);
     }
   } else if (turning.length === 1 && !nav.moving()) {
     const hold = turning[0];
@@ -1059,13 +1080,15 @@ function applyHolds(seconds: number): void {
     hold.gesture ??= { lock: null, pull: 0, side: 0 };
     hold.gesture.pull += pull;
     hold.gesture.side += Math.hypot(sideways * 0.4, rise);
-    if (!hold.gesture.lock) {
-      const zoomAmount = Math.abs(hold.gesture.pull) / 0.05;
-      const turnAmount = hold.gesture.side / 0.03;
-      if (zoomAmount >= 1 || turnAmount >= 1) hold.gesture.lock = zoomAmount >= turnAmount ? "zoom" : "turn";
+    // A clear pull or push before any sideways travel makes it a zoom; otherwise it turns at once.
+    if (!hold.gesture.lock && Math.abs(hold.gesture.pull) >= 0.05 && Math.abs(hold.gesture.pull) > hold.gesture.side * 2) hold.gesture.lock = "zoom";
+    if (!hold.gesture.lock && hold.gesture.side >= RAMP_METRES) hold.gesture.lock = "turn";
+    if (hold.gesture.lock !== "zoom") {
+      const ramp = Math.min(1, hold.gesture.side / RAMP_METRES);
+      nav.orbit(sideways * ORBIT_GAIN * ramp, -rise * ORBIT_GAIN_VERTICAL * ramp);
+    } else {
+      nav.zoom(Math.exp(pull * PULL_GAIN));
     }
-    if (hold.gesture.lock === "turn") nav.orbit(sideways * ORBIT_GAIN, -rise * ORBIT_GAIN_VERTICAL);
-    if (hold.gesture.lock === "zoom") nav.zoom(Math.exp(pull * PULL_GAIN));
   }
   for (const hold of holds.values()) hold.last.copy(hold.smooth);
 }
@@ -1115,16 +1138,24 @@ function frame(time: number, xrFrame?: XRFrame): void {
   veilMaterial.uniforms.centre.value = black > pose.fade ? 1 : 0.12;
   veil.visible = veilMaterial.uniforms.amount.value > 0.002;
   beacon.visible = !pose.home || pose.moving;
-  // The beacon keeps a readable size from afar.
-  const fromSeat = pose.position.length();
-  beacon.scale.setScalar(Math.min(12, Math.max(1, fromSeat / 4)));
+  // The beacon keeps a readable size from afar: about two degrees of view wherever the eye is.
+  beacon.scale.setScalar(Math.min(60, Math.max(1, pose.position.distanceTo(beacon.position) / 6)));
   camera.getWorldPosition(viewerPoint);
   station.tick(elapsed, viewerPoint);
   satellites.tick(seconds, Date.now());
   const shown = screen.shown();
   if (shown) {
     const subject = screenSubject(shown);
-    if (subject) screen.place(subject, camera); else closeSatellite();
+    // Sixth test: around the station, every card shows in one fixed place above it.
+    let pinAt: Vector3 | null = null;
+    if (nav.focus() === "station") {
+      cardRight.set(1, 0, 0).applyQuaternion(camera.getWorldQuaternion(cardQuaternion));
+      cardRight.y = 0;
+      if (cardRight.lengthSq() < 1e-6) cardRight.set(1, 0, 0);
+      pinAt = stationCentre.clone().addScaledVector(cardRight.normalize(), CARD_RIGHT);
+      pinAt.y += CARD_ABOVE;
+    }
+    if (subject) screen.place(subject, camera, pinAt); else closeSatellite();
   }
   updateHighlights();
 
