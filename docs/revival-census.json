@@ -37,8 +37,8 @@
     },
     {
       "title": "6. Scènes, éditeurs et fidélité visuelle",
-      "work": "Cinq XML StockRoom et les 28 objets actifs ouvrent dans le Studio, dont le cycle BonedGate. World1 retrouve ses neuf groupes de matériaux et deux textures natives. Comparer les commandes et formats de l’éditeur Scene3D, les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus indépendante du catalogue. Les 61 entrées de la grille sont éditables, dont les 28 poses du port. Treize entrées attendent encore leurs fichiers.",
-      "references": ["REVIVAL_AND_UX.md", "PROTOTYPES_REVIVAL.md", "PREVIEWS.md", "EMITTER_ANIMATION_REVIVAL.md", "STOCKROOM_SCENES_REVIVAL.md"]
+      "work": "Cinq XML StockRoom et les 28 objets actifs ouvrent dans le Studio, dont le cycle BonedGate. World1 retrouve l’assemblage exact des 528 triangles, les deux ouvertures décalées et un ascenseur dont le trajet est adapté. Trois maquettes Blender de Suzanne sont de nouveau accessibles. Retrouver l’hôte d’origine de World1 et les éventuels autres appels de l’acteur BonedGate. Comparer les commandes et formats de l’éditeur Scene3D, les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus indépendante du catalogue. Les 61 entrées de la grille sont éditables, dont les 28 poses du port. Treize entrées attendent encore leurs fichiers.",
+      "references": ["REVIVAL_AND_UX.md", "PROTOTYPES_REVIVAL.md", "PREVIEWS.md", "EMITTER_ANIMATION_REVIVAL.md", "STOCKROOM_SCENES_REVIVAL.md", "WORLD1_GATE_STUDIES_REVIVAL.md"]
     },
     {
       "title": "7. Matériel et protocoles",
@@ -1248,8 +1248,8 @@
         "datedFinding": "Dedicated visit preserves the exact 40×40 composition, 315 collision cubes, 15 rings, chains, pistons, gates, effects, SuperCage player, Airplane, BonedGate and billboard; it exposes the shipped two-pickup/no-lap-target rule conflict without inventing corrected play"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes. La chute sur cinq secondes est mesurée. Suzanne2.xml est accessible dans une étude Studio avec les trois objets d’origine. BonedGate rejoue son cycle Global à 24 Hz sur un corps cinématique.",
-      "remaining": "Le premier contact ou son absence concorde dans 25 essais. Affiner l’impulsion au sol de l’avion, les chocs de queue et de travers, la rotation pendant le choc et les contacts successifs. Les modes TODO restent documentés. Le lien natif entre l’animation de BonedGate et la course reste à établir.",
+      "current": "Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes. La chute sur cinq secondes est mesurée. Suzanne2.xml est accessible dans une étude Studio avec les trois objets d’origine. BonedGate rejoue son cycle Global à 24 Hz sur un corps cinématique. Le profil Suzanne2 peut également jouer le cycle X pendant la partie. Trois études Blender apparentées, Scene1.blend1, Scene1.blend et Scene2.blend, restaurent 32 placements, 15 médias, les caméras et 552 positions animées.",
+      "remaining": "Le premier contact ou son absence concorde dans 25 essais. Affiner l’impulsion au sol de l’avion, les chocs de queue et de travers, la rotation pendant le choc et les contacts successifs. Les modes TODO restent documentés. La chaîne C++ retrouvée construit un maillage physique avec un enum différent du XML V1_3. L'appel acteur porte sur une autre porte et reste commenté. Retrouver un hôte exécutable du cycle dans la course, si une telle version a existé.",
       "implementation": [
         "src/archive-suzanne2-scene.ts",
         "src/native-games-scene.ts",
@@ -1264,7 +1264,12 @@
         "src/stockroom-scenes.ts",
         "src/content/stockroom-scenes.json",
         "scripts/vendor-stockroom-scenes.mjs",
-        "docs/STOCKROOM_SCENES_REVIVAL.md"
+        "docs/STOCKROOM_SCENES_REVIVAL.md",
+        "src/archive-gate-studies.ts",
+        "src/archive-gate-studies-app.ts",
+        "src/content/blender-gate-studies.json",
+        "docs/WORLD1_GATE_STUDIES_REVIVAL.md",
+        "scripts/audit-world1-gate-hosts.mjs"
       ],
       "destinations": [
         {
@@ -1287,6 +1292,13 @@
           "entry": "Archives → Mondes XML → Les 5 scènes StockRoom",
           "file": "src/archive-xml-worlds-app.ts",
           "token": "data-xml-stockroom-open"
+        },
+        {
+          "kind": "route",
+          "id": "?app=gate-studies",
+          "entry": "Archives → Les portes de Suzanne → trois maquettes Blender",
+          "file": "src/main.ts",
+          "token": "id === \"gate-studies\""
         }
       ],
       "verification": [
@@ -1304,7 +1316,9 @@
         "test/native-gameplay-composition.test.mjs",
         "test/stockroom-recovery.test.mjs",
         "scripts/smoke-stockroom-scenes.mjs",
-        "scripts/smoke-scenenet-xml.mjs"
+        "scripts/smoke-scenenet-xml.mjs",
+        "scripts/smoke-blender-gates.mjs",
+        "test/gate-world1-revival.test.mjs"
       ]
     },
     {
@@ -1320,13 +1334,16 @@
         "datedFinding": "Decoded geometry is visitable with a prototype ring trial; materials/original intent remain"
       },
       "disposition": "mapped-current",
-      "current": "Les six TVM de World1 sont redécodés à partir de leurs octets originaux. Les neuf groupes de matériaux et les textures wood.jpg et Slide3.png du terrain sont restitués. Le modèle de l’ascenseur accompagne son collider dans le défi actuel.",
-      "remaining": "Retrouver l’hôte natif et qualifier l’intention historique. Les tokens yellowtwoway et Damiersmall. restent consignés avec les UV nuls. Les collisions et règles de descente sont adaptées.",
+      "current": "Level3.TVM se partitionne exactement en cinq TVM, 528 triangles, avec les UV et quatre matériaux du maître. Les modèles physiques restituent les deux trous décalés de 11,34 unités, un ascenseur de la vraie forme et son trajet Web vers le quai du core. Les six exports source et deux images d’origine restent disponibles aux scènes sauvegardées.",
+      "remaining": "Les deux instructions World1LevelHole à l’origine sont commentées dans 3DScenes.cpp. Retrouver l’hôte actif, le trajet natif de l’ascenseur et les objectifs d’époque. Les collisions Rapier utilisent les triangles et le volume convexe source. Le trajet et les règles du défi sont adaptés.",
       "implementation": [
         "src/archive-world1-scene.ts",
         "src/content/world1-native-materials.json",
         "scripts/vendor-world1-materials.mjs",
-        "docs/STOCKROOM_SCENES_REVIVAL.md"
+        "docs/STOCKROOM_SCENES_REVIVAL.md",
+        "src/content/world1-assembly.json",
+        "docs/WORLD1_GATE_STUDIES_REVIVAL.md",
+        "scripts/audit-world1-gate-hosts.mjs"
       ],
       "destinations": [
         {
@@ -1339,7 +1356,8 @@
       ],
       "verification": [
         "scripts/smoke-world1.mjs",
-        "test/stockroom-recovery.test.mjs"
+        "test/stockroom-recovery.test.mjs",
+        "test/gate-world1-revival.test.mjs"
       ]
     },
     {

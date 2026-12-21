@@ -49,10 +49,11 @@ avec une amplitude maximale de 0,80685 unité au tick 99 et la durée
 La piste est sauvegardée avec le modèle et ses collisions dans le Studio.
 
 Le mouvement provient du fichier X. La lecture en boucle et les contacts
-Rapier du document importé constituent l'adaptation Web. L'appel historique qui
-aurait animé cette porte dans la course Scene3D reste à établir. Suzanne2 conserve
-sa composition de course existante et dispose désormais d'une étude XML distincte
-pour observer ce mouvement. Le XML exporté par le Studio utilise toujours son
+Rapier du document importé constituent l'adaptation Web. La chaîne Scene3D
+retrouvée emprunte le constructeur de maillage physique et son enum diffère du
+XML. Une option de lecture du cycle X est maintenant disponible dans la course,
+ainsi que les trois maquettes Blender d'origine. [Enquête et sources](WORLD1_GATE_STUDIES_REVIVAL.md).
+Le XML exporté par le Studio utilise toujours son
 sous-ensemble v1.2 avec les avertissements de perte. La sauvegarde v2 conserve
 les modèles et le mouvement.
 
@@ -69,11 +70,12 @@ sont utilisées sous l'éclairage Web. Les normales TVM étant inutilisables,
 le chargeur calcule les normales d'affichage.
 
 Les URL versionnées conservent les anciennes références des scènes sauvegardées.
-Le modèle visible de l’ascenseur accompagne maintenant son collider pendant
-le déplacement du défi actuel. La géométrie de descente est vérifiée sur le
-parcours physique des deux trous. Les dalles de collision, l'ascenseur, l'arrivée,
-les éclairages et les règles du défi proviennent de l'adaptation Web. La composition
-TVM est originale, et l'exécutable natif qui l'assemblait reste à établir.
+La nouvelle [reconstitution de l'assemblage](WORLD1_GATE_STUDIES_REVIVAL.md)
+relie exactement les 528 triangles du maître Level3.TVM aux cinq morceaux.
+Leurs coordonnées et leurs matériaux retrouvent une seule surface visible.
+Les deux ouvertures décalées retrouvent leurs véritables contours en collision
+triangulée. L’ascenseur retrouve un corps cinématique de sa vraie forme et
+un trajet Web ancré entre les pièces. L'exécutable natif reste à établir.
 
 ## Reproduction
 

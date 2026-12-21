@@ -5,6 +5,18 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## L'assemblage de World1 et les trois études Blender de Suzanne
+
+Les 528 triangles de Level3.TVM se répartissent exactement entre les cinq TVM
+séparés. World1 retrouve les deux ouvertures réellement décalées, les matériaux
+du maître et les collisions des pièces. Le trajet de l'ascenseur est adapté entre
+sa pose source et le quai du core. La chaîne Scene3D conservée utilise le
+maillage physique de BonedGate sans appel actif de l'animation. Le profil
+Suzanne2 offre une étude optionnelle du cycle X. Scene1.blend1, Scene1.blend et
+Scene2.blend retrouvent leurs 32 placements, 15 médias et 552 positions de
+mouvement dans [Les portes de Suzanne](https://graphysx.specialblend.ca/?app=gate-studies).
+[Sources, assemblage et tests](WORLD1_GATE_STUDIES_REVIVAL.md).
+
 ## StockRoom, BonedGate et World1
 
 Les cinq documents de l’éditeur SceneNET ouvrent leurs 28 objets actifs depuis
