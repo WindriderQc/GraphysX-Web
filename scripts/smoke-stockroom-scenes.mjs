@@ -172,11 +172,14 @@ try {
   const original = await inspect(originalVersion);
   assert.equal(original.models.length, 7);
   assert.equal(original.models.filter(model=>model.collider==="trimesh").length,4);
-  assert.equal(original.models.filter(model=>model.collider==="convex-hull").length,3);
+  assert.equal(original.models.filter(model=>model.collider==="convex-hull").length,2);
+  // The dense Airplane.x uses the existing automatic bounding-box collider.
+  assert.equal(original.models.find(model=>model.id==="airplane").collider,"auto");
   const sourceObject = name => original.objects.find(object => object.label === name);
   assert.deepEqual([sourceObject("TestGravity").physics.mode,sourceObject("TestGravity").physics.material], ["dynamic","wall"]);
   assert.deepEqual([sourceObject("Suzanne1").physics.mode,sourceObject("Suzanne1").physics.material], ["static","ground"]);
   assert.deepEqual([sourceObject("Suzanne1.RotatorCube").physics.mode,sourceObject("Suzanne1.RotatorCube").physics.material], ["static","wall"]);
+  assert.equal(sourceObject("Airplane").physics.mode,"kinematic");
   assert.equal(sourceObject("Suzanne1.Piston").physics.material,"finish");
   const gravityId = sourceObject("TestGravity").id;
   const fall = await page.evaluate(id => {

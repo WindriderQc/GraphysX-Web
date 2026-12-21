@@ -61,6 +61,8 @@ et FinishLine. Le huitième objet est TestGravity, un cube dynamique
 physiques sont repris dans le document. Les X reprennent la conversion
 compacte déjà utilisée par les visites Suzanne, en conservant leurs
 pivots. Le piston et le rotateur de masse nulle restent à leur pose XML.
+Ils reprennent leur enveloppe convexe, et les quatre pièces PHYSICXSTATIC
+utilisent leurs triangles. L'avion dense utilise le volume automatique Web.
 L'animation du rotateur dans UpdateScene est commentée dans cette révision.
 Le fichier XML original est téléchargeable octet pour octet. Les documents
 du Studio conservent une version éditée séparément.
