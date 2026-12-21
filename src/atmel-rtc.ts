@@ -6,6 +6,23 @@ const formatClock = (minute: number) => `${String(Math.floor(minute / 60)).padSt
 
 export type AtmelRtcAlarm = { start: string; stop: string; enabled: boolean };
 
+export function rtcAgenda(clock: string, alarms: AtmelRtcAlarm[]) {
+  const events = new Map<number, string[]>();
+  for (const [slot, alarm] of alarms.entries()) {
+    if (!alarm.enabled) continue;
+    for (const [time, action] of [[alarm.start, "ON"], [alarm.stop, "OFF"]]) {
+      const delta = (minuteOfDay(time) - minuteOfDay(clock) + 1440) % 1440 || 1440;
+      const group = events.get(delta) ?? [];
+      group.push("P1." + slot + " " + action);
+      events.set(delta, group);
+    }
+  }
+  return [...events].sort(([a], [b]) => a - b).map(([minutes, actions]) => {
+    const time = formatClock((minuteOfDay(clock) + minutes) % 1440);
+    return { minutes, label: time.slice(0, 2) + ":" + time.slice(2) + " · " + actions.join(", ") };
+  });
+}
+
 export class AtmelRtc {
   private minute = minuteOfDay(source.rtc.bootClock);
   private portP1 = source.rtc.bootPortP1;

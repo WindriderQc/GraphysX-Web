@@ -1,6 +1,7 @@
 import { Box3, Raycaster, Vector2, Vector3, type Object3D } from "three";
 import type { PlatformHost } from "./platform-host";
 import type { AgentWorldEntityDefinition } from "./agent-world-runtime";
+import { mountReplay } from "./device-replay-panel";
 import { InputDeviceLab } from "./input-device-lab";
 import { labInput, type LabInput } from "./device-lab-input";
 import { DEVICE_IMAGES, UNITY_DEVICE_SOURCE } from "./device-lab-scene";
@@ -24,6 +25,7 @@ export function mountUnityDeviceScene(root: HTMLElement, host: PlatformHost, key
   surface.innerHTML = `<header class="gx-device-header"><button data-device-home>← Accueil</button><span>Archives / Unity / ${label}</span><button data-device-studio>Ouvrir dans le Studio ↗</button></header>
   <section class="gx-device-panel"><p class="gx-device-kicker">LES SCÈNES UNITY RETROUVÉES</p>${deviceViewLinks(key)}<h1>${key === "serialcomm" ? "Arduino Comm" : "ArduinoCtrl"}</h1><p>${key === "serialcomm" ? "Le cube et la sphère à leurs emplacements d’origine. Maintiens le cube : il devient bleu et émet sa demande sonar simulée. Relâche : il devient rouge." : "Quatre cubes apparaissent pendant Fire1, Fire2, Fire3 et Jump. La sphère de gauche suit les axes du joystick, autour de sa position d’origine."}</p>
   <p class="gx-device-badge">SIMULATION · aucun appareil connecté</p><div class="gx-device-actions"><button data-unity-connect aria-pressed="false">Simuler la connexion</button>${key === "arduinoctrl" ? '<button data-unity-led aria-pressed="false">Lampe simulée : OFF</button>' : ""}</div><p data-unity-connection role="status"></p>
+  <details class="gx-replay"></details>
   <div class="gx-device-actions"><button data-device-frame>Cadrer tous les objets</button><button data-unity-camera>Caméra Unity d’origine</button><button data-unity-orbit aria-pressed="false">Explorer la caméra</button></div>
   ${key === "arduinoctrl" ? `<fieldset><legend>Manette · clavier · commandes tactiles</legend><div class="gx-device-native-buttons">${[["ControlLeft", "Fire1 · Ctrl"], ["AltLeft", "Fire2 · Alt"], ["ShiftLeft", "Fire3 · Shift"], ["Space", "Jump · Espace"]].map(([code, text]) => `<button data-unity-hold="${code}">${text}</button>`).join("")}</div><div class="gx-device-dpad"><button data-unity-hold="ArrowUp" aria-label="Joystick haut">↑</button><button data-unity-hold="ArrowLeft" aria-label="Joystick gauche">←</button><button data-unity-hold="ArrowDown" aria-label="Joystick bas">↓</button><button data-unity-hold="ArrowRight" aria-label="Joystick droite">→</button></div><div class="gx-device-monitor" tabindex="0" aria-label="Moniteur Unity clavier souris"><div class="gx-device-target"><img src="${url(DEVICE_IMAGES.ring)}" alt="Anneau d’origine"><img data-device-pointer src="${url(DEVICE_IMAGES.target)}" alt="Pointeur d’origine"></div><p data-device-input></p></div><p>Axes manette : zone morte 0,19, Y inversé. Flèches/WASD et boutons tactiles ajoutés pour explorer sans manette. Souris dans le moniteur : gauche / milieu / droite = Fire1 / Fire2 / Fire3.</p></fieldset>` : ""}
   <details><summary>Traces simulées</summary><p>9600 bauds dans les scripts. Aucun port COM n’est ouvert. Les valeurs et réponses sont synthétiques.</p><ol class="gx-device-log" data-device-log></ol></details>
@@ -51,6 +53,12 @@ export function mountUnityDeviceScene(root: HTMLElement, host: PlatformHost, key
     el("[data-device-log]").replaceChildren(...s.log.map(entry => { const li = document.createElement("li"), text = document.createElement("span"), code = document.createElement("code"); text.textContent = `${entry.direction} · ${entry.text}`; code.textContent = entry.hex; li.append(text, code); return li; }));
     el("[data-device-notice]").textContent = foreign ? "Une autre scène est active. Conserve-la dans le Studio." : error || notice || (ready ? `${scene!.objects.length} objets Unity retrouvés · instantané disponible dans le Studio` : "Chargement de la scène Unity…"); renderInput();
   };
+  mountReplay(el<HTMLDetailsElement>(".gx-replay"), key, owned, result => {
+    connected = result.connected;
+    lab.loadReplay(undefined, result.lamp);
+    update();
+    render();
+  });
   const projection = () => { const c = unityCamera(scene!); host.camera.fov = c.fov; host.camera.near = c.near; host.camera.far = c.far; host.camera.updateProjectionMatrix(); return c; };
   const setView = (position: Vector3, target: Vector3) => { host.setOrbitEnabled(false); freeCamera = false; host.frameView(position.toArray() as [number, number, number], target.toArray() as [number, number, number], 0); render(); };
   const frame = () => {

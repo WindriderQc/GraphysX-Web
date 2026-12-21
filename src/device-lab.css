@@ -8,3 +8,14 @@
 .gx-device-rtc-slot { grid-column: 1 / -1; }
 .gx-device-rtc-enabled { display: flex; gap: 8px; align-items: center; min-height: 44px; }
 .gx-device-rtc-enabled input[type="checkbox"] { width: 16px; min-height: 0; accent-color: #66e0ca; }
+
+.gx-replay textarea, .gx-replay pre, .gx-replay output {
+  display: block; box-sizing: border-box; width: 100%; margin: 10px 0; padding: 10px;
+  font: 13px/1.5 monospace; white-space: pre-wrap; overflow-wrap: anywhere; background: #112438;
+  color: #e3efff; border-radius: 8px; border: 1px solid #38536d;
+}
+.gx-replay textarea { resize: vertical; }
+.gx-replay output { background: #143839; color: #bcffe8; }
+.gx-replay pre { max-height: 140px; overflow: auto; }
+.gx-replay pre:empty { display: none; }
+.gx-replay button, [data-rtc-agenda] button { min-height: 44px; overflow-wrap: anywhere; }

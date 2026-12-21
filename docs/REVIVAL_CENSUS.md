@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-12-20. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2026-12-21. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -231,7 +231,7 @@ Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.m
 
 Source : 3. Implemented legacy scene classes and modes, ligne 77 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel reprend l’horloge, les horaires et les voyants simulés. L’atelier permet de parcourir les 16 animations et de composer du texte avec les 36 caractères. Le Studio reçoit une animation, une pose ou le texte seul.
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel reprend l’horloge, les horaires et les voyants simulés. Un transfert Web prépare les deux horaires pour la carte RTC virtuelle. L’atelier permet de parcourir les 16 animations et de composer du texte avec les 36 caractères. Le Studio reçoit une animation, une pose ou le texte seul.
 
 - Accueil → Archives → CubZ → accueil Atmel ou Atelier CubX — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
 
@@ -239,7 +239,7 @@ Source : 3. Implemented legacy scene classes and modes, ligne 77 du recensement.
 
 Implémentation / données : [src/cubx-atmel-scene.ts](../src/cubx-atmel-scene.ts), [src/cubx-workshop-scene.ts](../src/cubx-workshop-scene.ts), [src/cubx-workshop-app.ts](../src/cubx-workshop-app.ts), [src/content/cubx-font.json](../src/content/cubx-font.json).
 
-Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [smoke-cubx-workshop.mjs](../scripts/smoke-cubx-workshop.mjs), [cubx-workshop.test.mjs](../test/cubx-workshop.test.mjs).
+Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [smoke-device-replay.mjs](../scripts/smoke-device-replay.mjs), [smoke-cubx-workshop.mjs](../scripts/smoke-cubx-workshop.mjs), [cubx-workshop.test.mjs](../test/cubx-workshop.test.mjs).
 
 <a id="archive-census-16"></a>
 ## 16. CubZ Animated Cube Menu
@@ -306,15 +306,15 @@ Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs).
 
 Source : 3. Implemented legacy scene classes and modes, ligne 90 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les six profils du laboratoire sont accessibles en simulation dans Archives. La carte RTC rejoue le ping et les huit alarmes du firmware retrouvé. Le banc 3D conserve un instantané éditable et sauvegardable dans le Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les six profils du laboratoire sont accessibles en simulation dans Archives. SerialComm et ArduinoCtrl rejouent des échanges importables pas à pas. La carte RTC rejoue le ping et les huit alarmes du firmware retrouvé avec les horaires de CubX en option. Le banc 3D conserve un instantané éditable et sauvegardable dans le Studio.
 
 - Accueil → Archives → Laboratoire · entrées et appareils → Studio — [?app=device-lab](https://graphysx.specialblend.ca/?app=device-lab) ; [branchement](../src/main.ts).
 
 À poursuivre : Qualifier la réception physique, le firmware COMOK exact, le circuit Atmel, les timings et la mécanique. Les anciennes alarmes par paires et les réponses synthétiques du prototype Web restent identifiées.
 
-Implémentation / données : [src/input-device-lab.ts](../src/input-device-lab.ts), [src/device-lab-input.ts](../src/device-lab-input.ts), [src/device-lab-app.ts](../src/device-lab-app.ts), [src/device-lab-scene.ts](../src/device-lab-scene.ts), [src/atmel-rtc.ts](../src/atmel-rtc.ts), [src/content/atmel-rtc-source.json](../src/content/atmel-rtc-source.json), [public/assets/ports/device-lab.json](../public/assets/ports/device-lab.json).
+Implémentation / données : [src/input-device-lab.ts](../src/input-device-lab.ts), [src/device-replay.ts](../src/device-replay.ts), [src/device-replay-panel.ts](../src/device-replay-panel.ts), [src/device-lab-unity-app.ts](../src/device-lab-unity-app.ts), [src/device-lab-input.ts](../src/device-lab-input.ts), [src/device-lab-app.ts](../src/device-lab-app.ts), [src/device-lab-scene.ts](../src/device-lab-scene.ts), [src/atmel-rtc.ts](../src/atmel-rtc.ts), [src/content/atmel-rtc-source.json](../src/content/atmel-rtc-source.json), [public/assets/ports/device-lab.json](../public/assets/ports/device-lab.json).
 
-Contrôles liés : [device-lab.test.mjs](../test/device-lab.test.mjs), [audit-atmel-rtc.mjs](../scripts/audit-atmel-rtc.mjs), [smoke-device-lab.mjs](../scripts/smoke-device-lab.mjs).
+Contrôles liés : [device-lab.test.mjs](../test/device-lab.test.mjs), [device-replay.test.mjs](../test/device-replay.test.mjs), [smoke-device-replay.mjs](../scripts/smoke-device-replay.mjs), [audit-atmel-rtc.mjs](../scripts/audit-atmel-rtc.mjs), [smoke-device-lab.mjs](../scripts/smoke-device-lab.mjs).
 
 <a id="archive-census-21"></a>
 ## 21. Three.js Playground

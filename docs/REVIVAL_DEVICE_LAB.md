@@ -66,3 +66,20 @@ Les [empreintes publiées](../public/assets/ports/device-lab-v2.json) lient 14 f
 Les contrats Node et `npm run smoke:device-lab` couvrent les profils, trames, entrées, servos, alarmes, garde des mondes étrangers, contrôles mobiles et un instantané édité sauvegardé puis rouvert après un redémarrage réel du navigateur. Les résultats observés, captures inspectées, révision publiée et garde des archives doivent figurer dans le reçu de livraison. Une réception matérielle ne peut pas être déduite de ces tests.
 
 Les **54 fiches historiques ont maintenant un accès ou un sous-ensemble actuel**. Ce nombre mesure le rapprochement du catalogue. Les limites de fidélité et travaux restants restent explicites dans chaque fiche; il n’autorise aucune suppression d’archive.
+
+## Échanges locaux et fichiers texte
+
+Ouvrir **Rejouer un échange** dans [les scènes Unity](UNITY_DEVICE_SCENES.md) ou sur la carte RTC. **Un pas**, **Retour** et **Tout rejouer** reconstruisent la séquence depuis le démarrage. La relecture remplace la simulation correspondante. Les boutons directs restent des raccourcis synthétiques. Exporter le texte séparément pour retrouver le parcours après fermeture. Les fichiers ne sont ni transmis au serveur ni intégrés au document Studio.
+
+Une étape par ligne, 256 étapes et 16 384 caractères au maximum. Les lignes vides et celles commençant par # sont ignorées. Importer valide la séquence sans l’exécuter. Exemples de transcription locale à adapter aux octets enregistrés sur un banc identifié.
+
+| Cible | Étapes |
+| --- | --- |
+| Unity | `RX "Hello\r\n"` représente une chaîne JSON d’octets. `HEX 48 69 0A` conserve les octets bruts. |
+| SerialComm | `SONAR` démarre la lecture de huit octets à la place du CSV. |
+| ArduinoCtrl | `LED ON` ou `LED OFF` prépare la prochaine émission. `TIMEOUT` simule un échec de lecture dans Update. |
+| RTC | `TX P`, `TX S2358`, `TX C0235900021` puis `+4` pour passer par minuit. [Transfert depuis CubX](CUBX_ATMEL.md). |
+
+Recherche COMOK du 21 décembre 2026 dans les deux copies GraphysX (`f4cf357b`, `e113a1a0`), `Codes/Arduino`, `dump/BallZ2015` et `bckup/Unity Projects/BallZ18`. Fichiers accessibles *.ino, *.pde, SerialComm.* et ArduinoComm.* hors bibliothèques. Le seul résultat parmi les scripts et en-têtes examinés est le lecteur Unity. Dans `Codes/Arduino/UnityComm/UnityComm.ino` (SHA-256 `155b29bdd3147ee3d7fde71b07939b6ae49ef988fd616edc4fd6cba330fa6c6d`), le cas 128 imprime HELLO FROM ARDUINO. Le cas 129 utilise une variable dont la déclaration est commentée. Aucun firmware COMOK correspondant n’est établi par cette recherche.
+
+Le parcours `device-replay` vérifie les deux lecteurs, l’échange de fichier, la programmation depuis CubX, le registre à minuit, l’édition et la réouverture Studio. La réception physique exige toujours une carte identifiée, un programme associé et des mesures indépendantes.

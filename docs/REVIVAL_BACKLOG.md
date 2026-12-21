@@ -1,6 +1,6 @@
 # Tout le travail restant sur la reprise GraphysX
 
-État du 2026-12-20, après la [passe sur les huit chantiers](REVIVAL_STATUS.md#passe-sur-les-huit-chantiers-du-15-décembre-2026). **54/54 fiches historiques ont une destination actuelle.** Chaque fiche garde les écarts de fidélité, les recherches ou les validations encore ouverts. Le nombre de fiches reliées mesure la couverture du catalogue. Pour les sources, les accès et les contrôles, consulter le [recensement complet](REVIVAL_CENSUS.md).
+État du 2026-12-21, après la [passe sur les huit chantiers](REVIVAL_STATUS.md#passe-sur-les-huit-chantiers-du-15-décembre-2026). **54/54 fiches historiques ont une destination actuelle.** Chaque fiche garde les écarts de fidélité, les recherches ou les validations encore ouverts. Le nombre de fiches reliées mesure la couverture du catalogue. Pour les sources, les accès et les contrôles, consulter le [recensement complet](REVIVAL_CENSUS.md).
 
 ## Chantiers après BallZ2015
 
@@ -30,7 +30,7 @@ Six XML StockRoom et BallZ2015 et les 36 objets actifs ouvrent dans le Studio, d
 
 ### 7. Matériel et protocoles
 
-Deux variantes Atmel sont retrouvées. Le banc de la carte RTC rejoue le ping, l’horloge, le registre P1 et les huit alarmes de Test.rar. Retrouver le firmware COMOK exact, qualifier les réponses et transports réels de SerialComm et ArduinoCtrl, puis confirmer broches, sonar, alarmes, horloge et mécanique sur banc. Le Studio conserve l’état visuel du banc. [REVIVAL_DEVICE_LAB.md](REVIVAL_DEVICE_LAB.md) · [UNITY_DEVICE_SCENES.md](UNITY_DEVICE_SCENES.md) · [CUBX_ATMEL.md](CUBX_ATMEL.md)
+Les deux scènes Unity rejouent des échanges hors ligne. Les horaires de CubX alimentent sur demande la simulation de Test.rar avec huit alarmes et un agenda sur 24 h. Retrouver le firmware COMOK exact, qualifier les réponses et transports réels de SerialComm et ArduinoCtrl, puis confirmer broches, sonar, alarmes, horloge et mécanique sur banc. Le Studio conserve l’état visuel du banc. [REVIVAL_DEVICE_LAB.md](REVIVAL_DEVICE_LAB.md) · [UNITY_DEVICE_SCENES.md](UNITY_DEVICE_SCENES.md) · [CUBX_ATMEL.md](CUBX_ATMEL.md)
 
 ### 8. Recherche d’archives et suivi des lots
 
