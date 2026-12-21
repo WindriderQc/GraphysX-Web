@@ -61,6 +61,7 @@ import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
 
 const PROFILE = "quality" as const;
 const params = new URLSearchParams(window.location.search);
+const pollCore = params.get("live") === "core";
 const frozenAt = (() => {
   const raw = params.get("at");
   if (!raw) return null;
@@ -129,12 +130,13 @@ const moonBall = createMoonBall(MOON_RADIUS, STATION_TEXTURES.moon);
 moonBall.mesh.position.set(0, -SEAT_HEIGHT - MOON_RADIUS, 0);
 moonBall.setOpacity(0);
 scene.add(moonBall.mesh);
-// The real ISS on its real orbit (SGP4 from the SBQC TLE proxy, as in Family ISS Live).
+// Never contact the public TLE proxy from Core, including on the six-hour refresh.
 const iss = createRealIss(3.2);
 earth.group.add(iss.group);
 if (params.get("iss") !== "0") {
-  void iss.load(now().getTime());
-  window.setInterval(() => { void iss.load(now().getTime()); }, 6 * 3600_000);
+  const refreshIss = () => { void iss.load(now().getTime(), pollCore ? "core" : "sbqc"); };
+  refreshIss();
+  window.setInterval(refreshIss, 6 * 3600_000);
 }
 // The real sky, turned with the Earth (stars, figures, planets; adapted from ArtX).
 const realSky = createRealSky(1500);
@@ -214,7 +216,6 @@ function setGpuStatus(value: unknown): boolean {
   return true;
 }
 // When Core serves this page (lot NVR-B2), read its routes on the same origin every ten seconds.
-const pollCore = params.get("live") === "core";
 const demo = !pollCore && params.get("demo") === "1";
 async function pollOnce(): Promise<void> {
   const read = async (url: string): Promise<unknown> => {
