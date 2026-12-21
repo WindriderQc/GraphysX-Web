@@ -1,11 +1,11 @@
 import {
   AdditiveBlending, BoxGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, EdgesGeometry, Group,
-  LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RingGeometry,
-  SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, TorusGeometry, Vector3, type BufferGeometry, type Material,
+  LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RingGeometry,
+  SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3, type BufferGeometry, type Material,
   type Object3D,
 } from "three";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
-import { reactorLook, type ReactorLook } from "./station-data";
+import { reactorLook, RING_COLOURS, type ReactorLook } from "./station-data";
 
 /**
  * The station: the AgentX homelab as an orbital station. One module per machine of the dated
@@ -23,7 +23,7 @@ export const STATION_GPUS: Readonly<Record<string, readonly string[]>> = {
   ugbrutal: ["RTX 5070 Ti"],
 };
 
-type Module = { id: string; halo: MeshBasicMaterial; label: Sprite | null; anchor: Object3D };
+type Module = { id: string; halo: MeshBasicMaterial; anchor: Object3D };
 /**
  * A GPU as a power generator (second headset test: "a reactor that does not move is not what we
  * want"): a rotor that spins with the load, a coil that glows in the temperature's colour, and a
@@ -43,34 +43,34 @@ export interface StationModel {
   anchorOf(id: string): Object3D | null;
   setReactor(hostId: string, index: number, look: ReactorLook): void;
   reactors(): Array<{ hostId: string; index: number; label: string }>;
-  /** Fade labels by distance from the viewer (readable only when close). */
+  /** Turns the reactors' rotors and pulses their glow. */
   tick(elapsedSeconds: number, viewer: Vector3): void;
   dispose(): void;
 }
 
-function labelSprite(name: string, subtitle: string): Sprite {
+/** A small painted text texture: the lettering on a hull, the name under a reactor. */
+function paintedText(lines: { text: string; font: string; colour: string }[], width: number, height: number, stripe?: string): CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 128;
+  canvas.width = width;
+  canvas.height = height;
   const context = canvas.getContext("2d");
   if (context) {
-    context.fillStyle = "rgba(6, 12, 26, 0.72)";
-    context.beginPath();
-    context.roundRect(2, 2, 508, 124, 22);
-    context.fill();
-    context.fillStyle = "#eef3ff";
-    context.font = "600 46px system-ui, sans-serif";
-    context.fillText(name, 26, 60);
-    context.fillStyle = "#9fb0d4";
-    context.font = "400 30px system-ui, sans-serif";
-    context.fillText(subtitle.slice(0, 30), 26, 104);
+    const left = stripe ? height * 0.28 : height * 0.12;
+    if (stripe) {
+      context.fillStyle = stripe;
+      context.fillRect(height * 0.08, height * 0.14, height * 0.09, height * 0.72);
+    }
+    context.textBaseline = "middle";
+    lines.forEach((line, index) => {
+      context.fillStyle = line.colour;
+      context.font = line.font;
+      context.fillText(line.text, left, height * (lines.length === 1 ? 0.52 : 0.34 + index * 0.4), width - left - 8);
+    });
   }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  const sprite = new Sprite(new SpriteMaterial({ map: texture, transparent: true, depthWrite: false, depthTest: false, opacity: 0 }));
-  sprite.scale.set(0.3, 0.075, 1);
-  sprite.renderOrder = 10;
-  return sprite;
+  texture.anisotropy = 4;
+  return texture;
 }
 
 export function createStationModel(): StationModel {
@@ -109,6 +109,7 @@ export function createStationModel(): StationModel {
 
   const modules = new Map<string, Module>();
   const reactors: Reactor[] = [];
+  const textures: CanvasTexture[] = [];
   const housingGeometry = keep(new CylinderGeometry(0.042, 0.042, 0.022, 32, 1, true));
   const hubGeometry = keep(new CylinderGeometry(0.01, 0.01, 0.026, 16));
   const bladeGeometry = keep(new BoxGeometry(0.006, 0.034, 0.003));
@@ -119,6 +120,8 @@ export function createStationModel(): StationModel {
   fillGeometry.translate(0, 0.035, 0); // Grows up from its base.
   const FORWARD = new Vector3(0, 0, 1);
   const haloGeometry = keep(new TorusGeometry(0.115, 0.006, 8, 48));
+  const reactorTagGeometry = keep(new PlaneGeometry(0.096, 0.032));
+  const vramTagGeometry = keep(new PlaneGeometry(0.04, 0.016));
 
   function addModule(id: string, radius: number, length: number, position: Vector3, axis: "x" | "z"): Group {
     const node = ecoNode(id);
@@ -141,11 +144,32 @@ export function createStationModel(): StationModel {
     ring.scale.setScalar(radius / 0.1);
     if (axis === "x") ring.rotation.y = Math.PI / 2;
     anchor.add(ring);
-    const label = labelSprite(node?.name ?? id, node?.subtitle ?? "");
-    label.position.set(0, radius + 0.11, 0);
-    anchor.add(label);
+    // Fifth headset test: floating name cards moved and hid the view. The machine's name is now
+    // painted on its hull, along its length, on the top, the bottom and the outer face, like the
+    // lettering on a real station, with a stripe in the colour of its rings.
+    const texture = paintedText([
+      { text: node?.name ?? id, font: "700 60px Inter, system-ui, sans-serif", colour: "#16203a" },
+      { text: (node?.subtitle ?? "").slice(0, 34), font: "500 30px Inter, system-ui, sans-serif", colour: "#33405e" },
+    ], 512, 128, RING_COLOURS[id] ?? "#9aa8be");
+    textures.push(texture);
+    const paint = mat(new MeshStandardMaterial({ map: texture, transparent: true, roughness: 0.5, metalness: 0.2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    const along = axis === "z" ? new Vector3(0, 0, 1) : new Vector3(1, 0, 0);
+    const outward = position.x === 0 ? new Vector3(0, 0, 1) : new Vector3(Math.sign(position.x), 0, 0);
+    const faces = axis === "z" ? [new Vector3(0, 1, 0), new Vector3(0, -1, 0), outward] : [new Vector3(0, 0, 1), new Vector3(0, 0, -1), new Vector3(0, -1, 0)];
+    const plateGeometry = keep(new PlaneGeometry(length * 0.74, length * 0.74 / 4));
+    for (const normal of faces) {
+      const x = along.clone();
+      let y = new Vector3().crossVectors(normal, x);
+      if (y.y < -0.1) { x.negate(); y = y.negate(); }
+      const plate = new Mesh(plateGeometry, paint);
+      plate.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(x, y, normal));
+      plate.position.copy(normal).multiplyScalar(radius * 1.02);
+      plate.scale.y = Math.min(1, (radius * 0.85) / (length * 0.74 / 4));
+      plate.renderOrder = 2;
+      anchor.add(plate);
+    }
     group.add(anchor);
-    modules.set(id, { id, halo, label, anchor });
+    modules.set(id, { id, halo, anchor });
     return anchor;
   }
 
@@ -183,7 +207,18 @@ export function createStationModel(): StationModel {
       const fill = new Mesh(fillGeometry, fillMaterial);
       fill.position.set(0.058, -0.035, 0);
       fill.scale.y = 0.0001;
-      holder.add(housing, glowDisc, rotor, coilRing, gauge, fill);
+      // Fifth headset test: what is this? Each reactor names its card, and its gauge says VRAM.
+      const nameTexture = paintedText([
+        { text: cards[index], font: "700 44px Inter, system-ui, sans-serif", colour: "#e8eeff" },
+        { text: cards.length > 1 ? `GPU ${index + 1} · charge` : "GPU · charge", font: "500 30px Inter, system-ui, sans-serif", colour: "#9fb0d4" },
+      ], 384, 128);
+      const vramTexture = paintedText([{ text: "VRAM", font: "700 40px Inter, system-ui, sans-serif", colour: "#b9a8ff" }], 160, 64);
+      textures.push(nameTexture, vramTexture);
+      const nameTag = new Mesh(reactorTagGeometry, mat(new MeshBasicMaterial({ map: nameTexture, transparent: true, depthWrite: false })));
+      nameTag.position.set(-0.098, 0, 0.004);
+      const vramTag = new Mesh(vramTagGeometry, mat(new MeshBasicMaterial({ map: vramTexture, transparent: true, depthWrite: false })));
+      vramTag.position.set(0.058, -0.047, 0.004);
+      holder.add(housing, glowDisc, rotor, coilRing, gauge, fill, nameTag, vramTag);
       anchor.add(holder);
       reactors.push({ hostId, index, rotor, spin: 0, coil, glow, fill, fillMaterial, look: reactorLook(null) });
     });
@@ -198,7 +233,9 @@ export function createStationModel(): StationModel {
   nas.position.set(-0.32, -0.15, 0.05);
   group.add(nas);
   const alien = addModule("ugalien", 0.095, 0.4, new Vector3(0.32, 0, 0), "z");
-  addReactors("ugalien", alien, new Vector3(0, 0, 0.24), new Vector3(0.09, 0, 0));
+  // Two cards stacked one above the other (fifth headset test: side by side, the second
+  // reactor sat on the first one's VRAM gauge).
+  addReactors("ugalien", alien, new Vector3(0, 0, 0.24), new Vector3(0, 0.1, 0));
   const brutal = addModule("ugbrutal", 0.08, 0.3, new Vector3(0, -0.2, 0), "x");
   addReactors("ugbrutal", brutal, new Vector3(0.18, 0, 0), new Vector3(0, 0, 0));
   const devx = new Mesh(keep(new SphereGeometry(0.045, 20, 14)), hull);
@@ -227,7 +264,7 @@ export function createStationModel(): StationModel {
     const light = new Mesh(keep(new SphereGeometry(0.009, 10, 8)), halo);
     light.position.y = 0.022;
     pod.add(light);
-    modules.set(node.id, { id: node.id, halo, label: null, anchor: pod });
+    modules.set(node.id, { id: node.id, halo, anchor: pod });
   });
 
   // Spare hardware, no role yet: dim wireframe pods on a side boom.
@@ -266,16 +303,7 @@ export function createStationModel(): StationModel {
       reactor.fillMaterial.color.set(look.vramFraction > 0.9 ? "#ff8aa0" : "#8f7bff");
     },
     reactors: () => reactors.map((reactor) => ({ hostId: reactor.hostId, index: reactor.index, label: reactor.look.label })),
-    tick(elapsed, viewer) {
-      const world = new Vector3();
-      const scaleProbe = new Vector3();
-      for (const module of modules.values()) {
-        if (!module.label) continue;
-        module.label.getWorldPosition(world);
-        // In the station's own units, so the labels behave the same at any model scale.
-        const distance = world.distanceTo(viewer) / group.getWorldScale(scaleProbe).x;
-        (module.label.material as SpriteMaterial).opacity = Math.max(0, Math.min(1, (3.4 - distance) / 1.0));
-      }
+    tick(elapsed, _viewer) {
       for (const reactor of reactors) {
         // The rotor eases toward its speed: up to about four turns a second at full load.
         const target = reactor.look.load * 25;
@@ -290,11 +318,7 @@ export function createStationModel(): StationModel {
     dispose() {
       for (const geometry of geometries) geometry.dispose();
       for (const material of materials) material.dispose();
-      for (const module of modules.values()) {
-        if (!module.label) continue;
-        (module.label.material as SpriteMaterial).map?.dispose();
-        module.label.material.dispose();
-      }
+      for (const texture of textures) texture.dispose();
       group.removeFromParent();
     },
   };
