@@ -312,6 +312,8 @@ const nav = createNavigator({
   stationYaw: Math.atan2(SUN_DIRECTION.x, SUN_DIRECTION.z),
   stationSpan: STATION_SPAN,
   keepOut: { centre: moonBall.mesh.position, distance: MOON_RADIUS + SEAT_HEIGHT },
+  // The ISS is seen from about 3 m: its picture stays sharp instead of filling the view.
+  issSpan: 2.4,
 });
 const stationCentre = new Vector3();
 const issCentre = new Vector3();
@@ -728,7 +730,21 @@ function onXrAction(event: VrInputAction): void {
     camera.getWorldPosition(rayOrigin);
     event.anchor.getWorldPosition(rayDirection).sub(rayOrigin).normalize();
   }
-  const aim = aimAt(rayOrigin, rayDirection);
+  let aim = aimAt(rayOrigin, rayDirection);
+  // A second hand joining a pinch makes it a two-hand gesture, whatever either hand points at
+  // (fourth headset test: two-hand zoom did nothing, the pinches landed on satellites and modules).
+  const other = [...holds.entries()].find(([handedness]) => handedness !== event.handedness);
+  if (other) {
+    aim = { mode: "turn" };
+    const [otherHand, otherHold] = other;
+    if (otherHold.mode !== "turn") {
+      const openedByIt = (otherHold.mode === "satellite" || otherHold.mode === "module") && screenHeldBy === otherHand;
+      if (openedByIt && performance.now() - otherHold.at < 1500) closeSatellite();
+      otherHold.mode = "turn";
+      otherHold.target = undefined;
+      otherHold.last.copy(otherHold.anchor.position);
+    }
+  }
   holds.set(event.handedness, {
     ...aim, anchor: event.anchor, start: event.anchor.position.clone(), last: event.anchor.position.clone(), at: performance.now(),
   });

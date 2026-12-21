@@ -1,6 +1,6 @@
 import {
   BoxGeometry, BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, Line, LineBasicMaterial, Mesh, MeshStandardMaterial,
-  PlaneGeometry, Quaternion, SRGBColorSpace, Sprite, SpriteMaterial, TextureLoader, Vector3, DoubleSide,
+  Matrix4, MeshBasicMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, Sprite, SpriteMaterial, TextureLoader, Vector3, DoubleSide,
 } from "three";
 // Core relays only the entry and its declared static module dependencies.
 import * as sat from "satellite.js";
@@ -140,16 +140,27 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17, imageU
     body.add(wing);
   }
   const disposables: { dispose(): void }[] = [];
+  let pictureMode = false;
+  const basis = new Matrix4();
+  const radial = new Vector3();
+  const along = new Vector3();
+  const across = new Vector3();
   // The SBQC observatory's ISS picture (third headset test: "we had our real, beautiful one"),
-  // facing the viewer; the box model above stays only if the picture cannot load.
+  // on a fixed card (fourth headset test: a billboard turning with the head reads as a label, not
+  // a spacecraft). The card lies across the track, facing away from the Earth, so it is seen
+  // face on from orbit; the box model stays only if the picture cannot load.
   if (imageUrl) {
     new TextureLoader().load(imageUrl, (map) => {
       map.colorSpace = SRGBColorSpace;
-      const picture = new Sprite(new SpriteMaterial({ map, transparent: true, depthWrite: false }));
-      picture.scale.set(modelSize * 1.5, modelSize * 1.5 * (248 / 623), 1);
+      const width = modelSize * 1.1;
+      const geometry = new PlaneGeometry(width, width * (248 / 623));
+      const material = new MeshBasicMaterial({ map, transparent: true, alphaTest: 0.05, side: DoubleSide, depthWrite: false });
+      const picture = new Mesh(geometry, material);
       for (const child of [...body.children]) if (child !== tag) child.visible = false;
       body.add(picture);
-      disposables.push(map, picture.material);
+      pictureMode = true;
+      tag.position.set(0, 0, modelSize * 0.45);
+      disposables.push(map, material, geometry);
     }, undefined, () => { /* The box model stays. */ });
   }
   const tag = label("ISS · en direct");
@@ -223,7 +234,17 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17, imageU
       body.position.copy(point);
       // Facing along its track, wings across.
       const ahead = propagate(nowMs + 20000);
-      if (ahead) body.lookAt(group.localToWorld(eciToLocal(ahead, gmst, earthRotation, next)));
+      if (ahead && pictureMode) {
+        // Positions are in the Earth's frame (its centre at the origin): radial is "up" there.
+        eciToLocal(ahead, gmst, earthRotation, next);
+        radial.copy(point).normalize();
+        along.copy(next).sub(point).normalize();
+        across.crossVectors(along, radial).normalize();
+        along.crossVectors(radial, across);
+        body.quaternion.setFromRotationMatrix(basis.makeBasis(across, along, radial));
+      } else if (ahead) {
+        body.lookAt(group.localToWorld(eciToLocal(ahead, gmst, earthRotation, next)));
+      }
       // The orbit trace changes slowly: once every 30 s keeps the frame budget for the headset.
       const retrace = nowMs - lastTraceAt > 30000 || nowMs < lastTraceAt;
       if (retrace) lastTraceAt = nowMs;

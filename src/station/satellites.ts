@@ -64,6 +64,9 @@ function circle(radius: number, gap: boolean): BufferGeometry {
   return geometry;
 }
 
+/** The lean of a machine's rings, radians (about 35 degrees). */
+export const HOST_RING_TILT = 0.6;
+
 export function createSatellites(stationRoot: Object3D, anchorOf: (hostId: string) => Object3D | null): StationSatellites {
   const group = new Group();
   group.name = "Station.Satellites";
@@ -85,7 +88,9 @@ export function createSatellites(stationRoot: Object3D, anchorOf: (hostId: strin
     // Saturn's rings (second headset test: "a ball of spaghetti"): every ring lies flat in the
     // station's plane, fleet rings around the station, a machine's rings around its module.
     // Only the starting angle differs, so rings of the same cadence do not stack satellites.
-    pivot.rotation.set(0, hash * Math.PI * 2, 0);
+    // A machine's rings lean on a diagonal (fourth headset test): they read apart from the flat
+    // fleet rings and cut less across the station. All lean the same way, so they stay tidy.
+    pivot.rotation.set(satellite.scope === "host" ? HOST_RING_TILT : 0, hash * Math.PI * 2, 0);
     const radius = orbitRadius(satellite);
     const material = new MeshStandardMaterial({ color: "#d9dee8", emissive: COLOURS.unknown, emissiveIntensity: 0.9, roughness: 0.4, metalness: 0.5, side: DoubleSide });
     const body = new Group();
