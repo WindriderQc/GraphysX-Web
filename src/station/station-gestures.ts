@@ -80,3 +80,42 @@ export function cadenceWords(seconds: number | null): string {
   if (seconds % 60 === 0) return seconds === 60 ? "chaque minute" : `toutes les ${seconds / 60} min`;
   return `toutes les ${seconds} s`;
 }
+
+/**
+ * Both hands pinching, from one frame to the next (left hand `a`, right hand `b`, positions in
+ * the rig's tracking space): how much they spread (zoom), how much the pair turned about the
+ * vertical (yaw, like turning a wheel lying flat) and how much its midpoint rose (metres).
+ * One gesture carries all three, so zoom and rotation combine.
+ */
+export function twoHandStep(previousA: Vector3, previousB: Vector3, a: Vector3, b: Vector3): { scale: number; yaw: number; rise: number } {
+  const before = Math.hypot(previousB.x - previousA.x, previousB.z - previousA.z, previousB.y - previousA.y);
+  const after = Math.hypot(b.x - a.x, b.z - a.z, b.y - a.y);
+  const scale = before > 0.02 && after > 0 ? after / before : 1;
+  const flatBefore = Math.hypot(previousB.x - previousA.x, previousB.z - previousA.z);
+  const flatAfter = Math.hypot(b.x - a.x, b.z - a.z);
+  let yaw = 0;
+  if (flatBefore > 0.08 && flatAfter > 0.08) {
+    yaw = Math.atan2(b.x - a.x, b.z - a.z) - Math.atan2(previousB.x - previousA.x, previousB.z - previousA.z);
+    if (yaw > Math.PI) yaw -= Math.PI * 2;
+    if (yaw < -Math.PI) yaw += Math.PI * 2;
+  }
+  const rise = (a.y + b.y - previousA.y - previousB.y) / 2;
+  return { scale, yaw, rise };
+}
+
+/**
+ * Does this hand face the eyes? The Quest's system gesture (palm toward you, pinch: the Meta
+ * menu) must stay the system's: a pinch made that way is never a navigation pinch.
+ * Joint positions and the head share one space. The palm's normal comes from the wrist and the
+ * index and little-finger metacarpals; its sign depends on the hand.
+ */
+export function palmFacesHead(handedness: XRHandedness, wrist: Vector3, indexBase: Vector3, littleBase: Vector3, head: Vector3, threshold = 0.45): boolean {
+  const toIndex = indexBase.clone().sub(wrist);
+  const toLittle = littleBase.clone().sub(wrist);
+  const normal = handedness === "left" ? toLittle.cross(toIndex) : toIndex.cross(toLittle);
+  if (normal.lengthSq() < 1e-10) return false;
+  const centre = wrist.clone().add(indexBase).add(littleBase).divideScalar(3);
+  const toHead = head.clone().sub(centre);
+  if (toHead.lengthSq() < 1e-10) return false;
+  return normal.normalize().dot(toHead.normalize()) > threshold;
+}

@@ -36,13 +36,14 @@
 import {
   AdditiveBlending, CanvasTexture, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, Mesh,
   MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, RingGeometry, Scene, ShaderMaterial, SphereGeometry,
-  SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, BackSide, type Object3D,
+  SRGBColorSpace, Sprite, SpriteMaterial, TextureLoader, Vector3, WebGLRenderer, BackSide, type Object3D,
 } from "three";
 import { VrInputRig, type VrInputAction } from "../xr/vr-input";
 import { VrSessionController, type VrSessionPhase } from "../xr/vr-session";
 import { QUEST_PROFILES, negotiateQuestRate } from "../xr/quest-profile";
 import { createMoonBall, createMoonGround, createSun, fadeGround } from "./celestial";
 import { createRealSky } from "./sky";
+import { STATION_TEXTURES } from "./station-assets";
 import { createRealIss } from "./iss";
 import { createEarth } from "./earth";
 import { FrameMeter } from "./frame-meter";
@@ -52,10 +53,11 @@ import { createStationModel, STATION_GPUS } from "./station-model";
 import { createOrbitLiveState, gpuFor, parseCloudMeta, parseGpuStatus, reactorLook, unwrapCoreEnvelope, type GpuStatus } from "./station-data";
 import { createSatellites } from "./satellites";
 import { demoGpus, demoOrbits } from "./station-demo";
-import { createSatelliteScreen } from "./satellite-screen";
+import { createSatelliteScreen, type ScreenCard } from "./satellite-screen";
 import { createNavigator } from "./station-nav";
-import { ease, pickByAngle, pinchScale, yawDelta, type AimCandidate } from "./station-gestures";
+import { ease, palmFacesHead, pickByAngle, twoHandStep, yawDelta, type AimCandidate } from "./station-gestures";
 import { createEcosystemLiveState } from "../ecosystem-live-state";
+import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
 
 const PROFILE = "quality" as const;
 const params = new URLSearchParams(window.location.search);
@@ -123,7 +125,7 @@ const earth = createEarth({ radius: 3.2, sunDirection: SUN_DIRECTION });
 earth.group.scale.setScalar(SKY_SCALE);
 earth.group.position.set(0, 2.6, -10).normalize().multiplyScalar(EARTH_DISTANCE); // A little above the horizon.
 scene.add(earth.group);
-const moonBall = createMoonBall(MOON_RADIUS);
+const moonBall = createMoonBall(MOON_RADIUS, STATION_TEXTURES.moon);
 moonBall.mesh.position.set(0, -SEAT_HEIGHT - MOON_RADIUS, 0);
 moonBall.setOpacity(0);
 scene.add(moonBall.mesh);
@@ -297,7 +299,7 @@ const pulses = Array.from({ length: 4 }, () => {
   );
   mesh.visible = false;
   scene.add(mesh);
-  return { mesh, age: 1 };
+  return { mesh, age: 1, follow: null as Object3D | null };
 });
 
 // ---------------------------------------------------------------- where the observer stands (C6, C7)
@@ -311,9 +313,19 @@ const nav = createNavigator({
   keepOut: { centre: moonBall.mesh.position, distance: MOON_RADIUS + SEAT_HEIGHT },
 });
 const stationCentre = new Vector3();
-const navInputs = {
+const issCentre = new Vector3();
+const homeCentre = new Vector3();
+const homeLight = earth.globe.getObjectByName("Station.HomeLight");
+const navInputs: { stationCentre: Vector3; issCentre: Vector3 | null; homeCentre: Vector3 | null } = {
   stationCentre,
+  issCentre: null,
+  homeCentre: null,
 };
+function refreshNavTargets(): void {
+  const issAt = iss.worldPosition();
+  navInputs.issCentre = issAt ? issCentre.fromArray(issAt) : null;
+  navInputs.homeCentre = homeLight ? homeLight.getWorldPosition(homeCentre) : null;
+}
 if (viewStation) { nav.dive(); nav.settle(); }
 
 // The Moon beacon: where the observer sat. Seen from the station, pinch it to come back.
@@ -391,37 +403,210 @@ const xrInput = new VrInputRig(renderer, onXrAction);
 rig.add(xrInput.group);
 
 // A held pinch: what it grabbed, and where the hand was (in the tracking space of the rig).
-type Hold = { mode: "turn" | "satellite" | "station" | "beacon" | "earth"; anchor: Object3D; start: Vector3; last: Vector3; at: number; target?: string };
+type Hold = { mode: "turn" | "satellite" | "module" | "station" | "beacon" | "earth" | "iss" | "home"; anchor: Object3D; start: Vector3; last: Vector3; at: number; target?: string };
 const holds = new Map<XRHandedness, Hold>();
-let zoomBase: { distance: number; applied: number } | null = null;
 const rayOrigin = new Vector3();
 const rayDirection = new Vector3();
 const rayQuaternion = new Quaternion();
 const TAP_SECONDS = 0.6;
 const TAP_METRES = 0.05;
 
+type AimResult = { mode: Hold["mode"]; target?: string; position?: Vector3; size?: number; name?: string };
+
 /**
- * What a ray would pick. Small things first (satellites while orbiting the station, the station,
- * the Moon beacon), with generous cones so a near miss lands; then the Earth's disc. Nothing:
- * the pinch orbits.
+ * What a ray would pick. Small things first (satellites and modules while orbiting the station,
+ * the station, the Moon beacon), with generous cones so a near miss lands; then the Earth's
+ * disc. Nothing: the pinch orbits. The result carries where and how big the target is, for the
+ * highlight that follows the pointing ray.
  */
-function aimAt(origin: Vector3, direction: Vector3): { mode: Hold["mode"]; target?: string } {
+function aimAt(origin: Vector3, direction: Vector3): AimResult {
   if (nav.moving()) return { mode: "turn" };
   station.group.getWorldPosition(stationCentre);
-  const small: { mode: Hold["mode"]; target?: string; candidate: AimCandidate }[] = [];
+  const small: (AimResult & { candidate: AimCandidate })[] = [];
+  const stationScale = STATION_WORLD_SCALE;
   if (nav.focus() === "station") {
-    for (const entry of satellites.targets()) small.push({ mode: "satellite", target: entry.id, candidate: { position: entry.position, maxAngle: 0.09 } });
+    for (const entry of satellites.targets()) {
+      small.push({ mode: "satellite", target: entry.id, position: entry.position, size: 0.08 * stationScale, name: entry.satellite.name, candidate: { position: entry.position, maxAngle: 0.09 } });
+    }
+    for (const id of station.moduleIds) {
+      const anchor = station.anchorOf(id);
+      if (!anchor) continue;
+      const position = anchor.getWorldPosition(new Vector3());
+      const host = STATION_GPUS[id] !== undefined;
+      small.push({ mode: "module", target: id, position, size: (host ? 0.2 : 0.06) * stationScale, name: ecoNode(id)?.name ?? id, candidate: { position, maxAngle: host ? 0.12 : 0.07 } });
+    }
   } else {
-    small.push({ mode: "station", candidate: { position: stationCentre, maxAngle: 0.14 } });
+    small.push({ mode: "station", position: stationCentre.clone(), size: STATION_SPAN * 0.6, name: "La station", candidate: { position: stationCentre, maxAngle: 0.14 } });
   }
-  if (!nav.home()) small.push({ mode: "beacon", candidate: { position: beacon.getWorldPosition(new Vector3()), maxAngle: 0.12 } });
+  refreshNavTargets();
+  if (navInputs.issCentre && nav.focus() !== "iss") {
+    const position = navInputs.issCentre.clone();
+    small.push({ mode: "iss", position, size: 1.1, name: "ISS · en direct", candidate: { position, maxAngle: 0.1 } });
+  }
+  if (navInputs.homeCentre && nav.focus() !== "home" && nav.focus() !== "station") {
+    const position = navInputs.homeCentre.clone();
+    small.push({ mode: "home", position, size: 0.6, name: "Maison · Québec", candidate: { position, maxAngle: 0.06 } });
+  }
+  if (!nav.home()) {
+    const position = beacon.getWorldPosition(new Vector3());
+    small.push({ mode: "beacon", position, size: 0.3 * beacon.scale.x, name: "Retour à la Lune", candidate: { position, maxAngle: 0.12 } });
+  }
   const index = pickByAngle(origin, direction, small.map((entry) => entry.candidate));
-  if (index >= 0) return { mode: small[index].mode, target: small[index].target };
+  if (index >= 0) {
+    const { candidate: _candidate, ...picked } = small[index];
+    return picked;
+  }
   if (nav.focus() !== "earth") {
     const distance = Math.max(EARTH_RADIUS * 1.01, origin.distanceTo(earthCentre));
-    if (pickByAngle(origin, direction, [{ position: earthCentre, maxAngle: Math.asin(EARTH_RADIUS / distance) }]) === 0) return { mode: "earth" };
+    if (pickByAngle(origin, direction, [{ position: earthCentre, maxAngle: Math.asin(EARTH_RADIUS / distance) }]) === 0) {
+      return { mode: "earth", name: "La Terre", position: earthCentre.clone(), size: EARTH_RADIUS * 1.06 };
+    }
   }
   return { mode: "turn" };
+}
+
+// ---------------------------------------------------------------- what the ray points at
+// One ring and one name per hand, on whatever its pointing ray would pick right now, so a pinch
+// is never a guess.
+function nameTag(): { sprite: Sprite; canvas: HTMLCanvasElement; texture: CanvasTexture; text: string } {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 96;
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  const sprite = new Sprite(new SpriteMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false }));
+  sprite.renderOrder = 30;
+  sprite.center.set(0.5, 0);
+  return { sprite, canvas, texture, text: "" };
+}
+const highlightGeometry = new RingGeometry(0.86, 1, 64);
+const highlights = (["left", "right"] as const).map((handedness, index) => {
+  const material = new MeshBasicMaterial({ color: index ? "#bfa9ff" : "#6df3ce", transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, side: DoubleSide, blending: AdditiveBlending });
+  const ring = new Mesh(highlightGeometry, material);
+  ring.renderOrder = 29;
+  ring.visible = false;
+  const tag = nameTag();
+  tag.sprite.visible = false;
+  scene.add(ring, tag.sprite);
+  return { handedness, ring, material, tag, target: null as string | null };
+});
+const highlightOrigin = new Vector3();
+const highlightDirection = new Vector3();
+const highlightQuaternion = new Quaternion();
+const highlightEye = new Vector3();
+function paintTag(tag: ReturnType<typeof nameTag>, text: string, colour: string): void {
+  if (tag.text === text) return;
+  tag.text = text;
+  const context = tag.canvas.getContext("2d");
+  if (!context) return;
+  context.clearRect(0, 0, tag.canvas.width, tag.canvas.height);
+  context.font = "600 44px Inter, system-ui, sans-serif";
+  const width = Math.min(tag.canvas.width - 8, context.measureText(text).width + 40);
+  context.fillStyle = "rgba(6, 12, 26, 0.8)";
+  context.beginPath();
+  context.roundRect((tag.canvas.width - width) / 2, 12, width, 72, 36);
+  context.fill();
+  context.fillStyle = colour;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(text.slice(0, 26), tag.canvas.width / 2, 49);
+  tag.texture.needsUpdate = true;
+}
+function updateHighlights(): void {
+  camera.getWorldPosition(highlightEye);
+  for (const highlight of highlights) {
+    const slot = xrInput.slots.find((entry) => entry.source?.handedness === highlight.handedness);
+    let aim: AimResult = { mode: "turn" };
+    if (renderer.xr.isPresenting && slot?.source && !systemGesture(slot.source)) {
+      if (slot.ray.visible) {
+        slot.ray.getWorldPosition(highlightOrigin);
+        slot.ray.getWorldQuaternion(highlightQuaternion);
+        highlightDirection.set(0, 0, -1).applyQuaternion(highlightQuaternion);
+        aim = aimAt(highlightOrigin, highlightDirection);
+      }
+    }
+    const held = holds.get(highlight.handedness);
+    if (held && held.mode !== "turn") aim = { ...aim, ...held };
+    const shown = aim.mode !== "turn" && aim.position && aim.size;
+    highlight.ring.visible = !!shown;
+    highlight.tag.sprite.visible = !!shown;
+    if (!shown || !aim.position || !aim.size) continue;
+    const distance = aim.position.distanceTo(highlightEye);
+    highlight.ring.position.copy(aim.position);
+    highlight.ring.quaternion.copy(camera.getWorldQuaternion(highlightQuaternion));
+    highlight.ring.scale.setScalar(Math.max(aim.size, distance * 0.02));
+    highlight.material.opacity = 0.65 + 0.3 * Math.sin(elapsed * 6);
+    paintTag(highlight.tag, aim.name ?? "", highlight.handedness === "left" ? "#9ff7df" : "#d9ccff");
+    highlight.tag.sprite.position.copy(aim.position);
+    highlight.tag.sprite.position.y += Math.max(aim.size, distance * 0.02) * 1.15;
+    const tagHeight = distance * 0.045;
+    highlight.tag.sprite.scale.set(tagHeight * (512 / 96), tagHeight, 1);
+  }
+}
+
+/** A module's fiche: what the map knows, plus what is observed now (or says it is not). */
+function moduleCard(id: string): ScreenCard {
+  const node = ecoNode(id);
+  const liveNode = live.view()?.nodes.find((entry) => entry.id === id);
+  const services = ECOSYSTEM_NODES.filter((entry) => entry.host === id && entry.kind === "service").map((entry) => entry.name);
+  const fresh = gpuReceivedAt !== null && Date.now() - gpuReceivedAt < 60_000 ? gpuStatus : null;
+  const gpuLines = (STATION_GPUS[id] ?? []).map((name, index) => {
+    const reading = gpuFor(fresh, id, index);
+    return reading
+      ? `${reading.name} · ${reading.utilizationPct} % · ${reading.temperatureC} °C · ${(reading.vramUsedMiB / 1024).toFixed(1)}/${(reading.vramTotalMiB / 1024).toFixed(0)} Go`
+      : `${name} · sans télémétrie`;
+  });
+  const jobs = orbits.view().satellites.filter((satellite) => satellite.hostId === id).length;
+  const lines = [
+    node?.subtitle ?? "",
+    ...gpuLines,
+    services.length ? `Services : ${services.slice(0, 4).join(", ")}${services.length > 4 ? "…" : ""}` : "",
+    `${jobs} automatisme${jobs > 1 ? "s" : ""} en orbite${demo ? " (démo)" : ""}`,
+  ].filter(Boolean);
+  return {
+    title: node?.name ?? id,
+    status: liveNode ? liveNode.label : demo ? "Démo · état non observé" : "État non observé",
+    colour: liveNode ? liveNode.colour : "#8e98ad",
+    lines,
+  };
+}
+
+function openModule(id: string, by: XRHandedness | "api"): boolean {
+  if (!station.anchorOf(id)) return false;
+  screen.openCard(`module:${id}`, moduleCard(id));
+  screenHeldBy = by;
+  return true;
+}
+
+/** The ISS's card: where it is now, and how old its elements are. */
+function issCard(): ScreenCard {
+  const reading = iss.reading();
+  const lat = reading.latDeg === null ? "–" : `${Math.abs(reading.latDeg).toFixed(1)}° ${reading.latDeg >= 0 ? "N" : "S"}`;
+  const lon = reading.lonDeg === null ? "–" : `${Math.abs(reading.lonDeg).toFixed(1)}° ${reading.lonDeg >= 0 ? "E" : "O"}`;
+  return {
+    title: "ISS · en direct",
+    status: reading.status === "fresh" ? "Position calculée (SGP4)" : reading.status === "stale" ? "Éléments périmés" : "Sans éléments",
+    colour: reading.status === "fresh" ? "#ffd27a" : "#8e98ad",
+    lines: [
+      `Au-dessus de ${lat}, ${lon}`,
+      `Altitude : ${reading.altKm ?? "–"} km (dessinée ×3)`,
+      `Éléments du ${reading.epoch ? reading.epoch.slice(0, 16).replace("T", " ") : "–"} UTC (${reading.ageHours ?? "–"} h)`,
+      "Source : Celestrak via specialblend.ca",
+    ],
+  };
+}
+function openIssCard(by: XRHandedness | "api"): boolean {
+  if (!iss.worldPosition()) return false;
+  screen.openCard("iss", issCard());
+  screenHeldBy = by;
+  return true;
+}
+
+/** Where the open screen's subject is now, or null when it is gone. */
+function screenSubject(id: string): Vector3 | null {
+  if (id.startsWith("module:")) return station.anchorOf(id.slice(7))?.getWorldPosition(new Vector3()) ?? null;
+  if (id === "iss") { const at = iss.worldPosition(); return at ? new Vector3().fromArray(at) : null; }
+  return satellites.targets().find((target) => target.id === id)?.position ?? null;
 }
 
 function openSatellite(id: string, by: XRHandedness | "api"): boolean {
@@ -436,6 +621,20 @@ function closeSatellite(): void {
   screenHeldBy = null;
 }
 
+/** A hand turned palm toward the eyes is making the Quest's system gesture: leave it alone. */
+const jointWrist = new Vector3();
+const jointIndex = new Vector3();
+const jointLittle = new Vector3();
+function systemGesture(source: XRInputSource): boolean {
+  if (!source.hand) return false;
+  const slot = xrInput.slots.find((entry) => entry.source === source);
+  const joints = slot?.hand.joints as Record<string, Object3D | undefined> | undefined;
+  const wrist = joints?.["wrist"], index = joints?.["index-finger-metacarpal"], little = joints?.["pinky-finger-metacarpal"];
+  if (!wrist?.visible || !index?.visible || !little?.visible) return false;
+  // Joints sit in the hand space, which sits in the rig like the camera: one shared space.
+  return palmFacesHead(source.handedness, jointWrist.copy(wrist.position), jointIndex.copy(index.position), jointLittle.copy(little.position), camera.position);
+}
+
 function onXrAction(event: VrInputAction): void {
   // With hands, the Quest's pinch reaches the rig as a "grab" (VrInputRig maps a hand's native
   // select there); with controllers, the trigger is "select" and the grip button is ignored.
@@ -444,16 +643,20 @@ function onXrAction(event: VrInputAction): void {
   if (event.phase === "end") {
     const hold = holds.get(event.handedness);
     holds.delete(event.handedness);
-    zoomBase = null;
-    if (!hold || event.cancelled) { if (screenHeldBy === event.handedness) closeSatellite(); return; }
+    if (!hold || event.cancelled) return;
     const tap = (performance.now() - hold.at) / 1000 < TAP_SECONDS && hold.start.distanceTo(event.anchor.position) < TAP_METRES;
-    if (hold.mode === "satellite" && screenHeldBy === event.handedness) closeSatellite();
+    // Cards stay open once opened (a moving hand used to lose them): a quick tap on empty space
+    // closes the card, as does a tap on its own subject.
+    if (hold.mode === "turn" && tap && screen.shown()) closeSatellite();
     if (hold.mode === "station" && tap) nav.dive();
     if (hold.mode === "beacon" && tap) nav.surface();
     if (hold.mode === "earth" && tap) nav.focusEarth(rig.position);
+    if (hold.mode === "iss" && tap && navInputs.issCentre && nav.focusIss(rig.position, navInputs.issCentre)) openIssCard("api");
+    if (hold.mode === "home" && tap && navInputs.homeCentre) nav.focusHome(navInputs.homeCentre);
     return;
   }
   if (event.cancelled) return;
+  if (systemGesture(event.source)) { systemPinches += 1; return; }
   if (event.ray.visible) {
     event.ray.getWorldPosition(rayOrigin);
     event.ray.getWorldQuaternion(rayQuaternion);
@@ -467,12 +670,16 @@ function onXrAction(event: VrInputAction): void {
   holds.set(event.handedness, {
     ...aim, anchor: event.anchor, start: event.anchor.position.clone(), last: event.anchor.position.clone(), at: performance.now(),
   });
-  if (aim.mode === "satellite" && aim.target) openSatellite(aim.target, event.handedness);
+  const cardId = aim.mode === "satellite" ? aim.target : aim.mode === "module" && aim.target ? `module:${aim.target}` : null;
+  if (cardId && screen.shown() === cardId) closeSatellite();
+  else if (aim.mode === "satellite" && aim.target) openSatellite(aim.target, event.handedness);
+  else if (aim.mode === "module" && aim.target) openModule(aim.target, event.handedness);
   pinches += 1;
   lastPinchHand = event.handedness;
   event.anchor.getWorldPosition(anchorPoint);
   const pulse = pulses.find((entry) => entry.age >= 1) ?? pulses[0];
   pulse.mesh.position.copy(anchorPoint);
+  pulse.follow = event.anchor;
   pulse.mesh.quaternion.copy(camera.quaternion);
   pulse.mesh.visible = true;
   pulse.age = 0;
@@ -635,15 +842,29 @@ const DESK_MOON_TARGET = new Vector3(0, 1.4, -10);
 /** Sweeps and spreads of held pinches on empty space. */
 const ORBIT_GAIN = 3;
 const ORBIT_GAIN_VERTICAL = 3.5; // Radians per metre of hand travel.
+const TWO_HAND_YAW_GAIN = 1.5;
+let systemPinches = 0;
 function applyHolds(): void {
+  // A hand that turns its palm to the eyes mid-pinch is going for the system menu: let go.
+  for (const [handedness, hold] of holds) {
+    const slot = xrInput.slots.find((entry) => entry.source?.handedness === handedness);
+    if (slot?.source && systemGesture(slot.source)) {
+      holds.delete(handedness);
+      if (hold.mode === "turn") systemPinches += 1;
+    }
+  }
   const turning = [...holds.values()].filter((hold) => hold.mode === "turn");
   headPoint.copy(camera.position);
-  if (turning.length >= 2) {
-    const distance = turning[0].anchor.position.distanceTo(turning[1].anchor.position);
-    if (!zoomBase) zoomBase = { distance, applied: 1 };
-    const scale = pinchScale(zoomBase.distance, distance);
-    nav.zoom(scale / zoomBase.applied);
-    zoomBase.applied = scale;
+  const left = holds.get("left");
+  const right = holds.get("right");
+  if (left?.mode === "turn" && right?.mode === "turn") {
+    // Both hands: spread to zoom, turn the pair to orbit around, raise or lower it to tilt.
+    // All in the same gesture, so zooming and rotating combine.
+    if (!nav.moving()) {
+      const step = twoHandStep(left.last, right.last, left.anchor.position, right.anchor.position);
+      nav.zoom(step.scale);
+      nav.orbit(step.yaw * TWO_HAND_YAW_GAIN, -step.rise * ORBIT_GAIN_VERTICAL);
+    }
   } else if (turning.length === 1 && !nav.moving()) {
     const hold = turning[0];
     // Grab what is looked at and turn it: the hand going right or up spins it that way, so the
@@ -677,6 +898,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
   orbit.updateMatrixWorld(true);
   station.group.getWorldPosition(stationCentre);
   stationPoint.copy(stationCentre);
+  refreshNavTargets();
   const pose = nav.update(seconds, navInputs);
   rig.position.copy(pose.position);
   rig.rotation.y = pose.yaw;
@@ -687,7 +909,9 @@ function frame(time: number, xrFrame?: XRFrame): void {
       camera.lookAt(DESK_MOON_TARGET);
     } else {
       camera.position.set(0, 0, 0);
-      camera.lookAt(pose.focus === "station" ? stationPoint : pose.home ? DESK_MOON_TARGET : earthCentre);
+      const focusPoint = pose.focus === "station" ? stationPoint : pose.focus === "iss" && navInputs.issCentre ? navInputs.issCentre
+        : pose.focus === "home" && navInputs.homeCentre ? navInputs.homeCentre : pose.home ? DESK_MOON_TARGET : earthCentre;
+      camera.lookAt(focusPoint);
     }
   }
   veilMaterial.uniforms.amount.value = Math.max(black, pose.fade);
@@ -706,14 +930,17 @@ function frame(time: number, xrFrame?: XRFrame): void {
   satellites.tick(seconds, Date.now());
   const shown = screen.shown();
   if (shown) {
-    const entry = satellites.targets().find((target) => target.id === shown);
-    if (entry) screen.place(entry.position, camera); else closeSatellite();
+    const subject = screenSubject(shown);
+    if (subject) screen.place(subject, camera); else closeSatellite();
   }
+  updateHighlights();
 
   for (const pulse of pulses) {
     if (pulse.age >= 1) continue;
     pulse.age = Math.min(1, pulse.age + seconds * 2.2);
     pulse.mesh.scale.setScalar(1 + pulse.age * 3);
+    // It stays on the fingers: the rig moves while orbiting, the fingers move with it.
+    if (pulse.follow) pulse.follow.getWorldPosition(pulse.mesh.position);
     (pulse.mesh.material as MeshBasicMaterial).opacity = 0.9 * (1 - pulse.age);
     pulse.mesh.visible = pulse.age < 1;
   }
@@ -725,11 +952,12 @@ function frame(time: number, xrFrame?: XRFrame): void {
     applyGpu();
     applyOrbits();
     iss.update(now().getTime(), orientation);
+    iss.setTagVisible(nav.focus() !== "iss"); // Up close, its card says it all.
   }
 
   panelTimer -= seconds;
   if (panelTimer <= 0) {
-    panelTimer = 0.25;
+    panelTimer = 1; // A canvas upload: once a second is plenty and spares the frame budget.
     paintPanel();
     const reading = meter.reading();
     const cloudNote = cloudState.attribution ? ` · Nuages : ${cloudWords()} · ${cloudState.attribution}` : "";
@@ -762,6 +990,12 @@ declare global {
       zoom(factor: number): void;
       /** Open a satellite's screen (as a held pinch would), or close it. */
       openSatellite(id: string): boolean;
+      /** Open a module's fiche (ugfrank, ugalien, ugbrutal, or an edge pod). */
+      openModule(id: string): boolean;
+      /** Orbit the real ISS (false when it is not drawn). */
+      focusIss(): boolean;
+      /** Fly down to home, Québec City's light on the globe. */
+      focusHome(): boolean;
       closeSatellite(): void;
       /** What a ray (world origin, direction) would pick right now. */
       aim(origin: [number, number, number], direction: [number, number, number]): { mode: string; target?: string };
@@ -794,6 +1028,7 @@ window.graphysxStation = {
     nav: nav.snapshot(),
     intro: Number((introElapsed / INTRO_SECONDS).toFixed(3)),
     screen: screen.shown(),
+    screenOpenedBy: screenHeldBy,
     holds: holds.size,
     clouds: { ...cloudState },
     sky: realSky.summary(),
@@ -810,6 +1045,9 @@ window.graphysxStation = {
   focusEarth: () => nav.focusEarth(rig.position),
   zoom: (factor) => nav.zoom(factor),
   openSatellite: (id) => openSatellite(id, "api"),
+  openModule: (id) => openModule(id, "api"),
+  focusIss: () => { refreshNavTargets(); return !!navInputs.issCentre && nav.focusIss(rig.position, navInputs.issCentre) && openIssCard("api"); },
+  focusHome: () => { refreshNavTargets(); return !!navInputs.homeCentre && nav.focusHome(navInputs.homeCentre); },
   closeSatellite,
   aim: (origin, direction) => aimAt(new Vector3(...origin), new Vector3(...direction).normalize()),
   setLiveState,

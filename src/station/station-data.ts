@@ -93,14 +93,15 @@ export function parseGpuStatus(input: unknown): GpuStatus | null {
 }
 
 /** How a reactor looks for one GPU reading; `null` (no fresh reading) is a grey, unlit reactor. */
-export type ReactorLook = { intensity: number; colour: string; vramFraction: number; label: string };
+export type ReactorLook = { intensity: number; colour: string; vramFraction: number; label: string; /** 0–1: how hard it works (its rotor speed). */ load: number };
 
 export function reactorLook(gpu: GpuReading | null): ReactorLook {
-  if (!gpu) return { intensity: 0.08, colour: "#9aa8be", vramFraction: 0, label: "Sans télémétrie" };
+  if (!gpu) return { intensity: 0.08, colour: "#9aa8be", vramFraction: 0, label: "Sans télémétrie", load: 0 };
   const load = gpu.utilizationPct / 100;
   const temperature = gpu.temperatureC;
   const colour = temperature >= 80 ? "#ff667a" : temperature >= 70 ? "#ffb13b" : temperature >= 55 ? "#ffe08a" : "#4ff2ff";
   return {
+    load: Math.min(1, Math.max(0, load)),
     intensity: 0.22 + load * 0.78,
     colour,
     vramFraction: Math.min(1, gpu.vramUsedMiB / gpu.vramTotalMiB),
