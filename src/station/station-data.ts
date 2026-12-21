@@ -1,3 +1,5 @@
+import { DEFAULT_ECOSYSTEM_CATALOG, type EcosystemCatalog } from "../ecosystem-catalog";
+import type { EcoNode } from "../ecosystem-data";
 /**
  * Data the station shows, parsed defensively. Pure: no DOM, no three.js.
  *
@@ -48,6 +50,9 @@ function fromCoreRows(rows: unknown[]): GpuStatus | null {
   const hosts: GpuHost[] = [];
   for (const row of rows) {
     if (!record(row) || typeof row.hostId !== "string") return null;
+    // Core's hostId is the machine's role; its hostname ("UGFrank") names the module. Seen on
+    // UGFrank on 20 December: every row was dropped because the role matched no module.
+    const hostId = typeof row.hostname === "string" && row.hostname.trim() ? row.hostname.trim().toLowerCase() : row.hostId;
     const telemetry = record(row.telemetry) ? row.telemetry : {};
     const status = telemetry.status === "fresh" ? "fresh" : telemetry.status === "stale" ? "stale" : "noData";
     const gpus = status === "fresh" && Array.isArray(row.gpus) ? row.gpus.flatMap((gpu) => {
@@ -55,7 +60,7 @@ function fromCoreRows(rows: unknown[]): GpuStatus | null {
       return [{ index: finite(gpu.index) ? gpu.index : 0, name: typeof gpu.name === "string" ? gpu.name : "GPU",
         utilizationPct: gpu.utilization, vramUsedMiB: gpu.vramUsed, vramTotalMiB: gpu.vramTotal, temperatureC: gpu.temperature }];
     }) : [];
-    hosts.push({ hostId: row.hostId, state: status, sampledAt: typeof telemetry.sampledAt === "string" ? telemetry.sampledAt : null, gpus });
+    hosts.push({ hostId, state: status, sampledAt: typeof telemetry.sampledAt === "string" ? telemetry.sampledAt : null, gpus });
   }
   return parseGpuStatus({ hosts });
 }
@@ -228,3 +233,15 @@ export function idHash(id: string): number {
   for (let index = 0; index < id.length; index += 1) hash = Math.imul(hash ^ id.charCodeAt(index), 16777619);
   return (hash >>> 0) / 4294967296;
 }
+
+/**
+ * The catalogue the station checks Core's live view against. Core names every node of the
+ * ecosystem (41 on 20 December), the station draws a handful: any well-formed id is accepted so
+ * one node the station does not know never voids the whole reading. Only the station's own
+ * modules are painted from it.
+ */
+export const stationLiveCatalog: EcosystemCatalog = {
+  ...DEFAULT_ECOSYSTEM_CATALOG,
+  ecoNode: (id: string) => DEFAULT_ECOSYSTEM_CATALOG.ecoNode(id)
+    ?? (/^[a-z0-9][a-z0-9._:-]{0,63}$/.test(id) ? ({ id, name: id, subtitle: "", kind: "service", status: "installed" } as EcoNode) : null),
+};

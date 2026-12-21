@@ -439,3 +439,29 @@ test("Saturn's rings: the ring's colour says whose job it is", async () => {
   assert.notEqual(RING_COLOURS.ugfrank, RING_COLOURS.ugbrutal);
   assert.ok(orbitRadius({ scope: "host", cadenceSeconds: 604800 }) <= 0.25, "a machine's rings stay close to its module");
 });
+
+test("Core as seen on UGFrank: GPU rows found by hostname, and a 41-node live view accepted", async () => {
+  const { parseGpuStatus, gpuFor, stationLiveCatalog } = await importBrowserModule(new URL("../src/station/station-data.ts", import.meta.url));
+  const { createEcosystemLiveState } = await importBrowserModule(new URL("../src/ecosystem-live-state.ts", import.meta.url));
+  // hostId carries the machine's role; hostname names the module.
+  const gpus = parseGpuStatus({ status: "success", data: [
+    { hostId: "inference-primary", hostname: "UGAlien", telemetry: { status: "fresh", sampledAt: "2026-12-20T18:00:00Z" },
+      gpus: [{ index: 0, name: "RTX 3090", utilization: 61, temperature: 66, vramUsed: 12000, vramTotal: 24576 }] },
+    { hostId: "services", hostname: "UGFrank", telemetry: { status: "fresh", sampledAt: "2026-12-20T18:00:00Z" },
+      gpus: [{ index: 0, name: "RTX 3080 Ti", utilization: 5, temperature: 41, vramUsed: 900, vramTotal: 12288 }] },
+  ] });
+  assert.equal(gpuFor(gpus, "ugalien", 0).utilizationPct, 61);
+  assert.equal(gpuFor(gpus, "ugfrank", 0).name, "RTX 3080 Ti");
+  // A v2 live view naming nodes the station does not draw: accepted, the known ones painted.
+  const revision = "a".repeat(64);
+  const at = "2026-12-20T18:00:00.000Z", until = "2026-12-20T18:00:30.000Z";
+  const node = (id) => ({ id, state: "online", source: "product_service", observedAt: at, expiresAt: until, freshness: "current" });
+  const ids = ["ugfrank", "ugalien", "ugbrutal", ...Array.from({ length: 38 }, (_, index) => `service-${index}`)];
+  const payload = { contract: "agentx.ecosystem-live/v2", generatedAt: at, expiresAt: until, nodes: ids.map(node),
+    read: { contract: "agentx.presentation-read/v1", id: `view_${revision}`, revision, source: "core.ecosystem.live", observedAt: at, expiresAt: until } };
+  const station = createEcosystemLiveState(stationLiveCatalog);
+  assert.equal(station.set(payload), true, "41 nodes, 38 unknown to the station");
+  const strict = createEcosystemLiveState();
+  assert.equal(strict.set(payload), false, "the bundled catalogue alone refuses them (the defect seen on UGFrank)");
+  assert.equal(station.set({ ...payload, generatedAt: "2026-12-20T18:00:01.000Z", nodes: [node("Pas un id!")] }), false, "malformed ids are still refused");
+});

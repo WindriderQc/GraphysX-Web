@@ -50,7 +50,7 @@ import { FrameMeter } from "./frame-meter";
 import { createStarField } from "./star-field";
 import { earthOrientation, subsolarPoint, type SubsolarPoint } from "./sun-position";
 import { createStationModel, STATION_GPUS } from "./station-model";
-import { createOrbitLiveState, gpuFor, parseCloudMeta, parseGpuStatus, reactorLook, unwrapCoreEnvelope, type GpuStatus } from "./station-data";
+import { createOrbitLiveState, gpuFor, stationLiveCatalog, parseCloudMeta, parseGpuStatus, reactorLook, unwrapCoreEnvelope, type GpuStatus } from "./station-data";
 import { createSatellites } from "./satellites";
 import { demoGpus, demoOrbits } from "./station-demo";
 import { createSatelliteScreen, type ScreenCard } from "./satellite-screen";
@@ -168,7 +168,7 @@ station.group.rotation.y = Math.PI / 2;
 orbit.add(station.group);
 const viewStation = params.get("view") === "station";
 
-const live = createEcosystemLiveState();
+const live = createEcosystemLiveState(stationLiveCatalog);
 const orbits = createOrbitLiveState();
 const satellites = createSatellites(station.group, (id) => station.anchorOf(id));
 const screen = createSatelliteScreen();
