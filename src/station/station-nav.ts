@@ -82,6 +82,8 @@ export function createNavigator(options: {
   const homeEye = (options.homeEye ?? new Vector3()).clone();
   const home = anglesOf(homeEye, earthCentre);
   const earthDistance = { min: options.earthRadius * 1.25, max: Math.max(40, home.distance * 3) };
+  /** Where « Terre » brings the eye: about half the seat's distance to the Earth. */
+  const earthView = home.distance * 0.55;
   const stationYaw = options.stationYaw ?? 0;
   const span = options.stationSpan ?? 1;
   const stationDistance = { min: STATION_DISTANCE.min * span, max: STATION_DISTANCE.max * span, start: STATION_DISTANCE.start * span };
@@ -202,14 +204,15 @@ export function createNavigator(options: {
       // Fifth headset test: from the seat the Earth is already the focus, and « Terre » did nothing.
       // There it now leaves the seat and comes about halfway closer.
       if (focus === "earth" && !atHome) return false;
-      const fromSeat = focus === "earth" && atHome;
       begin();
       const angles = anglesOf(currentEye, earthCentre);
       focus = "earth";
       atHome = false;
       yaw = angles.yaw;
       pitch = clamp(angles.pitch, PITCH_MIN, PITCH_MAX);
-      distance = clamp(fromSeat ? angles.distance * 0.55 : angles.distance, earthDistance.min, earthDistance.max);
+      // Sixth test: from the station, « Terre » turned toward the Earth without coming closer.
+      // It now always comes to the Earth's viewing distance, about half the seat's.
+      distance = clamp(Math.min(angles.distance, earthView), earthDistance.min, earthDistance.max);
       return true;
     },
     /** Orbit the focus (radians). */

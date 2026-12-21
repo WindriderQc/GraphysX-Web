@@ -1,7 +1,10 @@
 import {
-  AdditiveBlending, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments,
+  AdditiveBlending, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group,
   Points, PointsMaterial, Quaternion, SRGBColorSpace, Sprite, SpriteMaterial, Vector3,
 } from "three";
+import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import { earthFixedVector } from "./sun-position";
 
 /**
@@ -183,13 +186,12 @@ export function createRealSky(radius = 1500): RealSky {
 
   const index = new Map(STARS.map(([name], position) => [name, position]));
   const segments = FIGURES.flatMap((figure) => figure.lines);
-  const lineGeometry = new BufferGeometry();
+  const lineGeometry = new LineSegmentsGeometry();
   const linePositions = new Float32Array(segments.length * 6);
-  lineGeometry.setAttribute("position", new Float32BufferAttribute(linePositions, 3));
-  // Fifth headset test: the figures' lines were lost in the headset (one-pixel lines at 0.32).
-  // Still soft, but a lighter blue and twice as present.
-  const lineMaterial = new LineBasicMaterial({ color: new Color("#86a6ec"), transparent: true, opacity: 0.6, depthWrite: false });
-  const lines = new LineSegments(lineGeometry, lineMaterial);
+  // Fifth and sixth headset tests: one-pixel lines vanish in the headset. The figures are drawn
+  // as lines with a real width on the sky (about a tenth of a degree), soft blue, half opaque.
+  const lineMaterial = new LineMaterial({ color: new Color("#8fb0f2").getHex(), linewidth: radius * 0.0018, worldUnits: true, transparent: true, opacity: 0.55, depthWrite: false });
+  const lines = new LineSegments2(lineGeometry, lineMaterial);
   lines.frustumCulled = false;
   group.add(lines);
   disposables.push(lineGeometry, lineMaterial);
@@ -233,7 +235,7 @@ export function createRealSky(radius = 1500): RealSky {
         linePositions.set(starPositions.subarray(pa * 3, pa * 3 + 3), position * 6);
         linePositions.set(starPositions.subarray(pb * 3, pb * 3 + 3), position * 6 + 3);
       });
-      lineGeometry.attributes.position.needsUpdate = true;
+      lineGeometry.setPositions(linePositions);
       for (const label of starLabels) {
         const position = index.get(label.name)!;
         direction.fromArray(starPositions, position * 3);
