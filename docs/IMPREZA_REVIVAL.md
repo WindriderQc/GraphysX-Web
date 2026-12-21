@@ -212,3 +212,27 @@ wheel alignment, input-driven movement/turn/brake, both worlds, source drop, blu
 Studio/save/export/reload, changed-world preservation, 390/320px simultaneous touch and
 44px controls. Shared runtime changes require `npm run verify -- --wait` before release.
 CI Node/build results, local WebGL proof and public deployed UI acceptance are separate.
+
+### Piste Ovale time trial
+
+Open `?app=impreza&world=oval`. In GraphysX at
+`f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25`, the active RacinX
+`CarScene.cpp` lines 31–55 set up a car and diagonal test rings.
+The playable pairing comes from `web-prototype/src/race-definitions.ts`
+lines 861–892 (Impreza 3DS, start 29/4.4/5), and
+`web-prototype/src/race-scene.ts` lines 4545–4564 (half scale, up to ten
+spaced deck vertices). See [source hashes](FLIGHTX_MODES.md#prototype-sources).
+
+The current race keeps this start and scale with the TVM Impreza rig and
+a static triangle collider on the gallery's native-origin TVM. The 56
+deck faces are flat at Y 5.2 before scaling. Wall stations nearest X+
+give X 46.33 and 70.34 at Z −1.93. The Web arches use a fitted ellipse
+of radii 29.17 and 39.35 centred on Z −0.965. Nine blue checkpoints
+precede the gold finish. Ordering, timing and `graphysx.racinx.oval.v1`
+are current choices. The prototype checked half/finish zones and
+required all its pickups in any order (race-scene.ts lines 9809–9844).
+The separate Atmel and RecTrack5 worlds retain their original surfaces.
+
+`archive-courses` starts with the keyboard and drives the lap with
+steering and throttle inputs based on the observed chassis pose. It
+also runs both courses again after a Studio edit and cold browser restart.

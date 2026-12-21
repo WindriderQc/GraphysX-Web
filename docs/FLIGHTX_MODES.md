@@ -1,7 +1,7 @@
-# FlightX: four playable training forms
+# FlightX: four training forms and Pipe Loop
 
 Open **Archives → FlightX · l’avion retrouvé**, or `?app=flightx`.
-The menu previews the recovered TVM biplane and offers four forms:
+The menu previews the recovered TVM biplane and offers five choices:
 
 | Mode | Objective | Rules |
 | --- | --- | --- |
@@ -9,9 +9,10 @@ The menu previews the recovered TVM biplane and offers four forms:
 | `gates` | Cross three straight gates in order | All three passages required |
 | `time` | Complete one vertical looping | Three checkpoints and the return line, within 35 simulation seconds |
 | `laps` | Complete three vertical loopings | Ordered checkpoints on every lap; no expiry |
+| `pipe` | Fly the horizontal Pipe Loop | 14 ordered passages and local best |
 
 `?app=flightx&mode=time` preselects a form without starting it. The corresponding
-values are `free`, `gates`, `time` and `laps`.
+values are `free`, `gates`, `time`, `laps` and `pipe`.
 
 ## Recovered assets, current courses
 
@@ -21,7 +22,7 @@ documented in [FLIGHTX_REVIVAL.md](FLIGHTX_REVIVAL.md). Their vendored bytes and
 
 The tracker records these four forms as intended FlightX features. No surviving
 authored gate/lap layout or aerodynamic solver establishes their original implementation.
-These are **modern training layouts**, with adapted lighting, ground extent, camera,
+These first four choices are **modern training layouts**, with adapted lighting, ground extent, camera,
 controls, speed and rules. The menu discloses that distinction before launch.
 
 The previous source workbench remains at `?app=flightx&view=source`. Its Atmel/2011
@@ -31,7 +32,7 @@ in a separate tab, keeping the current training document intact.
 ## Play
 
 - W or Space: advance; S: reverse.
-- Up/Down: raise/lower the nose; Left/Right: bank.
+- Up/Down: raise/lower the nose; Left/Right: bank in training or turn in Pipe Loop.
 - P or Escape: pause; R or **Au départ**: restart the course.
 - Hold **Avancer + Monter**, or W/Space + Up, to learn the vertical looping.
 - Touch controls accept simultaneous pointers. Release, pointer cancellation, blur
@@ -39,7 +40,7 @@ in a separate tab, keeping the current training document intact.
 
 These simplified controls differ from the source workbench, where Space adds
 down-pitch and R resets attitude in place. Reduced-motion preference keeps the chase
-camera aligned with the world instead of rolling with the plane.
+camera aligned with the world in training. In Pipe Loop the camera follows the heading with a level turn.
 
 The ordinary world API owns all movement, checkpoints, lap counts, simulation time
 and results. A transparent kinematic sphere is the plane's passage reference; explicit
@@ -76,3 +77,29 @@ input and simultaneous touch at 390px and 320px, checks pause/replay/blur, expir
 records, material edits, Studio Save/Export/reload, visible native geometry and errors.
 Inspect the screenshots as well as the receipt. Touch emulation does not establish
 physical-device acceptance or closed-SDK physics parity.
+
+## Prototype sources
+
+GraphysX `f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25`, SHA-256
+
+| Path | Digest |
+| --- | --- |
+| web-prototype/src/race-definitions.ts | `0a4f79e320397671d53c16a29f087aa042ecf574c534db62c79030516ef2b3ed` |
+| web-prototype/src/race-scene.ts | `ada5f76f620f203c5baa830a3fcc82981d359f69100618dae0aa0019317db516` |
+| Yanik C++ BCKUP/RacinX/FlightXScene.cpp | `bf88670e0da456f01299895643d2068d0a79f2f2e39ec5b87285e7bfb763eebf` |
+| Yanik C++ BCKUP/RacinX/CarScene.cpp | `a5913d74c88bf0aaf397c2e148ef48ae41b6e76cabaa8a4402a6f525792a9eaa` |
+
+`?app=flightx&mode=pipe` selects the prototype's flightx-pipe start
+and all 14 positions, yaws and scale factors (race-definitions.ts:750–796,
+shared through src/pipe-loop.ts). The prototype's buildFlight at
+race-scene.ts:4864 rotates the tube −90° around X and scales by 0.15.
+The port recentres native TVM bounds at X 923.493 and Y 94.253 before
+that rotation, then lifts by 11.2 to keep the route above the tube.
+The original C++ constructor uses scale 5 and Y −500 in the source view.
+
+The prototype's unordered pickups and half/finish checks become ordered
+sensors with gate 14 as finish. At 10 units/s hold forward until the first
+gate, then add left. This profile alone disables bank and assigns
+22.5°/s of world-Y yaw to the roll input. The optional `yawRateDegrees`
+defaults to zero for older saved flights. The normal Studio document
+persists these controls and sensors. The record stays in the browser.

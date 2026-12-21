@@ -32,22 +32,27 @@ export function imprezaGroundHeight(source: ImprezaSource, world: ImprezaWorldId
   return (a * (1 - (gz - z0)) + b * (gz - z0)) * terrain.heightScale + terrain.sourceOrigin[1] + IMPREZA_PRESENTATION_LIFT;
 }
 
+export function assembleImpreza(source: ImprezaSource, id: string, position: ImprezaVector, player: boolean, separation = 0): AgentWorldEntityDefinition[] {
+  const model = (key: keyof ImprezaSource["models"]) => ({ id: source.models[key].id, url: source.models[key].url, format: "graphysx-mesh-json" as const });
+  return [
+    { id, label: player ? "Impreza STi · chassis.TVM" : `Impreza témoin · ${id}`, type: "model", asset: model("chassis"), transform: { position },
+      physics: { mode: "dynamic", mass: source.vehicle.mass, collider: "convex-hull" },
+      steering: { vehicle: imprezaVehicle(source, id) }, tags: ["impreza-car", "native-tvm", ...(player ? ["impreza-driver"] : ["source-opponent-no-ai"]), ...(separation ? ["spawn-separation-adapter"] : [])] },
+    ...source.vehicle.wheels.map(wheel => {
+      const offset = imprezaWebPosition(wheel.sourcePosition);
+      return { id: `${id}-${wheel.id}`, label: `Roue ${wheel.id.toUpperCase()} · ${wheel.model === "leftWheel" ? "wheel_l" : "wheel_r"}.TVM`, type: "model" as const, asset: model(wheel.model),
+        transform: { position: position.map((value, index) => value + offset[index]) as ImprezaVector }, tags: ["impreza-wheel", "native-tvm"] };
+    }),
+  ];
+}
+
 export function buildImprezaWorld(source: ImprezaSource, world: ImprezaWorldId, sourceDrop = false): AgentWorldDefinition {
   const native = source.worlds[world];
   const model = (key: keyof ImprezaSource["models"]) => ({ id: source.models[key].id, url: source.models[key].url, format: "graphysx-mesh-json" as const });
   const car = (id: string, nativePosition: ImprezaVector, player: boolean, separation = 0): AgentWorldEntityDefinition[] => {
     const position = imprezaWebPosition(nativePosition); position[0] += separation;
     position[1] = sourceDrop ? position[1] + source.vehicle.setPositionYOffset + IMPREZA_PRESENTATION_LIFT : imprezaGroundHeight(source, world, position[0], position[2]) + .9;
-    return [
-      { id, label: player ? "Impreza STi · chassis.TVM" : `Impreza témoin · ${id}`, type: "model", asset: model("chassis"), transform: { position },
-        physics: { mode: "dynamic", mass: source.vehicle.mass, collider: "convex-hull" },
-        steering: { vehicle: imprezaVehicle(source, id) }, tags: ["impreza-car", "native-tvm", ...(player ? ["impreza-driver"] : ["source-opponent-no-ai"]), ...(separation ? ["spawn-separation-adapter"] : [])] },
-      ...source.vehicle.wheels.map(wheel => {
-        const offset = imprezaWebPosition(wheel.sourcePosition);
-        return { id: `${id}-${wheel.id}`, label: `Roue ${wheel.id.toUpperCase()} · ${wheel.model === "leftWheel" ? "wheel_l" : "wheel_r"}.TVM`, type: "model" as const, asset: model(wheel.model),
-          transform: { position: position.map((value, index) => value + offset[index]) as ImprezaVector }, tags: ["impreza-wheel", "native-tvm"] };
-      }),
-    ];
+    return assembleImpreza(source, id, position, player, separation);
   };
   return {
     schema: "graphysx.agent-world/v2", id: `archive-impreza-${world}`, label: world === "atmel" ? "Impreza · Atmel / terrain plat" : "Impreza · RacinX / RecTrack5",

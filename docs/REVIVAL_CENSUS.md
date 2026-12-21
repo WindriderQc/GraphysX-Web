@@ -185,15 +185,15 @@ Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), 
 
 Source : 3. Implemented legacy scene classes and modes, ligne 74 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D. Les commandes donnent priorité à ↑ et ← et reprennent le frein arrière Ctrl droit d’Atmel. Dans le dépôt, quatre autres véhicules roulent sur les cinq modules et le terrain de terrain.dbo ou sur le relief OBJ seul. Les 661 triangles de FreeCar correspondent à la Primera.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D. Les commandes donnent priorité à ↑ et ← et reprennent le frein arrière Ctrl droit d’Atmel. Dans le dépôt, quatre autres véhicules roulent sur les cinq modules et le terrain de terrain.dbo ou sur le relief OBJ seul. Les 661 triangles de FreeCar correspondent à la Primera. Le Garage propose aussi le tour chronométré sur la Piste Ovale du prototype Web.
 
-- Accueil → Archives → Impreza → Atmel, RacinX, Les tremplins ou La vallée → Studio — [?app=impreza](https://graphysx.specialblend.ca/?app=impreza) ; [branchement](../src/main.ts).
+- Accueil → Archives → Impreza → Atmel, RacinX, Les tremplins, La vallée ou Piste Ovale → Studio — [?app=impreza](https://graphysx.specialblend.ca/?app=impreza) ; [branchement](../src/main.ts).
 
 À poursuivre : Le réglage du solveur et des pneus reste adapté à Rapier. InitSound est un stub dans les sources retrouvées. Le lancement historique du DBO et des quatre véhicules du dépôt reste à établir. Leur conduite est une adaptation Web. Le réseau reste incomplet.
 
-Implémentation / données : [src/impreza-scene.ts](../src/impreza-scene.ts), [src/impreza-app.ts](../src/impreza-app.ts), [src/motor-park.ts](../src/motor-park.ts), [src/content/motor-park.json](../src/content/motor-park.json), [scripts/vendor-motor-park.mjs](../scripts/vendor-motor-park.mjs), [scripts/motor-park-dbo.mjs](../scripts/motor-park-dbo.mjs).
+Implémentation / données : [src/impreza-scene.ts](../src/impreza-scene.ts), [src/racinx-oval.ts](../src/racinx-oval.ts), [src/impreza-app.ts](../src/impreza-app.ts), [src/motor-park.ts](../src/motor-park.ts), [src/content/motor-park.json](../src/content/motor-park.json), [scripts/vendor-motor-park.mjs](../scripts/vendor-motor-park.mjs), [scripts/motor-park-dbo.mjs](../scripts/motor-park-dbo.mjs).
 
-Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs), [smoke-motor-park.mjs](../scripts/smoke-motor-park.mjs), [motor-park.test.mjs](../test/motor-park.test.mjs).
+Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs), [smoke-archive-courses.mjs](../scripts/smoke-archive-courses.mjs), [smoke-motor-park.mjs](../scripts/smoke-motor-park.mjs), [motor-park.test.mjs](../test/motor-park.test.mjs).
 
 <a id="archive-census-13"></a>
 ## 13. Skybox Selector
@@ -260,15 +260,15 @@ Contrôles liés : [smoke-cubz-menu.mjs](../scripts/smoke-cubz-menu.mjs), [smoke
 
 Source : 3. Implemented legacy scene classes and modes, ligne 79 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas.
+**Aujourd’hui : destination actuelle, avec limites explicites.** FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas. Pipe Loop restitue les 14 portes du prototype Web.
 
 - Accueil → Archives → FlightX — [?app=flightx](https://graphysx.specialblend.ca/?app=flightx) ; [branchement](../src/main.ts).
 
-À poursuivre : Parcours originaux, réglages fins et réception humaine des modes.
+À poursuivre : Tracés C++ non attestés, pilotage et réception humaine des modes.
 
-Implémentation / données : [src/flightx-app.ts](../src/flightx-app.ts), [src/flightx-revival.ts](../src/flightx-revival.ts).
+Implémentation / données : [src/flightx-app.ts](../src/flightx-app.ts), [src/flightx-courses.ts](../src/flightx-courses.ts), [src/pipe-loop.ts](../src/pipe-loop.ts), [src/flightx-revival.ts](../src/flightx-revival.ts).
 
-Contrôles liés : [smoke-flightx.mjs](../scripts/smoke-flightx.mjs), [probe-flightx-tv3d.cs](../scripts/probe-flightx-tv3d.cs), [smoke-flightx-modes.mjs](../scripts/smoke-flightx-modes.mjs).
+Contrôles liés : [smoke-flightx.mjs](../scripts/smoke-flightx.mjs), [probe-flightx-tv3d.cs](../scripts/probe-flightx-tv3d.cs), [smoke-archive-courses.mjs](../scripts/smoke-archive-courses.mjs), [smoke-flightx-modes.mjs](../scripts/smoke-flightx-modes.mjs).
 
 <a id="archive-census-18"></a>
 ## 18. Notes Manager
@@ -795,16 +795,16 @@ Contrôles liés : [smoke-revival-dominus.mjs](../scripts/smoke-revival-dominus.
 
 Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 167 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La Galerie présente la Piste Ovale TVM avec son groupe MGR4 vert à l’échelle 1:29. Les mondes CarScene d’Impreza sont accessibles dans leur visite dédiée.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La Galerie présente la Piste Ovale TVM avec son groupe MGR4 vert à l’échelle 1:29. Les mondes CarScene d’Impreza sont accessibles dans leur visite dédiée. Le Garage propose le tour chronométré à mi-échelle sur les 236 triangles avec dix portiques et un record local.
 
 - Accueil → Archives — `archive-garage` ; [branchement](../src/main.ts).
-- Archives → Impreza — [?app=impreza](https://graphysx.specialblend.ca/?app=impreza) ; [branchement](../src/main.ts).
+- Archives → Impreza → Piste Ovale → Studio — [?app=impreza](https://graphysx.specialblend.ca/?app=impreza) ; [branchement](../src/main.ts).
 
-À poursuivre : Le modèle ovale est une maquette dans la Galerie. Les deux CarScene utilisent leurs reliefs propres. La restitution de la physique native des voitures demeure ouverte.
+À poursuivre : La course reprend un essai du prototype Web. Les deux CarScene utilisent leurs reliefs propres. La restitution de la physique native des voitures demeure ouverte.
 
-Implémentation / données : [src/archive-vehicles-scene.ts](../src/archive-vehicles-scene.ts), [src/impreza-scene.ts](../src/impreza-scene.ts), [public/assets/vehicles/archive-piste-ovale-native.json](../public/assets/vehicles/archive-piste-ovale-native.json).
+Implémentation / données : [src/archive-vehicles-scene.ts](../src/archive-vehicles-scene.ts), [src/impreza-scene.ts](../src/impreza-scene.ts), [src/racinx-oval.ts](../src/racinx-oval.ts), [public/assets/vehicles/archive-piste-ovale-native.json](../public/assets/vehicles/archive-piste-ovale-native.json).
 
-Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs), [smoke-vehicles.mjs](../scripts/smoke-vehicles.mjs), [vendor-piste-ovale.mjs](../scripts/vendor-piste-ovale.mjs).
+Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs), [smoke-archive-courses.mjs](../scripts/smoke-archive-courses.mjs), [smoke-vehicles.mjs](../scripts/smoke-vehicles.mjs), [vendor-piste-ovale.mjs](../scripts/vendor-piste-ovale.mjs).
 
 <a id="archive-census-53"></a>
 ## 53. ZombieKiller

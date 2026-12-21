@@ -158,6 +158,27 @@ test("FlightX modern courses use real kinematic crossings and ordered shared rul
   }
 });
 
+test("Pipe Loop retains the prototype positions and optional level turns across scene storage", t => {
+  const course = flightxCourses.buildFlightxCourse("pipe");
+  const plane = course.entities.find(e => e.id === "flight-plane");
+  assert.deepEqual(plane.transform.position, [23.3, 14, 8]);
+  assert.deepEqual(course.entities.find(e => e.id === "flightx-gate-13").transform.position, [19, 14, 20]);
+  assert.doesNotThrow(() => validateStoredSceneDefinition(course));
+  const w = world(t); accepted(w.api.create(course));
+  const saved = w.api.exportDocument();
+  assert.equal(saved.entities.find(e => e.id === "flight-plane").behaviors[0].yawRateDegrees, 22.5);
+  accepted(w.api.pilotLive("flight-plane", { thrust: 1 }));
+  accepted(w.api.step(.8));
+  accepted(w.api.pilotLive("flight-plane", { thrust: 1, roll: 1 }));
+  for (let i = 0; i < 150; i++) accepted(w.api.step(.1));
+  assert.equal(w.api.rules.status().phase, "complete");
+  const gates = flightxCourses.buildFlightxCourse("gates", saved);
+  assert.deepEqual(gates.rules.spawn.position, [0, 16, 0]);
+  assert.equal(gates.entities.find(e => e.id === "flight-plane").behaviors[0].yawRateDegrees, undefined);
+  plane.behaviors[0].yawRateDegrees = -1;
+  assert.throws(() => validateStoredSceneDefinition(course), /yawRateDegrees/);
+});
+
 test("FlightX cannot finish by skipping gates, and the timed mode expires on simulation time", t => {
   const w = world(t); accepted(w.api.create(flightxCourses.buildFlightxCourse("gates")));
   accepted(w.api.update("flight-plane", { transform: { position: [0, 16, -105] } }));
