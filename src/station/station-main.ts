@@ -41,7 +41,7 @@ import {
 import { VrInputRig, type VrInputAction } from "../xr/vr-input";
 import { VrSessionController, type VrSessionPhase } from "../xr/vr-session";
 import { QUEST_PROFILES, negotiateQuestRate } from "../xr/quest-profile";
-import { createMoonBall, createMoonGround, createSun, fadeGround } from "./celestial";
+import { createMoonBall, createSun } from "./celestial";
 import { createRealSky } from "./sky";
 import { STATION_TEXTURES } from "./station-assets";
 import { createRealIss } from "./iss";
@@ -107,8 +107,6 @@ const stars = createStarField();
 scene.add(stars.group);
 const sun = createSun(SUN_DIRECTION);
 scene.add(sun.group);
-const ground = createMoonGround();
-scene.add(ground.mesh);
 
 // Scale (after the first headset test): far enough that the eyes read a planet, not a ball in
 // the room. The Earth is 24 m in radius, 126 m away: 22 degrees wide above the lunar horizon (an
@@ -118,7 +116,9 @@ scene.add(ground.mesh);
 const SKY_SCALE = 7.5;
 const EARTH_RADIUS = 3.2 * SKY_SCALE;
 const EARTH_DISTANCE = 126;
-const SEAT_HEIGHT = 1.25;
+// The seat floats above the real Moon (its archived map), no generated ground: high enough to
+// see it as a world below, not a blurry floor (third headset test).
+const SEAT_HEIGHT = 2.4;
 const MOON_RADIUS = EARTH_RADIUS * 0.273;
 const STATION_WORLD_SCALE = 2;
 const STATION_SPAN = 1.7 * STATION_WORLD_SCALE;
@@ -128,10 +128,10 @@ earth.group.position.set(0, 2.6, -10).normalize().multiplyScalar(EARTH_DISTANCE)
 scene.add(earth.group);
 const moonBall = createMoonBall(MOON_RADIUS, STATION_TEXTURES.moon);
 moonBall.mesh.position.set(0, -SEAT_HEIGHT - MOON_RADIUS, 0);
-moonBall.setOpacity(0);
+moonBall.setOpacity(1);
 scene.add(moonBall.mesh);
 // Never contact the public TLE proxy from Core, including on the six-hour refresh.
-const iss = createRealIss(3.2);
+const iss = createRealIss(3.2, 0.17, STATION_TEXTURES.iss);
 earth.group.add(iss.group);
 if (params.get("iss") !== "0") {
   const refreshIss = () => { void iss.load(now().getTime(), pollCore ? "core" : "sbqc"); };
@@ -327,7 +327,7 @@ function refreshNavTargets(): void {
   navInputs.issCentre = issAt ? issCentre.fromArray(issAt) : null;
   navInputs.homeCentre = homeLight ? homeLight.getWorldPosition(homeCentre) : null;
 }
-if (viewStation) { nav.dive(); nav.settle(); }
+if (viewStation) { station.group.updateWorldMatrix(true, false); nav.dive(station.group.getWorldPosition(stationCentre)); nav.settle(); }
 
 // The Moon beacon: where the observer sat. Seen from the station, pinch it to come back.
 const beacon = new Mesh(
@@ -389,6 +389,54 @@ panel.position.set(0, -0.42, -0.7);
 panel.rotation.x = -0.45;
 rig.add(panel);
 
+// Navigation buttons under the dashboard (third headset test: "hard to backtrack"), aimed and
+// pinched like anything else: back to the previous view, the Moon seat, the station, the Earth.
+type NavButton = { id: "back" | "home" | "station" | "earth"; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean };
+const navButtons: NavButton[] = ([
+  ["back", "← Retour"], ["home", "Lune"], ["station", "Station"], ["earth", "Terre"],
+] as const).map(([id, label], index) => {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 104;
+  const context = canvas.getContext("2d");
+  if (context) {
+    context.fillStyle = "rgba(14, 26, 54, 0.92)";
+    context.beginPath();
+    context.roundRect(4, 4, 248, 96, 40);
+    context.fill();
+    context.strokeStyle = "rgba(127, 166, 255, 0.8)";
+    context.lineWidth = 4;
+    context.stroke();
+    context.fillStyle = "#eef3ff";
+    context.font = "600 40px system-ui, sans-serif";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(label, 128, 54);
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  const material = new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
+  const mesh = new Mesh(new PlaneGeometry(0.105, 0.043), material);
+  mesh.name = `Station.NavButton:${id}`;
+  mesh.position.set(-0.18 + index * 0.12, -0.14, 0.002);
+  panel.add(mesh);
+  return { id, label, mesh, material, enabled: true };
+});
+function refreshNavButtons(): void {
+  for (const button of navButtons) {
+    button.enabled = button.id === "back" ? nav.canGoBack() : button.id === "home" ? !nav.home()
+      : button.id === "station" ? nav.focus() !== "station" : nav.focus() !== "earth" || nav.home();
+    button.material.opacity = button.enabled ? 1 : 0.3;
+  }
+}
+function pressNavButton(id: NavButton["id"]): boolean {
+  station.group.getWorldPosition(stationCentre);
+  if (id === "back") return nav.back();
+  if (id === "home") return nav.surface();
+  if (id === "station") return nav.dive(stationCentre);
+  return nav.focusEarth(rig.position);
+}
+
 // ---------------------------------------------------------------- state
 const meter = new FrameMeter(1000);
 let pinches = 0;
@@ -404,7 +452,12 @@ const xrInput = new VrInputRig(renderer, onXrAction);
 rig.add(xrInput.group);
 
 // A held pinch: what it grabbed, and where the hand was (in the tracking space of the rig).
-type Hold = { mode: "turn" | "satellite" | "module" | "station" | "beacon" | "earth" | "iss" | "home"; anchor: Object3D; start: Vector3; last: Vector3; at: number; target?: string };
+type Hold = {
+  mode: "turn" | "satellite" | "module" | "station" | "beacon" | "earth" | "iss" | "home" | "button";
+  anchor: Object3D; start: Vector3; last: Vector3; at: number; target?: string;
+  gesture?: { lock: "zoom" | "turn" | null; pull: number; side: number };
+};
+let twoHandGesture: { lock: "zoom" | "turn" | null; spread: number; pull: number; yaw: number; rise: number } | null = null;
 const holds = new Map<XRHandedness, Hold>();
 const rayOrigin = new Vector3();
 const rayDirection = new Vector3();
@@ -424,6 +477,13 @@ function aimAt(origin: Vector3, direction: Vector3): AimResult {
   if (nav.moving()) return { mode: "turn" };
   station.group.getWorldPosition(stationCentre);
   const small: (AimResult & { candidate: AimCandidate })[] = [];
+  if (renderer.xr.isPresenting) {
+    for (const button of navButtons) {
+      if (!button.enabled) continue;
+      const position = button.mesh.getWorldPosition(new Vector3());
+      small.push({ mode: "button", target: button.id, position, size: 0.06, name: button.label, candidate: { position, maxAngle: 0.07 } });
+    }
+  }
   const stationScale = STATION_WORLD_SCALE;
   if (nav.focus() === "station") {
     for (const entry of satellites.targets()) {
@@ -649,7 +709,8 @@ function onXrAction(event: VrInputAction): void {
     // Cards stay open once opened (a moving hand used to lose them): a quick tap on empty space
     // closes the card, as does a tap on its own subject.
     if (hold.mode === "turn" && tap && screen.shown()) closeSatellite();
-    if (hold.mode === "station" && tap) nav.dive();
+    if (hold.mode === "station" && tap) nav.dive(stationCentre);
+    if (hold.mode === "button" && tap && hold.target) pressNavButton(hold.target as NavButton["id"]);
     if (hold.mode === "beacon" && tap) nav.surface();
     if (hold.mode === "earth" && tap) nav.focusEarth(rig.position);
     if (hold.mode === "iss" && tap && navInputs.issCentre && nav.focusIss(rig.position, navInputs.issCentre)) openIssCard("api");
@@ -844,6 +905,11 @@ const DESK_MOON_TARGET = new Vector3(0, 1.4, -10);
 const ORBIT_GAIN = 3;
 const ORBIT_GAIN_VERTICAL = 3.5; // Radians per metre of hand travel.
 const TWO_HAND_YAW_GAIN = 1.5;
+const PULL_GAIN = 2.5; // 20 cm pulled in: about 1.6 times closer.
+/** Horizontal distance from the head, in the rig's tracking space. */
+function reach(point: Vector3): number {
+  return Math.hypot(point.x - headPoint.x, point.z - headPoint.z);
+}
 let systemPinches = 0;
 function applyHolds(): void {
   // A hand that turns its palm to the eyes mid-pinch is going for the system menu: let go.
@@ -858,19 +924,46 @@ function applyHolds(): void {
   headPoint.copy(camera.position);
   const left = holds.get("left");
   const right = holds.get("right");
-  if (left?.mode === "turn" && right?.mode === "turn") {
-    // Both hands: spread to zoom, turn the pair to orbit around, raise or lower it to tilt.
-    // All in the same gesture, so zooming and rotating combine.
+  const twoHands = left?.mode === "turn" && right?.mode === "turn";
+  if (!twoHands) twoHandGesture = null;
+  if (twoHands && left && right) {
+    // Both hands. A gesture does ONE thing (third headset test: zooming also moved everything):
+    // the first few centimetres decide whether it zooms (spread, or pull toward you / push away)
+    // or turns (twist the pair, raise or lower it); then only that, until a hand lets go.
     if (!nav.moving()) {
       const step = twoHandStep(left.last, right.last, left.anchor.position, right.anchor.position);
-      nav.zoom(step.scale);
-      nav.orbit(step.yaw * TWO_HAND_YAW_GAIN, -step.rise * ORBIT_GAIN_VERTICAL);
+      const pull = reach(left.last.clone().add(right.last).multiplyScalar(0.5)) - reach(left.anchor.position.clone().add(right.anchor.position).multiplyScalar(0.5));
+      twoHandGesture ??= { lock: null, spread: 0, pull: 0, yaw: 0, rise: 0 };
+      const gesture = twoHandGesture;
+      gesture.spread += Math.log(step.scale);
+      gesture.pull += pull;
+      gesture.yaw += step.yaw;
+      gesture.rise += step.rise;
+      if (!gesture.lock) {
+        const zoomAmount = Math.max(Math.abs(gesture.spread) / 0.12, Math.abs(gesture.pull) / 0.04);
+        const turnAmount = Math.max(Math.abs(gesture.yaw) / 0.15, Math.abs(gesture.rise) / 0.04);
+        if (zoomAmount >= 1 || turnAmount >= 1) gesture.lock = zoomAmount >= turnAmount ? "zoom" : "turn";
+      }
+      if (gesture.lock === "zoom") nav.zoom(step.scale * Math.exp(pull * PULL_GAIN));
+      if (gesture.lock === "turn") nav.orbit(step.yaw * TWO_HAND_YAW_GAIN, -step.rise * ORBIT_GAIN_VERTICAL);
     }
   } else if (turning.length === 1 && !nav.moving()) {
     const hold = turning[0];
-    // Grab what is looked at and turn it: the hand going right or up spins it that way, so the
-    // observer orbits the other way around it.
-    nav.orbit(yawDelta(hold.last, hold.anchor.position, headPoint) * ORBIT_GAIN, -(hold.anchor.position.y - hold.last.y) * ORBIT_GAIN_VERTICAL);
+    // One hand, also one thing at a time: pulling toward you (or pushing away) zooms; moving
+    // sideways or up turns around the subject, as if grabbing it and spinning it.
+    const pull = reach(hold.last) - reach(hold.anchor.position);
+    const sideways = yawDelta(hold.last, hold.anchor.position, headPoint);
+    const rise = hold.anchor.position.y - hold.last.y;
+    hold.gesture ??= { lock: null, pull: 0, side: 0 };
+    hold.gesture.pull += pull;
+    hold.gesture.side += Math.hypot(sideways * 0.4, rise);
+    if (!hold.gesture.lock) {
+      const zoomAmount = Math.abs(hold.gesture.pull) / 0.05;
+      const turnAmount = hold.gesture.side / 0.03;
+      if (zoomAmount >= 1 || turnAmount >= 1) hold.gesture.lock = zoomAmount >= turnAmount ? "zoom" : "turn";
+    }
+    if (hold.gesture.lock === "turn") nav.orbit(sideways * ORBIT_GAIN, -rise * ORBIT_GAIN_VERTICAL);
+    if (hold.gesture.lock === "zoom") nav.zoom(Math.exp(pull * PULL_GAIN));
   }
   for (const hold of turning) hold.last.copy(hold.anchor.position);
 }
@@ -900,6 +993,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
   station.group.getWorldPosition(stationCentre);
   stationPoint.copy(stationCentre);
   refreshNavTargets();
+  refreshNavButtons();
   const pose = nav.update(seconds, navInputs);
   rig.position.copy(pose.position);
   rig.rotation.y = pose.yaw;
@@ -919,12 +1013,8 @@ function frame(time: number, xrFrame?: XRFrame): void {
   veilMaterial.uniforms.centre.value = black > pose.fade ? 1 : 0.12;
   veil.visible = veilMaterial.uniforms.amount.value > 0.002;
   beacon.visible = !pose.home || pose.moving;
-  // Leaving the seat: the ground fades into the Moon's ball, and the beacon keeps a readable size.
+  // The beacon keeps a readable size from afar.
   const fromSeat = pose.position.length();
-  const away = Math.min(1, Math.max(0, (fromSeat - 1.5) / 8.5));
-  const awayEased = away * away * (3 - 2 * away);
-  fadeGround(ground.mesh, 1 - awayEased);
-  moonBall.setOpacity(awayEased);
   beacon.scale.setScalar(Math.min(12, Math.max(1, fromSeat / 4)));
   camera.getWorldPosition(viewerPoint);
   station.tick(elapsed, viewerPoint);
@@ -982,6 +1072,8 @@ declare global {
       setOrbitState(value: unknown): boolean;
       /** Gestures as calls: dive into the station, come back to the Moon, turn, zoom. */
       dive(): boolean;
+      /** Back to the previous view (the Retour button). */
+      back(): boolean;
       surface(): boolean;
       turn(radians: number): void;
       /** Orbit the focus (radians, around the vertical, then up or down). */
@@ -1039,7 +1131,8 @@ window.graphysxStation = {
   }),
   setCloudMap,
   setIssTle: (text) => iss.setTle(text, now().getTime()),
-  dive: () => nav.dive(),
+  dive: () => nav.dive(station.group.getWorldPosition(stationCentre)),
+  back: () => nav.back(),
   surface: () => nav.surface(),
   turn: (radians) => nav.orbit(radians, 0),
   orbit: (deltaYaw, deltaPitch) => nav.orbit(deltaYaw, deltaPitch),

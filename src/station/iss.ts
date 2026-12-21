@@ -1,6 +1,6 @@
 import {
   BoxGeometry, BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, Line, LineBasicMaterial, Mesh, MeshStandardMaterial,
-  PlaneGeometry, Quaternion, SRGBColorSpace, Sprite, SpriteMaterial, Vector3, DoubleSide,
+  PlaneGeometry, Quaternion, SRGBColorSpace, Sprite, SpriteMaterial, TextureLoader, Vector3, DoubleSide,
 } from "three";
 // Core relays only the entry and its declared static module dependencies.
 import * as sat from "satellite.js";
@@ -122,7 +122,7 @@ export interface RealIss {
   dispose(): void;
 }
 
-export function createRealIss(earthRadiusLocal: number, modelSize = 0.17): RealIss {
+export function createRealIss(earthRadiusLocal: number, modelSize = 0.17, imageUrl?: string): RealIss {
   const group = new Group();
   group.name = "Station.RealIss";
   group.visible = false;
@@ -138,6 +138,19 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17): RealI
     wing.position.x = x * modelSize;
     wing.rotation.x = Math.PI / 2;
     body.add(wing);
+  }
+  const disposables: { dispose(): void }[] = [];
+  // The SBQC observatory's ISS picture (third headset test: "we had our real, beautiful one"),
+  // facing the viewer; the box model above stays only if the picture cannot load.
+  if (imageUrl) {
+    new TextureLoader().load(imageUrl, (map) => {
+      map.colorSpace = SRGBColorSpace;
+      const picture = new Sprite(new SpriteMaterial({ map, transparent: true, depthWrite: false }));
+      picture.scale.set(modelSize * 1.5, modelSize * 1.5 * (248 / 623), 1);
+      for (const child of [...body.children]) if (child !== tag) child.visible = false;
+      body.add(picture);
+      disposables.push(map, picture.material);
+    }, undefined, () => { /* The box model stays. */ });
   }
   const tag = label("ISS · en direct");
   tag.scale.set(modelSize * 2.4, modelSize * 0.6, 1);
@@ -238,7 +251,7 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17): RealI
     setTagVisible(visible) { tag.visible = visible; },
     worldPosition: () => (group.visible ? body.getWorldPosition(new Vector3()).toArray() as [number, number, number] : null),
     dispose() {
-      for (const item of [hull, panel, pathMaterial, pathGeometry, wingGeometry, truss.geometry, core.geometry, tag.material, tag.material.map!]) item.dispose();
+      for (const item of [hull, panel, pathMaterial, pathGeometry, wingGeometry, truss.geometry, core.geometry, tag.material, tag.material.map!, ...disposables]) item.dispose();
       group.removeFromParent();
     },
   };

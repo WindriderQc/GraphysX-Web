@@ -12,6 +12,10 @@ export const STATION_TEXTURES = {
   earthOcean: "/assets/sbqc/orbital/earth-mask.jpg",
   /** 4096x2048 greyscale (brightness is cloud cover), downsampled from the archived 8K map. */
   earthClouds: "/assets/station/earth-clouds-4k.jpg",
+  /** The previous 2048x1024 map, kept as a fallback: Core relays it, not yet the 4K one. */
+  earthCloudsFallback: "/assets/sbqc/orbital/earth-clouds.png",
+  /** The SBQC observatory's ISS picture. */
+  iss: "/assets/sbqc/orbital/iss.png",
   /** The Moon seen from away (640x320, the archived Milky Way set). */
   moon: "/assets/archives/milky-way/moon.jpg",
 } as const;
