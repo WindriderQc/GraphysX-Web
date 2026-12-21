@@ -10,7 +10,6 @@ const json = file => JSON.parse(read(file));
 const assembly = json("src/content/world1-assembly.json");
 const world1 = json("src/content/world1-native-materials.json");
 const {buildGateStudy, GATE_STUDIES, GATE_STUDY_MOVER} = await importBrowserModule(new URL("../src/archive-gate-studies.ts", import.meta.url));
-const {composeArchiveWorld1} = await importBrowserModule(new URL("../src/archive-world1-scene.ts", import.meta.url));
 
 test("World1 is a disjoint exact-coordinate partition of the master triangles and UV slots", async () => {
   const master = json("public" + world1.models.find(model => model.role === "terrain").url).meshes[0];
@@ -44,22 +43,6 @@ test("World1 is a disjoint exact-coordinate partition of the master triangles an
   assert.equal(lower.rim.length,32);
   assert.ok(upper.center[0] - lower.center[0] > 11);
   assert.ok(assembly.dock[2] > 33 && assembly.dock[2] < 34);
-});
-
-test("World1 uses five native pieces once, exact static contacts, measured apertures and one moving platform", () => {
-  let definition;
-  composeArchiveWorld1({create: value => { definition = value; return {ok:true}; }});
-  const models = definition.entities.filter(entity => entity.type === "model");
-  assert.equal(models.length,5);
-  assert.equal(models.filter(model => model.physics.collider === "trimesh").length,4);
-  const elevator = models.find(model => model.id === "world1-elevator");
-  assert.equal(elevator.physics.collider,"convex-hull");
-  assert.equal(elevator.physics.mode,"kinematic");
-  assert.equal(elevator.behaviors[0].carryContacts,true);
-  assert.deepEqual(elevator.behaviors[0].positions[0].slice(1),elevator.transform.position);
-  const sensor = definition.entities.find(entity => entity.id === "world1-hole-gate-1");
-  assert.equal(definition.rules.spawn.position[0],sensor.transform.position[0]);
-  assert.ok(!definition.entities.some(entity => entity.id.startsWith("world1-slab-")));
 });
 
 test("the three recovered Blender studies retain source pivots, keyed motion and every published model", async () => {

@@ -35,7 +35,7 @@ try {
     for (const model of models) {
       world.getEntityObject(model.id).traverse(mesh => {
         if (!mesh.isMesh) return;
-        triangles += mesh.geometry.index.count / 3;
+        triangles += (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3;
         for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
           if (material.map) materialNames.add(material.name);
         }
