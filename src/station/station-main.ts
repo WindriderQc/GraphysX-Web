@@ -41,7 +41,8 @@ import {
 import { VrInputRig, type VrInputAction } from "../xr/vr-input";
 import { VrSessionController, type VrSessionPhase } from "../xr/vr-session";
 import { QUEST_PROFILES, negotiateQuestRate } from "../xr/quest-profile";
-import { createMoonGround, createSun } from "./celestial";
+import { createMoonBall, createMoonGround, createSun, fadeGround } from "./celestial";
+import { createRealSky } from "./sky";
 import { createEarth } from "./earth";
 import { FrameMeter } from "./frame-meter";
 import { createStarField } from "./star-field";
@@ -105,15 +106,35 @@ scene.add(sun.group);
 const ground = createMoonGround();
 scene.add(ground.mesh);
 
-// The Earth, big above the lunar horizon (an artistic scale: the real one would be 2 degrees).
+// Scale (after the first headset test): far enough that the eyes read a planet, not a ball in
+// the room. The Earth is 24 m in radius, 126 m away: 22 degrees wide above the lunar horizon (an
+// artistic distance; the real one would make it 2 degrees). The Moon keeps its true proportion
+// to it (0.273), as a ball under the seat that shows once the observer leaves. The station is a
+// 3.4 m model, made to be looked at and reached.
+const SKY_SCALE = 7.5;
+const EARTH_RADIUS = 3.2 * SKY_SCALE;
+const EARTH_DISTANCE = 126;
+const SEAT_HEIGHT = 1.25;
+const MOON_RADIUS = EARTH_RADIUS * 0.273;
+const STATION_WORLD_SCALE = 2;
+const STATION_SPAN = 1.7 * STATION_WORLD_SCALE;
 const earth = createEarth({ radius: 3.2, sunDirection: SUN_DIRECTION });
-earth.group.position.set(0, 2.6, -10); // Clear of the curved horizon, a little above eye level.
+earth.group.scale.setScalar(SKY_SCALE);
+earth.group.position.set(0, 2.6, -10).normalize().multiplyScalar(EARTH_DISTANCE); // A little above the horizon.
 scene.add(earth.group);
+const moonBall = createMoonBall(MOON_RADIUS);
+moonBall.mesh.position.set(0, -SEAT_HEIGHT - MOON_RADIUS, 0);
+moonBall.setOpacity(0);
+scene.add(moonBall.mesh);
+// The real sky, turned with the Earth (stars, figures, planets; adapted from ArtX).
+const realSky = createRealSky(1500);
+scene.add(realSky.group);
 let subsolar: SubsolarPoint = subsolarPoint(now());
 const orientation = new Quaternion();
 function orientEarth(): void {
   subsolar = subsolarPoint(now());
   earth.setOrientation(earthOrientation(subsolar, SUN_DIRECTION, undefined, orientation));
+  realSky.update(now(), orientation);
 }
 orientEarth();
 earth.ready.catch(() => { /* status() reports the failure; the sky stays usable. */ });
@@ -129,6 +150,7 @@ orbit.rotation.z = (51.6 * Math.PI) / 180;
 orbit.rotation.y = 0.6;
 earth.group.add(orbit);
 const station = createStationModel();
+station.group.scale.setScalar(STATION_WORLD_SCALE / SKY_SCALE);
 station.group.position.set(ORBIT_RADIUS, 0, 0);
 station.group.rotation.y = Math.PI / 2;
 orbit.add(station.group);
@@ -273,7 +295,13 @@ const pulses = Array.from({ length: 4 }, () => {
 // ---------------------------------------------------------------- where the observer stands (C6, C7)
 const earthCentre = earth.group.position.clone();
 // The station is first seen from its sunlit side.
-const nav = createNavigator({ earthCentre, earthRadius: earth.radius, stationYaw: Math.atan2(SUN_DIRECTION.x, SUN_DIRECTION.z) });
+const nav = createNavigator({
+  earthCentre,
+  earthRadius: EARTH_RADIUS,
+  stationYaw: Math.atan2(SUN_DIRECTION.x, SUN_DIRECTION.z),
+  stationSpan: STATION_SPAN,
+  keepOut: { centre: moonBall.mesh.position, distance: MOON_RADIUS + SEAT_HEIGHT },
+});
 const stationCentre = new Vector3();
 const navInputs = {
   stationCentre,
@@ -382,8 +410,8 @@ function aimAt(origin: Vector3, direction: Vector3): { mode: Hold["mode"]; targe
   const index = pickByAngle(origin, direction, small.map((entry) => entry.candidate));
   if (index >= 0) return { mode: small[index].mode, target: small[index].target };
   if (nav.focus() !== "earth") {
-    const distance = Math.max(earth.radius * 1.01, origin.distanceTo(earthCentre));
-    if (pickByAngle(origin, direction, [{ position: earthCentre, maxAngle: Math.asin(earth.radius / distance) }]) === 0) return { mode: "earth" };
+    const distance = Math.max(EARTH_RADIUS * 1.01, origin.distanceTo(earthCentre));
+    if (pickByAngle(origin, direction, [{ position: earthCentre, maxAngle: Math.asin(EARTH_RADIUS / distance) }]) === 0) return { mode: "earth" };
   }
   return { mode: "turn" };
 }
@@ -658,6 +686,13 @@ function frame(time: number, xrFrame?: XRFrame): void {
   veilMaterial.uniforms.centre.value = black > pose.fade ? 1 : 0.12;
   veil.visible = veilMaterial.uniforms.amount.value > 0.002;
   beacon.visible = !pose.home || pose.moving;
+  // Leaving the seat: the ground fades into the Moon's ball, and the beacon keeps a readable size.
+  const fromSeat = pose.position.length();
+  const away = Math.min(1, Math.max(0, (fromSeat - 1.5) / 8.5));
+  const awayEased = away * away * (3 - 2 * away);
+  fadeGround(ground.mesh, 1 - awayEased);
+  moonBall.setOpacity(awayEased);
+  beacon.scale.setScalar(Math.min(12, Math.max(1, fromSeat / 4)));
   camera.getWorldPosition(viewerPoint);
   station.tick(elapsed, viewerPoint);
   satellites.tick(seconds, Date.now());
@@ -750,6 +785,8 @@ window.graphysxStation = {
     screen: screen.shown(),
     holds: holds.size,
     clouds: { ...cloudState },
+    sky: realSky.summary(),
+    scale: { earthRadius: EARTH_RADIUS, earthDistance: EARTH_DISTANCE, moonRadius: Number(MOON_RADIUS.toFixed(3)), stationSpan: STATION_SPAN },
     demo,
   }),
   setCloudMap,

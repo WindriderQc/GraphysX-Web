@@ -189,7 +189,7 @@ test("Core's GPU route rows convert, and only fresh rows keep numbers", () => {
 
 // ---------------------------------------------------------------- NVR-C6/C7: gestures and navigation
 const { yawDelta, pinchScale, pickByAngle, ease, relativeWords, cadenceWords } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
-const { createNavigator, DIVE_SECONDS, STATION_DISTANCE, PITCH_MIN, PITCH_MAX, MIN_EYE_Y } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
+const { createNavigator, DIVE_SECONDS, STATION_DISTANCE, PITCH_MIN, PITCH_MAX } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
 
 test("a hand sweeping around the head gives a signed yaw, and none too close to the axis", () => {
   const front = new Vector3(0, 0, -0.4);
@@ -261,7 +261,7 @@ test("the dive takes two eased seconds, darkens the edges, and arrives facing th
   assert.ok(forward.dot(toStation) > 0.9999);
 });
 
-test("orbiting turns around the focus at a constant distance, with pitch capped and never under the Moon", () => {
+test("orbiting turns around the focus at a constant distance, with pitch capped and never inside the Moon", () => {
   const nav = createNavigator({ earthCentre: new Vector3(0, 2.6, -10), earthRadius: 3.2, stationYaw: 0 });
   const inputs = { stationCentre: new Vector3(3, 4, -9) };
   nav.dive();
@@ -274,18 +274,29 @@ test("orbiting turns around the focus at a constant distance, with pitch capped 
   assert.equal(nav.snapshot().pitch, PITCH_MAX);
   nav.orbit(0, -10);
   assert.equal(nav.snapshot().pitch, PITCH_MIN);
-  // Around the Earth, low on its orbit near the Moon: the eye slides up instead of sinking.
-  nav.focusEarth(pose.position);
-  nav.settle();
-  nav.zoom(1e-9);
-  nav.orbit(0, -10);
-  pose = nav.update(0.016, inputs);
-  assert.ok(pose.position.y >= MIN_EYE_Y - 1e-9, `eye height ${pose.position.y}`);
   assert.equal(nav.surface(), true);
   nav.settle();
   pose = nav.update(0.016, inputs);
   assert.ok(pose.home && pose.position.length() < 1e-9 && pose.yaw === 0, "the beacon brings the seat back exactly");
   assert.equal(nav.surface(), false);
+});
+
+test("the Moon is a ball the eye stays out of, and the station's distances follow its size", () => {
+  const moonCentre = new Vector3(0, -7.8, 0);
+  const nav = createNavigator({ earthCentre: new Vector3(0, 32, -122), earthRadius: 24, stationSpan: 3.4, keepOut: { centre: moonCentre, distance: 7.8 } });
+  const inputs = { stationCentre: new Vector3(10, 30, -100) };
+  // Orbit the Earth until the path would cross the Moon: the eye is pushed back to its surface.
+  nav.zoom(1e-9); // Far: 3x the seat distance, the Moon lies inside the orbit's reach.
+  let deepest = Infinity;
+  for (let step = 0; step < 72; step += 1) {
+    nav.orbit(Math.PI / 36, -0.05);
+    deepest = Math.min(deepest, nav.update(0.016, inputs).position.distanceTo(moonCentre));
+  }
+  assert.ok(deepest >= 7.8 - 1e-9, `closest approach to the Moon's centre ${deepest}`);
+  nav.dive();
+  nav.settle();
+  assert.ok(Math.abs(nav.snapshot().distance - STATION_DISTANCE.start * 3.4) < 1e-9);
+  assert.deepEqual(nav.snapshot().limits, { min: STATION_DISTANCE.min * 3.4, max: STATION_DISTANCE.max * 3.4 });
 });
 
 test("zoom is capped around the Earth and the station, and ignores nonsense", () => {
@@ -316,4 +327,24 @@ test("Core's cloud meta is read through its envelope, dated and attributed", asy
   assert.equal(parseCloudMeta({ ...meta.data, acquiredAt: "hier" }), null);
   assert.equal(parseCloudMeta({ ...meta.data, stale: "non" }), null);
   assert.equal(parseCloudMeta(null), null);
+});
+
+test("the real sky: planets as ArtX computes them, Polaris on the Earth's axis, figures complete", async () => {
+  const sky = await importBrowserModule(new URL("../src/station/sky.ts", import.meta.url));
+  const { earthOrientation, subsolarPoint } = await importBrowserModule(new URL("../src/station/sun-position.ts", import.meta.url));
+  const date = new Date("2026-12-20T23:30:00Z");
+  // Reference values from AgentX ArtX nightSky.js for the same instant (the formulas are ported).
+  const expected = { venus: [221.148, -12.633], mars: [160.39, 11.41], jupiter: [149.111, 13.486], saturn: [8.077, 0.762] };
+  for (const [id, [ra, dec]] of Object.entries(expected)) {
+    const position = sky.planetPosition(id, date);
+    assert.ok(Math.abs(position.raDeg - ra) < 0.002 && Math.abs(position.decDeg - dec) < 0.002, `${id} ${position.raDeg} ${position.decDeg}`);
+  }
+  const sun = new Vector3(-1, 0.2, 0.06).normalize();
+  const rotation = earthOrientation(subsolarPoint(date), sun);
+  const axis = new Vector3(0, 1, 0).applyQuaternion(rotation);
+  const [, ra, dec] = sky.STARS.find(([name]) => name === "Polaris");
+  const polaris = sky.skyDirection(ra * 15, dec, sky.siderealDegrees(date), rotation);
+  assert.ok(polaris.angleTo(axis) < (1 * Math.PI) / 180, "Polaris within a degree of the north pole's direction");
+  const names = new Set(sky.STARS.map(([name]) => name));
+  for (const figure of sky.FIGURES) for (const [a, b] of figure.lines) assert.ok(names.has(a) && names.has(b), `${figure.name}: ${a}-${b}`);
 });

@@ -9,7 +9,7 @@ import { ease } from "./station-gestures";
  *
  * Comfort rules: the horizon never rolls (the rig only turns about the vertical), the focus is
  * always straight ahead, pitch is limited so the head never has to bend far, transitions last
- * two eased seconds with the edges of the view darkened, and the eye never goes under the Moon.
+ * two eased seconds with the edges of the view darkened, and the eye never enters the Moon.
  *
  * Pure state: the page gives it the station's live centre and applies the pose to the rig, so the
  * Node tests can walk every transition without a renderer.
@@ -20,9 +20,8 @@ export type NavFocus = "earth" | "station";
 export const DIVE_SECONDS = 2;
 export const PITCH_MIN = -0.6;
 export const PITCH_MAX = 0.75;
-export const STATION_DISTANCE = { min: 0.6, max: 3.5, start: 1.4 };
-/** Never below this height (metres): the Moon's ground is under the seat. */
-export const MIN_EYE_Y = -0.8;
+/** Viewing distances around the station, in metres, for a station of span 1 m (scaled by `stationSpan`). */
+export const STATION_DISTANCE = { min: 0.35, max: 2.6, start: 1.2 };
 
 export interface NavPose {
   position: Vector3;
@@ -65,12 +64,19 @@ export function createNavigator(options: {
   homeEye?: Vector3;
   /** The orbit angle the station is first seen from (its sunlit side). */
   stationYaw?: number;
+  /** The station's size in metres: its viewing distances scale with it. */
+  stationSpan?: number;
+  /** A ball the eye stays out of (the Moon): centre and the smallest distance to it. */
+  keepOut?: { centre: Vector3; distance: number };
 }) {
   const earthCentre = options.earthCentre.clone();
   const homeEye = (options.homeEye ?? new Vector3()).clone();
   const home = anglesOf(homeEye, earthCentre);
   const earthDistance = { min: options.earthRadius * 1.6, max: Math.max(40, home.distance * 3) };
   const stationYaw = options.stationYaw ?? 0;
+  const span = options.stationSpan ?? 1;
+  const stationDistance = { min: STATION_DISTANCE.min * span, max: STATION_DISTANCE.max * span, start: STATION_DISTANCE.start * span };
+  const keepOut = options.keepOut ? { centre: options.keepOut.centre.clone(), distance: options.keepOut.distance } : null;
 
   let focus: NavFocus = "earth";
   let atHome = true;
@@ -92,10 +98,11 @@ export function createNavigator(options: {
   function settledEye(focusPoint: Vector3): Vector3 {
     if (focus === "earth" && atHome) return eye.copy(homeEye);
     place(focusPoint);
-    if (eye.y < MIN_EYE_Y) {
-      // Slide up the orbit instead of sinking into the Moon.
-      pitch = Math.asin(clamp((MIN_EYE_Y - focusPoint.y) / distance, -1, 1));
-      place(focusPoint);
+    if (keepOut) {
+      // Never inside the Moon: pushed out to its surface plus a seated head's height.
+      const away = eye.clone().sub(keepOut.centre);
+      const length = away.length();
+      if (length < keepOut.distance) eye.copy(keepOut.centre).addScaledVector(length > 1e-6 ? away.divideScalar(length) : new Vector3(0, 1, 0), keepOut.distance);
     }
     return eye;
   }
@@ -112,7 +119,7 @@ export function createNavigator(options: {
       atHome = false;
       yaw = stationYaw;
       pitch = 0.12;
-      distance = STATION_DISTANCE.start;
+      distance = stationDistance.start;
       return true;
     },
     /** Back to the seat on the Moon. */
@@ -150,11 +157,14 @@ export function createNavigator(options: {
     zoom(factor: number) {
       if (transition || !(factor > 0) || !Number.isFinite(factor) || factor === 1) return;
       atHome = false;
-      const limits = focus === "earth" ? earthDistance : STATION_DISTANCE;
+      const limits = focus === "earth" ? earthDistance : stationDistance;
       distance = clamp(distance / factor, limits.min, limits.max);
     },
-    snapshot: () => ({ focus, home: focus === "earth" && atHome, yaw, pitch, distance, moving: transition !== null }),
-    distanceLimits: () => (focus === "earth" ? { ...earthDistance } : { min: STATION_DISTANCE.min, max: STATION_DISTANCE.max }),
+    snapshot: () => ({
+      focus, home: focus === "earth" && atHome, yaw, pitch, distance, moving: transition !== null,
+      limits: focus === "earth" ? { ...earthDistance } : { min: stationDistance.min, max: stationDistance.max },
+    }),
+    distanceLimits: () => (focus === "earth" ? { ...earthDistance } : { min: stationDistance.min, max: stationDistance.max }),
     /** Skip the transition in progress (a page opened directly at the station). */
     settle() { transition = null; },
     /** Advance and return the pose to apply this frame. */
