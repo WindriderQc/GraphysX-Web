@@ -145,6 +145,24 @@ try {
   assert.equal(label("ugfrank", 0), "Sans télémétrie", "a stale host carries no numbers");
   assert.match(label("ugbrutal", 0), /35 %/);
   await page.screenshot({ path: path.join(ART, "station-lit.png") });
+  // The reactor state can be correct even when the card clips its last digits.
+  const readings = await page.evaluate(() => {
+    const drawn = [];
+    const original = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...args) {
+      if (text.includes("°C")) drawn.push({ text, fits: Math.min(this.measureText(text).width, args[0] ?? Infinity) <= this.canvas.width - 2 * x });
+      original.call(this, text, x, y, ...args);
+    };
+    try { window.graphysxStation.openModule("ugalien"); }
+    finally { CanvasRenderingContext2D.prototype.fillText = original; }
+    return drawn;
+  });
+  assert.equal(readings.length, 2);
+  assert.match(readings[0].text, /20\.5\/24 Go$/);
+  assert.match(readings[1].text, /1\.2\/24 Go$/);
+  assert.ok(readings.every(row => row.fits), "the complete readings fit inside the card");
+  await page.screenshot({ path: path.join(ART, "station-gpu.png") });
+  await page.evaluate(() => window.graphysxStation.closeSatellite());
   out.station = { grey, lit };
 
   // Satellites (lot NVR-C5): a test-only orbit-live payload, enveloped the way Core answers.
