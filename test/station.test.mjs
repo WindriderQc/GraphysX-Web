@@ -348,3 +348,16 @@ test("the real sky: planets as ArtX computes them, Polaris on the Earth's axis, 
   const names = new Set(sky.STARS.map(([name]) => name));
   for (const figure of sky.FIGURES) for (const [a, b] of figure.lines) assert.ok(names.has(a) && names.has(b), `${figure.name}: ${a}-${b}`);
 });
+
+test("the ISS's TLE: epoch read from line 1, malformed bodies refused, altitude drawn three times higher", async () => {
+  const { parseTle, drawnRadius, ISS_ALTITUDE_EXAGGERATION } = await importBrowserModule(new URL("../src/station/iss.ts", import.meta.url));
+  const tle = "ISS (ZARYA)\n1 25544U 98067A   26354.41562872  .00003729  00000+0  73459-4 0  9997\n2 25544  51.6318  98.3758 0006892 148.4938 211.6465 15.49931469600628\n";
+  const parsed = parseTle(tle);
+  assert.equal(new Date(parsed.epochMs).toISOString().slice(0, 19), "2026-12-20T09:58:30");
+  assert.ok(parsed.line1.startsWith("1 25544U") && parsed.line2.startsWith("2 25544"));
+  assert.equal(parseTle("pas un TLE"), null);
+  assert.equal(parseTle("1 25544U\n2 25544"), null);
+  assert.equal(ISS_ALTITUDE_EXAGGERATION, 3);
+  assert.ok(Math.abs(drawnRadius(6371 + 420, 3.2) - 3.2 * (1 + (3 * 420) / 6371)) < 1e-9);
+  assert.equal(drawnRadius(6000, 3.2), 3.2, "never below the surface");
+});

@@ -14,6 +14,16 @@ const BASE = (process.env.SMOKE_BASE || "http://127.0.0.1:4173/").replace(/\/?$/
 const ART = process.env.SMOKE_ARTIFACTS || path.resolve("output/smoke");
 mkdirSync(ART, { recursive: true });
 const origin = new URL(BASE).origin;
+const ISS_TLE_URL = "https://specialblend.ca/api/tle";
+const ISS_TLE = [
+  "ISS (ZARYA)",
+  "1 25544U 98067A   26354.41562872  .00003729  00000+0  73459-4 0  9997",
+  "2 25544  51.6318  98.3758 0006892 148.4938 211.6465 15.49931469600628",
+].join("\n");
+const ISS_TLE_OLD = [
+  "1 25544U 98067A   26231.14690894  .00010553  00000-0  19587-3 0  9992",
+  "2 25544  51.6332 348.4866 0007662  61.8697 298.3065 15.49503867581510",
+].join("\n");
 
 const errors = [];
 const outside = [];
@@ -26,8 +36,12 @@ try {
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("request", (request) => {
     const url = new URL(request.url());
+    if (request.url() === ISS_TLE_URL) return; // The one allowed outside read, answered below.
     if (!["data:", "blob:"].includes(url.protocol) && url.origin !== origin) outside.push(request.url());
   });
+  // The ISS's elements come from the SBQC proxy of Celestrak; the smoke answers with a fixed
+  // TLE (epoch 2026-12-20 09:58 UTC), so it never depends on the network.
+  await page.route(ISS_TLE_URL, (route) => route.fulfill({ status: 200, contentType: "text/plain", headers: { "access-control-allow-origin": "*" }, body: ISS_TLE }));
 
   await page.goto(`${BASE}station.html?at=2026-12-20T23:30:00Z`, { waitUntil: "domcontentloaded", timeout: SMOKE_TIMEOUT });
   await page.waitForFunction(() => !!window.graphysxStation, null, { timeout: SMOKE_TIMEOUT });
@@ -44,6 +58,19 @@ try {
   assert.equal(second.sky.figures, 5);
   assert.ok(second.sky.stars >= 60);
   assert.deepEqual(second.sky.planets.map((planet) => planet.id), ["venus", "mars", "jupiter", "saturn"]);
+  // The real ISS: propagated from the TLE at the frozen clock, fresh (13.5 h old), on its orbit.
+  await page.waitForFunction(() => window.graphysxStation.state().iss.latDeg !== null, null, { timeout: SMOKE_TIMEOUT });
+  const issNow = await page.evaluate(() => window.graphysxStation.state().iss);
+  assert.equal(issNow.status, "fresh");
+  assert.equal(issNow.epoch, "2026-12-20T09:58:30.321Z");
+  assert.equal(issNow.world.length, 3);
+  assert.ok(Math.abs(issNow.latDeg) <= 51.7 && issNow.altKm > 380 && issNow.altKm < 460, `ISS ${JSON.stringify(issNow)}`);
+  // Elements four months old are shown as stale; a malformed body is refused.
+  assert.equal(await page.evaluate((text) => window.graphysxStation.setIssTle(text), ISS_TLE_OLD), true);
+  await page.waitForFunction(() => window.graphysxStation.state().iss.status === "stale", null, { timeout: SMOKE_TIMEOUT });
+  assert.equal(await page.evaluate(() => window.graphysxStation.setIssTle("pas un TLE")), false);
+  assert.equal(await page.evaluate((text) => window.graphysxStation.setIssTle(text), ISS_TLE), true);
+  out.iss = issNow;
   // Entry scene (lot NVR-C7): it starts in the dark and ends; a capture mid-way for the eye.
   assert.ok(first.intro < 1, `the entry scene is playing (${first.intro})`);
   await page.waitForFunction(() => window.graphysxStation.state().intro >= 0.45, null, { timeout: SMOKE_TIMEOUT });
@@ -164,6 +191,19 @@ try {
   assert.equal(await page.evaluate(() => window.graphysxStation.focusEarth()), true);
   await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "earth" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
   await page.screenshot({ path: path.join(ART, "station-earth-focus.png") });
+  // Over the real ISS: orbit the Earth to the ISS's side and come close, the ISS between the eye
+  // and the Earth's centre.
+  await page.evaluate(() => {
+    const state = window.graphysxStation.state();
+    const [x, y, z] = state.iss.world;
+    const centre = [0, 2.6, -10].map((value) => (value / Math.hypot(2.6, 10)) * 126);
+    const d = [x - centre[0], y - centre[1], z - centre[2]];
+    const length = Math.hypot(...d);
+    window.graphysxStation.orbit(Math.atan2(d[0], d[2]) - state.nav.yaw, Math.asin(d[1] / length) - state.nav.pitch);
+    window.graphysxStation.zoom(1e6);
+  });
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: path.join(ART, "station-iss.png") });
   // Far out behind the seat, looking back at the Earth: the Moon shows as a ball, in proportion.
   await page.evaluate(() => {
     const nav = window.graphysxStation.state().nav;

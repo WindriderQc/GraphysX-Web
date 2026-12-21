@@ -43,6 +43,7 @@ import { VrSessionController, type VrSessionPhase } from "../xr/vr-session";
 import { QUEST_PROFILES, negotiateQuestRate } from "../xr/quest-profile";
 import { createMoonBall, createMoonGround, createSun, fadeGround } from "./celestial";
 import { createRealSky } from "./sky";
+import { createRealIss } from "./iss";
 import { createEarth } from "./earth";
 import { FrameMeter } from "./frame-meter";
 import { createStarField } from "./star-field";
@@ -126,6 +127,13 @@ const moonBall = createMoonBall(MOON_RADIUS);
 moonBall.mesh.position.set(0, -SEAT_HEIGHT - MOON_RADIUS, 0);
 moonBall.setOpacity(0);
 scene.add(moonBall.mesh);
+// The real ISS on its real orbit (SGP4 from the SBQC TLE proxy, as in Family ISS Live).
+const iss = createRealIss(3.2);
+earth.group.add(iss.group);
+if (params.get("iss") !== "0") {
+  void iss.load(now().getTime());
+  window.setInterval(() => { void iss.load(now().getTime()); }, 6 * 3600_000);
+}
 // The real sky, turned with the Earth (stars, figures, planets; adapted from ArtX).
 const realSky = createRealSky(1500);
 scene.add(realSky.group);
@@ -716,6 +724,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
     applyLive(); // Freshness changes with the clock, even without a new read.
     applyGpu();
     applyOrbits();
+    iss.update(now().getTime(), orientation);
   }
 
   panelTimer -= seconds;
@@ -758,6 +767,8 @@ declare global {
       aim(origin: [number, number, number], direction: [number, number, number]): { mode: string; target?: string };
       /** Core's dated cloud map: a same-origin image and its `/api/station/clouds/meta` answer. */
       setCloudMap(url: string, meta: unknown): Promise<boolean>;
+      /** The ISS's orbital elements (a TLE body), as the SBQC proxy serves them. */
+      setIssTle(text: string): Promise<boolean>;
     };
   }
 }
@@ -786,10 +797,12 @@ window.graphysxStation = {
     holds: holds.size,
     clouds: { ...cloudState },
     sky: realSky.summary(),
+    iss: { ...iss.reading(), world: iss.worldPosition() },
     scale: { earthRadius: EARTH_RADIUS, earthDistance: EARTH_DISTANCE, moonRadius: Number(MOON_RADIUS.toFixed(3)), stationSpan: STATION_SPAN },
     demo,
   }),
   setCloudMap,
+  setIssTle: (text) => iss.setTle(text, now().getTime()),
   dive: () => nav.dive(),
   surface: () => nav.surface(),
   turn: (radians) => nav.orbit(radians, 0),
