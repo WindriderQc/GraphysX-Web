@@ -18,6 +18,7 @@ export type GpuReading = {
 export type GpuHost = { hostId: string; state: "fresh" | "stale" | "noData"; sampledAt: string | null; gpus: GpuReading[] };
 export type GpuStatus = { hosts: GpuHost[] };
 
+const HOST_ID = /^[a-z0-9._-]{1,64}$/;
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
@@ -50,9 +51,10 @@ function fromCoreRows(rows: unknown[]): GpuStatus | null {
   const hosts: GpuHost[] = [];
   for (const row of rows) {
     if (!record(row) || typeof row.hostId !== "string") return null;
-    // Core's hostId is the machine's role; its hostname ("UGFrank") names the module. Seen on
-    // UGFrank on 20 December: every row was dropped because the role matched no module.
-    const hostId = typeof row.hostname === "string" && row.hostname.trim() ? row.hostname.trim().toLowerCase() : row.hostId;
+    // A machine name identifies its module. CPU and lane labels can contain
+    // spaces or punctuation, so keep the role ID for those rows.
+    const hostname = typeof row.hostname === "string" ? row.hostname.trim().toLowerCase() : "";
+    const hostId = HOST_ID.test(hostname) ? hostname : row.hostId;
     const telemetry = record(row.telemetry) ? row.telemetry : {};
     const status = telemetry.status === "fresh" ? "fresh" : telemetry.status === "stale" ? "stale" : "noData";
     const gpus = status === "fresh" && Array.isArray(row.gpus) ? row.gpus.flatMap((gpu) => {
@@ -74,7 +76,7 @@ export function parseGpuStatus(input: unknown): GpuStatus | null {
     if (!record(entry)) return null;
     const hostId = typeof entry.hostId === "string" ? entry.hostId.toLowerCase() : null;
     const state = entry.state;
-    if (!hostId || !/^[a-z0-9._-]{1,64}$/.test(hostId)) return null;
+    if (!hostId || !HOST_ID.test(hostId)) return null;
     if (state !== "fresh" && state !== "stale" && state !== "noData") return null;
     const gpus: GpuReading[] = [];
     if (state === "fresh") {

@@ -187,6 +187,20 @@ test("Core's GPU route rows convert, and only fresh rows keep numbers", () => {
   assert.equal(status.hosts[2].state, "noData");
 });
 
+test("Core endpoint labels cannot invalidate the other hosts' GPU readings", () => {
+  const gpu = { index: 0, name: "Test GPU", utilization: 42, temperature: 52, vramUsed: 512, vramTotal: 2048 };
+  const status = parseGpuStatus({ status: "success", data: [
+    { hostId: "cpu", hostname: "Node CPU", telemetry: { status: "no_collector_host" }, gpus: [] },
+    { hostId: "primary", hostname: " Node ", telemetry: { status: "fresh" }, gpus: [gpu] },
+    { hostId: "lane-b", hostname: "Node · B", telemetry: { status: "stale" }, gpus: [gpu] },
+  ] });
+  assert.equal(gpuFor(status, "node", 0)?.utilizationPct, 42);
+  assert.deepEqual(status.hosts.map(host => [host.hostId, host.state, host.gpus.length]), [
+    ["cpu", "noData", 0], ["node", "fresh", 1], ["lane-b", "stale", 0],
+  ]);
+  assert.equal(parseGpuStatus([{ hostId: "bad role", hostname: "bad name" }]), null);
+});
+
 // ---------------------------------------------------------------- NVR-C6/C7: gestures and navigation
 const { yawDelta, pinchScale, pickByAngle, ease, relativeWords, cadenceWords, twoHandStep, palmFacesHead } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
 const { createNavigator, DIVE_SECONDS, STATION_DISTANCE, PITCH_MIN, PITCH_MAX } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
