@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { applySmokeTimeout, launchPersistentSmokeContext } from "./smoke-harness.mjs";
+import { canonicalScene, drawStudio, namedSave, readStoredScene, sceneDocument, selectStudioObject } from "./studio-smoke-helpers.mjs";
+
+const base = process.env.SMOKE_BASE ?? "http://127.0.0.1:4188/";
+const output = path.resolve(process.env.SMOKE_ARTIFACTS ?? "output/playwright/world1-studio");
+await fs.mkdir(output,{recursive:true});
+const profile = await fs.mkdtemp(path.join(output,"world1-browser-"));
+const errors=[];
+let context,page;
+async function open(url) {
+  context=await launchPersistentSmokeContext(profile,{viewport:{width:1440,height:960},reducedMotion:"reduce"});
+  page=applySmokeTimeout(await context.newPage());
+  page.on("pageerror",error=>errors.push(error.message));
+  page.on("console",message=>{if(message.type()==="error")errors.push(message.text());});
+  await page.goto(url);
+}
+async function ready() {
+  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  await page.waitForFunction(()=>{
+    const api=window.__GRAPHYSX__,models=api?.query({tag:"archive-mesh"})??[];
+    return api?.state()?.world.id==="archive-world1"&&models.length===5&&models.every(model=>
+      model.asset?.status==="ready"&&model.physics?.collider?.effective===(model.id==="world1-elevator"?"convex-hull":"trimesh"));
+  });
+}
+try {
+  await open(new URL("?intro=0",base).href);
+  await page.click(".gx-go-archive");
+  await page.click('[data-scene-id="archive-world1-studio"]');
+  await ready();
+  await selectStudioObject(page,"world1-elevator");
+  await page.getByLabel("Nom de l’objet",{exact:true}).fill("Ascenseur · ma version");
+  await page.getByLabel("Nom de l’objet",{exact:true}).press("Tab");
+  const document=await sceneDocument(page);
+  const elevator=document.entities.find(entity=>entity.id==="world1-elevator");
+  assert.equal(elevator.label,"Ascenseur · ma version");
+  assert.equal(elevator.behaviors[0].carryContacts,true);
+  assert.equal(document.rules.checkpoints.length,2);
+  await namedSave(page,"Mon World1");
+  assert.deepEqual(canonicalScene(JSON.parse(await readStoredScene(page,"Mon World1"))),canonicalScene(document));
+  const url=page.url();await context.close();await open(url);await ready();
+  assert.deepEqual(canonicalScene(await sceneDocument(page)),canonicalScene(document));
+  const moved=await page.evaluate(()=>{
+    const api=window.__GRAPHYSX__;
+    api.pause(true);
+    const before=api.query({ids:["world1-elevator"]})[0].position;
+    for(let i=0;i<900;i++)api.step(1/60);
+    const after=api.query({ids:["world1-elevator"]})[0].position;
+    return Math.hypot(...before.map((n,axis)=>n-after[axis]));
+  });
+  assert.ok(moved>8,"the cold saved scene retains the elevator ride");
+  await drawStudio(page);await page.screenshot({path:path.join(output,"world1-studio-cold.png")});
+  assert.deepEqual(errors,[]);
+  console.log("PASS World1 original components, Studio edit, named save and cold elevator motion");
+} catch(error) {
+  await page?.screenshot({path:path.join(output,"world1-studio-failure.png")}).catch(()=>{});
+  throw error;
+} finally {await context?.close();}

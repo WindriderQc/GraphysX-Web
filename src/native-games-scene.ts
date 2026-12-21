@@ -29,7 +29,7 @@ function nativeLapBox(id: string, a: number[], b: number[]): AgentWorldEntityDef
   return { id, type: "box", transform: { position: v([((a[0] + b[0]) / 2 - 20) * 2.4, (a[1] + b[1]) / 2 * 2.4, ((a[2] + b[2]) / 2 - 20) * 2.4]) }, geometry: { width: Math.max(.01, (Math.abs(dx) + .1 * nx) * 2.4), height: 24, depth: Math.max(.01, (Math.abs(dz) + .1 * nz) * 2.4) }, material: { color: "#b4e7d7", opacity: 0 }, physics: { mode: "trigger" }, castShadow: false, tags: ["native-lap-zone"] };
 }
 
-export function composeNativeGame(api: GraphysXAgentWorldApi, source: NativeGamesSource, profile: NativeGameProfile, ballz18?: Ballz18Source): void {
+export function composeNativeGame(api: GraphysXAgentWorldApi, source: NativeGamesSource, profile: NativeGameProfile, ballz18?: Ballz18Source, animatedGate = false): void {
   if (source.schema !== "graphysx.native-gameplay/v1" || !source.profiles.some(p => p.id === profile.id)) throw Error("Unknown source gameplay profile");
   if (profile.base === "level0") {
     assertCreated(api.create(buildBallz2011(source.ballz2011, profile.label)));
@@ -45,7 +45,7 @@ export function composeNativeGame(api: GraphysXAgentWorldApi, source: NativeGame
     return;
   }
   if (profile.base === "suzanne1") assertCreated(composeSuzanne1(api));
-  else if (profile.base === "suzanne2") assertCreated(composeSuzanne2(api));
+  else if (profile.base === "suzanne2") assertCreated(composeSuzanne2(api, animatedGate));
   else if (profile.base === "level3") assertCreated(composeArchiveLevel3(api));
   else if (profile.base === "ballz18") { if (!ballz18) throw Error("Missing Unity source"); assertCreated(api.create(buildBallz18(ballz18, true))); }
   else {

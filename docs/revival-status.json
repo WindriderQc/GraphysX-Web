@@ -513,21 +513,24 @@
       "gateAnimationKeys": 200,
       "discovered": [
         "BaseScene, test1, Suzanne1, Suzanne2 and Suzanne1bkp preserve the source XML and active records; their real X meshes open at their native pivots.",
-        "BonedGate Global contains a 24 Hz animated Armature translation, recovered as a Web kinematic track."
+        "BonedGate Global contains a 24 Hz animated Armature translation, recovered as a Web kinematic track.",
+        "The Scene3D BuildScene path uses PHYSICCUSTOM with the later enum and contains no active actor invocation for BonedGate. An optional race profile plays the original X cycle."
       ],
       "remaining": [
-        "The original host playing the gate animation and exact native physics remain unestablished."
+        "Find a compatible V1_3 host and an active original call for the gate animation, if present in another revision. The race playback is a Web study."
       ],
       "verification": [
         "test/stockroom-recovery.test.mjs",
         "scripts/smoke-stockroom-scenes.mjs",
-        "scripts/smoke-scenenet-xml.mjs"
+        "scripts/smoke-scenenet-xml.mjs",
+        "scripts/audit-world1-gate-hosts.mjs",
+        "scripts/smoke-blender-gates.mjs"
       ]
     },
     {
       "id": "world1-materials",
       "phase": "ported",
-      "fidelity": "native-material-groups-and-original-terrain-textures",
+      "fidelity": "exact-master-to-native-component-assembly",
       "route": "archive-world1",
       "evidence": "src/content/world1-native-materials.json",
       "implementation": "src/archive-world1-scene.ts",
@@ -536,14 +539,46 @@
       "nativeTextures": 2,
       "discovered": [
         "Both archival copies match the six TVMs. Level3.TVM embeds four wood and Slide3 material bindings.",
-        "The original elevator mesh now follows the moving collider."
+        "The original elevator mesh now follows the moving collider.",
+        "Every triangle of the textured master Level3.TVM belongs to exactly one of the five sibling TVMs. The two 32-vertex apertures are offset by 11.34 units on X. The game now uses the five partitioned meshes, source-triangle contacts and a kinematic elevator."
       ],
       "remaining": [
-        "The historical assembly host and original gameplay remain unestablished. Some texture tokens have zero UV buffers."
+        "The two origin-placed hole objects in the older source are commented. The active World1 host and its elevator controller remain open. The Web transport and game rules are documented adaptations."
       ],
       "verification": [
         "test/stockroom-recovery.test.mjs",
-        "scripts/smoke-world1.mjs"
+        "scripts/smoke-world1.mjs",
+        "scripts/smoke-world1-studio.mjs",
+        "test/gate-world1-revival.test.mjs",
+        "scripts/audit-world1-gate-hosts.mjs"
+      ],
+      "assembly": "src/content/world1-assembly.json",
+      "sourceTriangles": 528,
+      "sourceComponents": 5
+    },
+    {
+      "id": "blender-gate-studies",
+      "phase": "ported",
+      "fidelity": "native-blender-compositions-and-sampled-animation",
+      "route": "?app=gate-studies",
+      "evidence": "src/content/blender-gate-studies.json",
+      "implementation": "src/archive-gate-studies.ts",
+      "sourceScenes": 3,
+      "sourcePlacements": 32,
+      "distinctMeshes": 15,
+      "animationSamples": 552,
+      "discovered": [
+        "Each gate mesh contains all 96 X-file local vertices within 0.000002 units. The body-only X file has the same local mesh and matrix as the animated export.",
+        "Scene1.blend1, Scene1.blend and Scene2.blend restore their authored models, transforms, lamps, cameras and sampled Blender curves, with preserved source key handles."
+      ],
+      "remaining": [
+        "The Blender motions and the X Global clip have separate timelines. The rendered appearance and physical contacts use the Web runtime; the original race actor call remains open."
+      ],
+      "verification": [
+        "scripts/vendor-blender-gates.py",
+        "scripts/audit-world1-gate-hosts.mjs",
+        "test/gate-world1-revival.test.mjs",
+        "scripts/smoke-blender-gates.mjs"
       ]
     }
   ],

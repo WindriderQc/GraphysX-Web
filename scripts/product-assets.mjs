@@ -164,6 +164,8 @@ export async function productAssetManifest() {
   // manifest scrapes that module the same way it scrapes the level styles.
   for (const url of await anyAssetLiterals("src/archive-world1-manifest.ts")) wanted.add(url);
   for (const url of await anyAssetLiterals("src/content/world1-native-materials.json")) wanted.add(url);
+  for (const url of await anyAssetLiterals("src/content/world1-assembly.json")) wanted.add(url);
+  for (const url of await anyAssetLiterals("src/content/blender-gate-studies.json")) wanted.add(url);
   for (const url of await anyAssetLiterals("src/content/stockroom-scenes.json")) wanted.add(url);
   // Complete TVA rigs load only on the CubZ route; their source data is not JS boot code.
   for (const url of await anyAssetLiterals("src/cubz-menu-scene.ts")) wanted.add(url);

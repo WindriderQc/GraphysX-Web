@@ -158,18 +158,26 @@ const liveSessionRequested = Boolean(
 async function waitForExactCollider(
   api: GraphysXAgentWorldApi,
   entityId: string,
+  expected: "trimesh" | "convex-hull" = "trimesh",
   timeoutMs = 20_000,
 ): Promise<void> {
   const startedAt = performance.now();
   while (performance.now() - startedAt < timeoutMs) {
     const entity = api.query({ ids: [entityId] })[0];
-    if (entity?.asset?.status === "ready" && entity.physics?.collider?.effective === "trimesh") return;
+    if (entity?.asset?.status === "ready" && entity.physics?.collider?.effective === expected) return;
     if (entity?.asset?.status === "error" || entity?.physics?.collider?.error) {
       throw new Error(entity.asset?.error ?? entity.physics?.collider?.error ?? "Exact collider failed to load");
     }
     await new Promise((resolve) => window.setTimeout(resolve, 40));
   }
   throw new Error(`Timed out waiting for ${entityId}'s exact collider`);
+}
+
+async function waitForWorld1Assembly(api: GraphysXAgentWorldApi): Promise<void> {
+  await Promise.all([
+    ...["core", "finish", "hole-1", "hole-2"].map(role => waitForExactCollider(api, "world1-" + role)),
+    waitForExactCollider(api, "world1-elevator", "convex-hull"),
+  ]);
 }
 
 // Opt-in VR entry. Keep the XR factories out of ordinary routes until requested.
@@ -582,7 +590,7 @@ if (appParam === "quest3") {
     let returnFromApplicationStudio = false;
     let sceneBrowser: SceneBrowser | null = null;
     const openApplication = (id: string): boolean => {
-      if (id !== "make-ten" && id !== "ev3-lab" && id !== "llmx" && id !== "diskx" && id !== "ecosystem" && id !== "netx" && id !== "island" && id !== "creation" && id !== "dna" && id !== "cubx" && id !== "impreza" && id !== "flightx" && id !== "maison" && id !== "playground" && id !== "dominus" && id !== "tracks" && id !== "ring-field" && id !== "xml-worlds" && id !== "ballz18" && id !== "zombiekiller" && id !== "sky-selector" && id !== "car-selector" && id !== "blender-level1" && id !== "spline-flight" && id !== "device-lab" && id !== "native-particles" && id !== "native-games") return false;
+      if (id !== "make-ten" && id !== "ev3-lab" && id !== "llmx" && id !== "diskx" && id !== "ecosystem" && id !== "netx" && id !== "island" && id !== "creation" && id !== "dna" && id !== "cubx" && id !== "impreza" && id !== "flightx" && id !== "maison" && id !== "playground" && id !== "dominus" && id !== "tracks" && id !== "ring-field" && id !== "xml-worlds" && id !== "ballz18" && id !== "zombiekiller" && id !== "sky-selector" && id !== "car-selector" && id !== "blender-level1" && id !== "spline-flight" && id !== "gate-studies" && id !== "device-lab" && id !== "native-particles" && id !== "native-games") return false;
       if (applicationOpen) return true;
       applicationOpen = true;
       requestShowroomInteraction(false);
@@ -649,6 +657,26 @@ if (appParam === "quest3") {
             history.replaceState(null, "", destination.pathname + destination.search);
             sceneBrowser?.setEnabled(!nestorBlockedByLiveSession()); host.applyEnvironment(); enterBrowsedEditor();
             void host.editorReady().then(editor => { if (host.mode === "editor" && matchMedia("(max-width:700px)").matches) editor?.showViewport(); });
+          });
+        }).catch((error: unknown) => showStartupError(root, error));
+        return true;
+      }
+      if (id === "gate-studies") {
+        showroomEnvironment?.(); showroomEnvironment = null;
+        const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", id);
+        const study = params.get("study"); if (study) destination.searchParams.set("study", study);
+        if (explicitStore) destination.searchParams.set("store", explicitStore);
+        history.replaceState(null, "", destination.pathname + destination.search);
+        void import("./archive-gate-studies-app").then(({ mountGateStudies }) => {
+          if (nestorBlockedByLiveSession()) { applicationOpen = false; syncFrontDoor(); return; }
+          appSurface = mountGateStudies(root, host, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
+          }, () => {
+            appSurface?.dispose(); appSurface = null; applicationOpen = false; returnFromApplicationStudio = true;
+            const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("host", "editor");
+            if (explicitStore) destination.searchParams.set("store", explicitStore);
+            history.replaceState(null, "", destination.pathname + destination.search);
+            sceneBrowser?.setEnabled(!nestorBlockedByLiveSession()); host.applyEnvironment(); enterBrowsedEditor(); frameLoadedStudio();
           });
         }).catch((error: unknown) => showStartupError(root, error));
         return true;
@@ -1339,13 +1367,15 @@ if (appParam === "quest3") {
             {
               id: "archive-world1",
               label: "World 1",
-              meta: "recovered mesh world  ·  descend through both holes  ·  bloom + envelope",
+              meta: "Deux trous décalés · traversée sur l’ascenseur · géométrie TVM originale",
               play: () => loadComposedGame(async () => {
                 const { composeArchiveWorld1, frameArchiveWorld1 } = await import("./archive-world1-scene");
                 assertLocalWorldAuthority();
-                composeArchiveWorld1(host.api);
+                const result = composeArchiveWorld1(host.api);
+                if (!result.ok) throw new Error(result.error ?? "Could not compose World 1");
                 host.applyEnvironment();
                 frameArchiveWorld1(host);
+                await waitForWorld1Assembly(host.api);
               }),
             },
           ];
@@ -1535,11 +1565,31 @@ if (appParam === "quest3") {
             // scene, so their simulation vocabulary is selectable and editable.
             // The recovered Voie Lactee vignette. Same shape as the playgrounds: it opens in the
             // editor like any browsed scene.
+            {
+              id: "archive-world1-studio", label: "World1 · l’assemblage retrouvé",
+              openLabel: "Modifier World1",
+              summary: "Examine les cinq pièces TVM, les vrais contours des deux trous et le trajet de l’ascenseur. Modifie et sauvegarde ton parcours dans le Studio.",
+              meta: "528 triangles · deux textures originales · ascenseur physique",
+              open: async () => {
+                const { composeArchiveWorld1, frameArchiveWorld1 } = await import("./archive-world1-scene");
+                assertLocalWorldAuthority();
+                showroomEnvironment?.(); showroomEnvironment = null;
+                host.api.pause(true);
+                const result = composeArchiveWorld1(host.api);
+                if (!result.ok) throw new Error(result.error ?? "Could not compose World 1");
+                host.api.pause(true); host.applyEnvironment();
+                await waitForWorld1Assembly(host.api);
+                assertLocalWorldAuthority();
+                frameArchiveWorld1(host);
+                enterBrowsedEditor(); frameLoadedStudio();
+              },
+            },
             // Complete source-backed archive applications share the Studio world.
             ...([
               { app: "sky-selector", id: "archive-sky-selector", label: "Les cinq ciels · le sélecteur retrouvé", openLabel: "Choisir un ciel", summary: "Cinq cubes tournants et leurs panoramas d’origine. Entre dans un ciel, retrouve le garage sous cette ambiance puis conserve ta scène dans le Studio.", meta: "Clear Blue · SkyX · Clear Night · Lost Valley · Winter" },
               { app: "car-selector", id: "archive-car-selector", label: "Garage Impreza · le sélecteur retrouvé", openLabel: "Inspecter le garage", summary: "Une Impreza, ses quatre roues, son terrain et l’eau du sélecteur C++. Inspecte les modèles, rejoue la chute d’origine puis ouvre ta version dans le Studio.", meta: "Géométrie TVM · relief et médias d’origine · physique et reflets adaptés" },
               { app: "blender-level1", id: "archive-blender-level1", label: "Level1 · le prototype Blender", openLabel: "Explorer Level1", summary: "La surface complète du fichier Blender, sa lampe et sa caméra d’origine. Visite cette maquette puis conserve ta version dans le Studio.", meta: "11 328 triangles évalués · maquette distincte des jeux Level1" },
+              { app: "gate-studies", id: "archive-gate-studies", label: "Les portes de Suzanne · études Blender", openLabel: "Rejouer les animations", summary: "Retrouve les trois maquettes avec Suzanne, la fontaine, les obstacles et les mouvements de GateBlock. Visite la caméra Blender et modifie les objets dans le Studio.", meta: "3 scènes · 32 placements · 552 images animées" },
               { app: "spline-flight", id: "archive-spline-flight", label: "Spline · le trajet retrouvé", openLabel: "Suivre l’avion", summary: "L’avion TVM suit les sept points du trajet historique. Compare la ligne d’origine et la boucle actuelle, puis modifie la scène dans le Studio.", meta: "7 points XML · AirplaneLP d’origine · contrôleur et caméra adaptés" },
               { app: "device-lab", id: "archive-device-lab", label: "Laboratoire · entrées et appareils", openLabel: "Explorer les commandes", summary: "Cinq profils historiques, le moniteur d’entrées et les trames d’origine. Explore les sorties et les servos en simulation, puis conserve le banc dans le Studio.", meta: "PhysX Robot · BallZ18 · Scene3D · MeArm · AtmelCubx · simulation" },
               { app: "native-games", id: "archive-native-games", label: "Petits jeux · règles et caméras d’origine", openLabel: "Rejouer les sources", summary: "Retrouve les versions C++, C# et Unity : objectifs, compteurs, caméras et formules. Compare les comportements attestés, puis garde ta scène dans le Studio.", meta: "9 profils sources · règles et caméra sauvegardées · adaptations signalées" },
@@ -1699,7 +1749,7 @@ if (appParam === "quest3") {
     };
     // These applications own their scene from the first frame. Avoid booting the showroom
     // and its cubemap only to discard them when the app mounts.
-    const directSceneApp = (appParam === "make-ten" || appParam === "ev3-lab" || appParam === "creation" || appParam === "dna" || appParam === "cubx" || appParam === "impreza" || appParam === "flightx" || appParam === "maison" || appParam === "sky-selector" || appParam === "car-selector" || appParam === "blender-level1" || appParam === "spline-flight" || appParam === "device-lab" || appParam === "native-particles" || appParam === "native-games" || appParam === "ring-field") && !editorFirst && !storeScene && !liveSessionRequested;
+    const directSceneApp = (appParam === "make-ten" || appParam === "ev3-lab" || appParam === "creation" || appParam === "dna" || appParam === "cubx" || appParam === "impreza" || appParam === "flightx" || appParam === "maison" || appParam === "sky-selector" || appParam === "car-selector" || appParam === "blender-level1" || appParam === "spline-flight" || appParam === "gate-studies" || appParam === "device-lab" || appParam === "native-particles" || appParam === "native-games" || appParam === "ring-field") && !editorFirst && !storeScene && !liveSessionRequested;
     const host = new PlatformHost(root, {
       world: directSceneApp ? {
         schema: "graphysx.agent-world/v2", id: appParam + "-startup", label: appParam === "make-ten" || appParam === "ev3-lab" ? "KidX" : "GraphysX",
