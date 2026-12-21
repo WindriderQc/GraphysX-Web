@@ -1849,6 +1849,9 @@ export class AgentWorldRuntime {
     return deepClone(this.environment);
   }
 
+  /** Editor overlay only, never part of the serialized physics state. */
+  physicsDebugLines(): Float32Array | undefined { return this.physicsWorld.debugLines?.(); }
+
   /** Simulation clock without allocating the full public state snapshot (host atmosphere). */
   getElapsedSeconds(): number {
     return this.elapsedSeconds;

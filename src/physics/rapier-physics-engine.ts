@@ -718,6 +718,8 @@ export class RapierPhysicsEngine implements PhysicsEngine {
     this.recordFor(handle).body.sleep();
   }
 
+  debugLines(): Float32Array { return this.world.debugRender().vertices; }
+
   dispose(): void {
     if (this.disposed) return;
     this.vehicles.clear();

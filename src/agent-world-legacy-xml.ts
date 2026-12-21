@@ -62,7 +62,7 @@ const EXPORT_ACTIONS_HEADER = [
 ].join("\n");
 
 /** Converts archived v1.0 nested records and v1.1/v1.2 attribute records into v2 JSON. */
-export function convertLegacyGraphysXXml(xml: string, options: AgentWorldLegacyXmlOptions = {}): AgentWorldLegacyXmlConversion {
+export function convertLegacyGraphysXXml(xml: string, options: AgentWorldLegacyXmlOptions = {}, occupiedIds?: Iterable<string>): AgentWorldLegacyXmlConversion {
   if (typeof xml !== "string" || !xml.trim()) throw new Error("Legacy XML source is empty");
   if (xml.length > 5_000_000) throw new Error("Legacy XML source must be 5 MB or smaller");
   const document = new DOMParser().parseFromString(xml, "application/xml");
@@ -77,7 +77,7 @@ export function convertLegacyGraphysXXml(xml: string, options: AgentWorldLegacyX
   if (sourceObjects.length > 512) throw new Error("Legacy XML can contain at most 512 entity records");
 
   const warnings: string[] = [];
-  const usedIds = new Set<string>();
+  const usedIds = new Set<string>(occupiedIds);
   const stockroom = matchStockroomDocument(xml);
   const native = options.nativeSource === true || Boolean(stockroom);
   const actions = native ? nativeActionTable(document.documentElement) : new Map<number, string>();
@@ -100,7 +100,8 @@ export function convertLegacyGraphysXXml(xml: string, options: AgentWorldLegacyX
         background: "#07131d",
         ground: { visible: true, size: 48, color: "#15282d", grid: true, gridColor: "#4a8f98" }
       },
-      entities: native ? [
+      // Only opening a standalone XML creates presentation lights.
+      entities: native && !occupiedIds ? [
         { id: uniqueLegacyId("archive-xml-fill", usedIds), type: "ambient-light", label: "Lumière de lecture", intensity: 1.2, material: { color: "#ffffff" } },
         { id: uniqueLegacyId("archive-xml-key", usedIds), type: "directional-light", label: "Lumière principale", intensity: 2.4, transform: { position: [20, 40, 30] }, material: { color: "#ffffff" } },
         ...entities,

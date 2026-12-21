@@ -5,6 +5,13 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Atelier Scene3D
+
+[La scène d’entrée de l’éditeur](SCENE3D_EDITOR.md) réunit les planètes,
+le damier et le cube physique avec son relief PPL. Le Studio ajoute des fichiers
+SceneNET à la scène ouverte en une opération annulable. Les axes et les collisions
+sont des outils de visualisation temporaires.
+
 ## L'assemblage de World1 et les trois études Blender de Suzanne
 
 Les 528 triangles de Level3.TVM se répartissent exactement entre les cinq TVM

@@ -3,6 +3,12 @@
 Audit date: 2026-11-11 (America/Toronto). Product base: `b61fe2a`.
 Historical archive: `../GraphysX`, revision `f4cf357`.
 
+## Scene3D editing and physics inspection
+
+[EditorScreen and GfxNet](SCENE3D_EDITOR.md) share the existing Studio.
+Open the orbital workshop from Archives or choose Scene3D in either Studio layout
+to append XML, step toward a picked surface and inspect the actual Rapier shapes.
+
 ## What the comparison establishes
 
 The historical repository must be retained. It contains native source, project files,
