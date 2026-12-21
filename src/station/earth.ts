@@ -71,7 +71,9 @@ varying vec3 vPositionW;
 void main() {
   vec3 N = normalize(vNormalW);
   float ndl = dot(N, normalize(sunDirection));
-  float alpha = texture2D(cloudMap, vUv).a;
+  // Cover from alpha (a PNG map) or brightness (a greyscale JPEG such as the live EUMETSAT map).
+  vec4 cloud = texture2D(cloudMap, vUv);
+  float alpha = min(cloud.a, cloud.r);
   vec3 color = vec3(1.0) * (0.02 + 1.15 * max(ndl, 0.0));
   gl_FragColor = vec4(color, alpha * smoothstep(-0.18, 0.12, ndl) * 0.9);
   #include <tonemapping_fragment>

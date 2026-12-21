@@ -15,7 +15,7 @@ import { ease } from "./station-gestures";
  * Node tests can walk every transition without a renderer.
  */
 
-export type NavFocus = "earth" | "station";
+export type NavFocus = "earth" | "station" | "iss" | "home";
 
 export const DIVE_SECONDS = 2;
 export const PITCH_MIN = -0.6;
@@ -36,6 +36,10 @@ export interface NavPose {
 export interface NavInputs {
   /** The station's centre, in world space. */
   stationCentre: Vector3;
+  /** The real ISS, in world space, when it is drawn. */
+  issCentre?: Vector3 | null;
+  /** Home (Québec City's light on the globe), in world space. */
+  homeCentre?: Vector3 | null;
 }
 
 export function yawToward(from: Vector3, to: Vector3): number {
@@ -68,14 +72,19 @@ export function createNavigator(options: {
   stationSpan?: number;
   /** A ball the eye stays out of (the Moon): centre and the smallest distance to it. */
   keepOut?: { centre: Vector3; distance: number };
+  /** The ISS model's size in metres: its viewing distances scale with it. */
+  issSpan?: number;
 }) {
   const earthCentre = options.earthCentre.clone();
   const homeEye = (options.homeEye ?? new Vector3()).clone();
   const home = anglesOf(homeEye, earthCentre);
-  const earthDistance = { min: options.earthRadius * 1.6, max: Math.max(40, home.distance * 3) };
+  const earthDistance = { min: options.earthRadius * 1.25, max: Math.max(40, home.distance * 3) };
   const stationYaw = options.stationYaw ?? 0;
   const span = options.stationSpan ?? 1;
   const stationDistance = { min: STATION_DISTANCE.min * span, max: STATION_DISTANCE.max * span, start: STATION_DISTANCE.start * span };
+  const issSpan = options.issSpan ?? 1.3;
+  const issDistance = { min: STATION_DISTANCE.min * issSpan, max: STATION_DISTANCE.max * issSpan * 1.5, start: STATION_DISTANCE.start * issSpan };
+  const homeDistance = { min: 1.5, max: 14, start: 6 };
   const keepOut = options.keepOut ? { centre: options.keepOut.centre.clone(), distance: options.keepOut.distance } : null;
 
   let focus: NavFocus = "earth";
@@ -86,6 +95,11 @@ export function createNavigator(options: {
   let transition: { from: Vector3; fromYaw: number; elapsed: number } | null = null;
   const pose: NavPose = { position: homeEye.clone(), yaw: 0, fade: 0, focus, home: true, moving: false };
   const eye = new Vector3();
+
+  function limitsNow(): { min: number; max: number } {
+    const limits = focus === "earth" ? earthDistance : focus === "iss" ? issDistance : focus === "home" ? homeDistance : stationDistance;
+    return { min: limits.min, max: limits.max };
+  }
 
   function begin(): void {
     transition = { from: pose.position.clone(), fromYaw: pose.yaw, elapsed: 0 };
@@ -133,6 +147,30 @@ export function createNavigator(options: {
       distance = home.distance;
       return true;
     },
+    /** Make the real ISS the focus, seen from where the eye is now, level with it. */
+    focusIss(currentEye: Vector3, issCentre: Vector3): boolean {
+      if (focus === "iss") return false;
+      begin();
+      const angles = anglesOf(currentEye, issCentre);
+      focus = "iss";
+      atHome = false;
+      yaw = angles.yaw;
+      pitch = 0.12;
+      distance = issDistance.start;
+      return true;
+    },
+    /** Fly down to home: above it, along the ground's upward direction as far as pitch allows. */
+    focusHome(homeCentre: Vector3): boolean {
+      if (focus === "home") return false;
+      begin();
+      const angles = anglesOf(homeCentre.clone().multiplyScalar(2).sub(earthCentre), homeCentre);
+      focus = "home";
+      atHome = false;
+      yaw = angles.yaw;
+      pitch = clamp(angles.pitch, PITCH_MIN, PITCH_MAX);
+      distance = homeDistance.start;
+      return true;
+    },
     /** Make the Earth the focus, keeping the side it is seen from. */
     focusEarth(currentEye: Vector3): boolean {
       if (focus === "earth") return false;
@@ -157,19 +195,29 @@ export function createNavigator(options: {
     zoom(factor: number) {
       if (transition || !(factor > 0) || !Number.isFinite(factor) || factor === 1) return;
       atHome = false;
-      const limits = focus === "earth" ? earthDistance : stationDistance;
+      const limits = focus === "earth" ? earthDistance : focus === "iss" ? issDistance : focus === "home" ? homeDistance : stationDistance;
       distance = clamp(distance / factor, limits.min, limits.max);
     },
     snapshot: () => ({
       focus, home: focus === "earth" && atHome, yaw, pitch, distance, moving: transition !== null,
-      limits: focus === "earth" ? { ...earthDistance } : { min: stationDistance.min, max: stationDistance.max },
+      limits: limitsNow(),
     }),
-    distanceLimits: () => (focus === "earth" ? { ...earthDistance } : { min: stationDistance.min, max: stationDistance.max }),
+    distanceLimits: () => limitsNow(),
     /** Skip the transition in progress (a page opened directly at the station). */
     settle() { transition = null; },
     /** Advance and return the pose to apply this frame. */
     update(seconds: number, inputs: NavInputs): NavPose {
-      const focusPoint = focus === "earth" ? earthCentre : inputs.stationCentre;
+      if (focus === "iss" && !inputs.issCentre) {
+        // The ISS is gone (no elements): back to orbiting the Earth from here.
+        const angles = anglesOf(pose.position, earthCentre);
+        begin();
+        focus = "earth";
+        yaw = angles.yaw;
+        pitch = clamp(angles.pitch, PITCH_MIN, PITCH_MAX);
+        distance = clamp(angles.distance, earthDistance.min, earthDistance.max);
+      }
+      const focusPoint = focus === "earth" ? earthCentre : focus === "iss" && inputs.issCentre ? inputs.issCentre
+        : focus === "home" && inputs.homeCentre ? inputs.homeCentre : inputs.stationCentre;
       const target = settledEye(focusPoint);
       const targetYaw = focus === "earth" && atHome ? 0 : yawToward(target, focusPoint);
       if (transition) {

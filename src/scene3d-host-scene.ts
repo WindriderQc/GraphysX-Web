@@ -1,12 +1,11 @@
 import type { AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
-import type { AgentWorldTextureId } from "./agent-world-textures";
-import { ARCHIVE_MILKYWAY_CONSTANTS as milkyWay } from "./archive-milkyway";
+import { scene3dPlanets } from "./scene3d-planets";
 import { SUZANNE_SCALE, suzanneWorldPosition } from "./suzanne-airplane-scene";
 import { NATIVE_BALL_MAX_TORQUE, NATIVE_BALL_REFERENCE_HZ } from "./native-ball-mouse-drive";
 import motion from "./content/arduino-human-motion.json";
 import { SCENE3D_DAMPING, SCENE3D_LANDING_TAG, SCENE3D_ROTATION_TAG } from "./scene3d-contacts";
 
-export const SCENE3D_PLANET_TAG = "scene3d-planets";
+export { SCENE3D_PLANET_TAG } from "./scene3d-planets";
 export const SCENE3D_MUSIC_TAG = "scene3d-score-audio";
 const sourceTag = "scene3d-host";
 const scale = SUZANNE_SCALE;
@@ -66,24 +65,6 @@ export function scene3dPlayerEntities(entities: AgentWorldEntityDefinition[], su
   });
 }
 
-function planets(): AgentWorldEntityDefinition[] {
-  const bodies: [string, { position: AgentWorldVector3; radius: number }, AgentWorldTextureId][] = [
-    ["Earth", milkyWay.earth, "scene3d-earth"], ["Clouds", milkyWay.clouds, "scene3d-clouds"],
-    ["Moon", milkyWay.moon, "moon"], ["Mars", milkyWay.mars, "scene3d-mars"], ["Venus", milkyWay.venus, "venus"],
-  ];
-  // Scene3D calls the static C++ composition, without the earlier planetary update routine.
-  return bodies.map(([label, body, texture]) => ({
-    id: `scene3d-${label.toLowerCase()}`, label, type: "sphere",
-    transform: { position: suzanneWorldPosition(body.position), rotationDegrees: [0, 0, label === "Earth" ? milkyWay.earth.tiltDegrees : 0] },
-    geometry: { radius: body.radius * scale, radialSegments: 32 },
-    material: {
-      color: "#ffffff", roughness: .9, texture: { id: texture },
-      ...(label === "Clouds" && { opacity: .34 }),
-    },
-    castShadow: false, receiveShadow: false, tags: [sourceTag, SCENE3D_PLANET_TAG],
-  }));
-}
-
 export function scene3dHostEntities(start: AgentWorldVector3, end: AgentWorldVector3): AgentWorldEntityDefinition[] {
   const [dx, dy, dz] = end.map((value, axis) => value - start[axis]);
   const middle: AgentWorldVector3 = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2 + 1, (start[2] + end[2]) / 2];
@@ -116,7 +97,7 @@ export function scene3dHostEntities(start: AgentWorldVector3, end: AgentWorldVec
       material: { color: "#ffffff", texture: { id: "two-way" } },
       physics: { mode: "dynamic", mass: 1 }, tags: [sourceTag],
     },
-    campfire, ...planets(),
+    campfire, ...scene3dPlanets(suzanneWorldPosition, scale, sourceTag),
   ];
   // Both source boards have a width of 40. The C++ uses that extent for X and Z.
   const randomCoordinate = () => 2 + Math.random() * 36;

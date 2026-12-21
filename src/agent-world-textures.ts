@@ -249,6 +249,18 @@ export const GRAPHYSX_AGENT_WORLD_TEXTURES = [
     source: "GraphysX archive"
   },
   {
+    id: "scene3d-earth-hi", label: "Scene3D · EarthHI", category: "nature",
+    url: "/assets/textures/scene3d/earth-hi-2048.jpg", defaultRepeat: [1, 1],
+    description: "The editor test sphere, sampled from the 8192-pixel map.",
+    source: "StockRoom/Galaxy/EarthHI.jpg"
+  },
+  {
+    id: "scene3d-damier", label: "Scene3D · Damier", category: "pattern",
+    url: "/assets/textures/scene3d/damier.jpg", defaultRepeat: [1, 1],
+    description: "The original checkerboard floor from EditorScreen.",
+    source: "StockRoom/Damier.jpg"
+  },
+  {
     id: "scene3d-earth",
     label: "Earth · Scene3D",
     url: "/assets/textures/scene3d/earthgood.jpg",

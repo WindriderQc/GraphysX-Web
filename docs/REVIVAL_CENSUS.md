@@ -74,16 +74,17 @@ Contrôles liés : [smoke-results-browser.mjs](../scripts/smoke-results-browser.
 
 Source : 1. Scene3D application flow, ligne 51 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le Studio modifie, sauvegarde, rouvre et annule les documents v2. Six XML StockRoom et BallZ2015 sont accessibles dans le Studio, avec leurs 36 objets actifs, leurs tables de types et huit modèles X à leur pivot. La variante Suzanne1 V1_0 reprend les matières et les colliders de l’ancien chargeur. Les fichiers originaux sont téléchargeables.
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’atelier Scene3D réunit la Voie lactée statique, la sphère EarthHI, le cube TwoWay en chute, le damier et le shader PPL. Le Studio ouvre et assemble six XML StockRoom et BallZ2015 (36 objets actifs, huit modèles X) ou un fichier local, avec annulation par lot, visée, déplacement, axes et affichage des collisions Rapier. La variante Suzanne1 V1_0 reprend les matières et colliders de l’ancien chargeur. Les fichiers originaux sont téléchargeables.
 
-- Accueil → Studio — `studio` ; [branchement](../src/main.ts).
+- Accueil → Studio → Scene3D — `studio` ; [branchement](../src/platform-editor.ts).
+- Archives → Scene3D · L’atelier orbital — `archive-scene3d-editor` ; [branchement](../src/main.ts).
 - Archives → Mondes XML → Scènes StockRoom et BallZ2015 — [?app=xml-worlds](https://graphysx.specialblend.ca/?app=xml-worlds) ; [branchement](../src/archive-xml-worlds-app.ts).
 
-À poursuivre : Recouper les autres commandes et formats de l’éditeur Scene3D. L’export XML v1.2 garde ses limites ; les modèles et animations se conservent intégralement en v2.
+À poursuivre : Les gestes de visée et le pas de déplacement sont adaptés au Studio. Le mélange des nuages et le rendu TV3D restent à comparer. L’export XML v1.2 est limité aux objets compatibles. Les modèles et animations se conservent en v2.
 
-Implémentation / données : [src/studio-simple.ts](../src/studio-simple.ts), [src/agent-world-legacy-xml.ts](../src/agent-world-legacy-xml.ts), [src/stockroom-scenes.ts](../src/stockroom-scenes.ts), [src/content/stockroom-scenes.json](../src/content/stockroom-scenes.json), [scripts/vendor-stockroom-scenes.mjs](../scripts/vendor-stockroom-scenes.mjs), [docs/STOCKROOM_SCENES_REVIVAL.md](../docs/STOCKROOM_SCENES_REVIVAL.md), [docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md](../docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md).
+Implémentation / données : [src/studio-simple.ts](../src/studio-simple.ts), [src/scene3d-editor.ts](../src/scene3d-editor.ts), [src/scene3d-tools.ts](../src/scene3d-tools.ts), [src/scene3d-diagnostics.ts](../src/scene3d-diagnostics.ts), [docs/SCENE3D_EDITOR.md](../docs/SCENE3D_EDITOR.md), [src/agent-world-legacy-xml.ts](../src/agent-world-legacy-xml.ts), [src/stockroom-scenes.ts](../src/stockroom-scenes.ts), [src/content/stockroom-scenes.json](../src/content/stockroom-scenes.json), [scripts/vendor-stockroom-scenes.mjs](../scripts/vendor-stockroom-scenes.mjs), [docs/STOCKROOM_SCENES_REVIVAL.md](../docs/STOCKROOM_SCENES_REVIVAL.md), [docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md](../docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md).
 
-Contrôles liés : [smoke-studio-simple.mjs](../scripts/smoke-studio-simple.mjs), [smoke-my-creations.mjs](../scripts/smoke-my-creations.mjs), [stockroom-recovery.test.mjs](../test/stockroom-recovery.test.mjs), [smoke-stockroom-scenes.mjs](../scripts/smoke-stockroom-scenes.mjs), [smoke-scenenet-xml.mjs](../scripts/smoke-scenenet-xml.mjs).
+Contrôles liés : [smoke-studio-simple.mjs](../scripts/smoke-studio-simple.mjs), [smoke-my-creations.mjs](../scripts/smoke-my-creations.mjs), [stockroom-recovery.test.mjs](../test/stockroom-recovery.test.mjs), [smoke-stockroom-scenes.mjs](../scripts/smoke-stockroom-scenes.mjs), [smoke-scene3d-editor.mjs](../scripts/smoke-scene3d-editor.mjs), [scene3d-editor.test.mjs](../test/scene3d-editor.test.mjs), [smoke-scenenet-xml.mjs](../scripts/smoke-scenenet-xml.mjs).
 
 <a id="archive-census-06"></a>
 ## 6. Math Game Screen

@@ -1614,6 +1614,7 @@ export class PlatformHost {
     const delta = this.clock.getDelta();
     // Freeze simulation while the gizmo is dragging (matches the reference behavior).
     if (!this.editor?.isTransforming()) this.world.update(delta);
+    this.editor?.updateDiagnostics();
     for (const listener of this.frameListeners) {
       try {
         listener(delta);

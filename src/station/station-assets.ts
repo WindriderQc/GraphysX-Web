@@ -10,7 +10,10 @@ export const STATION_TEXTURES = {
   earthDay: "/assets/sbqc/orbital/earth-day.jpg",
   earthNight: "/assets/sbqc/orbital/earth-night.jpg",
   earthOcean: "/assets/sbqc/orbital/earth-mask.jpg",
-  earthClouds: "/assets/sbqc/orbital/earth-clouds.png",
+  /** 4096x2048 greyscale (brightness is cloud cover), downsampled from the archived 8K map. */
+  earthClouds: "/assets/station/earth-clouds-4k.jpg",
+  /** The Moon seen from away (640x320, the archived Milky Way set). */
+  moon: "/assets/archives/milky-way/moon.jpg",
 } as const;
 
 /** Québec City, the home light on the globe. */

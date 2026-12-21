@@ -37,8 +37,8 @@
     },
     {
       "title": "6. Scènes, éditeurs et fidélité visuelle",
-      "work": "Six XML StockRoom et BallZ2015 et les 36 objets actifs ouvrent dans le Studio, dont le cycle BonedGate et la composition Suzanne1 V1_0. Level1.TVM de BallZ2015 rejoint la galerie avec ses 23 groupes et ses trois textures d’origine. World1 retrouve l’assemblage exact des 528 triangles, les deux ouvertures décalées et un ascenseur dont le trajet est adapté. Trois maquettes Blender de Suzanne sont de nouveau accessibles. Les deux contrôleurs d’ascenseur retrouvés appartiennent à d’autres maquettes. La fabrique Gate1 est active dans la sauvegarde et la cadence de BonedGate est vérifiée dans TV3D. Retrouver l’hôte de World1 et le lien entre le cycle BonedGate et Suzanne2. Comparer les commandes et formats de l’éditeur Scene3D, les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus indépendante du catalogue. Les 61 entrées de la grille sont éditables, dont les 28 poses du port. Treize entrées attendent encore leurs fichiers.",
-      "references": ["REVIVAL_AND_UX.md", "PROTOTYPES_REVIVAL.md", "PREVIEWS.md", "EMITTER_ANIMATION_REVIVAL.md", "STOCKROOM_SCENES_REVIVAL.md", "WORLD1_GATE_STUDIES_REVIVAL.md", "BALLZ2015_ACTOR_LEVEL_REVIVAL.md"]
+      "work": "Six XML StockRoom et BallZ2015 et les 36 objets actifs ouvrent dans le Studio, dont le cycle BonedGate et la composition Suzanne1 V1_0. Level1.TVM de BallZ2015 rejoint la galerie avec ses 23 groupes et ses trois textures d’origine. World1 retrouve l’assemblage exact des 528 triangles, les deux ouvertures décalées et un ascenseur dont le trajet est adapté. Trois maquettes Blender de Suzanne sont de nouveau accessibles. Les deux contrôleurs d’ascenseur retrouvés appartiennent à d’autres maquettes. La fabrique Gate1 est active dans la sauvegarde et la cadence de BonedGate est vérifiée dans TV3D. Retrouver l’hôte de World1 et le lien entre le cycle BonedGate et Suzanne2. L’atelier Scene3D retrouve la composition C++, le relief PPL et l’assemblage XML. Les axes et les formes Rapier reprennent deux commandes GfxNet. Comparer les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus indépendante du catalogue. Les 61 entrées de la grille sont éditables, dont les 28 poses du port. Treize entrées attendent encore leurs fichiers.",
+      "references": ["REVIVAL_AND_UX.md", "PROTOTYPES_REVIVAL.md", "PREVIEWS.md", "EMITTER_ANIMATION_REVIVAL.md", "STOCKROOM_SCENES_REVIVAL.md", "WORLD1_GATE_STUDIES_REVIVAL.md", "BALLZ2015_ACTOR_LEVEL_REVIVAL.md", "SCENE3D_EDITOR.md"]
     },
     {
       "title": "7. Matériel et protocoles",
@@ -213,10 +213,14 @@
         "datedFinding": "Tile editor/live preview exist; exact `EditorScreen.layout` restores the transform/mass/static/debug and Save/Load/Clear/Add X/Add TVM/Delete vocabulary, while full scene authoring remains"
       },
       "disposition": "mapped-current",
-      "current": "Le Studio modifie, sauvegarde, rouvre et annule les documents v2. Six XML StockRoom et BallZ2015 sont accessibles dans le Studio, avec leurs 36 objets actifs, leurs tables de types et huit modèles X à leur pivot. La variante Suzanne1 V1_0 reprend les matières et les colliders de l’ancien chargeur. Les fichiers originaux sont téléchargeables.",
-      "remaining": "Recouper les autres commandes et formats de l’éditeur Scene3D. L’export XML v1.2 garde ses limites ; les modèles et animations se conservent intégralement en v2.",
+      "current": "L’atelier Scene3D réunit la Voie lactée statique, la sphère EarthHI, le cube TwoWay en chute, le damier et le shader PPL. Le Studio ouvre et assemble six XML StockRoom et BallZ2015 (36 objets actifs, huit modèles X) ou un fichier local, avec annulation par lot, visée, déplacement, axes et affichage des collisions Rapier. La variante Suzanne1 V1_0 reprend les matières et colliders de l’ancien chargeur. Les fichiers originaux sont téléchargeables.",
+      "remaining": "Les gestes de visée et le pas de déplacement sont adaptés au Studio. Le mélange des nuages et le rendu TV3D restent à comparer. L’export XML v1.2 est limité aux objets compatibles. Les modèles et animations se conservent en v2.",
       "implementation": [
         "src/studio-simple.ts",
+        "src/scene3d-editor.ts",
+        "src/scene3d-tools.ts",
+        "src/scene3d-diagnostics.ts",
+        "docs/SCENE3D_EDITOR.md",
         "src/agent-world-legacy-xml.ts",
         "src/stockroom-scenes.ts",
         "src/content/stockroom-scenes.json",
@@ -228,9 +232,16 @@
         {
           "kind": "workflow",
           "id": "studio",
-          "entry": "Accueil → Studio",
+          "entry": "Accueil → Studio → Scene3D",
+          "file": "src/platform-editor.ts",
+          "token": "openScene3d"
+        },
+        {
+          "kind": "shelf-scene",
+          "id": "archive-scene3d-editor",
+          "entry": "Archives → Scene3D · L’atelier orbital",
           "file": "src/main.ts",
-          "token": "showViewport"
+          "token": "archive-scene3d-editor"
         },
         {
           "kind": "route",
@@ -245,6 +256,8 @@
         "scripts/smoke-my-creations.mjs",
         "test/stockroom-recovery.test.mjs",
         "scripts/smoke-stockroom-scenes.mjs",
+        "scripts/smoke-scene3d-editor.mjs",
+        "test/scene3d-editor.test.mjs",
         "scripts/smoke-scenenet-xml.mjs"
       ]
     },

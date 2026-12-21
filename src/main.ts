@@ -211,7 +211,7 @@ if (appParam === "quest3") {
     import("./showroom-welcome"),
     import("./showroom-interaction"),
     import("./showroom-nestor"),
-  ]).then(([{ PlatformHost }, { composeShowroom }, { mountShowroomEnvironment }, { mountWelcome }, { mountShowroomInteraction }, { createNestorPresenter, isNestorCenterReady }]) => {
+  ]).then(async ([{ PlatformHost }, { composeShowroom }, { mountShowroomEnvironment }, { mountWelcome }, { mountShowroomInteraction }, { createNestorPresenter, isNestorCenterReady }]) => {
     // Declared up front so the host's exit callback can re-arm it; assigned once the
     // showroom is composed below.
     let interaction: ReturnType<typeof mountShowroomInteraction> | null = null;
@@ -1566,6 +1566,21 @@ if (appParam === "quest3") {
             // The recovered Voie Lactee vignette. Same shape as the playgrounds: it opens in the
             // editor like any browsed scene.
             {
+              id: "archive-scene3d-editor", label: "Scene3D · L’atelier orbital", openLabel: "Ouvrir l’atelier",
+              summary: "Fais tomber le cube sur le damier, explore les planètes et assemble les XML de StockRoom dans le Studio.",
+              meta: "EditorScreen C++ · cinq scènes à combiner · lumière et relief",
+              open: async () => {
+                const { scene3dEditorWorld, editorViews } = await import("./scene3d-editor");
+                assertLocalWorldAuthority();
+                showroomEnvironment?.(); showroomEnvironment = null;
+                const result = host.api.create(scene3dEditorWorld());
+                if (!result.ok) throw new Error(result.error ?? "Could not open Scene3D");
+                host.api.pause(true); host.applyEnvironment();
+                host.frameView(editorViews.drop.eye, editorViews.drop.target, 0);
+                enterBrowsedEditor();
+              },
+            },
+            {
               id: "archive-world1-studio", label: "World1 · l’assemblage retrouvé",
               openLabel: "Modifier World1",
               summary: "Examine les cinq pièces TVM, les vrais contours des deux trous et le trajet de l’ascenseur. Modifie et sauvegarde ton parcours dans le Studio.",
@@ -1750,8 +1765,10 @@ if (appParam === "quest3") {
     // These applications own their scene from the first frame. Avoid booting the showroom
     // and its cubemap only to discard them when the app mounts.
     const directSceneApp = (appParam === "make-ten" || appParam === "ev3-lab" || appParam === "creation" || appParam === "dna" || appParam === "cubx" || appParam === "impreza" || appParam === "flightx" || appParam === "maison" || appParam === "sky-selector" || appParam === "car-selector" || appParam === "blender-level1" || appParam === "spline-flight" || appParam === "gate-studies" || appParam === "device-lab" || appParam === "native-particles" || appParam === "native-games" || appParam === "ring-field") && !editorFirst && !storeScene && !liveSessionRequested;
+    const atelier = editorFirst && params.get("atelier") === "scene3d" && !appParam && !localScene && !localDraft && !localVersion && !storeScene && !liveSessionRequested
+      ? await import("./scene3d-editor") : null;
     const host = new PlatformHost(root, {
-      world: directSceneApp ? {
+      world: atelier ? atelier.scene3dEditorWorld() : directSceneApp ? {
         schema: "graphysx.agent-world/v2", id: appParam + "-startup", label: appParam === "make-ten" || appParam === "ev3-lab" ? "KidX" : "GraphysX",
         environment: { background: "#142d38", sky: null }, entities: [],
       } : undefined,
@@ -1762,7 +1779,7 @@ if (appParam === "quest3") {
       onOpenPersonalScenes: openPersonalLibrary,
       onLocalSceneSaved: name => personalSceneLocation(name),
       // CubX and its living shell are the focal point; the shore and physics stay below.
-      framing: editorFirst ? undefined : { position: [9, 8, 21], target: [0, 4.6, -6.2] },
+      framing: atelier ? { position: atelier.editorViews.drop.eye, target: atelier.editorViews.drop.target } : editorFirst ? undefined : { position: [9, 8, 21], target: [0, 4.6, -6.2] },
       // The entry move belongs to the front door only: arriving in the editor or via a
       // screenshot harness should put you where you asked to be, immediately. `?intro=0`
       // opts out. The default welcome approaches slowly; application entry keeps its

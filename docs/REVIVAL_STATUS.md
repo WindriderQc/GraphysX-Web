@@ -20,6 +20,13 @@ trois textures. Les deux autres exports levelhole reprennent exactement les
 deux trajets distincts dont le lien avec les pièces World1 reste indéterminé.
 [Sources et mesures](BALLZ2015_ACTOR_LEVEL_REVIVAL.md).
 
+## Atelier Scene3D
+
+[La scène d’entrée de l’éditeur](SCENE3D_EDITOR.md) réunit les planètes,
+le damier et le cube physique avec son relief PPL. Le Studio ajoute des fichiers
+SceneNET à la scène ouverte en une opération annulable. Les axes et les collisions
+sont des outils de visualisation temporaires.
+
 ## L'assemblage de World1 et les trois études Blender de Suzanne
 
 Les 528 triangles de Level3.TVM se répartissent exactement entre les cinq TVM

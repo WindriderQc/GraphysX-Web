@@ -188,7 +188,7 @@ test("Core's GPU route rows convert, and only fresh rows keep numbers", () => {
 });
 
 // ---------------------------------------------------------------- NVR-C6/C7: gestures and navigation
-const { yawDelta, pinchScale, pickByAngle, ease, relativeWords, cadenceWords } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
+const { yawDelta, pinchScale, pickByAngle, ease, relativeWords, cadenceWords, twoHandStep, palmFacesHead } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
 const { createNavigator, DIVE_SECONDS, STATION_DISTANCE, PITCH_MIN, PITCH_MAX } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
 
 test("a hand sweeping around the head gives a signed yaw, and none too close to the axis", () => {
@@ -302,7 +302,7 @@ test("the Moon is a ball the eye stays out of, and the station's distances follo
 test("zoom is capped around the Earth and the station, and ignores nonsense", () => {
   const nav = createNavigator({ earthCentre: new Vector3(0, 2.6, -10), earthRadius: 3.2 });
   nav.zoom(1e9);
-  assert.equal(nav.snapshot().distance, 3.2 * 1.6, "never inside the Earth");
+  assert.equal(nav.snapshot().distance, 3.2 * 1.25, "never inside the Earth");
   assert.equal(nav.snapshot().home, false);
   nav.zoom(1e-9);
   assert.equal(nav.snapshot().distance, nav.distanceLimits().max);
@@ -360,6 +360,48 @@ test("the ISS's TLE: epoch read from line 1, malformed bodies refused, altitude 
   assert.equal(ISS_ALTITUDE_EXAGGERATION, 3);
   assert.ok(Math.abs(drawnRadius(6371 + 420, 3.2) - 3.2 * (1 + (3 * 420) / 6371)) < 1e-9);
   assert.equal(drawnRadius(6000, 3.2), 3.2, "never below the surface");
+});
+
+test("both hands at once: spread zooms, turning the pair orbits, raising it tilts, all together", () => {
+  const a0 = new Vector3(-0.2, 0, -0.4), b0 = new Vector3(0.2, 0, -0.4);
+  const spread = twoHandStep(a0, b0, new Vector3(-0.3, 0, -0.4), new Vector3(0.3, 0, -0.4));
+  assert.ok(Math.abs(spread.scale - 1.5) < 1e-9 && Math.abs(spread.yaw) < 1e-9 && spread.rise === 0);
+  // Turn the pair a quarter turn clockwise seen from above, while spreading and lifting.
+  const turned = twoHandStep(a0, b0, new Vector3(0, 0.1, -0.1), new Vector3(0, 0.1, -0.7));
+  assert.ok(Math.abs(Math.abs(turned.yaw) - Math.PI / 2) < 1e-9, `yaw ${turned.yaw}`);
+  assert.ok(turned.scale > 1.4 && Math.abs(turned.rise - 0.1) < 1e-9);
+  // Hands nearly on top of each other: no yaw from noise.
+  assert.equal(twoHandStep(new Vector3(0, 0, 0), new Vector3(0.01, 0.2, 0), new Vector3(0, 0, 0), new Vector3(0, 0.2, 0.01)).yaw, 0);
+});
+
+test("a palm turned to the eyes is the Quest's system gesture, never a navigation pinch", () => {
+  const head = new Vector3(0, 0, 0);
+  // Right hand in front, palm toward the face (fingers up, thumb side to the left as seen).
+  const wrist = new Vector3(0, -0.1, -0.35);
+  assert.equal(palmFacesHead("right", wrist, new Vector3(0.03, -0.02, -0.35), new Vector3(-0.03, -0.03, -0.35), head), true);
+  // Same hand turned away (palm out, as when pointing): not the system gesture.
+  assert.equal(palmFacesHead("right", wrist, new Vector3(-0.03, -0.02, -0.35), new Vector3(0.03, -0.03, -0.35), head), false);
+  // The left hand mirrors it.
+  assert.equal(palmFacesHead("left", wrist, new Vector3(-0.03, -0.02, -0.35), new Vector3(0.03, -0.03, -0.35), head), true);
+});
+
+test("the ISS and home can be the focus; a vanished ISS falls back to orbiting the Earth", () => {
+  const nav = createNavigator({ earthCentre: new Vector3(0, 32, -122), earthRadius: 24, issSpan: 1.3 });
+  const issAt = new Vector3(10, 40, -100);
+  const inputs = { stationCentre: new Vector3(20, 30, -110), issCentre: issAt, homeCentre: new Vector3(0, 50, -110) };
+  assert.equal(nav.focusIss(new Vector3(), issAt), true);
+  nav.settle();
+  let pose = nav.update(0.016, inputs);
+  assert.equal(pose.focus, "iss");
+  assert.ok(Math.abs(pose.position.distanceTo(issAt) - STATION_DISTANCE.start * 1.3) < 1e-9);
+  pose = nav.update(0.016, { ...inputs, issCentre: null });
+  assert.equal(pose.focus, "earth", "no elements, no ISS to follow");
+  assert.equal(nav.focusHome(inputs.homeCentre), true);
+  nav.settle();
+  pose = nav.update(0.016, inputs);
+  assert.equal(pose.focus, "home");
+  assert.ok(Math.abs(pose.position.distanceTo(inputs.homeCentre) - 6) < 1e-9);
+  assert.ok(pose.position.y > inputs.homeCentre.y, "above home, not under the ground");
 });
 
 test("the ISS uses the newest matching Core observation and never falls back to another origin", async (t) => {

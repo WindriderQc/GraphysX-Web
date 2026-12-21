@@ -115,6 +115,8 @@ export interface RealIss {
   /** Place the ISS for this instant and this Earth orientation. */
   update(nowMs: number, earthRotation: Quaternion): void;
   reading(): IssReading;
+  /** Show or hide its floating name (hidden when its card is open up close). */
+  setTagVisible(visible: boolean): void;
   /** Where the ISS is drawn, in world space, or null. */
   worldPosition(): [number, number, number] | null;
   dispose(): void;
@@ -153,6 +155,7 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17): RealI
   let satrec: sat.SatRec | null = null;
   let epochMs: number | null = null;
   let status: IssStatus = "loading";
+  let lastTraceAt = -Infinity;
   const current: IssReading = { status, epoch: null, ageHours: null, latDeg: null, lonDeg: null, altKm: null };
   const point = new Vector3();
   const next = new Vector3();
@@ -180,6 +183,7 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17): RealI
       const record = sat.twoline2satrec(parsed.line1, parsed.line2);
       if (!record || record.error) return false;
       satrec = record;
+      lastTraceAt = -Infinity;
       epochMs = parsed.epochMs;
       status = nowMs - parsed.epochMs > ISS_STALE_HOURS * 3600000 ? "stale" : "fresh";
       return true;
@@ -207,11 +211,14 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17): RealI
       // Facing along its track, wings across.
       const ahead = propagate(nowMs + 20000);
       if (ahead) body.lookAt(group.localToWorld(eciToLocal(ahead, gmst, earthRotation, next)));
-      for (let minute = 0; minute <= MINUTES_PER_ORBIT; minute += 1) {
+      // The orbit trace changes slowly: once every 30 s keeps the frame budget for the headset.
+      const retrace = nowMs - lastTraceAt > 30000 || nowMs < lastTraceAt;
+      if (retrace) lastTraceAt = nowMs;
+      for (let minute = 0; retrace && minute <= MINUTES_PER_ORBIT; minute += 1) {
         const sample = propagate(nowMs + (minute - MINUTES_PER_ORBIT / 2) * 60000);
         if (sample) eciToLocal(sample, gmst, earthRotation, next).toArray(pathPositions, minute * 3);
       }
-      pathGeometry.attributes.position.needsUpdate = true;
+      if (retrace) pathGeometry.attributes.position.needsUpdate = true;
       const stale = status === "stale";
       hull.opacity = panel.opacity = stale ? 0.45 : 1;
       hull.transparent = panel.transparent = stale;
@@ -228,6 +235,7 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17): RealI
       });
     },
     reading: () => ({ ...current, status }),
+    setTagVisible(visible) { tag.visible = visible; },
     worldPosition: () => (group.visible ? body.getWorldPosition(new Vector3()).toArray() as [number, number, number] : null),
     dispose() {
       for (const item of [hull, panel, pathMaterial, pathGeometry, wingGeometry, truss.geometry, core.geometry, tag.material, tag.material.map!]) item.dispose();

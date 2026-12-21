@@ -1,4 +1,7 @@
 import { Box3, MathUtils, Object3D, Raycaster, Vector2, Vector3, type PerspectiveCamera, type Scene, type WebGLRenderer } from "three";
+import { Scene3dDiagnostics } from "./scene3d-diagnostics";
+import { appendSceneXml, openScene3dTools, scene3dTarget, type TargetAction } from "./scene3d-tools";
+import { editorViews, SCENE3D_EDITOR, scene3dCube } from "./scene3d-editor";
 import { LOCAL_SCENE_PREFIX } from "./local-scenes";
 import { visibleSceneBounds } from "./visible-scene-bounds";
 import { LEGACY_EDITOR_DRAFT_KEY, EDITOR_DRAFT_PREFIX, EDITOR_SLOT_INDEX_KEY, readEditorDraft, type EditorDraft, type PersonalSceneEntry } from "./personal-scenes";
@@ -215,6 +218,9 @@ const PHYSICS_FORBIDDEN_TYPES = new Set<AgentWorldEntityType>([
  * agent edits share one revision history.
  */
 export class PlatformEditor {
+  private readonly diagnostics: Scene3dDiagnostics;
+  private scene3dDialog?: HTMLDialogElement;
+  private scene3dPick: { action: TargetAction; id: string } | null = null;
   private readonly raycaster = new Raycaster();
   private readonly ndc = new Vector2();
   private readonly gizmo: TransformControls;
@@ -332,6 +338,7 @@ export class PlatformEditor {
   private readonly libraryTabButtons = new Map<LibraryTab, HTMLButtonElement>();
 
   constructor(private readonly deps: PlatformEditorDeps) {
+    this.diagnostics = new Scene3dDiagnostics(deps.scene, deps.world);
     this.experience = deps.experience ?? this.experience;
     this.gizmo = new TransformControls(deps.camera, deps.renderer.domElement);
     this.gizmo.setMode("translate");
@@ -372,8 +379,11 @@ export class PlatformEditor {
     // rebuilding the DOM per event would rebuild it dozens of times for one logical change.
     this.unsubscribeEvents = deps.world.subscribeEvents((event) => {
       if (event.type === "trigger.enter" || event.type === "trigger.exit") return;
+      if (event.type === "asset.collider-ready" || event.type === "world.loaded") this.diagnostics.invalidate();
       if (event.type === "world.loaded") {
+        if (event.data.reason === "replace") this.diagnostics.dispose();
         this.documentGeneration += 1;
+        this.scene3dDialog?.close(); this.scene3dPick = null;
         // External world replacements must drop the old save target immediately,
         // including when a pending database receipt beats the next animation frame.
         if ((event.data.reason === "replace" && !this.replacingDocument) || this.namedScene?.definition?.id !== deps.api.state()?.world.id) {
@@ -443,6 +453,7 @@ export class PlatformEditor {
   setVisible(visible: boolean): void {
     if (!visible) this.flushDraft();
     this.enabled = visible;
+    if (!visible) { this.diagnostics.dispose(); this.scene3dDialog?.close(); this.scene3dPick = null; }
     if (!visible) this.closeSaveDialog?.();
     this.applyExperience();
     document.documentElement.dataset.gxEditor = visible ? "visible" : "hidden";
@@ -491,16 +502,28 @@ export class PlatformEditor {
       if (entityId) {
         // Runtime projections share the scene graph for rendering, but are not authorable.
         if (world.query({ ids: [entityId] })[0]?.runtimeOwnedTransient) continue;
+        if (this.scene3dPick) {
+          const { id, action } = this.scene3dPick;
+          const subject = world.getEntityObject(id);
+          if (!subject || entityId === id || subject.getObjectById(hit.object.id)) continue;
+          const transform = scene3dTarget(action, subject.position, hit.point, 1 / 60);
+          this.scene3dPick = null;
+          this.toolbarNotice = transform ? "Transformation appliquée" : "Cible trop proche";
+          if (transform) this.patchEntity(id, { transform }, "force");
+          else this.refresh("skip");
+          return;
+        }
         this.select(entityId);
         if (this.selectedId !== entityId) continue;
         if (world.findInteractiveEntityId(hit.object)) this.deps.api.interact(entityId);
         return;
       }
     }
-    this.select(null);
+    if (!this.scene3dPick) this.select(null);
   }
 
   private select(id: string | null): void {
+    this.scene3dPick = null;
     const accepted = this.deps.api.select(id ? [id] : []);
     this.selectedId = accepted[0] ?? null;
     this.syncGizmo();
@@ -584,6 +607,7 @@ export class PlatformEditor {
       case "frame": this.focusSelection(); break;
       case "duplicate": this.duplicateSelected(); break;
       case "remove": this.removeSelected(); break;
+      case "scene3d": this.openScene3d(); break;
       case "import": this.importSceneFile(); break;
       case "export": this.exportScene(); break;
       case "complete": this.setExperience("complete", true); break;
@@ -643,8 +667,11 @@ export class PlatformEditor {
   }
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
-    if (!this.enabled) return;
+    if (!this.enabled || this.scene3dDialog?.open) return;
     const key = event.key.toLowerCase();
+    if (this.scene3dPick && key === "escape") {
+      this.scene3dPick = null; this.toolbarNotice = ""; this.refresh("skip"); return;
+    }
     if (this.experience === "simple" && (event.ctrlKey || event.metaKey) && key === "s") {
       event.preventDefault();
       // Commit the current field before capturing the document to save.
@@ -1938,6 +1965,7 @@ export class PlatformEditor {
       this.toolButton("Save", () => this.saveScene()),
       this.toolButton("Load", () => this.loadScene()),
       importButton,
+      this.toolButton("Scene3D", () => this.openScene3d(), "Combine SceneNET XML scenes and use the recovered editor commands"),
       this.toolButton("Export", () => this.exportScene()),
       this.toolButton("Copy", () => void this.copySceneJson(), "Copy the persistable scene JSON to the clipboard"),
       legacyExport,
@@ -2817,11 +2845,64 @@ export class PlatformEditor {
     } catch { this.toolbarNotice = "Le stockage de ce navigateur est indisponible."; this.refresh("skip"); }
   }
 
-  private importSceneFile(): void {
-    const key = this.draftKey;
+  updateDiagnostics(): void { this.diagnostics.update(); }
+
+  private openScene3d(): void {
+    const { api, container, renderer, camera, orbit, world } = this.deps;
+    const selected = this.selectedId && api.query({ ids: [this.selectedId] })[0];
+    this.scene3dPick = null;
+    this.scene3dDialog = openScene3dTools({
+      container, seconds: world.getElapsedSeconds(), triangles: renderer.info.render.triangles,
+      diagnostics: this.diagnostics.visible, toggle: key => { this.diagnostics.toggle(key); this.showViewport(); },
+      atelier: world.getClock().worldId === SCENE3D_EDITOR,
+      selected: selected && !selected.parentId ? selected.label || selected.id : null,
+      view: key => {
+        const view = editorViews[key];
+        this.showViewport();
+        orbit.target.fromArray(view.target);
+        camera.position.fromArray(view.eye);
+        if (camera.aspect < 1 && (key === "planets" || key === "surface")) camera.position.sub(orbit.target).multiplyScalar(1.4 / camera.aspect).add(orbit.target);
+        orbit.update();
+      },
+      target: action => {
+        if (!selected) return;
+        api.pause(true); this.showViewport();
+        this.scene3dPick = { id: selected.id, action };
+        this.toolbarNotice = "Touche une autre surface · Échap pour annuler";
+        this.refresh("skip");
+      },
+      cube: () => {
+        const result = api.spawn(scene3dCube());
+        if (result.ok && result.value) this.select(result.value.id);
+        else { this.toolbarNotice = result.error ?? "Création impossible"; this.refresh("skip"); }
+      },
+      file: () => this.importSceneFile(true),
+      xml: (xml, replace) => {
+        if (!replace) { this.addSceneXml(xml); return; }
+        if (window.confirm("Remplacer la scène ouverte par ce XML ?")) {
+          this.openEditorDocument(() => api.importLegacyXml(xml), "Scène StockRoom ouverte", "import");
+        }
+      },
+    });
+  }
+
+  private addSceneXml(xml: string): void {
+    try {
+      const { ids, warnings } = appendSceneXml(this.deps.api, xml);
+      this.toolbarNotice = (ids.length === 1 ? "Un objet ajouté" : ids.length + " objets ajoutés")
+        + (warnings.length ? " · " + warnings.length + " avertissement(s) · " + warnings[0].slice(0, 100) : "");
+      this.select(ids[0]);
+    } catch (error) {
+      this.toolbarNotice = error instanceof Error ? error.message : "Ajout XML impossible";
+      this.refresh("skip");
+    }
+  }
+
+  private importSceneFile(appendXml = false): void {
+    const key = this.draftKey, generation = this.documentGeneration;
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = ".json,.xml,.graphysx.json,.scenenet.xml,application/json,application/xml,text/xml";
+    input.accept = appendXml ? ".xml,application/xml,text/xml" : ".json,.xml,.graphysx.json,.scenenet.xml,application/json,application/xml,text/xml";
     input.setAttribute("aria-label", "Import scene file");
     input.addEventListener("cancel", () => input.remove(), { once: true });
     input.addEventListener("change", async () => {
@@ -2829,7 +2910,8 @@ export class PlatformEditor {
       try {
         if (!file) return;
         const source = await file.text();
-        if (!this.enabled || key !== this.draftKey) throw new Error("The editor changed while the file was opening. Choose it again.");
+        if (!this.enabled || key !== this.draftKey || generation !== this.documentGeneration) throw new Error("The editor changed while the file was opening. Choose it again.");
+        if (appendXml) { this.addSceneXml(source); return; }
         const isXml = file.name.toLowerCase().endsWith(".xml") || source.trimStart().startsWith("<");
         this.openEditorDocument(() => isXml
           ? this.deps.api.importLegacyXml(source, { id: file.name.replace(/\.[^.]+(?:\.xml)?$/i, "") })
@@ -4280,6 +4362,8 @@ ${preset.provenance.note}`),
     this.disposed = true;
     this.flushDraft();
     this.closeSaveDialog?.();
+    this.diagnostics.dispose();
+    this.scene3dDialog?.close();
     this.simpleStudio.dispose();
     const dom = this.deps.renderer.domElement;
     dom.removeEventListener("pointerdown", this.onPointerDown);

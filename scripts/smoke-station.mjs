@@ -176,6 +176,12 @@ try {
   assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), "operations:gmail-triage");
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(ART, "station-screen.png") });
+  // A module's fiche (pinching UGFrank), then the generators facing out of the modules.
+  assert.equal(await page.evaluate(() => window.graphysxStation.openModule("ugfrank")), true);
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), "module:ugfrank");
+  assert.equal(await page.evaluate(() => window.graphysxStation.openModule("nope")), false);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(ART, "station-fiche.png") });
   await page.evaluate(() => window.graphysxStation.closeSatellite());
   assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), null);
   assert.equal(await page.evaluate(() => window.graphysxStation.openSatellite("nope")), false);
@@ -204,6 +210,19 @@ try {
   });
   await page.waitForTimeout(1500);
   await page.screenshot({ path: path.join(ART, "station-iss.png") });
+  // Pinching the ISS: it becomes the focus, level and close, with its card.
+  assert.equal(await page.evaluate(() => window.graphysxStation.focusIss()), true);
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), "iss");
+  await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "iss" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: path.join(ART, "station-iss-focus.png") });
+  await page.evaluate(() => window.graphysxStation.closeSatellite());
+  // Home: down to Québec City's light.
+  assert.equal(await page.evaluate(() => window.graphysxStation.focusHome()), true);
+  await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "home" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
+  await page.screenshot({ path: path.join(ART, "station-home.png") });
+  assert.equal(await page.evaluate(() => window.graphysxStation.focusEarth()), true);
+  await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "earth" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
   // Far out behind the seat, looking back at the Earth: the Moon shows as a ball, in proportion.
   await page.evaluate(() => {
     const nav = window.graphysxStation.state().nav;
@@ -229,9 +248,9 @@ try {
   // and is shown dated and attributed; a malformed meta or another origin is refused.
   const cloudMeta = { status: "success", data: { acquiredAt: "2026-12-20T15:00:00Z", expiresAt: "2026-12-20T21:00:00Z", stale: false, width: 2048, height: 1024, mimeType: "image/png", attribution: "Contains modified EUMETSAT data" } };
   assert.equal(await page.evaluate(() => window.graphysxStation.state().clouds.source), "fixed");
-  assert.equal(await page.evaluate((meta) => window.graphysxStation.setCloudMap("/assets/sbqc/orbital/earth-clouds.png", { ...meta, data: { ...meta.data, stale: "x" } }), cloudMeta), false);
+  assert.equal(await page.evaluate((meta) => window.graphysxStation.setCloudMap("/assets/station/earth-clouds-4k.jpg", { ...meta, data: { ...meta.data, stale: "x" } }), cloudMeta), false);
   assert.equal(await page.evaluate((meta) => window.graphysxStation.setCloudMap("https://example.invalid/clouds.png", meta), cloudMeta), false);
-  assert.equal(await page.evaluate((meta) => window.graphysxStation.setCloudMap("/assets/sbqc/orbital/earth-clouds.png", meta), cloudMeta), true);
+  assert.equal(await page.evaluate((meta) => window.graphysxStation.setCloudMap("/assets/station/earth-clouds-4k.jpg", meta), cloudMeta), true);
   const clouds = await page.evaluate(() => window.graphysxStation.state().clouds);
   assert.deepEqual(clouds, { source: "core", acquiredAt: "2026-12-20T15:00:00.000Z", stale: false, attribution: "Contains modified EUMETSAT data" });
   await page.waitForFunction(() => document.getElementById("station-readout")?.textContent?.includes("Contains modified EUMETSAT data"), null, { timeout: SMOKE_TIMEOUT });
