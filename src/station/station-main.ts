@@ -399,9 +399,9 @@ rig.add(panel);
 
 // Navigation buttons under the dashboard (third headset test: "hard to backtrack"), aimed and
 // pinched like anything else: back to the previous view, the Moon seat, the station, the Earth.
-type NavButton = { id: "back" | "home" | "station" | "earth"; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean };
+type NavButton = { id: "back" | "home" | "station" | "earth" | "legend"; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean };
 const navButtons: NavButton[] = ([
-  ["back", "← Retour"], ["home", "Lune"], ["station", "Station"], ["earth", "Terre"],
+  ["back", "← Retour"], ["home", "Poste"], ["station", "Station"], ["earth", "Terre"], ["legend", "Légende"],
 ] as const).map(([id, label], index) => {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
@@ -424,15 +424,15 @@ const navButtons: NavButton[] = ([
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   const material = new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
-  const mesh = new Mesh(new PlaneGeometry(0.105, 0.043), material);
+  const mesh = new Mesh(new PlaneGeometry(0.088, 0.036), material);
   mesh.name = `Station.NavButton:${id}`;
-  mesh.position.set(-0.18 + index * 0.12, -0.14, 0.002);
+  mesh.position.set(-0.188 + index * 0.094, -0.14, 0.002);
   panel.add(mesh);
   return { id, label, mesh, material, enabled: true };
 });
 function refreshNavButtons(): void {
   for (const button of navButtons) {
-    button.enabled = button.id === "back" ? nav.canGoBack() : button.id === "home" ? !nav.home()
+    button.enabled = button.id === "legend" ? true : button.id === "back" ? nav.canGoBack() : button.id === "home" ? !nav.home()
       : button.id === "station" ? nav.focus() !== "station" : nav.focus() !== "earth" || nav.home();
     button.material.opacity = button.enabled ? 1 : 0.3;
   }
@@ -442,6 +442,10 @@ function pressNavButton(id: NavButton["id"]): boolean {
   if (id === "back") return nav.back();
   if (id === "home") return nav.surface();
   if (id === "station") return nav.dive(stationCentre);
+  if (id === "legend") {
+    if (screen.shown() === "legend") closeSatellite(); else openLegend("api");
+    return true;
+  }
   return nav.focusEarth(rig.position);
 }
 
@@ -644,6 +648,27 @@ function stationCard(): ScreenCard {
     ],
   };
 }
+/** What the station's shapes and colours mean (fifth headset test: "how do I read this?"). */
+function legendCard(): ScreenCard {
+  return {
+    title: "Légende",
+    status: "Lire la station",
+    colour: "#9fc2ff",
+    lines: [
+      "Satellite plein : vu rouler · fil de fer : jamais vu",
+      "Vert-bleu : réussi · rouge : échec · ambre : raté",
+      "Anneau large : la flotte · bracelet : une machine",
+      "Près et vite : fréquent · loin et lent : rare",
+      "Réacteur : vitesse = charge, couleur = chaleur",
+      "Jauge violette : VRAM · gris : aucune mesure",
+    ],
+  };
+}
+function openLegend(by: XRHandedness | "api"): boolean {
+  screen.openCard("legend", legendCard());
+  screenHeldBy = by;
+  return true;
+}
 function openStationCard(by: XRHandedness | "api"): boolean {
   screen.openCard("station", stationCard());
   screenHeldBy = by;
@@ -713,6 +738,7 @@ function screenSubject(id: string): Vector3 | null {
   if (id.startsWith("module:")) return station.anchorOf(id.slice(7))?.getWorldPosition(new Vector3()) ?? null;
   if (id === "iss") { const at = iss.worldPosition(); return at ? new Vector3().fromArray(at) : null; }
   if (id === "station") return station.group.getWorldPosition(new Vector3());
+  if (id === "legend") return nav.focus() === "station" ? station.group.getWorldPosition(new Vector3()) : earthCentre.clone();
   return satellites.targets().find((target) => target.id === id)?.position ?? null;
 }
 
@@ -1160,6 +1186,8 @@ declare global {
       openSatellite(id: string): boolean;
       /** Open a module's fiche (ugfrank, ugalien, ugbrutal, or an edge pod). */
       openModule(id: string): boolean;
+      /** Open or close the legend card, as the « Légende » button does. */
+      legend(): boolean;
       /** Orbit the real ISS (false when it is not drawn). */
       focusIss(): boolean;
       /** Fly down to home, Québec City's light on the globe. */
@@ -1215,6 +1243,7 @@ window.graphysxStation = {
   zoom: (factor) => nav.zoom(factor),
   openSatellite: (id) => openSatellite(id, "api"),
   openModule: (id) => openModule(id, "api"),
+  legend: () => pressNavButton("legend"),
   focusIss: () => { refreshNavTargets(); return !!navInputs.issCentre && nav.focusIss(rig.position, navInputs.issCentre) && openIssCard("api"); },
   focusHome: () => { refreshNavTargets(); return !!navInputs.homeCentre && nav.focusHome(navInputs.homeCentre); },
   closeSatellite,
