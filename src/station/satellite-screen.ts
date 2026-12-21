@@ -2,6 +2,14 @@ import { CanvasTexture, DoubleSide, Mesh, MeshBasicMaterial, PlaneGeometry, SRGB
 import { cadenceWords, relativeWords } from "./station-gestures";
 import type { OrbitSatellite } from "./station-data";
 
+const UP = new Vector3(0, 1, 0);
+/** Where a card stands: metres from the eye, and how far right and down of the subject's direction. */
+const CARD_DISTANCE = 0.9;
+const CARD_SIDE = 0.55;
+const CARD_DOWN = 0.32;
+/** 0.36 m wide at full size: about 15 degrees of view at 0.9 m. */
+const CARD_SCALE = 0.65;
+
 /**
  * The screen a satellite opens while it is held (lot NVR-C6): one panel, facing the viewer,
  * beside the satellite. Painted on a canvas, so it costs one draw call and no DOM in the headset.
@@ -45,6 +53,7 @@ export function createSatelliteScreen(): SatelliteScreen {
   let current: string | null = null;
   const toCamera = new Vector3();
   const cameraPoint = new Vector3();
+  const side = new Vector3();
 
   function satelliteCard(satellite: OrbitSatellite, nowMs: number): ScreenCard {
     const [status, colour] = satellite.observed ? RESULT_WORDS[satellite.lastResult] ?? RESULT_WORDS.unknown : ["Non observé", "#8e98ad"];
@@ -102,16 +111,20 @@ export function createSatelliteScreen(): SatelliteScreen {
       mesh.visible = false;
     },
     place(satellitePosition, camera) {
+      // Fifth headset test: a card in front of its subject hid the orbit and the other satellites.
+      // It now stands 0.9 m from the eye, down and to the right of the line toward its subject:
+      // the subject and what surrounds it stay in view, and the card follows the subject's direction.
       camera.getWorldPosition(cameraPoint);
-      toCamera.copy(cameraPoint).sub(satellitePosition);
-      const distance = toCamera.length();
+      toCamera.copy(satellitePosition).sub(cameraPoint);
+      if (toCamera.lengthSq() < 1e-8) toCamera.set(0, 0, -1);
       toCamera.normalize();
-      // A third of the way toward the viewer and a little above, so the hand never covers it.
-      mesh.position.copy(satellitePosition).addScaledVector(toCamera, Math.min(0.35, distance * 0.35));
-      mesh.position.y += 0.1;
+      side.crossVectors(toCamera, UP);
+      if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
+      side.normalize();
+      mesh.position.copy(toCamera).addScaledVector(side, CARD_SIDE).addScaledVector(UP, -CARD_DOWN).normalize()
+        .multiplyScalar(CARD_DISTANCE).add(cameraPoint);
       camera.getWorldQuaternion(mesh.quaternion);
-      // Readable at any distance: the panel keeps about the size it has at 1.2 m.
-      mesh.scale.setScalar(Math.max(1, mesh.position.distanceTo(cameraPoint) / 1.2));
+      mesh.scale.setScalar(CARD_SCALE);
     },
     dispose() {
       texture.dispose();
