@@ -211,6 +211,8 @@ export interface PhysicsEngineState {
  * foreign, or post-disposal handle is an error.
  */
 export interface PhysicsEngine {
+  /** Pairs of world-space XYZ endpoints. Only requested by visible editor diagnostics. */
+  debugLines?(): Float32Array;
   createBody(definition: PhysicsBodyDefinition): PhysicsBodyHandle;
   removeBody(body: PhysicsBodyHandle): void;
   /** Discard solver history between documents when no live handles remain. */

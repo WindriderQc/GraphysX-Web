@@ -512,6 +512,7 @@
       "models": 4,
       "gateAnimationKeys": 200,
       "discovered": [
+        "EditorScreen opens in Studio with the original composition, PPL cube, camera and additive SceneNET import. GfxNet inspection uses live Rapier debug lines and transient axes.",
         "BaseScene, test1, Suzanne1, Suzanne2 and Suzanne1bkp preserve the source XML and active records; their real X meshes open at their native pivots.",
         "BonedGate Global contains a 24 Hz animated Armature translation, recovered as a Web kinematic track.",
         "The Scene3D BuildScene path uses PHYSICCUSTOM with the later enum and contains no active actor invocation for BonedGate. An optional race profile plays the original X cycle."
@@ -521,6 +522,8 @@
       ],
       "verification": [
         "test/stockroom-recovery.test.mjs",
+        "test/scene3d-editor.test.mjs",
+        "scripts/smoke-scene3d-editor.mjs",
         "scripts/smoke-stockroom-scenes.mjs",
         "scripts/smoke-scenenet-xml.mjs",
         "scripts/audit-world1-gate-hosts.mjs",

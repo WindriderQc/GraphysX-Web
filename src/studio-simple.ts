@@ -1,6 +1,6 @@
 import type { AgentWorldEntityPatch, AgentWorldEntityState, AgentWorldState } from "./agent-world-runtime";
 
-export type StudioAction = "undo" | "redo" | "play" | "test" | "step" | "frame" | "duplicate" | "remove" | "save" | "my-scenes" | "export" | "import" | "exit" | "complete";
+export type StudioAction = "undo" | "redo" | "play" | "test" | "step" | "frame" | "duplicate" | "remove" | "save" | "my-scenes" | "export" | "import" | "scene3d" | "exit" | "complete";
 export type SimpleStudioState = {
   world: AgentWorldState | null; selectedId: string | null; savedName: string | null; dirty: boolean;
   notice: string; mode: "translate" | "rotate" | "scale";
@@ -65,7 +65,9 @@ export function mountSimpleStudio(container: HTMLElement, actions: {
   const fileTitle = document.createElement("summary"); fileTitle.textContent = "Fichier";
   file.append(fileTitle, command("Importer un fichier", "import"), command("Exporter un fichier", "export"));
   file.addEventListener("click", event => { if ((event.target as Element).closest("button")) file.open = false; });
-  tools.append(add, play, test, undo, redo, step, file);
+  const scene3d = command("Scene3D", "scene3d");
+  scene3d.title = "Assembler des scènes XML et accéder aux commandes Scene3D";
+  tools.append(add, play, scene3d, test, undo, redo, step, file);
   const tree = document.createElement("aside"); tree.className = "gx-studio-panel gx-studio-objects"; tree.setAttribute("aria-label", "Objets de la scène");
   const treeHeading = document.createElement("h2"); treeHeading.textContent = "Objets";
   const search = document.createElement("input"); search.type = "search"; search.placeholder = "Trouver un objet…"; search.setAttribute("aria-label", "Trouver un objet");

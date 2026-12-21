@@ -1,0 +1,12 @@
+.gx-scene3d-tools{width:min(440px,94vw);max-height:90dvh;overflow:auto;box-sizing:border-box;border:1px solid #527b8b;border-radius:18px;margin:auto;background:#0a2130;color:#e6f8ff;padding:20px;font:14px/1.45 var(--gx-font,system-ui);box-shadow:0 25px 80px #0007}
+.gx-scene3d-tools::backdrop{background:#010810ad}
+.gx-scene3d-tools header{display:flex;align-items:center;justify-content:space-between}
+.gx-scene3d-tools h2,.gx-scene3d-tools h3{margin:0}
+.gx-scene3d-tools h3{margin-bottom:8px;color:#9de3d7;font-size:15px}
+.gx-scene3d-tools p,.gx-scene3d-tools small{color:#b4cbd4;font-size:13px;overflow-wrap:anywhere}
+.gx-scene3d-tools section{border-top:1px solid #527b8b77;padding-top:14px;margin-top:14px}
+.gx-scene3d-tools section>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.gx-scene3d-tools button,.gx-scene3d-tools select{font:inherit;border-radius:8px;min-height:44px;cursor:pointer;background:#153b4b;color:inherit;border:1px solid #527b8b;padding:7px}
+.gx-scene3d-tools select,.gx-scene3d-tools section>button{width:100%;margin-bottom:8px}
+.gx-scene3d-tools button[aria-pressed=true],.gx-scene3d-tools button:hover,.gx-scene3d-tools [data-s3-append]{background:#12675f}
+.gx-scene3d-tools button:disabled{opacity:.52;cursor:auto}
