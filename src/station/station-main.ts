@@ -131,9 +131,10 @@ scene.add(earth.group);
 // Earth's low orbit to itself.
 const MOON_CENTRE = new Vector3(-9, -5, -20);
 const STATION_PARKING = new Vector3(-1.5, -1, -11);
-const moonBall = createMoonBall(MOON_RADIUS, STATION_TEXTURES.moon);
+const moonBall = createMoonBall(MOON_RADIUS, STATION_TEXTURES.moon, STATION_TEXTURES.moonFallback);
 moonBall.mesh.position.copy(MOON_CENTRE);
-moonBall.mesh.rotation.y = -0.6; // Its familiar near side, roughly, toward the observer.
+// The map's centre (the near side, its maria) sits on the sphere's +X: turn it toward the seat.
+moonBall.mesh.rotation.y = Math.atan2(MOON_CENTRE.z, -MOON_CENTRE.x);
 moonBall.setOpacity(1);
 scene.add(moonBall.mesh);
 // Never contact the public TLE proxy from Core, including on the six-hour refresh.

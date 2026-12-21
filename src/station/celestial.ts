@@ -160,20 +160,29 @@ export function createMoonGround(depth = 1.25, extent = 170, curvature = 120): {
  * Earth (0.273 of its radius), lit by the Sun, so it shrinks as the observer leaves the seat.
  * Close to the seat the flat ground takes over (see `fadeGround`).
  */
-export function createMoonBall(radius: number, mapUrl?: string): { mesh: Mesh; setOpacity(value: number): void; dispose(): void } {
+export function createMoonBall(radius: number, mapUrl?: string, fallbackUrl?: string): { mesh: Mesh; setOpacity(value: number): void; dispose(): void } {
   // The real Moon map (same origin). Until it loads, or if it cannot, a plain grey: never a
   // generated texture in its place (third headset test).
   let texture: Texture | null = null;
   const material = new MeshStandardMaterial({ color: "#9b9a96", roughness: 1, metalness: 0, transparent: true });
+  const loader = new TextureLoader();
+  const apply = (loaded: Texture) => {
+    loaded.colorSpace = SRGBColorSpace;
+    loaded.anisotropy = 8;
+    texture?.dispose();
+    texture = loaded;
+    material.map = loaded;
+    material.color.set("#ffffff");
+    // Earthshine: the night side keeps a faint glow, as the real one does, so its seas show.
+    material.emissiveMap = loaded;
+    material.emissive.set("#aab4c8");
+    material.emissiveIntensity = 0.12;
+    material.needsUpdate = true;
+  };
   if (mapUrl) {
-    new TextureLoader().load(mapUrl, (loaded) => {
-      loaded.colorSpace = SRGBColorSpace;
-      texture?.dispose();
-      texture = loaded;
-      material.map = loaded;
-      material.color.set("#ffffff");
-      material.needsUpdate = true;
-    }, undefined, () => { /* The regolith stays. */ });
+    loader.loadAsync(mapUrl)
+      .catch(() => (fallbackUrl ? loader.loadAsync(fallbackUrl) : Promise.reject(new Error("no Moon map"))))
+      .then(apply, () => { /* Plain grey stays. */ });
   }
   const geometry = new SphereGeometry(radius, 96, 64);
   const mesh = new Mesh(geometry, material);
