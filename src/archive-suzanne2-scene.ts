@@ -16,7 +16,8 @@
  * - piston slider forces become constant-speed kinematic oscillation; chain ball joints are
  *   static stacks because v2 still has no joint document vocabulary;
  * - exposure, neutral background and lights are modern because no Suzanne 2 screenshot or
- *   archived sky binding survives; the BonedGate animation is recorded but not played.
+ *   archived sky binding survives. A selectable Web study plays BonedGate's X clip;
+ *   the original Scene3D mesh loader has no actor playback call for it.
  * - the 29,298-vertex airplane exceeds v2's safe dynamic convex-hull ceiling; its authored
  *   mass-1 motion uses the exact recovered mesh with a source-bounds box collider.
  *
@@ -34,6 +35,7 @@ import {
 } from "./agent-world-runtime";
 import type { PlatformHost } from "./platform-host";
 import suzanne2 from "./content/suzanne2-ascii-scene.json";
+import { bonedGateTrack } from "./stockroom-scenes";
 
 const S = 2.4;
 const CENTER = 20;
@@ -78,7 +80,7 @@ const gateEntities = (
   }];
 };
 
-function buildEntities(): AgentWorldEntityDefinition[] {
+function buildEntities(animatedGate: boolean): AgentWorldEntityDefinition[] {
   const data = suzanne2 as Record<string, any>;
   const defaults = data.sceneDefaults;
   const entities: AgentWorldEntityDefinition[] = [{
@@ -266,7 +268,11 @@ function buildEntities(): AgentWorldEntityDefinition[] {
     {
       id: "suzanne2-boned-gate", type: "model", label: "Recovered XML Boned Gate", transform: { position: world(gate.position) },
       asset: { id: "archive-suzanne2-boned-gate", fitSize: 1.31304 * S },
-      physics: { mode: "dynamic", mass: gate.mass, collider: "convex-hull" }, tags: ["suzanne2", "xml-object", "recovered-mesh", "animation-recorded-not-played"],
+      physics: animatedGate
+        ? { mode: "kinematic", collider: "convex-hull" }
+        : { mode: "dynamic", mass: gate.mass, collider: "convex-hull" },
+      ...(animatedGate ? { behaviors: [bonedGateTrack(world(gate.position), [S, S, S])] } : {}),
+      tags: ["suzanne2", "xml-object", "recovered-mesh", animatedGate ? "animation-web-study" : "animation-recorded-not-played"],
     },
     {
       id: "suzanne2-magician-billboard", type: "plane", label: "Suzanne Magician", transform: { position: world(magician.position), rotationDegrees: [0, 180, 0] },
@@ -289,7 +295,7 @@ export const SUZANNE2_PROVENANCE = {
   rotators: "absent from Suzanne 2 call sites; retained under the Suzanne 1 machinery assets",
 } as const;
 
-export function composeSuzanne2(api: GraphysXAgentWorldApi) {
+export function composeSuzanne2(api: GraphysXAgentWorldApi, animatedGate = false) {
   const data = suzanne2 as Record<string, any>;
   const created = api.create({
     schema: GRAPHYSX_AGENT_WORLD_SCHEMA,
@@ -308,7 +314,7 @@ export function composeSuzanne2(api: GraphysXAgentWorldApi) {
       ground: { visible: false, size: 120, color: "#294b34", grid: false, gridColor: "#7fa465" },
       physics: { gravity: [0, -9.81, 0] },
     },
-    entities: buildEntities(),
+    entities: buildEntities(animatedGate),
   });
   if (!created.ok) return created;
   // During bulk creation the physics census can observe dynamic wall/ring overlaps before

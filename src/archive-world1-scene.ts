@@ -1,31 +1,11 @@
 /**
  * World 1 — the first true MESH world port (§14.5), composed as pure v2 vocabulary.
  *
- * Source: six decoded objects in one shared coordinate space
- * (`src/content/world1-level.json`, sha256 in the manifest): terrain (Level3.TVM), core,
- * elevator, finish, and two stacked hole rings. The bounds tell the design: the world
- * descends 30 units, and the two holes sit over the same footprint at y ≈ −0.75 and
- * −5.15 — you fall THROUGH them. That rules out a heightfield collider and is why the
- * vendor script derives per-cell, multi-level collision slabs from the walkable
- * triangles instead.
- *
- * FAITHFUL — all six meshes at native span; every anchor (elevator, finish, holes,
- * containment, spawn column) is computed from the decoded bounds, not eyeballed.
- *
- * ADAPTED — recorded, not hidden:
- * - The whole assembly is mirrored about the shared z-centre. The mesh loader flips Z
- *   (archive→three handedness) about each model's own centre; placing each entity at the
- *   globally mirrored centre turns six per-object mirrors into ONE coherent world mirror.
- *   Slabs, gates, elevator and spawn go through the same `flipZ`, so physics matches
- *   visuals exactly.
- * - Collision is the vendor script's inferred slab field (105 thin boxes), with slabs
- *   over each hole opening dropped so the descent stays open. Steep faces are not
- *   walls; perimeter rails and a catch floor contain the ball instead.
- * - The elevator bobs between its decoded level and the hole-2 level. No motion data
- *   was recorded; the two levels it connects are the least-invention reading of a mesh
- *   named World1Elevator1.
- * - The holes are the ordered checkpoints and the finish pad is the finish. No rings or
- *   timer were recorded, so there are none.
+ * Level3.TVM is the master textured export, partitioned exactly into the five
+ * sibling TVMs. Each piece uses the matching master triangles and UVs, at their
+ * original registration. The two actual apertures are 11.34 units apart on X.
+ * The Web challenge drops through the first, rolls across the lower plate and
+ * rides the adapted elevator to the core deck. The native host is still unknown.
  */
 import {
   GRAPHYSX_AGENT_WORLD_SCHEMA,
@@ -36,27 +16,22 @@ import {
   type GraphysXAgentWorldApi,
 } from "./agent-world-runtime";
 import { Vector3 } from "three";
-import {
-  ARCHIVE_WORLD1_MESHES,
-  ARCHIVE_WORLD1_SHA256,
-  ARCHIVE_WORLD1_SLABS,
-  ARCHIVE_WORLD1_SLAB_SIZE,
-  type ArchiveWorld1MeshRecord,
-} from "./archive-world1-manifest";
+import { ARCHIVE_WORLD1_SHA256 } from "./archive-world1-manifest";
 import type { PlatformHost } from "./platform-host";
 import nativeMaterials from "./content/world1-native-materials.json";
+import assembly from "./content/world1-assembly.json";
 
 export const WORLD1_SCENE_ID = "archive-world1";
 
 const BALL_RADIUS = 0.42;
 
-const record = (role: string): ArchiveWorld1MeshRecord => {
-  const found = ARCHIVE_WORLD1_MESHES.find((mesh) => mesh.role === role);
+const record = (role: string) => {
+  const found = assembly.parts.find((mesh) => mesh.role === role);
   if (!found) throw new Error(`World 1 manifest is missing role: ${role}`);
   return found;
 };
 
-const centre = (r: ArchiveWorld1MeshRecord): [number, number, number] => [
+const centre = (r: { bounds: { min: number[]; max: number[] } }): AgentWorldVector3 => [
   (r.bounds.min[0] + r.bounds.max[0]) / 2,
   (r.bounds.min[1] + r.bounds.max[1]) / 2,
   (r.bounds.min[2] + r.bounds.max[2]) / 2,
@@ -64,16 +39,16 @@ const centre = (r: ArchiveWorld1MeshRecord): [number, number, number] => [
 
 // The one mirror plane: the terrain (and core) span the full assembly, so their shared
 // z-centre is the assembly's.
-const terrain = record("terrain");
+const terrain = nativeMaterials.models.find(mesh => mesh.role === "terrain")!;
 const MIRROR_Z = (terrain.bounds.min[2] + terrain.bounds.max[2]) / 2;
 const flipZ = (z: number): number => 2 * MIRROR_Z - z;
 
 export const WORLD1_PROVENANCE = {
   source: "src/content/world1-level.json (Level3.TVM assembly)",
   sha256: ARCHIVE_WORLD1_SHA256,
-  faithful: "six original TVM meshes at native span with their source material groups, Float32 UVs, wood.jpg and Slide3.png; anchors from the recovered bounds",
+  faithful: "all 528 Level3.TVM triangles match the five sibling TVMs exactly, with the original master UVs and materials; two 32-vertex apertures at their source locations",
   adapted:
-    "one world mirror about the shared z-centre (loader handedness); inferred slab collision with hole openings kept clear; elevator motion between its two decoded levels; holes as ordered checkpoints",
+    "one world mirror about the shared z-centre; static triangle and kinematic hull Rapier contacts; elevator ride from its authored pose to the core deck edge; holes as ordered checkpoints",
   absent: "no recorded spawn, camera, timer or rings — spawn is the column above hole-1, and none of the rest is imitated",
 } as const;
 
@@ -82,80 +57,50 @@ function buildDefinition(): AgentWorldDefinition {
   const holes = [record("hole-1"), record("hole-2")];
   const elevator = record("elevator");
   const [ex, ey, ez] = centre(elevator);
-  const elevatorSpan = (holes[1].bounds.min[1] - ey) * 0.5;
-  const elevatorMotion = { type: "bob" as const, axis: "y" as const, amplitude: Math.abs(elevatorSpan), frequencyHz: 0.12 };
+  const [,, deckZ] = assembly.dock;
+  const dockY = assembly.dock[1] - elevator.bounds.size[1] / 2;
+  const dockZ = deckZ - elevator.bounds.size[2] / 2;
+  const low: AgentWorldVector3 = [ex, ey, flipZ(ez)];
+  const dock: AgentWorldVector3 = [ex, dockY, flipZ(dockZ)];
+  // Dwell at the two stations. The timing and ride are current gameplay,
+  // anchored to the two native pieces, and live in the scene document.
+  const elevatorMotion = {
+    id: "world1-elevator-ride", type: "keyframes" as const, loop: true, durationSeconds: 42, carryContacts: true,
+    positions: [
+      [0, ...low], [10, ...low], [20, ...dock], [32, ...dock], [42, ...low],
+    ] as [number, number, number, number][],
+  };
 
-  // ---- the six recovered meshes, assembled ------------------------------------------
-  for (const mesh of ARCHIVE_WORLD1_MESHES) {
-    const native = nativeMaterials.models.find(record => record.role === mesh.role);
-    if (!native) throw new Error("Missing World 1 native material record: " + mesh.role);
-    const [cx, cy, cz] = native.bounds.min.map((value, axis) => (value + native.bounds.max[axis]) / 2);
+  // The five visible pieces are the entire original master geometry once.
+  // The older master and part URLs still serve previously saved documents.
+  for (const mesh of assembly.parts) {
+    const [cx, cy, cz] = centre(mesh);
+    const moving = mesh.role === "elevator";
     entities.push({
-      id: mesh.id,
+      id: "world1-" + mesh.role,
       type: "model",
       label: `${mesh.role} (${mesh.source})`,
       transform: { position: [cx, cy, flipZ(cz)] },
-      asset: { id: mesh.id, url: native.url, format: "graphysx-mesh-json", fitSize: native.nativeFitSize },
-      ...(mesh.role === "elevator" ? { behaviors: [elevatorMotion] } : {}),
-      // Collision is the slab field below; the meshes are the faithful visual layer.
+      asset: { id: "world1-" + mesh.role, url: mesh.url, format: "graphysx-mesh-json", fitSize: mesh.nativeFitSize },
+      physics: moving
+        ? { mode: "kinematic", collider: "convex-hull", material: "ground", friction: 1 }
+        : { mode: "static", collider: "trimesh", material: "ground" },
+      ...(moving ? { behaviors: [elevatorMotion] } : {}),
       tags: ["world1", "archive-mesh", mesh.role],
     });
   }
 
-  // ---- inferred collision: the slab field, with hole openings kept clear ------------
-  const openings = holes.map((hole) => ({
-    minX: hole.bounds.min[0] + 1.5,
-    maxX: hole.bounds.max[0] - 1.5,
-    minZ: hole.bounds.min[2] + 1.5,
-    maxZ: hole.bounds.max[2] - 1.5,
-    y: (hole.bounds.min[1] + hole.bounds.max[1]) / 2,
-  }));
-  let slabIndex = 0;
-  for (const slab of ARCHIVE_WORLD1_SLABS) {
-    const blocksOpening = openings.some(
-      (o) => Math.abs(slab.y - o.y) < 2 && slab.x > o.minX && slab.x < o.maxX && slab.z > o.minZ && slab.z < o.maxZ,
-    );
-    if (blocksOpening) continue;
-    slabIndex += 1;
-    entities.push({
-      id: `world1-slab-${slabIndex}`,
-      type: "box",
-      label: "Surface slab",
-      transform: { position: [slab.x, slab.y - ARCHIVE_WORLD1_SLAB_SIZE.height / 2, flipZ(slab.z)] },
-      geometry: { width: ARCHIVE_WORLD1_SLAB_SIZE.width, height: ARCHIVE_WORLD1_SLAB_SIZE.height, depth: ARCHIVE_WORLD1_SLAB_SIZE.depth },
-      material: { color: "#20303c" },
-      physics: { mode: "static", material: "ground" },
-      visible: false,
-      castShadow: false,
-      tags: ["world1", "collision"],
-    });
-  }
-
-  // ---- the elevator: kinematic, riding between its two decoded levels --------------
-  entities.push({
-    id: "world1-elevator-body",
-    type: "box",
-    label: "Elevator platform (collider)",
-    transform: { position: [ex, ey, flipZ(ez)] },
-    geometry: { width: elevator.bounds.size[0], height: 0.4, depth: elevator.bounds.size[2] },
-    material: { color: "#3b4f63", roughness: 0.4, metalness: 0.3 },
-    physics: { mode: "kinematic" },
-    behaviors: [elevatorMotion],
-    visible: false,
-    castShadow: false,
-    tags: ["world1", "elevator"],
-  });
-
-  // ---- descent gates: the two holes, in order, then the finish pad ------------------
+  // A sensor below each measured aperture only counts a real descent.
   holes.forEach((hole, index) => {
-    const [hx, hy, hz] = centre(hole);
+    const opening = hole.opening!;
+    const [hx,, hz] = opening.center;
     entities.push({
       id: `world1-hole-gate-${index + 1}`,
       type: "box",
       label: `Hole ${index + 1} gate`,
-      transform: { position: [hx, hy, flipZ(hz)] },
-      geometry: { width: hole.bounds.size[0], height: 1.6, depth: hole.bounds.size[2] },
-      material: { color: "#78f0d0", emissive: "#2fae8b", emissiveIntensity: 0.7, opacity: 0.28, roughness: 0.3 },
+      transform: { position: [hx, opening.bottom - .65, flipZ(hz)] },
+      geometry: { width: opening.size[0], height: .8, depth: opening.size[2] },
+      visible: false,
       physics: { mode: "trigger" },
       castShadow: false,
       tags: ["world1", "gate", `hole-${index + 1}`],
@@ -209,6 +154,7 @@ function buildDefinition(): AgentWorldDefinition {
       geometry: { width: rail.size[0], height: rail.size[1], depth: rail.size[2] },
       material: { color: "#aaf0ff", opacity: 0.12, roughness: 0.15 },
       physics: { mode: "static", material: "wall" },
+      visible: false,
       castShadow: false,
       tags: ["world1", "rail"],
     });
@@ -226,15 +172,13 @@ function buildDefinition(): AgentWorldDefinition {
     tags: ["world1", "collision"],
   });
 
-  // ---- the ball: spawned in the column above hole-1, so the descent IS the intro ----
-  // The column is the intersection of the hole opening and the elevator footprint: the
-  // opening's own centre (x ≈ 5.25) sits 0.25 outside the decoded elevator's east edge
-  // (x = 5.0), and a ball dropped there grazes past the platform to the catch floor —
-  // measured, not guessed. Derived from both bounds so a re-vendor keeps it honest.
+  // Begin above the original upper aperture. Gravity lands the ball on the
+  // lower plate, from which the player must steer to its offset opening.
+  const upper = holes[0].opening!;
   const spawn: AgentWorldVector3 = [
-    (Math.max(openings[0].minX, elevator.bounds.min[0]) + Math.min(openings[0].maxX, elevator.bounds.max[0])) / 2,
+    upper.center[0],
     terrain.bounds.max[1] + 2.5,
-    flipZ((Math.max(openings[0].minZ, elevator.bounds.min[2]) + Math.min(openings[0].maxZ, elevator.bounds.max[2])) / 2),
+    flipZ(upper.center[2]),
   ];
   entities.push({
     id: "world1-ball",

@@ -1,158 +1,128 @@
-import { SMOKE_TIMEOUT, applySmokeTimeout, launchSmokeBrowser } from "./smoke-harness.mjs";
+import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
+import { applySmokeTimeout, launchSmokeBrowser } from "./smoke-harness.mjs";
 
-// World 1 — the first true mesh-world port. The assertion that matters most is the pure
-// physics one: the ball is spawned in the column above the upper hole, and WITHOUT any
-// teleport it must fall through BOTH hole gates (the ordered checkpoints) and come to
-// rest on something below — proving the mesh assembly, the derived slab field, the kept-
-// clear openings and the rules block all agree about where the world actually is.
-
+// The two source openings are offset. Qualify the real route using only
+// gravity and the ball's four public push interactions, including the ride.
 const BASE = process.env.SMOKE_BASE || "http://127.0.0.1:4188/";
 const ART = process.env.SMOKE_ARTIFACTS || path.resolve("output/smoke");
 mkdirSync(ART, { recursive: true });
-
-const consoleErrors = [];
-const pageErrors = [];
-const out = {};
-
 const browser = await launchSmokeBrowser();
-const page = await browser.newPage();
-applySmokeTimeout(page);
-page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(m.text()); });
-page.on("pageerror", (e) => pageErrors.push(String(e)));
+const page = applySmokeTimeout(await browser.newPage({ viewport: {width: 1280, height: 800} }));
+const out = {}, errors = [];
+page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+page.on("pageerror", error => errors.push(error.message));
 
 try {
-  await page.goto(`${BASE}?host=standalone`, { waitUntil: "domcontentloaded", timeout: SMOKE_TIMEOUT });
-  await page.waitForFunction(() => !!window.__GRAPHYSX__ && !!window.__GRAPHYSX_CONTENT__, { timeout: SMOKE_TIMEOUT });
-
-  out.compose = await page.evaluate(async () => {
-    const created = await window.__GRAPHYSX_CONTENT__.composeArchiveWorld1();
-    return created.ok ? { ok: true, provenance: Boolean(created.provenance) } : { ok: false, error: created.error };
+  await page.goto(new URL("?intro=0", BASE).href);
+  await page.click(".gx-go-games");
+  await page.click('.gx-shelf [data-collection="archive"]');
+  await page.click('[data-course-id="archive-world1"]');
+  await page.waitForFunction(() => {
+    const api = window.__GRAPHYSX__, models = api?.query({tag: "archive-mesh"}) ?? [];
+    return api?.state()?.world.id === "archive-world1" && models.length === 5 &&
+      models.every(model => model.asset?.status === "ready" &&
+        model.physics?.collider?.effective === (model.id === "world1-elevator" ? "convex-hull" : "trimesh"));
   });
-
-  // Meshes fetch asynchronously; wait for all six to be ready before judging anything.
-  await page
-    .waitForFunction(() => {
-      const models = window.__GRAPHYSX__.query({ tag: "archive-mesh" });
-      return models.length === 6 && models.every((m) => m.asset?.status === "ready");
-    }, null, { timeout: SMOKE_TIMEOUT })
-    .catch(() => {});
-
   out.run = await page.evaluate(() => {
-    const api = window.__GRAPHYSX__;
-    const host = window.__GRAPHYSX_HOST__;
-
-    const models = api.query({ tag: "archive-mesh" });
-    const terrain = host.world.getEntityObject("world1-terrain");
-    const materialNames = [];
-    terrain.traverse(mesh => {
-      if (!mesh.isMesh) return;
-      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-        materialNames.push({ name: material.name, textured: Boolean(material.map) });
-      }
-    });
-    const status0 = api.rules.status();
-    const entityCount = api.state().entities.length;
-
-    // --- the descent, on physics alone ------------------------------------------------
+    const {api, world} = window.__GRAPHYSX_HOST__;
     api.pause(true);
-    const ballY = () => api.query({ ids: ["world1-ball"] })[0].position[1];
-    const startY = ballY();
-    let checkpointsAt = [];
-    for (let i = 0; i < 600; i++) {
-      api.step(1 / 60);
-      const idx = api.rules.status().checkpointIndex;
-      if (idx > checkpointsAt.length) checkpointsAt.push({ step: i, y: Math.round(ballY() * 100) / 100 });
+    api.rules.reset();
+    const models = api.query({tag: "archive-mesh"});
+    const materialNames = new Set();
+    let triangles = 0;
+    for (const model of models) {
+      world.getEntityObject(model.id).traverse(mesh => {
+        if (!mesh.isMesh) return;
+        triangles += mesh.geometry.index.count / 3;
+        for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+          if (material.map) materialNames.add(material.name);
+        }
+      });
     }
-    const descent = {
-      startY,
-      endY: Math.round(ballY() * 100) / 100,
-      checkpointIndex: api.rules.status().checkpointIndex,
-      checkpointsAt,
-      // Rest = the slab field caught it somewhere real, not the catch floor at -29.2.
-      restedAbove: ballY() > -20,
-      velocity: Math.abs(api.query({ ids: ["world1-ball"] })[0].physics.linearVelocity[1]),
+    const ball = () => api.query({ids: ["world1-ball"]})[0];
+    const position = id => api.query({ids:[id]})[0].position;
+    const state = () => ({t: api.state().elapsedSeconds, p: ball().position, v: ball().physics.linearVelocity,
+      gate: api.rules.status().checkpointIndex, phase: api.rules.status().phase, lift: position("world1-elevator")});
+    const trace = [state()];
+    const tick = (n = 1) => { for (let i = 0; i < n; i++) api.step(1/60); };
+    const until = (condition, frames) => {
+      for (let i = 0; i < frames && !condition(); i++) tick();
+      trace.push(state());
+      return condition();
     };
-
-    // --- the elevator genuinely moves --------------------------------------------------
-    const elevatorBefore = api.query({ ids: ["world1-elevator-body"] })[0].position[1];
-    const visualBefore = api.query({ ids: ["world1-elevator"] })[0].position[1];
-    for (let i = 0; i < 150; i++) api.step(1 / 60);
-    const elevatorAfter = api.query({ ids: ["world1-elevator-body"] })[0].position[1];
-    const visualAfter = api.query({ ids: ["world1-elevator"] })[0].position[1];
-
-    // --- bloom + markerless light are live scene data ----------------------------------
-    const post = api.state().environment.post;
-    const envelope = api.state().environment.envelope;
-
-    // --- finish (teleport is fine here: the descent proved the world) ------------------
-    const finish = api.query({ ids: ["world1-finish-gate"] })[0];
-    api.update("world1-ball", { transform: { position: finish.position } });
-    api.step(1 / 60);
-    const finalStatus = api.rules.status();
-
-    // --- document round-trip ------------------------------------------------------------
-    const doc = api.exportDocument();
-    const reloaded = api.load(doc);
-    api.pause(false);
-
-    return {
-      entityCount,
-      modelsReady: models.length === 6 && models.every((m) => m.asset?.status === "ready"),
-      armed: { checkpoints: status0.checkpointCount, collectibles: status0.collectibleCount, phase: status0.phase },
-      descent,
-      elevatorMoved: Math.abs(elevatorAfter - elevatorBefore),
-      elevatorVisualError: Math.abs((elevatorAfter - elevatorBefore) - (visualAfter - visualBefore)),
-      materialNames,
-      bloom: post?.bloom?.strength ?? null,
-      envelopeFar: envelope?.cameraFar ?? null,
-      finalPhase: finalStatus.phase,
-      docCarriesRules: Boolean(doc.rules),
-      reloadOk: reloaded.ok,
-      reloadEntityCount: api.state().entities.length,
+    const push = direction => {
+      const result = api.interact("world1-ball", "push-" + direction);
+      if (!result.ok) throw Error(result.error);
     };
-  });
-
-  await page.waitForFunction(() => window.__GRAPHYSX__.query({tag: "archive-mesh"}).every(model=>model.asset?.status==="ready"));
-  await page.evaluate(() => {
-    const {api,world} = window.__GRAPHYSX_HOST__;
+    // The same four interactions are exposed to the player via the game HUD.
+    // Regulate their cadence towards a waypoint without moving the ball directly.
+    const steer = (target, limit = 4.5) => {
+      const b = ball(), v = b.physics.linearVelocity;
+      for (const [axis, plus, minus] of [[0,"east","west"],[2,"south","north"]]) {
+        const desired = Math.max(-limit, Math.min(limit, (target[axis] - b.position[axis]) * 1.6));
+        const error = desired - v[axis];
+        if (Math.abs(error) > .9) push(error > 0 ? plus : minus);
+      }
+    };
+    const drive = (target, condition, frames, limit) => {
+      for (let i=0; i<frames && !condition(); i+=5) { steer(target, limit); tick(5); }
+      trace.push(state()); return condition();
+    };
+    const initial = api.rules.status(), entityCount = api.state().entities.length;
+    const first = position("world1-hole-gate-1"), second = position("world1-hole-gate-2");
+    const elevatorStart = position("world1-elevator");
+    const firstLanded = until(() => api.rules.status().checkpointIndex === 1 && ball().position[1] < -4 && Math.abs(ball().physics.linearVelocity[1]) < .3, 180);
+    const lowerReached = drive(second, () => api.rules.status().checkpointIndex === 2, 360);
+    const onLift = drive(second, () => {
+      const b = ball(), lift = position("world1-elevator");
+      return Math.abs(b.position[1] - lift[1] - .635) < .2 && Math.abs(b.physics.linearVelocity[1]) < .5;
+    }, 160, 2);
+    // Settle above the lower landing; the rider stays on the moving source platform.
+    const settled = drive(second, () => Math.abs(ball().physics.linearVelocity[0]) < .5 && Math.abs(ball().physics.linearVelocity[2]) < .5, 60, 1);
+    const docked = until(() => Math.abs(position("world1-elevator")[2] - elevatorStart[2]) > 18.9, 1300);
+    const dock = state();
+    const carriedDistance = Math.abs(dock.p[2] - second[2]);
+    const onDeck = drive([second[0], 0, dock.lift[2] - 9], () => ball().position[2] < dock.lift[2] - 7, 310, 4);
+    const finish = position("world1-finish-gate");
+    const crossing = drive([second[0], 0, finish[2]], () => Math.abs(ball().position[2] - finish[2]) < .7 && Math.abs(ball().physics.linearVelocity[2]) < 1, 400, 5);
+    const win = drive(finish, () => api.rules.status().phase === "complete", 900, 7);
+    const visual = world.getEntityObject("world1-elevator").position.toArray();
+    const queried = position("world1-elevator");
+    const visualError = Math.hypot(...visual.map((v,i) => v - queried[i]));
+    const doc = api.exportDocument(), reloaded = api.load(doc);
     api.pause(true);
-    const center = world.getEntityObject("world1-terrain").position;
-    window.__GRAPHYSX_HOST__.frameView([center.x-66, center.y+52, center.z-60], center.toArray(), 0);
+    return { entityCount, models: models.map(m => ({id:m.id, collider:m.physics.collider.effective})),
+      triangles, materialNames:[...materialNames].sort(), initial: {checkpoints:initial.checkpointCount, collectibles:initial.collectibleCount},
+      openingSeparation: Math.abs(first[0] - second[0]), firstLanded, lowerReached, onLift, settled, docked, carriedDistance,
+      onDeck, crossing, win, visualError, trace, docCarriesRules:Boolean(doc.rules), reloadOk:reloaded.ok,
+      reloadEntityCount:api.state().entities.length };
+  });
+  await page.waitForFunction(() => window.__GRAPHYSX__.query({tag:"archive-mesh"}).length === 5 &&
+    window.__GRAPHYSX__.query({tag:"archive-mesh"}).every(model=>model.asset?.status==="ready" && model.physics?.collider?.effective !== "pending"));
+  await page.evaluate(() => {
+    const host = window.__GRAPHYSX_HOST__;
+    host.chaseTargetId = null;
+    host.frameView([-45, 46, -27], [15, -12, 30], 0);
   });
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-  await page.screenshot({ path: path.join(ART, "world1.png"), fullPage: false });
-} catch (e) {
-  out.fatal = String(e);
-} finally {
-  await browser.close();
-}
-
-out.consoleErrors = consoleErrors;
-out.pageErrors = pageErrors;
-console.log(JSON.stringify(out, null, 2));
-
-const r = out.run ?? {};
-const ok =
-  !out.fatal &&
-  out.compose?.ok === true &&
-  r.modelsReady === true &&
-  r.armed?.checkpoints === 2 &&
-  r.armed?.collectibles === 0 &&
-  r.armed?.phase === "running" &&
-  r.descent?.checkpointIndex === 2 &&
-  r.descent?.restedAbove === true &&
-  typeof r.descent?.velocity === "number" && r.descent.velocity < 0.5 &&
-  r.elevatorMoved > 0.4 &&
-  r.elevatorVisualError < .002 &&
-  r.materialNames?.length === 4 &&
-  r.materialNames.every(material => material.textured) &&
-  r.bloom === 0.55 &&
-  r.envelopeFar === 420 &&
-  r.finalPhase === "complete" &&
-  r.docCarriesRules === true &&
-  r.reloadOk === true &&
-  r.reloadEntityCount === r.entityCount &&
-  consoleErrors.length === 0 && pageErrors.length === 0;
-process.exit(ok ? 0 : 1);
+  await page.screenshot({path:path.join(ART,"world1.png")});
+  const r = out.run;
+  assert.equal(r.models.length,5);
+  assert.equal(r.triangles,528);
+  assert.deepEqual(r.materialNames,["Material.002","Material.003","Material.004","Material.004.000"]);
+  assert.deepEqual(r.initial,{checkpoints:2,collectibles:0});
+  assert.ok(r.openingSeparation > 11 && r.openingSeparation < 12);
+  for (const step of ["firstLanded","lowerReached","onLift","settled","docked","onDeck","crossing","win"]) assert.equal(r[step],true,step);
+  assert.ok(r.carriedDistance > 17, "The ball rode the elevator");
+  assert.ok(r.visualError < .002);
+  assert.equal(r.docCarriesRules,true);
+  assert.equal(r.reloadOk,true);
+  assert.equal(r.reloadEntityCount,r.entityCount);
+  assert.deepEqual(errors,[]);
+  out.passed = true;
+} catch (error) { out.fatal = String(error); await page.screenshot({path:path.join(ART,"world1-failure.png")}).catch(()=>{}); }
+finally { await browser.close(); }
+console.log(JSON.stringify({...out,errors},null,2));
+process.exit(out.passed ? 0 : 1);
