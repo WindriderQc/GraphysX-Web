@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-census/v1",
-  "reviewed": "2026-12-20",
+  "reviewed": "2026-12-21",
   "source": {
     "path": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
     "date": "2026-07-18",
@@ -42,7 +42,7 @@
     },
     {
       "title": "7. Matériel et protocoles",
-      "work": "Deux variantes Atmel sont retrouvées. Le banc de la carte RTC rejoue le ping, l’horloge, le registre P1 et les huit alarmes de Test.rar. Retrouver le firmware COMOK exact, qualifier les réponses et transports réels de SerialComm et ArduinoCtrl, puis confirmer broches, sonar, alarmes, horloge et mécanique sur banc. Le Studio conserve l’état visuel du banc.",
+      "work": "Les deux scènes Unity rejouent des échanges hors ligne. Les horaires de CubX alimentent sur demande la simulation de Test.rar avec huit alarmes et un agenda sur 24 h. Retrouver le firmware COMOK exact, qualifier les réponses et transports réels de SerialComm et ArduinoCtrl, puis confirmer broches, sonar, alarmes, horloge et mécanique sur banc. Le Studio conserve l’état visuel du banc.",
       "references": ["REVIVAL_DEVICE_LAB.md", "UNITY_DEVICE_SCENES.md", "CUBX_ATMEL.md"]
     },
     {
@@ -636,7 +636,7 @@
         "datedFinding": "CubX/Earth/clock/domotic composition has a browser preview; the older 16-TVA CubXActor family now has a separate exact-geometry/timing inspector with all eight click meshes and the broken eighth actor slot preserved"
       },
       "disposition": "mapped-current",
-      "current": "L’accueil Atmel reprend l’horloge, les horaires et les voyants simulés. L’atelier permet de parcourir les 16 animations et de composer du texte avec les 36 caractères. Le Studio reçoit une animation, une pose ou le texte seul.",
+      "current": "L’accueil Atmel reprend l’horloge, les horaires et les voyants simulés. Un transfert Web prépare les deux horaires pour la carte RTC virtuelle. L’atelier permet de parcourir les 16 animations et de composer du texte avec les 36 caractères. Le Studio reçoit une animation, une pose ou le texte seul.",
       "remaining": "Retrouver les appels des huit études et de WriteString dans un hôte. Confirmer le transport des programmes et la réception sur carte.",
       "implementation": [
         "src/cubx-atmel-scene.ts",
@@ -655,6 +655,7 @@
       ],
       "verification": [
         "scripts/smoke-cubx-atmel.mjs",
+        "scripts/smoke-device-replay.mjs",
         "scripts/smoke-cubx-workshop.mjs",
         "test/cubx-workshop.test.mjs"
       ]
@@ -807,10 +808,13 @@
         "datedFinding": "One simulation-first best-version lab now has the source-sized live gamepad monitor, five serial profiles, exact robot frames, 182-point sonar sweep, eight I/O channels, four HHMM schedules, and repaired MeArm values. Physical Web Serial remains permission-gated and disabled pending hardware QA; no port is scanned or opened automatically"
       },
       "disposition": "mapped-current",
-      "current": "Les six profils du laboratoire sont accessibles en simulation dans Archives. La carte RTC rejoue le ping et les huit alarmes du firmware retrouvé. Le banc 3D conserve un instantané éditable et sauvegardable dans le Studio.",
+      "current": "Les six profils du laboratoire sont accessibles en simulation dans Archives. SerialComm et ArduinoCtrl rejouent des échanges importables pas à pas. La carte RTC rejoue le ping et les huit alarmes du firmware retrouvé avec les horaires de CubX en option. Le banc 3D conserve un instantané éditable et sauvegardable dans le Studio.",
       "remaining": "Qualifier la réception physique, le firmware COMOK exact, le circuit Atmel, les timings et la mécanique. Les anciennes alarmes par paires et les réponses synthétiques du prototype Web restent identifiées.",
       "implementation": [
         "src/input-device-lab.ts",
+        "src/device-replay.ts",
+        "src/device-replay-panel.ts",
+        "src/device-lab-unity-app.ts",
         "src/device-lab-input.ts",
         "src/device-lab-app.ts",
         "src/device-lab-scene.ts",
@@ -829,6 +833,8 @@
       ],
       "verification": [
         "test/device-lab.test.mjs",
+        "test/device-replay.test.mjs",
+        "scripts/smoke-device-replay.mjs",
         "scripts/audit-atmel-rtc.mjs",
         "scripts/smoke-device-lab.mjs"
       ]

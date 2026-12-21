@@ -42,7 +42,7 @@ const hex = (bytes: number[]): string => bytes.map((value) => clampByte(value).t
 const asciiHex = (value: string): string => hex(Array.from(value, (character) => character.charCodeAt(0)));
 
 export class InputDeviceLab {
-  private readonly rtc = new AtmelRtc();
+  private rtc = new AtmelRtc();
   private state: DeviceLabState = {
     transport: "simulation",
     hardwareAvailable: false,
@@ -209,6 +209,14 @@ export class InputDeviceLab {
   testRtcOutput(index: number, on: boolean): boolean {
     if (!Number.isInteger(index) || index < 0 || index > 7) return this.block("Invalid Atmel IO index");
     return this.sendRtcFrame((on ? "D" : "E") + String.fromCharCode(index), `Atmel RTC · essai IO ${index}`);
+  }
+
+  loadReplay(board?: AtmelRtc, lamp?: boolean): void {
+    if (board && this.state.profile === "atmel-rtc") this.rtc = board;
+    if (this.state.profile === "mearm") this.state.meArm.started = lamp ?? false;
+    this.state.armed = false;
+    this.state.log = [];
+    this.info("Offline replay · see exchange history");
   }
 
   advanceRtc(minutes: number): boolean {

@@ -222,3 +222,11 @@ including its 133 browser assertions, on e56fb89. The three optional GPU recepti
 unrun. This is composite per-revision coverage, not a claim that the original full batch
 was green. Local receipts and the complete build comparison are retained under
 `output/archive-continuation/`; final CI and public reception are separate delivery proof.
+
+## Des afficheurs au banc RTC
+
+Dans **Régler les afficheurs**, **Rejouer ces horaires sur la carte simulée** prépare un programme local que l’on peut modifier puis exécuter. Le lien transmet uniquement les cinq heures affichées dans son fragment. Il laisse l’aperçu local et l’historique d’édition indépendants du registre de la carte.
+
+Dans `AtmelCubx/AtmelCubx/CubXScene.cpp` de GraphysX `f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25`, les affectations à `stAtmelIO[0].stAlarm` (lumière, lignes 330 et 372) et `[1]` (ventilateur, 381 et 390) **sont commentées**. Le transfert est un ajout Web inspiré de ces indices. [Empreinte du C++](../scripts/fixtures/device-lab/sources.json).
+
+Le programme interroge la carte avec P, désactive l’alarme initiale avant de régler S, puis envoie deux C. Deux heures égales désactivent le créneau. Dans `Test.rar`, `Test/Main.c` initialise réellement P1 à 1. `vSetAlarm` et `vCheckAlarm` commandent les bits actifs bas au passage des minutes de début puis de fin. Programmer au milieu d’une plage ne force donc pas son état. L’agenda des huit sorties présente les prochaines 24 h et groupe les changements simultanés. Un saut traverse chaque minute, y compris minuit. [Sources des deux variantes](../src/content/atmel-rtc-source.json). Les commandes directes de l’autre firmware restent distinctes.

@@ -1,6 +1,9 @@
 import type { PlatformHost } from "./platform-host";
 import { Raycaster, Vector2, Vector3, type Object3D } from "three";
 import { visibleSceneBounds } from "./visible-scene-bounds";
+import { mountReplay } from "./device-replay-panel";
+import { cubxProgram } from "./device-replay";
+import { rtcAgenda } from "./atmel-rtc";
 import { InputDeviceLab, DEVICE_PROFILES, type DeviceProfileId, type RobotCommand, type ServoId } from "./input-device-lab";
 import { ATMEL_IO_STRIP, atmelIoImageId, buildDeviceBench, deviceBenchCommands, DEVICE_IMAGES, DEVICE_SOURCE, DEVICE_SOURCE_PREVIOUS, DEVICE_WORLD } from "./device-lab-scene";
 import { labInput, type LabInput } from "./device-lab-input";
@@ -43,6 +46,8 @@ function mountDeviceBench(root: HTMLElement, host: PlatformHost, onHome: () => v
       <legend>Carte RTC de mars 2003</legend>
       <output data-rtc-display class="gx-device-rtc-display" aria-live="polite"></output>
       <div class="gx-device-io gx-device-pins">${initialRtc.outputs.map((_, i) => `<span data-rtc-pin="${i}"></span>`).join("")}</div>
+      <details class="gx-replay"></details>
+      <details><summary>Aller à une alarme · prochaines 24 h</summary><div data-rtc-agenda class="gx-device-actions"></div></details>
       <div class="gx-device-clock"><label>Heure de la carte <input type="time" data-rtc-clock value="18:00"></label><button data-rtc-set>Régler</button></div>
       <div class="gx-device-actions"><button data-rtc-step="1">+1 min</button><button data-rtc-step="60">+1 h</button></div>
       <div class="gx-device-schedule">
@@ -104,6 +109,17 @@ function mountDeviceBench(root: HTMLElement, host: PlatformHost, onHome: () => v
     for (const [i, on] of s.io.entries()) { const b = el<HTMLButtonElement>(`[data-device-io="${i}"]`); b.setAttribute("aria-pressed", String(on)); b.querySelector("span")!.textContent = on ? "ON" : "OFF"; b.querySelector("img")!.src = url(on ? DEVICE_IMAGES.opened : DEVICE_IMAGES.closed); }
     for (const [i, schedule] of s.schedules.entries()) { const b = el(`[data-device-schedule="${i}"]`); b.textContent = schedule.enabled ? "Désactiver" : "Activer"; b.setAttribute("aria-pressed", String(schedule.enabled)); }
     const clock = s.rtc.clock;
+    if (s.profile === "atmel-rtc") {
+      const agenda = el("[data-rtc-agenda]");
+      agenda.replaceChildren(...rtcAgenda(clock, s.rtc.alarms).map(({ minutes, label }) => {
+        const button = document.createElement("button");
+        button.textContent = label;
+        button.disabled = !owned();
+        button.onclick = () => act(() => lab.advanceRtc(minutes));
+        return button;
+      }));
+      if (!agenda.childElementCount) agenda.textContent = "Aucune alarme active.";
+    }
     el("[data-rtc-display]").textContent = `${clock.slice(0, 2)}:${clock.slice(2)} · P1 0x${s.rtc.portP1.toString(16).padStart(2, "0").toUpperCase()}`;
     for (const [i, on] of s.rtc.outputs.entries()) {
       const pin = el(`[data-rtc-pin="${i}"]`);
@@ -169,6 +185,13 @@ function mountDeviceBench(root: HTMLElement, host: PlatformHost, onHome: () => v
   };
   loadRtcAlarm();
   rtcSlot.onchange = loadRtcAlarm;
+  mountReplay(el<HTMLDetailsElement>(".gx-replay"), "atmel-rtc", () => owned() && lab.getState().profile === "atmel-rtc",
+    result => act(() => {
+      lab.loadReplay(result.rtc);
+      loadRtcAlarm();
+      const time = result.rtc.getState().clock;
+      el<HTMLInputElement>("[data-rtc-clock]").value = time.slice(0, 2) + ":" + time.slice(2);
+    }), cubxProgram(location.hash));
   el("[data-rtc-program]").onclick = () => act(() => lab.programRtcAlarm(Number(rtcSlot.value), rtcStart.value.replace(":", ""), rtcStop.value.replace(":", ""), rtcEnabled.checked));
   el("[data-rtc-set]").onclick = () => act(() => {
     const [hours, minutes] = el<HTMLInputElement>("[data-rtc-clock]").value.split(":").map(Number);

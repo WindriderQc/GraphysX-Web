@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-12-20",
+  "updated": "2026-12-21",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -345,6 +345,7 @@
         "MeArmUnity firmware confirms x/c/v stale assignments and A/a LED semantics.",
         "The prior Web lab was a 2D dashboard; the editable 3D bench remains a disclosed current adaptation.",
         "Two distinct native Unity compositions retain their source hierarchy, poses, primitive materials, cameras and simulated script bindings.",
+        "Local trace replay drives Unity detection, CSV and sonar reads, line-gated LED commands and an opt-in CubX transfer to RTC slots 0 and 1.",
         "ArduinoCtrl serializes four servo overrides to -1; no servo command is invented and CommCheck has no native click action."
       ],
       "remaining": [
@@ -355,6 +356,8 @@
       ],
       "verification": [
         "test/device-lab.test.mjs",
+        "test/device-replay.test.mjs",
+        "scripts/smoke-device-replay.mjs",
         "scripts/smoke-device-lab.mjs",
         "test/unity-devices.test.mjs",
         "scripts/smoke-device-lab-unity.mjs",
@@ -753,7 +756,7 @@
       "id": "device-integration",
       "state": "hardware-unverified",
       "evidence": "docs/REVIVAL_DEVICE_LAB.md",
-      "next": "The Atmel RTC simulator traces the ping, clock, eight alarms and output latch of the recovered Test.rar firmware. Exact COMOK firmware, physical reception and mechanics remain open."
+      "next": "Compare recorded exchanges against offline Unity replays and confirm the proposed CubX slot mapping on an identified RTC board. Exact COMOK firmware, physical reception and mechanics remain open."
     },
     {
       "id": "native-rendering",

@@ -542,7 +542,7 @@ comportements dont l’origine demeure incertaine. [Recensement](REVIVAL_CENSUS.
 
 L’[étude d’animation des émetteurs](EMITTER_ANIMATION_REVIVAL.md) rejoint la bibliothèque TV3D avec 34 variantes, 64 émetteurs sources, 15 DDS décodés dont deux éditions SDK, et son JPEG original. Les clés d’émetteur ont une adaptation temporelle explicite. Les trois images procédurales optionnelles gardent des identifiants distincts. Le relevé initial consigne les 496 chemins de conteneurs, les erreurs et le périmètre inspecté.
 
-Le [laboratoire Unity](UNITY_DEVICE_SCENES.md) retrouve les compositions **SerialComm** et **ArduinoCtrl** : 6 et 16 GameObjects, poses et caméras natives, cube cliquable, témoins et entrées de manette simulées, puis instantanés éditables dans le Studio. Le banc moderne reste séparé. Les adaptations Canvas/éclairage et les limites matérielles sont explicites; les 54 identités historiques restent le même recensement.
+Le [laboratoire Unity](UNITY_DEVICE_SCENES.md) retrouve les compositions **SerialComm** et **ArduinoCtrl** : 6 et 16 GameObjects, poses et caméras natives, cube cliquable, témoins et entrées de manette simulées, puis instantanés éditables dans le Studio. La [relecture locale](REVIVAL_DEVICE_LAB.md) teste les réponses fragmentées, le CSV, le sonar brut et les commandes de lampe. Le banc moderne accepte les horaires de CubX et déroule les alarmes sur 24 h. Les adaptations Canvas/éclairage et les limites matérielles sont explicites; les 54 identités historiques restent le même recensement.
 
 - **Découvert** : un fichier ou comportement a été identifié, avec chemin et empreinte.
 - **À examiner** : sa composition, ses liens ou son équivalent actuel restent à établir.
