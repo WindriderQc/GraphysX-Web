@@ -878,7 +878,7 @@ function paintPanel(): void {
   context.fillText(`${fps ?? "–"} images/s (cible ${target}) · pire ${reading.worstMs ?? "–"} ms`, 36, 118);
   context.fillStyle = "#c9d3ee";
   context.fillText(`${clockWords()} · Soleil au zénith : ${latLonWords(subsolar)}`, 36, 166);
-  context.fillText(`Nuages : ${cloudWords()} · Station : ${stationWords()}`, 36, 214);
+  context.fillText(`Nuages : ${cloudWords()} · Station : ${stationWords()}`, 36, 214, panelCanvas.width - 72);
   const sources = hands ? `${hands} main${hands > 1 ? "s" : ""}` : controllers ? `${controllers} manette${controllers > 1 ? "s" : ""}` : "aucune main";
   const orbitSummary = satellites.summary();
   context.fillText(`${sources} · ${pinches} pincement${pinches > 1 ? "s" : ""} · ${orbitSummary.count} satellite${orbitSummary.count > 1 ? "s" : ""}`, 36, 262);
