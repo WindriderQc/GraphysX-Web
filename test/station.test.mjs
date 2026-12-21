@@ -430,3 +430,12 @@ test("the ISS uses the newest matching Core observation and never falls back to 
   assert.equal(await readIssTle("sbqc"), "standalone");
   assert.equal(fetch.mock.calls[4].arguments[0], ISS_TLE_URL);
 });
+
+test("Saturn's rings: the ring's colour says whose job it is", async () => {
+  const { ringColour, RING_COLOURS, orbitRadius } = await importBrowserModule(new URL("../src/station/station-data.ts", import.meta.url));
+  assert.equal(ringColour({ scope: "fleet", hostId: null }), RING_COLOURS.fleet);
+  assert.equal(ringColour({ scope: "host", hostId: "ugalien" }), RING_COLOURS.ugalien);
+  assert.equal(ringColour({ scope: "host", hostId: "inconnu" }), "#9aa8be");
+  assert.notEqual(RING_COLOURS.ugfrank, RING_COLOURS.ugbrutal);
+  assert.ok(orbitRadius({ scope: "host", cadenceSeconds: 604800 }) <= 0.25, "a machine's rings stay close to its module");
+});

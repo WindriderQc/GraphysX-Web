@@ -198,8 +198,26 @@ export function cadenceRank(cadenceSeconds: number | null): number {
 /** Orbit radius in metres around a module (host scope) or the whole station (fleet scope). */
 export function orbitRadius(satellite: Pick<OrbitSatellite, "scope" | "cadenceSeconds">): number {
   const rank = cadenceRank(satellite.cadenceSeconds);
-  return satellite.scope === "host" ? 0.17 + rank * 0.17 : 0.95 + rank * 0.65;
+  // Host rings stay tight around their module (they share the station's plane with the
+  // neighbours'); fleet rings circle the whole station, wider.
+  return satellite.scope === "host" ? 0.13 + rank * 0.12 : 0.95 + rank * 0.65;
 }
+/**
+ * Ring colours (third design pass, "Saturn's rings"): the ring says whose job it is, the
+ * satellite's own colour says how its last run went.
+ */
+export const RING_COLOURS: Readonly<Record<string, string>> = {
+  ugfrank: "#4fb3ff",
+  ugalien: "#b48cff",
+  ugbrutal: "#ffa24f",
+  devx: "#7cf0c8",
+  fleet: "#f3e6b0",
+};
+export function ringColour(satellite: Pick<OrbitSatellite, "scope" | "hostId">): string {
+  if (satellite.scope === "fleet" || !satellite.hostId) return RING_COLOURS.fleet;
+  return RING_COLOURS[satellite.hostId] ?? "#9aa8be";
+}
+
 /** Visual period in seconds: frequent jobs circle fast and close, rare ones slow and far. */
 export function orbitPeriod(satellite: Pick<OrbitSatellite, "cadenceSeconds">): number {
   return 18 + cadenceRank(satellite.cadenceSeconds) * 160;

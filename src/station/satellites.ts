@@ -2,7 +2,7 @@ import {
   BoxGeometry, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Line, LineBasicMaterial, Mesh,
   MeshStandardMaterial, PlaneGeometry, type Object3D, Vector3,
 } from "three";
-import { idHash, orbitPeriod, orbitRadius, type OrbitResult, type OrbitSatellite } from "./station-data";
+import { idHash, orbitPeriod, orbitRadius, ringColour, type OrbitResult, type OrbitSatellite } from "./station-data";
 
 /**
  * The satellites: one per recurring job of Core's orbit-live contract. A job that touches only
@@ -82,8 +82,10 @@ export function createSatellites(stationRoot: Object3D, anchorOf: (hostId: strin
     const hash = idHash(satellite.id);
     const pivot = new Group();
     pivot.name = `Station.Satellite:${satellite.id}`;
-    // A stable tilt per job so orbits around the same centre do not overlap.
-    pivot.rotation.set((hash * 2 - 1) * 0.9, hash * Math.PI * 2, (idHash(`${satellite.id}#z`) * 2 - 1) * 0.5);
+    // Saturn's rings (second headset test: "a ball of spaghetti"): every ring lies flat in the
+    // station's plane, fleet rings around the station, a machine's rings around its module.
+    // Only the starting angle differs, so rings of the same cadence do not stack satellites.
+    pivot.rotation.set(0, hash * Math.PI * 2, 0);
     const radius = orbitRadius(satellite);
     const material = new MeshStandardMaterial({ color: "#d9dee8", emissive: COLOURS.unknown, emissiveIntensity: 0.9, roughness: 0.4, metalness: 0.5, side: DoubleSide });
     const body = new Group();
@@ -114,8 +116,8 @@ export function createSatellites(stationRoot: Object3D, anchorOf: (hostId: strin
     colour.set(COLOURS[key]);
     entry.material.emissive.copy(colour);
     entry.material.wireframe = key === "unobserved" || key === "stale";
-    entry.pathMaterial.color.copy(colour);
-    entry.pathMaterial.opacity = key === "stale" ? 0.15 : 0.4;
+    entry.pathMaterial.color.set(ringColour(satellite));
+    entry.pathMaterial.opacity = key === "stale" ? 0.12 : key === "unobserved" ? 0.22 : 0.5;
   }
 
   return {
