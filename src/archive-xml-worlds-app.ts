@@ -22,7 +22,7 @@ export function mountXmlWorlds(root:HTMLElement,host:PlatformHost,onHome:()=>voi
   <label class="gx-revival-model-picker">Examiner un objet<select data-xml-object aria-label="Objet du XML"></select></label>
   <div class="gx-revival-actions"><button type="button" data-xml-frame>Tout cadrer</button><button type="button" data-xml-isolate>Voir l’objet seul</button></div>
   <p class="gx-revival-status" data-xml-status role="status">Chargement des compositions…</p><p class="gx-revival-help">La composition reste figée à ses placements enregistrés. Les références non résolues sont conservées et signalées.</p>
-  <details data-xml-stockroom><summary>Les 5 scènes StockRoom</summary>
+  <details data-xml-stockroom><summary>Scènes StockRoom et BallZ2015 (${STOCKROOM_DOCUMENTS.length})</summary>
     <label class="gx-revival-model-picker">Document d’origine<select data-xml-stockroom-picker aria-label="Document StockRoom"></select></label>
     <p class="gx-revival-help">Ouvre le document complet avec ses modèles, ses corps physiques et les animations retrouvées dans le Studio.</p>
     <div class="gx-revival-actions"><button type="button" data-xml-stockroom-open>Modifier cette scène ↗</button><button type="button" data-xml-stockroom-download>XML d’origine ↓</button></div>

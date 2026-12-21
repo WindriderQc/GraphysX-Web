@@ -58,10 +58,15 @@ sélection et de lecture des scènes.
 
 Cette chaîne n'établit aucun déclenchement actif de BonedGate dans la course.
 Dans le profil [Suzanne2](https://graphysx.specialblend.ca/?app=native-games&profile=scene3d-suzanne2),
-le choix **BonedGate → Animation X · essai Web** lance le cycle Global d'origine
+le choix **BonedGate → Animation X · cadence TV3D** lance le cycle Global d'origine
 sur un collider cinématique au début de la partie. Le choix Maillage de la
 course garde le comportement précédent. Le cycle conserve ses 200 positions
 à 24 Hz et le seuil de deux anneaux, y compris dans le Studio.
+
+Une autre sauvegarde a ensuite révélé la fabrique active de Gate1.x, le même
+maillage local avec un clip de 250 clés. La mesure TV3D confirme également
+la cadence de l'X BonedGate. Les deux acteurs et la nouvelle étude du trajet
+World1 sont détaillés dans [BallZ2015 · acteurs et niveaux](BALLZ2015_ACTOR_LEVEL_REVIVAL.md).
 
 `BonedGateBody.x` contient exactement les mêmes 96 sommets, faces et matrice
 locale GateBlock que BonedGate.x, sans AnimationSet. Les deux X et leur

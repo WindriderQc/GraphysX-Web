@@ -54,6 +54,13 @@ internal static class ArchiveHostProbe {
     [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
     private delegate float GetFloat(IntPtr instance);
     [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate float AnimationLength(IntPtr actor, int animation);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate void SetBool(IntPtr instance, [MarshalAs(UnmanagedType.I1)] bool value);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    private delegate bool GetBool(IntPtr instance);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
     private delegate void SetFloat(IntPtr instance, float value);
     [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
     private delegate void Pose(IntPtr actor, float x, float y, float z);
@@ -102,6 +109,43 @@ internal static class ArchiveHostProbe {
             scene, -1, 40, 0, 40, 8, 6, "Suzanne1.Magician", false);
         if (mesh == IntPtr.Zero) throw new InvalidOperationException("Could not create the StockRoom billboard.");
         DumpMesh(mesh);
+    }
+
+    // Replay the actor constructor from BallZ2015.bckup/Actor.cpp and compare
+    // the two other X exports from the same gate family in the same engine.
+    private static void GateActor(IntPtr scene, string file) {
+        if (file != "Gate1.x" && file != "Suzanne1.DoorGate.x" && file != "BonedGate.x")
+            throw new ArgumentException("Expected an archived gate export.");
+        IntPtr actor = Import<CreateActor>("?CreateActor@CTVScene@@QAEPAVCTVActor@@PBD@Z")(scene, "Gate");
+        if (actor == IntPtr.Zero || !Import<LoadActor>("?LoadXFile@CTVActor@@QAE_NPBD_N1@Z")(actor, file, true, true))
+            throw new InvalidOperationException("Could not load the archived gate actor.");
+        Import<Pose>("?SetScale@CTVActor@@QAEXMMM@Z")(actor, 1, 1, 1);
+        Import<Pose>("?SetPosition@CTVActor@@QAEXMMM@Z")(actor, 0, 0, 0);
+        Import<SetBool>("?Enable@CTVActor@@QAEX_N@Z")(actor, true);
+        float speed = file == "Gate1.x" ? .005f : 1f;
+        Import<SetFloat>("?PlayAnimation@CTVActor@@QAEXM@Z")(actor, speed);
+        Import<SetBool>("?SetAnimationLoop@CTVActor@@QAEX_N@Z")(actor, false);
+        var advance = Import<SetFloat>("?UpdateEx@CTVActor@@QAEXM@Z");
+        var frame = Import<GetFloat>("?GetKeyFrame@CTVActor@@QAEMXZ");
+        var finished = Import<GetBool>("?IsAnimationFinished@CTVActor@@QAE_NXZ");
+        var count = Import<Count>("?GetAnimationCount@CTVActor@@QAEHXZ");
+        var current = Import<Count>("?GetCurrentAnimation@CTVActor@@QAEHXZ");
+        var length = Import<AnimationLength>("?GetAnimationLength@CTVActor@@QAEMH@Z");
+        var bones = Import<Count>("?GetBoneCount@CTVActor@@QAEHXZ");
+        var name = Import<BoneName>("?GetBoneName@CTVActor@@QAEPADH@Z");
+        var matrix = Import<BoneMatrix>("?GetBoneMatrix@CTVActor@@QAE?AUcTV_3DMATRIX@@H_N@Z");
+        Console.WriteLine("animation,{0},{1},{2:R},{3:R}", count(actor), current(actor), length(actor, 0), speed);
+        int gate = -1;
+        for (int index = 0; index < bones(actor); index++)
+            if (Marshal.PtrToStringAnsi(name(actor, index)) == "GateBlock") gate = index;
+        if (gate < 0) throw new InvalidOperationException("Missing GateBlock frame.");
+        for (int sample = 0; sample <= 28; sample++) {
+            if (sample > 0) advance(actor, 500.0f);
+            Matrix pose;
+            matrix(actor, out pose, gate, true);
+            string[] entries = Array.ConvertAll(pose.Values(), n => n.ToString("R"));
+            Console.WriteLine("sample,{0},{1:R},{2},{3}", sample * .5, frame(actor), finished(actor) ? 1 : 0, String.Join(",", entries));
+        }
     }
 
     private static void DumpMesh(IntPtr mesh) {
@@ -162,6 +206,11 @@ internal static class ArchiveHostProbe {
         try {
             if (!Import<InitWindow>("?Init3DWindowed@CTVEngine@@QAE_NPAUHWND__@@_N@Z")(engine, window, false)) throw new InvalidOperationException("Could not initialize the hidden TV3D window.");
             Import<Construct>("??0CTVScene@@QAE@XZ")(scene);
+            if (args.Length == 2 && args[0] == "gate-actor") {
+                GateActor(scene, args[1]);
+                Import<Proc>("??1CTVScene@@QAE@XZ")(scene);
+                return 0;
+            }
             if (args.Length == 1 && args[0] == "teapot") {
                 Teapot(scene);
                 Import<Proc>("??1CTVScene@@QAE@XZ")(scene);

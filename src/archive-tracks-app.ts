@@ -11,11 +11,12 @@ export function mountArchiveTracks(root: HTMLElement, host: PlatformHost, onHome
   const { api } = host, previous = { title: document.title, orbit: host.orbitEnabled };
   let disposed = false, creating = false, loaded = false, foreign = false, framed = false, ready = false, pendingDrop = false, resumeDrop = false, notice = "", sampled = 0;
   let source: TrackSource | null = null, selected = "slide1-atmel-active", view: TrackView = "source";
+  const requestedTrack = new URLSearchParams(location.search).get("track");
   const abort = new AbortController(), compact = matchMedia("(max-width:740px)");
   document.title = "BallZ · pistes retrouvées · GraphysX"; host.setOrbitEnabled(true); host.cancelCameraMove();
   const surface = document.createElement("div"); surface.className = "gx-revival";
   surface.innerHTML = `<header class="gx-revival-header"><button type="button" data-tracks-home>← Accueil</button><span>Archives / Pistes BallZ</span><button type="button" data-tracks-studio>Ouvrir dans le Studio ↗</button></header>
-    <section class="gx-revival-card" aria-labelledby="tracks-title"><p class="gx-revival-eyebrow">MODÈLES ET COMPOSITIONS D’ORIGINE</p><h1 id="tracks-title">Les pistes BallZ</h1><p class="gx-revival-lead">Sept maquettes retrouvées. Explore leurs reliefs et matériaux, compare les deux Slide 1, puis garde ta version dans le Studio.</p>
+    <section class="gx-revival-card" aria-labelledby="tracks-title"><p class="gx-revival-eyebrow">MODÈLES ET COMPOSITIONS D’ORIGINE</p><h1 id="tracks-title">Les pistes BallZ</h1><p class="gx-revival-lead">Huit maquettes retrouvées, dont Level 1 de BallZ2015. Explore leurs reliefs et matériaux, compare les deux Slide 1, puis garde ta version dans le Studio.</p>
     <label class="gx-revival-model-picker">Choisir une maquette<select data-tracks-select aria-label="Maquette BallZ"></select></label>
     <div class="gx-revival-views"><button type="button" data-tracks-source>Vue de la source</button><button type="button" data-tracks-compare>Comparer Slide 1</button></div>
     <div class="gx-revival-actions"><button type="button" data-tracks-frame>Tout cadrer</button><button type="button" data-tracks-drop>Lâcher la balle</button></div>
@@ -97,7 +98,9 @@ export function mountArchiveTracks(root: HTMLElement, host: PlatformHost, onHome
   const stopFrames = host.subscribeFrame(() => { if (disposed || performance.now() - sampled < 200) return; sampled = performance.now(); render(); if (ready && owned() && !framed) { framed = true; frame(); } });
   void fetch(TRACKS_SOURCE_URL, { signal: abort.signal }).then(async r => { if (!r.ok) throw Error("Source HTTP " + r.status); return await r.json() as TrackSource; }).then(data => {
     if (disposed || foreign) return;
-    source = data; creating = true; let result; try { result = api.create(buildBallzTracks(data)); } finally { creating = false; }
+    source = data;
+    if (requestedTrack && [...data.ids, "slide1-stockroom-revision"].includes(requestedTrack)) selected = requestedTrack;
+    creating = true; let result; try { result = api.create(buildBallzTracks(data, selected)); } finally { creating = false; }
     if (!result.ok) throw Error(result.error); loaded = true; host.applyEnvironment(); api.pause(true);
     for (const id of [...data.ids, "slide1-stockroom-revision"]) { const m = data.models.find(m => m.id === id)!; const option = document.createElement("option"); option.value = id; option.textContent = m.label; select.append(option); }
     const list = el<HTMLElement>("[data-tracks-evidence-list]");

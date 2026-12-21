@@ -1,6 +1,9 @@
 import type { AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 import source from "../server/ballz2015-host.json";
 import stockroom from "./content/ballz2015-stockroom.json";
+import actors from "./content/ballz2015-actors.json";
+import type { KeyframeTrackBehavior } from "./agent-world-motion";
+import { cubxScreensaverEntities } from "./scene3d-cubx-scene";
 import { BALLZ2015_LIFT, BALLZ2015_LIFT_FOOT, BALLZ2015_LIFT_TAG, ballz2015LiftPhysics, liftPositionAtNativeZ } from "./ballz2015-slider";
 
 export { BALLZ2015_LIFT, BALLZ2015_LIFT_TAG, BALLZ2015_LIFT_HALF_HEIGHT, BALLZ2015_FALL_Y } from "./ballz2015-slider";
@@ -13,6 +16,8 @@ export const BALLZ2015_STOCKROOM_PLANE = "ballz2015-stockroom-airplane";
 export const BALLZ2015_STOCKROOM_ZACK = "ballz2015-stockroom-magician";
 export const BALLZ2015_POSITION_TEXT = "ballz2015-position-text";
 export const BALLZ2015_HOST_ASSET_TAG = "ballz2015-host-asset";
+export const BALLZ2015_GATE_ACTOR = "ballz2015-gate-actor";
+export const BALLZ2015_CUBX_ACTOR = "ballz2015-cubx-actor";
 
 const reflect = ([x, y, z]: number[]): AgentWorldVector3 => [x, y, -z];
 const dimensions = ([width, height, depth]: number[]) => ({ width, height, depth });
@@ -72,7 +77,28 @@ function fire(): AgentWorldEntityDefinition {
 }
 
 export function ballz2015HostEntities(): AgentWorldEntityDefinition[] {
-  return [...elevator(), ...formation(), fire(), ...sceneProps(), ...stockroomAssembly()];
+  return [...elevator(), ...formation(), fire(), ...sceneProps(), ...stockroomAssembly(), ...sourceActors()];
+}
+
+export function ballz2015GateTrack(startSeconds = 0): KeyframeTrackBehavior {
+  return {
+    id: "ballz2015-gate1-x", type: "keyframes", durationSeconds: actors.gate.durationSeconds,
+    startSeconds, loop: actors.gate.loop, positions: actors.gate.positions as [number, number, number, number][],
+  };
+}
+
+function sourceActors(): AgentWorldEntityDefinition[] {
+  const track = ballz2015GateTrack();
+  const first = track.positions![0].slice(1) as AgentWorldVector3;
+  return [
+    {
+      id: BALLZ2015_GATE_ACTOR, type: "model", label: "Gate1.x · acteur d’origine",
+      asset: { url: actors.gate.url, format: "graphysx-mesh-json" },
+      transform: { position: first }, behaviors: [track], castShadow: true, receiveShadow: true,
+      tags: [BALLZ2015_GATE_ACTOR, BALLZ2015_HOST_ASSET_TAG],
+    },
+    ...cubxScreensaverEntities(BALLZ2015_CUBX_ACTOR, "CubX · acteur TVA", actors.cubx.position as AgentWorldVector3, actors.cubx.scale, BALLZ2015_CUBX_ACTOR),
+  ];
 }
 
 function stockroomAssembly(): AgentWorldEntityDefinition[] {

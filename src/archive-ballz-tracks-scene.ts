@@ -1,5 +1,5 @@
 import type { AgentWorldCommand, AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
-export const TRACKS_SOURCE_URL = "/assets/ports/archive-ballz-tracks.json";
+export const TRACKS_SOURCE_URL = "/assets/ports/archive-ballz-tracks-v2.json";
 export const TRACKS_WORLD_ID = "archive-ballz-tracks";
 export type TrackView = "source" | "compare" | "trial";
 type Bounds = { min: number[]; max: number[]; size: number[] };
@@ -13,17 +13,18 @@ export const trackRoot = (id: string) => "tracks-source-" + id;
 const reference = (m: TrackModel, id: string, parentId?: string): AgentWorldEntityDefinition => ({ id, parentId, type: "model", label: m.label, asset: { url: m.url, format: "graphysx-mesh-json", fitSize: Math.max(...m.bounds.size) }, transform: { position: reflect(center(m)) }, tags: ["archive", "source:" + m.source, "track:" + m.id] });
 
 /** Reversible presentation transform. Source poses and native vertex buffers stay intact. */
-export function buildBallzTracks(s: TrackSource): AgentWorldDefinition {
-  if (s.schema !== "graphysx.archive-ballz-tracks/v1" || s.ids.length !== 7) throw Error("Unknown BallZ source manifest");
+export function buildBallzTracks(s: TrackSource, selected = s.ids[0]): AgentWorldDefinition {
+  const sourceCount = s.schema === "graphysx.archive-ballz-tracks/v2" ? 8 : s.schema === "graphysx.archive-ballz-tracks/v1" ? 7 : 0;
+  if (!sourceCount || s.ids.length !== sourceCount || ![...s.ids, "slide1-stockroom-revision"].includes(selected)) throw Error("Unknown BallZ source manifest or selection");
   const entities: AgentWorldEntityDefinition[] = [
-    { id: "tracks-selection", type: "group", label: "Vue des archives BallZ", tags: ["archive", "tracks-view:source", "tracks-asset:" + s.ids[0]] },
+    { id: "tracks-selection", type: "group", label: "Vue des archives BallZ", tags: ["archive", "tracks-view:source", "tracks-asset:" + selected] },
     { id: "tracks-fill", type: "ambient-light", label: "Lumière de visite", material: { color: "#ffffff" }, intensity: 1.1 },
     { id: "tracks-key", type: "directional-light", label: "Lumière d’inspection", material: { color: "#ffffff" }, intensity: 2.2, transform: { position: [25, 40, 30] } },
   ];
   for (const id of [...s.ids, "slide1-stockroom-revision"]) {
     const m = model(s, id), rootId = trackRoot(id), p = m.host?.position ?? [0, 0, 0], scale = m.host?.scale ?? [1, 1, 1];
     const anchor = m.normalization?.anchor ?? center(m), factor = m.normalization?.displayScale ?? 24 / Math.max(...m.bounds.size);
-    entities.push({ id: rootId, type: "group", label: m.label + " · présentation", visible: id === s.ids[0], transform: { position: [-anchor[0] * factor, -anchor[1] * factor, anchor[2] * factor], scale: [factor, factor, factor] }, tags: ["archive", "adapted:reversible-display", "source-scale:" + factor] },
+    entities.push({ id: rootId, type: "group", label: m.label + " · présentation", visible: id === selected, transform: { position: [-anchor[0] * factor, -anchor[1] * factor, anchor[2] * factor], scale: [factor, factor, factor] }, tags: ["archive", "adapted:reversible-display", "source-scale:" + factor] },
       { id: rootId + "-pose", parentId: rootId, type: "group", label: (m.host?.position ? "Placement natif · " : "Repère local · ") + m.label, transform: { position: reflect(p), scale: vec(scale) }, tags: ["archive", m.host?.position && m.host.scale ? "source:host-pose" : "unestablished:host-pose"] },
       reference(m, rootId + "-model", rootId + "-pose"));
   }

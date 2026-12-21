@@ -17,33 +17,40 @@ async function output(relative, value) {
 }
 
 const documents = [];
-for (const [id, file, label, count] of [
+for (const [id, file, label, count, sourceRoot, pin] of [
   ["base-scene", "BaseScene.xml", "BaseScene · 18 blocs superposés", 18],
   ["test1", "test1.xml", "test1 · le cube d’essai", 1],
   ["suzanne1", "Suzanne1.xml", "Suzanne 1 · les objets XML", 2],
   ["suzanne2", "Suzanne2.xml", "Suzanne 2 · BonedGate", 3],
   ["suzanne1-backup", "Suzanne1bkp.xml", "Suzanne 1 · sauvegarde", 4],
+  ["suzanne1-v1-0", "Suzanne1.xml", "Suzanne 1 · atelier V1_0", 8, backup, "3e7424e371346b88da44fbbff1506dea2bb3bc18b76bc792ce41c01f4fa5228e"],
 ]) {
-  const bytes = await fs.readFile(path.join(stockroom, file));
+  const bytes = await fs.readFile(path.join(sourceRoot ?? stockroom, file));
+  if (pin) assert.equal(sha(bytes), pin, file);
   const text = bytes.toString("utf8");
   const active = text.replace(/<!--[\s\S]*?-->/g, "");
-  assert.equal([...active.matchAll(/<Obj3D\b/g)].length, count, file);
-  documents.push({ id, file, label, count, sha256: sha(bytes), bytes: bytes.length, xmlBase64: bytes.toString("base64") });
+  assert.equal([...active.matchAll(/<(?:Obj3D|Object3D)\b/g)].length, count, file);
+  documents.push({ id, file, label, count, sha256: sha(bytes), bytes: bytes.length, xmlBase64: bytes.toString("base64"), ...(sourceRoot === backup ? { root: "backup" } : {}) });
 }
 
 const models = [];
 const textures = new Set();
 const mirror = values => values.map((v, i) => i % 3 === 2 ? -v : v);
-for (const [name, sourceName, location, asset, aliases] of [
+for (const [name, sourceName, location, asset, aliases, pin] of [
   ["airplane", "Airplane/Airplane.x", stockroom, "archive-suzanne2-airplane", ["stockroom/airplane/airplane.x", "media/airplane/airplane.x"]],
   ["boned-gate", "BonedGate.x", stockroom, "archive-suzanne2-boned-gate", ["stockroom/bonedgate.x"]],
   ["piston-trigger", "Suzanne1.PistonTrigger.x", backup, "archive-suzanne-piston-trigger", ["stockroom/suzanne1.pistontrigger.x", "media/suzanne1.pistontrigger.x"]],
   ["finish-line", "Suzanne1.FinishLine.x", backup, "archive-suzanne-finish-line", ["stockroom/suzanne1.finishline.x", "media/suzanne1.finishline.x"]],
+  ["suzanne-arena", "Suzanne1.blend.x", backup, "archive-suzanne-level", ["media/suzanne1.blend.x"], "6fd678dadd802012e200ec94b2253be2f38976bf16935cfd4ec236f5840774fc"],
+  ["suzanne-piston", "Suzanne1.Piston.x", backup, "archive-suzanne-piston", ["media/suzanne1.piston.x"], "d3dfcf1ab31eff2179abc0f3316fcf7887e037350bd807727fdaf9e7f69c7689"],
+  ["suzanne-piston-stand", "Suzanne1.PistonStand.x", backup, "archive-suzanne-piston-stand", ["media/suzanne1.pistonstand.x"], "1c8e46648e67fc2b51495f79dcc83d92f06b814ce5128820f35748b94a06ec89"],
+  ["suzanne-rotator-cube", "Suzanne1.RotatorCube.x", backup, "archive-suzanne-rotator-cube", ["media/suzanne1.rotatorcube.x"], "e884d18eca7033340b4752eddb778461cee18826c1091018ef011fe4ad6e7bf7"],
 ]) {
   const bytes = await fs.readFile(path.join(location, sourceName));
   const previousBytes = await read("public/assets/ports/" + asset + ".json");
   const previous = JSON.parse(previousBytes);
   if (name === "airplane") assert.deepEqual(bytes, await fs.readFile(path.join(backup, sourceName)));
+  if (pin) assert.equal(sha(bytes), pin, sourceName);
   if (previous.provenance.sourceSha256) assert.equal(sha(bytes), previous.provenance.sourceSha256, sourceName);
   const meshes = previous.meshes.map(mesh => {
     for (const material of mesh.materials ?? []) if (material.textureUrl) textures.add(material.textureUrl);

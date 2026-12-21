@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { importBrowserModule } from "./support/import-browser-module.mjs";
 import { productAssetManifest } from "../scripts/product-assets.mjs";
+import { Quaternion, Vector3 } from "three";
 
 const read = file => fs.readFileSync(new URL("../" + file, import.meta.url));
 const json = file => JSON.parse(read(file));
@@ -77,4 +78,36 @@ test("the three recovered Blender studies retain source pivots, keyed motion and
     assert.equal(gate.behaviors[0].durationSeconds,(study.lastFrame-study.firstFrame)/24);
     if (study.curve) assert.deepEqual(document.entities.find(entity => entity.id === "blender-gate-path").path.points,study.curve.points);
   }
+});
+
+test("the active BallZ2015 gate actor replays the TV3D samples once and preserves the companion CubX actor", async () => {
+  const recovered = json("src/content/ballz2015-actors.json");
+  const {ballz2015HostEntities, BALLZ2015_GATE_ACTOR, BALLZ2015_CUBX_ACTOR} =
+    await importBrowserModule(new URL("../src/ballz2015-host-scene.ts", import.meta.url));
+  const {sampleKeyframeTrack} = await importBrowserModule(new URL("../src/agent-world-motion.ts", import.meta.url));
+  const entities = ballz2015HostEntities();
+  const gate = entities.find(entity => entity.id === BALLZ2015_GATE_ACTOR);
+  const [track] = gate.behaviors;
+  assert.equal(gate.physics, undefined, "The native gate is a render actor with no Newton body in this host");
+  assert.equal(track.positions.length, 250);
+  assert.equal(track.durationSeconds, 249 / 24);
+  assert.equal(track.loop, false);
+  assert.deepEqual(gate.transform.position, track.positions[0].slice(1));
+  const measurements = json("scripts/fixtures/prototypes/ballz2015-gate-actors-tv3d.json");
+  for (const sample of measurements.actors[0].samples) {
+    const actual = new Vector3();
+    sampleKeyframeTrack(track, sample.elapsed, actual, new Quaternion());
+    const expected = new Vector3(sample.matrix[12], sample.matrix[13], -sample.matrix[14]);
+    assert.ok(actual.distanceTo(expected) < .00002);
+  }
+  const model = json("public" + gate.asset.url);
+  assert.equal(model.meshes[0].indices.length / 3, 188);
+  assert.deepEqual(model.meshes[0].materials[0].color, [.006576, .008375, .64, 1]);
+  assert.ok(new Set((await productAssetManifest()).files).has(gate.asset.url));
+  const cubx = entities.find(entity => entity.id === BALLZ2015_CUBX_ACTOR);
+  assert.deepEqual(cubx.transform.position, [20, 5, -10]);
+  assert.deepEqual(cubx.transform.scale, [.1, .1, .1]);
+  assert.equal(entities.filter(entity => entity.id.startsWith(BALLZ2015_CUBX_ACTOR + "-node-")).length, 69);
+  assert.equal(entities.filter(entity => entity.id.startsWith(BALLZ2015_CUBX_ACTOR + "-mesh-")).length, 44);
+  assert.ok(Math.abs(recovered.world1.assembly.slope - 2 / 3) > .25);
 });

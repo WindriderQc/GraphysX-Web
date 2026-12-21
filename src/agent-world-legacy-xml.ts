@@ -254,6 +254,9 @@ function convertNativeObject(object: Element, index: number, usedIds: Set<string
   const mass = Math.max(0, finiteNumber(readValue(object, ["masse", "Mass"]), 0));
   const controlled = booleanValue(readValue(object, ["MeshControlled"]), false);
   const newton = legacyPhysicsMaterialCode(readValue(object, ["NewtonMat", "iNewtonMat"]));
+  // The V1_0 SceneBuilder has no DEFAULT_MAT entry in ePHYSMAT. Its original
+  // numeric IDs are shifted relative to the later StockRoom serializer.
+  const v10 = actions.get(16) === "V1_0" && actions.get(14) === "PHYSICXSTATIC";
   const meshPath = readValue(object, ["PathToMesh"]), textureName = readValue(object, ["TextureName"]);
   const texture = textureName.toLowerCase() === "zack.jpg" ? "zack" : legacyTextureId(textureName);
   const material: AgentWorldEntityDefinition["material"] = {
@@ -270,11 +273,14 @@ function convertNativeObject(object: Element, index: number, usedIds: Set<string
   const physical = action.startsWith("PHYSIC") || action === "PHYSPRIMITIVE";
   const physics: AgentWorldPhysics | undefined = physical ? {
     mode: action === "PHYSICXSTATIC" || mass === 0 ? "static" : controlled ? "kinematic" : "dynamic",
-    mass, material: legacyPhysicsMaterialName(newton, 0),
+    mass, material: v10 ? (["wall", "finish", "ground", "ball"] as const)[newton] ?? "default" : legacyPhysicsMaterialName(newton, 0),
   } : undefined;
   const model = meshPath ? stockroomModel(meshPath) : undefined;
   if (model) {
-    const collider = physics?.mode === "static" ? "trimesh" : model.vertices <= 8192 ? "convex-hull" : "auto";
+    // The V1_0 loader distinguishes a convex PHYSICXMESH (even with zero
+    // mass) from a PHYSICXSTATIC Newton tree collision.
+    const collider = physics?.mode === "static" && !(v10 && action === "PHYSICXMESH")
+      ? "trimesh" : model.vertices <= 8192 ? "convex-hull" : "auto";
     const [width, height, depth] = model.bounds.size;
     const animated = model.name === "boned-gate" && physics?.mode === "kinematic";
     return {

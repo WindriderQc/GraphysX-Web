@@ -1,8 +1,9 @@
 import { Vector3, type Object3D } from "three";
-import type { AgentWorldCommand, AgentWorldVector3 } from "./agent-world-runtime";
+import type { AgentWorldCommand, AgentWorldDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 import { mountBigWay } from "./ballz2015-bigway-panel";
 import {
   BALLZ2015_BOXES_TAG, BALLZ2015_FIRE_TAG, BALLZ2015_FORMATION_TAG,
+  BALLZ2015_GATE_ACTOR, BALLZ2015_CUBX_ACTOR, ballz2015GateTrack,
   BALLZ2015_LIFT_TAG, BALLZ2015_POSITION_TEXT, BALLZ2015_SHADER_TAG, BALLZ2015_STOCKROOM_PLANE, BALLZ2015_STOCKROOM_ZACK,
   BALLZ2015_ZACK_TAG,
 } from "./ballz2015-host-scene";
@@ -34,6 +35,8 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
       <option value="${BALLZ2015_STOCKROOM_PLANE}">Avion · StockRoom</option>
       <option value="${BALLZ2015_STOCKROOM_ZACK}">Zack · StockRoom</option>
       <option value="${BALLZ2015_POSITION_TEXT}">Texte 3D</option>
+      <option value="${BALLZ2015_GATE_ACTOR}">Gate1 · porte animée</option>
+      <option value="${BALLZ2015_CUBX_ACTOR}">CubX · acteur animé</option>
     </select></label>
     <div class="gx-revival-actions">
       <button type="button" data-host-toggle>Animer</button>
@@ -48,12 +51,17 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
         <button type="button" data-host-gate>Tester la porte haute</button>
       </div>
       <p data-host-lift-status role="status"></p>
+    </div>
+    <div data-host-actor hidden>
+      <p class="gx-revival-help">Le constructeur TV3D lance cette porte une fois, en 10,375 secondes.</p>
+      <button type="button" data-host-gate-replay>Rejouer la porte</button>
     </div>`;
   surface.append(panel);
   const picker = panel.querySelector("select")!;
   const toggle = panel.querySelector<HTMLButtonElement>("[data-host-toggle]")!;
   const liftControls = panel.querySelector<HTMLElement>("[data-host-lift]")!;
   const liftStatus = panel.querySelector<HTMLElement>("[data-host-lift-status]")!;
+  const gateControls = panel.querySelector<HTMLElement>("[data-host-actor]")!;
   const tuple = (vector: Vector3) => vector.toArray() as AgentWorldVector3;
 
   const frame = (full = false) => {
@@ -64,6 +72,14 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
     });
     const bounds = visibleSceneBounds(objects);
     if (picker.value === BALLZ2015_FORMATION_TAG) bounds.union(bigWay.bounds());
+    if (picker.value === BALLZ2015_GATE_ACTOR && !bounds.isEmpty() && objects.length) {
+      // Frame the entire authored sweep at every stage of the one-shot clip.
+      const current = objects[0].position;
+      const local = bounds.clone().translate(current.clone().negate());
+      for (const [, x, y, z] of ballz2015GateTrack().positions!) {
+        bounds.union(local.clone().translate(new Vector3(x, y, z)));
+      }
+    }
     if (bounds.isEmpty()) return;
     const center = bounds.getCenter(new Vector3());
     const half = bounds.getSize(new Vector3()).multiplyScalar(.5);
@@ -111,6 +127,7 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
     clearFormationFocus();
     const formation = picker.value === BALLZ2015_FORMATION_TAG;
     liftControls.hidden = picker.value !== BALLZ2015_LIFT_TAG;
+    gateControls.hidden = picker.value !== BALLZ2015_GATE_ACTOR;
     bigWay.panel.hidden = !formation;
     if (formation) {
       // Keep the moving platform and shader cube from covering the pose editor's subjects.
@@ -152,6 +169,16 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
   };
   panel.querySelector("[data-host-ride]")!.addEventListener("click", () => startLiftTrial(false));
   panel.querySelector("[data-host-gate]")!.addEventListener("click", () => startLiftTrial(true));
+  panel.querySelector("[data-host-gate-replay]")!.addEventListener("click", () => {
+    const track = ballz2015GateTrack(host.world.getClock().elapsedSeconds);
+    const position = track.positions![0].slice(1) as AgentWorldVector3;
+    const result = api.transaction([
+      { op: "detach-behavior", id: BALLZ2015_GATE_ACTOR, behaviorId: track.id! },
+      { op: "update", id: BALLZ2015_GATE_ACTOR, patch: { transform: { position } } },
+      { op: "attach-behavior", id: BALLZ2015_GATE_ACTOR, behavior: track },
+    ]);
+    if (result.ok) { animate(true); frame(); }
+  });
   panel.querySelector("[data-host-back]")!.addEventListener("click", actions.back);
   panel.querySelector("[data-host-play]")!.addEventListener("click", actions.play);
   panel.querySelector("[data-host-studio]")!.addEventListener("click", actions.studio);
@@ -170,7 +197,17 @@ export function mountBallz2015HostPreview(surface: HTMLElement, host: PlatformHo
       bigWay.close();
     },
     frame,
-    snapshot: bigWay.snapshot,
+    snapshot(scene: AgentWorldDefinition) {
+      const snapshot = bigWay.snapshot(scene);
+      const gateTrack = ballz2015GateTrack();
+      return {
+        ...snapshot,
+        entities: snapshot.entities.map(entity => entity.id === BALLZ2015_GATE_ACTOR ? {
+          ...entity, transform: { ...entity.transform, position: gateTrack.positions![0].slice(1) as AgentWorldVector3 },
+          behaviors: [gateTrack],
+        } : entity),
+      };
+    },
     dispose() {
       clearFormationFocus();
       bigWay.close();

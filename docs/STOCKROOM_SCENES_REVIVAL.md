@@ -2,13 +2,14 @@
 
 ## Les documents de l’éditeur SceneNET
 
-**Archives → Mondes XML → Les 5 scènes StockRoom** permet d’ouvrir le contenu du
+**Archives → Mondes XML → Scènes StockRoom et BallZ2015 (6)** permet d’ouvrir le contenu du
 document choisi dans le Studio ou d’en télécharger les octets XML d’origine.
-L’import XML du Studio reconnaît également les cinq documents lorsqu’ils proviennent
+L’import XML du Studio reconnaît également les six documents lorsqu’ils proviennent
 directement de l’archive. Les trois compositions MyWorld et TestWorld restent
 accessibles dans la visite existante.
 
-Les originaux viennent de `E:/Media/Datalake/Tech/Repos/GraphysX/StockRoom`.
+Les cinq premiers originaux viennent de `E:/Media/Datalake/Tech/Repos/GraphysX/StockRoom`.
+L'atelier V1_0 vient de `Archive/bckup/BallZ2015.bckup/Media`.
 Le [manifeste](../src/content/stockroom-scenes.json) conserve leurs octets,
 leurs empreintes et le nombre d’objets actifs.
 
@@ -19,8 +20,9 @@ leurs empreintes et le nombre d’objets actifs.
 | Suzanne1.xml | 2 | Airplane.x et le panneau Zack. |
 | Suzanne2.xml | 3 | Airplane.x, BonedGate.x et le panneau Zack. |
 | Suzanne1bkp.xml | 4 | Airplane.x, PistonTrigger, FinishLine et le panneau Zack. |
+| Suzanne1.xml (V1_0) | 8 | Arena Suzanne, Piston, PistonStand, PistonTrigger, RotatorCube, FinishLine, Airplane.x et TestGravity. |
 
-Les 28 enregistrements actifs sont éditables. Les commentaires du XML sauvegardé,
+Les 36 enregistrements actifs sont éditables. Les commentaires du XML sauvegardé,
 dont les essais de piston et de glissière, restent dans le fichier téléchargeable.
 Chaque document utilise sa propre table `ActionsHeader`, en particulier la version
 1.3 avec les types et géométries séparés. L'import générique accepte aussi l'option
@@ -28,15 +30,19 @@ Chaque document utilise sa propre table `ActionsHeader`, en particulier la versi
 Les liaisons de modèles se limitent aux chemins d'origine vérifiés et aux médias
 déjà disponibles dans le produit.
 
-Les quatre modèles X conservent le pivot de leur conversion archivée, avec une
+Les huit modèles X conservent le pivot de leur conversion archivée, avec une
 réflexion Z explicite et l’ordre des triangles adapté au repère Web. L'avion et la
 porte réutilisent le décodage compact déjà lié aux empreintes des X d'origine.
-Les deux modèles de Suzanne1 reprennent les fichiers de sa sauvegarde BallZ2015.
+Les six modèles de Suzanne1 reprennent les fichiers de sa sauvegarde BallZ2015.
 Zack.jpg utilise le pivot bas-centre et les dimensions mesurés précédemment.
 Les pièces physiques de masse nulle sont statiques. Le profil mesh-controlled
 utilise des corps cinématiques Web, dont une enveloppe boîte pour l'avion dense
 et le maillage convexe pour BonedGate. Le matériau TwoWay et l'éclairage de lecture
 sont des liaisons de présentation actuelles.
+
+La variante V1_0 reprend l'ancien enum de matières WOOD/FINISH/LEVEL et les
+colliders convexes de PHYSICXMESH, y compris pour le piston de masse nulle.
+[Sources du chargeur et composition](BALLZ2015_ACTOR_LEVEL_REVIVAL.md#latelier-suzanne-v1_0).
 
 ### BonedGate.x
 

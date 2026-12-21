@@ -30,7 +30,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     <article class="gx-ng-card"><p class="gx-ng-kicker">LES COMPORTEMENTS RETROUVÉS</p><h1>Rejoue les sources.</h1><p>Choisis une version, explore ses règles et sa caméra, puis conserve ta scène dans le Studio.</p>
     <label>Version retrouvée<select data-ng-profile aria-label="Version d’origine"></select></label>
     <label data-ng-race hidden>Défi<select data-ng-race-option>${SCENE3D_RACE_OPTIONS.map(option => `<option value="${option.id}">${option.label}</option>`).join("")}</select></label>
-    <label data-ng-gate hidden>BonedGate<select data-ng-gate-mode aria-label="Mouvement de BonedGate"><option value="source">Maillage de la course</option><option value="animated">Animation X · essai Web</option></select></label>
+    <label data-ng-gate hidden>BonedGate<select data-ng-gate-mode aria-label="Mouvement de BonedGate"><option value="source">Maillage de la course</option><option value="animated">Animation X · cadence TV3D</option></select></label>
     <button data-ng-arena hidden title="Jouer la source" aria-label="Jouer depuis la capture d’origine">
       <img alt="" width="784" height="562"><span><b></b><span data-ng-counts></span><span data-ng-archived-record></span></span>
     </button>
@@ -112,7 +112,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
         : raceOption === "source" ? "Maintiens le clic pour rouler vers le pointeur. Deux anneaux terminent le niveau. Après un tour valide, le trajet de ta bille s’affiche."
         : "Variante Web du sélecteur CEGUI retrouvé. La scène et les zones de passage proviennent de Suzanne.";
     }
-    if (p?.base === "suzanne2" && animatedGate) summary += " BonedGate joue le cycle de 200 clés de son fichier X pendant la partie.";
+    if (p?.base === "suzanne2" && animatedGate) summary += " BonedGate joue ses 200 clés à la cadence mesurée dans TV3D (24 i/s), déclenchées au départ par le Web.";
     el("[data-ng-summary]").textContent = summary;
     const entry = el<HTMLButtonElement>("[data-ng-entry]");
     entry.hidden = p?.base !== "level0";
