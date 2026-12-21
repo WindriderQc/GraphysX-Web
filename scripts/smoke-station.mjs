@@ -36,7 +36,7 @@ try {
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("request", (request) => {
     const url = new URL(request.url());
-    if (request.url() === ISS_TLE_URL) return; // The one allowed outside read, answered below.
+    if (request.url() === ISS_TLE_URL && new URL(page.url()).searchParams.get("live") !== "core") return;
     if (!["data:", "blob:"].includes(url.protocol) && url.origin !== origin) outside.push(request.url());
   });
   // The ISS's elements come from the SBQC proxy of Celestrak; the smoke answers with a fixed
@@ -255,6 +255,20 @@ try {
   assert.ok(demoState.station.reactors.every((reactor) => reactor.label !== "Sans télémétrie"), "demo reactors are lit");
   await page.screenshot({ path: path.join(ART, "station-demo.png") });
   out.demo = demoState.satellites;
+
+  // NVR-B2: the Core page gets its ISS from the local feed, with no public TLE request.
+  const [, tle1, tle2] = ISS_TLE.split("\n");
+  const feed = "/api/data-toolbox/live-data/satellites/latest?limit=100";
+  await page.route(`${origin}/api/**`, (route) => {
+    const url = new URL(route.request().url());
+    const data = url.pathname + url.search === feed ? [{ payload: { noradId: "25544", tle1, tle2 } }] : [];
+    return route.fulfill({ json: { status: "success", data } });
+  });
+  await page.goto(`${BASE}station.html?live=core&at=2026-12-20T23:30:00Z`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => !!window.graphysxStation?.state().iss.world);
+  out.coreIss = await page.evaluate(() => window.graphysxStation.state().iss);
+  assert.equal(out.coreIss.epoch, issNow.epoch);
+  assert.equal(out.coreIss.status, "fresh");
 
   out.state = second;
   assert.deepEqual(outside, [], `no outside requests: ${outside.join(", ")}`);
