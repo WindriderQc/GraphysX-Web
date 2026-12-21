@@ -101,8 +101,20 @@ export function createNavigator(options: {
     return { min: limits.min, max: limits.max };
   }
 
-  function begin(): void {
+  type Saved = { focus: NavFocus; atHome: boolean; yaw: number; pitch: number; distance: number };
+  const history: Saved[] = [];
+  function begin(remember = true): void {
+    if (remember) {
+      history.push({ focus, atHome, yaw, pitch, distance });
+      if (history.length > 20) history.shift();
+    }
     transition = { from: pose.position.clone(), fromYaw: pose.yaw, elapsed: 0 };
+  }
+  /** Seen from beyond the subject, away from the Earth: the Earth stays in the frame behind it. */
+  function framedWithEarth(subject: Vector3): { yaw: number; pitch: number } {
+    const outward = subject.clone().sub(earthCentre);
+    const angles = anglesOf(subject.clone().add(outward), subject);
+    return { yaw: angles.yaw, pitch: clamp(angles.pitch * 0.6, PITCH_MIN, PITCH_MAX) };
   }
 
   function place(focusPoint: Vector3): void {
@@ -125,14 +137,15 @@ export function createNavigator(options: {
     focus: () => focus,
     home: () => focus === "earth" && atHome,
     moving: () => transition !== null,
-    /** Make the station the focus, seen from its sunlit side. */
-    dive(): boolean {
+    /** Make the station the focus, with the Earth behind it (or from its sunlit side). */
+    dive(stationCentre?: Vector3): boolean {
       if (focus === "station") return false;
       begin();
       focus = "station";
       atHome = false;
-      yaw = stationYaw;
-      pitch = 0.12;
+      const framed = stationCentre ? framedWithEarth(stationCentre) : { yaw: stationYaw, pitch: 0.12 };
+      yaw = framed.yaw;
+      pitch = framed.pitch;
       distance = stationDistance.start;
       return true;
     },
@@ -151,11 +164,12 @@ export function createNavigator(options: {
     focusIss(currentEye: Vector3, issCentre: Vector3): boolean {
       if (focus === "iss") return false;
       begin();
-      const angles = anglesOf(currentEye, issCentre);
+      void currentEye;
+      const framed = framedWithEarth(issCentre);
       focus = "iss";
       atHome = false;
-      yaw = angles.yaw;
-      pitch = 0.12;
+      yaw = framed.yaw;
+      pitch = framed.pitch;
       distance = issDistance.start;
       return true;
     },
@@ -171,6 +185,15 @@ export function createNavigator(options: {
       distance = homeDistance.start;
       return true;
     },
+    /** Back to where the observer was before the last jump. */
+    back(): boolean {
+      const previous = history.pop();
+      if (!previous) return false;
+      begin(false);
+      ({ focus, atHome, yaw, pitch, distance } = previous);
+      return true;
+    },
+    canGoBack: () => history.length > 0,
     /** Make the Earth the focus, keeping the side it is seen from. */
     focusEarth(currentEye: Vector3): boolean {
       if (focus === "earth") return false;
@@ -225,6 +248,10 @@ export function createNavigator(options: {
         const t = Math.min(1, transition.elapsed / DIVE_SECONDS);
         const p = ease(t);
         pose.position.copy(transition.from).lerp(target, p);
+        // A straight path may cross the Earth: slide over it instead.
+        const fromEarth = pose.position.clone().sub(earthCentre);
+        const clearance = earthDistance.min * 0.95;
+        if (fromEarth.length() < clearance) pose.position.copy(earthCentre).addScaledVector(fromEarth.normalize(), clearance);
         pose.yaw = lerpAngle(transition.fromYaw, targetYaw, p);
         pose.fade = t >= 1 ? 0 : Math.sin(Math.PI * t) * 0.6;
         if (t >= 1) transition = null;

@@ -162,18 +162,25 @@ export function createEarth(options: { radius?: number; sunDirection: Vector3 })
   globe.add(home);
 
   let liveClouds = false;
+  // The clouds load on their own: a missing cloud map must never cost the Earth its surface
+  // (seen on Core on 21 December, where the 4K map was not relayed yet and the globe stayed bare).
+  load(STATION_TEXTURES.earthClouds, true)
+    .catch(() => load(STATION_TEXTURES.earthCloudsFallback, true))
+    .then((cloud) => {
+      if (liveClouds) { cloud.dispose(); return; }
+      cloudMaterial.uniforms.cloudMap.value = cloud;
+      clouds.visible = surface.visible;
+    }, () => { /* No fixed clouds: the live map, if any, still takes their place. */ });
   const ready = Promise.all([
     load(STATION_TEXTURES.earthDay, true),
     load(STATION_TEXTURES.earthNight, true),
     load(STATION_TEXTURES.earthOcean, false),
-    load(STATION_TEXTURES.earthClouds, true),
-  ]).then(([day, night, ocean, cloud]) => {
+  ]).then(([day, night, ocean]) => {
     surfaceMaterial.uniforms.dayMap.value = day;
     surfaceMaterial.uniforms.nightMap.value = night;
     surfaceMaterial.uniforms.oceanMap.value = ocean;
-    if (!liveClouds) cloudMaterial.uniforms.cloudMap.value = cloud;
     surface.visible = true;
-    clouds.visible = true;
+    clouds.visible = cloudMaterial.uniforms.cloudMap.value !== null;
     state = "ready";
   }, (error: unknown) => {
     state = "error";

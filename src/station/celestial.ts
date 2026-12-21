@@ -161,21 +161,21 @@ export function createMoonGround(depth = 1.25, extent = 170, curvature = 120): {
  * Close to the seat the flat ground takes over (see `fadeGround`).
  */
 export function createMoonBall(radius: number, mapUrl?: string): { mesh: Mesh; setOpacity(value: number): void; dispose(): void } {
-  // The real Moon map when given (same origin); the procedural regolith until it loads.
-  let texture: Texture = regolithTexture();
-  texture.repeat.set(6, 3);
-  const material = new MeshStandardMaterial({ map: texture, color: "#c9c7c0", roughness: 1, metalness: 0, transparent: true });
+  // The real Moon map (same origin). Until it loads, or if it cannot, a plain grey: never a
+  // generated texture in its place (third headset test).
+  let texture: Texture | null = null;
+  const material = new MeshStandardMaterial({ color: "#9b9a96", roughness: 1, metalness: 0, transparent: true });
   if (mapUrl) {
     new TextureLoader().load(mapUrl, (loaded) => {
       loaded.colorSpace = SRGBColorSpace;
-      texture.dispose();
+      texture?.dispose();
       texture = loaded;
       material.map = loaded;
       material.color.set("#ffffff");
       material.needsUpdate = true;
     }, undefined, () => { /* The regolith stays. */ });
   }
-  const geometry = new SphereGeometry(radius, 64, 40);
+  const geometry = new SphereGeometry(radius, 96, 64);
   const mesh = new Mesh(geometry, material);
   mesh.name = "Station.MoonBall";
   return {
@@ -188,7 +188,7 @@ export function createMoonBall(radius: number, mapUrl?: string): { mesh: Mesh; s
     dispose() {
       geometry.dispose();
       material.dispose();
-      texture.dispose();
+      texture?.dispose();
       mesh.removeFromParent();
     },
   };

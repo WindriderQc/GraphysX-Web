@@ -191,7 +191,9 @@ try {
   await page.evaluate(() => { window.graphysxStation.zoom(0.0001); window.graphysxStation.zoom(1.6); window.graphysxStation.orbit(1.2, 0.3); });
   const zoomed = await page.evaluate(() => window.graphysxStation.state().nav);
   assert.ok(Math.abs(zoomed.distance - limits.max / 1.6) < 1e-9, `zoom from the far cap: ${zoomed.distance}`);
-  assert.ok(Math.abs(zoomed.yaw - opened.yaw - 1.2) < 1e-9 && Math.abs(zoomed.pitch - opened.pitch - 0.3) < 1e-9, "orbit around the station");
+  // Pitch stays within its limits (-0.6 to 0.75 rad); the approach may already sit near the top.
+  const expectedPitch = Math.min(0.75, Math.max(-0.6, opened.pitch + 0.3));
+  assert.ok(Math.abs(zoomed.yaw - opened.yaw - 1.2) < 1e-9 && Math.abs(zoomed.pitch - expectedPitch) < 1e-9, `orbit around the station ${JSON.stringify({ opened, zoomed })}`);
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(ART, "station-orbited.png") });
   assert.equal(await page.evaluate(() => window.graphysxStation.focusEarth()), true);

@@ -465,3 +465,30 @@ test("Core as seen on UGFrank: GPU rows found by hostname, and a 41-node live vi
   assert.equal(strict.set(payload), false, "the bundled catalogue alone refuses them (the defect seen on UGFrank)");
   assert.equal(station.set({ ...payload, generatedAt: "2026-12-20T18:00:01.000Z", nodes: [node("Pas un id!")] }), false, "malformed ids are still refused");
 });
+
+test("Retour walks the views back; approaches keep the Earth behind the subject; no path through the Earth", () => {
+  const earthCentre = new Vector3(0, 32, -122);
+  const nav = createNavigator({ earthCentre, earthRadius: 24, stationSpan: 3.4 });
+  const stationAt = new Vector3(0, 32, -90); // On the near side of the Earth, toward the seat.
+  const inputs = { stationCentre: stationAt };
+  assert.equal(nav.canGoBack(), false);
+  assert.equal(nav.dive(stationAt), true);
+  nav.settle();
+  let pose = nav.update(0.016, inputs);
+  // The eye is beyond the station, away from the Earth: looking at the station, the Earth is behind it.
+  const toStation = stationAt.clone().sub(pose.position).normalize();
+  const toEarth = earthCentre.clone().sub(pose.position).normalize();
+  assert.ok(toStation.dot(toEarth) > 0.95, `Earth behind the station (${toStation.dot(toEarth)})`);
+  assert.equal(nav.canGoBack(), true);
+  assert.equal(nav.back(), true);
+  nav.settle();
+  pose = nav.update(0.016, inputs);
+  assert.equal(pose.home, true, "back to the seat");
+  assert.equal(nav.back(), false, "nothing further back");
+  // From the seat to a station on the far side of the Earth: the path slides over the Earth.
+  const farStation = new Vector3(0, 32, -160);
+  nav.dive(farStation);
+  let closest = Infinity;
+  for (let step = 0; step < 40; step += 1) closest = Math.min(closest, nav.update(0.05, { stationCentre: farStation }).position.distanceTo(earthCentre));
+  assert.ok(closest >= 24 * 1.25 * 0.95 - 1e-9, `closest to the Earth's centre ${closest}`);
+});
