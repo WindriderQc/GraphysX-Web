@@ -10,14 +10,21 @@ export const STATION_TEXTURES = {
   earthDay: "/assets/sbqc/orbital/earth-day.jpg",
   earthNight: "/assets/sbqc/orbital/earth-night.jpg",
   earthOcean: "/assets/sbqc/orbital/earth-mask.jpg",
-  /** 4096x2048 greyscale (brightness is cloud cover), downsampled from the archived 8K map. */
+  /** 4096x2048 greyscale (brightness is cloud cover), downsampled from the archived 8K map
+   * (public/assets/archives/milky-way/earth-clouds.jpg) with Lanczos on 20 December 2026. */
   earthClouds: "/assets/station/earth-clouds-4k.jpg",
   /** The previous 2048x1024 map, kept as a fallback: Core relays it, not yet the 4K one. */
   earthCloudsFallback: "/assets/sbqc/orbital/earth-clouds.png",
   /** The SBQC observatory's ISS picture. */
   iss: "/assets/sbqc/orbital/iss.png",
-  /** The Moon seen from away (640x320, the archived Milky Way set). */
-  moon: "/assets/archives/milky-way/moon.jpg",
+  /**
+   * The Moon at 4096x2048: NASA Scientific Visualization Studio, CGI Moon Kit, LRO LROC WAC
+   * colour mosaic (lroc_color_poles_4k), public domain, svs.gsfc.nasa.gov/4720. Converted
+   * from the TIFF to JPEG (quality 88) on 21 December 2026.
+   */
+  moon: "/assets/station/moon-4k.jpg",
+  /** The archived 640x320 Moon, kept as a fallback while Core does not relay the 4K one. */
+  moonFallback: "/assets/archives/milky-way/moon.jpg",
 } as const;
 
 /** Québec City, the home light on the globe. */
