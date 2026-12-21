@@ -24,7 +24,15 @@ export const STATION_GPUS: Readonly<Record<string, readonly string[]>> = {
 };
 
 type Module = { id: string; halo: MeshBasicMaterial; label: Sprite | null; anchor: Object3D };
-type Reactor = { hostId: string; index: number; core: MeshBasicMaterial; glow: MeshBasicMaterial; ring: Mesh; ringMaterial: MeshBasicMaterial; look: ReactorLook };
+/**
+ * A GPU as a power generator (second headset test: "a reactor that does not move is not what we
+ * want"): a rotor that spins with the load, a coil that glows in the temperature's colour, and a
+ * glass gauge filled to the VRAM in use. Without telemetry the rotor stands still, grey.
+ */
+type Reactor = {
+  hostId: string; index: number; rotor: Group; spin: number;
+  coil: MeshBasicMaterial; glow: MeshBasicMaterial; fill: Mesh; fillMaterial: MeshBasicMaterial; look: ReactorLook;
+};
 
 export interface StationModel {
   group: Group;
@@ -101,8 +109,15 @@ export function createStationModel(): StationModel {
 
   const modules = new Map<string, Module>();
   const reactors: Reactor[] = [];
-  const reactorCore = keep(new SphereGeometry(0.022, 16, 12));
-  const reactorGlow = keep(new SphereGeometry(0.05, 16, 12));
+  const housingGeometry = keep(new CylinderGeometry(0.042, 0.042, 0.022, 32, 1, true));
+  const hubGeometry = keep(new CylinderGeometry(0.01, 0.01, 0.026, 16));
+  const bladeGeometry = keep(new BoxGeometry(0.006, 0.034, 0.003));
+  const coilGeometry = keep(new TorusGeometry(0.042, 0.004, 8, 48));
+  const glowGeometry = keep(new RingGeometry(0.0, 0.05, 40));
+  const gaugeGeometry = keep(new CylinderGeometry(0.008, 0.008, 0.07, 16, 1, true));
+  const fillGeometry = keep(new CylinderGeometry(0.0062, 0.0062, 0.07, 16));
+  fillGeometry.translate(0, 0.035, 0); // Grows up from its base.
+  const FORWARD = new Vector3(0, 0, 1);
   const haloGeometry = keep(new TorusGeometry(0.115, 0.006, 8, 48));
 
   function addModule(id: string, radius: number, length: number, position: Vector3, axis: "x" | "z"): Group {
@@ -139,17 +154,41 @@ export function createStationModel(): StationModel {
     cards.forEach((_, index) => {
       const offset = spread.clone().multiplyScalar(index - (cards.length - 1) / 2);
       const holder = new Group();
+      holder.name = `gpu:${hostId}:${index}`;
       holder.position.copy(at).add(offset);
-      const core = mat(new MeshBasicMaterial({ color: UNKNOWN }));
-      const glow = mat(new MeshBasicMaterial({ color: UNKNOWN, transparent: true, opacity: 0.15, blending: AdditiveBlending, depthWrite: false }));
-      holder.add(new Mesh(reactorCore, core), new Mesh(reactorGlow, glow));
-      const ringMaterial = mat(new MeshBasicMaterial({ color: UNKNOWN, transparent: true, opacity: 0.9, side: DoubleSide, blending: AdditiveBlending, depthWrite: false }));
-      const ring = new Mesh(keep(new RingGeometry(0.03, 0.036, 48, 1, 0, 0.0001)), ringMaterial);
-      holder.add(ring);
+      holder.quaternion.setFromUnitVectors(FORWARD, at.clone().normalize()); // Facing out of the module.
+      const housing = new Mesh(housingGeometry, dark);
+      housing.rotation.x = Math.PI / 2;
+      const glow = mat(new MeshBasicMaterial({ color: UNKNOWN, transparent: true, opacity: 0.1, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
+      const glowDisc = new Mesh(glowGeometry, glow);
+      glowDisc.position.z = -0.004;
+      const rotor = new Group();
+      const hub = new Mesh(hubGeometry, hull);
+      hub.rotation.x = Math.PI / 2;
+      rotor.add(hub);
+      for (let blade = 0; blade < 7; blade += 1) {
+        const arm = new Mesh(bladeGeometry, hull);
+        const angle = (blade / 7) * Math.PI * 2;
+        arm.position.set(Math.sin(angle) * 0.02, Math.cos(angle) * 0.02, 0);
+        arm.rotation.set(0, 0.5, -angle); // Pitched like fan blades.
+        rotor.add(arm);
+      }
+      const coil = mat(new MeshBasicMaterial({ color: UNKNOWN, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false }));
+      const coilRing = new Mesh(coilGeometry, coil);
+      coilRing.position.z = 0.012;
+      const glass = mat(new MeshBasicMaterial({ color: "#b9d4ff", transparent: true, opacity: 0.18, depthWrite: false, side: DoubleSide }));
+      const gauge = new Mesh(gaugeGeometry, glass);
+      gauge.position.set(0.058, 0, 0);
+      const fillMaterial = mat(new MeshBasicMaterial({ color: "#8f7bff", transparent: true, opacity: 0.85 }));
+      const fill = new Mesh(fillGeometry, fillMaterial);
+      fill.position.set(0.058, -0.035, 0);
+      fill.scale.y = 0.0001;
+      holder.add(housing, glowDisc, rotor, coilRing, gauge, fill);
       anchor.add(holder);
-      reactors.push({ hostId, index, core, glow, ring, ringMaterial, look: reactorLook(null) });
+      reactors.push({ hostId, index, rotor, spin: 0, coil, glow, fill, fillMaterial, look: reactorLook(null) });
     });
   }
+
 
   // UGFrank (services and data) and its storage drum; UGAlien (local AI); UGBrutal with devX.
   const frank = addModule("ugfrank", 0.1, 0.42, new Vector3(-0.32, 0, 0), "z");
@@ -220,12 +259,11 @@ export function createStationModel(): StationModel {
       if (!reactor) return;
       reactor.look = look;
       colour.set(look.colour);
-      reactor.core.color.copy(colour).multiplyScalar(0.35 + look.intensity * 0.9);
+      reactor.coil.color.copy(colour).multiplyScalar(0.4 + look.intensity * 0.8);
       reactor.glow.color.copy(colour);
-      reactor.glow.opacity = 0.05 + look.intensity * 0.45;
-      reactor.ringMaterial.color.copy(colour);
-      reactor.ring.geometry.dispose();
-      reactor.ring.geometry = new RingGeometry(0.03, 0.036, 48, 1, Math.PI / 2, Math.max(0.0001, look.vramFraction * Math.PI * 2));
+      reactor.glow.opacity = 0.04 + look.intensity * 0.4;
+      reactor.fill.scale.y = Math.max(0.0001, look.vramFraction);
+      reactor.fillMaterial.color.set(look.vramFraction > 0.9 ? "#ff8aa0" : "#8f7bff");
     },
     reactors: () => reactors.map((reactor) => ({ hostId: reactor.hostId, index: reactor.index, label: reactor.look.label })),
     tick(elapsed, viewer) {
@@ -239,13 +277,18 @@ export function createStationModel(): StationModel {
         (module.label.material as SpriteMaterial).opacity = Math.max(0, Math.min(1, (3.4 - distance) / 1.0));
       }
       for (const reactor of reactors) {
-        const pulse = 1 + Math.sin(elapsed * (1.5 + reactor.look.intensity * 4) + reactor.index) * 0.08 * reactor.look.intensity;
-        reactor.glow.opacity = (0.05 + reactor.look.intensity * 0.45) * pulse;
+        // The rotor eases toward its speed: up to about four turns a second at full load.
+        const target = reactor.look.load * 25;
+        const dt = Math.min(0.1, Math.max(0, elapsed - (reactor.rotor.userData.t ?? elapsed)));
+        reactor.rotor.userData.t = elapsed;
+        reactor.spin += (target - reactor.spin) * Math.min(1, dt * 1.5);
+        reactor.rotor.rotation.z -= reactor.spin * dt;
+        const pulse = 1 + Math.sin(elapsed * (1.5 + reactor.look.intensity * 4) + reactor.index) * 0.1 * reactor.look.intensity;
+        reactor.glow.opacity = (0.04 + reactor.look.intensity * 0.4) * pulse;
       }
     },
     dispose() {
       for (const geometry of geometries) geometry.dispose();
-      for (const reactor of reactors) reactor.ring.geometry.dispose();
       for (const material of materials) material.dispose();
       for (const module of modules.values()) {
         if (!module.label) continue;
