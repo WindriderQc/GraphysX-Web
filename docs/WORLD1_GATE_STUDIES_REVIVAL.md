@@ -59,7 +59,7 @@ sélection et de lecture des scènes.
 Cette chaîne n'établit aucun déclenchement actif de BonedGate dans la course.
 Dans le profil [Suzanne2](https://graphysx.specialblend.ca/?app=native-games&profile=scene3d-suzanne2),
 le choix **BonedGate → Animation X · cadence TV3D** lance le cycle Global d'origine
-sur un collider cinématique au début de la partie. Le choix Maillage de la
+sur un collider cinématique au début de la partie. Le [lien direct avec animation](https://graphysx.specialblend.ca/?app=native-games&profile=scene3d-suzanne2&gate=animated) restaure aussi ce choix après rechargement. Le choix Maillage de la
 course garde le comportement précédent. Le cycle conserve ses 200 positions
 à 24 Hz et le seuil de deux anneaux, y compris dans le Studio.
 
