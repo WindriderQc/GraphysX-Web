@@ -548,6 +548,7 @@
       "verification": [
         "test/stockroom-recovery.test.mjs",
         "scripts/smoke-world1.mjs",
+        "scripts/smoke-world1-studio.mjs",
         "test/gate-world1-revival.test.mjs",
         "scripts/audit-world1-gate-hosts.mjs"
       ],

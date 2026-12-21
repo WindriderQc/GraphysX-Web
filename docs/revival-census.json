@@ -1357,10 +1357,18 @@
           "entry": "Accueil → Jeux / BallZ / Archive Cup",
           "file": "src/main.ts",
           "token": "\"archive-world1\""
+        },
+        {
+          "kind": "shelf-scene",
+          "id": "archive-world1-studio",
+          "entry": "Archives → World1 · l’assemblage retrouvé → Modifier World1",
+          "file": "src/main.ts",
+          "token": "\"archive-world1-studio\""
         }
       ],
       "verification": [
         "scripts/smoke-world1.mjs",
+        "scripts/smoke-world1-studio.mjs",
         "test/stockroom-recovery.test.mjs",
         "test/gate-world1-revival.test.mjs"
       ]

@@ -173,6 +173,13 @@ async function waitForExactCollider(
   throw new Error(`Timed out waiting for ${entityId}'s exact collider`);
 }
 
+async function waitForWorld1Assembly(api: GraphysXAgentWorldApi): Promise<void> {
+  await Promise.all([
+    ...["core", "finish", "hole-1", "hole-2"].map(role => waitForExactCollider(api, "world1-" + role)),
+    waitForExactCollider(api, "world1-elevator", "convex-hull"),
+  ]);
+}
+
 // Opt-in VR entry. Keep the XR factories out of ordinary routes until requested.
 if (appParam === "quest3") {
   root.style.position = "fixed";
@@ -1368,10 +1375,7 @@ if (appParam === "quest3") {
                 if (!result.ok) throw new Error(result.error ?? "Could not compose World 1");
                 host.applyEnvironment();
                 frameArchiveWorld1(host);
-                await Promise.all([
-                  ...["core", "finish", "hole-1", "hole-2"].map(role => waitForExactCollider(host.api, "world1-" + role)),
-                  waitForExactCollider(host.api, "world1-elevator", "convex-hull"),
-                ]);
+                await waitForWorld1Assembly(host.api);
               }),
             },
           ];
@@ -1561,6 +1565,25 @@ if (appParam === "quest3") {
             // scene, so their simulation vocabulary is selectable and editable.
             // The recovered Voie Lactee vignette. Same shape as the playgrounds: it opens in the
             // editor like any browsed scene.
+            {
+              id: "archive-world1-studio", label: "World1 · l’assemblage retrouvé",
+              openLabel: "Modifier World1",
+              summary: "Examine les cinq pièces TVM, les vrais contours des deux trous et le trajet de l’ascenseur. Modifie et sauvegarde ton parcours dans le Studio.",
+              meta: "528 triangles · deux textures originales · ascenseur physique",
+              open: async () => {
+                const { composeArchiveWorld1, frameArchiveWorld1 } = await import("./archive-world1-scene");
+                assertLocalWorldAuthority();
+                showroomEnvironment?.(); showroomEnvironment = null;
+                host.api.pause(true);
+                const result = composeArchiveWorld1(host.api);
+                if (!result.ok) throw new Error(result.error ?? "Could not compose World 1");
+                host.api.pause(true); host.applyEnvironment();
+                await waitForWorld1Assembly(host.api);
+                assertLocalWorldAuthority();
+                frameArchiveWorld1(host);
+                enterBrowsedEditor(); frameLoadedStudio();
+              },
+            },
             // Complete source-backed archive applications share the Studio world.
             ...([
               { app: "sky-selector", id: "archive-sky-selector", label: "Les cinq ciels · le sélecteur retrouvé", openLabel: "Choisir un ciel", summary: "Cinq cubes tournants et leurs panoramas d’origine. Entre dans un ciel, retrouve le garage sous cette ambiance puis conserve ta scène dans le Studio.", meta: "Clear Blue · SkyX · Clear Night · Lost Valley · Winter" },

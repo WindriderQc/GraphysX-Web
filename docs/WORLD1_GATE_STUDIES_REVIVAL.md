@@ -26,6 +26,9 @@ niveau supérieur. Les centres TV3D sont environ (10,7214, −0,5499, 11,2463) e
 La bille traverse le premier trou, roule sur la deuxième plateforme vers son
 ouverture, puis rejoint l’ascenseur. Les surfaces fixes utilisent les triangles
 d’origine dans Rapier. L'ascenseur est un modèle à corps cinématique convexe.
+Le jeu est accessible depuis Jeux → World1. Dans Archives → World1 · l’assemblage
+retrouvé, les cinq pièces et l'ascenseur ouvrent directement dans le Studio,
+avec édition et sauvegarde du trajet.
 
 La scène C++ `Archive/bckup/3DScenes.cpp` (lignes 271–272) contient deux
 instructions commentées pour les trous, toutes deux à l’origine, avec
@@ -97,7 +100,7 @@ node scripts/audit-world1-gate-hosts.mjs
 node scripts/vendor-world1-materials.mjs --check
 & 'E:/Media/Datalake/WinApps/blender-2.79b-windows64/blender.exe' --background --factory-startup --disable-autoexec --python scripts/vendor-blender-gates.py -- --check
 node --test test/gate-world1-revival.test.mjs
-node scripts/verify.mjs --wait --checks=world1,blender-gates,stockroom-scenes,suzanne2,roundtrip,product-assets
+node scripts/verify.mjs --wait --checks=world1,world1-studio,blender-gates,stockroom-scenes,suzanne2,roundtrip,product-assets
 ```
 
 Les convertisseurs lisent les sources et écrivent exclusivement dans le produit.

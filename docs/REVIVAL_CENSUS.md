@@ -481,12 +481,13 @@ Source : 5. BallZ world and slide concepts, ligne 125 du recensement. État dat�
 **Aujourd’hui : destination actuelle, avec limites explicites.** Level3.TVM se partitionne exactement en cinq TVM, 528 triangles, avec les UV et quatre matériaux du maître. Les modèles physiques restituent les deux trous décalés de 11,34 unités, un ascenseur de la vraie forme et son trajet Web vers le quai du core. Les six exports source et deux images d’origine restent disponibles aux scènes sauvegardées.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-world1` ; [branchement](../src/main.ts).
+- Archives → World1 · l’assemblage retrouvé → Modifier World1 — `archive-world1-studio` ; [branchement](../src/main.ts).
 
 À poursuivre : Les deux instructions World1LevelHole à l’origine sont commentées dans 3DScenes.cpp. Retrouver l’hôte actif, le trajet natif de l’ascenseur et les objectifs d’époque. Les collisions Rapier utilisent les triangles et le volume convexe source. Le trajet et les règles du défi sont adaptés.
 
 Implémentation / données : [src/archive-world1-scene.ts](../src/archive-world1-scene.ts), [src/content/world1-native-materials.json](../src/content/world1-native-materials.json), [scripts/vendor-world1-materials.mjs](../scripts/vendor-world1-materials.mjs), [docs/STOCKROOM_SCENES_REVIVAL.md](../docs/STOCKROOM_SCENES_REVIVAL.md), [src/content/world1-assembly.json](../src/content/world1-assembly.json), [docs/WORLD1_GATE_STUDIES_REVIVAL.md](../docs/WORLD1_GATE_STUDIES_REVIVAL.md), [scripts/audit-world1-gate-hosts.mjs](../scripts/audit-world1-gate-hosts.mjs).
 
-Contrôles liés : [smoke-world1.mjs](../scripts/smoke-world1.mjs), [stockroom-recovery.test.mjs](../test/stockroom-recovery.test.mjs), [gate-world1-revival.test.mjs](../test/gate-world1-revival.test.mjs).
+Contrôles liés : [smoke-world1.mjs](../scripts/smoke-world1.mjs), [smoke-world1-studio.mjs](../scripts/smoke-world1-studio.mjs), [stockroom-recovery.test.mjs](../test/stockroom-recovery.test.mjs), [gate-world1-revival.test.mjs](../test/gate-world1-revival.test.mjs).
 
 <a id="archive-census-32"></a>
 ## 32. Map 1 (2011)
