@@ -78,8 +78,8 @@ export function buildLegacyBallzHost(tracks: TrackSource, selected: string): Age
   const center = nativeCenter({ min, max });
   entities.unshift({ id: stageId, type: "group", label: "Repère natif · présentation ajustable", tags: ["archive", "reversible-display"],
     transform: { position: reflect(center.map(value => -value * factor)), scale: [factor, factor, factor] } },
-  { id: "legacy-host-fill", type: "ambient-light", label: "Lumière de visite", intensity: 1.15 },
-  { id: "legacy-host-key", type: "directional-light", label: "Lumière principale", intensity: 2.2, transform: { position: [20,40,30] } });
+  { id: "legacy-host-fill", type: "ambient-light", label: "Lumière de visite", intensity: 1.15, material: { color: "#ffffff" } },
+  { id: "legacy-host-key", type: "directional-light", label: "Lumière principale", intensity: 2.2, material: { color: "#ffffff" }, transform: { position: [20,40,30] } });
   return { schema: "graphysx.agent-world/v2", id: host.id, label: host.label,
     environment: { background: "#162b3b", ...(selected === racinxId ? { sky: "clearblue" } : {}),
       envelope: { cameraFar: 1500, fogNear: 600, fogFar: 1200 }, ground: { visible: false, grid: false, size: 120, color: "#263039", gridColor: "#263039" } }, entities };
