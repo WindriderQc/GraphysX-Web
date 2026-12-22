@@ -35,10 +35,11 @@ import {
 } from "./agent-world-runtime";
 import type { PlatformHost } from "./platform-host";
 import suzanne2 from "./content/suzanne2-ascii-scene.json";
-import { bonedGateTrack } from "./stockroom-scenes";
+import { bonedGateTrack, stockroomModel } from "./stockroom-scenes";
 
 const S = 2.4;
 const CENTER = 20;
+const nativeGate = stockroomModel("StockRoom/BonedGate.x")!;
 type Tuple3 = readonly [number, number, number];
 
 const world = (p: Tuple3): AgentWorldVector3 => [(p[0] - CENTER) * S, p[1] * S, (p[2] - CENTER) * S];
@@ -266,8 +267,11 @@ function buildEntities(animatedGate: boolean): AgentWorldEntityDefinition[] {
       physics: { mode: "dynamic", mass: airplane.mass, collider: "auto" }, tags: ["suzanne2", "xml-object", "recovered-mesh", "source-bounds-collider"],
     },
     {
-      id: "suzanne2-boned-gate", type: "model", label: "Recovered XML Boned Gate", transform: { position: world(gate.position) },
-      asset: { id: "archive-suzanne2-boned-gate", fitSize: 1.31304 * S },
+      id: "suzanne2-boned-gate", type: "model", label: "Recovered XML Boned Gate",
+      transform: { position: world(gate.position), scale: [S, S, S] },
+      // The X mesh has a real authored offset around its origin. The earlier
+      // fitted asset centered it on the XML translation and lost that offset.
+      asset: { url: nativeGate.url, format: "graphysx-mesh-json" },
       physics: animatedGate
         ? { mode: "kinematic", collider: "convex-hull" }
         : { mode: "dynamic", mass: gate.mass, collider: "convex-hull" },

@@ -5,6 +5,18 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Le premier banc C++ et le pivot de BonedGate
+
+La révision Archive/bckup/3DScenes.cpp retrouve les deux cubes de
+référence, la plaque Finish, huit flyers, les grandes piles, AirplaneLP
+et les cinq planètes aux poses de 2015. Le banc ouvre dans le Studio.
+Le Corridor TVM est une étude indépendante de 12 triangles. Suzanne2
+utilise le média à origine native qui conserve le décalage GateBlock sous
+la pose XML. La recherche additionnelle confirme le chargeur dynamique,
+les deux enums et les appels commentés. Le trajet d’époque de World1 et
+le déclenchement de BonedGate restent indéterminés.
+[Sources et composition](BALLZ2015_EARLY_REVIVAL.md).
+
 ## Le constructeur des acteurs de BallZ2015 et deux compositions retrouvées
 
 La sauvegarde BallZ2015.bckup lance réellement Gate1.x au démarrage et crée

@@ -1649,6 +1649,7 @@ if (appParam === "quest3") {
             },
             ...([
               { world: "maison", id: "archive-maison", label: "Maison & Cuisine", openLabel: "Visiter les deux scènes", summary: "Les volumes Blender retrouvés : deux compositions à visiter, une balade caméra et deux ambiances. La composition brute reste accessible à côté du Studio.", meta: "100 pièces d’origine · deux scènes indépendantes · visite et éclairage actuels" },
+              { world: "ballz2015-early", id: "archive-ballz2015-early", label: "BallZ2015 · le premier banc C++", openLabel: "Explorer le banc dans le Studio", summary: "La version antérieure avec les deux cubes de référence, la plaque Finish, les grandes piles, huit flyers, les cinq corps planétaires et le vol AirplaneLP.", meta: "Positions C++ · géométrie TVM · simulation et édition" },
               { world: "arena", id: "archive-unity-arena", label: "Unity Arena", summary: "L’arène octogonale et son atlas peint à la main. La scène d’origine ne contenait aucun jeu ni script.", meta: "OBJ + atlas d’origine · caméra source · aucun gameplay inventé" },
               { world: "common-room", id: "archive-common-room", label: "Common Room", summary: "La coque détaillée de room.tvm et ses textures DDS diffuse et normale. Une visite adaptée au moteur actuel.", meta: "180 sommets · 250 triangles · textures sources · caméra de visite adaptée" },
               { world: "notes", id: "archive-notes", label: "Notes 3D · CubX", summary: "Le bloc spatial de 50 plaques et son ajout séquentiel. Le gestionnaire de texte n’a jamais été retrouvé.", meta: "Composition native · 50 emplacements · ajout, annulation et reprise dans le Studio" },
@@ -1669,8 +1670,10 @@ if (appParam === "quest3") {
                 }
                 const [{ buildArchiveWorld }, { mountArchiveWorkbench }] = await Promise.all([import("./archive-worlds"), import("./archive-workbench")]);
                 if (nestorBlockedByLiveSession()) return;
+                if (entry.world === "ballz2015-early") host.api.pause(true);
                 const result = host.api.create(buildArchiveWorld(entry.world));
                 if (!result.ok) throw new Error(result.error ?? "Could not open archive world");
+                if (entry.world === "ballz2015-early") host.api.pause(true);
                 showroomEnvironment?.(); showroomEnvironment = null;
                 host.applyEnvironment(); enterBrowsedEditor();
                 mountArchiveWorkbench(root, host, entry.world);
