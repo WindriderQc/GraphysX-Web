@@ -636,3 +636,18 @@ test("D1: a missed run or a fenced job shows amber, never as a job never seen", 
   assert.equal(satelliteLook({ observed: true, lastResult: "success" }, true, "available"), "late");
   assert.equal(satelliteLook(fenced, false, "stale"), "stale", "an expired view greys everything");
 });
+
+test("station: a satellite never stops; it waits for confirmation while it keeps going", async () => {
+  const { clockTarget, runGlowMs } = await importBrowserModule(new URL("../src/station/station-data.ts", import.meta.url));
+  const job = { cadenceSeconds: 900, lastRunAt: "2026-12-22T05:00:00Z", nextRunAt: "2026-12-22T05:15:00Z" };
+  const at = (iso) => clockTarget(job, Date.parse(iso));
+  assert.ok(Math.abs(at("2026-12-22T05:07:30Z").turns - 0.5) < 1e-9, "half way round");
+  assert.deepEqual([at("2026-12-22T05:14:59Z").pending, at("2026-12-22T05:15:00Z").pending], [false, true], "due: waiting for confirmation");
+  assert.ok(at("2026-12-22T05:16:00Z").turns > 1, "past due it keeps going round");
+  assert.equal(at("2026-12-22T05:16:00Z").late, false, "within its grace (90 s for 15 min)");
+  assert.equal(at("2026-12-22T05:17:00Z").late, true);
+  assert.equal(clockTarget({ cadenceSeconds: null, lastRunAt: null, nextRunAt: null }, 0), null);
+  // A job every minute pulses: lit half its cadence, not a whole minute.
+  assert.equal(runGlowMs(60), 30_000);
+  assert.equal(runGlowMs(900), 60_000);
+});

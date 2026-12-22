@@ -139,7 +139,9 @@ export function createStationModel(): StationModel {
   const fillGeometry = keep(new CylinderGeometry(0.0062, 0.0062, 0.07, 16));
   fillGeometry.translate(0, 0.035, 0); // Grows up from its base.
   const haloGeometry = keep(new TorusGeometry(0.115, 0.006, 8, 48));
-  const reactorTagGeometry = keep(new PlaneGeometry(0.096, 0.032));
+  const reactorTagGeometry = keep(new PlaneGeometry(0.106, 0.035));
+  const reactorPlateGeometry = keep(new PlaneGeometry(0.112, 0.04));
+  const reactorPlate = mat(new MeshBasicMaterial({ color: "#0a1224", transparent: true, opacity: 0.88, depthWrite: false }));
   const vramTagGeometry = keep(new PlaneGeometry(0.04, 0.016));
 
   function addModule(id: string, radius: number, length: number, position: Vector3, axis: "x" | "z", crown?: BufferGeometry): Group {
@@ -250,10 +252,16 @@ export function createStationModel(): StationModel {
       const vramTexture = paintedText([{ text: "VRAM", font: "700 40px Inter, system-ui, sans-serif", colour: "#b9a8ff" }], 160, 64);
       textures.push(nameTexture, vramTexture);
       const nameTag = new Mesh(reactorTagGeometry, mat(new MeshBasicMaterial({ map: nameTexture, transparent: true, depthWrite: false })));
-      nameTag.position.set(-0.098, 0, 0.004);
+      nameTag.position.set(-0.098, 0, 0.006);
+      nameTag.renderOrder = 3;
+      // Ninth headset test: the card's name floated in the air, barely visible. It sits on a dark
+      // plate now, a little larger, drawn over the hull and the halo.
+      const plate = new Mesh(reactorPlateGeometry, reactorPlate);
+      plate.position.set(-0.098, 0, 0.004);
+      plate.renderOrder = 2;
       const vramTag = new Mesh(vramTagGeometry, mat(new MeshBasicMaterial({ map: vramTexture, transparent: true, depthWrite: false })));
       vramTag.position.set(0.058, -0.047, 0.004);
-      holder.add(housing, glowDisc, rotor, coilRing, gauge, fill, nameTag, vramTag);
+      holder.add(housing, glowDisc, rotor, coilRing, gauge, fill, plate, nameTag, vramTag);
       anchor.add(holder);
       reactors.push({ hostId, index, rotor, spin: 0, coil, glow, fill, fillMaterial, look: reactorLook(null) });
     });
