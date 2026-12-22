@@ -35,10 +35,11 @@
  */
 import {
   AdditiveBlending, CanvasTexture, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, Mesh,
-  MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, RingGeometry, Scene, ShaderMaterial, SphereGeometry,
+  MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Raycaster, RingGeometry, Scene, ShaderMaterial, SphereGeometry, Vector2,
   SRGBColorSpace, Sprite, SpriteMaterial, TextureLoader, Vector3, WebGLRenderer, BackSide, type Object3D,
 } from "three";
 import { VrInputRig, type VrInputAction } from "../xr/vr-input";
+import { faceButton, keyAction, stickValue } from "./station-gestures";
 import { VrSessionController, type VrSessionPhase } from "../xr/vr-session";
 import { QUEST_PROFILES, negotiateQuestRate } from "../xr/quest-profile";
 import { createMoonBall, createSun } from "./celestial";
@@ -484,6 +485,8 @@ type Hold = {
   mode: "turn" | "satellite" | "module" | "station" | "beacon" | "earth" | "iss" | "home" | "button";
   /** `smooth` follows the hand through a short low-pass filter: tracked fingers jitter by millimetres. */
   anchor: Object3D; start: Vector3; last: Vector3; smooth: Vector3; at: number; target?: string;
+  /** What started it: a pinch (or a controller's trigger), or a controller's grip grabbing the world. */
+  kind?: "pinch" | "grip";
   gesture?: { lock: "zoom" | "turn" | null; pull: number; side: number };
 };
 /** Both hands: each part (zoom, turn, rise) starts once clearly meant, then all three combine. */
@@ -507,7 +510,7 @@ function aimAt(origin: Vector3, direction: Vector3): AimResult {
   if (nav.moving()) return { mode: "turn" };
   station.group.getWorldPosition(stationCentre);
   const small: (AimResult & { candidate: AimCandidate })[] = [];
-  if (renderer.xr.isPresenting) {
+  if (renderer.xr.isPresenting && !dashboardHidden) {
     for (const button of navButtons) {
       if (!button.enabled) continue;
       const position = button.mesh.getWorldPosition(new Vector3());
@@ -617,6 +620,10 @@ function updateHighlights(): void {
         highlightDirection.set(0, 0, -1).applyQuaternion(highlightQuaternion);
         aim = aimAt(highlightOrigin, highlightDirection);
       }
+    } else if (!renderer.xr.isPresenting && highlight.handedness === "right" && mouseInside && !drag) {
+      // On a screen, the mouse is the right hand: hovering shows what a click would pick.
+      mouseRay(highlightOrigin, highlightDirection);
+      aim = aimAt(highlightOrigin, highlightDirection);
     }
     const held = holds.get(highlight.handedness);
     if (held && held.mode !== "turn") aim = { ...aim, ...held };
@@ -789,24 +796,22 @@ function onXrAction(event: VrInputAction): void {
   // With hands, the Quest's pinch reaches the rig as a "grab" (VrInputRig maps a hand's native
   // select there); with controllers, the trigger is "select" and the grip button is ignored.
   const pinch = event.source.hand ? event.action === "grab" : event.action === "select";
-  if (!pinch) return;
+  // Gesture map (gestes.md): a controller's grip, held, grabs the world and turns it; two grips
+  // zoom and turn together, like two hands.
+  const grip = !event.source.hand && event.action === "grab";
+  if (!pinch && !grip) return;
+  const kind = grip ? "grip" : "pinch";
   if (event.phase === "end") {
     const hold = holds.get(event.handedness);
+    if (!hold || (hold.kind ?? "pinch") !== kind) return;
     holds.delete(event.handedness);
-    if (!hold || event.cancelled) return;
+    if (event.cancelled) return;
     const tap = (performance.now() - hold.at) / 1000 < TAP_SECONDS && hold.start.distanceTo(event.anchor.position) < TAP_METRES;
-    // Cards stay open once opened (a moving hand used to lose them): a quick tap on empty space
-    // closes the card, as does a tap on its own subject.
-    if (hold.mode === "turn" && tap && screen.shown()) closeSatellite();
-    if (hold.mode === "station" && tap && nav.dive(stationCentre)) openStationCard("api");
-    if (hold.mode === "button" && tap && hold.target) pressNavButton(hold.target as NavButton["id"]);
-    if (hold.mode === "beacon" && tap) nav.surface();
-    if (hold.mode === "earth" && tap) nav.focusEarth(rig.position);
-    if (hold.mode === "iss" && tap && navInputs.issCentre && nav.focusIss(rig.position, navInputs.issCentre)) openIssCard("api");
-    if (hold.mode === "home" && tap && navInputs.homeCentre) nav.focusHome(navInputs.homeCentre);
+    if (tap && kind === "pinch") tapOn(hold);
     return;
   }
   if (event.cancelled) return;
+  if (holds.has(event.handedness)) return; // Trigger and grip of one controller: the first wins.
   if (systemGesture(event.source)) { systemPinches += 1; return; }
   if (event.ray.visible) {
     event.ray.getWorldPosition(rayOrigin);
@@ -817,7 +822,7 @@ function onXrAction(event: VrInputAction): void {
     camera.getWorldPosition(rayOrigin);
     event.anchor.getWorldPosition(rayDirection).sub(rayOrigin).normalize();
   }
-  let aim = aimAt(rayOrigin, rayDirection);
+  let aim: AimResult = grip ? { mode: "turn" } : aimAt(rayOrigin, rayDirection);
   // A second hand joining a pinch makes it a two-hand gesture, whatever either hand points at
   // (fourth headset test: two-hand zoom did nothing, the pinches landed on satellites and modules).
   const other = [...holds.entries()].find(([handedness]) => handedness !== event.handedness);
@@ -835,12 +840,9 @@ function onXrAction(event: VrInputAction): void {
   }
   holds.set(event.handedness, {
     ...aim, anchor: event.anchor, start: event.anchor.position.clone(), last: event.anchor.position.clone(),
-    smooth: event.anchor.position.clone(), at: performance.now(),
+    smooth: event.anchor.position.clone(), at: performance.now(), kind,
   });
-  const cardId = aim.mode === "satellite" ? aim.target : aim.mode === "module" && aim.target ? `module:${aim.target}` : null;
-  if (cardId && screen.shown() === cardId) closeSatellite();
-  else if (aim.mode === "satellite" && aim.target) openSatellite(aim.target, event.handedness);
-  else if (aim.mode === "module" && aim.target) openModule(aim.target, event.handedness);
+  pressOn(aim, event.handedness);
   pinches += 1;
   lastPinchHand = event.handedness;
   event.anchor.getWorldPosition(anchorPoint);
@@ -851,6 +853,130 @@ function onXrAction(event: VrInputAction): void {
   pulse.mesh.visible = true;
   pulse.age = 0;
 }
+
+/** What a pinch does the moment it lands: a satellite or a module opens its card (or closes it). */
+function pressOn(aim: AimResult, by: XRHandedness | "api"): void {
+  const cardId = aim.mode === "satellite" ? aim.target : aim.mode === "module" && aim.target ? `module:${aim.target}` : null;
+  if (cardId && screen.shown() === cardId) closeSatellite();
+  else if (aim.mode === "satellite" && aim.target) openSatellite(aim.target, by);
+  else if (aim.mode === "module" && aim.target) openModule(aim.target, by);
+}
+/** What a quick tap does when it is released: one meaning per target, for hands, controllers and the mouse. */
+function tapOn(hold: Pick<AimResult, "mode" | "target">): void {
+  // Cards stay open once opened (a moving hand used to lose them): a quick tap on empty space
+  // closes the card, as does a tap on its own subject.
+  if (hold.mode === "turn" && screen.shown()) closeSatellite();
+  if (hold.mode === "station" && nav.dive(stationCentre)) openStationCard("api");
+  if (hold.mode === "button" && hold.target) pressNavButton(hold.target as NavButton["id"]);
+  if (hold.mode === "beacon") nav.surface();
+  if (hold.mode === "earth") nav.focusEarth(rig.position);
+  if (hold.mode === "iss" && navInputs.issCentre && nav.focusIss(rig.position, navInputs.issCentre)) openIssCard("api");
+  if (hold.mode === "home" && navInputs.homeCentre) nav.focusHome(navInputs.homeCentre);
+}
+
+// ---------------------------------------------------------------- controllers' sticks and buttons
+// Gesture map (gestes.md): right stick turns around the subject and climbs or drops; left stick
+// forward and back comes closer or steps away. A, B on the right: hide the dashboard, go back.
+// X, Y on the left: the legend, back to the seat. Grips and triggers come through onXrAction.
+const STICK_TURN = 1.1; // Radians per second at full tilt.
+const STICK_CLIMB = 0.8;
+const STICK_ZOOM = 1.2; // Doubling or halving of the distance per second at full tilt, roughly.
+let dashboardHidden = false;
+const pressedButtons = new Set<string>();
+function readControllers(seconds: number): void {
+  const session = renderer.xr.getSession();
+  if (!session) return;
+  for (const source of session.inputSources) {
+    const pad = source.gamepad;
+    if (source.hand || !pad || source.handedness === "none") continue;
+    const x = stickValue(pad.axes[2]);
+    const y = stickValue(pad.axes[3]);
+    if (!nav.moving()) {
+      if (source.handedness === "right" && (x || y)) nav.orbit(-x * STICK_TURN * seconds, y * STICK_CLIMB * seconds);
+      if (source.handedness === "left" && y) nav.zoom(Math.exp(-y * STICK_ZOOM * seconds));
+    }
+    for (const index of [4, 5]) {
+      const key = `${source.handedness}:${index}`;
+      const down = !!pad.buttons[index]?.pressed;
+      if (down && !pressedButtons.has(key)) {
+        pressedButtons.add(key);
+        const action = faceButton(source.handedness, index);
+        if (action === "hide-dashboard") dashboardHidden = !dashboardHidden;
+        else if (action) pressNavButton(action);
+      } else if (!down) {
+        pressedButtons.delete(key);
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------- mouse and keyboard (on a screen)
+// Gesture map (gestes.md): hover shows what a click would pick; click picks; drag turns around the
+// subject; the wheel comes closer or steps away. Keys: arrows turn and climb, + and − zoom,
+// Échap closes a card, Retour arrière goes back, Début returns to the seat, L opens the legend,
+// Entrée dives into the station.
+const mouse = new Vector2();
+let mouseInside = false;
+const raycaster = new Raycaster();
+let drag: { x: number; y: number; at: number; moved: number } | null = null;
+function mouseRay(origin: Vector3, direction: Vector3): void {
+  raycaster.setFromCamera(mouse, camera);
+  origin.copy(raycaster.ray.origin);
+  direction.copy(raycaster.ray.direction);
+}
+function setMouse(event: PointerEvent): void {
+  const box = renderer.domElement.getBoundingClientRect();
+  mouse.set(((event.clientX - box.left) / box.width) * 2 - 1, -((event.clientY - box.top) / box.height) * 2 + 1);
+  mouseInside = true;
+}
+renderer.domElement.addEventListener("pointerdown", (event) => {
+  if (renderer.xr.isPresenting || event.button !== 0) return;
+  setMouse(event);
+  drag = { x: event.clientX, y: event.clientY, at: performance.now(), moved: 0 };
+  renderer.domElement.setPointerCapture(event.pointerId);
+});
+renderer.domElement.addEventListener("pointermove", (event) => {
+  if (renderer.xr.isPresenting) return;
+  setMouse(event);
+  if (!drag) return;
+  const dx = event.clientX - drag.x;
+  const dy = event.clientY - drag.y;
+  drag.moved += Math.hypot(dx, dy);
+  drag.x = event.clientX;
+  drag.y = event.clientY;
+  // Grab and spin, as a hand does: dragging right turns the subject right.
+  if (drag.moved > 4 && !nav.moving()) nav.orbit(-dx * 0.005, dy * 0.004);
+});
+renderer.domElement.addEventListener("pointerup", (event) => {
+  if (renderer.xr.isPresenting || !drag) return;
+  const click = drag.moved <= 4 && performance.now() - drag.at < 600;
+  drag = null;
+  if (!click) return;
+  setMouse(event);
+  mouseRay(rayOrigin, rayDirection);
+  const aim = aimAt(rayOrigin, rayDirection);
+  if (aim.mode === "satellite" || aim.mode === "module") pressOn(aim, "api");
+  else tapOn(aim);
+});
+renderer.domElement.addEventListener("pointerleave", () => { mouseInside = false; });
+renderer.domElement.addEventListener("wheel", (event) => {
+  if (renderer.xr.isPresenting) return;
+  event.preventDefault();
+  nav.zoom(Math.exp(-event.deltaY * 0.0012));
+}, { passive: false });
+window.addEventListener("keydown", (event) => {
+  if (renderer.xr.isPresenting || event.altKey || event.ctrlKey || event.metaKey) return;
+  const target = event.target as HTMLElement | null;
+  if (target && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(target.tagName)) return;
+  const action = keyAction(event.key);
+  if (!action) return;
+  event.preventDefault();
+  if (action.kind === "orbit") nav.orbit(action.yaw, action.pitch);
+  else if (action.kind === "zoom") nav.zoom(action.factor);
+  else if (action.kind === "close") closeSatellite();
+  else if (action.kind === "dive") nav.dive(stationCentre);
+  else pressNavButton(action.kind);
+});
 
 function countSources(session: XRSession | null): void {
   hands = 0;
@@ -1106,7 +1232,8 @@ function frame(time: number, xrFrame?: XRFrame): void {
 
   xrInput.setActive(!!xrFrame);
   xrInput.update(seconds);
-  panel.visible = renderer.xr.isPresenting; // The page chrome already says this on a screen.
+  panel.visible = renderer.xr.isPresenting && !dashboardHidden; // The page chrome already says this on a screen.
+  readControllers(seconds);
 
   // The Earth turns at its real rate: re-aim it every ten seconds (a 2.5-arcminute step).
   orientTimer -= seconds;
