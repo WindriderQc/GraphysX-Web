@@ -164,17 +164,21 @@ orientEarth();
 earth.ready.catch(() => { /* status() reports the failure; the sky stays usable. */ });
 
 // ---------------------------------------------------------------- the station (C3, C4)
-// Parked beside the Moon (see MOON_CENTRE). It turns slowly on itself, once in ten minutes, so
-// every side of it comes round without anyone having to move.
-const ORBIT_PERIOD_S = 600;
+// Parked beside the Moon (see MOON_CENTRE). Sixth headset test: flat, the station was always
+// seen edge-on and its orbits crossed the wings. It now stands upright like a clock face (the
+// satellites are a clock: satellites.ts), facing away from the Earth, so the dive, which looks
+// at it with the Earth behind, meets it face on. It no longer turns on itself: the satellites move.
 const orbit = new Group();
 orbit.name = "Station.Parking";
 orbit.position.copy(STATION_PARKING);
-orbit.rotation.z = 0.12; // A slight list: a spacecraft, not a building.
+{
+  const away = STATION_PARKING.clone().sub(earth.group.position);
+  orbit.rotation.y = Math.atan2(-away.x, -away.z);
+}
 scene.add(orbit);
 const station = createStationModel();
 station.group.scale.setScalar(STATION_WORLD_SCALE);
-station.group.rotation.y = Math.PI / 2;
+station.group.rotation.x = -Math.PI / 2; // The model's face (+y) toward the observer, +z up.
 orbit.add(station.group);
 const viewStation = params.get("view") === "station";
 
@@ -657,7 +661,7 @@ function stationCard(): ScreenCard {
       `${lit} réacteur${lit > 1 ? "s" : ""} sur ${station.reactors().length} avec mesure : les GPU`,
       `${jobs.length} automatismes en orbite${demo ? " (démo)" : ""}`,
       `${count((s) => s.observed && s.lastResult === "success")} réussis · ${count((s) => s.observed && s.lastResult === "failure")} en échec · ${count((s) => !s.observed)} jamais observés`,
-      "Anneaux larges : toute la flotte. Bracelets : une machine.",
+      "Une horloge : un anneau par fréquence, midi = le passage.",
     ],
   };
 }
@@ -668,10 +672,10 @@ function legendCard(): ScreenCard {
     status: "Lire la station",
     colour: "#9fc2ff",
     lines: [
-      "Satellite plein : vu rouler · fil de fer : jamais vu",
-      "Vert-bleu : réussi · rouge : échec · ambre : raté",
-      "Anneau large : la flotte · bracelet : une machine",
-      "Près et vite : fréquent · loin et lent : rare",
+      "Un anneau par fréquence : 1 min au centre, 1 sem. au bord",
+      "Midi : le passage. Chaque satellite y revient à l'heure due",
+      "Vert-bleu : réussi · rouge : échec · ambre : en retard",
+      "Couleur du panneau : la machine · fil de fer : jamais vu",
       "Réacteur : vitesse = charge, couleur = chaleur",
       "Jauge violette : VRAM · gris : aucune mesure",
     ],
@@ -1111,7 +1115,6 @@ function frame(time: number, xrFrame?: XRFrame): void {
     orientEarth();
   }
   earth.tick(elapsed);
-  orbit.rotation.y = 0.6 + ((Date.now() / 1000) % ORBIT_PERIOD_S) / ORBIT_PERIOD_S * Math.PI * 2; // Turning on itself.
   const black = applyIntro(seconds);
   applyHolds(seconds);
   orbit.updateMatrixWorld(true);

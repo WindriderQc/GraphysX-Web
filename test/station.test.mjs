@@ -167,7 +167,8 @@ test("cadence places frequent jobs close and fast, rare ones wide and slow", () 
   assert.equal(cadenceRank(7 * 86400), 1);
   assert.equal(cadenceRank(null), 0.5);
   assert.ok(orbitRadius({ scope: "host", cadenceSeconds: 60 }) < orbitRadius({ scope: "host", cadenceSeconds: 86400 }));
-  assert.ok(orbitRadius({ scope: "host", cadenceSeconds: 604800 }) < orbitRadius({ scope: "fleet", cadenceSeconds: 60 }), "fleet orbits enclose the station");
+  // The clock: one ring per frequency, the same for a machine's job and the fleet's.
+  assert.equal(orbitRadius({ scope: "host", cadenceSeconds: 3600 }), orbitRadius({ scope: "fleet", cadenceSeconds: 3600 }));
   assert.ok(orbitPeriod({ cadenceSeconds: 60 }) < orbitPeriod({ cadenceSeconds: 86400 }));
   assert.equal(idHash("a"), idHash("a"));
   assert.notEqual(idHash("a"), idHash("b"));
@@ -459,7 +460,24 @@ test("Saturn's rings: the ring's colour says whose job it is", async () => {
   assert.equal(ringColour({ scope: "host", hostId: "ugalien" }), RING_COLOURS.ugalien);
   assert.equal(ringColour({ scope: "host", hostId: "inconnu" }), "#9aa8be");
   assert.notEqual(RING_COLOURS.ugfrank, RING_COLOURS.ugbrutal);
-  assert.ok(orbitRadius({ scope: "host", cadenceSeconds: 604800 }) <= 0.25, "a machine's rings stay close to its module");
+  // Sixth headset test: rings crossed the solar wings (they reach 0.88 from the centre).
+  assert.ok(orbitRadius({ scope: "host", cadenceSeconds: 60 }) > 0.9, "every ring clears the wings");
+});
+
+test("the clock: one ring per frequency, and each job's place on its turn", async () => {
+  const { CLOCK_RINGS, clockRing, clockFraction } = await importBrowserModule(new URL("../src/station/station-data.ts", import.meta.url));
+  assert.deepEqual([60, 300, 900, 3600, 10800, 86400, 604800].map(clockRing), [0, 1, 2, 3, 4, 5, 6]);
+  assert.equal(clockRing(null), CLOCK_RINGS.length - 1, "an unknown cadence goes on the outer ring");
+  for (let index = 1; index < CLOCK_RINGS.length; index += 1) assert.ok(CLOCK_RINGS[index].radius > CLOCK_RINGS[index - 1].radius);
+  const now = Date.parse("2026-12-22T12:00:00Z");
+  const hourly = (lastRunAt, nextRunAt = null) => ({ cadenceSeconds: 3600, lastRunAt, nextRunAt });
+  assert.equal(clockFraction(hourly("2026-12-22T12:00:00Z"), now).fraction, 0, "just ran: on the hand");
+  assert.ok(Math.abs(clockFraction(hourly("2026-12-22T11:30:00Z"), now).fraction - 0.5) < 1e-9, "half way round");
+  assert.ok(Math.abs(clockFraction(hourly(null, "2026-12-22T12:15:00Z"), now).fraction - 0.75) < 1e-9, "from the next run alone");
+  assert.equal(clockFraction(hourly("2026-12-22T10:00:00Z", "2026-12-22T11:00:00Z"), now).late, true, "an hour overdue: late, waiting on the hand");
+  assert.equal(clockFraction(hourly("2026-12-22T11:00:00Z", "2026-12-22T11:59:00Z"), now).late, false, "within its grace");
+  assert.equal(clockFraction(hourly(null, null), now), null, "never ran, no date: no place in time");
+  assert.equal(clockFraction({ cadenceSeconds: null, lastRunAt: "2026-12-22T11:00:00Z", nextRunAt: null }, now), null);
 });
 
 test("Core as seen on UGFrank: GPU rows found by hostname, and a 41-node live view accepted", async () => {

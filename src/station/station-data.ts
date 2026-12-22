@@ -202,12 +202,51 @@ export function cadenceRank(cadenceSeconds: number | null): number {
   if (cadenceSeconds === null) return 0.5;
   return Math.min(1, Math.max(0, (Math.log(cadenceSeconds) - LOG_MIN) / (LOG_MAX - LOG_MIN)));
 }
-/** Orbit radius in metres around a module (host scope) or the whole station (fleet scope). */
+/**
+ * The clock's rings (sixth headset test): one per frequency, around the whole station, in model
+ * units. The solar wings reach 0.88 from the centre, so the first ring starts just beyond them.
+ * A job whose cadence is unknown goes on the outer "?" ring.
+ */
+export const CLOCK_RINGS: readonly { id: string; label: string; upTo: number; radius: number }[] = [
+  { id: "1m", label: "1 min", upTo: 90, radius: 0.97 },
+  { id: "5m", label: "5 min", upTo: 450, radius: 1.08 },
+  { id: "15m", label: "15 min", upTo: 1_800, radius: 1.19 },
+  { id: "1h", label: "1 h", upTo: 5_400, radius: 1.3 },
+  { id: "3h", label: "3 h", upTo: 21_600, radius: 1.41 },
+  { id: "1d", label: "1 jour", upTo: 172_800, radius: 1.52 },
+  { id: "1w", label: "1 sem.", upTo: Number.POSITIVE_INFINITY, radius: 1.63 },
+  { id: "unknown", label: "?", upTo: Number.NaN, radius: 1.74 },
+];
+/** The index of the ring a cadence belongs to. */
+export function clockRing(cadenceSeconds: number | null): number {
+  if (cadenceSeconds === null || !(cadenceSeconds > 0)) return CLOCK_RINGS.length - 1;
+  const index = CLOCK_RINGS.findIndex((ring) => cadenceSeconds <= ring.upTo);
+  return index < 0 ? CLOCK_RINGS.length - 2 : index;
+}
+export function ringRadius(index: number): number {
+  return CLOCK_RINGS[Math.min(CLOCK_RINGS.length - 1, Math.max(0, index))].radius;
+}
+/**
+ * Where a job stands on its turn of the clock: 0 at the hand (it just ran), 1 back at the hand
+ * (it is due). From its last run, or failing that from its next one. Late past a tenth of its
+ * cadence (one minute at least): it waits on the hand. Null when it has neither date.
+ */
+export function clockFraction(satellite: Pick<OrbitSatellite, "cadenceSeconds" | "lastRunAt" | "nextRunAt">, nowMs: number): { fraction: number; late: boolean } | null {
+  const cadence = satellite.cadenceSeconds;
+  if (!cadence || cadence <= 0) return null;
+  const period = cadence * 1000;
+  const last = satellite.lastRunAt ? Date.parse(satellite.lastRunAt) : Number.NaN;
+  const next = satellite.nextRunAt ? Date.parse(satellite.nextRunAt) : Number.NaN;
+  const due = Number.isFinite(next) ? next : Number.isFinite(last) ? last + period : Number.NaN;
+  if (!Number.isFinite(due)) return null;
+  const grace = Math.max(60_000, period * 0.1);
+  if (nowMs > due + grace) return { fraction: 1, late: true };
+  const remaining = Math.min(period, Math.max(0, due - nowMs));
+  return { fraction: 1 - remaining / period, late: false };
+}
+/** Ring radius, in model units: every job sits on the ring of its frequency (the clock). */
 export function orbitRadius(satellite: Pick<OrbitSatellite, "scope" | "cadenceSeconds">): number {
-  const rank = cadenceRank(satellite.cadenceSeconds);
-  // Host rings are bracelets around their module's hull (radius about 0.1): just clear of it,
-  // a little wider for rare jobs. Fleet rings circle the whole station, wider.
-  return satellite.scope === "host" ? 0.15 + rank * 0.06 : 0.95 + rank * 0.65;
+  return ringRadius(clockRing(satellite.cadenceSeconds));
 }
 /**
  * Ring colours (third design pass, "Saturn's rings"): the ring says whose job it is, the
