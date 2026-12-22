@@ -189,8 +189,9 @@ export function createRealSky(radius = 1500): RealSky {
   const lineGeometry = new LineSegmentsGeometry();
   const linePositions = new Float32Array(segments.length * 6);
   // Fifth and sixth headset tests: one-pixel lines vanish in the headset. The figures are drawn
-  // as lines with a real width on the sky (about a tenth of a degree), soft blue, half opaque.
-  const lineMaterial = new LineMaterial({ color: new Color("#8fb0f2").getHex(), linewidth: radius * 0.0018, worldUnits: true, transparent: true, opacity: 0.55, depthWrite: false });
+  // as lines with a real width on the sky (about a tenth of a degree), soft blue, faint.
+  // Seventh headset test: the figures were "very visible"; they are backdrop, half as bright.
+  const lineMaterial = new LineMaterial({ color: new Color("#8fb0f2").getHex(), linewidth: radius * 0.0018, worldUnits: true, transparent: true, opacity: 0.28, depthWrite: false });
   const lines = new LineSegments2(lineGeometry, lineMaterial);
   lines.frustumCulled = false;
   group.add(lines);

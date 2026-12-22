@@ -3,7 +3,7 @@ import {
   IcosahedronGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, PlaneGeometry,
   SphereGeometry, SRGBColorSpace, TetrahedronGeometry, TorusGeometry, Vector3, type Object3D,
 } from "three";
-import { CLOCK_RINGS, clockFraction, clockRing, idHash, machineShape, ringColour, ringRadius, type OrbitResult, type OrbitSatellite } from "./station-data";
+import { CLOCK_RINGS, clockFraction, clockRing, holdReading, idHash, machineShape, RUN_GLOW_MS, ringColour, ringRadius, type OrbitResult, type OrbitSatellite } from "./station-data";
 
 /**
  * The satellites, as a clock (sixth headset test: "rethink the whole concept").
@@ -16,8 +16,11 @@ import { CLOCK_RINGS, clockFraction, clockRing, idHash, machineShape, ringColour
  * pace, so it is back at the hand when the job is due. One that is late waits on the hand.
  *
  * The satellite's light says its last run: success teal, failure red (with a flicker), missed or
- * late amber, unobserved a grey wireframe (it never ran under observation, so it has no place in
- * time). Its solar panel carries the colour of its machine. A new run flashes it.
+ * late amber, unobserved a grey wireframe. A job with no place in time (never seen running, or no
+ * known frequency) waits in a row under the clock, at six, not on a ring. Its solar panel carries
+ * the colour of its machine. A run flashes it and keeps it lit, with a beam to its moon, for its
+ * first minute. Readings are held across Core's brief gaps (holdReading), so a satellite only
+ * moves back to the hand when its job really ran.
  *
  * Machine and job, linked three ways (seventh headset test: "no link between the two at all"):
  * - a shape per machine: a job's satellite has its machine's shape (UGFrank a cube, UGAlien a
@@ -58,6 +61,8 @@ type Live = {
   lastRunMs: number | null;
   flash: number;
   late: boolean;
+  /** When this job's reading last carried an observation (for holdReading). */
+  observedSeenMs: number | null;
 };
 
 export interface StationSatellites {
@@ -96,6 +101,8 @@ function shapeGeometry(key: string): BufferGeometry {
 const MOON_ORBIT = 0.34;
 /** The moons' clock leans toward the observer so it circles out in front of the platform. */
 const MOON_TILT = 1.1;
+/** Where jobs with no place in time wait: an arc just outside the clock, at six o'clock. */
+const DOCK_RADIUS = Math.max(...CLOCK_RINGS.map((ring) => ring.radius).filter(Number.isFinite)) + 0.14;
 const panelGeometry = new PlaneGeometry(0.05, 0.015);
 
 /** Clockwise from twelve o'clock, as the observer sees the face. */
@@ -186,6 +193,8 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
   const tickGeometry = new BoxGeometry(0.006, 0.006, 0.05);
   const tickMaterial = new MeshBasicMaterial({ color: "#fff4cf", transparent: true, opacity: 0.8, depthWrite: false });
   let linked: string | null = null;
+  // The scene's clock (it can be set with ?at=), as of the last frame.
+  let clockNow = Date.now();
   let tetheredHost: string | null = null;
   // A light runs down the tether, satellite to machine, so a one-pixel line still catches the eye.
   const packetGeometry = new SphereGeometry(0.012, 10, 8);
@@ -270,6 +279,7 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
       lastRunMs: satellite.lastRunAt ? Date.parse(satellite.lastRunAt) : null,
       flash: 0,
       late: false,
+      observedSeenMs: null,
     };
   }
 
@@ -313,14 +323,18 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
           live.set(satellite.id, entry);
         }
         if (!entry) continue;
-        const runMs = satellite.lastRunAt ? Date.parse(satellite.lastRunAt) : null;
-        if (existing && !rebuild && runMs !== null && (entry.lastRunMs === null || runMs > entry.lastRunMs)) entry.flash = 1;
+        // A reading never takes a job backward: brief gaps in Core's view keep the last reading.
+        const reading = holdReading(existing?.satellite ?? null, satellite, clockNow, entry.observedSeenMs);
+        if (satellite.observed) entry.observedSeenMs = clockNow;
+        const runMs = reading.lastRunAt ? Date.parse(reading.lastRunAt) : null;
+        if (runMs !== null && (entry.lastRunMs === null || runMs > entry.lastRunMs) && (existing || clockNow - runMs < RUN_GLOW_MS)) entry.flash = 1;
         entry.lastRunMs = runMs;
-        entry.satellite = satellite;
+        entry.satellite = reading;
         paint(entry);
       }
     },
     tick(seconds, nowMs) {
+      clockNow = nowMs;
       // Each machine's moons share its circle, evenly spaced, turning slowly.
       const anchors = new Map<string, Vector3>();
       const crews = new Map<string, Live[]>();
@@ -360,19 +374,31 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
       const lit = Math.round(reveal * order.length);
       order.forEach((id, index) => { const entry = live.get(id); if (entry) entry.pivot.visible = index < lit; });
       let tethered: string | null = null;
+      // Jobs with no place in time (never seen running) wait in a row under the clock instead of
+      // standing still on a ring, where they read as stuck (seventh headset test).
+      const docked = [...live.values()].filter((entry) => !clockFraction(entry.satellite, nowMs)).map((entry) => entry.satellite.id).sort();
       for (const entry of live.values()) {
         const place = clockFraction(entry.satellite, nowMs);
-        // Never ran under observation: no place in time, a fixed spot of its own on its ring.
-        const fraction = place ? place.fraction : idHash(`${entry.satellite.id}#phase`);
         const wasLate = entry.late;
         entry.late = !!place?.late;
         if (entry.late !== wasLate) paint(entry);
-        // Late jobs wait on the hand, spread a little so they do not stack.
-        const angle = entry.late ? -0.06 - idHash(entry.satellite.id) * 0.12 : fraction * Math.PI * 2;
-        clockPoint(angle, entry.radius, point);
+        let angle: number;
+        let radius = entry.radius;
+        if (!place) {
+          const slot = docked.indexOf(entry.satellite.id);
+          angle = Math.PI + (slot - (docked.length - 1) / 2) * 0.075;
+          radius = DOCK_RADIUS;
+        } else {
+          // Late jobs wait on the hand, spread a little so they do not stack.
+          angle = entry.late ? -0.06 - idHash(entry.satellite.id) * 0.12 : place.fraction * Math.PI * 2;
+        }
+        clockPoint(angle, radius, point);
         entry.body.position.copy(point);
         entry.body.rotation.y = -angle;
-        entry.flash = Math.max(0, entry.flash - seconds / 1.8);
+        // A run stays lit for its first minute, whenever its reading arrives; the flash is its start.
+        const since = entry.lastRunMs === null ? Number.POSITIVE_INFINITY : nowMs - entry.lastRunMs;
+        const glow = since >= 0 && since < RUN_GLOW_MS ? 1 - since / RUN_GLOW_MS : 0;
+        entry.flash = Math.max(glow * 0.6, entry.flash - seconds / 4);
         const failing = viewStatus === "available" && entry.satellite.observed && entry.satellite.lastResult === "failure";
         const flicker = failing ? 0.55 + 0.45 * Math.abs(Math.sin(nowMs / 37) * Math.sin(nowMs / 113)) : 1;
         entry.material.emissiveIntensity = (0.9 + entry.flash * 3.5) * flicker;
@@ -397,7 +423,7 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
         }
         if (entry.beam && entry.beamMaterial && entry.moon) {
           // The run's beam: from the satellite on the clock to its moon at the machine, fading.
-          entry.beam.visible = entry.pivot.visible && entry.flash > 0.02;
+          entry.beam.visible = entry.pivot.visible && entry.flash > 0.04;
           if (entry.beam.visible) {
             const positions = entry.beam.geometry.attributes.position as Float32BufferAttribute;
             positions.setXYZ(0, entry.body.position.x, entry.body.position.y, entry.body.position.z);

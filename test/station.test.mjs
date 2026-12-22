@@ -577,3 +577,22 @@ test("station: a job wears its machine's shape, so job and host match on sight",
   assert.equal(machineShape({ scope: "host", hostId: "nouvelle-machine" }), "fleet", "an unknown host shares the sphere");
   assert.equal(machineShape({ scope: "host" }), "fleet");
 });
+
+test("station: a reading never takes a job backward in time", async () => {
+  const { holdReading, ORBIT_HOLD_MS } = await importBrowserModule(new URL("../src/station/station-data.ts", import.meta.url));
+  const now = Date.parse("2026-12-22T02:00:00Z");
+  const seen = { id: "operations:tri", name: "Tri", scope: "host", hostId: "ugfrank", cadenceSeconds: 300, observed: true, lastRunAt: "2026-12-22T01:56:00.000Z", lastResult: "success", nextRunAt: "2026-12-22T02:01:00.000Z" };
+  // Core lost sight of the source for a moment: the job keeps its run and its next time.
+  const gap = { ...seen, observed: false, lastRunAt: null, lastResult: "unknown", nextRunAt: null };
+  assert.deepEqual(holdReading(seen, gap, now, now - 30_000), seen);
+  // After the hold, the gap is shown for what it is.
+  assert.deepEqual(holdReading(seen, gap, now, now - ORBIT_HOLD_MS - 1), { ...gap, nextRunAt: seen.nextRunAt });
+  // Its next time passed and Core dropped it: the last known one stays, so it waits at the hand.
+  assert.equal(holdReading(seen, { ...seen, nextRunAt: null }, now, now).nextRunAt, seen.nextRunAt);
+  // A real run wins: newer run, new next time (or none yet).
+  const ran = { ...seen, lastRunAt: "2026-12-22T02:01:20.000Z", nextRunAt: null };
+  assert.deepEqual(holdReading(seen, ran, now, now), ran);
+  const scheduled = { ...seen, nextRunAt: "2026-12-22T02:06:00.000Z" };
+  assert.deepEqual(holdReading(seen, scheduled, now, now), scheduled);
+  assert.deepEqual(holdReading(null, gap, now, null), gap);
+});
