@@ -1432,6 +1432,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
   // The beacon keeps a readable size from afar: about two degrees of view wherever the eye is.
   beacon.scale.setScalar(Math.min(60, Math.max(1, pose.position.distanceTo(beacon.position) / 6)));
   camera.getWorldPosition(viewerPoint);
+  station.setSun(sunNow);
   station.tick(elapsed, viewerPoint);
   satellites.tick(seconds, Date.now());
   const shown = screen.shown();

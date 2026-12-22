@@ -1,6 +1,6 @@
 import {
   AdditiveBlending, BoxGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, EdgesGeometry, Group,
-  LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RingGeometry,
+  LineBasicMaterial, LineSegments, Matrix4, Mesh, Quaternion, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RingGeometry,
   SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3, ConeGeometry, OctahedronGeometry, BufferGeometry, Float32BufferAttribute, type Material,
   type Object3D,
 } from "three";
@@ -63,6 +63,8 @@ export interface StationModel {
   reactors(): Array<{ hostId: string; index: number; label: string }>;
   /** Turns the reactors' rotors and pulses their glow. */
   tick(elapsedSeconds: number, viewer: Vector3): void;
+  /** Where the Sun is (world direction): the solar wings turn to face it. */
+  setSun(direction: Vector3): void;
   dispose(): void;
 }
 
@@ -104,7 +106,14 @@ export function createStationModel(): StationModel {
   const panelMaterial = mat(new MeshStandardMaterial({ color: "#1c2a6b", emissive: "#0b1640", emissiveIntensity: 0.35, roughness: 0.3, metalness: 0.7, side: DoubleSide }));
   const frameMaterial = mat(new MeshStandardMaterial({ color: "#c9a24a", roughness: 0.4, metalness: 0.8 }));
 
-  // Solar wings, one pair per station, facing the observer.
+  // Solar wings, one pair per station. Ninth headset test: wings set square to the observer looked
+  // odd; each wing now leans toward the real Sun (see tick).
+  const wings: Group[] = [];
+  const sunWorld = new Vector3(-1, 0.2, 0.06).normalize();
+  const sunLocal = new Vector3();
+  const wingQuaternion = new Quaternion();
+  const wingFacing = new Vector3();
+  const WING_NORMAL = new Vector3(0, 1, 0);
   const wingPanel = keep(new PlaneGeometry(0.15, 0.09));
   const wingFrame = keep(new BoxGeometry(0.155, 0.004, 0.004));
   const wingArm = keep(new BoxGeometry(0.06, 0.012, 0.012));
@@ -125,6 +134,7 @@ export function createStationModel(): StationModel {
       arm.position.x = -side * 0.09;
       wing.add(arm);
       anchor.add(wing);
+      wings.push(wing);
     }
   }
 
@@ -177,6 +187,10 @@ export function createStationModel(): StationModel {
     const ring = new Mesh(haloGeometry, halo);
     ring.scale.setScalar(radius / 0.1);
     if (axis === "x") ring.rotation.y = Math.PI / 2;
+    // Ninth headset test: the halo round the middle of the hull washed over its lettering and the
+    // reactors' names. It is a band round the foot of the station now.
+    if (axis === "z") ring.position.z = -length / 2 - 0.012;
+    ring.renderOrder = 1;
     anchor.add(ring);
     // Fifth headset test: floating name cards moved and hid the view. The machine's name is now
     // painted on its hull, along its length, on the top, the bottom and the outer face, like the
@@ -186,7 +200,8 @@ export function createStationModel(): StationModel {
       { text: (node?.subtitle ?? "").slice(0, 34), font: "500 30px Inter, system-ui, sans-serif", colour: "#33405e" },
     ], 512, 128, RING_COLOURS[id] ?? "#9aa8be");
     textures.push(texture);
-    const paint = mat(new MeshStandardMaterial({ map: texture, transparent: true, roughness: 0.5, metalness: 0.2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    // Unlit (ninth headset test: the lettering vanished on the shadowed side of a hull).
+    const paint = mat(new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     const along = axis === "z" ? new Vector3(0, 0, 1) : new Vector3(1, 0, 0);
     const outward = new Vector3(position.x < 0 ? -1 : 1, 0, 0);
     const faces = axis === "z" ? [new Vector3(0, 1, 0), new Vector3(0, -1, 0), outward] : [new Vector3(0, 0, 1), new Vector3(0, 0, -1), new Vector3(0, -1, 0)];
@@ -209,13 +224,29 @@ export function createStationModel(): StationModel {
     return anchor;
   }
 
-  function addReactors(hostId: string, anchor: Group, at: Vector3, spread: Vector3): void {
+  function addReactors(hostId: string, anchor: Group, at: Vector3, spread: Vector3, hullRadius = 0.1): void {
     const cards = STATION_GPUS[hostId] ?? [];
+    if (cards.length > 0) {
+      // Ninth headset test: the reactors looked set down on the cylinder. They sit in a bay now: a
+      // dark recessed band of the hull's front, framed in gold, the reactors flush inside it.
+      const tall = Math.abs(spread.z) * (cards.length - 1) + 0.105;
+      const bay = new Mesh(keep(new CylinderGeometry(hullRadius * 1.012, hullRadius * 1.012, tall, 32, 1, true, -Math.PI * 0.32, Math.PI * 0.64)), mat(new MeshStandardMaterial({ color: "#10151f", roughness: 0.8, metalness: 0.3, side: DoubleSide })));
+      bay.rotation.x = Math.PI / 2;
+      bay.position.set(0, 0, at.z);
+      anchor.add(bay);
+      for (const edge of [-1, 1]) {
+        const rim = new Mesh(keep(new TorusGeometry(hullRadius * 1.018, 0.003, 6, 32, Math.PI * 0.64)), frameMaterial);
+        rim.rotation.z = Math.PI / 2 - Math.PI * 0.32;
+        rim.position.z = at.z + (edge * tall) / 2;
+        anchor.add(rim);
+      }
+    }
     cards.forEach((_, index) => {
       const offset = spread.clone().multiplyScalar(index - (cards.length - 1) / 2);
       const holder = new Group();
       holder.name = `gpu:${hostId}:${index}`;
       holder.position.copy(at).add(offset);
+      holder.position.y = hullRadius - 0.004; // Flush with the hull, in its bay.
       // Facing the observer, upright: the card's lettering reads left to right (the observer's right
       // is the model's −x) and its top is up (+z).
       holder.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(new Vector3(-1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, 1, 0)));
@@ -240,7 +271,7 @@ export function createStationModel(): StationModel {
       coilRing.position.z = 0.012;
       const glass = mat(new MeshBasicMaterial({ color: "#b9d4ff", transparent: true, opacity: 0.18, depthWrite: false, side: DoubleSide }));
       const gauge = new Mesh(gaugeGeometry, glass);
-      gauge.position.set(0.058, 0, 0);
+      gauge.position.set(0.058, 0, 0.004);
       const fillMaterial = mat(new MeshBasicMaterial({ color: "#8f7bff", transparent: true, opacity: 0.85 }));
       const fill = new Mesh(fillGeometry, fillMaterial);
       fill.position.set(0.058, -0.035, 0);
@@ -253,12 +284,15 @@ export function createStationModel(): StationModel {
       const vramTexture = paintedText([{ text: "VRAM", font: "700 40px Inter, system-ui, sans-serif", colour: "#b9a8ff" }], 160, 64);
       textures.push(nameTexture, vramTexture);
       const nameTag = new Mesh(reactorTagGeometry, mat(new MeshBasicMaterial({ map: nameTexture, transparent: true, depthWrite: false })));
-      nameTag.position.set(-0.098, 0, 0.006);
+      // On the hull beside its fan, inside the bay: the name no longer hangs past the hull's edge.
+      nameTag.position.set(-0.07, 0.012, 0.012);
+      nameTag.scale.setScalar(0.6);
       nameTag.renderOrder = 3;
       // Ninth headset test: the card's name floated in the air, barely visible. It sits on a dark
       // plate now, a little larger, drawn over the hull and the halo.
       const plate = new Mesh(reactorPlateGeometry, reactorPlate);
-      plate.position.set(-0.098, 0, 0.004);
+      plate.position.set(-0.07, 0.012, 0.01);
+      plate.scale.setScalar(0.6);
       plate.renderOrder = 2;
       const vramTag = new Mesh(vramTagGeometry, mat(new MeshBasicMaterial({ map: vramTexture, transparent: true, depthWrite: false })));
       vramTag.position.set(0.058, -0.047, 0.004);
@@ -292,7 +326,7 @@ export function createStationModel(): StationModel {
   // UGFrank (services and data, the hub) with its storage drum; UGAlien (local AI) to its left;
   // UGBrutal to its right, with devX, its VM, docked below.
   const frank = station("ugfrank");
-  addReactors("ugfrank", frank, front(0.1, -0.09), new Vector3(0, 0, 0));
+  addReactors("ugfrank", frank, front(0.1, -0.09), new Vector3(0, 0, 0), 0.1);
   const nas = new Mesh(keep(new CylinderGeometry(0.05, 0.05, 0.1, 24)), hull);
   nas.name = "eco-node:nas";
   nas.rotation.x = Math.PI / 2;
@@ -300,9 +334,9 @@ export function createStationModel(): StationModel {
   frank.add(nas);
   const alien = station("ugalien");
   // Two cards stacked one above the other.
-  addReactors("ugalien", alien, front(0.095, -0.06), new Vector3(0, 0, -0.1));
+  addReactors("ugalien", alien, front(0.095, -0.06), new Vector3(0, 0, -0.1), 0.095);
   const brutal = station("ugbrutal");
-  addReactors("ugbrutal", brutal, front(0.09, -0.08), new Vector3(0, 0, 0));
+  addReactors("ugbrutal", brutal, front(0.09, -0.08), new Vector3(0, 0, 0), 0.09);
   station("devx");
 
   // The network (ninth headset test, 22 Dec: "the walkways should follow the real network"). The
@@ -494,8 +528,21 @@ export function createStationModel(): StationModel {
       reactor.fillMaterial.color.set(look.vramFraction > 0.9 ? "#ff8aa0" : "#8f7bff");
     },
     reactors: () => reactors.map((reactor) => ({ hostId: reactor.hostId, index: reactor.index, label: reactor.look.label })),
+    setSun(direction) {
+      sunWorld.copy(direction).normalize();
+    },
     tick(elapsed, _viewer) {
       placeDrifters(elapsed);
+      // Each wing leans toward the Sun, about halfway from facing the observer: wings turned fully to
+      // a Sun at the side are seen edge-on and the stations looked wingless.
+      for (const wing of wings) {
+        const parent = wing.parent;
+        if (!parent) continue;
+        parent.getWorldQuaternion(wingQuaternion).invert();
+        sunLocal.copy(sunWorld).applyQuaternion(wingQuaternion);
+        wingFacing.set(0, 1, 0).addScaledVector(sunLocal, 0.6).normalize();
+        wing.quaternion.setFromUnitVectors(WING_NORMAL, wingFacing);
+      }
       for (const reactor of reactors) {
         // The rotor eases toward its speed: up to about four turns a second at full load.
         const target = reactor.look.load * 25;
