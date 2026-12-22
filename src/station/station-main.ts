@@ -48,7 +48,6 @@ import { STATION_TEXTURES } from "./station-assets";
 import { createRealIss } from "./iss";
 import { createEarth } from "./earth";
 import { FrameMeter } from "./frame-meter";
-import { createStarField } from "./star-field";
 import { earthOrientation, subsolarPoint, type SubsolarPoint } from "./sun-position";
 import { createStationModel, STATION_GPUS } from "./station-model";
 import { createOrbitLiveState, gpuFor, stationLiveCatalog, parseCloudMeta, parseGpuStatus, reactorLook, unwrapCoreEnvelope, type GpuStatus } from "./station-data";
@@ -104,8 +103,10 @@ const sunlight = new DirectionalLight("#fff3e2", 2.6);
 sunlight.position.copy(SUN_DIRECTION).multiplyScalar(50);
 scene.add(sunlight);
 
-const stars = createStarField();
-scene.add(stars.group);
+// Eighth headset test: the invented star field (thousands of random points and a Milky Way on an
+// arbitrary circle) outshone the real sky, put big fake stars inside real constellations, and read
+// as a ball of stars when zoomed far out. The sky is the real one only (sky.ts) until a real Milky
+// Way, placed on the galactic plane, replaces the band.
 const sun = createSun(SUN_DIRECTION);
 scene.add(sun.group);
 
@@ -571,13 +572,22 @@ function aimAt(origin: Vector3, direction: Vector3): AimResult {
     // It marks the observation seat beside the Moon, not the Moon itself (fifth headset test).
     small.push({ mode: "beacon", position, size: 0.3 * beacon.scale.x, name: "Retour au poste", candidate: { position, maxAngle: 0.12 } });
   }
-  const index = pickByAngle(origin, direction, small.map((entry) => entry.candidate));
+  // Eighth headset test: pointing at the Earth picked the ISS on its far side. Anything the Earth
+  // hides from this ray (beyond where the ray meets the globe) cannot be picked through it.
+  const toCentre = earthCentre.clone().sub(origin);
+  const along = toCentre.dot(direction);
+  const miss = toCentre.lengthSq() - along * along;
+  const hit = miss < EARTH_RADIUS * EARTH_RADIUS ? along - Math.sqrt(EARTH_RADIUS * EARTH_RADIUS - miss) : Number.POSITIVE_INFINITY;
+  const visible = small.filter((entry) => !(hit > 0 && origin.distanceTo(entry.candidate.position) > hit + EARTH_RADIUS * 0.02));
+  const index = pickByAngle(origin, direction, visible.map((entry) => entry.candidate));
   if (index >= 0) {
-    const { candidate: _candidate, ...picked } = small[index];
+    const { candidate: _candidate, ...picked } = visible[index];
     return picked;
   }
-  // Sixth test: from the seat the Earth could not be pinched (it was already the focus).
-  if (nav.focus() !== "earth" || nav.home()) {
+  // Sixth test: from the seat the Earth could not be pinched (it was already the focus). Eighth:
+  // close to it, it showed no highlight and a pinch did nothing; it is always a target now (a
+  // pinch while it is the focus frames it again).
+  {
     const distance = Math.max(EARTH_RADIUS * 1.01, origin.distanceTo(earthCentre));
     if (pickByAngle(origin, direction, [{ position: earthCentre, maxAngle: Math.asin(EARTH_RADIUS / distance) }]) === 0) {
       return { mode: "earth", name: "La Terre", position: earthCentre.clone(), size: EARTH_RADIUS * 1.06 };
@@ -684,7 +694,7 @@ function updateHighlights(): void {
     const cardId = aim.mode === "satellite" ? aim.target : aim.mode === "module" && aim.target ? `module:${aim.target}` : aim.mode === "iss" ? "iss" : null;
     const opened = !!cardId && screen.shown() === cardId;
     const shown = aim.mode !== "turn" && aim.position && aim.size && !opened;
-    highlight.ring.visible = !!shown && aim.mode !== "earth";
+    highlight.ring.visible = !!shown;
     highlight.tag.sprite.visible = !!shown;
     if (!shown || !aim.position || !aim.size) continue;
     const distance = aim.position.distanceTo(highlightEye);
@@ -692,7 +702,8 @@ function updateHighlights(): void {
     highlight.ring.quaternion.copy(camera.getWorldQuaternion(highlightQuaternion));
     // The ring circles its target and never covers it: a small Pi pod turned the hand's colour
     // under a ring its own size (fifth headset test, "it went from red to green").
-    const ringRadius = Math.min(Math.max(aim.size * 1.35, distance * 0.03), distance * 0.1);
+    // The Earth's ring sits just outside its limb, so it frames the globe without covering it.
+    const ringRadius = aim.mode === "earth" ? aim.size * 1.12 : Math.min(Math.max(aim.size * 1.35, distance * 0.03), distance * 0.1);
     highlight.ring.scale.setScalar(ringRadius);
     highlight.material.opacity = 0.65 + 0.3 * Math.sin(elapsed * 6);
     paintTag(highlight.tag, aim.name ?? "", highlight.handedness === "left" ? "#9ff7df" : "#d9ccff");
@@ -1439,7 +1450,6 @@ window.graphysxStation = {
     requestedHz,
     activeHz,
     rateNote,
-    stars: stars.counts,
     earth: earth.status(),
     frozenAt: frozenAt === null ? null : new Date(frozenAt).toISOString(),
     subsolar: { latDeg: Number(subsolar.latDeg.toFixed(3)), lonDeg: Number(subsolar.lonDeg.toFixed(3)) },

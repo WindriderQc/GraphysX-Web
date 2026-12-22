@@ -84,7 +84,7 @@ try {
   assert.ok(Math.abs(sky.subsolar.latDeg + 23.4) < 0.3, `subsolar latitude ${sky.subsolar.latDeg}`);
   assert.ok(Math.abs(sky.subsolar.lonDeg + 173.0) < 1.5, `subsolar longitude ${sky.subsolar.lonDeg}`);
   assert.equal(second.pinches, 0, "no pinch without a headset");
-  assert.ok(second.stars.stars > 1000 && second.stars.band > 1000 && second.stars.bright > 50, "star field counts");
+  assert.equal(second.stars, undefined, "the invented star field is gone: the sky is the real one only");
 
   // Without WebXR the page settles on "unsupported", says so in French and hides the button.
   await page.waitForFunction(() => !["checking"].includes(document.body.dataset.xr ?? "checking"), null, { timeout: SMOKE_TIMEOUT });
