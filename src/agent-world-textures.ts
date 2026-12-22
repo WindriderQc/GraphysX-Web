@@ -16,6 +16,7 @@ export type AgentWorldTextureDescriptor = {
  * documents readable while the browser-facing URLs remain an implementation detail.
  */
 export const GRAPHYSX_AGENT_WORLD_TEXTURES = [
+  { id: "ballz2015-fire-arrow", label: "BallZ2015 · FireArrow", url: "/assets/textures/ball/FireArrow800.jpg", category: "surface", description: "Original FireArrow800.JPG on the inner control sphere.", defaultRepeat: [1, 1], source: "Archive/bckup/BallZ2015.bckup/Media/FireArrow800.JPG" },
   { id: "arduino-ring", label: "BallZ · Zorro", url: "/assets/ports/arduino-native/Zorro.png", category: "surface", description: "Original CLRing diffuse texture.", defaultRepeat: [1, 1], source: "StockRoom/Zorro.png" },
   { id: "arduino-ring-normal", label: "BallZ · normale Zorro", url: "/assets/ports/arduino-native/ball_Normal.png", category: "surface", description: "Original CLRing bump texture.", defaultRepeat: [1, 1], source: "StockRoom/ball_Normal.png" },
   { id: "arduino-wood03-normal", label: "BallZ · relief Wood03", url: "/assets/ports/arduino-native/Wood03_normal.bmp", category: "surface", description: "Original normal map for Level 2's Z walls.", defaultRepeat: [1, 1], source: "StockRoom/Texture/Wood/Wood03_normal.bmp" },

@@ -23,12 +23,12 @@ const reflect = ([x, y, z]: number[]): AgentWorldVector3 => [x, y, -z];
 const dimensions = ([width, height, depth]: number[]) => ({ width, height, depth });
 const [checker, zack, spheres, twoWay] = source.reusedTextures;
 
-function elevator(): AgentWorldEntityDefinition[] {
+export function ballz2015LiftEntities(linked = false): AgentWorldEntityDefinition[] {
   const lift = source.elevator;
   const start = reflect(lift.position);
   const end = liftPositionAtNativeZ(lift.gateZ);
   const delta = end.map((value, axis) => value - start[axis]);
-  const physics = ballz2015LiftPhysics();
+  const physics = ballz2015LiftPhysics(linked);
   const rotation = Math.atan2(delta[2], delta[1]) * 180 / Math.PI;
   const rails = [-1, 1].map((side, index): AgentWorldEntityDefinition => ({
     id: `ballz2015-lift-guide-${index + 1}`, type: "box", label: "Guide de la glissière",
@@ -67,7 +67,7 @@ function formation(): AgentWorldEntityDefinition[] {
   }));
 }
 
-function fire(): AgentWorldEntityDefinition {
+export function ballz2015FireEntity(): AgentWorldEntityDefinition {
   const { frames, framesPerSecond, position, width, height } = source.fire;
   return {
     id: "ballz2015-flame", type: "group", label: `Flame · ${frames.length} images à ${framesPerSecond} i/s`,
@@ -77,7 +77,7 @@ function fire(): AgentWorldEntityDefinition {
 }
 
 export function ballz2015HostEntities(): AgentWorldEntityDefinition[] {
-  return [...elevator(), ...formation(), fire(), ...sceneProps(), ...stockroomAssembly(), ...sourceActors()];
+  return [...ballz2015LiftEntities(), ...formation(), ballz2015FireEntity(), ...sceneProps(), ...stockroomAssembly(), ...sourceActors()];
 }
 
 export function ballz2015GateTrack(startSeconds = 0): KeyframeTrackBehavior {

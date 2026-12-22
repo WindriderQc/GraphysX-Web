@@ -111,3 +111,33 @@ test("the active BallZ2015 gate actor replays the TV3D samples once and preserve
   assert.equal(entities.filter(entity => entity.id.startsWith(BALLZ2015_CUBX_ACTOR + "-mesh-")).length, 44);
   assert.ok(Math.abs(recovered.world1.assembly.slope - 2 / 3) > .25);
 });
+
+
+test("the earlier BallZ2015 host preserves the distinct C++ composition and native TVM origins", async () => {
+  const source = json("src/content/ballz2015-early.json");
+  const { buildBallz2015Early, BALLZ2015_EARLY_ID } = await importBrowserModule(new URL("../src/ballz2015-early-scene.ts", import.meta.url));
+  const scene = buildBallz2015Early();
+  const entity = id => scene.entities.find(object => object.id === id);
+  assert.equal(scene.id, BALLZ2015_EARLY_ID);
+  assert.equal(scene.rules, undefined);
+  assert.deepEqual([entity("early-ref-cube").transform.position, entity("early-ref-model").transform.position], [[4,1,0], [8,1,0]]);
+  assert.equal(entity("early-ref-cube").geometry.width, 1);
+  assert.deepEqual(entity("early-column-0").transform.position, [2,-8,-7]);
+  assert.deepEqual(entity("early-pile-5-0").transform.position, [-5,7,0]);
+  assert.equal(scene.entities.filter(object => object.id.startsWith("early-ring-")).length, 60);
+  assert.equal(scene.entities.filter(object => object.id.startsWith("early-flyer-")).length, 8);
+  assert.equal(scene.entities.filter(object => object.id.startsWith("early-pile-")).length, 21);
+  assert.deepEqual(entity("early-planet-mars").transform.position, [-25,15,0]);
+  assert.equal(entity("early-planet-mars").geometry.radius, 12);
+  assert.equal(entity("early-airplane-carrier").behaviors[0].speed, 4);
+  assert.equal(scene.joints.length, 1);
+  assert.equal(source.corridorMatches, 0);
+  const published = new Set((await productAssetManifest()).files);
+  for (const model of source.models) {
+    const payload = json("public" + model.url);
+    assert.equal(payload.bounds, undefined, "Native vertices must retain their authored origin");
+    assert.equal(payload.sourceSha256, model.sourceSha256);
+    assert.equal(payload.meshes[0].indices.length / 3, model.triangles);
+    assert.ok(published.has(model.url), model.url);
+  }
+});

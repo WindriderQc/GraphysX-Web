@@ -119,6 +119,27 @@ try {
   const original=await page.evaluate(()=>window.__GRAPHYSX__.exportDocument().entities.find(e=>e.id==="suzanne2-boned-gate"));
   assert.equal(original.physics.mode,"dynamic");
   assert.ok(!original.behaviors?.length);
+  assert.equal(original.asset.url, "/assets/ports/stockroom-boned-gate-native-v1.json");
+  assert.deepEqual(original.transform.scale, [2.4, 2.4, 2.4]);
+  await page.waitForFunction(() => window.__GRAPHYSX__.query({ids:["suzanne2-boned-gate"]})[0]?.physics?.collider?.effective === "convex-hull");
+  const sourceGate = await page.evaluate(() => {
+    const { api, world } = window.__GRAPHYSX_HOST__;
+    api.pause(true);
+    const root = world.getEntityObject("suzanne2-boned-gate");
+    root.updateWorldMatrix(true, true);
+    let center;
+    root.traverse(object => {
+      if (!object.isMesh) return;
+      object.geometry.computeBoundingBox();
+      center = root.worldToLocal(object.localToWorld(object.geometry.boundingBox.getCenter(root.position.clone()))).toArray();
+    });
+    const before = root.position.y;
+    api.step(.35);
+    return { center, fall: before - root.position.y };
+  });
+  assert.ok(sourceGate.center.every((value, axis) => Math.abs(value - [-2.5, .2, 3.5][axis]) < .002), JSON.stringify(sourceGate));
+  assert.ok(sourceGate.fall > .5, JSON.stringify(sourceGate));
+  receipts.push({study:"suzanne2-source-mesh", ...sourceGate});
   await page.selectOption("[data-ng-gate-mode]","animated");
   const animatedReady=()=>page.waitForFunction(()=>{
     const api=window.__GRAPHYSX__,gate=api?.query({ids:["suzanne2-boned-gate"]})[0];

@@ -4,6 +4,7 @@ import { nativeParticleTravelBounds, resolveAgentWorldEmitter } from "./agent-wo
 import type { AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 import type { ArchiveRevivalApplication } from "./archive-revival-app";
 import { buildBallz2015Course } from "./ballz2015-course";
+import { buildBallz2015Early, frameBallz2015Early } from "./ballz2015-early-scene";
 import { mountBallz2015Course } from "./ballz2015-course-app";
 import sources from "./content/ballz-ring-field.json";
 import type { PlatformHost } from "./platform-host";
@@ -57,6 +58,7 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
       <button type="button" data-ring-host>Explorer la scène</button>
       <button type="button" data-ring-pickup>Rejouer l’effet de ramassage</button>
     </div>
+    <div class="gx-revival-actions" data-ring-early-controls hidden><button type="button" data-ring-early>Ouvrir le premier banc C++ dans le Studio ↗</button></div>
     <p class="gx-revival-status" data-ring-status role="status"></p>
     <details><summary>Origine et adaptations</summary>
       <p class="gx-revival-help">BallZ2015 lit les sommets de Suzanne1.obj et place une sphère jaune à chaque point. L’ancienne classe lit Anneaux.xml. Les deux tables retrouvées restent distinctes.</p>
@@ -74,6 +76,7 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
   const pickupButton = surface.querySelector<HTMLButtonElement>("[data-ring-pickup]")!;
   const playButton = surface.querySelector<HTMLButtonElement>("[data-ring-play]")!;
   const hostButton = surface.querySelector<HTMLButtonElement>("[data-ring-host]")!;
+  const earlyButton = surface.querySelector<HTMLButtonElement>("[data-ring-early]")!;
   picker.replaceChildren(...sources.map(entry => new Option(labels[entry.id], entry.id)));
 
   const frame = (fullViewport = false) => {
@@ -159,6 +162,7 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
     focus.replaceChildren(new Option("Vue d’ensemble", ""), ...entry.points.map((_, index) => new Option(`Anneau ${index + 1}`, idFor(index))));
     focus.disabled = false;
     surface.querySelector<HTMLElement>("[data-ring-pickup-controls]")!.hidden = !hasPickup;
+    surface.querySelector<HTMLElement>("[data-ring-early-controls]")!.hidden = entry.id !== "draft";
     surface.querySelector<HTMLElement>("[data-ring-pickup-note]")!.hidden = !hasPickup;
     surface.querySelector<HTMLElement>("[data-ring-course-note]")!.hidden = !hasPickup;
     pickupButton.disabled = playButton.disabled = hostButton.disabled = !hasPickup;
@@ -173,7 +177,7 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
     owned = false;
     replaying = false;
     course.abandon();
-    picker.disabled = focus.disabled = pickupButton.disabled = playButton.disabled = hostButton.disabled = true;
+    picker.disabled = focus.disabled = pickupButton.disabled = playButton.disabled = hostButton.disabled = earlyButton.disabled = true;
     status.textContent = "Une autre scène est ouverte. Le Studio la conservera.";
     host.cancelCameraMove();
   });
@@ -184,6 +188,15 @@ export function mountRingField(root: HTMLElement, host: PlatformHost, onHome: ()
   };
   playButton.addEventListener("click", () => launchCourse(false));
   hostButton.addEventListener("click", () => launchCourse(true));
+  earlyButton.addEventListener("click", () => {
+    if (!owned || source.id !== "draft") return;
+    api.pause(true);
+    if (!replace(buildBallz2015Early())) return;
+    api.pause(true);
+    host.applyEnvironment();
+    frameBallz2015Early(host);
+    onStudio();
+  });
   surface.querySelector("[data-ring-records]")!.addEventListener("click", course.showRecords);
   const stopReplay = host.subscribeFrame(() => {
     if (!replaying || !owned) return;

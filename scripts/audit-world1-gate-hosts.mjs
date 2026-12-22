@@ -16,6 +16,11 @@ const sources = [
   ["enum", project, "GraphysX/GfxEnum.h", "dbfe0fafa39738a0f58bcf5195fad3c94666681f2a6344287e3c330b84da48e7"],
   ["converter", project, "GfxNet/GfxNet.cpp", "62d82b5351f5f1048e355b5fb3b28a49df22199b0a5e4276cd2e9894fa21ba2e"],
   ["world", archive, "Archive/bckup/3DScenes.cpp", "2fb0a6388d1275c4ac545cf38a47e1086ee38bfaf6f656ea98cdea761f68e445"],
+  ["body", project, "GraphysX/PhysGeom.cpp", "a1e6c480ce8f127b4267caaa9a88bbbbe4a4cbb78024d960899cd58483751207"],
+  ["dynamic", project, "GraphysX/DynamicMesh.cpp", "db80f7ee72f08b34e862470476c61cb0ec0b408327c6efe49801fd4d46f5eae1"],
+  ["xml", project, "StockRoom/Suzanne2.xml", "70140ab60681df7281f9f23a65079edb2fe9ed80f037ea3963939fcf5e6a1b52"],
+  ["enum2016", archive, "GraphysX (2016)/GraphysXdef.h", "9104791e4c252fe6e835b1b4a13d7eebf5f5cb5465f0a8c4934f9d9b2d9a7f9d"],
+  ["factory2016", archive, "GraphysX (2016)/ActorFactory.cpp", "2c002ef6b0631a6cb887675b80dd69057b02e26cf46c394870b7d04e7e540916"],
 ];
 const texts = {};
 for (const [key, root, file, hash] of sources) {
@@ -37,4 +42,14 @@ assert.match(texts.factory,/^\s*\/\/CreateActor\("Gate",.*Suzanne1\.DoorGate\.x/
 const worldLines = texts.world.split(/\r?\n/).filter(line=>/World1LevelHole[12]\.TVM/.test(line));
 assert.equal(worldLines.length,2);
 assert.ok(worldLines.every(line=>line.trim().startsWith("//")));
-console.log("Confirmed 8 source files, the Suzanne2 physical-mesh path and version mismatch, the unused actor experiment, and two commented origin-placed World1 holes.");
+assert.match(texts.xml, /Type="5" Geom="6"[^>]*BonedGate\.x" Enabled="true" masse="1" MeshControlled="true"/);
+assert.match(texts.body,/NewtonCreateDynamicBody\(m_World, loadCollision\(\),/);
+assert.match(texts.body,/NewtonBodySetForceAndTorqueCallback\(pbody, ForceAndTorqueCallback\)/);
+assert.match(texts.body,/NewtonBodySetTransformCallback\(pbody, TransformCallback\)/);
+assert.match(texts.dynamic,/CLDynamicMesh::ForceNTorque\(\)[\s\S]*?addGravity\(\)/);
+assert.match(texts.dynamic,/CLDynamicMesh::Transform\(\)[\s\S]*?matrix_bodyToTV\(\)[\s\S]*?mesh->SetMatrix\(mat\)/);
+assert.match(texts.enum2016,/TEAPOT, PLANE, NON_PRIMITIVE, CUSTOM_MESH/);
+assert.match(texts.factory2016,/^\s*\/\/CreateActor\("Gate",.*Suzanne1\.DoorGate\.x/m);
+const corridor = texts.world.split(/\r?\n/).find(line => line.includes("Corridor.TVM"));
+assert.ok(corridor?.trim().startsWith("//"));
+console.log("Confirmed 13 source files: mass-one physics mesh and gravity/transform callbacks, both enum revisions, the two commented World1 holes and Corridor study.");

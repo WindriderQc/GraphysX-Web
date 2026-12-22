@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-12-21",
+  "updated": "2026-12-22",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -525,10 +525,12 @@
         "BonedGate Global contains a 24 Hz animated Armature translation, recovered as a Web kinematic track.",
         "The Scene3D BuildScene path uses PHYSICCUSTOM with the later enum and contains no active actor invocation for BonedGate. An optional race profile plays the original X cycle.",
         "The backup Suzanne1.xml V1_0 contains eight active records and seven mesh references. Its own Actions table, C++ material enumeration and original convex/tree collision constructors inform the editable scene.",
-        "Gate1 and DoorGate share 250 keys and the same local geometry as BonedGate. A native actor probe confirms the distinct BonedGate 200-key clip at 24 Hz."
+        "Gate1 and DoorGate share 250 keys and the same local geometry as BonedGate. A native actor probe confirms the distinct BonedGate 200-key clip at 24 Hz.",
+        "The retained CLPhysGeom and CLDynamicMesh callbacks establish dynamic body gravity/transform semantics; the 2016 factory keeps DoorGate commented. Both Suzanne2 profiles now preserve the X model origin and course scale from the XML."
       ],
       "remaining": [
-        "Find a compatible V1_3 race host and an active call binding the specific BonedGate clip to Suzanne2. The measured X playback is selectable in the Web race."
+        "Find a compatible V1_3 race host and an active call binding the specific BonedGate clip to Suzanne2. The measured X playback is selectable in the Web race.",
+        "The native DLL could not initialize its hidden Direct3D9 window during the additional mesh-host probe; current evidence uses the pinned source call chain and the previous measured animation."
       ],
       "verification": [
         "test/stockroom-recovery.test.mjs",
@@ -555,7 +557,8 @@
         "Both archival copies match the six TVMs. Level3.TVM embeds four wood and Slide3 material bindings.",
         "The original elevator mesh now follows the moving collider.",
         "Every triangle of the textured master Level3.TVM belongs to exactly one of the five sibling TVMs. The two 32-vertex apertures are offset by 11.34 units on X. The game now uses the five partitioned meshes, source-triangle contacts and a kinematic elevator.",
-        "Two additional levelhole TVMs contain exactly the 528 triangle positions of the master. The active 2011 spherical path and the C++ diagonal slider have separate authored paths. The slope of the geometry-based World1 docking transport is 0.3673 versus 2/3 for that slider."
+        "Two additional levelhole TVMs contain exactly the 528 triangle positions of the master. The active 2011 spherical path and the C++ diagonal slider have separate authored paths. The slope of the geometry-based World1 docking transport is 0.3673 versus 2/3 for that slider.",
+        "The Corridor.TVM commented beside the holes has 12 triangles and zero exact face matches in the Level3 master. It is now exposed as a separate native-origin asset in Studio."
       ],
       "remaining": [
         "The two origin-placed hole objects in the older source are commented. The active World1 host and its elevator controller remain open. The Web transport and game rules are documented adaptations."
@@ -598,6 +601,26 @@
         "test/gate-world1-revival.test.mjs",
         "scripts/smoke-blender-gates.mjs",
         "scripts/vendor-ballz2015-actors.mjs"
+      ]
+    },
+    {
+      "id": "ballz2015-early",
+      "phase": "ported",
+      "fidelity": "earlier-native-composition-with-source-adapters",
+      "route": "archive-ballz2015-early",
+      "evidence": "src/content/ballz2015-early.json",
+      "implementation": "src/ballz2015-early-scene.ts",
+      "discovered": [
+        "The sibling BallZ2015.vcxproj references the earlier active SetupScene: 8 flyers, two reference cubes, 10 column boxes and 21 pile boxes, Finish, AirplaneLP and 5 planets at their 2015 poses.",
+        "The referenced BlenderRefBox3ds.TVM and RefCube.TVM bytes are identical. The finish plate and the reference model keep their native pivots and the original override textures. Corridor.TVM is a separate 12-triangle commented study."
+      ],
+      "remaining": [
+        "The source bush1.X and EarthCloudsMapHigh.png remain unresolved. The companion draft ring table, illumination, catch floor and the cloud presentation are explicit current choices; the earlier score/finish loop remains to be qualified."
+      ],
+      "verification": [
+        "scripts/vendor-ballz2015-early.mjs",
+        "test/gate-world1-revival.test.mjs",
+        "scripts/smoke-ballz2015-early.mjs"
       ]
     }
   ],

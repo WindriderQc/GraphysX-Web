@@ -676,3 +676,13 @@ test("tenth headset test: a push that rises a little still steps back", async ()
   assert.equal(oneHandLock(-0.02, 0.01, 0.05), null, "hand noise locks nothing");
   assert.equal(oneHandLock(0.05, 0.05, 0.05), null, "an even mix waits for the larger movement");
 });
+
+test("a fenced job shows at once: no held reading masks Core's verdict", async () => {
+  const { holdReading } = await importBrowserModule(new URL("../src/station/station-data.ts", import.meta.url));
+  const now = Date.parse("2026-12-22T15:00:00Z");
+  const previous = { id: "operations:relay", name: "Relais", scope: "fleet", hostId: null, cadenceSeconds: 60, observed: true, lastRunAt: "2026-12-22T14:59:10Z", lastResult: "success", nextRunAt: "2026-12-22T15:00:00Z" };
+  const fenced = { ...previous, observed: false, lastRunAt: null, lastResult: "fenced", nextRunAt: null };
+  assert.deepEqual(holdReading(previous, fenced, now + 5_000, now - 10_000), fenced, "no last success, no old next run");
+  const gap = { ...previous, observed: false, lastRunAt: null, lastResult: "unknown", nextRunAt: null };
+  assert.equal(holdReading(previous, gap, now + 5_000, now - 10_000).lastResult, "success", "a mere gap still holds");
+});
