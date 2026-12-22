@@ -337,10 +337,12 @@ export function createStationModel(): StationModel {
     modules.set(id, { id, halo, anchor });
   };
 
-  // The gateway column, above UGFrank: the dish, the Pi-hole gate, the main Deco and its switch.
-  const DISH = new Vector3(0, 0, 1.24);
+  // The gateway column, above UGFrank, in the order Yanik gave (22 Dec): the Internet's dish, the
+  // Fizz router, the Pi-hole, the first Deco unit and its switch.
+  const DISH = new Vector3(0, 0, 1.33);
+  const ROUTER = new Vector3(0, 0, 1.19);
   const GATE = new Vector3(0, 0, 1.06);
-  const DECO_MAIN = new Vector3(0, 0, 0.88);
+  const DECO_MAIN = new Vector3(0, 0, 0.9);
   const DECO_SECOND = new Vector3(0, 0, -0.72);
   const dish = new Group();
   dish.position.copy(DISH);
@@ -353,6 +355,17 @@ export function createStationModel(): StationModel {
   dish.add(feed);
   group.add(dish);
   label("Internet", DISH.clone().add(new Vector3(-0.22, 0.02, 0.02)));
+  // The Fizz router: a dark flat box with a row of lights.
+  const router = new Mesh(keep(new BoxGeometry(0.1, 0.03, 0.035)), dark);
+  router.position.copy(ROUTER);
+  group.add(router);
+  for (let index = 0; index < 4; index += 1) {
+    const led = new Mesh(keep(new SphereGeometry(0.004, 8, 6)), lit);
+    led.position.set(ROUTER.x - 0.03 + index * 0.02, ROUTER.y + 0.017, ROUTER.z);
+    group.add(led);
+  }
+  label("Routeur Fizz", ROUTER.clone().add(new Vector3(-0.24, 0.02, 0)));
+  bridge(DISH.clone().add(new Vector3(0, 0, -0.04)), ROUTER.clone().add(new Vector3(0, 0, 0.018)), 0.008, lit);
   // The Pi-hole: a ring the line from the dish passes through, the network's door.
   const gate = new Mesh(keep(new TorusGeometry(0.045, 0.01, 10, 32)), mat(new MeshStandardMaterial({ color: "#ff5c7a", emissive: "#ff5c7a", emissiveIntensity: 0.5, roughness: 0.4 })));
   gate.position.copy(GATE);
@@ -361,7 +374,7 @@ export function createStationModel(): StationModel {
   group.add(gate);
   haloOn("piusb", gate, 0.01, 0.05);
   label("Pi-hole", GATE.clone().add(new Vector3(-0.2, 0.02, 0)));
-  bridge(DISH.clone().add(new Vector3(0, 0, -0.04)), GATE, 0.008, lit);
+  bridge(ROUTER.clone().add(new Vector3(0, 0, -0.018)), GATE, 0.008, lit);
   // A Deco X90 unit: the white drum, with its switch (a flat box) beside it.
   const decoUnit = (at: Vector3, id: string | null, name: string) => {
     const unit = new Group();
@@ -393,27 +406,32 @@ export function createStationModel(): StationModel {
     group.add(mesh);
   }
 
-  // Which switch serves which machine (wired), as Yanik described it on 22 Dec. Not stated: which
-  // Deco each one hangs off; this split is a guess to confirm (hosts and the Pi-hole on the main
-  // unit, the living room on the second).
-  const WIRED: Readonly<Record<string, "main" | "second">> = { ugfrank: "main", ugalien: "main", ugbrutal: "main", pit: "second", ps5: "second", ugsmall: "second" };
+  // Which switch serves which machine (wired), as Yanik gave it on 22 Dec: borne 1's switch has
+  // UGBrutal, the PlayStation 5 and the Sony TV; borne 2's has UGFrank, UGAlien, OctoPi (PI-T)
+  // and UGSmall.
+  const WIRED: Readonly<Record<string, "main" | "second">> = { ugbrutal: "main", ps5: "main", tv: "main", ugfrank: "second", ugalien: "second", pit: "second", ugsmall: "second" };
   const port = (which: "main" | "second") => (which === "main" ? switchMain : switchSecond);
   for (const host of ["ugfrank", "ugalien", "ugbrutal"] as const) {
-    const top = at(host).add(new Vector3(0, 0, FLEET_LAYOUT[host].length / 2 + (host === "ugalien" ? 0.24 : 0.12)));
-    bridge(port(WIRED[host]), host === "ugfrank" ? top : top.clone().add(new Vector3(0, 0, 0.02)));
+    // Into the top of a station from borne 1 above, into its foot from borne 2 below.
+    const { length } = FLEET_LAYOUT[host];
+    const end = WIRED[host] === "main"
+      ? at(host).add(new Vector3(0, 0, length / 2 + (host === "ugalien" ? 0.24 : 0.12)))
+      : at(host).add(new Vector3(0, 0, -length / 2 - (host === "ugfrank" ? 0.14 : 0.01)));
+    bridge(port(WIRED[host]), end);
   }
   // devX is a VM on UGBrutal: docked, not cabled to a switch.
   bridge(at("ugbrutal").add(new Vector3(0, 0, -0.18)), at("devx").add(new Vector3(0, 0, 0.1)), 0.01);
 
-  // The wired kit of the second Deco, in a row beside it: the printer's Pi, the PlayStation 5, UGSmall.
-  const wiredKit: { id: string; name: string; build: () => Mesh }[] = [
-    { id: "pit", name: "PI-T · OctoPrint", build: () => new Mesh(keep(new BoxGeometry(0.05, 0.034, 0.05)), hull) },
-    { id: "ps5", name: "PlayStation 5", build: () => new Mesh(keep(new BoxGeometry(0.03, 0.06, 0.09)), mat(new MeshStandardMaterial({ color: "#f4f6fa", roughness: 0.4 }))) },
-    { id: "ugsmall", name: "UGSmall · cuisine", build: () => new Mesh(keep(new BoxGeometry(0.06, 0.05, 0.06)), hull) },
+  // The rest of the wired kit, beside its switch: the PS5 and the TV next to borne 1 (up, toward
+  // UGBrutal), OctoPi and UGSmall in the bottom row by borne 2 (clear of devX under UGBrutal).
+  const wiredKit: { id: string; name: string; at: Vector3; build: () => Mesh }[] = [
+    { id: "ps5", name: "PlayStation 5", at: new Vector3(0.4, 0, DECO_MAIN.z + 0.02), build: () => new Mesh(keep(new BoxGeometry(0.03, 0.06, 0.09)), mat(new MeshStandardMaterial({ color: "#f4f6fa", roughness: 0.4 }))) },
+    { id: "tv", name: "TV Sony", at: new Vector3(0.66, 0, DECO_MAIN.z + 0.02), build: () => new Mesh(keep(new BoxGeometry(0.13, 0.012, 0.075)), dark) },
+    { id: "pit", name: "OctoPi · PI-T", at: new Vector3(-0.36, 0, DECO_SECOND.z), build: () => new Mesh(keep(new BoxGeometry(0.05, 0.034, 0.05)), hull) },
+    { id: "ugsmall", name: "UGSmall · cuisine", at: new Vector3(-0.72, 0, DECO_SECOND.z), build: () => new Mesh(keep(new BoxGeometry(0.06, 0.05, 0.06)), hull) },
   ];
-  wiredKit.forEach((kit, index) => {
-    // Spread along the bottom row, clear of devX (under UGBrutal, at +x) and of the Deco itself.
-    const spot = new Vector3([-0.36, 0.42, -0.72][index], 0, DECO_SECOND.z);
+  wiredKit.forEach((kit) => {
+    const spot = kit.at;
     const mesh = kit.build();
     mesh.name = `eco-node:${kit.id}`;
     mesh.position.copy(spot);
