@@ -323,8 +323,11 @@ export function createSatellites(stationRoot: Object3D): StationSatellites {
         } else {
           entry.shownTurns = null;
         }
-        const angle = target && entry.shownTurns !== null ? (entry.shownTurns % 1) * Math.PI * 2 : 0;
-        places.push({ entry, clock, angle, ring: clockRing(entry.satellite.cadenceSeconds), docked: !target });
+        // A fenced job does not run until an operator reconciles it: it stops on the hand, amber.
+        const fenced = entry.satellite.lastResult === "fenced" && viewStatus === "available";
+        if (fenced) entry.shownTurns = null;
+        const angle = !fenced && target && entry.shownTurns !== null ? (entry.shownTurns % 1) * Math.PI * 2 : 0;
+        places.push({ entry, clock, angle, ring: clockRing(entry.satellite.cadenceSeconds), docked: !target && !fenced });
       }
       // Jobs with no place in time wait in a row under their clock, at six.
       const docks = new Map<string, Place[]>();
