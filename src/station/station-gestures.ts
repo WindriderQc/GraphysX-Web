@@ -160,3 +160,17 @@ export function keyAction(key: string): StationKeyAction | null {
     default: return null;
   }
 }
+
+/**
+ * One hand: is it pulling or pushing (zoom), or moving across or up (turn)? Tenth headset test:
+ * "pushing things away, stepping back, is not easy". A pushing arm also rises a little, and the
+ * old rule (a pull twice the sideways travel) locked most pushes into a turn. The larger
+ * movement now wins, by a small margin; until then nothing is locked.
+ */
+export const ONE_HAND_ZOOM_METRES = 0.035;
+export function oneHandLock(pull: number, side: number, rampMetres: number): "zoom" | "turn" | null {
+  const along = Math.abs(pull);
+  if (along >= ONE_HAND_ZOOM_METRES && along >= side * 1.2) return "zoom";
+  if (side >= rampMetres && side > along * 1.2) return "turn";
+  return null;
+}
