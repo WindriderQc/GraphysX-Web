@@ -549,9 +549,9 @@ Source : 5. BallZ world and slide concepts, ligne 129 du recensement. État dat�
 
 À poursuivre : Les commandes natives étaient incomplètes et les repères temporaires. Le lissage de caméra, le maillage des sphères et le temps accéléré sous Rapier sont adaptés. Aucun objectif natif supplémentaire confirmé.
 
-Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts), [public/assets/ports/archive-ballz-tracks-v2.json](../public/assets/ports/archive-ballz-tracks-v2.json).
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts), [public/assets/ports/archive-ballz-tracks-v3.json](../public/assets/ports/archive-ballz-tracks-v3.json).
 
-Contrôles liés : [ballz-tracks.test.mjs](../test/ballz-tracks.test.mjs), [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
+Contrôles liés : [ballz-tracks.test.mjs](../test/ballz-tracks.test.mjs), [vendor-atmel-track-assembly.mjs](../scripts/vendor-atmel-track-assembly.mjs), [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
 
 <a id="archive-census-36"></a>
 ## 36. Slide 1A

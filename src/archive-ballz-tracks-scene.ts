@@ -1,5 +1,5 @@
 import type { AgentWorldCommand, AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
-export const TRACKS_SOURCE_URL = "/assets/ports/archive-ballz-tracks-v2.json";
+export const TRACKS_SOURCE_URL = "/assets/ports/archive-ballz-tracks-v3.json";
 export const TRACKS_WORLD_ID = "archive-ballz-tracks";
 export type TrackView = "source" | "compare" | "trial" | "markers";
 type Bounds = { min: number[]; max: number[]; size: number[] };
@@ -44,7 +44,7 @@ function atmelMarkerEntities(s: TrackSource): AgentWorldEntityDefinition[] {
 
 /** Reversible presentation transform. Source poses and native vertex buffers stay intact. */
 export function buildBallzTracks(s: TrackSource, selected = s.ids[0]): AgentWorldDefinition {
-  const sourceCount = s.schema === "graphysx.archive-ballz-tracks/v2" ? 8 : s.schema === "graphysx.archive-ballz-tracks/v1" ? 7 : 0;
+  const sourceCount = ["graphysx.archive-ballz-tracks/v2", "graphysx.archive-ballz-tracks/v3"].includes(s.schema) ? 8 : s.schema === "graphysx.archive-ballz-tracks/v1" ? 7 : 0;
   if (!sourceCount || s.ids.length !== sourceCount || ![...s.ids, "slide1-stockroom-revision"].includes(selected)) throw Error("Unknown BallZ source manifest or selection");
   const entities: AgentWorldEntityDefinition[] = [
     { id: "tracks-selection", type: "group", label: "Vue des archives BallZ", tags: ["archive", "tracks-view:source", "tracks-asset:" + selected] },

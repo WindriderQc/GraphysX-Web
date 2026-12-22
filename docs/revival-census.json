@@ -1603,7 +1603,7 @@
       "implementation": [
         "src/archive-ballz-tracks-scene.ts",
         "src/archive-tracks-app.ts",
-        "public/assets/ports/archive-ballz-tracks-v2.json"
+        "public/assets/ports/archive-ballz-tracks-v3.json"
       ],
       "destinations": [
         {
@@ -1616,6 +1616,7 @@
       ],
       "verification": [
         "test/ballz-tracks.test.mjs",
+        "scripts/vendor-atmel-track-assembly.mjs",
         "scripts/smoke-ballz-tracks.mjs",
         "scripts/smoke-ballz-tracks-lifecycle.mjs"
       ]

@@ -42,8 +42,16 @@ test('all four original texture bytes and all model URLs are included in product
  assert.equal(steps.meshes[0].materials.filter(m=>m.textureUrl).length,3);assert.ok(steps.meshes[0].materials.every(m=>m.textureFlipY===false));
 });
 
-test('the complete Atmel constructor keeps all 100 debug spheres in the native world and switches views reversibly',()=>{
- const updated=json('public/assets/ports/archive-ballz-tracks-v2.json');
+test('the versioned Atmel constructor keeps all 100 debug spheres and preserves both published catalogs',async()=>{
+ const v1='public/assets/ports/archive-ballz-tracks.json',v2='public/assets/ports/archive-ballz-tracks-v2.json',v3='public/assets/ports/archive-ballz-tracks-v3.json';
+ const digest=file=>createHash('sha256').update(read(file)).digest('hex');
+ assert.equal(digest(v1),'f46c7af2e8330d52d498e9d6f536dd242becbba145537f57ce85d1f8ead824f4');
+ assert.equal(digest(v2),'7c10cbf95d8b740976c6bc7733d4fa8af2582b06cb99a21bf34d8f96f5f4a5ac');
+ const updated=json(v3);
+ assert.equal(updated.source.previousSha256,digest(v2));
+ assert.deepEqual(updated.models,json(v2).models);
+ const published=new Set((await productAssetManifest()).files);
+ for(const file of [v1,v2,v3])assert.ok(published.has(file.slice('public'.length)));
  const id=updated.ids[0],rings=updated.assembly.rings;
  assert.deepEqual(rings.geometry,{type:'sphere',radius:20,slices:12,stacks:12,color:'#ffff00'});
  assert.deepEqual(rings.step,[10,-1,10]);
