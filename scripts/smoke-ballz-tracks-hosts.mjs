@@ -28,7 +28,7 @@ try {
     page.on("console",message=>{if(message.type()==="error")errors.push(message.text());});
     page.on("response",response=>{if(response.status()>=400)errors.push(`${response.status()} ${response.url()}`);});
     await page.goto(new URL(`?app=tracks&track=${profile.track}&intro=0`,base).href);
-    await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).application?.ready);
+    await page.waitForFunction(()=>JSON.parse(window.render_game_to_text?.()??"{}").application?.ready);
     await page.click("[data-tracks-host]");
     await ready(page, profile);
     const geometry = await page.evaluate(p=>{
@@ -37,14 +37,18 @@ try {
       const last=host.world.getEntityObject("legacy-host-ring-100");
       const world=last.getWorldPosition(host.camera.position.clone()).toArray();
       const expected=p.last.map((value,axis)=>stage.transform.position[axis]+value*stage.transform.scale[axis]);
-      const shell=api.query({ids:["legacy-host-shell"]})[0],ctrl=api.query({ids:["legacy-host-control"]})[0];
+      const shell=api.query({ids:["legacy-host-shell"]})[0],ctrl=doc.entities.find(entity=>entity.id==="legacy-host-control");
       const material=shell?.materialSlots?.[0];
-      return {world,expected,markers:api.query({tag:"legacy-host-ring"}).length,scale:stage.transform.scale[0],shell:material?{opacity:material.opacity,transparent:material.transparent}:null,control:ctrl?.scale};
+      return {world,expected,markers:api.query({tag:"legacy-host-ring"}).length,scale:stage.transform.scale[0],shell:material?{opacity:material.opacity,transparent:material.transparent}:null,control:ctrl?.transform.scale};
     },profile);
     assert.equal(geometry.markers,100);assert.ok(Math.hypot(...geometry.world.map((value,axis)=>value-geometry.expected[axis]))<.001);
     if(profile.track==="ballz-track1"){assert.deepEqual(geometry.shell,{opacity:.5,transparent:true});assert.deepEqual(geometry.control,[.8,.8,.8]);}
     await drawStudio(page);await page.screenshot({path:path.join(output,profile.world+"-overview.png")});
     await selectStudioObject(page,profile.focus);await page.getByRole("button",{name:"Cadrer l’objet",exact:true}).click();
+    await page.waitForFunction(id=>{
+      const host=window.__GRAPHYSX_HOST__,object=host.world.getEntityObject(id),point=object.getWorldPosition(host.camera.position.clone()).project(host.camera);
+      return Math.abs(point.x)<1&&Math.abs(point.y)<1&&document.elementFromPoint((point.x+1)*innerWidth/2,(1-point.y)*innerHeight/2)?.tagName==="CANVAS";
+    },profile.focus);
     await drawStudio(page);await page.screenshot({path:path.join(output,profile.world+"-ball.png")});
     const expected=await sceneDocument(page);
     await namedSave(page,profile.title);
