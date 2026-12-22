@@ -4,7 +4,7 @@ import {
   SRGBColorSpace, TetrahedronGeometry, TorusGeometry, Vector3, type Object3D,
 } from "three";
 import {
-  CLOCK_RINGS, clockFraction, clockRing, FLEET_CLOCK, holdReading, idHash, machineShape, RUN_GLOW_MS, ringColour,
+  CLOCK_RINGS, clockRing, clockTarget, FLEET_CLOCK, holdReading, machineShape, RUN_GLOW_MS, ringColour, runGlowMs,
   ringRadius, satelliteLook, STATION_CLOCK, type ClockSize, type OrbitSatellite, type SatelliteLook,
 } from "./station-data";
 
@@ -52,6 +52,8 @@ type Clock = {
   /** The satellites' size on this clock. */
   scale: number;
   face: Group;
+  /** Its rings, by band; a station's clock shows only the ones in use (ninth headset test). */
+  rings: Line[];
   dispose: () => void;
 };
 
@@ -71,6 +73,8 @@ type Live = {
   observedSeenMs: number | null;
   /** When the scene first saw this job's latest run: its minute of light counts from here. */
   litAtMs: number | null;
+  /** Where the satellite is drawn, in turns (never decreases; it eases toward its target). */
+  shownTurns: number | null;
 };
 
 export interface StationSatellites {
@@ -143,7 +147,7 @@ function labelTexture(text: string, colour: string): CanvasTexture {
  * A clock's face: its rings, its hand at twelve, and (on the fleet's clock) the bands written
  * along the rings and "maintenant" over the hand. A station's clock is tinted its machine's colour.
  */
-function buildFace(parent: Group, key: string, centre: Vector3, size: ClockSize, fleet: boolean): { face: Group; dispose: () => void } {
+function buildFace(parent: Group, key: string, centre: Vector3, size: ClockSize, fleet: boolean): { face: Group; rings: Line[]; dispose: () => void } {
   const face = new Group();
   face.name = `Station.Clock:${key}`;
   face.position.copy(centre);
@@ -152,12 +156,13 @@ function buildFace(parent: Group, key: string, centre: Vector3, size: ClockSize,
   const tint = fleet ? "#f3e6b0" : ringColour({ scope: "host", hostId: key });
   const ringMaterial = new LineBasicMaterial({ color: tint, transparent: true, opacity: fleet ? 0.32 : 0.4, depthWrite: false });
   disposers.push(() => ringMaterial.dispose());
-  CLOCK_RINGS.forEach((ring, index) => {
+  const rings = CLOCK_RINGS.map((ring, index) => {
     const geometry = circle(ringRadius(index, size));
     const line = new Line(geometry, ringMaterial);
     line.name = `Station.ClockRing:${key}:${ring.id}`;
     face.add(line);
     disposers.push(() => geometry.dispose());
+    return line;
   });
   const inner = ringRadius(0, size);
   const outer = ringRadius(CLOCK_RINGS.length - 1, size);
@@ -185,7 +190,7 @@ function buildFace(parent: Group, key: string, centre: Vector3, size: ClockSize,
     CLOCK_RINGS.forEach((ring, index) => label(ring.label, "#f6ecc4", -0.115, ringRadius(index, size) + 0.02));
     label("maintenant · la flotte", "#fff4cf", 0.11, outer + size.step * 1.6);
   }
-  return { face, dispose: () => { disposers.forEach((dispose) => dispose()); face.removeFromParent(); } };
+  return { face, rings, dispose: () => { disposers.forEach((dispose) => dispose()); face.removeFromParent(); } };
 }
 
 export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: string) => Object3D | null): StationSatellites {
@@ -196,8 +201,8 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
   function fleetClock(): Clock {
     let clock = clocks.get("fleet");
     if (!clock) {
-      const { face, dispose } = buildFace(group, "fleet", FLEET_CENTRE, FLEET_CLOCK, true);
-      clock = { key: "fleet", centre: FLEET_CENTRE.clone(), size: FLEET_CLOCK, scale: 1.4, face, dispose };
+      const { face, rings, dispose } = buildFace(group, "fleet", FLEET_CENTRE, FLEET_CLOCK, true);
+      clock = { key: "fleet", centre: FLEET_CENTRE.clone(), size: FLEET_CLOCK, scale: 1.4, face, rings, dispose };
       clocks.set("fleet", clock);
     }
     return clock;
@@ -214,8 +219,8 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
     // Anchors are children of the station model, as is this group: same frame.
     const centre = anchor.position.clone().add(new Vector3(0, STATION_CLOCK_FORWARD, 0));
     const size = STATION_CLOCK;
-    const { face, dispose } = buildFace(group, host, centre, size, false);
-    clock = { key: host, centre, size, scale: 1, face, dispose };
+    const { face, rings, dispose } = buildFace(group, host, centre, size, false);
+    clock = { key: host, centre, size, scale: 1, face, rings, dispose };
     clocks.set(host, clock);
     return clock;
   }
@@ -248,7 +253,7 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
     return {
       satellite, clock: clock.key, pivot, orbit, body, material, panelMaterial,
       lastRunMs: satellite.lastRunAt ? Date.parse(satellite.lastRunAt) : null,
-      flash: 0, late: false, observedSeenMs: null, litAtMs: null,
+      flash: 0, late: false, observedSeenMs: null, litAtMs: null, shownTurns: null,
     };
   }
 
@@ -316,13 +321,32 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
       const places: Place[] = [];
       for (const entry of live.values()) {
         const clock = clocks.get(entry.clock) ?? fleetClock();
-        const place = clockFraction(entry.satellite, nowMs);
+        const target = clockTarget(entry.satellite, nowMs);
         const wasLate = entry.late;
-        entry.late = !!place?.late;
+        entry.late = !!target?.late;
         if (entry.late !== wasLate) paint(entry);
-        // Late jobs wait on the hand, spread a little so they do not stack.
-        const angle = !place ? 0 : entry.late ? -0.06 - idHash(entry.satellite.id) * 0.12 : place.fraction * Math.PI * 2;
-        places.push({ entry, clock, angle, ring: clockRing(entry.satellite.cadenceSeconds), docked: !place });
+        // Ninth headset test: satellites never stop, back up or jump. A satellite goes round at its
+        // job's pace and eases toward where it should be (a new run, a moved schedule), only ever
+        // forward: ahead of its target it slows down, behind it it catches up.
+        if (target) {
+          const period = (entry.satellite.cadenceSeconds ?? 60) as number;
+          if (entry.shownTurns === null) entry.shownTurns = target.turns;
+          else {
+            const delta = ((((target.turns - entry.shownTurns) % 1) + 1.5) % 1) - 0.5;
+            const pull = Math.abs(delta) > 0.2 ? 1.2 : 0.5;
+            entry.shownTurns += Math.max(0, seconds / period + delta * pull * seconds);
+          }
+        } else {
+          entry.shownTurns = null;
+        }
+        const angle = target && entry.shownTurns !== null ? (entry.shownTurns % 1) * Math.PI * 2 : 0;
+        places.push({ entry, clock, angle, ring: clockRing(entry.satellite.cadenceSeconds), docked: !target });
+      }
+      // A station's clock draws only the rings its jobs use; the fleet's keeps all of them.
+      for (const clock of clocks.values()) {
+        if (clock.key === "fleet") continue;
+        const used = new Set(places.filter((place) => place.clock === clock && !place.docked && place.entry.pivot.visible).map((place) => place.ring));
+        clock.rings.forEach((line, index) => { line.visible = used.has(index); });
       }
       // Jobs with no place in time wait in a row under their clock, at six.
       const docks = new Map<string, Place[]>();
@@ -373,7 +397,9 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
         // Two lights: the flash is the burst of a newly seen run (summary().flashing counts it); the
         // glow keeps a run lit for its first minute from when the scene saw it.
         const since = entry.litAtMs === null ? Number.POSITIVE_INFINITY : nowMs - entry.litAtMs;
-        const glow = since >= 0 && since < RUN_GLOW_MS ? 1 - since / RUN_GLOW_MS : 0;
+        // A run lights for a minute, or half its cadence for frequent jobs, so they pulse.
+        const glowMs = runGlowMs(entry.satellite.cadenceSeconds);
+        const glow = since >= 0 && since < glowMs ? 1 - since / glowMs : 0;
         entry.flash = Math.max(0, entry.flash - seconds / 4);
         const light = Math.max(entry.flash, glow * 0.7);
         const failing = viewStatus === "available" && entry.satellite.observed && entry.satellite.lastResult === "failure";

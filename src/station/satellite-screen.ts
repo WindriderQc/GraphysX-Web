@@ -1,6 +1,6 @@
 import { BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Vector3, type Camera } from "three";
 import { cadenceWords, relativeWords } from "./station-gestures";
-import { machineShape, type OrbitSatellite } from "./station-data";
+import { clockTarget, machineShape, type OrbitSatellite } from "./station-data";
 
 const UP = new Vector3(0, 1, 0);
 /** Where a card stands: metres from the eye, and how far right and down of the subject's direction. */
@@ -77,7 +77,9 @@ export function createSatelliteScreen(): SatelliteScreen {
   function satelliteCard(satellite: OrbitSatellite, nowMs: number): ScreenCard {
     // A missed run and a fenced job have no execution, but they are not "never seen" (D1).
     const named = satellite.observed || satellite.lastResult === "missed" || satellite.lastResult === "fenced";
-    const [status, colour] = named ? RESULT_WORDS[satellite.lastResult] ?? RESULT_WORDS.unknown : ["Non observé", "#8e98ad"];
+    let [status, colour] = named ? RESULT_WORDS[satellite.lastResult] ?? RESULT_WORDS.unknown : ["Non observé", "#8e98ad"];
+    // Ninth headset test: past its due time, a job keeps circling while Core confirms the run.
+    if (satellite.observed && clockTarget(satellite, nowMs)?.pending) [status, colour] = ["En attente de confirmation", "#ffd27a"];
     // The machine's shape leads, the same shape the satellite, its moon and the machine's emblem wear.
     const where = `${MACHINE_GLYPHS[machineShape(satellite)]} ${satellite.scope === "fleet" ? "Toute la flotte" : satellite.hostId ?? "Machine inconnue"}`;
     return {
@@ -161,10 +163,12 @@ export function createSatelliteScreen(): SatelliteScreen {
           mesh.position.copy(toCamera).addScaledVector(side, CARD_SIDE).addScaledVector(UP, -CARD_DOWN).normalize()
             .multiplyScalar(CARD_DISTANCE).add(cameraPoint);
         }
-        camera.getWorldQuaternion(mesh.quaternion);
         // The same apparent size wherever it is pinned.
         mesh.scale.setScalar(CARD_SCALE * Math.max(1, mesh.position.distanceTo(cameraPoint) / CARD_DISTANCE));
       }
+      // Ninth headset test: a card kept the angle it opened with and was read askew once the eye
+      // moved. It stays where it is pinned but always turns to face the eye, upright.
+      mesh.lookAt(cameraPoint);
       mesh.updateMatrixWorld(true);
       local.copy(subjectPosition);
       mesh.worldToLocal(local);

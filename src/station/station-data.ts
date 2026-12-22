@@ -258,6 +258,27 @@ export function clockFraction(satellite: Pick<OrbitSatellite, "cadenceSeconds" |
   return { fraction: 1 - remaining / period, late: false };
 }
 /**
+ * Where a job's satellite should be, as a continuous count of turns (ninth headset test: "a
+ * satellite does not brake"). Before its due time it closes in on the hand at its real pace; past
+ * it, it keeps going round and is `pending` (waiting for Core to confirm the run), `late` past a
+ * tenth of its cadence (one minute at least). Null when it has neither date.
+ */
+export function clockTarget(satellite: Pick<OrbitSatellite, "cadenceSeconds" | "lastRunAt" | "nextRunAt">, nowMs: number): { turns: number; pending: boolean; late: boolean } | null {
+  const cadence = satellite.cadenceSeconds;
+  if (!cadence || cadence <= 0) return null;
+  const period = cadence * 1000;
+  const last = satellite.lastRunAt ? Date.parse(satellite.lastRunAt) : Number.NaN;
+  const next = satellite.nextRunAt ? Date.parse(satellite.nextRunAt) : Number.NaN;
+  const due = Number.isFinite(next) ? next : Number.isFinite(last) ? last + period : Number.NaN;
+  if (!Number.isFinite(due)) return null;
+  const grace = Math.max(60_000, period * 0.1);
+  return { turns: 1 + (nowMs - due) / period, pending: nowMs >= due, late: nowMs > due + grace };
+}
+/** How long a run stays lit: a minute, or half its cadence for jobs that run more often. */
+export function runGlowMs(cadenceSeconds: number | null): number {
+  return cadenceSeconds && cadenceSeconds > 0 ? Math.min(RUN_GLOW_MS, cadenceSeconds * 500) : RUN_GLOW_MS;
+}
+/**
  * How a satellite looks. D1: "a job that fails or misses its run shows without searching".
  * A missed run and a fenced job carry no execution, yet must not look like a job never seen.
  */
