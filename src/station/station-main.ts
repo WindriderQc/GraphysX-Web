@@ -336,8 +336,11 @@ const stationCentre = new Vector3();
 const issCentre = new Vector3();
 const homeCentre = new Vector3();
 const homeLight = earth.globe.getObjectByName("Station.HomeLight");
+/** Where the view orbits around the station: its centre, or a point a grab chose (pivotOffset). */
+const pivotOffset = new Vector3();
+const navCentre = new Vector3();
 const navInputs: { stationCentre: Vector3; issCentre: Vector3 | null; homeCentre: Vector3 | null } = {
-  stationCentre,
+  stationCentre: navCentre,
   issCentre: null,
   homeCentre: null,
 };
@@ -551,6 +554,14 @@ type Hold = {
   /** What started it: a pinch (or a controller's trigger), or a controller's grip grabbing the world. */
   kind?: "pinch" | "grip";
   gesture?: { lock: "zoom" | "turn" | null; pull: number; side: number };
+  /** How long the palm has faced the eyes without a break, in seconds (see applyHolds). */
+  palmFacing?: number;
+  /** Set once the hand has travelled: a moving pinch is navigation, never the system menu. */
+  travelled?: boolean;
+  /** When a hand's pinch was released (performance.now()); the hold lingers RELEASE_GRACE_MS. */
+  releasedAt?: number;
+  /** Where the thing it started on was (world), if any: a drag from it orbits and pulls toward it. */
+  point?: Vector3;
 };
 /** Both hands: each part (zoom, turn, rise) starts once clearly meant, then all three combine. */
 let twoHandGesture: { zoomOn: boolean; yawOn: boolean; riseOn: boolean; sweepOn: boolean; spread: number; pull: number; yaw: number; rise: number; sweep: number } | null = null;
@@ -559,6 +570,10 @@ const rayOrigin = new Vector3();
 const rayDirection = new Vector3();
 const rayQuaternion = new Quaternion();
 const TAP_SECONDS = 0.6;
+/** How long a still pinching hand must show its palm to the eyes before it counts as the system gesture. */
+const SYSTEM_GESTURE_SECONDS = 0.25;
+/** How long a dragging hand's released pinch waits for the pinch to come back. */
+const RELEASE_GRACE_MS = 150;
 const TAP_METRES = 0.05;
 
 type AimResult = { mode: Hold["mode"]; target?: string; position?: Vector3; size?: number; name?: string };
@@ -902,13 +917,25 @@ function onXrAction(event: VrInputAction): void {
   if (event.phase === "end") {
     const hold = holds.get(event.handedness);
     if (!hold || (hold.kind ?? "pinch") !== kind) return;
+    const tap = (performance.now() - hold.at) / 1000 < TAP_SECONDS && hold.start.distanceTo(event.anchor.position) < TAP_METRES;
+    // Ninth headset test: a moving pinch could drop out mid-gesture. A hand's pinch flickers off for
+    // a frame or two when the fingers turn away from the cameras; a dragging hold now lingers a
+    // moment and picks up again if the pinch comes back, instead of ending at once.
+    if (!event.cancelled && !tap && event.source.hand && hold.travelled) {
+      hold.releasedAt = performance.now();
+      return;
+    }
     holds.delete(event.handedness);
     if (event.cancelled) return;
-    const tap = (performance.now() - hold.at) / 1000 < TAP_SECONDS && hold.start.distanceTo(event.anchor.position) < TAP_METRES;
     if (tap && kind === "pinch") tapOn(hold);
     return;
   }
   if (event.cancelled) return;
+  const lingering = holds.get(event.handedness);
+  if (lingering?.releasedAt !== undefined && (lingering.kind ?? "pinch") === kind) {
+    lingering.releasedAt = undefined; // The same pinch, back: carry on.
+    return;
+  }
   if (holds.has(event.handedness)) return; // Trigger and grip of one controller: the first wins.
   userTookOver();
   if (systemGesture(event.source)) { systemPinches += 1; return; }
@@ -939,7 +966,7 @@ function onXrAction(event: VrInputAction): void {
   }
   holds.set(event.handedness, {
     ...aim, anchor: event.anchor, start: event.anchor.position.clone(), last: event.anchor.position.clone(),
-    smooth: event.anchor.position.clone(), at: performance.now(), kind,
+    smooth: event.anchor.position.clone(), at: performance.now(), kind, point: aim.position?.clone(),
   });
   pressOn(aim, event.handedness);
   pinches += 1;
@@ -1265,9 +1292,20 @@ function reach(point: Vector3): number {
 let systemPinches = 0;
 function applyHolds(seconds: number): void {
   // A hand that turns its palm to the eyes mid-pinch is going for the system menu: let go.
+  // Ninth headset test: the pinch "got lost" mid-gesture while the fingers stayed visibly pinched.
+  // A hand pulling the world toward the face, or turning it, shows its palm for a moment; that
+  // dropped the hold. Now only a still hand (it has not travelled) that keeps its palm to the eyes
+  // for a quarter of a second lets go: that is how the system gesture is made.
   for (const [handedness, hold] of holds) {
+    if (hold.releasedAt !== undefined && performance.now() - hold.releasedAt > RELEASE_GRACE_MS) {
+      holds.delete(handedness);
+      continue;
+    }
+    if (!hold.travelled && hold.anchor.position.distanceTo(hold.start) >= TAP_METRES) hold.travelled = true;
     const slot = xrInput.slots.find((entry) => entry.source?.handedness === handedness);
-    if (slot?.source && systemGesture(slot.source)) {
+    const facing = !!slot?.source && systemGesture(slot.source);
+    hold.palmFacing = facing ? (hold.palmFacing ?? 0) + seconds : 0;
+    if (!hold.travelled && hold.palmFacing >= SYSTEM_GESTURE_SECONDS) {
       holds.delete(handedness);
       if (hold.mode === "turn") systemPinches += 1;
     }
@@ -1276,6 +1314,14 @@ function applyHolds(seconds: number): void {
   for (const hold of holds.values()) {
     hold.smooth.lerp(hold.anchor.position, follow);
     if (DRAG_TURNS.has(hold.mode) && hold.smooth.distanceTo(hold.start) >= TAP_METRES) {
+      // Grabbed on a satellite or a module, around the station: that thing becomes the point the
+      // view turns about and the pull brings closer (ninth headset test: "grab objects, bring them
+      // closer"). The eye does not move when it is grabbed.
+      if ((hold.mode === "satellite" || hold.mode === "module") && hold.point && nav.focus() === "station" && !nav.moving()) {
+        station.group.getWorldPosition(stationCentre);
+        pivotOffset.copy(hold.point).sub(stationCentre);
+        nav.reframe(rig.position, hold.point);
+      }
       hold.mode = "turn";
       hold.target = undefined;
     }
@@ -1359,6 +1405,9 @@ function frame(time: number, xrFrame?: XRFrame): void {
   orbit.updateMatrixWorld(true);
   station.group.getWorldPosition(stationCentre);
   stationPoint.copy(stationCentre);
+  // The pivot a grab chose stays until the view leaves the station or jumps.
+  if (nav.focus() !== "station" || nav.moving()) pivotOffset.set(0, 0, 0);
+  navCentre.copy(stationCentre).add(pivotOffset);
   refreshNavTargets();
   refreshNavButtons();
   const pose = nav.update(seconds, navInputs);

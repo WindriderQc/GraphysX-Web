@@ -342,6 +342,22 @@ test("zoom is capped around the Earth and the station, and ignores nonsense", ()
   assert.equal(nav.snapshot().distance, STATION_DISTANCE.max);
 });
 
+test("a grab re-centres the station view on what was grabbed without moving the eye", () => {
+  const nav = createNavigator({ earthCentre: new Vector3(0, 2.6, -10), earthRadius: 3.2 });
+  const inputs = { stationCentre: new Vector3(0, 0, -3), issCentre: null, homeCentre: null };
+  assert.equal(nav.reframe(new Vector3(), new Vector3(1, 0, -3)), false, "only around the station");
+  nav.dive(inputs.stationCentre);
+  nav.settle();
+  const eye = nav.update(0.016, inputs).position.clone();
+  const grabbed = inputs.stationCentre.clone().add(new Vector3(0.4, 0.1, 0));
+  assert.equal(nav.reframe(eye, grabbed), true);
+  const after = nav.update(0.016, { ...inputs, stationCentre: grabbed }).position;
+  assert.ok(after.distanceTo(eye) < 1e-6, `the eye stays put (moved ${after.distanceTo(eye)})`);
+  nav.zoom(2);
+  const closer = nav.update(0.016, { ...inputs, stationCentre: grabbed }).position;
+  assert.ok(closer.distanceTo(grabbed) < eye.distanceTo(grabbed) * 0.6, "a pull now brings the grabbed thing closer");
+});
+
 test("Core's cloud meta is read through its envelope, dated and attributed", async () => {
   const { parseCloudMeta } = await importBrowserModule(new URL("../src/station/station-data.ts", import.meta.url));
   const meta = { status: "success", data: { acquiredAt: "2026-12-20T15:00:00Z", expiresAt: "2026-12-20T21:00:00.000Z", stale: false, width: 4096, height: 2048, mimeType: "image/jpeg", attribution: "Contains modified EUMETSAT data" } };
