@@ -568,3 +568,12 @@ test("gesture map: sticks start gently, buttons and keys keep one meaning each",
   assert.equal(keyAction("+").factor * keyAction("-").factor, 1);
   assert.equal(keyAction("a"), null, "other keys stay with the page");
 });
+
+test("station: a job wears its machine's shape, so job and host match on sight", async () => {
+  const { machineShape } = await importBrowserModule(new URL("../src/station/station-data.ts", import.meta.url));
+  assert.equal(machineShape({ scope: "host", hostId: "ugfrank" }), "ugfrank");
+  assert.equal(machineShape({ scope: "host", hostId: "devx" }), "devx");
+  assert.equal(machineShape({ scope: "fleet", hostId: "ugfrank" }), "fleet", "a fleet job is the fleet's, wherever it ran");
+  assert.equal(machineShape({ scope: "host", hostId: "nouvelle-machine" }), "fleet", "an unknown host shares the sphere");
+  assert.equal(machineShape({ scope: "host" }), "fleet");
+});
