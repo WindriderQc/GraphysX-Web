@@ -78,6 +78,8 @@ export interface StationSatellites {
   group: Group;
   update(satellites: OrbitSatellite[], status: "none" | "available" | "stale" | "unavailable"): void;
   tick(seconds: number, nowMs: number): void;
+  /** The satellites whose own lane is drawn: the ones aimed at or with their card open. */
+  trace(ids: ReadonlySet<string>): void;
   summary(): { count: number; byResult: Record<string, number>; status: string; revealed: number; late: number; flashing: number; clocks: string[] };
   /** The satellites a pinch can reach, with their positions in world space (fresh each call). */
   targets(): { id: string; satellite: OrbitSatellite; position: Vector3 }[];
@@ -208,6 +210,7 @@ export function createSatellites(stationRoot: Object3D): StationSatellites {
   /** The clock a job goes on: there is one, the fleet's (tenth headset test). */
   function clockFor(_satellite: OrbitSatellite): Clock { return fleetClock(); }
 
+  let traced: ReadonlySet<string> = new Set();
   const live = new Map<string, Live>();
   // The scene's clock (it can be set with ?at=), as of the last frame.
   let clockNow = Date.now();
@@ -370,7 +373,9 @@ export function createSatellites(stationRoot: Object3D): StationSatellites {
         } else {
           entry.pivot.quaternion.identity();
         }
-        entry.orbit.visible = !place.docked && !!lane && lane.count > 1;
+        // 22 Dec, "a clean visual": a lane is drawn only for a satellite aimed at or opened; the
+        // clock's rings carry the rest. Thirty lanes on four rings made thick sheaves of lines.
+        entry.orbit.visible = traced.has(entry.satellite.id) && !place.docked && !!lane && lane.count > 1;
         entry.orbit.scale.setScalar(radius);
         point.set(-Math.sin(place.angle) * radius, 0, Math.cos(place.angle) * radius);
         entry.body.position.copy(point);
@@ -401,6 +406,7 @@ export function createSatellites(stationRoot: Object3D): StationSatellites {
       const flashing = [...live.values()].filter((entry) => entry.flash > 0).length;
       return { count: live.size, byResult, status: viewStatus, revealed: reveal, late, flashing, clocks: [...clocks.keys()].sort() };
     },
+    trace(ids) { traced = ids; },
     targets() {
       return [...live.values()].filter((entry) => entry.pivot.visible).map((entry) => ({
         id: entry.satellite.id,

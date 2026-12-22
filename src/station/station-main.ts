@@ -726,8 +726,12 @@ function paintTag(tag: ReturnType<typeof nameTag>, text: string, colour: string)
   else lines.forEach((line, index) => context.fillText(line, tag.canvas.width / 2, 30 + index * 36, room));
   tag.texture.needsUpdate = true;
 }
+const traced = new Set<string>();
 function updateHighlights(): void {
   camera.getWorldPosition(highlightEye);
+  traced.clear();
+  const card = screen.shown();
+  if (card) traced.add(card);
   for (const highlight of highlights) {
     const slot = xrInput.slots.find((entry) => entry.source?.handedness === highlight.handedness);
     let aim: AimResult = { mode: "turn" };
@@ -745,6 +749,7 @@ function updateHighlights(): void {
     }
     const held = holds.get(highlight.handedness);
     if (held && held.mode !== "turn") aim = { ...aim, ...held };
+    if (aim.mode === "satellite" && aim.target) traced.add(aim.target);
     // Fifth headset test: the ring around a big target hid the Earth behind it, and stayed on a
     // subject whose card was already open. A card's subject now shows neither ring nor name, the
     // Earth only its name, and a ring never spans more than about 11 degrees of view.
@@ -769,6 +774,7 @@ function updateHighlights(): void {
     const tagHeight = distance * 0.045;
     highlight.tag.sprite.scale.set(tagHeight * (512 / 96), tagHeight, 1);
   }
+  satellites.trace(traced);
 }
 
 /** The station's own card, opened by the dive (fifth headset test: "what am I looking at?"). */
