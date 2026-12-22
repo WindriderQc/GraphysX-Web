@@ -466,7 +466,8 @@ test("Saturn's rings: the ring's colour says whose job it is", async () => {
 
 test("the clock: one ring per frequency, and each job's place on its turn", async () => {
   const { CLOCK_RINGS, clockRing, clockFraction } = await importBrowserModule(new URL("../src/station/station-data.ts", import.meta.url));
-  assert.deepEqual([60, 300, 900, 3600, 10800, 86400, 604800].map(clockRing), [0, 1, 2, 3, 4, 5, 6]);
+  // Four bands (eighth headset test): 1–5 min, 15–30 min, 1–6 h, a day or more.
+  assert.deepEqual([60, 300, 900, 1800, 3600, 10800, 86400, 604800].map(clockRing), [0, 0, 1, 1, 2, 2, 3, 3]);
   assert.equal(clockRing(null), CLOCK_RINGS.length - 1, "an unknown cadence goes on the outer ring");
   for (let index = 1; index < CLOCK_RINGS.length; index += 1) assert.ok(CLOCK_RINGS[index].radius > CLOCK_RINGS[index - 1].radius);
   const now = Date.parse("2026-12-22T12:00:00Z");
@@ -611,4 +612,13 @@ test("station: a due job waits at the hand until Core lists its run", async () =
   assert.equal(holdReading(before, moved, Date.parse(due) + RECEIPT_WAIT_MS + 1, now).nextRunAt, moved.nextRunAt);
   // Not yet due: a new next time is taken as it comes.
   assert.equal(holdReading(before, moved, Date.parse(due) - 60_000, now).nextRunAt, moved.nextRunAt);
+});
+
+test("station: every job reads how often it runs", async () => {
+  const { cadenceShort, ringRadius, STATION_CLOCK, FLEET_CLOCK, CLOCK_RINGS } = await importBrowserModule(new URL("../src/station/station-data.ts", import.meta.url));
+  assert.deepEqual([60, 300, 900, 1800, 3600, 10800, 86400, 604800, null].map(cadenceShort),
+    ["chaque minute", "aux 5 min", "aux 15 min", "aux 30 min", "chaque heure", "aux 3 h", "chaque jour", "chaque semaine", "fréquence inconnue"]);
+  // A station's clock fits in the room it keeps (stations sit 1.0 apart); the fleet's surrounds them all.
+  assert.ok(ringRadius(CLOCK_RINGS.length - 1, STATION_CLOCK) < 0.5);
+  assert.ok(ringRadius(0, FLEET_CLOCK) > 1.5);
 });

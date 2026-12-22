@@ -203,28 +203,41 @@ export function cadenceRank(cadenceSeconds: number | null): number {
   return Math.min(1, Math.max(0, (Math.log(cadenceSeconds) - LOG_MIN) / (LOG_MAX - LOG_MIN)));
 }
 /**
- * The clock's rings (sixth headset test): one per frequency, around the whole station, in model
- * units. The solar wings reach 0.88 from the centre, so the first ring starts just beyond them.
- * A job whose cadence is unknown goes on the outer "?" ring.
+ * The clock's rings. Eighth headset test: eight rings were too many to read, so four bands of
+ * frequency plus "?" for a job whose cadence Core does not know; a satellite's card and name give
+ * its exact cadence ("aux 30 min"). Every clock (the fleet's, and each station's own) has the same
+ * rings, from its inner radius outward; `radius` here is the fleet clock's, in model units.
  */
 export const CLOCK_RINGS: readonly { id: string; label: string; upTo: number; radius: number }[] = [
-  { id: "1m", label: "1 min", upTo: 90, radius: 0.97 },
-  { id: "5m", label: "5 min", upTo: 450, radius: 1.08 },
-  { id: "15m", label: "15 min", upTo: 1_800, radius: 1.19 },
-  { id: "1h", label: "1 h", upTo: 5_400, radius: 1.3 },
-  { id: "3h", label: "3 h", upTo: 21_600, radius: 1.41 },
-  { id: "1d", label: "1 jour", upTo: 172_800, radius: 1.52 },
-  { id: "1w", label: "1 sem.", upTo: Number.POSITIVE_INFINITY, radius: 1.63 },
-  { id: "unknown", label: "?", upTo: Number.NaN, radius: 1.74 },
+  { id: "fast", label: "1–5 min", upTo: 450, radius: 1.56 },
+  { id: "quarter", label: "15–30 min", upTo: 1_800, radius: 1.62 },
+  { id: "hours", label: "1–6 h", upTo: 21_600, radius: 1.68 },
+  { id: "days", label: "jour +", upTo: Number.POSITIVE_INFINITY, radius: 1.74 },
+  { id: "unknown", label: "?", upTo: Number.NaN, radius: 1.8 },
 ];
+/** A clock's size: where its first ring sits and how far apart its rings are, in model units. */
+export type ClockSize = { inner: number; step: number };
+export const FLEET_CLOCK: ClockSize = { inner: CLOCK_RINGS[0].radius, step: CLOCK_RINGS[1].radius - CLOCK_RINGS[0].radius };
+/** A station's own clock (fits inside the room each station keeps around it). */
+export const STATION_CLOCK: ClockSize = { inner: 0.26, step: 0.04 };
+export const DEVX_CLOCK: ClockSize = { inner: 0.17, step: 0.03 };
 /** The index of the ring a cadence belongs to. */
 export function clockRing(cadenceSeconds: number | null): number {
   if (cadenceSeconds === null || !(cadenceSeconds > 0)) return CLOCK_RINGS.length - 1;
   const index = CLOCK_RINGS.findIndex((ring) => cadenceSeconds <= ring.upTo);
   return index < 0 ? CLOCK_RINGS.length - 2 : index;
 }
-export function ringRadius(index: number): number {
-  return CLOCK_RINGS[Math.min(CLOCK_RINGS.length - 1, Math.max(0, index))].radius;
+export function ringRadius(index: number, size: ClockSize = FLEET_CLOCK): number {
+  return size.inner + Math.min(CLOCK_RINGS.length - 1, Math.max(0, index)) * size.step;
+}
+/** A cadence in words, for a satellite's name: "aux 30 min", "aux 3 h", "chaque jour". */
+export function cadenceShort(cadenceSeconds: number | null): string {
+  if (!cadenceSeconds || cadenceSeconds <= 0) return "fréquence inconnue";
+  if (cadenceSeconds < 60) return `aux ${cadenceSeconds} s`;
+  if (cadenceSeconds < 3600) return cadenceSeconds === 60 ? "chaque minute" : `aux ${Math.round(cadenceSeconds / 60)} min`;
+  if (cadenceSeconds < 86400) return cadenceSeconds === 3600 ? "chaque heure" : `aux ${Math.round(cadenceSeconds / 3600)} h`;
+  if (cadenceSeconds < 604800) return cadenceSeconds === 86400 ? "chaque jour" : `aux ${Math.round(cadenceSeconds / 86400)} jours`;
+  return cadenceSeconds === 604800 ? "chaque semaine" : `aux ${Math.round(cadenceSeconds / 604800)} sem.`;
 }
 /**
  * Where a job stands on its turn of the clock: 0 at the hand (it just ran), 1 back at the hand

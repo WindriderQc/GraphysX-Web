@@ -1,40 +1,31 @@
 import {
   BoxGeometry, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, FrontSide, Group, Line, LineBasicMaterial,
   IcosahedronGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, PlaneGeometry,
-  SphereGeometry, SRGBColorSpace, TetrahedronGeometry, TorusGeometry, Vector3, type Object3D,
+  SRGBColorSpace, TetrahedronGeometry, TorusGeometry, Vector3, type Object3D,
 } from "three";
-import { CLOCK_RINGS, clockFraction, clockRing, holdReading, idHash, machineShape, RUN_GLOW_MS, ringColour, ringRadius, type OrbitResult, type OrbitSatellite } from "./station-data";
+import {
+  CLOCK_RINGS, clockFraction, clockRing, DEVX_CLOCK, FLEET_CLOCK, holdReading, idHash, machineShape, RUN_GLOW_MS, ringColour,
+  ringRadius, STATION_CLOCK, type ClockSize, type OrbitResult, type OrbitSatellite,
+} from "./station-data";
 
 /**
- * The satellites, as a clock (sixth headset test: "rethink the whole concept").
+ * The satellites, as clocks, one per station of the fleet and one around the whole fleet.
  *
- * The station stands upright and faces the observer. Around it, one ring per frequency (every
- * minute, 5 minutes, 15 minutes, hour, 3 hours, day, week), wide enough to clear the solar wings.
- * Every recurring job of Core's orbit-live contract is a satellite on the ring of its frequency.
- * A fixed hand at twelve o'clock crosses every ring: it is the moment a job runs. A satellite
- * leaves the hand when its job runs and goes once round its ring, clockwise, at the job's real
- * pace, so it is back at the hand when the job is due. One that is late waits on the hand.
+ * Eighth headset test (21 Dec): with a single clock around a single station, nothing said which
+ * machine ran a job. Now a job that belongs to a machine circles that machine's own station, on
+ * that station's clock; a job of the whole fleet circles the fleet, on the great clock around all
+ * the stations. A clock has four rings by frequency (1–5 min, 15–30 min, 1–6 h, a day or more)
+ * plus "?" for an unknown cadence, and a hand at twelve o'clock: a satellite leaves the hand when
+ * its job runs and goes once round its ring at the job's real pace, back at the hand when it is
+ * due. A job past its due time waits on the hand until Core lists its run (holdReading), then
+ * lights for a minute and leaves. Jobs due at the same moment no longer hide one another: they
+ * step outward on their ring. A job with no place in time waits in a row under its clock.
  *
  * The satellite's light says its last run: success teal, failure red (with a flicker), missed or
- * late amber, unobserved a grey wireframe. A job with no place in time (never seen running, or no
- * known frequency) waits in a row under the clock, at six, not on a ring. Its solar panel carries
- * the colour of its machine. A run flashes it and keeps it lit, with a beam to its moon, for its
- * first minute. Readings are held across Core's brief gaps (holdReading), so a satellite only
- * moves back to the hand when its job really ran.
+ * late amber, unobserved a grey wireframe. Its body has its machine's shape (the shape built into
+ * that station's hull) and its panel its machine's colour.
  *
- * Machine and job, linked three ways (seventh headset test: "no link between the two at all"):
- * - a shape per machine: a job's satellite has its machine's shape (UGFrank a cube, UGAlien a
- *   diamond, UGBrutal a ring, devX a pyramid, the fleet a sphere), and the same shape, larger,
- *   floats in front of the machine's module as its emblem;
- * - a tether: pointing at a job, or opening its card, draws a line from its satellite to its
- *   machine's module;
- * - moons: each machine job also has a moon on a clock of its own around the module (wide enough
- *   to clear the platform, its twelve o'clock marked): the moon stands where the satellite does
- *   on the big clock, so the machine shows which of its jobs is about to run. A run lights a beam
- *   from the satellite to its moon.
- *
- * Everything is drawn in the station model's frame: the clock face is the model's x–z plane, the
- * model's +z is twelve o'clock and its +y faces the observer (the page stands the model up).
+ * Everything is drawn in the station model's frame: x across, +y toward the observer, +z up.
  */
 const COLOURS: Record<OrbitResult | "unobserved" | "stale" | "late", string> = {
   success: "#35d6b0",
@@ -46,18 +37,28 @@ const COLOURS: Record<OrbitResult | "unobserved" | "stale" | "late", string> = {
   stale: "#7d8698",
 };
 
+/** The fleet's clock centre (model frame): the middle of the flotilla. */
+const FLEET_CENTRE = new Vector3(0, 0, -0.1);
+/** Station clocks float just in front of their station, clear of its hull, crown and wings. */
+const STATION_CLOCK_FORWARD = 0.14;
+
+type Clock = {
+  key: string;
+  centre: Vector3;
+  size: ClockSize;
+  /** The satellites' size on this clock. */
+  scale: number;
+  face: Group;
+  dispose: () => void;
+};
+
 type Live = {
   satellite: OrbitSatellite;
+  clock: string;
   pivot: Group;
   body: Group;
   material: MeshStandardMaterial;
   panelMaterial: MeshStandardMaterial;
-  /** Its moon at its machine, and the beam that joins them when it runs (machine jobs only). */
-  moon: Mesh | null;
-  moonMaterial: MeshBasicMaterial | null;
-  beam: Line | null;
-  beamMaterial: LineBasicMaterial | null;
-  radius: number;
   lastRunMs: number | null;
   flash: number;
   late: boolean;
@@ -71,21 +72,17 @@ export interface StationSatellites {
   group: Group;
   update(satellites: OrbitSatellite[], status: "none" | "available" | "stale" | "unavailable"): void;
   tick(seconds: number, nowMs: number): void;
-  summary(): { count: number; byResult: Record<string, number>; status: string; revealed: number; late: number; moons: number; emblems: number; tethered: string | null; flashing: number };
+  summary(): { count: number; byResult: Record<string, number>; status: string; revealed: number; late: number; flashing: number; clocks: string[] };
   /** The satellites a pinch can reach, with their positions in world space (fresh each call). */
   targets(): { id: string; satellite: OrbitSatellite; position: Vector3 }[];
   /** Entry scene: the share of satellites lit, 0 to 1, in a stable order. */
   setReveal(fraction: number): void;
-  /** Flash a satellite (and its beam and moon) as if its job had just run. */
+  /** Flash a satellite as if its job had just run. */
   pulse(id: string): boolean;
-  /** The job being pointed at or read: its tether to its machine shows. */
-  setLinked(id: string | null): void;
-  /** The moons a pinch can reach (same ids as their satellites). */
-  moonTargets(): { id: string; satellite: OrbitSatellite; position: Vector3 }[];
   dispose(): void;
 }
 
-/** A machine's shape: its jobs' satellites, its moons and its emblem share it. */
+/** A machine's shape: its station's crown, and the body of every satellite of its jobs. */
 const SHAPES: Record<string, () => BufferGeometry> = {
   ugfrank: () => new BoxGeometry(0.024, 0.024, 0.024),
   ugalien: () => new OctahedronGeometry(0.018),
@@ -99,26 +96,19 @@ function shapeGeometry(key: string): BufferGeometry {
   if (!geometry) { geometry = (SHAPES[key] ?? SHAPES.fleet)(); shapeCache.set(key, geometry); }
   return geometry;
 }
-/** A machine's own clock: its radius around the module (clear of the platform) and its tilt. */
-const MOON_ORBIT = 0.34;
-/** The moons' clock leans toward the observer so it circles out in front of the platform. */
-const MOON_TILT = 1.1;
-/** Where jobs with no place in time wait: an arc just outside the clock, at six o'clock. */
-const DOCK_RADIUS = Math.max(...CLOCK_RINGS.map((ring) => ring.radius).filter(Number.isFinite)) + 0.14;
 const panelGeometry = new PlaneGeometry(0.05, 0.015);
 
-/** Clockwise from twelve o'clock, as the observer sees the face. */
-function clockPoint(angle: number, radius: number, target: Vector3): Vector3 {
-  return target.set(-Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
+/** Clockwise from twelve o'clock, as the observer sees the face, around a clock's centre. */
+function clockPoint(clock: Pick<Clock, "centre">, angle: number, radius: number, target: Vector3): Vector3 {
+  return target.set(clock.centre.x - Math.sin(angle) * radius, clock.centre.y, clock.centre.z + Math.cos(angle) * radius);
 }
 
-function ringGeometry(radius: number): BufferGeometry {
+function circle(radius: number): BufferGeometry {
   const points: number[] = [];
-  const segments = 120;
-  const point = new Vector3();
+  const segments = 96;
   for (let index = 0; index <= segments; index += 1) {
-    clockPoint((index / segments) * Math.PI * 2, radius, point);
-    points.push(point.x, point.y, point.z);
+    const angle = (index / segments) * Math.PI * 2;
+    points.push(-Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(points, 3));
@@ -141,148 +131,111 @@ function labelTexture(text: string, colour: string): CanvasTexture {
   return texture;
 }
 
-/** The face: the rings, the hand at twelve and the frequency of each ring written along it. */
-function buildFace(group: Group): () => void {
+/**
+ * A clock's face: its rings, its hand at twelve, and (on the fleet's clock) the bands written
+ * along the rings and "maintenant" over the hand. A station's clock is tinted its machine's colour.
+ */
+function buildFace(parent: Group, key: string, centre: Vector3, size: ClockSize, fleet: boolean): { face: Group; dispose: () => void } {
+  const face = new Group();
+  face.name = `Station.Clock:${key}`;
+  face.position.copy(centre);
+  parent.add(face);
   const disposers: (() => void)[] = [];
-  const ringMaterial = new LineBasicMaterial({ color: "#f3e6b0", transparent: true, opacity: 0.32, depthWrite: false });
+  const tint = fleet ? "#f3e6b0" : ringColour({ scope: "host", hostId: key });
+  const ringMaterial = new LineBasicMaterial({ color: tint, transparent: true, opacity: fleet ? 0.32 : 0.4, depthWrite: false });
   disposers.push(() => ringMaterial.dispose());
-  // Text faces the observer (+y), reads left to right (−x) and upright (+z).
-  const facing = new Matrix4().makeBasis(new Vector3(-1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, 1, 0));
-  const labelGeometry = new PlaneGeometry(0.16, 0.04);
-  disposers.push(() => labelGeometry.dispose());
-  for (const ring of CLOCK_RINGS) {
-    const geometry = ringGeometry(ring.radius);
+  CLOCK_RINGS.forEach((ring, index) => {
+    const geometry = circle(ringRadius(index, size));
     const line = new Line(geometry, ringMaterial);
-    line.name = `Station.ClockRing:${ring.id}`;
-    group.add(line);
-    const texture = labelTexture(ring.label, "#f6ecc4");
-    const material = new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: FrontSide });
-    const label = new Mesh(labelGeometry, material);
-    label.quaternion.setFromRotationMatrix(facing);
-    // Just right of the hand, sitting on its ring.
-    label.position.set(-0.095, 0.002, ring.radius + 0.018);
-    group.add(label);
-    disposers.push(() => { geometry.dispose(); texture.dispose(); material.dispose(); });
-  }
-  const outer = CLOCK_RINGS[CLOCK_RINGS.length - 1].radius;
-  const inner = CLOCK_RINGS[0].radius;
-  const handGeometry = new BoxGeometry(0.008, 0.004, outer - inner + 0.16);
+    line.name = `Station.ClockRing:${key}:${ring.id}`;
+    face.add(line);
+    disposers.push(() => geometry.dispose());
+  });
+  const inner = ringRadius(0, size);
+  const outer = ringRadius(CLOCK_RINGS.length - 1, size);
+  const handGeometry = new BoxGeometry(fleet ? 0.008 : 0.005, 0.004, outer - inner + size.step * 2);
   const handMaterial = new MeshBasicMaterial({ color: "#fff4cf", transparent: true, opacity: 0.85, depthWrite: false });
   const hand = new Mesh(handGeometry, handMaterial);
-  hand.name = "Station.ClockHand";
-  hand.position.set(0, 0, (outer + inner) / 2 + 0.02);
-  group.add(hand);
-  const nowTexture = labelTexture("maintenant", "#fff4cf");
-  const nowMaterial = new MeshBasicMaterial({ map: nowTexture, transparent: true, depthWrite: false, side: FrontSide });
-  const now = new Mesh(labelGeometry, nowMaterial);
-  now.quaternion.setFromRotationMatrix(facing);
-  now.position.set(0.065, 0.002, outer + 0.13);
-  group.add(now);
-  disposers.push(() => { handGeometry.dispose(); handMaterial.dispose(); nowTexture.dispose(); nowMaterial.dispose(); });
-  return () => disposers.forEach((dispose) => dispose());
+  hand.name = `Station.ClockHand:${key}`;
+  hand.position.set(0, 0, (outer + inner) / 2);
+  face.add(hand);
+  disposers.push(() => { handGeometry.dispose(); handMaterial.dispose(); });
+  if (fleet) {
+    // Text faces the observer (+y), reads left to right (−x) and upright (+z).
+    const facing = new Matrix4().makeBasis(new Vector3(-1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, 1, 0));
+    const labelGeometry = new PlaneGeometry(0.2, 0.05);
+    disposers.push(() => labelGeometry.dispose());
+    const label = (text: string, colour: string, x: number, z: number) => {
+      const texture = labelTexture(text, colour);
+      const material = new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: FrontSide });
+      const mesh = new Mesh(labelGeometry, material);
+      mesh.quaternion.setFromRotationMatrix(facing);
+      mesh.position.set(x, 0.002, z);
+      face.add(mesh);
+      disposers.push(() => { texture.dispose(); material.dispose(); });
+    };
+    CLOCK_RINGS.forEach((ring, index) => label(ring.label, "#f6ecc4", -0.115, ringRadius(index, size) + 0.02));
+    label("maintenant · la flotte", "#fff4cf", 0.11, outer + size.step * 1.6);
+  }
+  return { face, dispose: () => { disposers.forEach((dispose) => dispose()); face.removeFromParent(); } };
 }
 
 export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: string) => Object3D | null): StationSatellites {
   const group = new Group();
   group.name = "Station.Satellites";
   stationRoot.add(group);
-  const disposeFace = buildFace(group);
+  const clocks = new Map<string, Clock>();
+  function fleetClock(): Clock {
+    let clock = clocks.get("fleet");
+    if (!clock) {
+      const { face, dispose } = buildFace(group, "fleet", FLEET_CENTRE, FLEET_CLOCK, true);
+      clock = { key: "fleet", centre: FLEET_CENTRE.clone(), size: FLEET_CLOCK, scale: 1.4, face, dispose };
+      clocks.set("fleet", clock);
+    }
+    return clock;
+  }
+  fleetClock();
+  /** The clock a job goes on: its machine's station when the fleet has one, else the fleet's. */
+  function clockFor(satellite: OrbitSatellite): Clock {
+    const host = satellite.scope === "host" ? satellite.hostId : null;
+    if (!host) return fleetClock();
+    let clock = clocks.get(host);
+    if (clock) return clock;
+    const anchor = anchorOf?.(host);
+    if (!anchor) return fleetClock();
+    // Anchors are children of the station model, as is this group: same frame.
+    const centre = anchor.position.clone().add(new Vector3(0, STATION_CLOCK_FORWARD, 0));
+    const size = host === "devx" ? DEVX_CLOCK : STATION_CLOCK;
+    const { face, dispose } = buildFace(group, host, centre, size, false);
+    clock = { key: host, centre, size, scale: host === "devx" ? 0.8 : 1, face, dispose };
+    clocks.set(host, clock);
+    return clock;
+  }
+
   const live = new Map<string, Live>();
-  // Per machine: its emblem, its moons' clock (a faint circle and a tick at twelve) and its tether.
-  type Machine = { emblem: Mesh; emblemMaterial: MeshBasicMaterial; dial: Line; tick: Mesh; tether: Line; tetherMaterial: LineBasicMaterial; packet: Mesh; centre: Vector3 };
-  const machines = new Map<string, Machine>();
-  const dialMaterial = new LineBasicMaterial({ color: "#f3e6b0", transparent: true, opacity: 0.22, depthWrite: false });
-  const tickGeometry = new BoxGeometry(0.006, 0.006, 0.05);
-  const tickMaterial = new MeshBasicMaterial({ color: "#fff4cf", transparent: true, opacity: 0.8, depthWrite: false });
-  let linked: string | null = null;
   // The scene's clock (it can be set with ?at=), as of the last frame.
   let clockNow = Date.now();
-  let tetheredHost: string | null = null;
-  // A light runs down the tether, satellite to machine, so a one-pixel line still catches the eye.
-  const packetGeometry = new SphereGeometry(0.012, 10, 8);
-  let packetPhase = 0;
-  function dialPoint(centre: Vector3, angle: number, out: Vector3): Vector3 {
-    // Clockwise from twelve on a circle of the face plane (x across, z up), then leaned toward
-    // the observer (+y) about the x axis: the moons circle out in front of the platform.
-    const across = -Math.sin(angle) * MOON_ORBIT;
-    const up = Math.cos(angle) * MOON_ORBIT;
-    return out.set(centre.x + across, centre.y + up * Math.sin(MOON_TILT), centre.z + up * Math.cos(MOON_TILT));
-  }
-  function machineFor(host: string, centre: Vector3): Machine {
-    let machine = machines.get(host);
-    if (!machine) {
-      const emblemMaterial = new MeshBasicMaterial({ color: ringColour({ scope: "host", hostId: host }), wireframe: true, transparent: true, opacity: 0.9 });
-      const emblem = new Mesh(shapeGeometry(machineShape({ scope: "host", hostId: host })), emblemMaterial);
-      emblem.scale.setScalar(2.6);
-      emblem.name = `Station.Emblem:${host}`;
-      const points: number[] = [];
-      const p = new Vector3();
-      for (let index = 0; index <= 64; index += 1) {
-        dialPoint(new Vector3(), (index / 64) * Math.PI * 2, p);
-        points.push(p.x, p.y, p.z);
-      }
-      const dialGeometry = new BufferGeometry();
-      dialGeometry.setAttribute("position", new Float32BufferAttribute(points, 3));
-      const dial = new Line(dialGeometry, dialMaterial);
-      const tick = new Mesh(tickGeometry, tickMaterial);
-      const tetherMaterial = new LineBasicMaterial({ color: ringColour({ scope: "host", hostId: host }), transparent: true, opacity: 0.9, depthWrite: false });
-      const tetherGeometry = new BufferGeometry();
-      tetherGeometry.setAttribute("position", new Float32BufferAttribute(new Float32Array(6), 3));
-      const tether = new Line(tetherGeometry, tetherMaterial);
-      tether.frustumCulled = false;
-      tether.visible = false;
-      const packet = new Mesh(packetGeometry, tetherMaterial);
-      packet.visible = false;
-      group.add(emblem, dial, tick, tether, packet);
-      machine = { emblem, emblemMaterial, dial, tick, tether, tetherMaterial, packet, centre: new Vector3() };
-      machines.set(host, machine);
-    }
-    machine.centre.copy(centre);
-    // Above its module and a little toward the observer, clear of the hull.
-    machine.emblem.position.set(centre.x, centre.y + 0.08, centre.z + 0.3);
-    machine.dial.position.copy(centre);
-    dialPoint(centre, 0, machine.tick.position);
-    return machine;
-  }
   let viewStatus: "none" | "available" | "stale" | "unavailable" = "none";
   let reveal = 1;
   const colour = new Color();
   const point = new Vector3();
 
   function build(satellite: OrbitSatellite): Live {
+    const clock = clockFor(satellite);
     const pivot = new Group();
-    pivot.name = `Station.Satellite:${satellite.id}`;
+    pivot.name = `Satellite:${satellite.id}`;
+    group.add(pivot);
     const material = new MeshStandardMaterial({ color: "#d9dee8", emissive: COLOURS.unknown, emissiveIntensity: 0.9, roughness: 0.4, metalness: 0.5, side: DoubleSide });
     const panelMaterial = new MeshStandardMaterial({ color: ringColour(satellite), emissive: ringColour(satellite), emissiveIntensity: 0.55, roughness: 0.5, metalness: 0.3, side: DoubleSide });
     const body = new Group();
     const panel = new Mesh(panelGeometry, panelMaterial);
     panel.rotation.x = Math.PI / 2; // Flat on the face, so its machine's colour shows.
-    // Its machine's shape (a fleet job keeps the sphere), so the job and its host match on sight.
     body.add(new Mesh(shapeGeometry(machineShape(satellite)), material), panel);
     pivot.add(body);
-    group.add(pivot);
-    let moon: Mesh | null = null, moonMaterial: MeshBasicMaterial | null = null, beam: Line | null = null, beamMaterial: LineBasicMaterial | null = null;
-    if (satellite.scope === "host" && satellite.hostId && anchorOf?.(satellite.hostId)) {
-      moonMaterial = new MeshBasicMaterial({ color: COLOURS.unknown });
-      moon = new Mesh(shapeGeometry(machineShape(satellite)), moonMaterial);
-      moon.name = `Station.Moon:${satellite.id}`;
-      group.add(moon);
-      beamMaterial = new LineBasicMaterial({ color: ringColour(satellite), transparent: true, opacity: 0, depthWrite: false });
-      const beamGeometry = new BufferGeometry();
-      beamGeometry.setAttribute("position", new Float32BufferAttribute(new Float32Array(6), 3));
-      beam = new Line(beamGeometry, beamMaterial);
-      beam.frustumCulled = false;
-      beam.visible = false;
-      group.add(beam);
-    }
     return {
-      satellite, pivot, body, material, panelMaterial, moon, moonMaterial, beam, beamMaterial,
-      radius: ringRadius(clockRing(satellite.cadenceSeconds)),
+      satellite, clock: clock.key, pivot, body, material, panelMaterial,
       lastRunMs: satellite.lastRunAt ? Date.parse(satellite.lastRunAt) : null,
-      flash: 0,
-      late: false,
-      observedSeenMs: null,
-      litAtMs: null,
+      flash: 0, late: false, observedSeenMs: null, litAtMs: null,
     };
   }
 
@@ -290,11 +243,6 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
     entry.pivot.removeFromParent();
     entry.material.dispose();
     entry.panelMaterial.dispose();
-    entry.moon?.removeFromParent();
-    entry.moonMaterial?.dispose();
-    entry.beam?.removeFromParent();
-    entry.beam?.geometry.dispose();
-    entry.beamMaterial?.dispose();
   }
 
   function paint(entry: Live): void {
@@ -303,9 +251,6 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
     colour.set(COLOURS[key]);
     entry.material.emissive.copy(colour);
     entry.material.wireframe = key === "unobserved" || key === "stale";
-    entry.moonMaterial?.color.copy(colour);
-    if (entry.moon) entry.moon.material = entry.moonMaterial!;
-    if (entry.moonMaterial) entry.moonMaterial.wireframe = key === "unobserved" || key === "stale";
   }
 
   return {
@@ -346,118 +291,72 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
     },
     tick(seconds, nowMs) {
       clockNow = nowMs;
-      // Each machine's moons share its circle, evenly spaced, turning slowly.
-      const anchors = new Map<string, Vector3>();
-      const crews = new Map<string, Live[]>();
-      for (const entry of live.values()) {
-        const host = entry.moon ? entry.satellite.hostId : null;
-        if (!host) continue;
-        if (!anchors.has(host)) {
-          const anchor = anchorOf?.(host);
-          if (!anchor) continue;
-          anchors.set(host, group.worldToLocal(anchor.getWorldPosition(new Vector3())));
-        }
-        const crew = crews.get(host) ?? [];
-        crew.push(entry);
-        crews.set(host, crew);
-      }
-      for (const [host, crew] of crews) {
-        const centre = anchors.get(host)!;
-        const machine = machineFor(host, centre);
-        machine.emblem.rotation.y += seconds * 0.6;
-        for (const entry of crew) {
-          // The moon stands on its machine's clock where its satellite stands on the big one.
-          const place = clockFraction(entry.satellite, nowMs);
-          const fraction = place ? (place.late ? 0 : place.fraction) : idHash(`${entry.satellite.id}#phase`);
-          dialPoint(centre, fraction * Math.PI * 2, entry.moon!.position);
-        }
-      }
-      for (const [host, machine] of machines) {
-        const visible = crews.has(host);
-        machine.emblem.visible = visible;
-        machine.dial.visible = visible;
-        machine.tick.visible = visible;
-        machine.tether.visible = false;
-        machine.packet.visible = false;
-      }
-      packetPhase = (packetPhase + seconds * 0.9) % 1;
       const order = [...live.keys()].sort();
       const lit = Math.round(reveal * order.length);
       order.forEach((id, index) => { const entry = live.get(id); if (entry) entry.pivot.visible = index < lit; });
-      let tethered: string | null = null;
-      // Jobs with no place in time (never seen running) wait in a row under the clock instead of
-      // standing still on a ring, where they read as stuck (seventh headset test).
-      const docked = [...live.values()].filter((entry) => !clockFraction(entry.satellite, nowMs)).map((entry) => entry.satellite.id).sort();
+      // Where each satellite stands on its clock, before spacing out the ones that coincide.
+      type Place = { entry: Live; clock: Clock; angle: number; ring: number; docked: boolean };
+      const places: Place[] = [];
       for (const entry of live.values()) {
+        const clock = clocks.get(entry.clock) ?? fleetClock();
         const place = clockFraction(entry.satellite, nowMs);
         const wasLate = entry.late;
         entry.late = !!place?.late;
         if (entry.late !== wasLate) paint(entry);
-        let angle: number;
-        let radius = entry.radius;
-        if (!place) {
-          const slot = docked.indexOf(entry.satellite.id);
-          angle = Math.PI + (slot - (docked.length - 1) / 2) * 0.075;
-          radius = DOCK_RADIUS;
-        } else {
-          // Late jobs wait on the hand, spread a little so they do not stack.
-          angle = entry.late ? -0.06 - idHash(entry.satellite.id) * 0.12 : place.fraction * Math.PI * 2;
-        }
-        clockPoint(angle, radius, point);
+        // Late jobs wait on the hand, spread a little so they do not stack.
+        const angle = !place ? 0 : entry.late ? -0.06 - idHash(entry.satellite.id) * 0.12 : place.fraction * Math.PI * 2;
+        places.push({ entry, clock, angle, ring: clockRing(entry.satellite.cadenceSeconds), docked: !place });
+      }
+      // Jobs with no place in time wait in a row under their clock, at six.
+      const docks = new Map<string, Place[]>();
+      for (const place of places.filter((entry) => entry.docked)) {
+        const row = docks.get(place.clock.key) ?? [];
+        row.push(place);
+        docks.set(place.clock.key, row);
+      }
+      for (const row of docks.values()) {
+        row.sort((a, b) => a.entry.satellite.id.localeCompare(b.entry.satellite.id));
+        const spread = row[0].clock.key === "fleet" ? 0.045 : 0.12;
+        row.forEach((place, index) => { place.angle = Math.PI + (index - (row.length - 1) / 2) * spread; });
+      }
+      // Jobs at the same spot of the same ring step outward, so none hides another (eighth test:
+      // three jobs due at 22:15 were drawn as one).
+      const groups = new Map<string, Place[]>();
+      for (const place of places.filter((entry) => !entry.docked)) {
+        const key = `${place.clock.key}:${place.ring}`;
+        const list = groups.get(key) ?? [];
+        list.push(place);
+        groups.set(key, list);
+      }
+      const offsets = new Map<Live, number>();
+      for (const list of groups.values()) {
+        list.sort((a, b) => a.angle - b.angle || a.entry.satellite.id.localeCompare(b.entry.satellite.id));
+        let run = 0;
+        list.forEach((place, index) => {
+          run = index > 0 && place.angle - list[index - 1].angle < 0.07 ? run + 1 : 0;
+          offsets.set(place.entry, run);
+        });
+      }
+      for (const place of places) {
+        const { entry, clock } = place;
+        const outer = ringRadius(CLOCK_RINGS.length - 1, clock.size);
+        const radius = place.docked
+          ? outer + clock.size.step * 1.4
+          : ringRadius(place.ring, clock.size) + (offsets.get(entry) ?? 0) * clock.size.step * 0.45;
+        clockPoint(clock, place.angle, radius, point);
         entry.body.position.copy(point);
-        entry.body.rotation.y = -angle;
+        entry.body.rotation.y = -place.angle;
         // Two lights: the flash is the burst of a newly seen run (summary().flashing counts it); the
-        // glow keeps any run lit for its first minute by its start time, even when its satellite
-        // was just built or came back after a gap, so a real run is never missed.
+        // glow keeps a run lit for its first minute from when the scene saw it.
         const since = entry.litAtMs === null ? Number.POSITIVE_INFINITY : nowMs - entry.litAtMs;
         const glow = since >= 0 && since < RUN_GLOW_MS ? 1 - since / RUN_GLOW_MS : 0;
         entry.flash = Math.max(0, entry.flash - seconds / 4);
-        const light = Math.max(entry.flash, glow * 0.6);
+        const light = Math.max(entry.flash, glow * 0.7);
         const failing = viewStatus === "available" && entry.satellite.observed && entry.satellite.lastResult === "failure";
         const flicker = failing ? 0.55 + 0.45 * Math.abs(Math.sin(nowMs / 37) * Math.sin(nowMs / 113)) : 1;
         entry.material.emissiveIntensity = (0.9 + light * 3.5) * flicker;
-        entry.body.scale.setScalar(1.4 * (1 + light * 0.8));
-        if (entry.moon && entry.moonMaterial) {
-          entry.moon.visible = entry.pivot.visible;
-          entry.moon.scale.setScalar((1 + light * 1.4) * (failing ? flicker : 1));
-        }
-        // The tether: pointed at or opened, a job shows the machine it runs on.
-        if (entry.satellite.id === linked && entry.satellite.hostId) {
-          const machine = machines.get(entry.satellite.hostId);
-          if (machine) {
-            const positions = machine.tether.geometry.attributes.position as Float32BufferAttribute;
-            positions.setXYZ(0, entry.body.position.x, entry.body.position.y, entry.body.position.z);
-            positions.setXYZ(1, machine.emblem.position.x, machine.emblem.position.y, machine.emblem.position.z);
-            positions.needsUpdate = true;
-            machine.tether.visible = entry.pivot.visible;
-            machine.packet.visible = entry.pivot.visible;
-            machine.packet.position.lerpVectors(entry.body.position, machine.emblem.position, packetPhase);
-            tethered = entry.satellite.hostId;
-          }
-        }
-        if (entry.beam && entry.beamMaterial && entry.moon) {
-          // The run's beam: from the satellite on the clock to its moon at the machine, fading.
-          entry.beam.visible = entry.pivot.visible && light > 0.04;
-          if (entry.beam.visible) {
-            const positions = entry.beam.geometry.attributes.position as Float32BufferAttribute;
-            positions.setXYZ(0, entry.body.position.x, entry.body.position.y, entry.body.position.z);
-            positions.setXYZ(1, entry.moon.position.x, entry.moon.position.y, entry.moon.position.z);
-            positions.needsUpdate = true;
-            entry.beamMaterial.opacity = Math.min(1, light * 1.4);
-          }
-        }
+        entry.body.scale.setScalar(clock.scale * (1 + light * 0.9));
       }
-      // The machine at the other end of the tether swells, so the eye lands on it.
-      for (const [host, machine] of machines) machine.emblem.scale.setScalar(host === tethered ? 3.6 : 2.6);
-      tetheredHost = tethered;
-    },
-    setLinked(id) { linked = id; },
-    moonTargets() {
-      return [...live.values()].filter((entry) => entry.moon?.visible).map((entry) => ({
-        id: entry.satellite.id,
-        satellite: entry.satellite,
-        position: entry.moon!.getWorldPosition(new Vector3()),
-      }));
     },
     summary() {
       const byResult: Record<string, number> = {};
@@ -467,10 +366,8 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
         byResult[key] = (byResult[key] ?? 0) + 1;
         if (entry.late) late += 1;
       }
-      const moons = [...live.values()].filter((entry) => entry.moon).length;
-      // D1: "a satellite lights within a minute of a real run". The probe reads this to prove it.
       const flashing = [...live.values()].filter((entry) => entry.flash > 0).length;
-      return { count: live.size, byResult, status: viewStatus, revealed: reveal, late, moons, emblems: [...machines.values()].filter((machine) => machine.emblem.visible).length, tethered: tetheredHost, flashing };
+      return { count: live.size, byResult, status: viewStatus, revealed: reveal, late, flashing, clocks: [...clocks.keys()].sort() };
     },
     targets() {
       return [...live.values()].filter((entry) => entry.pivot.visible).map((entry) => ({
@@ -484,23 +381,15 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
       const entry = live.get(id);
       if (!entry) return false;
       entry.flash = 1;
+      entry.litAtMs = clockNow;
       return true;
     },
     setReveal(fraction) { reveal = Math.min(1, Math.max(0, fraction)); },
     dispose() {
       for (const entry of live.values()) remove(entry);
       live.clear();
-      disposeFace();
-      for (const machine of machines.values()) {
-        machine.emblemMaterial.dispose();
-        machine.dial.geometry.dispose();
-        machine.tether.geometry.dispose();
-        machine.tetherMaterial.dispose();
-      }
-      dialMaterial.dispose();
-      packetGeometry.dispose();
-      tickGeometry.dispose();
-      tickMaterial.dispose();
+      for (const clock of clocks.values()) clock.dispose();
+      clocks.clear();
       for (const geometry of shapeCache.values()) geometry.dispose();
       shapeCache.clear();
       group.removeFromParent();
