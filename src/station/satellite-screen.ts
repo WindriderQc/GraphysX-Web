@@ -36,9 +36,10 @@ export interface SatelliteScreen {
   /**
    * Pins the card once, where it does not hide its subject, and keeps a thin line from the card to
    * the subject. `pinAt` fixes the card's place (above the station); otherwise it stands down and
-   * to the right of the subject's direction. It is placed again only if the subject drifts far.
+   * to the right of the subject's direction. It is placed again only if the subject drifts far,
+   * or every frame while `travelling` (a two-second jump): it rides along and pins on arrival.
    */
-  place(subjectPosition: Vector3, camera: Camera, pinAt?: Vector3 | null): void;
+  place(subjectPosition: Vector3, camera: Camera, pinAt?: Vector3 | null, travelling?: boolean): void;
   dispose(): void;
 }
 
@@ -126,13 +127,15 @@ export function createSatelliteScreen(): SatelliteScreen {
       current = null;
       mesh.visible = false;
     },
-    place(subjectPosition, camera, pinAt) {
+    place(subjectPosition, camera, pinAt, travelling = false) {
       camera.getWorldPosition(cameraPoint);
       toCamera.copy(subjectPosition).sub(cameraPoint);
       if (toCamera.lengthSq() < 1e-8) toCamera.set(0, 0, -1);
       toCamera.normalize();
       // Placed once per card, and again only when its subject has drifted far from where it was.
-      if (pinnedFor !== current || toCamera.dot(pinnedDirection) < Math.cos(0.7)) {
+      // D1 check, 22 December: "ISS" opens its card as the jump starts; pinned there, the card
+      // stayed behind at the seat while the eye flew to the ISS.
+      if (travelling || pinnedFor !== current || toCamera.dot(pinnedDirection) < Math.cos(0.7)) {
         pinnedFor = current;
         pinnedDirection.copy(toCamera);
         if (pinAt) {

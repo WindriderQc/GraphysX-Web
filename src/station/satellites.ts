@@ -58,7 +58,7 @@ export interface StationSatellites {
   group: Group;
   update(satellites: OrbitSatellite[], status: "none" | "available" | "stale" | "unavailable"): void;
   tick(seconds: number, nowMs: number): void;
-  summary(): { count: number; byResult: Record<string, number>; status: string; revealed: number; late: number; moons: number };
+  summary(): { count: number; byResult: Record<string, number>; status: string; revealed: number; late: number; moons: number; flashing: number };
   /** The satellites a pinch can reach, with their positions in world space (fresh each call). */
   targets(): { id: string; satellite: OrbitSatellite; position: Vector3 }[];
   /** Entry scene: the share of satellites lit, 0 to 1, in a stable order. */
@@ -312,7 +312,9 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
         if (entry.late) late += 1;
       }
       const moons = [...live.values()].filter((entry) => entry.moon).length;
-      return { count: live.size, byResult, status: viewStatus, revealed: reveal, late, moons };
+      // D1: "a satellite lights within a minute of a real run". The probe reads this to prove it.
+      const flashing = [...live.values()].filter((entry) => entry.flash > 0).length;
+      return { count: live.size, byResult, status: viewStatus, revealed: reveal, late, moons, flashing };
     },
     targets() {
       return [...live.values()].filter((entry) => entry.pivot.visible).map((entry) => ({

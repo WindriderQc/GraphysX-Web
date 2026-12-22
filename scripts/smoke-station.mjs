@@ -182,6 +182,17 @@ try {
   assert.equal(sats.count, 6);
   assert.equal(sats.status, "available");
   assert.deepEqual(sats.byResult, { success: 2, failure: 1, unobserved: 3 });
+  assert.equal(sats.flashing, 0, "a satellite seen for the first time does not flash");
+  // D1: a newer run of a known job lights its satellite (Core lists a run once it has finished).
+  const later = new Date(Date.parse(generatedAt) + 30_000).toISOString();
+  const rerun = structuredClone(orbit);
+  rerun.data.generatedAt = later;
+  rerun.data.satellites[0].lastRunAt = later;
+  assert.equal(await page.evaluate((value) => window.graphysxStation.setOrbitState(value), rerun), true);
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().satellites.flashing), 1, "the new run flashes");
+  assert.equal(await page.evaluate((value) => window.graphysxStation.setOrbitState(value), rerun), true);
+  await page.waitForTimeout(2500);
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().satellites.flashing), 0, "the same run flashes once");
   await page.screenshot({ path: path.join(ART, "station-satellites.png") });
   out.satellites = sats;
 
