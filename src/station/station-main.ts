@@ -433,8 +433,12 @@ panel.name = "Station.Panel";
 // Fifth headset test: the dashboard sat in the middle of the view. Lower and to the right,
 // turned toward the eyes.
 // Sixth test: still too central; twice as far to the right, turned to face the eyes.
-panel.position.set(0.6, -0.52, -0.55);
-panel.rotation.set(-0.5, -0.83, 0, "YXZ");
+// Ninth test (21 Dec): out of the first view, within reach. Off to the right (about 70 degrees),
+// at chest height, a forearm away, so a fingertip presses its buttons; facing the eyes.
+const PANEL_AT = new Vector3(0.42, -0.34, -0.16);
+panel.position.copy(PANEL_AT);
+panel.scale.setScalar(0.8);
+panel.rotation.set(-0.5, Math.atan2(-PANEL_AT.x, -PANEL_AT.z), 0, "YXZ");
 rig.add(panel);
 
 // Navigation buttons under the dashboard (third headset test: "hard to backtrack"), aimed and
@@ -470,6 +474,42 @@ const navButtons: NavButton[] = ([
   panel.add(mesh);
   return { id, label, mesh, material, enabled: true };
 });
+// A fingertip (or a controller's tip) pressing a button: it must come from in front of the button
+// and cross its face, then lift off before the button can be pressed again.
+const touchTip = new Vector3();
+const touchLocal = new Vector3();
+const touchArmed = new Map<string, boolean>();
+const NAV_BUTTON_SIZE = { width: 0.088, height: 0.036 };
+function pokeNavButtons(): void {
+  if (!renderer.xr.isPresenting || dashboardHidden) return;
+  for (const slot of xrInput.slots) {
+    if (!slot.source) continue;
+    const handedness = slot.source.handedness;
+    const tip = slot.source.hand ? (slot.hand as unknown as { joints?: Record<string, Object3D | undefined> }).joints?.["index-finger-tip"] : slot.grip;
+    if (!tip || !tip.visible) continue;
+    tip.getWorldPosition(touchTip);
+    let touching: NavButton | null = null;
+    let near = false;
+    for (const button of navButtons) {
+      touchLocal.copy(touchTip);
+      button.mesh.worldToLocal(touchLocal);
+      // worldToLocal undoes the panel's scale, so compare in the button's own units.
+      const inside = Math.abs(touchLocal.x) < NAV_BUTTON_SIZE.width / 2 && Math.abs(touchLocal.y) < NAV_BUTTON_SIZE.height / 2;
+      if (inside && touchLocal.z < 0.05) near = true;
+      if (inside && touchLocal.z < 0.004 && touchLocal.z > -0.03) touching = button;
+    }
+    const key = handedness;
+    if (touching && touching.enabled && touchArmed.get(key) !== false) {
+      touchArmed.set(key, false);
+      touching.mesh.scale.setScalar(0.9);
+      window.setTimeout(() => touching.mesh.scale.setScalar(1), 160);
+      pressNavButton(touching.id);
+      refreshNavButtons();
+    } else if (!near) {
+      touchArmed.set(key, true);
+    }
+  }
+}
 function refreshNavButtons(): void {
   for (const button of navButtons) {
     button.enabled = button.id === "legend" ? true : button.id === "back" ? nav.canGoBack() : button.id === "home" ? !nav.home()
@@ -1297,6 +1337,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
   xrInput.setActive(!!xrFrame);
   xrInput.update(seconds);
   panel.visible = renderer.xr.isPresenting && !dashboardHidden; // The page chrome already says this on a screen.
+  pokeNavButtons();
   readControllers(seconds);
 
   // The Earth turns at its real rate: re-aim it every ten seconds (a 2.5-arcminute step).
