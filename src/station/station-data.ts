@@ -297,3 +297,30 @@ export function machineShape(satellite: Pick<OrbitSatellite, "scope" | "hostId">
   if (satellite.scope === "fleet" || !satellite.hostId) return "fleet";
   return (MACHINE_SHAPES as readonly string[]).includes(satellite.hostId) ? satellite.hostId : "fleet";
 }
+
+/**
+ * How long a job keeps its last known reading when Core briefly loses sight of it. Core drops a
+ * job's observation whenever its source is a little late (two minutes) and drops a next run as soon
+ * as its time has passed; read raw, satellites jumped back and forth every refresh and turned to
+ * grey wireframes (seventh headset test, "it comes back thirty seconds at a time").
+ */
+export const ORBIT_HOLD_MS = 180_000;
+/** A run stays lit this long after it starts, whenever the reading arrives (D1: "within the minute"). */
+export const RUN_GLOW_MS = 60_000;
+
+/**
+ * Merge a new reading over the last one for the same job. A reading never takes a job backward in
+ * time: a dropped observation keeps the last one for ORBIT_HOLD_MS, and a dropped next run keeps the
+ * last known one until a newer run comes in. A real change (a newer run, a new next time) wins.
+ */
+export function holdReading(previous: OrbitSatellite | null, reading: OrbitSatellite, nowMs: number, observedSeenMs: number | null): OrbitSatellite {
+  if (!previous || previous.id !== reading.id) return reading;
+  let merged = reading;
+  if (!reading.observed && previous.observed && observedSeenMs !== null && nowMs - observedSeenMs < ORBIT_HOLD_MS) {
+    merged = { ...merged, observed: true, lastRunAt: previous.lastRunAt, lastResult: previous.lastResult };
+  }
+  const time = (value: string | null) => (value ? Date.parse(value) : Number.NaN);
+  const newerRun = time(merged.lastRunAt) > time(previous.lastRunAt);
+  if (!merged.nextRunAt && previous.nextRunAt && !newerRun) merged = { ...merged, nextRunAt: previous.nextRunAt };
+  return merged;
+}
