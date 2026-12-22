@@ -1248,7 +1248,10 @@ const TWO_HAND_YAW_GAIN = 1;
 const SMOOTH_SECONDS = 0.05;
 const RAMP_METRES = 0.05;
 /** A pinch on one of these that moves past a tap turns the view, as on empty space (fifth test). */
-const DRAG_TURNS: ReadonlySet<Hold["mode"]> = new Set(["earth", "station", "iss", "home", "beacon"]);
+// Ninth headset test: a pinch that started on a satellite or a module could not move the view,
+// so navigating through a crowded clock meant avoiding every object. Any pinch that moves turns
+// the view now; only a tap picks.
+const DRAG_TURNS: ReadonlySet<Hold["mode"]> = new Set(["earth", "station", "iss", "home", "beacon", "satellite", "module"]);
 const PULL_GAIN = 2.5; // 20 cm pulled in: about 1.6 times closer.
 /** Horizontal distance from the head, in the rig's tracking space. */
 function reach(point: Vector3): number {

@@ -4,7 +4,7 @@ import {
   SRGBColorSpace, TetrahedronGeometry, TorusGeometry, Vector3, type Object3D,
 } from "three";
 import {
-  CLOCK_RINGS, clockFraction, clockRing, DEVX_CLOCK, FLEET_CLOCK, holdReading, idHash, machineShape, RUN_GLOW_MS, ringColour,
+  CLOCK_RINGS, clockFraction, clockRing, FLEET_CLOCK, holdReading, idHash, machineShape, RUN_GLOW_MS, ringColour,
   ringRadius, satelliteLook, STATION_CLOCK, type ClockSize, type OrbitSatellite, type SatelliteLook,
 } from "./station-data";
 
@@ -38,6 +38,8 @@ const COLOURS: Record<SatelliteLook, string> = {
   stale: "#7d8698",
 };
 
+/** Machines whose jobs the clocks leave out. */
+const HIDDEN_HOSTS = new Set(["devx"]);
 /** The fleet's clock centre (model frame): the middle of the flotilla. */
 const FLEET_CENTRE = new Vector3(0, 0, -0.1);
 /** Station clocks float just in front of their station, clear of its hull, crown and wings. */
@@ -56,7 +58,9 @@ type Clock = {
 type Live = {
   satellite: OrbitSatellite;
   clock: string;
+  /** At its clock's centre, tilted to its own lane; its orbit and its body live inside. */
   pivot: Group;
+  orbit: Line;
   body: Group;
   material: MeshStandardMaterial;
   panelMaterial: MeshStandardMaterial;
@@ -98,11 +102,14 @@ function shapeGeometry(key: string): BufferGeometry {
   return geometry;
 }
 const panelGeometry = new PlaneGeometry(0.05, 0.015);
-
-/** Clockwise from twelve o'clock, as the observer sees the face, around a clock's centre. */
-function clockPoint(clock: Pick<Clock, "centre">, angle: number, radius: number, target: Vector3): Vector3 {
-  return target.set(clock.centre.x - Math.sin(angle) * radius, clock.centre.y, clock.centre.z + Math.cos(angle) * radius);
-}
+/**
+ * Lanes (ninth headset test): jobs that share a ring each get an orbit of their own, the same
+ * size, tilted "just a little" about a different axis of the face. They read as a sheaf in 3D, no
+ * two satellites ever sit on one another, and a crowded band shows as a thick sheaf.
+ */
+const LANE_TILT = 0.13;
+const unitCircle = circle(1);
+const laneAxis = new Vector3();
 
 function circle(radius: number): BufferGeometry {
   const points: number[] = [];
@@ -206,9 +213,9 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
     if (!anchor) return fleetClock();
     // Anchors are children of the station model, as is this group: same frame.
     const centre = anchor.position.clone().add(new Vector3(0, STATION_CLOCK_FORWARD, 0));
-    const size = host === "devx" ? DEVX_CLOCK : STATION_CLOCK;
+    const size = STATION_CLOCK;
     const { face, dispose } = buildFace(group, host, centre, size, false);
-    clock = { key: host, centre, size, scale: host === "devx" ? 0.8 : 1, face, dispose };
+    clock = { key: host, centre, size, scale: 1, face, dispose };
     clocks.set(host, clock);
     return clock;
   }
@@ -225,7 +232,12 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
     const clock = clockFor(satellite);
     const pivot = new Group();
     pivot.name = `Satellite:${satellite.id}`;
+    pivot.position.copy(clock.centre);
     group.add(pivot);
+    const orbitMaterial = new LineBasicMaterial({ color: clock.key === "fleet" ? "#f3e6b0" : ringColour(satellite), transparent: true, opacity: 0.22, depthWrite: false });
+    const orbit = new Line(unitCircle, orbitMaterial);
+    orbit.name = `Satellite.Orbit:${satellite.id}`;
+    pivot.add(orbit);
     const material = new MeshStandardMaterial({ color: "#d9dee8", emissive: COLOURS.unknown, emissiveIntensity: 0.9, roughness: 0.4, metalness: 0.5, side: DoubleSide });
     const panelMaterial = new MeshStandardMaterial({ color: ringColour(satellite), emissive: ringColour(satellite), emissiveIntensity: 0.55, roughness: 0.5, metalness: 0.3, side: DoubleSide });
     const body = new Group();
@@ -234,7 +246,7 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
     body.add(new Mesh(shapeGeometry(machineShape(satellite)), material), panel);
     pivot.add(body);
     return {
-      satellite, clock: clock.key, pivot, body, material, panelMaterial,
+      satellite, clock: clock.key, pivot, orbit, body, material, panelMaterial,
       lastRunMs: satellite.lastRunAt ? Date.parse(satellite.lastRunAt) : null,
       flash: 0, late: false, observedSeenMs: null, litAtMs: null,
     };
@@ -242,6 +254,7 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
 
   function remove(entry: Live): void {
     entry.pivot.removeFromParent();
+    (entry.orbit.material as LineBasicMaterial).dispose();
     entry.material.dispose();
     entry.panelMaterial.dispose();
   }
@@ -256,8 +269,11 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
 
   return {
     group,
-    update(satellites, status) {
+    update(incoming, status) {
       viewStatus = status;
+      // Ninth headset test: devX is the development VM; its jobs rehearse what then runs on the
+      // production hosts, so they are not shown (devX itself stays, docked to UGBrutal, no clock).
+      const satellites = incoming.filter((satellite) => !(satellite.scope === "host" && satellite.hostId && HIDDEN_HOSTS.has(satellite.hostId)));
       const ids = new Set(satellites.map((satellite) => satellite.id));
       for (const [id, entry] of live) if (!ids.has(id)) { remove(entry); live.delete(id); }
       for (const satellite of satellites) {
@@ -320,8 +336,7 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
         const spread = row[0].clock.key === "fleet" ? 0.045 : 0.12;
         row.forEach((place, index) => { place.angle = Math.PI + (index - (row.length - 1) / 2) * spread; });
       }
-      // Jobs at the same spot of the same ring step outward, so none hides another (eighth test:
-      // three jobs due at 22:15 were drawn as one).
+      // Jobs sharing a ring each take a lane (see LANE_TILT), in a stable order.
       const groups = new Map<string, Place[]>();
       for (const place of places.filter((entry) => !entry.docked)) {
         const key = `${place.clock.key}:${place.ring}`;
@@ -329,22 +344,30 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
         list.push(place);
         groups.set(key, list);
       }
-      const offsets = new Map<Live, number>();
+      const lanes = new Map<Live, { index: number; count: number }>();
       for (const list of groups.values()) {
-        list.sort((a, b) => a.angle - b.angle || a.entry.satellite.id.localeCompare(b.entry.satellite.id));
-        let run = 0;
-        list.forEach((place, index) => {
-          run = index > 0 && place.angle - list[index - 1].angle < 0.07 ? run + 1 : 0;
-          offsets.set(place.entry, run);
-        });
+        list.sort((a, b) => a.entry.satellite.id.localeCompare(b.entry.satellite.id));
+        list.forEach((place, index) => lanes.set(place.entry, { index, count: list.length }));
       }
       for (const place of places) {
         const { entry, clock } = place;
         const outer = ringRadius(CLOCK_RINGS.length - 1, clock.size);
+        const lane = lanes.get(entry);
         const radius = place.docked
           ? outer + clock.size.step * 1.4
-          : ringRadius(place.ring, clock.size) + (offsets.get(entry) ?? 0) * clock.size.step * 0.45;
-        clockPoint(clock, place.angle, radius, point);
+          : ringRadius(place.ring, clock.size) + (lane && lane.count > 1 ? (lane.index / (lane.count - 1) - 0.5) * clock.size.step * 0.35 : 0);
+        entry.pivot.position.copy(clock.centre);
+        if (lane && lane.count > 1) {
+          // Each lane tilts about its own axis in the face, spread over half a turn.
+          const across = (lane.index / lane.count) * Math.PI;
+          laneAxis.set(Math.cos(across), 0, Math.sin(across));
+          entry.pivot.quaternion.setFromAxisAngle(laneAxis, LANE_TILT);
+        } else {
+          entry.pivot.quaternion.identity();
+        }
+        entry.orbit.visible = !place.docked && !!lane && lane.count > 1;
+        entry.orbit.scale.setScalar(radius);
+        point.set(-Math.sin(place.angle) * radius, 0, Math.cos(place.angle) * radius);
         entry.body.position.copy(point);
         entry.body.rotation.y = -place.angle;
         // Two lights: the flash is the burst of a newly seen run (summary().flashing counts it); the
@@ -393,6 +416,7 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
       for (const clock of clocks.values()) clock.dispose();
       clocks.clear();
       for (const geometry of shapeCache.values()) geometry.dispose();
+      unitCircle.dispose();
       shapeCache.clear();
       group.removeFromParent();
     },
