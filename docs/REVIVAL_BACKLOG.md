@@ -75,12 +75,12 @@ Inventorier les autres sauvegardes, révisions compressées et médias renommés
 | [33. BallZ 2011 Level 0](REVIVAL_CENSUS.md#archive-census-33) | Retrouver un démarrage sur 999 et mesurer le suivi TV3D, le contact Newton et la commande sur manette. Le binaire conservé démarre sur 777. |
 | [34. BallZ 2011 Level 1](REVIVAL_CENSUS.md#archive-census-34) | Chercher un hôte de Level1 ou SlideLong1 avec matières et règles actives. Aucun branchement établi dans le programme de 2011. |
 | [35. Slide 1](REVIVAL_CENSUS.md#archive-census-35) | Les commandes natives étaient incomplètes et les repères temporaires. Le lissage de caméra, le maillage des sphères et le temps accéléré sous Rapier sont adaptés. Aucun objectif natif supplémentaire confirmé. |
-| [36. Slide 1A](REVIVAL_CENSUS.md#archive-census-36) | Ne pas emprunter la balle et les règles d’une autre révision. |
+| [36. Slide 1A](REVIVAL_CENSUS.md#archive-census-36) | L’ancien CLBall est un objet de rendu sans contrôleur physique actif. Les repères sont temporaires et les matériaux de présentation sont adaptés. |
 | [37. Level.Slides](REVIVAL_CENSUS.md#archive-census-37) | Chargeur, pose native, caméra, spawn et objectif non établis. |
 | [38. Level.Steps](REVIVAL_CENSUS.md#archive-census-38) | Chargeur, pose native, spawn, collisions et objectif non établis. |
 | [39. Slide Bump](REVIVAL_CENSUS.md#archive-census-39) | Chargeur, matériau/pose et règles non établis. |
 | [40. Slide Bump GridTex](REVIVAL_CENSUS.md#archive-census-40) | Chargeur, pose et règles non établis. |
-| [41. BallZ Track 1](REVIVAL_CENSUS.md#archive-census-41) | UpdateScene vide et contrôles commentés ; les anneaux temporaires ne prouvent pas une course. |
+| [41. BallZ Track 1](REVIVAL_CENSUS.md#archive-census-41) | UpdateScene est vide et les commandes sont commentées. Les masses source et le décalage de caméra sont documentés. L’assemblage éditable conserve les poses initiales avec un cadrage Web. La dynamique de la double bille sous Newton reste ouverte. |
 | [42. MyWorld](REVIVAL_CENSUS.md#archive-census-42) | Établir la version exacte du chargeur associée au XML et le contexte physique d’origine. Suzanne garde sa conversion X compacte ; caméra, lumière et normales d’inspection sont adaptées. |
 | [43. MyWorld — Copy](REVIVAL_CENSUS.md#archive-census-43) | ArcheChinois.TVM demeure sans correspondance dans les index et révisions inspectés. Le contexte physique natif reste à établir. |
 | [44. TestWorld](REVIVAL_CENSUS.md#archive-census-44) | bush1.X manque à l’entrée Bushx1 et à ses deux copies. Les champs du XML source et le contexte physique encore indéterminé restent documentés. |

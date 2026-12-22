@@ -3,6 +3,7 @@ import type { PlatformHost } from "./platform-host";
 import type { AgentWorldVector3 } from "./agent-world-runtime";
 import type { ArchiveRevivalApplication } from "./archive-revival-app";
 import { ATMEL_MARKERS, buildBallzTracks, trackViewCommands, TRACKS_SOURCE_URL, TRACKS_WORLD_ID, type TrackSource, type TrackView } from "./archive-ballz-tracks-scene";
+import { buildLegacyBallzHost, isLegacyHostTrack } from "./archive-legacy-ballz-hosts";
 import "./archive-revival.css";
 const vec = (v: Vector3) => v.toArray() as AgentWorldVector3;
 
@@ -21,6 +22,7 @@ export function mountArchiveTracks(root: HTMLElement, host: PlatformHost, onHome
     <section class="gx-revival-card" aria-labelledby="tracks-title"><p class="gx-revival-eyebrow">MODÈLES ET COMPOSITIONS D’ORIGINE</p><h1 id="tracks-title">Les pistes BallZ</h1><p class="gx-revival-lead">Huit maquettes retrouvées, dont Level 1 de BallZ2015. Explore leurs reliefs et matériaux, compare les deux Slide 1, puis garde ta version dans le Studio.</p>
     <label class="gx-revival-model-picker">Choisir une maquette<select data-tracks-select aria-label="Maquette BallZ"></select></label>
     <div class="gx-revival-views"><button type="button" data-tracks-source>Vue source</button><button type="button" data-tracks-compare>Comparer Slide 1</button><button type="button" data-tracks-markers>Repères Atmel</button></div>
+    <div class="gx-revival-actions" data-tracks-host-row hidden><button type="button" data-tracks-host>Assemblage d’époque ↗ Studio</button></div>
     <div class="gx-revival-actions"><button type="button" data-tracks-frame>Tout cadrer</button><button type="button" data-tracks-drop>Lâcher la balle</button></div>
     <div class="gx-revival-actions" data-tracks-trial-actions hidden><button type="button" data-tracks-pause>Pause</button><button type="button" data-tracks-step>Un pas</button><button type="button" data-tracks-reset>Recommencer</button><button type="button" data-tracks-follow>Suivre la bille</button></div>
     <p class="gx-revival-status" data-tracks-status role="status">Chargement des maquettes…</p><p class="gx-revival-status" data-tracks-speed hidden></p>
@@ -103,6 +105,8 @@ export function mountArchiveTracks(root: HTMLElement, host: PlatformHost, onHome
     const disabled = !owned() || !ready;
     for (const button of surface.querySelectorAll<HTMLButtonElement>("[data-tracks-source],[data-tracks-compare],[data-tracks-frame],[data-tracks-drop]")) button.disabled = disabled;
     el<HTMLButtonElement>("[data-tracks-markers]").disabled = disabled || !source?.assembly.rings?.geometry;
+    el<HTMLElement>("[data-tracks-host-row]").hidden = view !== "source" || !isLegacyHostTrack(selected);
+    el<HTMLButtonElement>("[data-tracks-host]").disabled = disabled;
     select.disabled = disabled;
     el<HTMLElement>("[data-tracks-trial-actions]").hidden = view !== "trial";
     for (const button of surface.querySelectorAll<HTMLButtonElement>("[data-tracks-pause],[data-tracks-step],[data-tracks-reset],[data-tracks-follow]")) button.disabled = disabled || view !== "trial" || pendingDrop;
@@ -124,6 +128,15 @@ export function mountArchiveTracks(root: HTMLElement, host: PlatformHost, onHome
   el<HTMLElement>("[data-tracks-source]").addEventListener("click", () => change("source"));
   el<HTMLElement>("[data-tracks-compare]").addEventListener("click", () => change("compare"));
   el<HTMLElement>("[data-tracks-markers]").addEventListener("click", () => change("markers", source?.ids[0]));
+  el<HTMLElement>("[data-tracks-host]").addEventListener("click", () => {
+    if (!owned() || !ready || !source || view !== "source" || !isLegacyHostTrack(selected)) return;
+    const definition = buildLegacyBallzHost(source, selected);
+    api.pause(true); creating = true;
+    let result;
+    try { result = api.create(definition); } finally { creating = false; }
+    if (!result.ok) { notice = result.error ?? "L’assemblage n’a pas pu être ouvert."; render(); return; }
+    host.applyEnvironment(); api.pause(true); onStudio();
+  });
   el<HTMLElement>("[data-tracks-drop]").addEventListener("click", () => change("trial", "slide1-atmel-active", true));
   el<HTMLElement>("[data-tracks-reset]").addEventListener("click", () => change("trial", "slide1-atmel-active"));
   el<HTMLElement>("[data-tracks-pause]").addEventListener("click", () => { if (owned() && view === "trial") api.pause(!host.world.getClock().paused); render(); });

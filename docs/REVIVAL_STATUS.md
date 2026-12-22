@@ -5,6 +5,31 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Les assemblages Slide 1A et RacinX
+
+Dans **Archives → Pistes BallZ**, choisir **Slide 1A** ou **BallZ Track 1**,
+puis Assemblage d’époque. Le Studio ouvre deux documents indépendants.
+Le constructeur `Yanik C++ BCKUP/BallZ.cpp` charge Slide1a.tvm, `Ball.cpp`
+charge Ball.tvm avec une position initiale nulle et `Level.cpp` crée les
+cent sphères temporaires. La piste garde sa position `(0,-5000,0)`.
+
+`RacinX/3DScenes.h` crée BallZTrack1.tvm à l’origine et les cent modèles
+Ring.tvm à `(10i,-397,10i)`, à l’échelle 0,25. `CLBallZ.cpp` crée la coque
+et la bille interne à `(-20,310,225)`, de masse 50 chacune, avec une opacité
+de coque de 0,5 et une échelle interne de 0,8. Le ciel Clearblue est repris.
+Le suivi natif utilisait le décalage `(25,100,30)` et un frustum de 45°.
+La visite utilise une composition éditable et un cadrage ajusté. La
+dynamique de la double bille demeure à qualifier. `UpdateScene` est vide
+et ses commandes sont commentées.
+
+Les six paires de médias de `cpp/Release/Media` et `BallZ 2011/Release/Media`
+sont identiques octet pour octet. Le manifeste de
+[sources et poses](../src/content/legacy-ballz-hosts.json) épingle sept fichiers
+de code, les médias appariés et les écarts des modèles compacts conservés.
+Le Ring.tvm réutilise la conversion à origine native d’Impreza. Les deux
+maillages compacts de la bille ont les mêmes indices natifs et un écart de
+position maximal inférieur à 0,00051 unité par composante.
+
 ## L’assemblage de Slide 1 Atmel et les nuages d’origine
 
 **Archives → Pistes BallZ → Repères Atmel** retrouve les cent sphères jaunes

@@ -558,15 +558,15 @@ Contrôles liés : [ballz-tracks.test.mjs](../test/ballz-tracks.test.mjs), [vend
 
 Source : 5. BallZ world and slide concepts, ligne 130 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Maquette v2 sélectionnable : 2271 sommets / 2849 triangles, pose et StdMat de l’ancien hôte.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La maquette 2271/2849 reprend son ancien constructeur, Ball.tvm à l’origine et les 100 sphères de débogage. Les deux dossiers Release confirment les octets de Slide1a.tvm et Ball.tvm. L’assemblage distinct ouvre dans le Studio.
 
-- Archives → Pistes BallZ → slide1a-legacy-active — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
+- Archives → Pistes BallZ → Slide 1A → Assemblage d’époque — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
 
-À poursuivre : Ne pas emprunter la balle et les règles d’une autre révision.
+À poursuivre : L’ancien CLBall est un objet de rendu sans contrôleur physique actif. Les repères sont temporaires et les matériaux de présentation sont adaptés.
 
-Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [public/assets/ports/archive-ballz-tracks.json](../public/assets/ports/archive-ballz-tracks.json).
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-legacy-ballz-hosts.ts](../src/archive-legacy-ballz-hosts.ts), [src/content/legacy-ballz-hosts.json](../src/content/legacy-ballz-hosts.json).
 
-Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-hosts.mjs](../scripts/smoke-ballz-tracks-hosts.mjs), [vendor-legacy-ballz-hosts.mjs](../scripts/vendor-legacy-ballz-hosts.mjs).
 
 <a id="archive-census-37"></a>
 ## 37. Level.Slides
@@ -633,15 +633,15 @@ Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), 
 
 Source : 5. BallZ world and slide concepts, ligne 135 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Maquette v2 sélectionnable : 385 sommets / 447 triangles, pose/StdMat RacinX documentées.
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’assemblage RacinX contient la piste 385/447, BallShell et BallCtrl à (-20,310,225), la coque à 50 %, l’échelle interne 0,8, les 100 Ring.tvm à y=-397 et le ciel Clearblue. Les deux copies Release des modèles concordent. Le Studio conserve tous les objets.
 
-- Archives → Pistes BallZ → ballz-track1 — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
+- Archives → Pistes BallZ → BallZ Track 1 → Assemblage d’époque — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
 
-À poursuivre : UpdateScene vide et contrôles commentés ; les anneaux temporaires ne prouvent pas une course.
+À poursuivre : UpdateScene est vide et les commandes sont commentées. Les masses source et le décalage de caméra sont documentés. L’assemblage éditable conserve les poses initiales avec un cadrage Web. La dynamique de la double bille sous Newton reste ouverte.
 
-Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [public/assets/ports/archive-ballz-tracks.json](../public/assets/ports/archive-ballz-tracks.json).
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-legacy-ballz-hosts.ts](../src/archive-legacy-ballz-hosts.ts), [src/content/legacy-ballz-hosts.json](../src/content/legacy-ballz-hosts.json).
 
-Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-hosts.mjs](../scripts/smoke-ballz-tracks-hosts.mjs), [vendor-legacy-ballz-hosts.mjs](../scripts/vendor-legacy-ballz-hosts.mjs).
 
 <a id="archive-census-42"></a>
 ## 42. MyWorld

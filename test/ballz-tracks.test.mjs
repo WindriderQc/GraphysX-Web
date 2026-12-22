@@ -94,3 +94,36 @@ test('the BallZ2015 Level1 master keeps all 23 material slots and can be opened 
  assert.ok(published.has(model.url));assert.ok(published.has('/assets/ports/archive-ballz-tracks.json'));
  for(const texture of updated.textures){assert.ok(published.has(texture.url));assert.equal(createHash('sha256').update(read('public'+texture.url)).digest('hex'),texture.sha256);}
 });
+
+test('Slide 1A and RacinX retain their distinct constructor assemblies and editable source objects',async()=>{
+ const updated=json('public/assets/ports/archive-ballz-tracks-v3.json');
+ const evidence=json('src/content/legacy-ballz-hosts.json');
+ const {buildLegacyBallzHost}=await importBrowserModule(new URL('../src/archive-legacy-ballz-hosts.ts',import.meta.url));
+ const published=new Set((await productAssetManifest()).files);
+ for(const id of ['slide1a-legacy-active','ballz-track1']){
+  const doc=buildLegacyBallzHost(updated,id);validateStoredSceneDefinition(doc);
+  assert.equal(doc.id,evidence.hosts[id].id);assert.equal(doc.rules,undefined);
+  const rings=doc.entities.filter(e=>e.tags?.includes('legacy-host-ring'));
+  assert.equal(rings.length,100);
+  for(const [i,ring] of rings.entries()){
+   const y=id==='ballz-track1'?-397:100-i;
+   assert.deepEqual(ring.transform.position,[10*i,y,-10*i||0]);
+   assert.equal(ring.parentId,'legacy-host-native-stage');
+   if(id==='ballz-track1'){assert.equal(ring.asset.id,'archive-racinx-ring');assert.deepEqual(ring.transform.scale,[.25,.25,.25]);}
+   else{assert.equal(ring.type,'sphere');assert.equal(ring.geometry.radius,20);}
+  }
+  for(const e of doc.entities.filter(e=>e.type==='model'))assert.ok(published.has(e.asset.url),e.asset.url);
+  if(id==='ballz-track1'){
+   const shell=doc.entities.find(e=>e.id==='legacy-host-shell'),ctrl=doc.entities.find(e=>e.id==='legacy-host-control');
+   assert.equal(shell.asset.id,'archive-ballshell');assert.equal(ctrl.asset.id,'archive-ballctrl');
+   assert.equal(Object.values(shell.modelMaterialOverrides)[0].opacity,.5);
+   assert.deepEqual(ctrl.transform.scale,[.8,.8,.8]);assert.equal(doc.environment.sky,'clearblue');
+   assert.deepEqual(evidence.hosts[id].ball.position,[-20,310,225]);
+   assert.deepEqual(evidence.hosts[id].camera.chaseOffset,[25,100,30]);
+  }else{
+   const ball=doc.entities.find(e=>e.id==='legacy-host-ball');assert.deepEqual(ball.transform.scale,[1,1,1]);
+   assert.deepEqual(evidence.hosts[id].ball.position,[0,0,0]);
+  }
+ }
+ assert.ok(evidence.media.every(entry=>entry.copies.length===2&&entry.sha256.length===64));
+});

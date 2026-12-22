@@ -7,6 +7,7 @@ Original prompt: "lets go then, lets make this happen!!"
 - Restore the 100 yellow sphere markers in their native Atmel world positions. Add the source chase offset and XYZ velocity readout to the existing Rapier trial, with reversible views and ordinary Studio entities. The source input branch and temporary marker status are documented.
 - Publish the expanded source data at the version 3 manifest URL. Both previous deployed catalogs retain their exact byte hashes, covered by the release immutability check.
 - Rebuild per-pixel cloud transparency from the preserved StockRoom grayscale map. Both planetary compositions use the new registered alpha texture and remain editable. Preserve the source digest and distinguish the derived runtime texture from the missing high-resolution original.
+- Pair the six older Release media and inspect the two constructors. Expose Slide1A with its original single ball and 100 placeholder spheres, and RacinX BallZTrack1 with its double ball, original 100 ring meshes and Clearblue sky. Preserve the source composition in separate Studio documents.
 
 ## 2026-12-10 — Archive reconciliation closeout
 
