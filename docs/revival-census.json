@@ -1634,17 +1634,18 @@
         "datedFinding": "Exact 2,271v/2,849t legacy slide is visitable in the six-source gallery with older static-host transform/StdMat evidence; the later Ball assembly is not borrowed"
       },
       "disposition": "mapped-current",
-      "current": "Maquette v2 sélectionnable : 2271 sommets / 2849 triangles, pose et StdMat de l’ancien hôte.",
-      "remaining": "Ne pas emprunter la balle et les règles d’une autre révision.",
+      "current": "La maquette 2271/2849 reprend son ancien constructeur, Ball.tvm à l’origine et les 100 sphères de débogage. Les deux dossiers Release confirment les octets de Slide1a.tvm et Ball.tvm. L’assemblage distinct ouvre dans le Studio.",
+      "remaining": "L’ancien CLBall est un objet de rendu sans contrôleur physique actif. Les repères sont temporaires et les matériaux de présentation sont adaptés.",
       "implementation": [
         "src/archive-ballz-tracks-scene.ts",
-        "public/assets/ports/archive-ballz-tracks.json"
+        "src/archive-legacy-ballz-hosts.ts",
+        "src/content/legacy-ballz-hosts.json"
       ],
       "destinations": [
         {
           "kind": "route",
           "id": "?app=tracks",
-          "entry": "Archives → Pistes BallZ → slide1a-legacy-active",
+          "entry": "Archives → Pistes BallZ → Slide 1A → Assemblage d’époque",
           "file": "src/main.ts",
           "token": "id === \"tracks\"",
           "asset": "slide1a-legacy-active"
@@ -1652,7 +1653,8 @@
       ],
       "verification": [
         "scripts/smoke-ballz-tracks.mjs",
-        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+        "scripts/smoke-ballz-tracks-hosts.mjs",
+        "scripts/vendor-legacy-ballz-hosts.mjs"
       ]
     },
     {
@@ -1804,17 +1806,18 @@
         "datedFinding": "Exact 385v/447t hosted track is visitable with source transform, Ball spawn and camera/chase evidence; commented input and temporary rings are not promoted into gameplay"
       },
       "disposition": "mapped-current",
-      "current": "Maquette v2 sélectionnable : 385 sommets / 447 triangles, pose/StdMat RacinX documentées.",
-      "remaining": "UpdateScene vide et contrôles commentés ; les anneaux temporaires ne prouvent pas une course.",
+      "current": "L’assemblage RacinX contient la piste 385/447, BallShell et BallCtrl à (-20,310,225), la coque à 50 %, l’échelle interne 0,8, les 100 Ring.tvm à y=-397 et le ciel Clearblue. Les deux copies Release des modèles concordent. Le Studio conserve tous les objets.",
+      "remaining": "UpdateScene est vide et les commandes sont commentées. Les masses source et le décalage de caméra sont documentés. L’assemblage éditable conserve les poses initiales avec un cadrage Web. La dynamique de la double bille sous Newton reste ouverte.",
       "implementation": [
         "src/archive-ballz-tracks-scene.ts",
-        "public/assets/ports/archive-ballz-tracks.json"
+        "src/archive-legacy-ballz-hosts.ts",
+        "src/content/legacy-ballz-hosts.json"
       ],
       "destinations": [
         {
           "kind": "route",
           "id": "?app=tracks",
-          "entry": "Archives → Pistes BallZ → ballz-track1",
+          "entry": "Archives → Pistes BallZ → BallZ Track 1 → Assemblage d’époque",
           "file": "src/main.ts",
           "token": "id === \"tracks\"",
           "asset": "ballz-track1"
@@ -1822,7 +1825,8 @@
       ],
       "verification": [
         "scripts/smoke-ballz-tracks.mjs",
-        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+        "scripts/smoke-ballz-tracks-hosts.mjs",
+        "scripts/vendor-legacy-ballz-hosts.mjs"
       ]
     },
     {
