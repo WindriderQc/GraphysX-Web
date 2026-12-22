@@ -55,7 +55,7 @@ import { createSatellites } from "./satellites";
 import { demoGpus, demoOrbits } from "./station-demo";
 import { createSatelliteScreen, type ScreenCard } from "./satellite-screen";
 import { createNavigator } from "./station-nav";
-import { ease, palmFacesHead, pickByAngle, twoHandStep, yawDelta, type AimCandidate } from "./station-gestures";
+import { ease, oneHandLock, palmFacesHead, pickByAngle, twoHandStep, yawDelta, type AimCandidate } from "./station-gestures";
 import { createEcosystemLiveState } from "../ecosystem-live-state";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
 
@@ -1318,8 +1318,7 @@ function applyHolds(seconds: number): void {
     hold.gesture.pull += pull;
     hold.gesture.side += Math.hypot(sideways * 0.4, rise);
     // A clear pull or push before any sideways travel makes it a zoom; otherwise it turns at once.
-    if (!hold.gesture.lock && Math.abs(hold.gesture.pull) >= 0.05 && Math.abs(hold.gesture.pull) > hold.gesture.side * 2) hold.gesture.lock = "zoom";
-    if (!hold.gesture.lock && hold.gesture.side >= RAMP_METRES) hold.gesture.lock = "turn";
+    hold.gesture.lock ??= oneHandLock(hold.gesture.pull, hold.gesture.side, RAMP_METRES);
     if (hold.gesture.lock !== "zoom") {
       const ramp = Math.min(1, hold.gesture.side / RAMP_METRES);
       nav.orbit(sideways * ORBIT_GAIN * ramp, -rise * ORBIT_GAIN_VERTICAL * ramp);

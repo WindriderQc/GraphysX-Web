@@ -28,7 +28,8 @@ export const STATION_PITCH_MAX = 1.25;
 // to see the whole face.
 // Ninth headset test: with the fleet the span doubled and the eye could no longer come close.
 // The eye may now come right up to (and through) any part of the fleet; a pick only frames it.
-export const STATION_DISTANCE = { min: 0.02, max: 3.2, start: 2 };
+// Tenth headset test: stepping back stopped at 1.6 times the start distance; now three times.
+export const STATION_DISTANCE = { min: 0.02, max: 6, start: 2 };
 
 export interface NavPose {
   position: Vector3;

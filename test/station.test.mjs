@@ -651,3 +651,12 @@ test("station: a satellite never stops; it waits for confirmation while it keeps
   assert.equal(runGlowMs(60), 30_000);
   assert.equal(runGlowMs(900), 60_000);
 });
+
+test("tenth headset test: a push that rises a little still steps back", async () => {
+  const { oneHandLock } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
+  assert.equal(oneHandLock(-0.04, 0.02, 0.05), "zoom", "a 4 cm push with 2 cm of rise steps back");
+  assert.equal(oneHandLock(0.05, 0.03, 0.05), "zoom", "a pull toward you comes closer");
+  assert.equal(oneHandLock(0.01, 0.06, 0.05), "turn", "moving across turns");
+  assert.equal(oneHandLock(-0.02, 0.01, 0.05), null, "hand noise locks nothing");
+  assert.equal(oneHandLock(0.05, 0.05, 0.05), null, "an even mix waits for the larger movement");
+});
