@@ -212,20 +212,24 @@ try {
   assert.equal(await page.evaluate(() => window.graphysxStation.openModule("ugfrank")), true);
   assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), "module:ugfrank");
   assert.equal(await page.evaluate(() => window.graphysxStation.openModule("nope")), false);
+  // Picking a machine brings the view to it, close enough that its district (its services) opens.
+  await page.waitForFunction(() => window.graphysxStation.state().station.districts.includes("ugfrank"), null, { timeout: SMOKE_TIMEOUT });
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(ART, "station-fiche.png") });
   await page.evaluate(() => window.graphysxStation.closeSatellite());
   assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), null);
   assert.equal(await page.evaluate(() => window.graphysxStation.openSatellite("nope")), false);
+  // The machine pick turned the view to UGFrank: the zoom and orbit checks start from here.
+  const picked = await page.evaluate(() => window.graphysxStation.state().nav);
   await page.evaluate(() => { window.graphysxStation.zoom(1000); });
-  const limits = opened.limits;
+  const limits = picked.limits;
   assert.equal(await page.evaluate(() => window.graphysxStation.state().nav.distance), limits.min);
   await page.evaluate(() => { window.graphysxStation.zoom(0.0001); window.graphysxStation.zoom(1.6); window.graphysxStation.orbit(1.2, 0.3); });
   const zoomed = await page.evaluate(() => window.graphysxStation.state().nav);
   assert.ok(Math.abs(zoomed.distance - limits.max / 1.6) < 1e-9, `zoom from the far cap: ${zoomed.distance}`);
   // Pitch stays within its limits (-0.6 to 0.75 rad); the approach may already sit near the top.
-  const expectedPitch = Math.min(0.75, Math.max(-0.6, opened.pitch + 0.3));
-  assert.ok(Math.abs(zoomed.yaw - opened.yaw - 1.2) < 1e-9 && Math.abs(zoomed.pitch - expectedPitch) < 1e-9, `orbit around the station ${JSON.stringify({ opened, zoomed })}`);
+  const expectedPitch = Math.min(0.75, Math.max(-0.6, picked.pitch + 0.3));
+  assert.ok(Math.abs(zoomed.yaw - picked.yaw - 1.2) < 1e-9 && Math.abs(zoomed.pitch - expectedPitch) < 1e-9, `orbit around the station ${JSON.stringify({ picked, zoomed })}`);
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(ART, "station-orbited.png") });
   assert.equal(await page.evaluate(() => window.graphysxStation.focusEarth()), true);

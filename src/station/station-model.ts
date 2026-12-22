@@ -57,6 +57,8 @@ export interface StationModel {
   moduleIds: string[];
   reactorCount: number;
   setNodeColour(id: string, colour: string | null): void;
+  /** The machines whose services are shown round their station (the eye is close to them). */
+  districts(): string[];
   /** The object a host-scoped satellite circles: the machine's module, or null if unknown. */
   anchorOf(id: string): Object3D | null;
   setReactor(hostId: string, index: number, look: ReactorLook): void;
@@ -339,6 +341,58 @@ export function createStationModel(): StationModel {
   addReactors("ugbrutal", brutal, front(0.09, -0.08), new Vector3(0, 0, 0), 0.09);
   station("devx");
 
+  // Districts (the "city" level, 22 Dec): each machine's services as small pods around its
+  // station, shown only when the eye comes close ("not from afar": the fleet view stays clean).
+  // A pod's light is its service's live state, like a station's halo; pinched, it opens its fiche.
+  const districts: { host: string; anchor: Object3D; group: Group; shown: number }[] = [];
+  {
+    const podGeometry = keep(new CylinderGeometry(0.022, 0.022, 0.05, 16));
+    podGeometry.rotateX(Math.PI / 2);
+    const podCap = keep(new CylinderGeometry(0.023, 0.023, 0.006, 16));
+    podCap.rotateX(Math.PI / 2);
+    const nameGeometry = keep(new PlaneGeometry(0.11, 0.11 * 96 / 512));
+    for (const host of ["ugfrank", "ugalien", "ugbrutal"] as const) {
+      const services = ECOSYSTEM_NODES.filter((node) => node.kind === "service" && node.host === host);
+      const anchor = modules.get(host)?.anchor;
+      if (!anchor || services.length === 0) continue;
+      const district = new Group();
+      district.name = `Station.District:${host}`;
+      district.position.copy(at(host)).add(new Vector3(0, 0.16, 0)); // In front of the hull and wings.
+      district.visible = false;
+      district.scale.setScalar(0.001);
+      group.add(district);
+      const radius = Math.max(0.24, services.length * 0.018);
+      services.forEach((node, index) => {
+        // Round the station, starting at the top, clockwise as the observer sees it.
+        const angle = (index / services.length) * Math.PI * 2;
+        const pod = new Group();
+        pod.name = `eco-node:${node.id}`;
+        pod.position.set(-Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
+        const body = new Mesh(podGeometry, hull);
+        const cap = new Mesh(podCap, mat(new MeshStandardMaterial({ color: RING_COLOURS[host] ?? "#9aa8be", emissive: RING_COLOURS[host] ?? "#9aa8be", emissiveIntensity: 0.4 })));
+        cap.position.y = 0.026;
+        pod.add(body, cap);
+        const texture = paintedText([{ text: node.name, font: "700 46px Inter, system-ui, sans-serif", colour: "#f2f6ff" }], 512, 96);
+        textures.push(texture);
+        const name = new Mesh(nameGeometry, mat(new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false })));
+        name.rotation.x = Math.PI / 2;
+        name.rotation.y = Math.PI;
+        name.position.set(0, 0.01, -0.04);
+        pod.add(name);
+        district.add(pod);
+        const halo = mat(new MeshBasicMaterial({ color: UNKNOWN, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false }));
+        const light = new Mesh(keep(new SphereGeometry(0.008, 10, 8)), halo);
+        light.position.set(0, 0.03, 0.018);
+        pod.add(light);
+        modules.set(node.id, { id: node.id, halo, anchor: pod });
+      });
+      districts.push({ host, anchor, group: district, shown: 0 });
+    }
+  }
+  const districtEye = new Vector3();
+  const districtAt = new Vector3();
+  const districtScale = new Vector3();
+
   // The network (ninth headset test, 22 Dec: "the walkways should follow the real network"). The
   // Internet arrives at a dish; the Pi-hole is the gate every request passes; the main Deco X90 and
   // its switch feed the wired machines by cable; the second Deco and its switch feed the rest. What
@@ -534,11 +588,24 @@ export function createStationModel(): StationModel {
       reactor.fillMaterial.color.set(look.vramFraction > 0.9 ? "#ff8aa0" : "#8f7bff");
     },
     reactors: () => reactors.map((reactor) => ({ hostId: reactor.hostId, index: reactor.index, label: reactor.look.label })),
+    districts: () => districts.filter((district) => district.group.visible).map((district) => district.host),
     setSun(direction) {
       sunWorld.copy(direction).normalize();
     },
-    tick(elapsed, _viewer) {
+    tick(elapsed, viewer) {
       placeDrifters(elapsed);
+      // A district opens as the eye comes within about one station-spacing of its machine, and
+      // closes again past one and a half (no flicker at the edge).
+      districtEye.copy(viewer);
+      for (const district of districts) {
+        district.anchor.getWorldPosition(districtAt);
+        district.anchor.getWorldScale(districtScale);
+        const reach = districtEye.distanceTo(districtAt) / Math.max(1e-6, districtScale.x);
+        const target = reach < 1.0 ? 1 : reach > 1.5 ? 0 : district.shown > 0.5 ? 1 : 0;
+        district.shown += (target - district.shown) * Math.min(1, 0.12);
+        district.group.visible = district.shown > 0.02;
+        district.group.scale.setScalar(Math.max(0.001, district.shown));
+      }
       // Each wing leans toward the Sun, about halfway from facing the observer: wings turned fully to
       // a Sun at the side are seen edge-on and the stations looked wingless.
       for (const wing of wings) {
