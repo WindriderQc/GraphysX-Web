@@ -1355,6 +1355,8 @@ declare global {
       /** Fly down to home, Québec City's light on the globe. */
       focusHome(): boolean;
       closeSatellite(): void;
+      /** Flash a satellite, its beam and its machine's moon, as if its job had just run. */
+      pulseSatellite(id: string): boolean;
       /** What a ray (world origin, direction) would pick right now. */
       aim(origin: [number, number, number], direction: [number, number, number]): { mode: string; target?: string };
       /** Core's dated cloud map: a same-origin image and its `/api/station/clouds/meta` answer. */
@@ -1409,6 +1411,7 @@ window.graphysxStation = {
   focusIss: () => { refreshNavTargets(); return !!navInputs.issCentre && nav.focusIss(rig.position, navInputs.issCentre) && openIssCard("api"); },
   focusHome: () => { refreshNavTargets(); return !!navInputs.homeCentre && nav.focusHome(navInputs.homeCentre); },
   closeSatellite,
+  pulseSatellite: (id) => satellites.pulse(id),
   aim: (origin, direction) => aimAt(new Vector3(...origin), new Vector3(...direction).normalize()),
   setLiveState,
   setGpuStatus,

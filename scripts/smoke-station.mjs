@@ -292,6 +292,11 @@ try {
   assert.equal(demoState.satellites.count, 10);
   assert.equal(demoState.satellites.status, "available");
   assert.ok(demoState.station.reactors.every((reactor) => reactor.label !== "Sans télémétrie"), "demo reactors are lit");
+  // Machine moons: every demo job that belongs to a machine circles it; a run lights the beam.
+  assert.equal(demoState.satellites.moons, 6);
+  assert.equal(await page.evaluate(() => window.graphysxStation.pulseSatellite("demo:modeles")), true);
+  assert.equal(await page.evaluate(() => window.graphysxStation.pulseSatellite("nope")), false);
+  await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(ART, "station-demo.png") });
   out.demo = demoState.satellites;
 
