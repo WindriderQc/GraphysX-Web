@@ -543,6 +543,10 @@ function aimAt(origin: Vector3, direction: Vector3): AimResult {
     for (const entry of satellites.targets()) {
       small.push({ mode: "satellite", target: entry.id, position: entry.position, size: 0.08 * stationScale, name: entry.satellite.name, candidate: { position: entry.position, maxAngle: 0.09 } });
     }
+    // A machine's moons open the same card as their satellites: the job, seen from its machine.
+    for (const entry of satellites.moonTargets()) {
+      small.push({ mode: "satellite", target: entry.id, position: entry.position, size: 0.04 * stationScale, name: entry.satellite.name, candidate: { position: entry.position, maxAngle: 0.07 } });
+    }
     for (const id of station.moduleIds) {
       const anchor = station.anchorOf(id);
       if (!anchor) continue;
@@ -617,20 +621,45 @@ function paintTag(tag: ReturnType<typeof nameTag>, text: string, colour: string)
   const context = tag.canvas.getContext("2d");
   if (!context) return;
   context.clearRect(0, 0, tag.canvas.width, tag.canvas.height);
-  context.font = "600 44px Inter, system-ui, sans-serif";
-  const width = Math.min(tag.canvas.width - 8, context.measureText(text).width + 40);
+  // Seventh headset test: names were cut at 26 characters ("Archivage des reçus de la…").
+  // The whole name now shows: the type shrinks to fit, and a long name breaks onto two lines.
+  const room = tag.canvas.width - 48;
+  let size = 44;
+  context.font = `600 ${size}px Inter, system-ui, sans-serif`;
+  while (size > 32 && context.measureText(text).width > room) {
+    size -= 2;
+    context.font = `600 ${size}px Inter, system-ui, sans-serif`;
+  }
+  let lines = [text];
+  if (context.measureText(text).width > room) {
+    size = 34;
+    context.font = `600 ${size}px Inter, system-ui, sans-serif`;
+    const words = text.split(" ");
+    let best = 1;
+    let bestGap = Number.POSITIVE_INFINITY;
+    for (let cut = 1; cut < words.length; cut += 1) {
+      const gap = Math.abs(context.measureText(words.slice(0, cut).join(" ")).width - context.measureText(words.slice(cut).join(" ")).width);
+      if (gap < bestGap) { bestGap = gap; best = cut; }
+    }
+    lines = words.length > 1 ? [words.slice(0, best).join(" "), words.slice(best).join(" ")] : [text];
+  }
+  const width = Math.min(tag.canvas.width - 8, Math.max(...lines.map((line) => context.measureText(line).width)) + 40);
+  const height = lines.length === 1 ? 72 : 84;
   context.fillStyle = "rgba(6, 12, 26, 0.8)";
   context.beginPath();
-  context.roundRect((tag.canvas.width - width) / 2, 12, width, 72, 36);
+  context.roundRect((tag.canvas.width - width) / 2, (tag.canvas.height - height) / 2, width, height, 30);
   context.fill();
   context.fillStyle = colour;
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.fillText(text.slice(0, 26), tag.canvas.width / 2, 49);
+  if (lines.length === 1) context.fillText(text, tag.canvas.width / 2, 49, room);
+  else lines.forEach((line, index) => context.fillText(line, tag.canvas.width / 2, 30 + index * 36, room));
   tag.texture.needsUpdate = true;
 }
 function updateHighlights(): void {
   camera.getWorldPosition(highlightEye);
+  // The job a hand points at (or else the job whose card is open) shows its tether to its machine.
+  let linked: string | null = null;
   for (const highlight of highlights) {
     const slot = xrInput.slots.find((entry) => entry.source?.handedness === highlight.handedness);
     let aim: AimResult = { mode: "turn" };
@@ -648,6 +677,7 @@ function updateHighlights(): void {
     }
     const held = holds.get(highlight.handedness);
     if (held && held.mode !== "turn") aim = { ...aim, ...held };
+    if (aim.mode === "satellite" && aim.target) linked = aim.target;
     // Fifth headset test: the ring around a big target hid the Earth behind it, and stayed on a
     // subject whose card was already open. A card's subject now shows neither ring nor name, the
     // Earth only its name, and a ring never spans more than about 11 degrees of view.
@@ -671,6 +701,9 @@ function updateHighlights(): void {
     const tagHeight = distance * 0.045;
     highlight.tag.sprite.scale.set(tagHeight * (512 / 96), tagHeight, 1);
   }
+  const open = screen.shown();
+  if (!linked && open && satellites.targets().some((target) => target.id === open)) linked = open;
+  satellites.setLinked(linked);
 }
 
 /** The station's own card, opened by the dive (fifth headset test: "what am I looking at?"). */

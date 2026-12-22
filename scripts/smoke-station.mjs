@@ -191,7 +191,9 @@ try {
   assert.equal(await page.evaluate((value) => window.graphysxStation.setOrbitState(value), rerun), true);
   assert.equal(await page.evaluate(() => window.graphysxStation.state().satellites.flashing), 1, "the new run flashes");
   assert.equal(await page.evaluate((value) => window.graphysxStation.setOrbitState(value), rerun), true);
-  await page.waitForTimeout(2500);
+  // The flash fades on scene time; the same run sent again must not light it a second time.
+  await page.waitForFunction(() => window.graphysxStation.state().satellites.flashing === 0, null, { timeout: SMOKE_TIMEOUT });
+  assert.equal(await page.evaluate((value) => window.graphysxStation.setOrbitState(value), rerun), true);
   assert.equal(await page.evaluate(() => window.graphysxStation.state().satellites.flashing), 0, "the same run flashes once");
   await page.screenshot({ path: path.join(ART, "station-satellites.png") });
   out.satellites = sats;
@@ -307,6 +309,16 @@ try {
   assert.equal(demoState.satellites.moons, 6);
   assert.equal(await page.evaluate(() => window.graphysxStation.pulseSatellite("demo:modeles")), true);
   assert.equal(await page.evaluate(() => window.graphysxStation.pulseSatellite("nope")), false);
+  // Job and machine, linked (seventh headset test): each machine wears an emblem in its jobs'
+  // shape, and opening a job draws its tether to the machine it runs on.
+  assert.equal(demoState.satellites.emblems, 3, "UGFrank, UGAlien and UGBrutal each show their emblem");
+  assert.equal(demoState.satellites.tethered, null);
+  assert.equal(await page.evaluate(() => window.graphysxStation.openSatellite("demo:modeles")), true);
+  await page.waitForFunction(() => window.graphysxStation.state().satellites.tethered === "ugalien", null, { timeout: SMOKE_TIMEOUT });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(ART, "station-demo-tether.png") });
+  await page.evaluate(() => window.graphysxStation.closeSatellite());
+  await page.waitForFunction(() => window.graphysxStation.state().satellites.tethered === null, null, { timeout: SMOKE_TIMEOUT });
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(ART, "station-demo.png") });
   out.demo = demoState.satellites;
