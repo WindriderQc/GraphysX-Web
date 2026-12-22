@@ -6023,3 +6023,9 @@ User request: "Lets go!! Retrouve le StockRoom/Spline.xml d’origine et compare
 
 - The native host picks a flat ground point. A held mouse button raises torque from 0 to 0.5 by 0.05 per update, and release reduces it at the same rate. The Web uses a 60 Hz reference and the existing Rapier torque drive.
 - The play test checks aim, intermediate throttle levels, real displacement, release over the HUD and pause/resume after a cold Studio reopen. The source details link the separate PhysXRobot serial form to its existing simulated bench.
+
+## 2026-12-22 — World1, BonedGate et premier banc BallZ2015
+
+- Recouper les révisions et appels physiques de Suzanne2. Le maillage BonedGate garde maintenant le pivot et l’échelle du XML dans la course, avec les deux modes existants. Direct3D9 n’a pas initialisé le banc de mesure TV3D supplémentaire.
+- Corridor.TVM conserve ses 12 triangles propres, distincts du maître World1. Le trajet historique et le déclencheur natif restent ouverts en l’absence de liaison active établie.
+- Reconstituer la composition de Archive/bckup/3DScenes.cpp avec les cubes de référence, Finish, grands empilements, AirplaneLP et planètes aux poses d’origine. La variante se sauvegarde dans le Studio. Les fichiers et limites sont détaillés dans docs/BALLZ2015_EARLY_REVIVAL.md.

@@ -1,11 +1,12 @@
 import common from "./content/common-scenes.json" with { type: "json" };
 import houseRecord from "./content/inspection-maison.json" with { type: "json" };
 import { buildArchiveBuilding } from "./archive-buildings";
+import { buildBallz2015Early } from "./ballz2015-early-scene";
 import { buildArchiveCuisine } from "./archive-revival-scenes";
 import { buildCubzTracks, buildFlightX } from "./archive-world-motion";
 import type { AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 
-export type ArchiveWorldId = "maison" | "arena" | "common-room" | "notes" | "cubz" | "flightx";
+export type ArchiveWorldId = "maison" | "arena" | "common-room" | "notes" | "cubz" | "flightx" | "ballz2015-early";
 const ground = { visible: false, size: 60, color: "#263039", grid: false, gridColor: "#263039" };
 const fill = (intensity = 0.9): AgentWorldEntityDefinition => ({ id: "archive-world-fill", type: "ambient-light", intensity,
   material: { color: "#e0e9ee" }, tags: ["adapted-lighting"] });
@@ -14,6 +15,7 @@ const environment = { background: "#b8c3c4", ground,
 export const ARCHIVE_WORLD_LABELS: Record<ArchiveWorldId, string> = {
   maison: "Maison & Cuisine", arena: "Unity Arena", "common-room": "Common Room", notes: "Notes 3D · CubX",
   cubz: "CubZ · pistes TVA en 3D", flightx: "FlightX · l’avion retrouvé",
+  "ballz2015-early": "BallZ2015 · premier banc C++",
 };
 export const MAISON_VIEWS = ["house", "kitchen", "massing"] as const;
 export type MaisonView = typeof MAISON_VIEWS[number];
@@ -85,6 +87,7 @@ export function buildNotesBlock(): AgentWorldDefinition {
 export function buildArchiveWorld(id: ArchiveWorldId): AgentWorldDefinition {
   if (id === "maison") return buildMaisonExplorer();
   if (id === "arena") return buildUnityArena();
+  if (id === "ballz2015-early") return buildBallz2015Early();
   if (id === "common-room") return buildCommonRoom();
   if (id === "cubz") return buildCubzTracks();
   if (id === "flightx") return buildFlightX();

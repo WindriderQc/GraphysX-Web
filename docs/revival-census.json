@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-census/v1",
-  "reviewed": "2026-12-21",
+  "reviewed": "2026-12-22",
   "source": {
     "path": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
     "date": "2026-07-18",
@@ -13,42 +13,82 @@
     {
       "title": "1. CubZ et lignée CubX",
       "work": "Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. CubZ est resté une maquette avec des touches sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Les seize animations CubX et les 36 caractères sont disponibles dans l’atelier. Rechercher un hôte pour les sept études Rot et l’ouverture isolée. L’horloge locale fonctionne et les horaires agissent sur les voyants simulés. La liaison matérielle reste à établir.",
-      "references": ["CUBZ_BUTTONS.md", "CUBX_ATMEL.md"]
+      "references": [
+        "CUBZ_BUTTONS.md",
+        "CUBX_ATMEL.md"
+      ]
     },
     {
       "title": "2. Fichiers et compositions encore à retrouver",
       "work": "Chercher ArcheChinois.TVM pour MyWorld Copy et bush1.X pour Bushx1 et ses deux copies de TestWorld. Relier chacun des trois XML à sa version de chargeur et à son contexte physique. Chercher e1impact.dds sous Resources/space_textures/Sprite, les copies Machina de clumpy_blurry.dds et flash3.dds, Metal03_normal.bmp sans suffixe pour ArduinoGUI Level 3, et NoteMgrGUI.layout avec ses éventuels callbacks, données et règles de persistance. Retrouver l’assemblage de CommonRoom1 avec sky.tvm et l’hôte de la table StockRoom à trois anneaux. Conserver les remplacements identifiés dans les visites tant que les sources correspondantes manquent.",
-      "references": ["XML_WORLDS_REVIVAL.md", "EMITTER_ANIMATION_REVIVAL.md", "NATIVE_GAMEPLAY_REVIVAL.md", "REVIVAL_STATUS.md", "BALLZ2015_ACTOR_LEVEL_REVIVAL.md"]
+      "references": [
+        "XML_WORLDS_REVIVAL.md",
+        "EMITTER_ANIMATION_REVIVAL.md",
+        "NATIVE_GAMEPLAY_REVIVAL.md",
+        "REVIVAL_STATUS.md",
+        "BALLZ2015_ACTOR_LEVEL_REVIVAL.md"
+      ]
     },
     {
       "title": "3. BallZ2015 après ce lot",
       "work": "L’avion de StockRoom suit la spline mesurée. BigWay sauvegarde les poses et le XML. Deux essais de la glissière comparent les contacts et les butées dans Newton et Rapier. Le feu reprend le panneau face caméra, son pivot au pied et les huit images source. Gate1.x et CubX reprennent les appels acteur du constructeur actif, avec la cadence Gate1 mesurée. Retrouver l’exécutable du XML V1_3, une révision native qui fait fonctionner la glissière et les séquences BigWay d’époque. Reprendre les écarts de choc latéral et de durée du transport. Mesurer le fondu du ramassage et comparer le détourage TV3D lorsque le banc Direct3D9 redémarre. Qualifier la conduite.",
-      "references": ["REVIVAL_STATUS.md", "PROTOTYPES_REVIVAL.md", "BALLZ2015_ACTOR_LEVEL_REVIVAL.md"]
+      "references": [
+        "REVIVAL_STATUS.md",
+        "PROTOTYPES_REVIVAL.md",
+        "BALLZ2015_ACTOR_LEVEL_REVIVAL.md"
+      ]
     },
     {
       "title": "4. Règles, HUD, caméras et petits jeux",
       "work": "Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Pour Suzanne, rapprocher les six reprises de contact des huit reprises Newton et réduire la dérive de rotation. BallZ18 retrouve Ethan, ses animations, le NavMesh et le changement de cible par sa capsule dans le profil Unity. La comparaison du mouvement racine et des contacts PhysX demeure ouverte. Les chocs simultanés et en chaîne du Level 2 ainsi que deux sauvetages successifs sont mesurés. Le banc couvre aussi le choc triple, seize chocs de canettes, la chute sur 180 pas et un tour avec les dix canettes au Level 3. La réduction angulaire Newton des canettes est intégrée. Trois vitesses au mur, six contacts canette-plateforme et trois chutes de 60 secondes sont mesurés. Le rebond des canettes sur un bloc et proche du bord est rétabli. Le glissement pondéré et l’ordre stable améliorent l’effondrement. Six essais simultanés et quatre extraits du tour mesurent la durée des contacts porteurs. La rampe de glissement est étendue aux contacts simultanés chargés. Le tour enregistré retrouve 127 des 209 pas de contact. La pose des canettes lors des rotations rapides est désormais limitée avec la vitesse de rotation. Les six chocs rapides rapprochent l’orientation et la position. Les impulsions, certaines poussées et les poses, sorties et endormissements individuels restent des différences de solveur documentées. Les deux premiers Levels reprennent les sorties de jonction mesurées sur Newton. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. La chaîne Scene3D confirme dix Human et leur cadence. Chercher une autre version contenant une chasse et des zombies aboutis.",
-      "references": ["NATIVE_GAMEPLAY_REVIVAL.md", "BALLZ18_REVIVAL.md", "ZOMBIEKILLER_REVIVAL.md"]
+      "references": [
+        "NATIVE_GAMEPLAY_REVIVAL.md",
+        "BALLZ18_REVIVAL.md",
+        "ZOMBIEKILLER_REVIVAL.md"
+      ]
     },
     {
       "title": "5. Impreza, RacinX et FlightX",
       "work": "Le frein arrière et les priorités clavier Atmel sont repris. Les rotations combinées de la visite FlightX sont mesurées dans TV3D. Mesurer pneus, adhérence, suspensions et vitres, rechercher les branchements historiques des véhicules du dépôt et qualifier les entrées audio et réseau de RacinX. La vallée et les tremplins du DBO sont accessibles avec le camion, la Jeep, la Primera et la GT4. Retrouver et qualifier les tracés FlightX, le pilotage et les quatre formes de vol avec une réception humaine. Le relief et l’eau du Garage disposent déjà de mesures TV3D. Le mélange optique Web, les matériaux et les écarts de conduite restent à qualifier.",
-      "references": ["IMPREZA_REVIVAL.md", "SELECTORS_REVIVAL.md", "FLIGHTX_REVIVAL.md", "FLIGHTX_MODES.md"]
+      "references": [
+        "IMPREZA_REVIVAL.md",
+        "SELECTORS_REVIVAL.md",
+        "FLIGHTX_REVIVAL.md",
+        "FLIGHTX_MODES.md"
+      ]
     },
     {
       "title": "6. Scènes, éditeurs et fidélité visuelle",
-      "work": "Six XML StockRoom et BallZ2015 et les 36 objets actifs ouvrent dans le Studio, dont le cycle BonedGate et la composition Suzanne1 V1_0. Level1.TVM de BallZ2015 rejoint la galerie avec ses 23 groupes et ses trois textures d’origine. World1 retrouve l’assemblage exact des 528 triangles, les deux ouvertures décalées et un ascenseur dont le trajet est adapté. Trois maquettes Blender de Suzanne sont de nouveau accessibles. Les deux contrôleurs d’ascenseur retrouvés appartiennent à d’autres maquettes. La fabrique Gate1 est active dans la sauvegarde et la cadence de BonedGate est vérifiée dans TV3D. Retrouver l’hôte de World1 et le lien entre le cycle BonedGate et Suzanne2. L’atelier Scene3D retrouve la composition C++, le relief PPL et l’assemblage XML. Les axes et les formes Rapier reprennent deux commandes GfxNet. Comparer les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus indépendante du catalogue. Les 61 entrées de la grille sont éditables, dont les 28 poses du port. Treize entrées attendent encore leurs fichiers.",
-      "references": ["REVIVAL_AND_UX.md", "PROTOTYPES_REVIVAL.md", "PREVIEWS.md", "EMITTER_ANIMATION_REVIVAL.md", "STOCKROOM_SCENES_REVIVAL.md", "WORLD1_GATE_STUDIES_REVIVAL.md", "BALLZ2015_ACTOR_LEVEL_REVIVAL.md", "SCENE3D_EDITOR.md"]
+      "work": "Six XML StockRoom et BallZ2015 et les 36 objets actifs ouvrent dans le Studio, dont le cycle BonedGate et la composition Suzanne1 V1_0. Level1.TVM de BallZ2015 rejoint la galerie avec ses 23 groupes et ses trois textures d’origine. World1 retrouve l’assemblage exact des 528 triangles, les deux ouvertures décalées et un ascenseur dont le trajet est adapté. Trois maquettes Blender de Suzanne sont de nouveau accessibles. Les deux contrôleurs d’ascenseur retrouvés appartiennent à d’autres maquettes. La fabrique Gate1 est active dans la sauvegarde et la cadence de BonedGate est vérifiée dans TV3D. Retrouver l’hôte de World1 et le lien entre le cycle BonedGate et Suzanne2. L’atelier Scene3D retrouve la composition C++, le relief PPL et l’assemblage XML. Les axes et les formes Rapier reprennent deux commandes GfxNet. Comparer les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus indépendante du catalogue. Les 61 entrées de la grille sont éditables, dont les 28 poses du port. Treize entrées attendent encore leurs fichiers. Le premier banc BallZ2015 ajoute les deux cubes de référence, Finish, les grandes piles, les planètes aux poses de 2015 et AirplaneLP. Corridor.TVM est une étude distincte. Suzanne2 restitue l’origine effective du maillage; le déclencheur natif et le trajet World1 ne sont toujours pas établis.",
+      "references": [
+        "REVIVAL_AND_UX.md",
+        "PROTOTYPES_REVIVAL.md",
+        "PREVIEWS.md",
+        "EMITTER_ANIMATION_REVIVAL.md",
+        "STOCKROOM_SCENES_REVIVAL.md",
+        "WORLD1_GATE_STUDIES_REVIVAL.md",
+        "BALLZ2015_ACTOR_LEVEL_REVIVAL.md",
+        "SCENE3D_EDITOR.md",
+        "BALLZ2015_EARLY_REVIVAL.md"
+      ]
     },
     {
       "title": "7. Matériel et protocoles",
       "work": "Les deux scènes Unity rejouent des échanges hors ligne. Les horaires de CubX alimentent sur demande la simulation de Test.rar avec huit alarmes et un agenda sur 24 h. Retrouver le firmware COMOK exact, qualifier les réponses et transports réels de SerialComm et ArduinoCtrl, puis confirmer broches, sonar, alarmes, horloge et mécanique sur banc. Le Studio conserve l’état visuel du banc.",
-      "references": ["REVIVAL_DEVICE_LAB.md", "UNITY_DEVICE_SCENES.md", "CUBX_ATMEL.md"]
+      "references": [
+        "REVIVAL_DEVICE_LAB.md",
+        "UNITY_DEVICE_SCENES.md",
+        "CUBX_ATMEL.md"
+      ]
     },
     {
       "title": "8. Recherche d’archives et suivi des lots",
       "work": "Inventorier les autres sauvegardes, révisions compressées et médias renommés. Comparer noms et empreintes pour écarter les doublons déjà indexés. Les neuf commits de la branche Azure master concordent avec la copie locale. Les copies connues de CubXScene.rar et AtmelCubx63_2003.rar ont déjà été comparées. Pour chaque nouvelle source, consigner la provenance et le lien avec une fiche, intégrer au Studio quand le contenu s’y prête, puis vérifier la sauvegarde, le navigateur et la révision servie après déploiement. Consulter les originaux en lecture seule.",
-      "references": ["REVIVAL_STATUS.md", "REVIVAL_AND_UX.md", "BALLZ2015_ACTOR_LEVEL_REVIVAL.md"]
+      "references": [
+        "REVIVAL_STATUS.md",
+        "REVIVAL_AND_UX.md",
+        "BALLZ2015_ACTOR_LEVEL_REVIVAL.md"
+      ]
     }
   ],
   "records": [
@@ -484,11 +524,14 @@
         "datedFinding": "Shell/controller, physics, rings, and gates are playable"
       },
       "disposition": "mapped-current",
-      "current": "Les courses BallZ et la visite Atmel Slide1 sont accessibles séparément.",
-      "remaining": "Ne pas confondre la classe BallZ générique, les arènes ASCII et les maquettes sans règles terminées.",
+      "current": "Les courses BallZ et la visite Atmel Slide1 sont accessibles séparément. Le premier banc C++ retrouve aussi la composition de la révision sœur, avec cubes de référence, plaque Finish, piles, avion et planètes.",
+      "remaining": "Ne pas confondre la classe BallZ générique, les arènes ASCII et les maquettes sans règles terminées. Le modèle bush1.X et certains callbacks spécifiques de cette première version restent à établir.",
       "implementation": [
         "src/ballz-level-scene.ts",
-        "src/archive-ballz-tracks-scene.ts"
+        "src/archive-ballz-tracks-scene.ts",
+        "src/ballz2015-early-scene.ts",
+        "src/content/ballz2015-early.json",
+        "docs/BALLZ2015_EARLY_REVIVAL.md"
       ],
       "destinations": [
         {
@@ -504,11 +547,20 @@
           "entry": "Accueil → Archives → Pistes BallZ",
           "file": "src/main.ts",
           "token": "id === \"tracks\""
+        },
+        {
+          "kind": "shelf-scene",
+          "id": "archive-ballz2015-early",
+          "entry": "Archives → BallZ2015 · le premier banc C++ → Studio",
+          "file": "src/main.ts",
+          "token": "\"archive-ballz2015-early\""
         }
       ],
       "verification": [
         "scripts/smoke-ballz-tracks.mjs",
-        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+        "scripts/smoke-ballz-tracks-lifecycle.mjs",
+        "scripts/smoke-ballz2015-early.mjs",
+        "scripts/vendor-ballz2015-early.mjs"
       ]
     },
     {
@@ -1274,8 +1326,8 @@
         "datedFinding": "Dedicated visit preserves the exact 40×40 composition, 315 collision cubes, 15 rings, chains, pistons, gates, effects, SuperCage player, Airplane, BonedGate and billboard; it exposes the shipped two-pickup/no-lap-target rule conflict without inventing corrected play"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes. La chute sur cinq secondes est mesurée. Suzanne2.xml est accessible dans une étude Studio avec les trois objets d’origine. BonedGate rejoue son cycle Global à 24 Hz sur un corps cinématique. Le profil Suzanne2 peut également jouer le cycle X pendant la partie. Trois études Blender apparentées, Scene1.blend1, Scene1.blend et Scene2.blend, restaurent 32 placements, 15 médias, les caméras et 552 positions animées. Le banc TV3D confirme directement la cadence de BonedGate et la correspondance de ses 200 positions. Gate1 et DoorGate partagent ses 96 sommets locaux avec leur propre clip de 250 clés.",
-      "remaining": "Le premier contact ou son absence concorde dans 25 essais. Affiner l’impulsion au sol de l’avion, les chocs de queue et de travers, la rotation pendant le choc et les contacts successifs. Les modes TODO restent documentés. La chaîne C++ retrouvée construit un maillage physique avec un enum différent du XML V1_3. Le constructeur actif Gate1 de la sauvegarde antérieure est rétabli dans BallZ2015. Retrouver un hôte exécutable reliant le clip distinct BonedGate au déroulement de Suzanne2, si une telle version a existé.",
+      "current": "Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes. La chute sur cinq secondes est mesurée. Suzanne2.xml est accessible dans une étude Studio avec les trois objets d’origine. BonedGate rejoue son cycle Global à 24 Hz sur un corps cinématique. Le profil Suzanne2 peut également jouer le cycle X pendant la partie. Trois études Blender apparentées, Scene1.blend1, Scene1.blend et Scene2.blend, restaurent 32 placements, 15 médias, les caméras et 552 positions animées. Le banc TV3D confirme directement la cadence de BonedGate et la correspondance de ses 200 positions. Gate1 et DoorGate partagent ses 96 sommets locaux avec leur propre clip de 250 clés. Le profil Suzanne2 utilise maintenant le maillage BonedGate à son origine native et à l’échelle 2,4, avec l’offset du GateBlock et son collider.",
+      "remaining": "Les contacts de l’avion conservent des écarts mesurés. Les deux copies de l’enum placent NON_PRIMITIVE à 6. La chaîne source du maillage physique de masse 1 applique gravité et transformation par Newton et la fabrique de porte est commentée. La lecture animée reste une option Web. Le déclencheur natif de ce clip et l’hôte XML V1_3 demeurent indéterminés.",
       "implementation": [
         "src/archive-suzanne2-scene.ts",
         "src/native-games-scene.ts",
@@ -1297,7 +1349,8 @@
         "docs/WORLD1_GATE_STUDIES_REVIVAL.md",
         "scripts/audit-world1-gate-hosts.mjs",
         "docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md",
-        "src/content/ballz2015-actors.json"
+        "src/content/ballz2015-actors.json",
+        "docs/BALLZ2015_EARLY_REVIVAL.md"
       ],
       "destinations": [
         {
@@ -1363,8 +1416,8 @@
         "datedFinding": "Decoded geometry is visitable with a prototype ring trial; materials/original intent remain"
       },
       "disposition": "mapped-current",
-      "current": "Level3.TVM se partitionne exactement en cinq TVM, 528 triangles, avec les UV et quatre matériaux du maître. Les modèles physiques restituent les deux trous décalés de 11,34 unités, un ascenseur de la vraie forme et son trajet Web vers le quai du core. Les six exports source et deux images d’origine restent disponibles aux scènes sauvegardées. Les deux autres exports levelhole1/2 couvrent exactement les mêmes 528 faces. Une maquette distincte du même dépôt, Level1.TVM (BallZ2015), retrouve ses 460 sommets, 276 triangles, 23 matières et trois textures dans Pistes BallZ.",
-      "remaining": "Les deux chargements World1LevelHole dans 3DScenes.cpp sont commentés. Les contrôleurs des autres prototypes ont un trajet carré à Y=20 ou une glissière 2:3 qui diffère de la pente mesurée du quai World1 (0,3673). Retrouver l’hôte actif, le trajet natif de World1Elevator1 et les objectifs d’époque. Les collisions et le transport jouable actuels sont documentés.",
+      "current": "Level3.TVM se partitionne exactement en cinq TVM, 528 triangles, avec les UV et quatre matériaux du maître. Les modèles physiques restituent les deux trous décalés de 11,34 unités, un ascenseur de la vraie forme et son trajet Web vers le quai du core. Les six exports source et deux images d’origine restent disponibles aux scènes sauvegardées. Les deux autres exports levelhole1/2 couvrent exactement les mêmes 528 faces. Une maquette distincte du même dépôt, Level1.TVM (BallZ2015), retrouve ses 460 sommets, 276 triangles, 23 matières et trois textures dans Pistes BallZ. Le TVM Corridor d’une étude voisine est disponible avec son origine native, 12 triangles propres et sa provenance séparée.",
+      "remaining": "Les deux chargements World1LevelHole dans 3DScenes.cpp sont commentés. Les contrôleurs des autres prototypes ont un trajet carré à Y=20 ou une glissière 2:3 qui diffère de la pente mesurée du quai World1 (0,3673). Retrouver l’hôte actif, le trajet natif de World1Elevator1 et les objectifs d’époque. Les collisions et le transport jouable actuels sont documentés. La recherche complémentaire dans les copies, révisions et binaires indexés confirme les deux appels commentés et l’absence de liaison établie vers le Corridor ou le trajet de l’ascenseur.",
       "implementation": [
         "src/archive-world1-scene.ts",
         "src/content/world1-native-materials.json",
@@ -1375,7 +1428,9 @@
         "scripts/audit-world1-gate-hosts.mjs",
         "docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md",
         "src/content/ballz2015-actors.json",
-        "public/assets/ports/archive-ballz-tracks-v2.json"
+        "public/assets/ports/archive-ballz-tracks-v2.json",
+        "src/content/ballz2015-early.json",
+        "docs/BALLZ2015_EARLY_REVIVAL.md"
       ],
       "destinations": [
         {
@@ -1408,7 +1463,8 @@
         "test/gate-world1-revival.test.mjs",
         "scripts/vendor-ballz2015-actors.mjs",
         "scripts/vendor-ballz2015-level1.mjs",
-        "scripts/smoke-ballz-tracks.mjs"
+        "scripts/smoke-ballz-tracks.mjs",
+        "scripts/vendor-ballz2015-early.mjs"
       ]
     },
     {
@@ -1961,7 +2017,7 @@
         "datedFinding": "Ring systems work in races; distinct authored sub-scene is not reconstructed"
       },
       "disposition": "mapped-current",
-      "current": "Les trois tracés gardent 12, 3 et 60 positions. Le parcours Suzanne combine contacts sphériques, éclat et son de pièce et fiche des quatre temps. La glissière physique, la formation, le feu, les cubes d’essai et ShadedCube rejoignent les deux panneaux Zack, l’avion StockRoom et le texte 3D TV3D. Ils sont jouables ou cadrables dans Explorer la scène et sauvegardables dans le Studio. Le panneau du feu suit la caméra depuis son pied et joue les huit JPEG d’origine à 10 images/s. BigWay enregistre les poses des huit cubes, lit et écrit le XML et transmet les pistes au Studio. Le constructeur d’acteur de la sauvegarde lance Gate1.x une fois (250 clés à 24 i/s mesurées dans TV3D) et CubXScreensaver.tva à son échelle originale. Ces deux acteurs rejoignent Explorer la scène et le Studio.",
+      "current": "Les trois tracés gardent 12, 3 et 60 positions. Le parcours Suzanne combine contacts sphériques, éclat et son de pièce et fiche des quatre temps. La glissière physique, la formation, le feu, les cubes d’essai et ShadedCube rejoignent les deux panneaux Zack, l’avion StockRoom et le texte 3D TV3D. Ils sont jouables ou cadrables dans Explorer la scène et sauvegardables dans le Studio. Le panneau du feu suit la caméra depuis son pied et joue les huit JPEG d’origine à 10 images/s. BigWay enregistre les poses des huit cubes, lit et écrit le XML et transmet les pistes au Studio. Le constructeur d’acteur de la sauvegarde lance Gate1.x une fois (250 clés à 24 i/s mesurées dans TV3D) et CubXScreensaver.tva à son échelle originale. Ces deux acteurs rejoignent Explorer la scène et le Studio. Une seconde composition, celle de Archive/bckup/3DScenes.cpp, reprend les deux cubes de référence, le Finish, les 31 cubes des grandes piles et AirplaneLP avec les six rangées de poses originales.",
       "remaining": "Retrouver l’exécutable du XML V1_3, les trajets BigWay d’époque et une révision native exécutable de la glissière. La butée basse et la coupure à la porte haute sont mesurées sur banc. Le choc latéral et le trajet complet avec la bille gardent des écarts. Mesurer l’opacité de l’éclat et comparer le détourage du feu. TV3D a redémarré pour la mesure des acteurs. L’hôte de la table StockRoom à trois points reste indéterminé.",
       "implementation": [
         "src/archive-ring-field-app.ts",
@@ -1981,7 +2037,10 @@
         "src/archive-ppl-material.ts",
         "docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md",
         "src/content/ballz2015-actors.json",
-        "src/scene3d-cubx-scene.ts"
+        "src/scene3d-cubx-scene.ts",
+        "src/ballz2015-early-scene.ts",
+        "src/content/ballz2015-early.json",
+        "docs/BALLZ2015_EARLY_REVIVAL.md"
       ],
       "destinations": [
         {
@@ -1997,6 +2056,13 @@
           "entry": "Accueil → Archives",
           "file": "src/main.ts",
           "token": "\"archive-ppl-lab\""
+        },
+        {
+          "kind": "shelf-scene",
+          "id": "archive-ballz2015-early",
+          "entry": "Archives → BallZ2015 · le premier banc C++ → Studio",
+          "file": "src/main.ts",
+          "token": "\"archive-ballz2015-early\""
         }
       ],
       "verification": [
@@ -2010,7 +2076,9 @@
         "scripts/smoke-ballz2015-host.mjs",
         "test/native-particles.test.mjs",
         "scripts/smoke-ppl.mjs",
-        "scripts/vendor-ballz2015-actors.mjs"
+        "scripts/vendor-ballz2015-actors.mjs",
+        "scripts/smoke-ballz2015-early.mjs",
+        "scripts/vendor-ballz2015-early.mjs"
       ]
     },
     {
@@ -2026,10 +2094,13 @@
         "datedFinding": "Corrected classification: five-body planetary vignette, not a star field. Exact later assets/transforms and the partial older rotation/orbit profile are directly inspectable; authored host camera/scene remains unknown"
       },
       "disposition": "mapped-current",
-      "current": "Voie Lactée est un document v2 avec tailles, taux et Lune rétrograde retrouvés.",
-      "remaining": "Matériaux/éclairage modernes et regroupement de présentation explicités.",
+      "current": "Voie Lactée est un document v2 avec tailles, taux et Lune rétrograde retrouvés. Le premier banc BallZ2015 restitue également les cinq corps aux positions de la révision C++ de 2015, avec la Lune à rayon 8.",
+      "remaining": "Matériaux/éclairage modernes et regroupement de présentation explicités. EarthCloudsMapHigh.png reste à retrouver pour la couche alpha de cette révision.",
       "implementation": [
-        "src/archive-milkyway.ts"
+        "src/archive-milkyway.ts",
+        "src/ballz2015-early-scene.ts",
+        "src/content/ballz2015-early.json",
+        "docs/BALLZ2015_EARLY_REVIVAL.md"
       ],
       "destinations": [
         {
@@ -2038,10 +2109,19 @@
           "entry": "Accueil → Archives",
           "file": "src/archive-milkyway.ts",
           "token": "\"archive-voie-lactee\""
+        },
+        {
+          "kind": "shelf-scene",
+          "id": "archive-ballz2015-early",
+          "entry": "Archives → BallZ2015 · le premier banc C++ → Studio",
+          "file": "src/main.ts",
+          "token": "\"archive-ballz2015-early\""
         }
       ],
       "verification": [
-        "scripts/smoke-milkyway.mjs"
+        "scripts/smoke-milkyway.mjs",
+        "scripts/smoke-ballz2015-early.mjs",
+        "scripts/vendor-ballz2015-early.mjs"
       ]
     },
     {
