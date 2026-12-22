@@ -59,6 +59,8 @@ try {
   assert.equal(second.sky.figures, 5);
   assert.ok(second.sky.stars >= 60);
   assert.deepEqual(second.sky.planets.map((planet) => planet.id), ["venus", "mars", "jupiter", "saturn"]);
+  // The real Milky Way (NASA SVS Deep Star Maps 2020) loads from this origin and shows.
+  await page.waitForFunction(() => window.graphysxStation.state().sky.milkyWay === "shown", null, { timeout: SMOKE_TIMEOUT });
   // The real ISS: propagated from the TLE at the frozen clock, fresh (13.5 h old), on its orbit.
   await page.waitForFunction(() => window.graphysxStation.state().iss.latDeg !== null, null, { timeout: SMOKE_TIMEOUT });
   const issNow = await page.evaluate(() => window.graphysxStation.state().iss);

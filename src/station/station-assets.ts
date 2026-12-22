@@ -23,6 +23,13 @@ export const STATION_TEXTURES = {
    * from the TIFF to JPEG (quality 88) on 21 December 2026.
    */
   moon: "/assets/station/moon-4k.jpg",
+  /**
+   * The Milky Way at 4096x2048, in celestial (J2000 equatorial) coordinates: NASA Goddard
+   * Scientific Visualization Studio, Deep Star Maps 2020 (milkyway_2020_4k.exr, svs.gsfc.nasa.gov/4851),
+   * built from ESA/Gaia/DPAC Gaia DR2 data; the bright stars are left out (the named ones are drawn
+   * on top). Tone-mapped from the half-float EXR to JPEG (quality 86) on 22 December 2026.
+   */
+  milkyWay: "/assets/station/milky-way-4k.jpg",
   /** The archived 640x320 Moon, kept as a fallback while Core does not relay the 4K one. */
   moonFallback: "/assets/archives/milky-way/moon.jpg",
 } as const;

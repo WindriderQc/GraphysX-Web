@@ -1,6 +1,6 @@
 import {
-  AdditiveBlending, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group,
-  Points, PointsMaterial, Quaternion, SRGBColorSpace, Sprite, SpriteMaterial, Vector3,
+  AdditiveBlending, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshBasicMaterial,
+  Points, PointsMaterial, Quaternion, SRGBColorSpace, Sprite, SpriteMaterial, TextureLoader, Vector3,
 } from "three";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
@@ -116,6 +116,31 @@ export function skyDirection(raDeg: number, decDeg: number, sidereal: number, ea
   return earthFixedVector(decDeg, norm(raDeg - sidereal), out).applyQuaternion(earthRotation);
 }
 
+/** A direction in the celestial frame the Milky Way sphere is built in (sidereal 0, no Earth turn). */
+export function celestialPoint(raDeg: number, decDeg: number, out = new Vector3()): Vector3 {
+  return earthFixedVector(decDeg, raDeg, out);
+}
+
+/**
+ * Where (RA, Dec) falls on the NASA SVS celestial map: RA 0h at the centre, rising to the left.
+ * RA is taken in -180..180 so the map's seam stays a seam (u 0 and u 1 both at RA 12h).
+ */
+export function milkyWayUv(raDeg: number, decDeg: number): [number, number] {
+  const ra = ((((raDeg + 180) % 360) + 360) % 360) - 180;
+  const u = raDeg === 180 ? 0 : 0.5 - ra / 360;
+  return [u, (decDeg + 90) / 180];
+}
+
+const CELESTIAL_BASIS = new Matrix4().makeBasis(celestialPoint(0, 0), celestialPoint(90, 0), celestialPoint(0, 90)).invert();
+const turnScratch = { m: new Matrix4(), a: new Vector3(), b: new Vector3(), c: new Vector3() };
+
+/** The turn that carries the celestial frame onto the sky as the stars are placed now. */
+export function celestialTurn(sidereal: number, earthRotation: Quaternion, out = new Quaternion()): Quaternion {
+  const { m, a, b, c } = turnScratch;
+  m.makeBasis(skyDirection(0, 0, sidereal, earthRotation, a), skyDirection(90, 0, sidereal, earthRotation, b), skyDirection(0, 90, sidereal, earthRotation, c));
+  return out.setFromRotationMatrix(m.multiply(CELESTIAL_BASIS));
+}
+
 function textSprite(text: string, colour: string, height: number): Sprite {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
@@ -156,18 +181,67 @@ export interface RealSky {
   group: Group;
   /** Place everything for this instant and this Earth orientation. */
   update(date: Date, earthRotation: Quaternion): void;
-  summary(): { stars: number; figures: number; planets: { id: string; name: string; mag: number }[] };
+  summary(): { stars: number; figures: number; milkyWay: "absent" | "loading" | "shown" | "failed"; planets: { id: string; name: string; mag: number }[] };
   dispose(): void;
 }
 
 /** Names drawn for the brightest stars only, so the sky stays a sky. */
 const NAMED_MAGNITUDE = 1.0;
 
-export function createRealSky(radius = 1500): RealSky {
+export function createRealSky(radius = 1500, milkyWayUrl?: string): RealSky {
   const group = new Group();
   group.name = "Station.RealSky";
   const glow = glowTexture();
   const disposables: { dispose(): void }[] = [glow];
+
+  // The real Milky Way (ninth headset test: "a real Milky Way, well placed, instead of the fake
+  // stars"): an equatorial all-sky map on a sphere just inside the stars, built in the celestial
+  // frame (right ascension, declination) and turned each update by the same maths as the stars.
+  // The map has RA 0h at its centre, increasing to the left, declination +90° at the top.
+  const milky = new Group();
+  milky.name = "Station.MilkyWay";
+  milky.visible = false;
+  group.add(milky);
+  let milkyWay: "absent" | "loading" | "shown" | "failed" = milkyWayUrl ? "loading" : "absent";
+  if (milkyWayUrl) {
+    const rows = 48, columns = 96, shell = radius * 0.992;
+    const positions: number[] = [], uvs: number[] = [], indices: number[] = [];
+    const point = new Vector3();
+    for (let row = 0; row <= rows; row += 1) {
+      const dec = -90 + (row / rows) * 180;
+      for (let column = 0; column <= columns; column += 1) {
+        const ra = -180 + (column / columns) * 360;
+        celestialPoint(ra, dec, point).multiplyScalar(shell);
+        positions.push(point.x, point.y, point.z);
+        uvs.push(0.5 - ra / 360, milkyWayUv(ra, dec)[1]); // Unwrapped: column 0 is u 1, the last u 0.
+      }
+    }
+    for (let row = 0; row < rows; row += 1) {
+      for (let column = 0; column < columns; column += 1) {
+        const a = row * (columns + 1) + column, b = a + columns + 1;
+        indices.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    geometry.setIndex(indices);
+    const material = new MeshBasicMaterial({ color: "#9aa1b0", side: DoubleSide, depthWrite: false, transparent: true, opacity: 0.6 }) // A backdrop: under the named stars, never brighter than them (eighth test);
+    const sphere = new Mesh(geometry, material);
+    sphere.renderOrder = -1; // Behind everything.
+    sphere.frustumCulled = false;
+    milky.add(sphere);
+    disposables.push(geometry, material);
+    new TextureLoader().load(milkyWayUrl, (map) => {
+      map.colorSpace = SRGBColorSpace;
+      material.map = map;
+      material.needsUpdate = true;
+      milky.visible = true;
+      milkyWay = "shown";
+      disposables.push(map);
+    }, undefined, () => { milkyWay = "failed"; /* Without the map, no Milky Way: never an invented one. */ });
+  }
+
 
   const starGeometry = new BufferGeometry();
   const starColours = new Float32Array(STARS.length * 3);
@@ -229,6 +303,7 @@ export function createRealSky(radius = 1500): RealSky {
     group,
     update(date, earthRotation) {
       const sidereal = siderealDegrees(date);
+      celestialTurn(sidereal, earthRotation, milky.quaternion);
       STARS.forEach(([, ra, dec], position) => {
         skyDirection(ra * 15, dec, sidereal, earthRotation, direction).multiplyScalar(radius);
         starPositions.set([direction.x, direction.y, direction.z], position * 3);
@@ -264,6 +339,7 @@ export function createRealSky(radius = 1500): RealSky {
     summary: () => ({
       stars: STARS.length,
       figures: FIGURES.length,
+      milkyWay,
       planets: planets.map((entry) => ({ id: entry.planet.id, name: entry.planet.name, mag: Math.round(entry.mag * 10) / 10 })),
     }),
     dispose() {
