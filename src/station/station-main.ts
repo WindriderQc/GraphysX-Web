@@ -1467,6 +1467,8 @@ function frame(time: number, xrFrame?: XRFrame): void {
     applyLive(); // Freshness changes with the clock, even without a new read.
     applyGpu();
     applyOrbits();
+    // Ninth headset test: selected, the ISS shows its way ahead and its track over the ground.
+    iss.setSelected(nav.focus() === "iss" || screen.shown() === "iss");
     iss.update(now().getTime(), orientation);
     iss.setTagVisible(nav.focus() !== "iss"); // Up close, its card says it all.
   }

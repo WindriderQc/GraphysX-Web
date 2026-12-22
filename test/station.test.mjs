@@ -686,3 +686,33 @@ test("a fenced job shows at once: no held reading masks Core's verdict", async (
   const gap = { ...previous, observed: false, lastRunAt: null, lastResult: "unknown", nextRunAt: null };
   assert.equal(holdReading(previous, gap, now + 5_000, now - 10_000).lastResult, "success", "a mere gap still holds");
 });
+
+test("station: the selected ISS shows its way ahead and its track over the ground", async () => {
+  // The ISS paints its name on a canvas: a minimal stand-in is enough here (no pixels are read).
+  const hadDocument = "document" in globalThis;
+  if (!hadDocument) globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => null }) };
+  const { createRealIss } = await importBrowserModule(new URL("../src/station/iss.ts", import.meta.url));
+  const { Quaternion } = await import("three");
+  const tle = "ISS (ZARYA)\n1 25544U 98067A   26354.41562872  .00003729  00000+0  73459-4 0  9997\n2 25544  51.6318  98.3758 0006892 148.4938 211.6465 15.49931469600628\n";
+  const now = Date.parse("2026-12-20T12:00:00Z");
+  const iss = createRealIss(3.2);
+  assert.equal(await iss.setTle(tle, now), true);
+  iss.update(now, new Quaternion());
+  const lines = iss.group.children.filter((child) => child.isLine);
+  const points = iss.group.children.filter((child) => child.isPoints);
+  assert.equal(lines.length, 4, "orbit behind and ahead, ground behind and ahead");
+  assert.equal(lines.filter((line) => line.visible).length, 2, "not selected: the orbit only");
+  iss.setSelected(true);
+  iss.update(now + 1000, new Quaternion());
+  assert.equal(lines.filter((line) => line.visible).length, 4);
+  assert.equal(points[0].visible, true, "a mark every ten minutes");
+  for (const line of lines) {
+    const array = line.geometry.attributes.position.array;
+    assert.ok([...array].every(Number.isFinite) && array.some((value) => value !== 0), "drawn, no holes");
+  }
+  // The ground track lies on the globe, just above the clouds.
+  const ground = lines[3].geometry.attributes.position.array;
+  const radius = Math.hypot(ground[0], ground[1], ground[2]);
+  assert.ok(Math.abs(radius - 3.2 * 1.016) < 1e-3, `on the ground (${radius})`);
+  if (!hadDocument) delete globalThis.document;
+});

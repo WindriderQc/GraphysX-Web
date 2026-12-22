@@ -170,13 +170,16 @@ export function createRealSky(radius = 1500): RealSky {
   const disposables: { dispose(): void }[] = [glow];
 
   const starGeometry = new BufferGeometry();
-  const starPositions = new Float32Array(STARS.length * 3);
   const starColours = new Float32Array(STARS.length * 3);
   STARS.forEach(([, , , mag], index) => {
     const level = Math.max(0.35, Math.min(1, 1.15 - mag * 0.28));
     starColours.set([level, level, level * 1.04], index * 3);
   });
-  starGeometry.setAttribute("position", new Float32BufferAttribute(starPositions, 3));
+  // Float32BufferAttribute copies the array it is given: the positions are written into the
+  // attribute's own array (until 22 Dec they went to a copy, and the named stars' points all sat
+  // at the centre, unseen; only their labels and figures showed).
+  starGeometry.setAttribute("position", new Float32BufferAttribute(new Float32Array(STARS.length * 3), 3));
+  const starPositions = starGeometry.attributes.position.array as Float32Array;
   starGeometry.setAttribute("color", new Float32BufferAttribute(starColours, 3));
   const starMaterial = new PointsMaterial({ size: 9, sizeAttenuation: false, map: glow, vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending });
   const starPoints = new Points(starGeometry, starMaterial);
