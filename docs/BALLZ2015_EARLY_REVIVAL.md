@@ -70,7 +70,8 @@ donne une seconde entrée. La scène présente les éléments suivants.
 Les positions des planètes diffèrent de la révision Scene3D déjà accessible
 dans Voie Lactée. La rotation terrestre est reprise au rythme de référence
 60 Hz et l'orbite de la Lune conserve son rayon 8. Les cartes planétaires
-du StockRoom déjà disponibles servent de présentation. Les fichiers
+du StockRoom déjà disponibles servent de présentation. Le ciel Clear Night
+chargé par le C++ est choisi pour la visite des planètes. Les fichiers
 EarthCloudsMapHigh.png et bush1.X réclamés dans le C++ restent à retrouver.
 Les nuages, la transparence, le cadrage, et le sol de récupération sous
 les cubes constituent des adaptations. Le banc ouvre en pause pour

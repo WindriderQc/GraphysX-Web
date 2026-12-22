@@ -10,7 +10,7 @@ import { frameBallz2015Early } from "./ballz2015-early-scene";
 export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost, id: ArchiveWorldId): () => void {
   const worldId = host.api.state()?.world.id;
   const panel = document.createElement("details");
-  panel.className = "gx-archive-workbench";
+  panel.className = id === "ballz2015-early" ? "gx-archive-workbench gx-archive-workbench--early" : "gx-archive-workbench";
   panel.open = innerWidth > 760;
   const summary = document.createElement("summary"); summary.textContent = `${ARCHIVE_WORLD_LABELS[id]} · vues et provenance`;
   const controls = document.createElement("div"); controls.className = "gx-archive-controls";
@@ -163,7 +163,7 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
     }
   };
   const style = document.createElement("style");
-  style.textContent = `.gx-archive-workbench{position:fixed;z-index:35;top:78px;left:260px;width:min(620px,calc(100vw - 590px));box-sizing:border-box;padding:9px 12px;border:1px solid #9dc6cf66;border-radius:12px;background:#0b1e2ded;color:#e0ebef;font:12px/1.45 var(--gx-font)}.gx-archive-workbench summary{cursor:pointer;min-height:28px;font-weight:700}.gx-archive-controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.gx-archive-controls button{min-height:38px;border:1px solid #8ebbbf66;border-radius:7px;padding:6px 10px;background:#183746;color:#e0f5f1;font:inherit;cursor:pointer}.gx-archive-controls button[aria-pressed=true]{background:#b0e9d7;color:#143233}.gx-archive-controls button:disabled{opacity:.4}.gx-archive-controls button:focus-visible{outline:2px solid white}.gx-archive-evidence{margin:8px 0 0;color:#b8cbd0}@media(max-width:900px){.gx-archive-controls button{min-height:44px;min-width:44px}.gx-archive-workbench{left:12px;right:12px;top:76px;width:auto;max-height:32dvh;overflow:auto}}`;
+  style.textContent = `.gx-archive-workbench{position:fixed;z-index:35;top:78px;left:260px;width:min(620px,calc(100vw - 590px));box-sizing:border-box;padding:9px 12px;border:1px solid #9dc6cf66;border-radius:12px;background:#0b1e2ded;color:#e0ebef;font:12px/1.45 var(--gx-font)}.gx-archive-workbench--early{top:170px;width:min(480px,calc(100vw - 590px))}.gx-archive-workbench summary{cursor:pointer;min-height:28px;font-weight:700}.gx-archive-controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.gx-archive-controls button{min-height:38px;border:1px solid #8ebbbf66;border-radius:7px;padding:6px 10px;background:#183746;color:#e0f5f1;font:inherit;cursor:pointer}.gx-archive-controls button[aria-pressed=true]{background:#b0e9d7;color:#143233}.gx-archive-controls button:disabled{opacity:.4}.gx-archive-controls button:focus-visible{outline:2px solid white}.gx-archive-evidence{margin:8px 0 0;color:#b8cbd0}@media(max-width:900px){.gx-archive-controls button{min-height:44px;min-width:44px}.gx-archive-workbench{left:12px;right:12px;top:76px;width:auto;max-height:32dvh;overflow:auto}.gx-archive-workbench--early{top:152px}}`;
   const dispose = (): void => { if (disposed) return; disposed = true; unsubscribe(); cleanups.forEach(cleanup => cleanup()); panel.remove(); style.remove(); };
   const unsubscribe = host.world.subscribeEvents(refresh);
   panel.append(summary, controls, note); container.append(style, panel); refresh(); sourceCamera();

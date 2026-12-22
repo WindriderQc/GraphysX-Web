@@ -88,7 +88,7 @@ export function buildBallz2015Early(): AgentWorldDefinition {
   for (let row = 0; row < pile.rows; row++) {
     const [x, y, z] = pile.base;
     for (let column = 0; column <= row; column++) {
-      entities.push(cube("early-pile-" + row + "-" + column, "Triangle", [
+      entities.push(cube("early-pile-" + row + "-" + column, "Triangle " + (row + 1) + "." + (column + 1), [
         x - pile.size * row / 2 + column * pile.size, y + (pile.rows - row) * pile.size, z,
       ], pile.size, "zack", pile.mass));
     }
@@ -126,7 +126,7 @@ export function buildBallz2015Early(): AgentWorldDefinition {
   // The surviving Media/Anneaux.xml from the companion backup is a draft.
   // Keep its 60 original placements visible without assigning a race target.
   for (const [index, point] of rings.find(entry => entry.id === "draft")!.points.entries()) {
-    entities.push({ id: "early-ring-" + index, type: "sphere", label: "Anneau · table XML",
+    entities.push({ id: "early-ring-" + index, type: "sphere", label: "Anneau " + (index + 1) + " · XML",
       transform: { position: reflect(point) }, geometry: { radius: .05 },
       material: { color: "#ffff00", emissive: "#9e7a00", emissiveIntensity: .35 },
       tags: [tag, "companion-xml-draft"] });
@@ -134,7 +134,7 @@ export function buildBallz2015Early(): AgentWorldDefinition {
   return {
     schema: "graphysx.agent-world/v2", id: BALLZ2015_EARLY_ID, label: "BallZ2015 · le premier banc C++",
     environment: {
-      background: "#10283c", sky: "skyx",
+      background: "#10283c", sky: "clearnight",
       envelope: { cameraFar: 420, fogNear: 130, fogFar: 360 },
       ground: { visible: false, grid: false, size: 100, color: "#243546", gridColor: "#496174" },
     },
@@ -144,6 +144,6 @@ export function buildBallz2015Early(): AgentWorldDefinition {
 
 export function frameBallz2015Early(host: PlatformHost, view: "overview" | "bench" | "planets" = "overview"): void {
   if (view === "bench") host.frameView([27, 23, 36], [0, 2, -6], 0);
-  else if (view === "planets") host.frameView([5, 30, 49], [-21, 15, 0], 0);
+  else if (view === "planets") host.frameView([-47, 22, 55], [-21, 15, 0], 0);
   else host.frameView([58, 55, 75], [2, 6, -18], 0);
 }
