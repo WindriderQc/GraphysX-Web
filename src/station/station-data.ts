@@ -305,8 +305,10 @@ export function machineShape(satellite: Pick<OrbitSatellite, "scope" | "hostId">
  * grey wireframes (seventh headset test, "it comes back thirty seconds at a time").
  */
 export const ORBIT_HOLD_MS = 180_000;
-/** A run stays lit this long after it starts, whenever the reading arrives (D1: "within the minute"). */
+/** A run stays lit this long after the scene first sees it (D1: "within the minute"). */
 export const RUN_GLOW_MS = 60_000;
+/** How long a job that is due waits at the hand for Core to list its run. */
+export const RECEIPT_WAIT_MS = 120_000;
 
 /**
  * Merge a new reading over the last one for the same job. A reading never takes a job backward in
@@ -322,5 +324,13 @@ export function holdReading(previous: OrbitSatellite | null, reading: OrbitSatel
   const time = (value: string | null) => (value ? Date.parse(value) : Number.NaN);
   const newerRun = time(merged.lastRunAt) > time(previous.lastRunAt);
   if (!merged.nextRunAt && previous.nextRunAt && !newerRun) merged = { ...merged, nextRunAt: previous.nextRunAt };
+  // Core moves a job's next run forward up to a minute before it lists the run itself (measured
+  // 22 Dec: Empreintes des médias ran 03:31:53, next run moved at once, the run listed ~03:32:50).
+  // Read raw, the satellite jumped on without lighting, then lit far from the hand. While its due
+  // time is fresh (RECEIPT_WAIT_MS) and no newer run has come in, it keeps waiting at the hand.
+  const due = time(previous.nextRunAt);
+  if (!newerRun && Number.isFinite(due) && due <= nowMs && nowMs - due < RECEIPT_WAIT_MS && time(merged.nextRunAt) > due) {
+    merged = { ...merged, nextRunAt: previous.nextRunAt };
+  }
   return merged;
 }
