@@ -125,7 +125,8 @@ export function gpuFor(status: GpuStatus | null, hostId: string, index: number):
 
 // ---------------------------------------------------------------- orbits (lot NVR-C5)
 
-export type OrbitResult = "success" | "failure" | "missed" | "unknown";
+/** `fenced`: a run with an uncertain outcome that Core holds until an operator reconciles it. */
+export type OrbitResult = "success" | "failure" | "missed" | "fenced" | "unknown";
 export type OrbitSatellite = {
   id: string;
   name: string;
@@ -140,7 +141,7 @@ export type OrbitSatellite = {
 export type OrbitLivePayload = { contract: "agentx.orbit-live/v1"; generatedAt: string; expiresAt: string; satellites: OrbitSatellite[] };
 
 const instant = (value: unknown): value is string => typeof value === "string" && Number.isFinite(Date.parse(value));
-const RESULTS = new Set(["success", "failure", "missed", "unknown"]);
+const RESULTS = new Set(["success", "failure", "missed", "fenced", "unknown"]);
 
 /** Core's `agentx.orbit-live/v1` (enveloped or not). Refuses anything off-contract. */
 export function parseOrbitLive(input: unknown): OrbitLivePayload | null {
@@ -257,6 +258,18 @@ export function clockFraction(satellite: Pick<OrbitSatellite, "cadenceSeconds" |
   const remaining = Math.min(period, Math.max(0, due - nowMs));
   return { fraction: 1 - remaining / period, late: false };
 }
+/**
+ * How a satellite looks. D1: "a job that fails or misses its run shows without searching".
+ * A missed run and a fenced job carry no execution, yet must not look like a job never seen.
+ */
+export type SatelliteLook = OrbitResult | "unobserved" | "stale" | "late";
+export function satelliteLook(satellite: Pick<OrbitSatellite, "observed" | "lastResult">, late: boolean, status: string): SatelliteLook {
+  if (status !== "available") return "stale";
+  if (satellite.lastResult === "missed" || satellite.lastResult === "fenced") return satellite.lastResult;
+  if (!satellite.observed) return "unobserved";
+  return late && satellite.lastResult === "success" ? "late" : satellite.lastResult;
+}
+
 /** Ring radius, in model units: every job sits on the ring of its frequency (the clock). */
 export function orbitRadius(satellite: Pick<OrbitSatellite, "scope" | "cadenceSeconds">): number {
   return ringRadius(clockRing(satellite.cadenceSeconds));

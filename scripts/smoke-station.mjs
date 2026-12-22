@@ -182,7 +182,7 @@ try {
   const sats = await page.evaluate(() => window.graphysxStation.state().satellites);
   assert.equal(sats.count, 6);
   assert.equal(sats.status, "available");
-  assert.deepEqual(sats.byResult, { success: 2, failure: 1, unobserved: 3 });
+  assert.deepEqual(sats.byResult, { success: 2, failure: 1, missed: 1, unobserved: 2 }, "a missed run is not a job never seen (D1)");
   assert.equal(sats.flashing, 0, "a satellite seen for the first time does not flash");
   // D1: a newer run of a known job lights its satellite (Core lists a run once it has finished).
   const later = new Date(Date.parse(generatedAt) + 30_000).toISOString();

@@ -5,7 +5,7 @@ import {
 } from "three";
 import {
   CLOCK_RINGS, clockFraction, clockRing, DEVX_CLOCK, FLEET_CLOCK, holdReading, idHash, machineShape, RUN_GLOW_MS, ringColour,
-  ringRadius, STATION_CLOCK, type ClockSize, type OrbitResult, type OrbitSatellite,
+  ringRadius, satelliteLook, STATION_CLOCK, type ClockSize, type OrbitSatellite, type SatelliteLook,
 } from "./station-data";
 
 /**
@@ -27,10 +27,11 @@ import {
  *
  * Everything is drawn in the station model's frame: x across, +y toward the observer, +z up.
  */
-const COLOURS: Record<OrbitResult | "unobserved" | "stale" | "late", string> = {
+const COLOURS: Record<SatelliteLook, string> = {
   success: "#35d6b0",
   failure: "#ff667a",
   missed: "#ffb13b",
+  fenced: "#ffb13b",
   late: "#ffb13b",
   unknown: "#9aa8be",
   unobserved: "#6f7a90",
@@ -247,7 +248,7 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
 
   function paint(entry: Live): void {
     const { satellite } = entry;
-    const key = viewStatus !== "available" ? "stale" : !satellite.observed ? "unobserved" : entry.late && satellite.lastResult === "success" ? "late" : satellite.lastResult;
+    const key = satelliteLook(satellite, entry.late, viewStatus);
     colour.set(COLOURS[key]);
     entry.material.emissive.copy(colour);
     entry.material.wireframe = key === "unobserved" || key === "stale";
@@ -362,7 +363,8 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
       const byResult: Record<string, number> = {};
       let late = 0;
       for (const entry of live.values()) {
-        const key = !entry.satellite.observed ? "unobserved" : entry.satellite.lastResult;
+        const key = entry.satellite.lastResult === "missed" || entry.satellite.lastResult === "fenced" || entry.satellite.observed
+          ? entry.satellite.lastResult : "unobserved";
         byResult[key] = (byResult[key] ?? 0) + 1;
         if (entry.late) late += 1;
       }

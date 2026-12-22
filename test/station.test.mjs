@@ -622,3 +622,17 @@ test("station: every job reads how often it runs", async () => {
   assert.ok(ringRadius(CLOCK_RINGS.length - 1, STATION_CLOCK) < 0.5);
   assert.ok(ringRadius(0, FLEET_CLOCK) > 1.5);
 });
+
+test("D1: a missed run or a fenced job shows amber, never as a job never seen", async () => {
+  const { parseOrbitLive: parse, satelliteLook } = await importBrowserModule(new URL("../src/station/station-data.ts", import.meta.url));
+  const at = "2026-12-22T04:00:00.000Z";
+  const fenced = { id: "operations:relay", name: "Relais", scope: "fleet", hostId: null, cadenceSeconds: 60, observed: false, lastRunAt: null, lastResult: "fenced", nextRunAt: null };
+  const parsed = parse({ contract: "agentx.orbit-live/v1", generatedAt: at, expiresAt: at, satellites: [fenced] });
+  assert.equal(parsed.satellites[0].lastResult, "fenced", "Core's fenced result is accepted");
+  assert.equal(parse({ contract: "agentx.orbit-live/v1", generatedAt: at, expiresAt: at, satellites: [{ ...fenced, lastResult: "stuck" }] }), null, "other values stay refused");
+  assert.equal(satelliteLook(fenced, false, "available"), "fenced");
+  assert.equal(satelliteLook({ observed: false, lastResult: "missed" }, false, "available"), "missed");
+  assert.equal(satelliteLook({ observed: false, lastResult: "unknown" }, false, "available"), "unobserved");
+  assert.equal(satelliteLook({ observed: true, lastResult: "success" }, true, "available"), "late");
+  assert.equal(satelliteLook(fenced, false, "stale"), "stale", "an expired view greys everything");
+});
