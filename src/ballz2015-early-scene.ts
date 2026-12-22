@@ -34,8 +34,8 @@ function planets(): AgentWorldEntityDefinition[] {
       id: "early-planet-" + planet.name.toLowerCase(), label: planet.name, type: "sphere",
       transform: { position },
       geometry: { radius: planet.radius, radialSegments: 48 },
-      material: { color: "#ffffff", texture: { id: planet.texture }, roughness: 1, metalness: 0,
-        ...(clouds ? { opacity: .34 } : {}) },
+      material: { color: "#ffffff", texture: { id: clouds ? "earth-clouds-alpha" : planet.texture }, roughness: 1, metalness: 0 },
+      ...(clouds ? { castShadow: false, receiveShadow: false } : {}),
       ...(planet.spin ? { behaviors: [{ type: "spin", axis: "y", speedDegrees: -planet.spin }] } : moon ? {
         behaviors: [{ type: "orbit", axis: "y", center: [-10, 0, 0], radius: 8,
           speedDegrees: 3, phaseDegrees: Math.atan2(position[2], position[0] + 10) * 180 / Math.PI }],

@@ -129,10 +129,18 @@ test("the earlier BallZ2015 host preserves the distinct C++ composition and nati
   assert.equal(scene.entities.filter(object => object.id.startsWith("early-pile-")).length, 21);
   assert.deepEqual(entity("early-planet-mars").transform.position, [-25,15,0]);
   assert.equal(entity("early-planet-mars").geometry.radius, 12);
+  assert.equal(entity("early-planet-earthclouds").material.texture.id, "earth-clouds-alpha");
+  const { buildArchiveMilkyWay } = await importBrowserModule(new URL("../src/archive-milkyway.ts", import.meta.url));
+  const milkyWay = buildArchiveMilkyWay("archive-voie-lactee");
+  assert.equal(milkyWay.entities.find(object => object.id === "voie-lactee-clouds").material.texture.id, "earth-clouds-alpha");
+  const clouds = json("scripts/fixtures/prototypes/archive-cloud-alpha.json"), png = read("public" + clouds.url);
+  assert.equal(createHash("sha256").update(png).digest("hex"), clouds.sha256);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20), png[25]], [2048, 1024, 6]);
   assert.equal(entity("early-airplane-carrier").behaviors[0].speed, 4);
   assert.equal(scene.joints.length, 1);
   assert.equal(source.corridorMatches, 0);
   const published = new Set((await productAssetManifest()).files);
+  assert.ok(published.has(clouds.url));
   for (const model of source.models) {
     const payload = json("public" + model.url);
     assert.equal(payload.bounds, undefined, "Native vertices must retain their authored origin");

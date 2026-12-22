@@ -1,0 +1,11 @@
+{
+  "source": "StockRoom/Galaxy/EarthCloudsLowRes.png",
+  "sourceSha256": "04ced4bddda82641357bf3ef9f99864daf66cf87e0719bc5bb328bb4ec38ea37",
+  "size": [
+    2048,
+    1024
+  ],
+  "method": "White RGB with alpha equal to each original luminance byte; no resize or threshold.",
+  "url": "/assets/archives/milky-way/earth-clouds-alpha.png",
+  "sha256": "96277fe4ad14a8c6aa48d081b33a387a62bcbd6376200c7707c15e592f087e73"
+}

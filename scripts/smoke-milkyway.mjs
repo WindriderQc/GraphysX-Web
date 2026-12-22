@@ -132,8 +132,12 @@ try {
   console.log("\n# archive-voie-lactee");
   const definition = buildArchiveMilkyWay("archive-voie-lactee");
   await page.evaluate((scene) => window.__GRAPHYSX__.create(scene), definition);
-  // The cloud map is 7.4 MB, so give the loader real time before asserting it arrived.
-  await page.waitForTimeout(2500);
+  await page.waitForFunction(() => {
+    const cloud = window.__GRAPHYSX_HOST__.world.getEntityObject("voie-lactee-clouds");
+    let loaded = false;
+    cloud?.traverse(object => { if (object.isMesh && object.material.map?.name === "GraphysXTexture:earth-clouds-alpha") loaded = true; });
+    return loaded;
+  });
 
   const state = await page.evaluate(() => {
     const live = window.__GRAPHYSX__.state();
@@ -165,13 +169,26 @@ try {
     check(`${body}: the browser fetched ${pathname} successfully`,
       typeof status === "number" && status >= 200 && status < 400, { status: status ?? "never requested" });
   }
+  const cloudAlpha = await page.evaluate(() => {
+    let material;
+    window.__GRAPHYSX_HOST__.world.getEntityObject("voie-lactee-clouds").traverse(object => { if (object.isMesh) material = object.material; });
+    const image = material.map.image, canvas = document.createElement("canvas");
+    canvas.width = image.width; canvas.height = image.height;
+    const context = canvas.getContext("2d");context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let clear = 0, covered = 0, partial = 0;
+    for (let i = 3; i < pixels.length; i += 4) { if (pixels[i] === 0) clear++; else if (pixels[i] === 255) covered++; else partial++; }
+    return { width: canvas.width, height: canvas.height, clear, covered, partial, transparent: material.transparent, depthWrite: material.depthWrite, opacity: material.opacity };
+  });
+  check("the rendered sphere has transparent gaps and partial cloud coverage at full material opacity",
+    cloudAlpha.width === 2048 && cloudAlpha.height === 1024 && cloudAlpha.clear > 0 && cloudAlpha.covered > 0 && cloudAlpha.partial > 0 && cloudAlpha.transparent && !cloudAlpha.depthWrite && cloudAlpha.opacity === 1, cloudAlpha);
 
   // ---- 3. The recovered numbers ---------------------------------------------------------
   console.log("\n# recovered geometry");
   const authored = Object.fromEntries(definition.entities.filter((e) => e.id).map((e) => [e.id, e]));
   const BODIES = [
     ["voie-lactee-earth", "earth", "earth-surface"],
-    ["voie-lactee-clouds", "clouds", "earth-clouds"],
+    ["voie-lactee-clouds", "clouds", "earth-clouds-alpha"],
     ["voie-lactee-moon", "moon", "moon"],
     ["voie-lactee-mars", "mars", "mars"],
     ["voie-lactee-venus", "venus", "venus"],
@@ -352,8 +369,8 @@ try {
   check("the vignette survives export -> load with its stage, tilt, maps and orbit intact",
     roundTrip.reloadedEntities === state.count && roundTrip.sky === "clearnight" &&
     near(roundTrip.stageScale[0], K.stage.scale, 1e-6) && near(roundTrip.tilt[2], K.earth.tiltDegrees, 1e-3) &&
-    roundTrip.earthTexture === "earth-surface" && roundTrip.cloudTexture === "earth-clouds" &&
-    roundTrip.cloudOpacity < 1 &&
+    roundTrip.earthTexture === "earth-surface" && roundTrip.cloudTexture === "earth-clouds-alpha" &&
+    roundTrip.cloudOpacity === 1 &&
     roundTrip.moonOrbit !== null && near(roundTrip.moonOrbit.radius, K.moon.orbitRadius, 1e-9) &&
     near(roundTrip.moonOrbit.speedDegrees, K.moon.orbitDegreesPerSecond, 1e-9) &&
     near(roundTrip.moonOrbit.phaseDegrees, K.moon.orbitPhaseDegrees, 1e-6),

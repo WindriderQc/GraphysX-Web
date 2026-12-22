@@ -73,8 +73,10 @@ dans Voie Lactée. La rotation terrestre est reprise au rythme de référence
 du StockRoom déjà disponibles servent de présentation. Le ciel Clear Night
 chargé par le C++ est choisi pour la visite des planètes. Les fichiers
 EarthCloudsMapHigh.png et bush1.X réclamés dans le C++ restent à retrouver.
-Les nuages, la transparence, le cadrage, et le sol de récupération sous
-les cubes constituent des adaptations. Le banc ouvre en pause pour
+La couverture alpha des nuages reprend chaque pixel de luminance de la carte
+StockRoom EarthCloudsLowRes.png. Le [manifeste de conversion](../scripts/fixtures/prototypes/archive-cloud-alpha.json)
+conserve les empreintes et les dimensions. Les matériaux, le cadrage et le sol
+de récupération sous les cubes sont adaptés. Le banc ouvre en pause pour
 permettre d'examiner les poses et de lancer la simulation. Les callbacks
 de score et de fin de boucle propres à cette révision n'ont pas encore
 été transformés en parcours dédié. Le repère NoWhere conserve sa pose

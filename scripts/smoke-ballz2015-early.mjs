@@ -27,6 +27,12 @@ async function ready() {
       api.query({ ids: ["early-ref-model"] })[0]?.physics?.collider?.effective === "convex-hull" &&
       api.query({ ids: ["early-finish"] })[0]?.physics?.collider?.effective === "trimesh";
   }, worldId);
+  await page.waitForFunction(() => {
+    const cloud = window.__GRAPHYSX_HOST__.world.getEntityObject("early-planet-earthclouds");
+    let ready = false;
+    cloud?.traverse(object => { if (object.isMesh && object.material.map?.name === "GraphysXTexture:earth-clouds-alpha") ready = object.material.transparent && !object.material.depthWrite; });
+    return ready;
+  });
   await page.locator(".gx-studio-simple:not([hidden])").waitFor();
 }
 
@@ -59,13 +65,14 @@ async function measure() {
       flyers: byPrefix("early-flyer-").length, column: byPrefix("early-column-").length,
       pile: byPrefix("early-pile-").length, planets: byPrefix("early-planet-").length, rings: byPrefix("early-ring-").length,
       referenceSize: bounds("early-ref-model"), finishSize: bounds("early-finish"),
-      joints: state.joints.length, before, after,
+      joints: state.joints.length, cloudTexture: state.entities.find(entity => entity.id === "early-planet-earthclouds").material.texture.id, before, after,
     };
   });
 }
 function check(result) {
   assert.deepEqual([result.flyers, result.column, result.pile, result.planets, result.rings], [8, 10, 21, 5, 60]);
   assert.equal(result.joints, 1);
+  assert.equal(result.cloudTexture, "earth-clouds-alpha");
   assert.ok(result.referenceSize.every(size => size > 1.99 && size < 2.08), JSON.stringify(result.referenceSize));
   assert.ok(Math.min(...result.finishSize) < .009 && Math.max(...result.finishSize) > .5);
   assert.ok(result.before.column - result.after.column > .1);

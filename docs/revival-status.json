@@ -125,14 +125,16 @@
       "sourceStudies": 8,
       "modelReferences": 10,
       "exactRuntimeTextures": 6,
+      "atmelDebugMarkers": 100,
       "discovered": [
         "Slide1 Atmel (566 vertices/552 triangles) differs from the StockRoom revision (282/556).",
         "SlideBumpGridTex is a distinct UV/vertex export; SlideLong1 is an existing Level1 alias and Pipe1 belongs to FlightX.",
         "Scaling down gravity allowed the solver to sleep in mid-air; the modern accelerated drop keeps native poses and tests an independent free-fall control.",
-        "BallZ2015 Level1.TVM is a distinct study of 460 vertices, 276 triangles and 23 source material slots. Three byte-locked textures bind to its groups. Level.TVM and Level4.TVM match Level.Steps and Level.Slides; the two levelhole exports match the full 528-triangle World1 master."
+        "BallZ2015 Level1.TVM is a distinct study of 460 vertices, 276 triangles and 23 source material slots. Three byte-locked textures bind to its groups. Level.TVM and Level4.TVM match Level.Steps and Level.Slides; the two levelhole exports match the full 528-triangle World1 master.",
+        "Anneau.cpp constructs 100 yellow spheres of radius 20. Level.cpp assigns positions (10i, 100-i, 10i) in native world space. The Atmel view includes every marker, the source chase offset and the XYZ speed HUD."
       ],
       "remaining": [
-        "Native input is incomplete and the 100 rings are debug placeholders, not a recovered race.",
+        "Native input is incomplete. The debug markers have no confirmed pickup or finish rule. Rapier time and camera smoothing remain current adaptations.",
         "Unhosted studies still have no proven native spawn/camera/objective. StockRoom uses its earlier compact adapted export."
       ],
       "verification": [
@@ -612,13 +614,15 @@
       "implementation": "src/ballz2015-early-scene.ts",
       "discovered": [
         "The sibling BallZ2015.vcxproj references the earlier active SetupScene: 8 flyers, two reference cubes, 10 column boxes and 21 pile boxes, Finish, AirplaneLP and 5 planets at their 2015 poses.",
-        "The referenced BlenderRefBox3ds.TVM and RefCube.TVM bytes are identical. The finish plate and the reference model keep their native pivots and the original override textures. Corridor.TVM is a separate 12-triangle commented study."
+        "The referenced BlenderRefBox3ds.TVM and RefCube.TVM bytes are identical. The finish plate and the reference model keep their native pivots and the original override textures. Corridor.TVM is a separate 12-triangle commented study.",
+        "StockRoom/Galaxy/EarthCloudsLowRes.png supplies all 2048 by 1024 cloud coverage samples. The derived RGBA map restores per-pixel transparency in this composition and Voie Lactée."
       ],
       "remaining": [
-        "The source bush1.X and EarthCloudsMapHigh.png remain unresolved. The companion draft ring table, illumination, catch floor and the cloud presentation are explicit current choices; the earlier score/finish loop remains to be qualified."
+        "The source bush1.X and exact EarthCloudsMapHigh.png remain unresolved. Cloud alpha uses the recovered low-resolution coverage. The companion draft ring table, illumination and catch floor are current choices. The earlier score/finish loop remains to be qualified."
       ],
       "verification": [
         "scripts/vendor-ballz2015-early.mjs",
+        "scripts/vendor-archive-cloud-alpha.py",
         "test/gate-world1-revival.test.mjs",
         "scripts/smoke-ballz2015-early.mjs"
       ]

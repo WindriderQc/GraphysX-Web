@@ -7,6 +7,8 @@ export type AgentWorldTextureDescriptor = {
   category: AgentWorldTextureCategory;
   description: string;
   defaultRepeat: [number, number];
+  /** The map's embedded alpha is meaningful even when the material opacity is 1. */
+  alpha?: boolean;
   /** Provenance. Curated entries name their archive; runtime imports name their datalake path. */
   source: string;
 };
@@ -239,6 +241,16 @@ export const GRAPHYSX_AGENT_WORLD_TEXTURES = [
     description: "Cloud layer for Earth, meant as a translucent shell over the surface map.",
     defaultRepeat: [1, 1],
     source: "GraphysX archive"
+  },
+  {
+    id: "earth-clouds-alpha",
+    label: "Earth Clouds · alpha",
+    url: "/assets/archives/milky-way/earth-clouds-alpha.png",
+    category: "nature",
+    description: "Transparent cloud coverage reconstructed pixel for pixel from the archived grayscale map.",
+    defaultRepeat: [1, 1],
+    alpha: true,
+    source: "StockRoom/Galaxy/EarthCloudsLowRes.png (derived alpha)"
   },
   {
     id: "earth-surface",

@@ -29,9 +29,9 @@ import type { AgentWorldTextureId } from "./agent-world-textures";
  * are **defined** by their textures … the v2 texture registry carries `earth` and nothing
  * else, so Mars, Venus, the Moon and the cloud shell would ship as flat coloured balls and
  * the scene's entire fidelity claim would evaporate."* `moon`, `mars`, `venus`,
- * `earth-clouds` and `earth-surface` are now registered in `agent-world-textures.ts`,
- * pointing at the same `/assets/archives/milky-way/*.jpg` bytes the legacy module loaded by
- * hand. The blocker is gone, and every body is addressed by registry id rather than by URL.
+ * `earth-clouds-alpha` and `earth-surface` are now registered in `agent-world-textures.ts`.
+ * The surfaces use recovered JPEGs, and the cloud layer uses the archived StockRoom
+ * coverage map as pixel alpha. Every body is addressed by registry id.
  *
  * ## An honest classification, kept from the archive
  *
@@ -445,12 +445,11 @@ function voieLactee(): AgentWorldDefinition {
           emissiveIntensity: 0.2,
           roughness: 1,
           metalness: 0,
-          // See the `cloud-shell-has-no-alpha` deviation: the recovered map is a JPEG of
-          // white cloud on black with no alpha channel, and v2 has no additive blend, so the
-          // shell is a uniform-opacity overlay. Kept low so the surface map still reads.
-          opacity: 0.34,
-          texture: { id: "earth-clouds" },
+          // The reconstructed alpha comes directly from the StockRoom luminance map.
+          texture: { id: "earth-clouds-alpha" },
         },
+        castShadow: false,
+        receiveShadow: false,
         behaviors: [{ id: "clouds-spin", type: "spin", axis: "y", speedDegrees: CLOUD_SPIN_DEGREES_PER_SECOND }],
         // Nothing in the archive was clickable. This is authored, and it earns its place:
         // the two Earth maps are the whole reason the surface/shell split exists, and being
@@ -587,7 +586,7 @@ export const ARCHIVE_MILKYWAY_SCENES: readonly ArchiveMilkyWayScene[] = [
       ],
       graduatedTextures: [
         { texture: "earth-surface", archiveFile: "Galaxy/earthgood.jpg", body: "Earth" },
-        { texture: "earth-clouds", archiveFile: "Galaxy/EarthClouds.jpg", body: "Earth cloud shell" },
+        { texture: "earth-clouds-alpha", archiveFile: "StockRoom/Galaxy/EarthCloudsLowRes.png (derived alpha)", body: "Earth cloud shell" },
         { texture: "moon", archiveFile: "Galaxy/MoonMap.jpg", body: "Moon" },
         { texture: "mars", archiveFile: "Galaxy/MarsMap.jpg", body: "Mars" },
         { texture: "venus", archiveFile: "Galaxy/VenusMap.jpg", body: "Venus" },
@@ -608,7 +607,7 @@ export const ARCHIVE_MILKYWAY_SCENES: readonly ArchiveMilkyWayScene[] = [
         "The 23-degree Earth tilt from the 2017 rebuild (`->mesh->RotateZ(23)`), which the 2015 source had commented out.",
         "The Earth's 0.02 deg/update spin and the clouds' 0.06 — 1.2 and 3.6 deg/s at 60 Hz, an exact 1:3 ratio.",
         "The Moon's orbit: radius 8.0, retrograde at -3 deg/s (`-0.003f * fTimeElapsed`, milliseconds), around the Earth's position, holding the Moon's authored y = 14 one unit below the Earth's centre.",
-        "Every body addressed by its recovered map: earth-surface, earth-clouds, moon, mars and venus resolve to the same /assets/archives/milky-way/*.jpg bytes the legacy module loaded by hand.",
+        "Earth-surface, moon, mars and venus resolve to the recovered JPEGs. The cloud coverage preserves every luminance sample from the archived 2048 × 1024 map.",
         "The classification. This ships as a five-body vignette, not as a star field and not as a solar system — the correction the census entry was written to make.",
       ],
       inferred: [
@@ -627,8 +626,8 @@ export const ARCHIVE_MILKYWAY_SCENES: readonly ArchiveMilkyWayScene[] = [
         "Heliocentric orbits for Mars and Venus. There is no sun in the record, no barycentre, and no orbital element for anything but the Moon — the four planets sit at fixed authored positions in a row. Putting Mars and Venus on orbits would ship a solar system under the archive's name when the archive's own census entry exists to say this is not one. This is the single largest gap between what was asked for and what shipped, and it is deliberate.",
         "A sun body. Same reason: the study has five objects and none of them is a star. The key light is the honest form of an absent star; an emissive sphere would be a sixth body nobody authored.",
         "`EarthNight.jpg`. The 2015 constructor loads it into `iEarthNightTex` and never binds it to anything — the record's own `earthNightTextureLoadedButUnused: true`. A v2 material has one texture slot and no day/night terminator shader, so there is nowhere to put it even if the archive had used it.",
-        "The 2015 profile's positions (Earth/clouds at z = 0, Moon at (-8, 14, -10), Mars at -25, Venus at -35). Both profiles are in the record; shipping both would be two near-identical scenes, and the 2017 profile is the one whose asset binding the record calls exact (`graphysx2017AllExact: true`). The 2015 numbers stay in the record, unshipped.",
-        "`cTV_BLEND_COLOR` and `SetAlphaTest(true, 255)` on the cloud shell. The record's own `renderingUnknowns` says TV3D's blend modes have no exact three.js binding, and v2 materials expose opacity and nothing else.",
+        "The 2015 profile's positions (Earth/clouds at z = 0, Moon at (-8, 14, -10), Mars at -25, Venus at -35) belong to the separately restored BallZ2015 early constructor.",
+        "Exact TV3D `cTV_BLEND_COLOR` and `SetAlphaTest(true, 255)` semantics. The Web coverage map uses standard alpha blending.",
         "The archive's Venus pointer bug (`clMars = ...back()` executed twice, so `clVenus` is never assigned). It is a fact about the source, preserved here as a record; reproducing a null pointer is not a scene feature.",
         "Newton physics bodies. Every `CL3DObject` here was constructed with a `NewtonWorld*`, but nothing in the update routine reads a body — the motion is direct transform assignment. Giving these spheres rigid bodies would add simulation the archive did not run.",
       ],
@@ -682,15 +681,12 @@ export const ARCHIVE_MILKYWAY_SCENES: readonly ArchiveMilkyWayScene[] = [
           "orbit's y = 14.",
       },
       {
-        code: "cloud-shell-has-no-alpha",
+        code: "cloud-shell-reconstructed-alpha",
         detail:
-          "The 2015 source loads `EarthCloudsMapHigh.png` with `cTV_COLORKEY_USE_ALPHA_CHANNEL` and alpha-tests " +
-          "it; the recovered and registered asset is `earth-clouds.jpg` — white cloud on black, 8192x4096, no " +
-          "alpha channel. v2 materials expose opacity and no blend mode, so the shell is a uniform-opacity " +
-          "overlay: the black inter-cloud regions do not vanish, they darken the surface beneath them. Opacity " +
-          "is held at 0.34, which is the point found by looking at renders where the clouds are legible and the " +
-          "recovered surface map still reads through. This is the largest visual loss in the scene, and it is a " +
-          "missing alpha channel, not a rebuild decision.",
+          "The 2015 constructor uses per-pixel alpha; the 2017 one uses the cloud JPEG and TV3D color blending. " +
+          "The exact EarthCloudsMapHigh.png is still missing. StockRoom's 2048x1024 EarthCloudsLowRes.png supplies " +
+          "the cloud coverage directly: white RGB, alpha from every grayscale byte. The Web alpha blend preserves " +
+          "clear sky between clouds and serves as an approximation of the 2017 color blend.",
       },
       {
         code: "shadows-disabled",
