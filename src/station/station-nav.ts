@@ -28,8 +28,14 @@ export const STATION_PITCH_MAX = 1.25;
 // to see the whole face.
 // Ninth headset test: with the fleet the span doubled and the eye could no longer come close.
 // The eye may now come right up to (and through) any part of the fleet; a pick only frames it.
-// Tenth headset test: stepping back stopped at 1.6 times the start distance; now three times.
-export const STATION_DISTANCE = { min: 0.02, max: 6, start: 2 };
+// Tenth headset test: stepping back stopped at 1.6 times the start distance; now four times.
+export const STATION_DISTANCE = { min: 0.02, max: 6, start: 1.5 };
+/**
+ * The resting view of the fleet (22 Dec, "a camera angle that helps a clean visual"): a little to
+ * the side and above, so the clock stands on open sky, the Earth passes above it and the network's
+ * board reads beside it.
+ */
+export const STATION_VIEW = { yaw: -0.3, lift: 0.35 };
 
 export interface NavPose {
   position: Vector3;
@@ -154,8 +160,8 @@ export function createNavigator(options: {
       focus = "station";
       atHome = false;
       const framed = stationCentre ? framedWithEarth(stationCentre) : { yaw: stationYaw, pitch: 0.12 };
-      yaw = framed.yaw;
-      pitch = framed.pitch;
+      yaw = framed.yaw + STATION_VIEW.yaw;
+      pitch = clamp(framed.pitch + STATION_VIEW.lift, STATION_PITCH_MIN, STATION_PITCH_MAX);
       distance = stationDistance.start;
       return true;
     },

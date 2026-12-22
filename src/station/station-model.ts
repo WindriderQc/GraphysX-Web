@@ -371,13 +371,17 @@ export function createStationModel(): StationModel {
     modules.set(id, { id, halo, anchor });
   };
 
-  // The gateway column, above UGFrank, in the order Yanik gave (22 Dec): the Internet's dish, the
-  // Fizz router, the Pi-hole, the first Deco unit and its switch.
-  const DISH = new Vector3(0, 0, 1.33);
-  const ROUTER = new Vector3(0, 0, 1.19);
-  const GATE = new Vector3(0, 0, 1.06);
-  const DECO_MAIN = new Vector3(0, 0, 0.9);
-  const DECO_SECOND = new Vector3(0, 0, -0.72);
+  // The network stands apart (22 Dec: "the network must be dissociated from the hosts and their
+  // orbits"): its own board beside the clock, past the outer ring, a little behind the fleet's
+  // plane. No cable crosses an orbit; each machine appears on the board as a small marker in its
+  // shape's colour. The gateway column, in the order Yanik gave: the Internet's dish, the Fizz
+  // router, the Pi-hole, then the two Deco units, each with its switch and what it wires.
+  const NET = new Vector3(-3.0, -0.2, 0); // Seen from the default framing: right of the clock, on open sky.
+  const DISH = NET.clone().add(new Vector3(0, 0, 1.15));
+  const ROUTER = NET.clone().add(new Vector3(0, 0, 0.9));
+  const GATE = NET.clone().add(new Vector3(0, 0, 0.65));
+  const DECO_MAIN = NET.clone().add(new Vector3(0, 0, 0.3));
+  const DECO_SECOND = NET.clone().add(new Vector3(0, 0, -0.5));
   const dish = new Group();
   dish.position.copy(DISH);
   const bowl = new Mesh(keep(new SphereGeometry(0.1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 3.2)), mat(new MeshStandardMaterial({ color: "#e6eaf2", roughness: 0.35, metalness: 0.3, side: DoubleSide })));
@@ -433,7 +437,7 @@ export function createStationModel(): StationModel {
   // The two Deco units talk over their mesh: a faint dotted beam down the far side.
   {
     const points: number[] = [];
-    for (let t = 0; t <= 1.0001; t += 0.05) points.push(-1.6 * Math.sin(Math.PI * t) * 0.12, -0.05, DECO_MAIN.z + (DECO_SECOND.z - DECO_MAIN.z) * t);
+    for (let t = 0; t <= 1.0001; t += 0.05) points.push(NET.x - Math.sin(Math.PI * t) * 0.19, NET.y - 0.05, DECO_MAIN.z + (DECO_SECOND.z - DECO_MAIN.z) * t);
     const geometry = keep(new BufferGeometry());
     geometry.setAttribute("position", new Float32BufferAttribute(points, 3));
     const mesh = new LineSegments(geometry, mat(new LineBasicMaterial({ color: "#7fd8ff", transparent: true, opacity: 0.35 })));
@@ -445,35 +449,37 @@ export function createStationModel(): StationModel {
   // and UGSmall.
   const WIRED: Readonly<Record<string, "main" | "second">> = { ugbrutal: "main", ps5: "main", tv: "main", ugfrank: "second", ugalien: "second", pit: "second", ugsmall: "second" };
   const port = (which: "main" | "second") => (which === "main" ? switchMain : switchSecond);
-  for (const host of ["ugfrank", "ugalien", "ugbrutal"] as const) {
-    // Into the top of a station from borne 1 above, into its foot from borne 2 below.
-    const { length } = FLEET_LAYOUT[host];
-    const end = WIRED[host] === "main"
-      ? at(host).add(new Vector3(0, 0, length / 2 + (host === "ugalien" ? 0.24 : 0.12)))
-      : at(host).add(new Vector3(0, 0, -length / 2 - (host === "ugfrank" ? 0.14 : 0.01)));
-    bridge(port(WIRED[host]), end);
-  }
   // devX is a VM on UGBrutal: docked, not cabled to a switch.
   bridge(at("ugbrutal").add(new Vector3(0, 0, -0.18)), at("devx").add(new Vector3(0, 0, 0.1)), 0.01);
 
-  // The rest of the wired kit, beside its switch: the PS5 and the TV next to borne 1 (up, toward
-  // UGBrutal), OctoPi and UGSmall in the bottom row by borne 2 (clear of devX under UGBrutal).
-  const wiredKit: { id: string; name: string; at: Vector3; build: () => Mesh }[] = [
-    { id: "ps5", name: "PlayStation 5", at: new Vector3(0.4, 0, DECO_MAIN.z + 0.02), build: () => new Mesh(keep(new BoxGeometry(0.03, 0.06, 0.09)), mat(new MeshStandardMaterial({ color: "#f4f6fa", roughness: 0.4 }))) },
-    { id: "tv", name: "TV Sony", at: new Vector3(0.66, 0, DECO_MAIN.z + 0.02), build: () => new Mesh(keep(new BoxGeometry(0.13, 0.012, 0.075)), dark) },
-    { id: "pit", name: "OctoPi · PI-T", at: new Vector3(-0.36, 0, DECO_SECOND.z), build: () => new Mesh(keep(new BoxGeometry(0.05, 0.034, 0.05)), hull) },
-    { id: "ugsmall", name: "UGSmall · cuisine", at: new Vector3(-0.72, 0, DECO_SECOND.z), build: () => new Mesh(keep(new BoxGeometry(0.06, 0.05, 0.06)), hull) },
-  ];
-  wiredKit.forEach((kit) => {
-    const spot = kit.at;
-    const mesh = kit.build();
-    mesh.name = `eco-node:${kit.id}`;
-    mesh.position.copy(spot);
-    group.add(mesh);
-    if (ECOSYSTEM_NODES.some((node) => node.id === kit.id)) haloOn(kit.id, mesh);
-    label(kit.name, spot.clone().add(new Vector3(0, 0.02, -0.085)));
-    bridge(port(WIRED[kit.id]), spot, 0.008);
-  });
+  // What each switch wires, listed to its right on the board. The hosts are small markers in their
+  // shape's colour (their halos stay on the stations); the rest is the kit itself, with its halo.
+  const marker = (id: string) => new Mesh(keep(new BoxGeometry(0.05, 0.03, 0.05)), mat(new MeshStandardMaterial({ color: RING_COLOURS[id] ?? "#dfe3ea", emissive: RING_COLOURS[id] ?? "#000000", emissiveIntensity: 0.35, roughness: 0.5 })));
+  const wiredKit: Record<string, { name: string; build: () => Mesh }> = {
+    ugbrutal: { name: `UGBrutal ${MACHINE_GLYPHS.ugbrutal}`, build: () => marker("ugbrutal") },
+    ps5: { name: "PlayStation 5", build: () => new Mesh(keep(new BoxGeometry(0.03, 0.06, 0.09)), mat(new MeshStandardMaterial({ color: "#f4f6fa", roughness: 0.4 }))) },
+    tv: { name: "TV Sony", build: () => new Mesh(keep(new BoxGeometry(0.13, 0.012, 0.075)), dark) },
+    ugfrank: { name: `UGFrank ${MACHINE_GLYPHS.ugfrank}`, build: () => marker("ugfrank") },
+    ugalien: { name: `UGAlien ${MACHINE_GLYPHS.ugalien}`, build: () => marker("ugalien") },
+    pit: { name: "OctoPi · PI-T", build: () => new Mesh(keep(new BoxGeometry(0.05, 0.034, 0.05)), hull) },
+    ugsmall: { name: "UGSmall · cuisine", build: () => new Mesh(keep(new BoxGeometry(0.06, 0.05, 0.06)), hull) },
+  };
+  for (const which of ["main", "second"] as const) {
+    const deco = which === "main" ? DECO_MAIN : DECO_SECOND;
+    Object.keys(WIRED).filter((id) => WIRED[id] === which).forEach((id, row) => {
+      const kit = wiredKit[id];
+      const spot = new Vector3(NET.x + 0.42, NET.y, deco.z + 0.1 - row * 0.13);
+      const mesh = kit.build();
+      mesh.position.copy(spot);
+      group.add(mesh);
+      if (!FLEET_LAYOUT[id]) {
+        mesh.name = `eco-node:${id}`;
+        if (ECOSYSTEM_NODES.some((node) => node.id === id)) haloOn(id, mesh);
+      }
+      label(kit.name, spot.clone().add(new Vector3(0.24, 0.02, 0)), 0.3);
+      bridge(port(which), spot.clone().add(new Vector3(-0.04, 0, 0)), 0.006);
+    });
+  }
 
   // On Wi-Fi: no cable, drifting slowly around the second Deco.
   const wireless = ECOSYSTEM_NODES.filter((node) => node.kind === "edge" && !WIRED[node.id] && node.id !== "piusb");
@@ -483,25 +489,25 @@ export function createStationModel(): StationModel {
     pod.name = `eco-node:${node.id}`;
     group.add(pod);
     haloOn(node.id, pod);
-    drifters.push({ pod, phase: (index / Math.max(1, wireless.length)) * Math.PI * 2 + 0.6, radius: 0.3 + index * 0.05 });
+    drifters.push({ pod, phase: (index / Math.max(1, wireless.length)) * Math.PI * 2 + 0.6, radius: 0.18 + index * 0.04 });
   });
-  const driftCentre = DECO_SECOND.clone();
+  const driftCentre = DECO_SECOND.clone().add(new Vector3(-0.05, 0, -0.5));
   const placeDrifters = (elapsed: number) => {
     for (const drifter of drifters) {
       const angle = drifter.phase + elapsed * 0.05;
-      drifter.pod.position.set(driftCentre.x + Math.cos(angle) * drifter.radius, 0.06 + Math.sin(angle * 2) * 0.03, driftCentre.z + Math.sin(angle) * drifter.radius * 0.45);
+      drifter.pod.position.set(driftCentre.x + Math.cos(angle) * drifter.radius, driftCentre.y + 0.06 + Math.sin(angle * 2) * 0.03, driftCentre.z + Math.sin(angle) * drifter.radius * 0.45);
       drifter.pod.rotation.z = angle;
     }
   };
   placeDrifters(0);
 
-  // Spare hardware, no role yet: dim wireframe pods, low on the left, out of the way.
+  // Spare hardware, no role yet: dim wireframe pods, at the foot of the network board.
   const spares = ECOSYSTEM_NODES.filter((node) => node.kind === "spare" && !WIRED[node.id]);
   const wire = mat(new LineBasicMaterial({ color: "#5b6478", transparent: true, opacity: 0.3 }));
   spares.forEach((node, index) => {
     const box = new LineSegments(keep(new EdgesGeometry(keep(new BoxGeometry(0.04, 0.04, 0.04)))), wire);
     box.name = `eco-node:${node.id}`;
-    box.position.set(-1.0 + (index % 3) * 0.06, 0, -0.95 - Math.floor(index / 3) * 0.06);
+    box.position.set(NET.x + 0.3 + (index % 3) * 0.06, NET.y, -1.35 - Math.floor(index / 3) * 0.06);
     group.add(box);
   });
 

@@ -204,7 +204,7 @@ test("Core endpoint labels cannot invalidate the other hosts' GPU readings", () 
 
 // ---------------------------------------------------------------- NVR-C6/C7: gestures and navigation
 const { yawDelta, pinchScale, pickByAngle, ease, relativeWords, cadenceWords, twoHandStep, palmFacesHead } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
-const { createNavigator, DIVE_SECONDS, STATION_DISTANCE, PITCH_MIN, PITCH_MAX, STATION_PITCH_MIN, STATION_PITCH_MAX } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
+const { createNavigator, DIVE_SECONDS, STATION_DISTANCE, STATION_VIEW, PITCH_MIN, PITCH_MAX, STATION_PITCH_MIN, STATION_PITCH_MAX } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
 
 test("a hand sweeping around the head gives a signed yaw, and none too close to the axis", () => {
   const front = new Vector3(0, 0, -0.4);
@@ -269,7 +269,9 @@ test("the dive takes two eased seconds, darkens the edges, and arrives facing th
   assert.equal(pose.fade, 0);
   const offset = pose.position.clone().sub(inputs.stationCentre);
   assert.ok(Math.abs(offset.length() - STATION_DISTANCE.start) < 1e-9, "at the start distance");
-  assert.ok(Math.abs(Math.atan2(offset.y, Math.hypot(offset.x, offset.z)) - 0.12) < 1e-9, "barely above: the station is ahead, not underfoot");
+  // 22 Dec: the resting view is lifted a little (STATION_VIEW), so the clock reads from above.
+  assert.ok(Math.abs(Math.atan2(offset.y, Math.hypot(offset.x, offset.z)) - (0.12 + STATION_VIEW.lift)) < 1e-9, "a little above: the station ahead, the clock seen from slightly over");
+  assert.ok(0.12 + STATION_VIEW.lift < 0.6, "still ahead, not underfoot");
   // Facing the station: the rig's forward (-Z turned by yaw) points at it horizontally.
   const forward = new Vector3(-Math.sin(pose.yaw), 0, -Math.cos(pose.yaw));
   const toStation = inputs.stationCentre.clone().sub(pose.position).setY(0).normalize();
@@ -532,10 +534,12 @@ test("Retour walks the views back; approaches keep the Earth behind the subject;
   assert.equal(nav.dive(stationAt), true);
   nav.settle();
   let pose = nav.update(0.016, inputs);
-  // The eye is beyond the station, away from the Earth: looking at the station, the Earth is behind it.
+  // The eye is beyond the station, away from the Earth. 22 Dec: the resting view is turned and
+  // lifted a little (STATION_VIEW), so the Earth stays in the frame beside the station, not behind it.
   const toStation = stationAt.clone().sub(pose.position).normalize();
   const toEarth = earthCentre.clone().sub(pose.position).normalize();
-  assert.ok(toStation.dot(toEarth) > 0.95, `Earth behind the station (${toStation.dot(toEarth)})`);
+  const apart = Math.acos(toStation.dot(toEarth));
+  assert.ok(apart > 0.1 && apart < 0.6, `Earth in the frame beside the station (${apart.toFixed(2)} rad apart)`);
   assert.equal(nav.canGoBack(), true);
   assert.equal(nav.back(), true);
   nav.settle();
