@@ -202,6 +202,11 @@ function setOrbitState(value: unknown): boolean {
 }
 let gpuStatus: GpuStatus | null = null;
 let gpuReceivedAt: number | null = null;
+/** Whether an object and all its parents are visible. */
+function shownInWorld(object: Object3D): boolean {
+  for (let node: Object3D | null = object; node; node = node.parent) if (!node.visible) return false;
+  return true;
+}
 function applyLive(): void {
   const view = live.view();
   for (const id of station.moduleIds) {
@@ -604,7 +609,8 @@ function aimAt(origin: Vector3, direction: Vector3): AimResult {
     }
     for (const id of station.moduleIds) {
       const anchor = station.anchorOf(id);
-      if (!anchor) continue;
+      // A service pod is only a target while its district is open (the eye close to its machine).
+      if (!anchor || !shownInWorld(anchor)) continue;
       const position = anchor.getWorldPosition(new Vector3());
       const host = STATION_GPUS[id] !== undefined;
       small.push({ mode: "module", target: id, position, size: (host ? 0.2 : 0.06) * stationScale, name: ecoNode(id)?.name ?? id, candidate: { position, maxAngle: host ? 0.12 : 0.07 } });
@@ -840,9 +846,21 @@ function moduleCard(id: string): ScreenCard {
 }
 
 function openModule(id: string, by: XRHandedness | "api"): boolean {
-  if (!station.anchorOf(id)) return false;
+  const anchor = station.anchorOf(id);
+  if (!anchor) return false;
   screen.openCard(`module:${id}`, moduleCard(id));
   screenHeldBy = by;
+  // A machine picked from the fleet: the view comes to it (22 Dec: "selecting an element just puts
+  // the camera at a nice distance; then full control"), close enough that its district opens.
+  if (STATION_GPUS[id] !== undefined && nav.focus() === "station" && !nav.moving()) {
+    const at = anchor.getWorldPosition(new Vector3());
+    station.group.getWorldPosition(stationCentre);
+    pivotOffset.copy(at).sub(stationCentre);
+    if (nav.reframe(rig.position, at)) {
+      const unit = anchor.getWorldScale(new Vector3()).x;
+      nav.zoom(rig.position.distanceTo(at) / (0.8 * unit));
+    }
+  }
   return true;
 }
 
@@ -1546,7 +1564,7 @@ window.graphysxStation = {
     earth: earth.status(),
     frozenAt: frozenAt === null ? null : new Date(frozenAt).toISOString(),
     subsolar: { latDeg: Number(subsolar.latDeg.toFixed(3)), lonDeg: Number(subsolar.lonDeg.toFixed(3)) },
-    station: { modules: station.moduleIds.length, reactors: station.reactors(), live: live.view()?.status ?? "none", pollCore },
+    station: { modules: station.moduleIds.length, reactors: station.reactors(), districts: station.districts(), live: live.view()?.status ?? "none", pollCore },
     satellites: satellites.summary(),
     nav: nav.snapshot(),
     intro: Number((introElapsed / INTRO_SECONDS).toFixed(3)),
