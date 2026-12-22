@@ -63,6 +63,8 @@ type Live = {
   late: boolean;
   /** When this job's reading last carried an observation (for holdReading). */
   observedSeenMs: number | null;
+  /** When the scene first saw this job's latest run: its minute of light counts from here. */
+  litAtMs: number | null;
 };
 
 export interface StationSatellites {
@@ -280,6 +282,7 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
       flash: 0,
       late: false,
       observedSeenMs: null,
+      litAtMs: null,
     };
   }
 
@@ -327,7 +330,15 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
         const reading = holdReading(existing?.satellite ?? null, satellite, clockNow, entry.observedSeenMs);
         if (satellite.observed) entry.observedSeenMs = clockNow;
         const runMs = reading.lastRunAt ? Date.parse(reading.lastRunAt) : null;
-        if (existing && runMs !== null && (entry.lastRunMs === null || runMs > entry.lastRunMs)) entry.flash = 1;
+        const newer = runMs !== null && (entry.lastRunMs === null || runMs > entry.lastRunMs);
+        if (existing && newer) {
+          // Lit from the moment the scene sees the run, not from its start: Core can list a run a
+          // minute late, and the headset's clock need not agree with Core's.
+          entry.flash = 1;
+          entry.litAtMs = clockNow;
+        } else if (!existing && runMs !== null && clockNow - runMs < RUN_GLOW_MS) {
+          entry.litAtMs = runMs;
+        }
         entry.lastRunMs = runMs;
         entry.satellite = reading;
         paint(entry);
@@ -398,7 +409,7 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
         // Two lights: the flash is the burst of a newly seen run (summary().flashing counts it); the
         // glow keeps any run lit for its first minute by its start time, even when its satellite
         // was just built or came back after a gap, so a real run is never missed.
-        const since = entry.lastRunMs === null ? Number.POSITIVE_INFINITY : nowMs - entry.lastRunMs;
+        const since = entry.litAtMs === null ? Number.POSITIVE_INFINITY : nowMs - entry.litAtMs;
         const glow = since >= 0 && since < RUN_GLOW_MS ? 1 - since / RUN_GLOW_MS : 0;
         entry.flash = Math.max(0, entry.flash - seconds / 4);
         const light = Math.max(entry.flash, glow * 0.6);

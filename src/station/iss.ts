@@ -156,6 +156,9 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17, imageU
       const geometry = new PlaneGeometry(width, width * (248 / 623));
       const material = new MeshBasicMaterial({ map, transparent: true, alphaTest: 0.05, side: DoubleSide, depthWrite: false });
       const picture = new Mesh(geometry, material);
+      // Drawn after the clouds and the atmosphere (renderOrder 1 and 2), which otherwise wash it
+      // out whenever the Earth is behind it (eighth headset test).
+      picture.renderOrder = 4;
       for (const child of [...body.children]) if (child !== tag) child.visible = false;
       body.add(picture);
       pictureMode = true;

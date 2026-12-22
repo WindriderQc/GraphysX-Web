@@ -153,8 +153,9 @@ export function createEarth(options: { radius?: number; sunDirection: Vector3 })
   atmosphere.renderOrder = 2;
   group.add(atmosphere);
 
-  // The home light: Québec City, a small warm point that breathes slowly.
-  const homeMaterial = new MeshBasicMaterial({ color: "#ffd38a", transparent: true, blending: AdditiveBlending, depthWrite: false });
+  // The home light: Québec City, a small point that breathes slowly. Cyan, not warm: a warm point
+  // was lost among the city lights at night (eighth headset test).
+  const homeMaterial = new MeshBasicMaterial({ color: "#3ff4ff", transparent: true, blending: AdditiveBlending, depthWrite: false });
   const home = new Mesh(new SphereGeometry(radius * 0.011, 16, 12), homeMaterial);
   home.name = "Station.HomeLight";
   home.position.copy(earthFixedVector(HOME.latDeg, HOME.lonDeg).multiplyScalar(radius * 1.003));

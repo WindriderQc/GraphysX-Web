@@ -596,3 +596,19 @@ test("station: a reading never takes a job backward in time", async () => {
   assert.deepEqual(holdReading(seen, scheduled, now, now), scheduled);
   assert.deepEqual(holdReading(null, gap, now, null), gap);
 });
+
+test("station: a due job waits at the hand until Core lists its run", async () => {
+  const { holdReading, RECEIPT_WAIT_MS } = await importBrowserModule(new URL("../src/station/station-data.ts", import.meta.url));
+  // Measured 22 Dec: Core moved the next run at once and listed the run itself a minute later.
+  const due = "2026-12-22T03:31:00.000Z";
+  const before = { id: "operations:agentx-media-fingerprints", name: "Empreintes des médias", scope: "host", hostId: "ugfrank", cadenceSeconds: 1800, observed: true, lastRunAt: "2026-12-22T03:01:13.476Z", lastResult: "success", nextRunAt: due };
+  const moved = { ...before, nextRunAt: "2026-12-22T04:01:00.000Z" };
+  const now = Date.parse("2026-12-22T03:32:03Z");
+  assert.equal(holdReading(before, moved, now, now).nextRunAt, due, "it waits at the hand");
+  const listed = { ...moved, lastRunAt: "2026-12-22T03:31:53.481Z" };
+  assert.deepEqual(holdReading(before, listed, now, now), listed, "the run arrives: it leaves the hand");
+  // A skipped occurrence (no run ever listed) moves on once the wait is over.
+  assert.equal(holdReading(before, moved, Date.parse(due) + RECEIPT_WAIT_MS + 1, now).nextRunAt, moved.nextRunAt);
+  // Not yet due: a new next time is taken as it comes.
+  assert.equal(holdReading(before, moved, Date.parse(due) - 60_000, now).nextRunAt, moved.nextRunAt);
+});
