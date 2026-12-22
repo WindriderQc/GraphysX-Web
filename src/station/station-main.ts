@@ -1570,6 +1570,7 @@ window.graphysxStation = {
     activeHz,
     rateNote,
     earth: earth.status(),
+    earthMaps: earth.mapWidths(),
     frozenAt: frozenAt === null ? null : new Date(frozenAt).toISOString(),
     subsolar: { latDeg: Number(subsolar.latDeg.toFixed(3)), lonDeg: Number(subsolar.lonDeg.toFixed(3)) },
     station: { modules: station.moduleIds.length, reactors: station.reactors(), districts: station.districts(), live: live.view()?.status ?? "none", pollCore },
