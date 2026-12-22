@@ -241,6 +241,8 @@ export function createNavigator(options: {
     distanceLimits: () => limitsNow(),
     /** Skip the transition in progress (a page opened directly at the station). */
     settle() { transition = null; },
+    /** Forget the way back (the entry scene's own jumps are not the viewer's). */
+    forget() { history.length = 0; },
     /** Advance and return the pose to apply this frame. */
     update(seconds: number, inputs: NavInputs): NavPose {
       if (focus === "iss" && !inputs.issCentre) {

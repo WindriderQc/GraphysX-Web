@@ -381,7 +381,24 @@ camera.add(veil);
 const INTRO_SECONDS = 8;
 const introWanted = params.get("intro") !== "0";
 let introElapsed = introWanted ? 0 : INTRO_SECONDS;
-function restartIntro(): void { if (introWanted) introElapsed = 0; }
+// D1, first headset test: the entry wanted "a slight camera move, a framing closer to the
+// station". It opens on the station while the Sun rises and the satellites light, then the usual
+// two-second jump (edges darkened, comfort-tested) brings the eye back to the seat. Any gesture
+// during the entry keeps the viewer where they are.
+const INTRO_RETURN_AT = 7.6;
+let introReturn = false;
+function restartIntro(): void {
+  if (!introWanted) return;
+  introElapsed = 0;
+  introReturn = !viewStation;
+  if (introReturn) {
+    station.group.updateWorldMatrix(true, false);
+    nav.dive(station.group.getWorldPosition(stationCentre));
+    nav.settle();
+  }
+}
+function userTookOver(): void { introReturn = false; }
+restartIntro();
 function applyIntro(seconds: number): number {
   introElapsed = Math.min(INTRO_SECONDS, introElapsed + seconds);
   const t = introElapsed;
@@ -393,6 +410,10 @@ function applyIntro(seconds: number): number {
   sunlight.intensity = 2.6 * (0.15 + 0.85 * sweep);
   sun.group.position.copy(sunNow).multiplyScalar(700);
   satellites.setReveal((t - 4) / 3.5);
+  if (introReturn && t >= INTRO_RETURN_AT) {
+    introReturn = false;
+    if (nav.focus() === "station" && !nav.moving()) { nav.surface(); nav.forget(); }
+  }
   return 1 - ease(t / 1.6);
 }
 
@@ -845,6 +866,7 @@ function onXrAction(event: VrInputAction): void {
   }
   if (event.cancelled) return;
   if (holds.has(event.handedness)) return; // Trigger and grip of one controller: the first wins.
+  userTookOver();
   if (systemGesture(event.source)) { systemPinches += 1; return; }
   if (event.ray.visible) {
     event.ray.getWorldPosition(rayOrigin);
@@ -924,6 +946,7 @@ function readControllers(seconds: number): void {
     if (source.hand || !pad || source.handedness === "none") continue;
     const x = stickValue(pad.axes[2]);
     const y = stickValue(pad.axes[3]);
+    if (x || y) userTookOver();
     if (!nav.moving()) {
       if (source.handedness === "right" && (x || y)) nav.orbit(-x * STICK_TURN * seconds, y * STICK_CLIMB * seconds);
       if (source.handedness === "left" && y) nav.zoom(Math.exp(-y * STICK_ZOOM * seconds));
@@ -933,6 +956,7 @@ function readControllers(seconds: number): void {
       const down = !!pad.buttons[index]?.pressed;
       if (down && !pressedButtons.has(key)) {
         pressedButtons.add(key);
+        userTookOver();
         const action = faceButton(source.handedness, index);
         if (action === "hide-dashboard") dashboardHidden = !dashboardHidden;
         else if (action) pressNavButton(action);
@@ -964,6 +988,7 @@ function setMouse(event: PointerEvent): void {
 }
 renderer.domElement.addEventListener("pointerdown", (event) => {
   if (renderer.xr.isPresenting || event.button !== 0) return;
+  userTookOver();
   setMouse(event);
   drag = { x: event.clientX, y: event.clientY, at: performance.now(), moved: 0 };
   renderer.domElement.setPointerCapture(event.pointerId);
@@ -995,6 +1020,7 @@ renderer.domElement.addEventListener("pointerleave", () => { mouseInside = false
 renderer.domElement.addEventListener("wheel", (event) => {
   if (renderer.xr.isPresenting) return;
   event.preventDefault();
+  userTookOver();
   nav.zoom(Math.exp(-event.deltaY * 0.0012));
 }, { passive: false });
 window.addEventListener("keydown", (event) => {
@@ -1004,6 +1030,7 @@ window.addEventListener("keydown", (event) => {
   const action = keyAction(event.key);
   if (!action) return;
   event.preventDefault();
+  userTookOver();
   if (action.kind === "orbit") nav.orbit(action.yaw, action.pitch);
   else if (action.kind === "zoom") nav.zoom(action.factor);
   else if (action.kind === "close") closeSatellite();
@@ -1318,7 +1345,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
       pinAt = stationCentre.clone().addScaledVector(cardRight.normalize(), CARD_RIGHT);
       pinAt.y += CARD_ABOVE;
     }
-    if (subject) screen.place(subject, camera, pinAt); else closeSatellite();
+    if (subject) screen.place(subject, camera, pinAt, nav.moving()); else closeSatellite();
   }
   updateHighlights();
 
