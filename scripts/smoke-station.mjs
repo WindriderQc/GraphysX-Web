@@ -53,8 +53,9 @@ try {
   assert.ok(second.frames > first.frames, "the frame loop keeps running");
   assert.equal(second.lot, "NVR-C7");
   // Scale and real sky (after the first headset test): the Earth far and planet-sized, the Moon
-  // in true proportion, the station a model; ArtX's stars, figures and four planets placed.
-  assert.deepEqual(second.scale, { earthRadius: 24, earthDistance: 126, moonRadius: 6.552, stationSpan: 3.4 });
+  // in true proportion, the fleet a model (one station per machine since the eighth headset
+  // test, so a wider span); ArtX's stars, figures and four planets placed.
+  assert.deepEqual(second.scale, { earthRadius: 24, earthDistance: 126, moonRadius: 6.552, stationSpan: 7.2 });
   assert.equal(second.sky.figures, 5);
   assert.ok(second.sky.stars >= 60);
   assert.deepEqual(second.sky.planets.map((planet) => planet.id), ["venus", "mars", "jupiter", "saturn"]);
@@ -305,20 +306,10 @@ try {
   assert.equal(demoState.satellites.count, 10);
   assert.equal(demoState.satellites.status, "available");
   assert.ok(demoState.station.reactors.every((reactor) => reactor.label !== "Sans télémétrie"), "demo reactors are lit");
-  // Machine moons: every demo job that belongs to a machine circles it; a run lights the beam.
-  assert.equal(demoState.satellites.moons, 6);
+  // The fleet (eighth headset test): a clock per machine that has jobs, and the fleet's own.
+  assert.deepEqual(demoState.satellites.clocks, ["fleet", "ugalien", "ugbrutal", "ugfrank"]);
   assert.equal(await page.evaluate(() => window.graphysxStation.pulseSatellite("demo:modeles")), true);
   assert.equal(await page.evaluate(() => window.graphysxStation.pulseSatellite("nope")), false);
-  // Job and machine, linked (seventh headset test): each machine wears an emblem in its jobs'
-  // shape, and opening a job draws its tether to the machine it runs on.
-  assert.equal(demoState.satellites.emblems, 3, "UGFrank, UGAlien and UGBrutal each show their emblem");
-  assert.equal(demoState.satellites.tethered, null);
-  assert.equal(await page.evaluate(() => window.graphysxStation.openSatellite("demo:modeles")), true);
-  await page.waitForFunction(() => window.graphysxStation.state().satellites.tethered === "ugalien", null, { timeout: SMOKE_TIMEOUT });
-  await page.waitForTimeout(300);
-  await page.screenshot({ path: path.join(ART, "station-demo-tether.png") });
-  await page.evaluate(() => window.graphysxStation.closeSatellite());
-  await page.waitForFunction(() => window.graphysxStation.state().satellites.tethered === null, null, { timeout: SMOKE_TIMEOUT });
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(ART, "station-demo.png") });
   out.demo = demoState.satellites;

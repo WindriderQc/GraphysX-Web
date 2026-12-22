@@ -50,7 +50,7 @@ import { createEarth } from "./earth";
 import { FrameMeter } from "./frame-meter";
 import { earthOrientation, subsolarPoint, type SubsolarPoint } from "./sun-position";
 import { createStationModel, STATION_GPUS } from "./station-model";
-import { createOrbitLiveState, gpuFor, stationLiveCatalog, parseCloudMeta, parseGpuStatus, reactorLook, unwrapCoreEnvelope, type GpuStatus } from "./station-data";
+import { cadenceShort, createOrbitLiveState, gpuFor, stationLiveCatalog, parseCloudMeta, parseGpuStatus, reactorLook, unwrapCoreEnvelope, type GpuStatus } from "./station-data";
 import { createSatellites } from "./satellites";
 import { demoGpus, demoOrbits } from "./station-demo";
 import { createSatelliteScreen, type ScreenCard } from "./satellite-screen";
@@ -122,7 +122,8 @@ const EARTH_DISTANCE = 126;
 const MOON_CLEARANCE = 1.2;
 const MOON_RADIUS = EARTH_RADIUS * 0.273;
 const STATION_WORLD_SCALE = 2;
-const STATION_SPAN = 1.7 * STATION_WORLD_SCALE;
+// The fleet with its great clock (eighth headset test: one station per machine).
+const STATION_SPAN = 3.6 * STATION_WORLD_SCALE;
 /** Where cards show around the station: above it and to the viewer's right, in station spans. */
 const CARD_ABOVE = 0.42 * STATION_SPAN;
 const CARD_RIGHT = 0.45 * STATION_SPAN;
@@ -542,11 +543,9 @@ function aimAt(origin: Vector3, direction: Vector3): AimResult {
   const stationScale = STATION_WORLD_SCALE;
   if (nav.focus() === "station") {
     for (const entry of satellites.targets()) {
-      small.push({ mode: "satellite", target: entry.id, position: entry.position, size: 0.08 * stationScale, name: entry.satellite.name, candidate: { position: entry.position, maxAngle: 0.09 } });
-    }
-    // A machine's moons open the same card as their satellites: the job, seen from its machine.
-    for (const entry of satellites.moonTargets()) {
-      small.push({ mode: "satellite", target: entry.id, position: entry.position, size: 0.04 * stationScale, name: entry.satellite.name, candidate: { position: entry.position, maxAngle: 0.07 } });
+      // Eighth headset test: the name says how often the job runs, since one ring holds a band.
+      const name = `${entry.satellite.name} · ${cadenceShort(entry.satellite.cadenceSeconds)}`;
+      small.push({ mode: "satellite", target: entry.id, position: entry.position, size: 0.06 * stationScale, name, candidate: { position: entry.position, maxAngle: 0.08 } });
     }
     for (const id of station.moduleIds) {
       const anchor = station.anchorOf(id);
@@ -668,8 +667,6 @@ function paintTag(tag: ReturnType<typeof nameTag>, text: string, colour: string)
 }
 function updateHighlights(): void {
   camera.getWorldPosition(highlightEye);
-  // The job a hand points at (or else the job whose card is open) shows its tether to its machine.
-  let linked: string | null = null;
   for (const highlight of highlights) {
     const slot = xrInput.slots.find((entry) => entry.source?.handedness === highlight.handedness);
     let aim: AimResult = { mode: "turn" };
@@ -687,7 +684,6 @@ function updateHighlights(): void {
     }
     const held = holds.get(highlight.handedness);
     if (held && held.mode !== "turn") aim = { ...aim, ...held };
-    if (aim.mode === "satellite" && aim.target) linked = aim.target;
     // Fifth headset test: the ring around a big target hid the Earth behind it, and stayed on a
     // subject whose card was already open. A card's subject now shows neither ring nor name, the
     // Earth only its name, and a ring never spans more than about 11 degrees of view.
@@ -712,9 +708,6 @@ function updateHighlights(): void {
     const tagHeight = distance * 0.045;
     highlight.tag.sprite.scale.set(tagHeight * (512 / 96), tagHeight, 1);
   }
-  const open = screen.shown();
-  if (!linked && open && satellites.targets().some((target) => target.id === open)) linked = open;
-  satellites.setLinked(linked);
 }
 
 /** The station's own card, opened by the dive (fifth headset test: "what am I looking at?"). */
