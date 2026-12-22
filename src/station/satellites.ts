@@ -5,21 +5,20 @@ import {
 } from "three";
 import {
   CLOCK_RINGS, clockRing, clockTarget, FLEET_CLOCK, holdReading, machineShape, RUN_GLOW_MS, ringColour, runGlowMs,
-  ringRadius, satelliteLook, STATION_CLOCK, type ClockSize, type OrbitSatellite, type SatelliteLook,
+  ringRadius, satelliteLook, type ClockSize, type OrbitSatellite, type SatelliteLook,
 } from "./station-data";
 
 /**
- * The satellites, as clocks, one per station of the fleet and one around the whole fleet.
+ * The satellites, on one clock around the whole fleet.
  *
- * Eighth headset test (21 Dec): with a single clock around a single station, nothing said which
- * machine ran a job. Now a job that belongs to a machine circles that machine's own station, on
- * that station's clock; a job of the whole fleet circles the fleet, on the great clock around all
- * the stations. A clock has four rings by frequency (1–5 min, 15–30 min, 1–6 h, a day or more)
- * plus "?" for an unknown cadence, and a hand at twelve o'clock: a satellite leaves the hand when
- * its job runs and goes once round its ring at the job's real pace, back at the hand when it is
- * due. A job past its due time waits on the hand until Core lists its run (holdReading), then
- * lights for a minute and leaves. Jobs due at the same moment no longer hide one another: they
- * step outward on their ring. A job with no place in time waits in a row under its clock.
+ * Tenth headset test (22 Dec): a clock per station copied every ring of time around each machine,
+ * "far too many lines". Now there is one set of time marks, the great clock around all the
+ * stations: four rings by frequency (1–5 min, 15–30 min, 1–6 h, a day or more) plus "?" for an
+ * unknown cadence, and a hand at twelve o'clock. Every job goes on it. A satellite leaves the hand
+ * when its job runs and goes once round its ring at the job's real pace, back at the hand when it
+ * is due. Jobs that share a ring each take a lane, a little tilted: that lane is the only line a
+ * satellite adds, drawn in its machine's colour. A job with no place in time waits in a row under
+ * the clock.
  *
  * The satellite's light says its last run: success teal, failure red (with a flicker), missed or
  * late amber, unobserved a grey wireframe. Its body has its machine's shape (the shape built into
@@ -42,8 +41,6 @@ const COLOURS: Record<SatelliteLook, string> = {
 const HIDDEN_HOSTS = new Set(["devx"]);
 /** The fleet's clock centre (model frame): the middle of the flotilla. */
 const FLEET_CENTRE = new Vector3(0, 0, -0.1);
-/** Station clocks float just in front of their station, clear of its hull, crown and wings. */
-const STATION_CLOCK_FORWARD = 0.14;
 
 type Clock = {
   key: string;
@@ -193,7 +190,7 @@ function buildFace(parent: Group, key: string, centre: Vector3, size: ClockSize,
   return { face, rings, dispose: () => { disposers.forEach((dispose) => dispose()); face.removeFromParent(); } };
 }
 
-export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: string) => Object3D | null): StationSatellites {
+export function createSatellites(stationRoot: Object3D): StationSatellites {
   const group = new Group();
   group.name = "Station.Satellites";
   stationRoot.add(group);
@@ -208,22 +205,8 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
     return clock;
   }
   fleetClock();
-  /** The clock a job goes on: its machine's station when the fleet has one, else the fleet's. */
-  function clockFor(satellite: OrbitSatellite): Clock {
-    const host = satellite.scope === "host" ? satellite.hostId : null;
-    if (!host) return fleetClock();
-    let clock = clocks.get(host);
-    if (clock) return clock;
-    const anchor = anchorOf?.(host);
-    if (!anchor) return fleetClock();
-    // Anchors are children of the station model, as is this group: same frame.
-    const centre = anchor.position.clone().add(new Vector3(0, STATION_CLOCK_FORWARD, 0));
-    const size = STATION_CLOCK;
-    const { face, rings, dispose } = buildFace(group, host, centre, size, false);
-    clock = { key: host, centre, size, scale: 1, face, rings, dispose };
-    clocks.set(host, clock);
-    return clock;
-  }
+  /** The clock a job goes on: there is one, the fleet's (tenth headset test). */
+  function clockFor(_satellite: OrbitSatellite): Clock { return fleetClock(); }
 
   const live = new Map<string, Live>();
   // The scene's clock (it can be set with ?at=), as of the last frame.
@@ -239,7 +222,8 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
     pivot.name = `Satellite:${satellite.id}`;
     pivot.position.copy(clock.centre);
     group.add(pivot);
-    const orbitMaterial = new LineBasicMaterial({ color: clock.key === "fleet" ? "#f3e6b0" : ringColour(satellite), transparent: true, opacity: 0.22, depthWrite: false });
+    // Its own lane is the only line a satellite adds, in its machine's colour.
+    const orbitMaterial = new LineBasicMaterial({ color: ringColour(satellite), transparent: true, opacity: 0.22, depthWrite: false });
     const orbit = new Line(unitCircle, orbitMaterial);
     orbit.name = `Satellite.Orbit:${satellite.id}`;
     pivot.add(orbit);
@@ -341,12 +325,6 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
         }
         const angle = target && entry.shownTurns !== null ? (entry.shownTurns % 1) * Math.PI * 2 : 0;
         places.push({ entry, clock, angle, ring: clockRing(entry.satellite.cadenceSeconds), docked: !target });
-      }
-      // A station's clock draws only the rings its jobs use; the fleet's keeps all of them.
-      for (const clock of clocks.values()) {
-        if (clock.key === "fleet") continue;
-        const used = new Set(places.filter((place) => place.clock === clock && !place.docked && place.entry.pivot.visible).map((place) => place.ring));
-        clock.rings.forEach((line, index) => { line.visible = used.has(index); });
       }
       // Jobs with no place in time wait in a row under their clock, at six.
       const docks = new Map<string, Place[]>();
