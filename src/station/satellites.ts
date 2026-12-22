@@ -1,8 +1,9 @@
 import {
   BoxGeometry, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, FrontSide, Group, Line, LineBasicMaterial,
-  Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, SRGBColorSpace, Vector3, type Object3D,
+  IcosahedronGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, PlaneGeometry,
+  SphereGeometry, SRGBColorSpace, TetrahedronGeometry, TorusGeometry, Vector3, type Object3D,
 } from "three";
-import { CLOCK_RINGS, clockFraction, clockRing, idHash, ringColour, ringRadius, type OrbitResult, type OrbitSatellite } from "./station-data";
+import { CLOCK_RINGS, clockFraction, clockRing, idHash, machineShape, ringColour, ringRadius, type OrbitResult, type OrbitSatellite } from "./station-data";
 
 /**
  * The satellites, as a clock (sixth headset test: "rethink the whole concept").
@@ -18,11 +19,16 @@ import { CLOCK_RINGS, clockFraction, clockRing, idHash, ringColour, ringRadius, 
  * late amber, unobserved a grey wireframe (it never ran under observation, so it has no place in
  * time). Its solar panel carries the colour of its machine. A new run flashes it.
  *
- * Machine moons (the two other concepts, folded in, as Yanik asked): every job that belongs to a
- * machine also has a small moon circling that machine's module, in the same colour as its
- * satellite. Read at the machine, the moons say how its own jobs are doing; read on the clock,
- * the satellites say when they run. When a job runs, a beam of light joins its satellite on
- * the clock to its moon at the machine, so "who ran it" needs no reading.
+ * Machine and job, linked three ways (seventh headset test: "no link between the two at all"):
+ * - a shape per machine: a job's satellite has its machine's shape (UGFrank a cube, UGAlien a
+ *   diamond, UGBrutal a ring, devX a pyramid, the fleet a sphere), and the same shape, larger,
+ *   floats in front of the machine's module as its emblem;
+ * - a tether: pointing at a job, or opening its card, draws a line from its satellite to its
+ *   machine's module;
+ * - moons: each machine job also has a moon on a clock of its own around the module (wide enough
+ *   to clear the platform, its twelve o'clock marked): the moon stands where the satellite does
+ *   on the big clock, so the machine shows which of its jobs is about to run. A run lights a beam
+ *   from the satellite to its moon.
  *
  * Everything is drawn in the station model's frame: the clock face is the model's x–z plane, the
  * model's +z is twelve o'clock and its +y faces the observer (the page stands the model up).
@@ -58,21 +64,38 @@ export interface StationSatellites {
   group: Group;
   update(satellites: OrbitSatellite[], status: "none" | "available" | "stale" | "unavailable"): void;
   tick(seconds: number, nowMs: number): void;
-  summary(): { count: number; byResult: Record<string, number>; status: string; revealed: number; late: number; moons: number };
+  summary(): { count: number; byResult: Record<string, number>; status: string; revealed: number; late: number; moons: number; emblems: number; tethered: string | null };
   /** The satellites a pinch can reach, with their positions in world space (fresh each call). */
   targets(): { id: string; satellite: OrbitSatellite; position: Vector3 }[];
   /** Entry scene: the share of satellites lit, 0 to 1, in a stable order. */
   setReveal(fraction: number): void;
   /** Flash a satellite (and its beam and moon) as if its job had just run. */
   pulse(id: string): boolean;
+  /** The job being pointed at or read: its tether to its machine shows. */
+  setLinked(id: string | null): void;
+  /** The moons a pinch can reach (same ids as their satellites). */
+  moonTargets(): { id: string; satellite: OrbitSatellite; position: Vector3 }[];
   dispose(): void;
 }
 
-const bodyGeometry = new BoxGeometry(0.03, 0.018, 0.018);
-const moonGeometry = new SphereGeometry(0.02, 14, 10);
-/** How far a machine's moons circle from its module, and how fast (radians a second). */
-const MOON_ORBIT = 0.17;
-const MOON_SPEED = 0.35;
+/** A machine's shape: its jobs' satellites, its moons and its emblem share it. */
+const SHAPES: Record<string, () => BufferGeometry> = {
+  ugfrank: () => new BoxGeometry(0.024, 0.024, 0.024),
+  ugalien: () => new OctahedronGeometry(0.018),
+  ugbrutal: () => new TorusGeometry(0.014, 0.005, 8, 20),
+  devx: () => new TetrahedronGeometry(0.02),
+  fleet: () => new IcosahedronGeometry(0.015, 0),
+};
+const shapeCache = new Map<string, BufferGeometry>();
+function shapeGeometry(key: string): BufferGeometry {
+  let geometry = shapeCache.get(key);
+  if (!geometry) { geometry = (SHAPES[key] ?? SHAPES.fleet)(); shapeCache.set(key, geometry); }
+  return geometry;
+}
+/** A machine's own clock: its radius around the module (clear of the platform) and its tilt. */
+const MOON_ORBIT = 0.34;
+/** The moons' clock leans toward the observer so it circles out in front of the platform. */
+const MOON_TILT = 1.1;
 const panelGeometry = new PlaneGeometry(0.05, 0.015);
 
 /** Clockwise from twelve o'clock, as the observer sees the face. */
@@ -156,6 +179,60 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
   stationRoot.add(group);
   const disposeFace = buildFace(group);
   const live = new Map<string, Live>();
+  // Per machine: its emblem, its moons' clock (a faint circle and a tick at twelve) and its tether.
+  type Machine = { emblem: Mesh; emblemMaterial: MeshBasicMaterial; dial: Line; tick: Mesh; tether: Line; tetherMaterial: LineBasicMaterial; packet: Mesh; centre: Vector3 };
+  const machines = new Map<string, Machine>();
+  const dialMaterial = new LineBasicMaterial({ color: "#f3e6b0", transparent: true, opacity: 0.22, depthWrite: false });
+  const tickGeometry = new BoxGeometry(0.006, 0.006, 0.05);
+  const tickMaterial = new MeshBasicMaterial({ color: "#fff4cf", transparent: true, opacity: 0.8, depthWrite: false });
+  let linked: string | null = null;
+  let tetheredHost: string | null = null;
+  // A light runs down the tether, satellite to machine, so a one-pixel line still catches the eye.
+  const packetGeometry = new SphereGeometry(0.012, 10, 8);
+  let packetPhase = 0;
+  function dialPoint(centre: Vector3, angle: number, out: Vector3): Vector3 {
+    // Clockwise from twelve on a circle of the face plane (x across, z up), then leaned toward
+    // the observer (+y) about the x axis: the moons circle out in front of the platform.
+    const across = -Math.sin(angle) * MOON_ORBIT;
+    const up = Math.cos(angle) * MOON_ORBIT;
+    return out.set(centre.x + across, centre.y + up * Math.sin(MOON_TILT), centre.z + up * Math.cos(MOON_TILT));
+  }
+  function machineFor(host: string, centre: Vector3): Machine {
+    let machine = machines.get(host);
+    if (!machine) {
+      const emblemMaterial = new MeshBasicMaterial({ color: ringColour({ scope: "host", hostId: host }), wireframe: true, transparent: true, opacity: 0.9 });
+      const emblem = new Mesh(shapeGeometry(machineShape({ scope: "host", hostId: host })), emblemMaterial);
+      emblem.scale.setScalar(2.6);
+      emblem.name = `Station.Emblem:${host}`;
+      const points: number[] = [];
+      const p = new Vector3();
+      for (let index = 0; index <= 64; index += 1) {
+        dialPoint(new Vector3(), (index / 64) * Math.PI * 2, p);
+        points.push(p.x, p.y, p.z);
+      }
+      const dialGeometry = new BufferGeometry();
+      dialGeometry.setAttribute("position", new Float32BufferAttribute(points, 3));
+      const dial = new Line(dialGeometry, dialMaterial);
+      const tick = new Mesh(tickGeometry, tickMaterial);
+      const tetherMaterial = new LineBasicMaterial({ color: ringColour({ scope: "host", hostId: host }), transparent: true, opacity: 0.9, depthWrite: false });
+      const tetherGeometry = new BufferGeometry();
+      tetherGeometry.setAttribute("position", new Float32BufferAttribute(new Float32Array(6), 3));
+      const tether = new Line(tetherGeometry, tetherMaterial);
+      tether.frustumCulled = false;
+      tether.visible = false;
+      const packet = new Mesh(packetGeometry, tetherMaterial);
+      packet.visible = false;
+      group.add(emblem, dial, tick, tether, packet);
+      machine = { emblem, emblemMaterial, dial, tick, tether, tetherMaterial, packet, centre: new Vector3() };
+      machines.set(host, machine);
+    }
+    machine.centre.copy(centre);
+    // Above its module and a little toward the observer, clear of the hull.
+    machine.emblem.position.set(centre.x, centre.y + 0.08, centre.z + 0.3);
+    machine.dial.position.copy(centre);
+    dialPoint(centre, 0, machine.tick.position);
+    return machine;
+  }
   let viewStatus: "none" | "available" | "stale" | "unavailable" = "none";
   let reveal = 1;
   const colour = new Color();
@@ -169,13 +246,14 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
     const body = new Group();
     const panel = new Mesh(panelGeometry, panelMaterial);
     panel.rotation.x = Math.PI / 2; // Flat on the face, so its machine's colour shows.
-    body.add(new Mesh(bodyGeometry, material), panel);
+    // Its machine's shape (a fleet job keeps the sphere), so the job and its host match on sight.
+    body.add(new Mesh(shapeGeometry(machineShape(satellite)), material), panel);
     pivot.add(body);
     group.add(pivot);
     let moon: Mesh | null = null, moonMaterial: MeshBasicMaterial | null = null, beam: Line | null = null, beamMaterial: LineBasicMaterial | null = null;
     if (satellite.scope === "host" && satellite.hostId && anchorOf?.(satellite.hostId)) {
       moonMaterial = new MeshBasicMaterial({ color: COLOURS.unknown });
-      moon = new Mesh(moonGeometry, moonMaterial);
+      moon = new Mesh(shapeGeometry(machineShape(satellite)), moonMaterial);
       moon.name = `Station.Moon:${satellite.id}`;
       group.add(moon);
       beamMaterial = new LineBasicMaterial({ color: ringColour(satellite), transparent: true, opacity: 0, depthWrite: false });
@@ -259,16 +337,29 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
         crews.set(host, crew);
       }
       for (const [host, crew] of crews) {
-        crew.sort((a, b) => a.satellite.id.localeCompare(b.satellite.id));
         const centre = anchors.get(host)!;
-        crew.forEach((entry, index) => {
-          const angle = (index / crew.length) * Math.PI * 2 + (nowMs / 1000) * MOON_SPEED;
-          entry.moon!.position.set(centre.x + Math.cos(angle) * MOON_ORBIT, centre.y + 0.02, centre.z + Math.sin(angle) * MOON_ORBIT);
-        });
+        const machine = machineFor(host, centre);
+        machine.emblem.rotation.y += seconds * 0.6;
+        for (const entry of crew) {
+          // The moon stands on its machine's clock where its satellite stands on the big one.
+          const place = clockFraction(entry.satellite, nowMs);
+          const fraction = place ? (place.late ? 0 : place.fraction) : idHash(`${entry.satellite.id}#phase`);
+          dialPoint(centre, fraction * Math.PI * 2, entry.moon!.position);
+        }
       }
+      for (const [host, machine] of machines) {
+        const visible = crews.has(host);
+        machine.emblem.visible = visible;
+        machine.dial.visible = visible;
+        machine.tick.visible = visible;
+        machine.tether.visible = false;
+        machine.packet.visible = false;
+      }
+      packetPhase = (packetPhase + seconds * 0.9) % 1;
       const order = [...live.keys()].sort();
       const lit = Math.round(reveal * order.length);
       order.forEach((id, index) => { const entry = live.get(id); if (entry) entry.pivot.visible = index < lit; });
+      let tethered: string | null = null;
       for (const entry of live.values()) {
         const place = clockFraction(entry.satellite, nowMs);
         // Never ran under observation: no place in time, a fixed spot of its own on its ring.
@@ -290,6 +381,20 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
           entry.moon.visible = entry.pivot.visible;
           entry.moon.scale.setScalar((1 + entry.flash * 1.4) * (failing ? flicker : 1));
         }
+        // The tether: pointed at or opened, a job shows the machine it runs on.
+        if (entry.satellite.id === linked && entry.satellite.hostId) {
+          const machine = machines.get(entry.satellite.hostId);
+          if (machine) {
+            const positions = machine.tether.geometry.attributes.position as Float32BufferAttribute;
+            positions.setXYZ(0, entry.body.position.x, entry.body.position.y, entry.body.position.z);
+            positions.setXYZ(1, machine.emblem.position.x, machine.emblem.position.y, machine.emblem.position.z);
+            positions.needsUpdate = true;
+            machine.tether.visible = entry.pivot.visible;
+            machine.packet.visible = entry.pivot.visible;
+            machine.packet.position.lerpVectors(entry.body.position, machine.emblem.position, packetPhase);
+            tethered = entry.satellite.hostId;
+          }
+        }
         if (entry.beam && entry.beamMaterial && entry.moon) {
           // The run's beam: from the satellite on the clock to its moon at the machine, fading.
           entry.beam.visible = entry.pivot.visible && entry.flash > 0.02;
@@ -302,6 +407,17 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
           }
         }
       }
+      // The machine at the other end of the tether swells, so the eye lands on it.
+      for (const [host, machine] of machines) machine.emblem.scale.setScalar(host === tethered ? 3.6 : 2.6);
+      tetheredHost = tethered;
+    },
+    setLinked(id) { linked = id; },
+    moonTargets() {
+      return [...live.values()].filter((entry) => entry.moon?.visible).map((entry) => ({
+        id: entry.satellite.id,
+        satellite: entry.satellite,
+        position: entry.moon!.getWorldPosition(new Vector3()),
+      }));
     },
     summary() {
       const byResult: Record<string, number> = {};
@@ -312,7 +428,7 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
         if (entry.late) late += 1;
       }
       const moons = [...live.values()].filter((entry) => entry.moon).length;
-      return { count: live.size, byResult, status: viewStatus, revealed: reveal, late, moons };
+      return { count: live.size, byResult, status: viewStatus, revealed: reveal, late, moons, emblems: [...machines.values()].filter((machine) => machine.emblem.visible).length, tethered: tetheredHost };
     },
     targets() {
       return [...live.values()].filter((entry) => entry.pivot.visible).map((entry) => ({
@@ -333,6 +449,18 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
       for (const entry of live.values()) remove(entry);
       live.clear();
       disposeFace();
+      for (const machine of machines.values()) {
+        machine.emblemMaterial.dispose();
+        machine.dial.geometry.dispose();
+        machine.tether.geometry.dispose();
+        machine.tetherMaterial.dispose();
+      }
+      dialMaterial.dispose();
+      packetGeometry.dispose();
+      tickGeometry.dispose();
+      tickMaterial.dispose();
+      for (const geometry of shapeCache.values()) geometry.dispose();
+      shapeCache.clear();
       group.removeFromParent();
     },
   };

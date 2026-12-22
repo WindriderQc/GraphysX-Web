@@ -286,3 +286,14 @@ export const stationLiveCatalog: EcosystemCatalog = {
   ecoNode: (id: string) => DEFAULT_ECOSYSTEM_CATALOG.ecoNode(id)
     ?? (/^[a-z0-9][a-z0-9._:-]{0,63}$/.test(id) ? ({ id, name: id, subtitle: "", kind: "service", status: "installed" } as EcoNode) : null),
 };
+
+/**
+ * A machine's shape (seventh headset test: "no link between the job and its host"): a job's
+ * satellite, its moon and its machine's emblem all wear it. Hosts without a shape of their own,
+ * and fleet-wide jobs, share the sphere.
+ */
+export const MACHINE_SHAPES = ["ugfrank", "ugalien", "ugbrutal", "devx"] as const;
+export function machineShape(satellite: Pick<OrbitSatellite, "scope" | "hostId">): string {
+  if (satellite.scope === "fleet" || !satellite.hostId) return "fleet";
+  return (MACHINE_SHAPES as readonly string[]).includes(satellite.hostId) ? satellite.hostId : "fleet";
+}

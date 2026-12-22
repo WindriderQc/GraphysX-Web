@@ -1,6 +1,6 @@
 import { BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Vector3, type Camera } from "three";
 import { cadenceWords, relativeWords } from "./station-gestures";
-import type { OrbitSatellite } from "./station-data";
+import { machineShape, type OrbitSatellite } from "./station-data";
 
 const UP = new Vector3(0, 1, 0);
 /** Where a card stands: metres from the eye, and how far right and down of the subject's direction. */
@@ -71,9 +71,11 @@ export function createSatelliteScreen(): SatelliteScreen {
   mesh.add(leader);
   const local = new Vector3();
 
+  const MACHINE_GLYPHS: Record<string, string> = { ugfrank: "■", ugalien: "◆", ugbrutal: "○", devx: "▲", fleet: "●" };
   function satelliteCard(satellite: OrbitSatellite, nowMs: number): ScreenCard {
     const [status, colour] = satellite.observed ? RESULT_WORDS[satellite.lastResult] ?? RESULT_WORDS.unknown : ["Non observé", "#8e98ad"];
-    const where = satellite.scope === "fleet" ? "Toute la flotte" : satellite.hostId ?? "Machine inconnue";
+    // The machine's shape leads, the same shape the satellite, its moon and the machine's emblem wear.
+    const where = `${MACHINE_GLYPHS[machineShape(satellite)]} ${satellite.scope === "fleet" ? "Toute la flotte" : satellite.hostId ?? "Machine inconnue"}`;
     return {
       title: satellite.name,
       status,
@@ -97,11 +99,18 @@ export function createSatelliteScreen(): SatelliteScreen {
     context.lineWidth = 4;
     context.stroke();
     context.fillStyle = "#eef3ff";
-    context.font = "600 38px Inter, system-ui, sans-serif";
-    context.fillText(card.title.slice(0, 30), 34, 70);
+    // Whole titles (seventh headset test): the type shrinks to fit the card instead of cutting.
+    const room = canvas.width - 68;
+    let size = 38;
+    context.font = `600 ${size}px Inter, system-ui, sans-serif`;
+    while (size > 24 && context.measureText(card.title).width > room) {
+      size -= 2;
+      context.font = `600 ${size}px Inter, system-ui, sans-serif`;
+    }
+    context.fillText(card.title, 34, 70, room);
     context.fillStyle = card.colour;
     context.font = "600 30px Inter, system-ui, sans-serif";
-    context.fillText(card.status.slice(0, 36), 34, 120);
+    context.fillText(card.status, 34, 120, room);
     context.fillStyle = "#b8c3da";
     context.font = "25px Inter, system-ui, sans-serif";
     // The last characters of a GPU reading carry the memory total and unit.
