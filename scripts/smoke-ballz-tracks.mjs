@@ -17,7 +17,7 @@ try{
  const measured=[];
  for(const id of ['slide1-atmel-active','slide1a-legacy-active','level-slides','level-steps','slide-bump','slide-bump-gridtex','ballz-track1','slide1-stockroom-revision','level1-ballz2015']){
   await page.locator('[data-tracks-select]').selectOption(id);await page.click('[data-tracks-frame]');
-  const bounds=await page.evaluate(async id=>{const host=window.__GRAPHYSX_HOST__,source=await(await fetch('/assets/ports/archive-ballz-tracks-v2.json')).json(),m=source.models.find(m=>m.id===id),object=host.world.getEntityObject('tracks-source-'+id+'-model'),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];object.updateWorldMatrix(true,true);
+  const bounds=await page.evaluate(async id=>{const host=window.__GRAPHYSX_HOST__,source=await(await fetch('/assets/ports/archive-ballz-tracks-v3.json')).json(),m=source.models.find(m=>m.id===id),object=host.world.getEntityObject('tracks-source-'+id+'-model'),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];object.updateWorldMatrix(true,true);
    object.traverseVisible(mesh=>{if(!mesh.isMesh)return;const positions=mesh.geometry.attributes.position;for(let i=0;i<positions.count;i++){const point=host.camera.position.clone().fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld);for(let a=0;a<3;a++){min[a]=Math.min(min[a],point.getComponent(a));max[a]=Math.max(max[a],point.getComponent(a));}}});
    const anchor=m.normalization?.anchor??m.bounds.min.map((n,a)=>(n+m.bounds.max[a])/2),factor=m.normalization?.displayScale??24/Math.max(...m.bounds.size),expectedMin=[],expectedMax=[];
    for(let a=0;a<3;a++){const values=[m.bounds.min[a],m.bounds.max[a]].map(n=>((m.host?.position?.[a]??0)+n*(m.host?.scale?.[a]??1)-anchor[a])*factor*(a===2?-1:1));expectedMin.push(Math.min(...values));expectedMax.push(Math.max(...values));}return {id,min,max,expectedMin,expectedMax};},id);
@@ -28,7 +28,7 @@ try{
  await page.click('[data-tracks-markers]');
  assert.equal(await page.locator('[data-tracks-select]').inputValue(),'slide1-atmel-active');
  const markerProof=await page.evaluate(async()=>{
-  const api=window.__GRAPHYSX__,host=window.__GRAPHYSX_HOST__,source=await(await fetch('/assets/ports/archive-ballz-tracks-v2.json')).json();
+  const api=window.__GRAPHYSX__,host=window.__GRAPHYSX_HOST__,source=await(await fetch('/assets/ports/archive-ballz-tracks-v3.json')).json();
   const markers=api.query({tag:'atmel-debug-marker'}),normalization=source.models[0].normalization;
   const samples=[0,49,99].map(i=>{
    const marker=markers.find(e=>e.id==='tracks-atmel-markers-'+(i+1)),object=host.world.getEntityObject(marker.id);

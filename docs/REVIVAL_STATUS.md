@@ -12,6 +12,9 @@ de `Anneau.cpp`, de rayon 20, aux positions `(10i, 100-i, 10i)` de `Level.cpp`.
 Leur groupe partage le repère de présentation de Slide 1 et de la bille. Les
 repères sont placés à plus de 4 900 unités au-dessus du haut de la piste. Le
 cadrage initial permet de les inspecter, puis Tout cadrer montre l’ensemble.
+Le [manifeste version 3](../public/assets/ports/archive-ballz-tracks-v3.json)
+ajoute les références Atmel. Les deux manifestes déjà publiés conservent leurs
+octets et leurs URL immuables.
 Dans l’essai de chute, Suivre la bille utilise le décalage `(0, 350, 300)` de
 `Area.cpp`, converti à l’échelle Web, avec un lissage actuel. Le HUD affiche les
 trois composantes de vitesse en unités source par seconde de simulation Web.

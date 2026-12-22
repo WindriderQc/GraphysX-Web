@@ -35,31 +35,7 @@ for(const [index,id] of [...ids,'ball-tvm-atmel'].entries()){
 const revision=family.assets.find(a=>a.id==='slide1-stockroom-revision');const revisionBytes=await fs.readFile(path.join(archive,revision.source));assert.equal(hash(revisionBytes),revision.sha256.toLowerCase());
 const previous=JSON.parse(await read('public/assets/ports/archive-tvm-slide1.json'));assert.equal(previous.vertexCount,revision.vertexCount);assert.equal(previous.triangleCount,revision.triangleCount);
 models.push({id:revision.id,label:'Slide 1 · révision StockRoom',url:'/assets/ports/archive-tvm-slide1.json',source:revision.source,sourceSha256:revision.sha256.toLowerCase(),vertices:revision.vertexCount,triangles:revision.triangleCount,bounds:previous.bounds,host:null,normalization:null,materialGroups:1});
-const references=['AtmelCubx/AtmelCubx/BallZ.cpp','AtmelCubx/AtmelCubx/Level.cpp','AtmelCubx/AtmelCubx/Ball.cpp','AtmelCubx/AtmelCubx/Area.cpp','Yanik C++ BCKUP/RacinX/3DScenes.h',
- 'AtmelCubx/AtmelCubx/Anneau.cpp','AtmelCubx/AtmelCubx/Input.cpp','AtmelCubx/AtmelCubx/Simulation.cpp','Archive/GNet/Deps/Include/TV3D65/CTVMesh.h'];
+const references=['AtmelCubx/AtmelCubx/BallZ.cpp','AtmelCubx/AtmelCubx/Level.cpp','AtmelCubx/AtmelCubx/Ball.cpp','AtmelCubx/AtmelCubx/Area.cpp','Yanik C++ BCKUP/RacinX/3DScenes.h'];
 const code=[];for(const file of references){const bytes=await fs.readFile(path.join(archive,file));code.push({path:file,sha256:hash(bytes)});}
-const sourceText = file => fs.readFile(path.join(archive,'AtmelCubx/AtmelCubx',file),'latin1');
-const [level, rings, area, header] = await Promise.all([
- sourceText('Level.cpp'), sourceText('Anneau.cpp'), sourceText('Area.cpp'),
- fs.readFile(path.join(archive,'Archive/GNet/Deps/Include/TV3D65/CTVMesh.h'),'latin1'),
-]);
-assert.match(level, /VecPosAnneaux\[i\]\.x\s*=\s*0\s*\+\s*i\*10/);
-assert.match(level, /VecPosAnneaux\[i\]\.y\s*=\s*0\s*\+\s*100-i/);
-assert.match(level, /VecPosAnneaux\[i\]\.z\s*=\s*0\s*\+\s*i\*10/);
-assert.match(rings, /CreateSphere\(20,12,12\)/);
-assert.match(rings, /SetColor\(RGBA\(1,1,0,1\),true\)/);
-assert.match(header, /CreateSphere\(float fRadius, int iNumSlices = 12, int iNumStacks = 12\)/);
-assert.match(area, /ChaseCamera\(pCameraAim,new cTV_3DVECTOR\(0,350,300\),new cTV_3DVECTOR\(0,0,0\),1000,true,-1\)/);
-const assembly = family.sourceBehavior.selectedAssembly;
-await output('public/assets/ports/archive-ballz-tracks.json',{
- schema:'graphysx.archive-ballz-tracks/v1',source:{family:'src/content/ballz-slide-track-family.json',familySha256:hash(familyBytes),code},ids,models,
- textures:textures.map(t=>({url:t.browserPath,source:t.source,sha256:t.sha256.toLowerCase()})),
- assembly:{...assembly,rings:{...assembly.rings,step:[10,-1,10],geometry:{type:'sphere',radius:20,slices:12,stacks:12,color:'#ffff00'}}},
- aliases:family.remainingGallery.excludedAliases,
- evidence:{
-  faithful:['Sept maquettes distinctes avec leurs vrais sommets, triangles et groupes de matériaux.','La révision Slide 1 Atmel, sa balle, les placements natifs et les quatre textures retrouvées.','Les 100 repères sphériques jaunes d’Atmel gardent leur rayon 20, leur pas (10, −1, 10) et leurs positions dans le même repère que la piste.','Le suivi de bille reprend le décalage fixe (0, 350, 300) de Area.cpp et affiche les trois composantes de vitesse dans le repère source.'],
-  adapted:['La présentation normalise les dimensions et inverse Z pour le moteur actuel. La transformation inverse reste documentée.','L’essai de chute utilise Rapier et les collisions des modèles. La gravité conserve sa valeur numérique sur une géométrie à 0,02 : le temps est accéléré, sans restitution du moteur Newton.','La comparaison des deux Slide 1 est une disposition actuelle ; la révision StockRoom réutilise son export compact (positions arrondies, normales et matière adaptées).','Les sphères utilisent la primitive et l’éclairage Web ; le suivi adoucit la caméra et le HUD indique la vitesse en unités source par seconde Web.'],
-  unestablished:['Les contrôles BallZ d’origine étaient incomplets : A/W/D accumulaient une impulsion, et seule la branche RotBack (S) l’appliquait. Les 100 repères étaient temporaires, sans collecte ni circuit confirmé.','Les maquettes sans chargeur retrouvé restent des études de géométrie, pas des jeux terminés.'],
- },
-});
+await output('public/assets/ports/archive-ballz-tracks.json',{schema:'graphysx.archive-ballz-tracks/v1',source:{family:'src/content/ballz-slide-track-family.json',familySha256:hash(familyBytes),code},ids,models,textures:textures.map(t=>({url:t.browserPath,source:t.source,sha256:t.sha256.toLowerCase()})),assembly:family.sourceBehavior.selectedAssembly,aliases:family.remainingGallery.excludedAliases,evidence:{faithful:['Sept maquettes distinctes avec leurs vrais sommets, triangles et groupes de matériaux.','La révision Slide 1 Atmel, sa balle, les placements natifs et les quatre textures retrouvées.'],adapted:['La présentation normalise les dimensions et inverse Z pour le moteur actuel. La transformation inverse reste documentée.','L’essai de chute utilise Rapier et les collisions des modèles. La gravité conserve sa valeur numérique sur une géométrie à 0,02 : le temps est accéléré, sans restitution du moteur Newton.','La comparaison des deux Slide 1 est une disposition actuelle ; la révision StockRoom réutilise son export compact (positions arrondies, normales et matière adaptées).'],unestablished:['Les contrôles BallZ d’origine étaient incomplets et les 100 anneaux étaient explicitement temporaires. Aucun circuit ni objectif historique n’est inventé.','Les maquettes sans chargeur retrouvé restent des études de géométrie, pas des jeux terminés.']}});
 console.log(JSON.stringify({check,sourceViews:ids.length,models:models.length,textures:textures.length,codeFiles:code.length}));

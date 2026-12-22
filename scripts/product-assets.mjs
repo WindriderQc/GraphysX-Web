@@ -178,6 +178,7 @@ export async function productAssetManifest() {
   }
   wanted.add("/assets/ports/archive-xml-worlds.json");
   wanted.add("/assets/ports/archive-ballz-tracks.json");
+  wanted.add("/assets/ports/archive-ballz-tracks-v2.json");
   const ballz2015Host = JSON.parse(await readFile(path.join(ROOT, "server/ballz2015-host.json"), "utf8"));
   for (const frame of ballz2015Host.fire.frames) {
     wanted.add(frame.modelUrl);

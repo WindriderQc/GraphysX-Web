@@ -120,7 +120,7 @@
       "phase": "ported",
       "fidelity": "native-geometry-and-poses-with-explicit-physics-adapter",
       "route": "?app=tracks",
-      "evidence": "public/assets/ports/archive-ballz-tracks-v2.json",
+      "evidence": "public/assets/ports/archive-ballz-tracks-v3.json",
       "implementation": "src/archive-ballz-tracks-scene.ts",
       "sourceStudies": 8,
       "modelReferences": 10,
@@ -139,6 +139,7 @@
       ],
       "verification": [
         "test/ballz-tracks.test.mjs",
+        "scripts/vendor-atmel-track-assembly.mjs",
         "scripts/smoke-ballz-tracks.mjs",
         "scripts/smoke-ballz-tracks-lifecycle.mjs",
         "scripts/vendor-ballz2015-level1.mjs"
