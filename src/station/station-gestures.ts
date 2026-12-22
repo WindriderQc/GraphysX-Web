@@ -119,3 +119,44 @@ export function palmFacesHead(handedness: XRHandedness, wrist: Vector3, indexBas
   if (toHead.lengthSq() < 1e-10) return false;
   return normal.normalize().dot(toHead.normalize()) > threshold;
 }
+
+// ---------------------------------------------------------------- sticks, face buttons, keys
+// Gesture map (AgentX Home, nestor-vr/gestes.md) for what is not a pinch.
+export const STICK_DEADZONE = 0.18;
+
+/** A thumbstick axis after its dead zone, rescaled so the motion starts gently from zero. */
+export function stickValue(value: number | undefined): number {
+  if (value === undefined || !Number.isFinite(value) || Math.abs(value) < STICK_DEADZONE) return 0;
+  return ((Math.min(1, Math.abs(value)) - STICK_DEADZONE) / (1 - STICK_DEADZONE)) * Math.sign(value);
+}
+
+export type StationKeyAction =
+  | { kind: "orbit"; yaw: number; pitch: number }
+  | { kind: "zoom"; factor: number }
+  | { kind: "close" | "back" | "home" | "legend" | "dive" };
+
+/** Controller face buttons: A and B on the right, X and Y on the left (gamepad buttons 4 and 5). */
+export function faceButton(handedness: string, index: number): "hide-dashboard" | "back" | "legend" | "home" | null {
+  if (index !== 4 && index !== 5) return null;
+  if (handedness === "right") return index === 4 ? "hide-dashboard" : "back";
+  if (handedness === "left") return index === 4 ? "legend" : "home";
+  return null;
+}
+
+/** What a key does on a screen; null leaves the key to the page. */
+export function keyAction(key: string): StationKeyAction | null {
+  switch (key) {
+    case "ArrowLeft": return { kind: "orbit", yaw: 0.12, pitch: 0 };
+    case "ArrowRight": return { kind: "orbit", yaw: -0.12, pitch: 0 };
+    case "ArrowUp": return { kind: "orbit", yaw: 0, pitch: -0.08 };
+    case "ArrowDown": return { kind: "orbit", yaw: 0, pitch: 0.08 };
+    case "+": case "=": return { kind: "zoom", factor: 1.15 };
+    case "-": case "_": return { kind: "zoom", factor: 1 / 1.15 };
+    case "Escape": return { kind: "close" };
+    case "Backspace": return { kind: "back" };
+    case "Home": return { kind: "home" };
+    case "l": case "L": return { kind: "legend" };
+    case "Enter": return { kind: "dive" };
+    default: return null;
+  }
+}

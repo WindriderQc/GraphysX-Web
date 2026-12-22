@@ -546,3 +546,25 @@ test("« Terre » from the seat leaves the seat and comes closer to the Earth", 
   assert.ok(pose.position.distanceTo(new Vector3(0, 32, -122)) < before * 0.7, "the eye comes closer to the Earth");
   assert.equal(nav.focusEarth(pose.position), false, "already focused on the Earth, away from the seat");
 });
+
+test("gesture map: sticks start gently, buttons and keys keep one meaning each", async () => {
+  const { stickValue, faceButton, keyAction } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
+  assert.equal(stickValue(0.1), 0, "a resting thumb drifts inside the dead zone");
+  assert.equal(stickValue(undefined), 0);
+  assert.ok(stickValue(0.2) > 0 && stickValue(0.2) < 0.05, "the motion starts from zero past the dead zone");
+  assert.equal(stickValue(1), 1);
+  assert.equal(stickValue(-1), -1);
+  assert.equal(faceButton("right", 4), "hide-dashboard");
+  assert.equal(faceButton("right", 5), "back");
+  assert.equal(faceButton("left", 4), "legend");
+  assert.equal(faceButton("left", 5), "home");
+  assert.equal(faceButton("right", 0), null, "the trigger stays a pinch");
+  assert.equal(keyAction("Escape").kind, "close");
+  assert.equal(keyAction("Backspace").kind, "back");
+  assert.equal(keyAction("Home").kind, "home");
+  assert.equal(keyAction("l").kind, "legend");
+  assert.equal(keyAction("Enter").kind, "dive");
+  assert.equal(keyAction("ArrowLeft").yaw, -keyAction("ArrowRight").yaw);
+  assert.equal(keyAction("+").factor * keyAction("-").factor, 1);
+  assert.equal(keyAction("a"), null, "other keys stay with the page");
+});
