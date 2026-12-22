@@ -1,20 +1,31 @@
 import {
-  BoxGeometry, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Line, LineBasicMaterial, Mesh,
-  MeshStandardMaterial, PlaneGeometry, type Object3D, Vector3,
+  BoxGeometry, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, FrontSide, Group, Line, LineBasicMaterial,
+  Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, Vector3, type Object3D,
 } from "three";
-import { cadenceRank, idHash, orbitPeriod, orbitRadius, ringColour, type OrbitResult, type OrbitSatellite } from "./station-data";
+import { CLOCK_RINGS, clockFraction, clockRing, idHash, ringColour, ringRadius, type OrbitResult, type OrbitSatellite } from "./station-data";
 
 /**
- * The satellites: one per recurring job of Core's orbit-live contract. A job that touches only
- * its machine circles that module; a job that touches the fleet circles the whole station.
- * Frequent jobs fly close and fast, rare ones wide and slow. Colour says the last run:
- * success teal, failure red (with a flicker), missed amber (its orbit has a gap: it skipped its
- * turn), unobserved a grey wireframe. A new run flashes the satellite as it arrives.
+ * The satellites, as a clock (sixth headset test: "rethink the whole concept").
+ *
+ * The station stands upright and faces the observer. Around it, one ring per frequency (every
+ * minute, 5 minutes, 15 minutes, hour, 3 hours, day, week), wide enough to clear the solar wings.
+ * Every recurring job of Core's orbit-live contract is a satellite on the ring of its frequency.
+ * A fixed hand at twelve o'clock crosses every ring: it is the moment a job runs. A satellite
+ * leaves the hand when its job runs and goes once round its ring, clockwise, at the job's real
+ * pace, so it is back at the hand when the job is due. One that is late waits on the hand.
+ *
+ * The satellite's light says its last run: success teal, failure red (with a flicker), missed or
+ * late amber, unobserved a grey wireframe (it never ran under observation, so it has no place in
+ * time). Its solar panel carries the colour of its machine. A new run flashes it.
+ *
+ * Everything is drawn in the station model's frame: the clock face is the model's x–z plane, the
+ * model's +z is twelve o'clock and its +y faces the observer (the page stands the model up).
  */
-const COLOURS: Record<OrbitResult | "unobserved" | "stale", string> = {
+const COLOURS: Record<OrbitResult | "unobserved" | "stale" | "late", string> = {
   success: "#35d6b0",
   failure: "#ff667a",
   missed: "#ffb13b",
+  late: "#ffb13b",
   unknown: "#9aa8be",
   unobserved: "#6f7a90",
   stale: "#7d8698",
@@ -25,20 +36,18 @@ type Live = {
   pivot: Group;
   body: Group;
   material: MeshStandardMaterial;
-  path: Line;
-  pathMaterial: LineBasicMaterial;
+  panelMaterial: MeshStandardMaterial;
   radius: number;
-  period: number;
-  phase: number;
   lastRunMs: number | null;
   flash: number;
+  late: boolean;
 };
 
 export interface StationSatellites {
   group: Group;
   update(satellites: OrbitSatellite[], status: "none" | "available" | "stale" | "unavailable"): void;
   tick(seconds: number, nowMs: number): void;
-  summary(): { count: number; byResult: Record<string, number>; status: string; revealed: number };
+  summary(): { count: number; byResult: Record<string, number>; status: string; revealed: number; late: number };
   /** The satellites a pinch can reach, with their positions in world space (fresh each call). */
   targets(): { id: string; satellite: OrbitSatellite; position: Vector3 }[];
   /** Entry scene: the share of satellites lit, 0 to 1, in a stable order. */
@@ -49,99 +58,124 @@ export interface StationSatellites {
 const bodyGeometry = new BoxGeometry(0.03, 0.018, 0.018);
 const panelGeometry = new PlaneGeometry(0.05, 0.015);
 
-function circle(radius: number, gap: boolean): BufferGeometry {
-  // A missed run leaves a 50-degree gap in the orbit, just behind where the job should have fired.
+/** Clockwise from twelve o'clock, as the observer sees the face. */
+function clockPoint(angle: number, radius: number, target: Vector3): Vector3 {
+  return target.set(-Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
+}
+
+function ringGeometry(radius: number): BufferGeometry {
   const points: number[] = [];
-  const segments = 72;
-  const start = gap ? (25 / 360) * Math.PI * 2 : 0;
-  const end = gap ? Math.PI * 2 - start : Math.PI * 2;
+  const segments = 120;
+  const point = new Vector3();
   for (let index = 0; index <= segments; index += 1) {
-    const angle = start + ((end - start) * index) / segments;
-    points.push(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+    clockPoint((index / segments) * Math.PI * 2, radius, point);
+    points.push(point.x, point.y, point.z);
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(points, 3));
   return geometry;
 }
 
-/**
- * Fifth headset test: leaning rings crossed the station, its wings and the satellites of the
- * neighbouring modules ("a big chaos"). A machine's rings are now bracelets: each one circles its
- * module's long axis, clear of the hull, and the rings of one machine stand side by side along
- * it (frequent jobs toward one end, rare ones toward the other). Fleet rings stay flat and wide.
- */
-const MODULE_AXES: Readonly<Record<string, "x" | "z">> = { ugbrutal: "x" };
-/** How far along its module a machine's rings spread, in model units. */
-export const HOST_RING_SPREAD = 0.32;
+function labelTexture(text: string, colour: string): CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 64;
+  const context = canvas.getContext("2d");
+  if (context) {
+    context.font = "600 40px Inter, system-ui, sans-serif";
+    context.textBaseline = "middle";
+    context.fillStyle = colour;
+    context.fillText(text, 8, 34, 240);
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
 
-export function createSatellites(stationRoot: Object3D, anchorOf: (hostId: string) => Object3D | null): StationSatellites {
+/** The face: the rings, the hand at twelve and the frequency of each ring written along it. */
+function buildFace(group: Group): () => void {
+  const disposers: (() => void)[] = [];
+  const ringMaterial = new LineBasicMaterial({ color: "#f3e6b0", transparent: true, opacity: 0.32, depthWrite: false });
+  disposers.push(() => ringMaterial.dispose());
+  // Text faces the observer (+y), reads left to right (−x) and upright (+z).
+  const facing = new Matrix4().makeBasis(new Vector3(-1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, 1, 0));
+  const labelGeometry = new PlaneGeometry(0.16, 0.04);
+  disposers.push(() => labelGeometry.dispose());
+  for (const ring of CLOCK_RINGS) {
+    const geometry = ringGeometry(ring.radius);
+    const line = new Line(geometry, ringMaterial);
+    line.name = `Station.ClockRing:${ring.id}`;
+    group.add(line);
+    const texture = labelTexture(ring.label, "#f6ecc4");
+    const material = new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: FrontSide });
+    const label = new Mesh(labelGeometry, material);
+    label.quaternion.setFromRotationMatrix(facing);
+    // Just right of the hand, sitting on its ring.
+    label.position.set(-0.095, 0.002, ring.radius + 0.018);
+    group.add(label);
+    disposers.push(() => { geometry.dispose(); texture.dispose(); material.dispose(); });
+  }
+  const outer = CLOCK_RINGS[CLOCK_RINGS.length - 1].radius;
+  const inner = CLOCK_RINGS[0].radius;
+  const handGeometry = new BoxGeometry(0.008, 0.004, outer - inner + 0.16);
+  const handMaterial = new MeshBasicMaterial({ color: "#fff4cf", transparent: true, opacity: 0.85, depthWrite: false });
+  const hand = new Mesh(handGeometry, handMaterial);
+  hand.name = "Station.ClockHand";
+  hand.position.set(0, 0, (outer + inner) / 2 + 0.02);
+  group.add(hand);
+  const nowTexture = labelTexture("maintenant", "#fff4cf");
+  const nowMaterial = new MeshBasicMaterial({ map: nowTexture, transparent: true, depthWrite: false, side: FrontSide });
+  const now = new Mesh(labelGeometry, nowMaterial);
+  now.quaternion.setFromRotationMatrix(facing);
+  now.position.set(0.065, 0.002, outer + 0.13);
+  group.add(now);
+  disposers.push(() => { handGeometry.dispose(); handMaterial.dispose(); nowTexture.dispose(); nowMaterial.dispose(); });
+  return () => disposers.forEach((dispose) => dispose());
+}
+
+export function createSatellites(stationRoot: Object3D, _anchorOf?: (hostId: string) => Object3D | null): StationSatellites {
   const group = new Group();
   group.name = "Station.Satellites";
   stationRoot.add(group);
+  const disposeFace = buildFace(group);
   const live = new Map<string, Live>();
   let viewStatus: "none" | "available" | "stale" | "unavailable" = "none";
   let reveal = 1;
   const colour = new Color();
-
-  function centreFor(satellite: OrbitSatellite): Object3D {
-    if (satellite.scope === "host" && satellite.hostId) return anchorOf(satellite.hostId) ?? group;
-    return group;
-  }
+  const point = new Vector3();
 
   function build(satellite: OrbitSatellite): Live {
-    const hash = idHash(satellite.id);
     const pivot = new Group();
     pivot.name = `Station.Satellite:${satellite.id}`;
-    // Saturn's rings (second headset test: "a ball of spaghetti"): every ring lies flat in the
-    // station's plane, fleet rings around the station, a machine's rings around its module.
-    // Only the starting angle differs, so rings of the same cadence do not stack satellites.
-    // A machine's rings lean on a diagonal (fourth headset test): they read apart from the flat
-    // fleet rings and cut less across the station. All lean the same way, so they stay tidy.
-    const radius = orbitRadius(satellite);
-    const start = hash * Math.PI * 2;
-    if (satellite.scope === "host" && satellite.hostId && anchorOf(satellite.hostId)) {
-      const along = (cadenceRank(satellite.cadenceSeconds) - 0.5) * HOST_RING_SPREAD;
-      if (MODULE_AXES[satellite.hostId] === "x") {
-        pivot.rotation.set(0, start, Math.PI / 2, "ZYX");
-        pivot.position.set(along, 0, 0);
-      } else {
-        pivot.rotation.set(Math.PI / 2, start, 0, "XYZ");
-        pivot.position.set(0, 0, along);
-      }
-    } else {
-      pivot.rotation.set(0, start, 0);
-    }
     const material = new MeshStandardMaterial({ color: "#d9dee8", emissive: COLOURS.unknown, emissiveIntensity: 0.9, roughness: 0.4, metalness: 0.5, side: DoubleSide });
+    const panelMaterial = new MeshStandardMaterial({ color: ringColour(satellite), emissive: ringColour(satellite), emissiveIntensity: 0.55, roughness: 0.5, metalness: 0.3, side: DoubleSide });
     const body = new Group();
-    body.add(new Mesh(bodyGeometry, material), new Mesh(panelGeometry, material));
-    const pathMaterial = new LineBasicMaterial({ color: COLOURS.unknown, transparent: true, opacity: 0.28, depthWrite: false });
-    const path = new Line(circle(radius, satellite.lastResult === "missed"), pathMaterial);
-    pivot.add(path, body);
-    centreFor(satellite).add(pivot);
+    const panel = new Mesh(panelGeometry, panelMaterial);
+    panel.rotation.x = Math.PI / 2; // Flat on the face, so its machine's colour shows.
+    body.add(new Mesh(bodyGeometry, material), panel);
+    pivot.add(body);
+    group.add(pivot);
     return {
-      satellite, pivot, body, material, path, pathMaterial, radius,
-      period: orbitPeriod(satellite),
-      phase: idHash(`${satellite.id}#phase`) * Math.PI * 2,
+      satellite, pivot, body, material, panelMaterial,
+      radius: ringRadius(clockRing(satellite.cadenceSeconds)),
       lastRunMs: satellite.lastRunAt ? Date.parse(satellite.lastRunAt) : null,
       flash: 0,
+      late: false,
     };
   }
 
   function remove(entry: Live): void {
     entry.pivot.removeFromParent();
-    entry.path.geometry.dispose();
-    entry.pathMaterial.dispose();
     entry.material.dispose();
+    entry.panelMaterial.dispose();
   }
 
   function paint(entry: Live): void {
     const { satellite } = entry;
-    const key = viewStatus !== "available" ? "stale" : !satellite.observed ? "unobserved" : satellite.lastResult;
+    const key = viewStatus !== "available" ? "stale" : !satellite.observed ? "unobserved" : entry.late && satellite.lastResult === "success" ? "late" : satellite.lastResult;
     colour.set(COLOURS[key]);
     entry.material.emissive.copy(colour);
     entry.material.wireframe = key === "unobserved" || key === "stale";
-    entry.pathMaterial.color.set(ringColour(satellite));
-    entry.pathMaterial.opacity = key === "stale" ? 0.12 : key === "unobserved" ? 0.22 : 0.5;
   }
 
   return {
@@ -152,10 +186,9 @@ export function createSatellites(stationRoot: Object3D, anchorOf: (hostId: strin
       for (const [id, entry] of live) if (!ids.has(id)) { remove(entry); live.delete(id); }
       for (const satellite of satellites) {
         const existing = live.get(satellite.id);
-        // Placement, cadence or the gap changed: rebuild; otherwise keep the path and update.
-        const rebuild = !existing || existing.satellite.scope !== satellite.scope || existing.satellite.hostId !== satellite.hostId
-          || existing.satellite.cadenceSeconds !== satellite.cadenceSeconds
-          || (existing.satellite.lastResult === "missed") !== (satellite.lastResult === "missed");
+        // A new frequency or machine: rebuild; otherwise keep it and update.
+        const rebuild = !existing || clockRing(existing.satellite.cadenceSeconds) !== clockRing(satellite.cadenceSeconds)
+          || existing.satellite.hostId !== satellite.hostId || existing.satellite.scope !== satellite.scope;
         let entry = existing;
         if (rebuild) {
           if (existing) remove(existing);
@@ -175,23 +208,33 @@ export function createSatellites(stationRoot: Object3D, anchorOf: (hostId: strin
       const lit = Math.round(reveal * order.length);
       order.forEach((id, index) => { const entry = live.get(id); if (entry) entry.pivot.visible = index < lit; });
       for (const entry of live.values()) {
-        const angle = entry.phase + ((nowMs / 1000) / entry.period) * Math.PI * 2;
-        entry.body.position.set(Math.cos(angle) * entry.radius, 0, Math.sin(angle) * entry.radius);
+        const place = clockFraction(entry.satellite, nowMs);
+        // Never ran under observation: no place in time, a fixed spot of its own on its ring.
+        const fraction = place ? place.fraction : idHash(`${entry.satellite.id}#phase`);
+        const wasLate = entry.late;
+        entry.late = !!place?.late;
+        if (entry.late !== wasLate) paint(entry);
+        // Late jobs wait on the hand, spread a little so they do not stack.
+        const angle = entry.late ? -0.06 - idHash(entry.satellite.id) * 0.12 : fraction * Math.PI * 2;
+        clockPoint(angle, entry.radius, point);
+        entry.body.position.copy(point);
         entry.body.rotation.y = -angle;
         entry.flash = Math.max(0, entry.flash - seconds / 1.8);
         const failing = viewStatus === "available" && entry.satellite.observed && entry.satellite.lastResult === "failure";
         const flicker = failing ? 0.55 + 0.45 * Math.abs(Math.sin(nowMs / 37) * Math.sin(nowMs / 113)) : 1;
         entry.material.emissiveIntensity = (0.9 + entry.flash * 3.5) * flicker;
-        entry.body.scale.setScalar(1 + entry.flash * 0.8);
+        entry.body.scale.setScalar(1.4 * (1 + entry.flash * 0.8));
       }
     },
     summary() {
       const byResult: Record<string, number> = {};
+      let late = 0;
       for (const entry of live.values()) {
         const key = !entry.satellite.observed ? "unobserved" : entry.satellite.lastResult;
         byResult[key] = (byResult[key] ?? 0) + 1;
+        if (entry.late) late += 1;
       }
-      return { count: live.size, byResult, status: viewStatus, revealed: reveal };
+      return { count: live.size, byResult, status: viewStatus, revealed: reveal, late };
     },
     targets() {
       return [...live.values()].filter((entry) => entry.pivot.visible).map((entry) => ({
@@ -204,6 +247,7 @@ export function createSatellites(stationRoot: Object3D, anchorOf: (hostId: strin
     dispose() {
       for (const entry of live.values()) remove(entry);
       live.clear();
+      disposeFace();
       group.removeFromParent();
     },
   };
