@@ -19,6 +19,7 @@ const RESULT_WORDS: Record<string, [string, string]> = {
   success: ["Réussi", "#35d6b0"],
   failure: ["Échec", "#ff667a"],
   missed: ["Raté", "#ffb13b"],
+  fenced: ["Bloqué · à réconcilier", "#ffb13b"],
   unknown: ["Inconnu", "#9aa8be"],
 };
 
@@ -74,7 +75,9 @@ export function createSatelliteScreen(): SatelliteScreen {
 
   const MACHINE_GLYPHS: Record<string, string> = { ugfrank: "■", ugalien: "◆", ugbrutal: "○", devx: "▲", fleet: "●" };
   function satelliteCard(satellite: OrbitSatellite, nowMs: number): ScreenCard {
-    const [status, colour] = satellite.observed ? RESULT_WORDS[satellite.lastResult] ?? RESULT_WORDS.unknown : ["Non observé", "#8e98ad"];
+    // A missed run and a fenced job have no execution, but they are not "never seen" (D1).
+    const named = satellite.observed || satellite.lastResult === "missed" || satellite.lastResult === "fenced";
+    const [status, colour] = named ? RESULT_WORDS[satellite.lastResult] ?? RESULT_WORDS.unknown : ["Non observé", "#8e98ad"];
     // The machine's shape leads, the same shape the satellite, its moon and the machine's emblem wear.
     const where = `${MACHINE_GLYPHS[machineShape(satellite)]} ${satellite.scope === "fleet" ? "Toute la flotte" : satellite.hostId ?? "Machine inconnue"}`;
     return {

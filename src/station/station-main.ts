@@ -739,7 +739,7 @@ function legendCard(): ScreenCard {
     lines: [
       "Un anneau par fréquence : 1 min au centre, 1 sem. au bord",
       "Midi : le passage. Chaque satellite y revient à l'heure due",
-      "Vert-bleu : réussi · rouge : échec · ambre : en retard",
+      "Vert-bleu : réussi · rouge : échec · ambre : en retard, raté ou bloqué",
       "Couleur du panneau : la machine · fil de fer : jamais vu",
       "Réacteur : vitesse = charge, couleur = chaleur",
       "Jauge violette : VRAM · gris : aucune mesure",
