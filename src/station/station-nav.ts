@@ -220,6 +220,18 @@ export function createNavigator(options: {
       distance = clamp(Math.min(angles.distance, earthView), earthDistance.min, earthDistance.max);
       return true;
     },
+    /**
+     * Around the station, orbit a new point without moving the eye (ninth headset test: "grab an
+     * object and bring it closer"): the eye stays put and the next turn or pull is about that point.
+     */
+    reframe(currentEye: Vector3, focusPoint: Vector3): boolean {
+      if (focus !== "station" || transition) return false;
+      const angles = anglesOf(currentEye, focusPoint);
+      yaw = angles.yaw;
+      pitch = clamp(angles.pitch, STATION_PITCH_MIN, STATION_PITCH_MAX);
+      distance = clamp(angles.distance, stationDistance.min, stationDistance.max);
+      return true;
+    },
     /** Orbit the focus (radians). */
     orbit(deltaYaw: number, deltaPitch = 0) {
       if (transition || !Number.isFinite(deltaYaw) || !Number.isFinite(deltaPitch)) return;
