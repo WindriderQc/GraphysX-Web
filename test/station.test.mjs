@@ -720,3 +720,22 @@ test("station: the selected ISS shows its way ahead and its track over the groun
   assert.ok(Math.abs(radius - 3.2 * 1.016) < 1e-3, `on the ground (${radius})`);
   if (!hadDocument) delete globalThis.document;
 });
+
+test("the Milky Way turns with the stars and its map puts the galactic centre where NASA does", async () => {
+  const { celestialPoint, celestialTurn, milkyWayUv, skyDirection } = await importBrowserModule(new URL("../src/station/sky.ts", import.meta.url));
+  const { Quaternion, Vector3 } = await import("three");
+  const earthRotation = new Quaternion().setFromAxisAngle(new Vector3(0.3, 0.9, 0.2).normalize(), 1.1);
+  for (const sidereal of [0, 47.5, 213]) {
+    const turn = celestialTurn(sidereal, earthRotation);
+    for (const [ra, dec] of [[0, 0], [266.4, -28.94], [83.8, -5.4], [10, 75], [192.9, 27.1]]) {
+      const placed = celestialPoint(ra, dec).applyQuaternion(turn);
+      const star = skyDirection(ra, dec, sidereal, earthRotation, new Vector3());
+      assert.ok(placed.distanceTo(star) < 1e-6, `RA ${ra} Dec ${dec} at sidereal ${sidereal}`);
+    }
+  }
+  // Sagittarius A* (RA 266.4°, Dec -28.9°): right of centre, below the equator on the map.
+  const [u, v] = milkyWayUv(266.4, -28.94);
+  assert.ok(Math.abs(u - 0.76) < 0.001 && Math.abs(v - 0.339) < 0.001);
+  assert.deepEqual(milkyWayUv(0, 90), [0.5, 1]);
+  assert.equal(milkyWayUv(90, 0)[0], 0.25); // 6h is left of centre.
+});

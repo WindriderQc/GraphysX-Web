@@ -154,7 +154,7 @@ if (params.get("iss") !== "0") {
   window.setInterval(refreshIss, 6 * 3600_000);
 }
 // The real sky, turned with the Earth (stars, figures, planets; adapted from ArtX).
-const realSky = createRealSky(1500);
+const realSky = createRealSky(1500, STATION_TEXTURES.milkyWay);
 scene.add(realSky.group);
 let subsolar: SubsolarPoint = subsolarPoint(now());
 const orientation = new Quaternion();
@@ -1450,6 +1450,8 @@ function frame(time: number, xrFrame?: XRFrame): void {
   // The beacon keeps a readable size from afar: about two degrees of view wherever the eye is.
   beacon.scale.setScalar(Math.min(60, Math.max(1, pose.position.distanceTo(beacon.position) / 6)));
   camera.getWorldPosition(viewerPoint);
+  // The sky is around the observer wherever they go: never a ball seen from outside (ninth test).
+  realSky.group.position.copy(viewerPoint);
   station.setSun(sunNow);
   station.tick(elapsed, viewerPoint);
   satellites.tick(seconds, Date.now());
