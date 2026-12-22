@@ -2,6 +2,11 @@
 
 Original prompt: "lets go then, lets make this happen!!"
 
+## 2026-12-22 — Atmel Slide1 composition and archived cloud coverage
+
+- Restore the 100 yellow sphere markers in their native Atmel world positions. Add the source chase offset and XYZ velocity readout to the existing Rapier trial, with reversible views and ordinary Studio entities. The source input branch and temporary marker status are documented.
+- Rebuild per-pixel cloud transparency from the preserved StockRoom grayscale map. Both planetary compositions use the new registered alpha texture and remain editable. Preserve the source digest and distinguish the derived runtime texture from the missing high-resolution original.
+
 ## 2026-12-10 — Archive reconciliation closeout
 
 - Verify the 54 reconciled archive records and the unresolved media names against the two read-only archive checkouts and the StockRoom copy. The 27 reachable revisions contribute 131 distinct container blobs confirmed byte-identical to indexed files. Keep CubZ's original internal buttons, the two named XML models, four exact texture files and the NotesManager layout open with bounded evidence.

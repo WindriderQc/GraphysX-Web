@@ -25,8 +25,24 @@ try{
   await shot(page,'track-'+id);
  }
  console.log('PASS native bounds for all nine distinct geometries');
+ await page.click('[data-tracks-markers]');
+ assert.equal(await page.locator('[data-tracks-select]').inputValue(),'slide1-atmel-active');
+ const markerProof=await page.evaluate(async()=>{
+  const api=window.__GRAPHYSX__,host=window.__GRAPHYSX_HOST__,source=await(await fetch('/assets/ports/archive-ballz-tracks-v2.json')).json();
+  const markers=api.query({tag:'atmel-debug-marker'}),normalization=source.models[0].normalization;
+  const samples=[0,49,99].map(i=>{
+   const marker=markers.find(e=>e.id==='tracks-atmel-markers-'+(i+1)),object=host.world.getEntityObject(marker.id);
+   const point=object.getWorldPosition(host.camera.position.clone()),screen=point.clone().project(host.camera);
+   return {i,world:point.toArray(),expected:[10*i,100-i,10*i].map((n,a)=>(n-normalization.anchor[a])*normalization.displayScale*(a===2?-1:1)),onCanvas:Math.abs(screen.x)<1&&Math.abs(screen.y)<1&&document.elementFromPoint((screen.x+1)*innerWidth/2,(1-screen.y)*innerHeight/2)?.tagName==='CANVAS'};
+  });
+  return {count:markers.length,samples,group:api.query({ids:['tracks-atmel-markers']})[0].visible,stage:JSON.parse(window.render_game_to_text()).application.view};
+ });
+ assert.equal(markerProof.count,100);assert.equal(markerProof.group,true);assert.equal(markerProof.stage,'markers');
+ for(const sample of markerProof.samples){assert.ok(Math.hypot(...sample.world.map((n,a)=>n-sample.expected[a]))<.0001);assert.ok(sample.onCanvas,'Marker field framed outside the overlay');}
+ await shot(page,'atmel-source-markers');await page.click('[data-tracks-frame]');await shot(page,'atmel-complete-assembly');
+ await page.evaluate(()=>{const result=window.__GRAPHYSX__.update('tracks-atmel-markers-1',{label:'My original debug marker'});if(!result.ok)throw Error(result.error);});
  await page.evaluate(()=>{const api=window.__GRAPHYSX__,id='tracks-source-slide1-atmel-active-model',slot=api.query({ids:[id]})[0].materialSlots[0].id;const r=api.update(id,{label:'My restored Slide 1',modelMaterialOverrides:{[slot]:{color:'#cfb187'}}});if(!r.ok)throw Error(r.error);api.spawn({id:'my-track-object',type:'box',transform:{position:[3,1,0]}});});
- await page.click('[data-tracks-compare]');assert.equal(await page.locator('[data-tracks-compare]').getAttribute('aria-pressed'),'true');await shot(page,'two-slide1-revisions');
+ await page.click('[data-tracks-source]');await page.click('[data-tracks-compare]');assert.equal(await page.locator('[data-tracks-compare]').getAttribute('aria-pressed'),'true');await shot(page,'two-slide1-revisions');
  await page.evaluate(()=>window.__GRAPHYSX__.undo());await page.waitForFunction(()=>document.querySelector('[data-tracks-source]').getAttribute('aria-pressed')==='true');await page.evaluate(()=>window.__GRAPHYSX__.redo());await page.waitForFunction(()=>document.querySelector('[data-tracks-compare]').getAttribute('aria-pressed')==='true');
  await page.click('[data-tracks-drop]');await page.waitForFunction(()=>{const a=JSON.parse(window.render_game_to_text()).application;if(a.pendingDrop||a.view!=='trial')return false;window.__GRAPHYSX__.pause(true);return true;});
  await page.evaluate(()=>{const api=window.__GRAPHYSX__,definition=api.exportDocument().entities.find(e=>e.id==='tracks-trial-ball');const control=structuredClone(definition);control.id='freefall-control';control.transform.position[0]+=30;const r=api.spawn(control);if(!r.ok)throw Error(r.error);});
@@ -37,10 +53,27 @@ try{
  const freeFall=physics.control.position[1];await shot(page,'actual-native-geometry-physics');
  await page.click('[data-tracks-reset]');await page.waitForFunction(()=>{if(JSON.parse(window.render_game_to_text()).application.pendingDrop)return false;window.__GRAPHYSX__.pause(true);return true;});
  const reset=await page.evaluate(()=>window.__GRAPHYSX__.query({ids:['tracks-trial-ball']})[0]);assert.ok(Math.hypot(...reset.position.map((n,a)=>n-physics.start.position[a]))<.05);assert.ok(Math.hypot(...reset.physics.linearVelocity)<.05);
+ await page.click('[data-tracks-follow]');assert.equal(await page.locator('[data-tracks-follow]').getAttribute('aria-pressed'),'true');
+ await page.evaluate(()=>{for(let i=0;i<42;i++)window.__GRAPHYSX__.step(1/60);});
+ await page.waitForFunction(()=>{const a=JSON.parse(window.render_game_to_text()).application;return a.camera.following&&Math.hypot(...a.camera.target.map((n,i)=>n-a.ball[i]))<.04;});
+ const chase=await page.evaluate(()=>{const a=JSON.parse(window.render_game_to_text()).application,body=window.__GRAPHYSX__.query({ids:['tracks-trial-ball']})[0];return {ball:a.ball,target:a.camera.target,offset:a.camera.position.map((n,i)=>n-a.camera.target[i]),velocity:a.nativeVelocity,worldVelocity:body.physics.linearVelocity,orbit:window.__GRAPHYSX_HOST__.orbitEnabled};});
+ assert.equal(chase.orbit,false);assert.ok(Math.hypot(...chase.offset.map((n,i)=>n-[0,7,-6][i]))<.0001);
+ assert.ok(chase.ball[1]<reset.position[1]-.2);assert.ok(Math.hypot(...chase.velocity.map((n,i)=>n-chase.worldVelocity[i]/.02*(i===2?-1:1)))<.0001);
+ assert.ok((await page.locator('[data-tracks-speed]').textContent()).includes('unités source/s Web'));await shot(page,'atmel-ball-follow');
+ await page.click('[data-tracks-frame]');assert.equal(await page.locator('[data-tracks-follow]').getAttribute('aria-pressed'),'false');assert.equal(await page.evaluate(()=>window.__GRAPHYSX_HOST__.orbitEnabled),true);
+ await page.click('[data-tracks-reset]');await page.waitForFunction(()=>!JSON.parse(window.render_game_to_text()).application.pendingDrop);
  const expected=await sceneDocument(page);await page.click('[data-tracks-studio]');await page.locator('.gx-studio-simple:not([hidden])').waitFor();await same(await sceneDocument(page),expected,'Studio keeps every hidden source, user edit and trial body');
  await namedSave(page,'BallZ pistes retrouvées');const raw=await readStoredScene(page,'BallZ pistes retrouvées');await same(JSON.parse(raw),expected,'Stored document preserves all content');await page.reload();
  await page.waitForFunction(expected=>{const api=window.__GRAPHYSX__,models=api?.query({type:'model'})??[];return api?.state()?.world.id===expected.id&&api.query().length===expected.count&&models.length===14&&models.every(m=>m.asset?.status==='ready');},{id:expected.id,count:expected.entities.length});
- await same(await sceneDocument(page),expected,'Cold reopening preserves the entire authored scene');await shot(page,'tracks-studio-reopened');receipts.push({nativeBounds:measured.length,viewsPreserveEdits:true,physics:{samples:physics.samples,contact:physics.contact,freeFall,actualY:physics.end.position[1]},savedCharacterCount:raw.length});await context.close();
+ await same(await sceneDocument(page),expected,'Cold reopening preserves the entire authored scene');await shot(page,'tracks-studio-reopened');receipts.push({nativeBounds:measured.length,viewsPreserveEdits:true,markerProof,chase,physics:{samples:physics.samples,contact:physics.contact,freeFall,actualY:physics.end.position[1]},savedCharacterCount:raw.length});await context.close();
+ {
+  const {page,context}=await open();await page.goto(new URL('?app=tracks&intro=0',base).href);await ready(page);await page.click('[data-tracks-markers]');
+  const expected=await sceneDocument(page);assert.equal(expected.entities.find(e=>e.id==='tracks-atmel-markers').visible,true);
+  await page.click('[data-tracks-studio]');await page.locator('.gx-studio-simple:not([hidden])').waitFor();await same(await sceneDocument(page),expected,'Studio preserves the active native assembly');
+  await namedSave(page,'Atmel · repères d’origine');await same(JSON.parse(await readStoredScene(page,'Atmel · repères d’origine')),expected,'Named marker scene includes all original positions');await page.reload();
+  await page.waitForFunction(()=>window.__GRAPHYSX__?.state()?.world.id==='archive-ballz-tracks'&&window.__GRAPHYSX__.query({tag:'atmel-debug-marker'}).length===100&&window.__GRAPHYSX__.query({type:'model'}).every(m=>m.asset?.status==='ready'));
+  await same(await sceneDocument(page),expected,'Cold reopening keeps the native marker view active');await shot(page,'atmel-assembly-studio-reopened');receipts.push({markerAssemblyColdReopen:true});await context.close();
+ }
  for(const viewport of [{width:390,height:844},{width:320,height:740},{width:844,height:390}]){
   const {page,context}=await open(viewport);await page.goto(new URL('?app=tracks&track=level1-ballz2015&intro=0',base).href);await ready(page);await layout(page);assert.equal(await page.evaluate(()=>window.__GRAPHYSX__.state().paused),true);
   assert.equal(await page.locator('[data-tracks-select]').inputValue(),'level1-ballz2015');

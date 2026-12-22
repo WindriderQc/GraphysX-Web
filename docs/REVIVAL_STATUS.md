@@ -5,6 +5,29 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## L’assemblage de Slide 1 Atmel et les nuages d’origine
+
+**Archives → Pistes BallZ → Repères Atmel** retrouve les cent sphères jaunes
+de `Anneau.cpp`, de rayon 20, aux positions `(10i, 100-i, 10i)` de `Level.cpp`.
+Leur groupe partage le repère de présentation de Slide 1 et de la bille. Les
+repères sont placés à plus de 4 900 unités au-dessus du haut de la piste. Le
+cadrage initial permet de les inspecter, puis Tout cadrer montre l’ensemble.
+Dans l’essai de chute, Suivre la bille utilise le décalage `(0, 350, 300)` de
+`Area.cpp`, converti à l’échelle Web, avec un lissage actuel. Le HUD affiche les
+trois composantes de vitesse en unités source par seconde de simulation Web.
+La branche `RotBack` (S) était la seule à appliquer l’impulsion accumulée par
+les commandes. Les fichiers sources n’attestent aucune règle de collecte pour
+ces repères. Ils restent des objets éditables et se sauvegardent dans le Studio.
+
+Les deux compositions de **Voie Lactée** et **BallZ2015 · le premier banc C++**
+utilisent la couverture de `StockRoom/Galaxy/EarthCloudsLowRes.png` (2048 × 1024).
+Chaque valeur de gris devient un alpha, avec des pixels RGB blancs. Les zones
+sans nuage laissent apparaître la carte de la Terre. Le PNG dérivé, sa recette
+et les empreintes source/rendu sont consignés dans le
+[manifeste](../scripts/fixtures/prototypes/archive-cloud-alpha.json). Le fichier
+`EarthCloudsMapHigh.png` demeure à retrouver et le mélange couleur TV3D de 2017
+est approximé par le mélange alpha Web.
+
 ## Le premier banc C++ et le pivot de BonedGate
 
 La révision Archive/bckup/3DScenes.cpp retrouve les deux cubes de
@@ -617,8 +640,10 @@ avait laissé la balle s’endormir en l’air : le test compare maintenant sa t
 balle identique en chute libre et vérifie que le contact arrive à la géométrie visible.
 « Recommencer » remet les corps au départ en pause ; « Animer » relance la chute.
 
-Les commandes natives étaient incomplètes ; les cent anneaux étaient explicitement
-temporaires. Les maquettes sans chargeur retrouvé ne deviennent pas des courses inventées.
+Les commandes natives étaient incomplètes. Les cent repères temporaires d’Atmel
+retrouvent leurs poses et le constructeur de sphères dans la vue Repères Atmel.
+Le suivi de la bille et son HUD sont accessibles dans l’essai de chute. Les
+maquettes sans chargeur retrouvé restent des études de géométrie.
 Le Studio conserve toutes les variantes, objets masqués et modifications dans un document v2.
 
 ```powershell

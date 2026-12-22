@@ -1598,10 +1598,12 @@
         "datedFinding": "Dedicated non-race visit preserves the correct 566v/552t revision, exact slide/Ball transforms, mass, chase offset, gravity, material and contact constants; incomplete input and explicitly temporary rings remain disclosed"
       },
       "disposition": "mapped-current",
-      "current": "La bonne révision Atmel 566/552, sa vraie balle et ses poses sont portées ; la révision StockRoom 282/556 reste comparée séparément.",
-      "remaining": "Commandes natives incomplètes, anneaux de débogage et parité Newton ; l’essai Rapier est actuel et accéléré.",
+      "current": "La révision Atmel 566/552, sa vraie balle, ses poses et 100 sphères jaunes de débogage partagent le repère source. Le suivi reprend le décalage de Area.cpp et le HUD affiche la vitesse. La révision StockRoom 282/556 reste comparée séparément.",
+      "remaining": "Les commandes natives étaient incomplètes et les repères temporaires. Le lissage de caméra, le maillage des sphères et le temps accéléré sous Rapier sont adaptés. Aucun objectif natif supplémentaire confirmé.",
       "implementation": [
-        "src/archive-ballz-tracks-scene.ts"
+        "src/archive-ballz-tracks-scene.ts",
+        "src/archive-tracks-app.ts",
+        "public/assets/ports/archive-ballz-tracks-v2.json"
       ],
       "destinations": [
         {
@@ -1613,6 +1615,7 @@
         }
       ],
       "verification": [
+        "test/ballz-tracks.test.mjs",
         "scripts/smoke-ballz-tracks.mjs",
         "scripts/smoke-ballz-tracks-lifecycle.mjs"
       ]
@@ -2094,11 +2097,12 @@
         "datedFinding": "Corrected classification: five-body planetary vignette, not a star field. Exact later assets/transforms and the partial older rotation/orbit profile are directly inspectable; authored host camera/scene remains unknown"
       },
       "disposition": "mapped-current",
-      "current": "Voie Lactée est un document v2 avec tailles, taux et Lune rétrograde retrouvés. Le premier banc BallZ2015 restitue également les cinq corps aux positions de la révision C++ de 2015, avec la Lune à rayon 8.",
-      "remaining": "Matériaux/éclairage modernes et regroupement de présentation explicités. EarthCloudsMapHigh.png reste à retrouver pour la couche alpha de cette révision.",
+      "current": "Voie Lactée et le premier banc BallZ2015 conservent leurs cinq corps et leurs poses distinctes. La couche de nuages des deux scènes reprend les 2048 × 1024 valeurs de luminance de EarthCloudsLowRes.png sous forme d'alpha, avec des ouvertures transparentes sur la Terre.",
+      "remaining": "EarthCloudsMapHigh.png reste à retrouver. Le mélange alpha Web approxime le mélange couleur TV3D de 2017. Matériaux, lumière et cadrage sont adaptés.",
       "implementation": [
         "src/archive-milkyway.ts",
         "src/ballz2015-early-scene.ts",
+        "scripts/fixtures/prototypes/archive-cloud-alpha.json",
         "src/content/ballz2015-early.json",
         "docs/BALLZ2015_EARLY_REVIVAL.md"
       ],
@@ -2121,6 +2125,7 @@
       "verification": [
         "scripts/smoke-milkyway.mjs",
         "scripts/smoke-ballz2015-early.mjs",
+        "scripts/vendor-archive-cloud-alpha.py",
         "scripts/vendor-ballz2015-early.mjs"
       ]
     },

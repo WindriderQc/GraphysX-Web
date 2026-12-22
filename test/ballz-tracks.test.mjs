@@ -8,7 +8,7 @@ import {productAssetManifest} from '../scripts/product-assets.mjs';
 const read=file=>fs.readFileSync(new URL('../'+file,import.meta.url));
 const json=file=>JSON.parse(read(file));
 const source=json('public/assets/ports/archive-ballz-tracks.json'),family=json('src/content/ballz-slide-track-family.json');
-const {buildBallzTracks,trackViewCommands}=await importBrowserModule(new URL('../src/archive-ballz-tracks-scene.ts',import.meta.url));
+const {buildBallzTracks,trackViewCommands,ATMEL_MARKERS,atmelMarkerId}=await importBrowserModule(new URL('../src/archive-ballz-tracks-scene.ts',import.meta.url));
 test('seven source studies retain every native position, normal, UV, triangle and material assignment',()=>{
  assert.equal(createHash('sha256').update(read('src/content/ballz-slide-track-family.json')).digest('hex'),source.source.familySha256);
  for(const record of source.models.filter(m=>m.id!=='slide1-stockroom-revision')){
@@ -40,6 +40,31 @@ test('all four original texture bytes and all model URLs are included in product
  for(const texture of source.textures){assert.ok(files.has(texture.url),texture.url);assert.equal(createHash('sha256').update(read('public'+texture.url)).digest('hex'),texture.sha256);}
  const steps=json('public'+source.models.find(m=>m.id==='level-steps').url);
  assert.equal(steps.meshes[0].materials.filter(m=>m.textureUrl).length,3);assert.ok(steps.meshes[0].materials.every(m=>m.textureFlipY===false));
+});
+
+test('the complete Atmel constructor keeps all 100 debug spheres in the native world and switches views reversibly',()=>{
+ const updated=json('public/assets/ports/archive-ballz-tracks-v2.json');
+ const id=updated.ids[0],rings=updated.assembly.rings;
+ assert.deepEqual(rings.geometry,{type:'sphere',radius:20,slices:12,stacks:12,color:'#ffff00'});
+ assert.deepEqual(rings.step,[10,-1,10]);
+ assert.deepEqual(updated.assembly.camera.offset,[0,350,300]);
+ assert.ok(updated.source.code.some(file=>file.path.endsWith('/Anneau.cpp')));
+ let doc=buildBallzTracks(updated);
+ const group=()=>doc.entities.find(e=>e.id===ATMEL_MARKERS);
+ const markers=()=>doc.entities.filter(e=>e.parentId===ATMEL_MARKERS);
+ assert.equal(group().parentId,'tracks-source-'+id);assert.equal(group().visible,false);
+ assert.equal(markers().length,100);
+ for(const [i,marker] of markers().entries()){
+  assert.equal(marker.id,atmelMarkerId(i));assert.equal(marker.type,'sphere');
+  assert.deepEqual(marker.transform.position,[10*i,100-i,i===0?-0:-10*i]);
+  assert.equal(marker.geometry.radius,20);assert.equal(marker.material.color,'#ffff00');assert.equal(marker.physics,undefined);
+ }
+ markers()[0].label='My first marker';
+ for(const [selected,view] of [[id,'markers'],[id,'trial'],['level-steps','source'],[id,'markers']]){
+  doc=applyCommands(doc,trackViewCommands(updated,doc,selected,view)).definition;validateStoredSceneDefinition(doc);
+  assert.equal(group().visible,view==='markers');assert.equal(markers()[0].label,'My first marker');
+  assert.equal(doc.entities.find(e=>e.id==='tracks-source-'+id).visible,view==='markers');
+ }
 });
 
 test('the BallZ2015 Level1 master keeps all 23 material slots and can be opened independently',async()=>{

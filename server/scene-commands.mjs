@@ -214,7 +214,7 @@ const TEXTURE_IDS = new Set([
   "wood-floor", "classic-alien01", "classic-alien01-normal", "classic-checkerboard", "classic-alien02",
   "classic-alien02-normal", "classic-wood03", "worn-wood", "earth", "moon", "mars", "venus",
   "scene3d-earth-hi", "scene3d-damier", "scene3d-earth", "scene3d-clouds", "scene3d-mars",
-  "earth-clouds", "earth-surface", "electronic-board", "concrete", "objet39", "podium", "grass-sample",
+  "earth-clouds", "earth-clouds-alpha", "earth-surface", "electronic-board", "concrete", "objet39", "podium", "grass-sample",
   "z-ring", "archive-ball-normal", "spheres", "common-tv3dlogo-diffuse", "common-tv3dlogo-normal", "zack",
   "arduino-metal03-normal-a", "arduino-metal03-normal-b", "arduino-metal03-normal-c",
 ]);

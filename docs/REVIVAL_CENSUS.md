@@ -543,15 +543,15 @@ Contrôles liés : [smoke-level1-2011.mjs](../scripts/smoke-level1-2011.mjs), [v
 
 Source : 5. BallZ world and slide concepts, ligne 129 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La bonne révision Atmel 566/552, sa vraie balle et ses poses sont portées ; la révision StockRoom 282/556 reste comparée séparément.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La révision Atmel 566/552, sa vraie balle, ses poses et 100 sphères jaunes de débogage partagent le repère source. Le suivi reprend le décalage de Area.cpp et le HUD affiche la vitesse. La révision StockRoom 282/556 reste comparée séparément.
 
 - Archives → Pistes BallZ → Slide 1 — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
 
-À poursuivre : Commandes natives incomplètes, anneaux de débogage et parité Newton ; l’essai Rapier est actuel et accéléré.
+À poursuivre : Les commandes natives étaient incomplètes et les repères temporaires. Le lissage de caméra, le maillage des sphères et le temps accéléré sous Rapier sont adaptés. Aucun objectif natif supplémentaire confirmé.
 
-Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts).
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts), [public/assets/ports/archive-ballz-tracks-v2.json](../public/assets/ports/archive-ballz-tracks-v2.json).
 
-Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
+Contrôles liés : [ballz-tracks.test.mjs](../test/ballz-tracks.test.mjs), [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
 
 <a id="archive-census-36"></a>
 ## 36. Slide 1A
@@ -740,16 +740,16 @@ Contrôles liés : [vendor-ballz-ring-field.mjs](../scripts/vendor-ballz-ring-fi
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 151 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Voie Lactée est un document v2 avec tailles, taux et Lune rétrograde retrouvés. Le premier banc BallZ2015 restitue également les cinq corps aux positions de la révision C++ de 2015, avec la Lune à rayon 8.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Voie Lactée et le premier banc BallZ2015 conservent leurs cinq corps et leurs poses distinctes. La couche de nuages des deux scènes reprend les 2048 × 1024 valeurs de luminance de EarthCloudsLowRes.png sous forme d'alpha, avec des ouvertures transparentes sur la Terre.
 
 - Accueil → Archives — `archive-voie-lactee` ; [branchement](../src/archive-milkyway.ts).
 - Archives → BallZ2015 · le premier banc C++ → Studio — `archive-ballz2015-early` ; [branchement](../src/main.ts).
 
-À poursuivre : Matériaux/éclairage modernes et regroupement de présentation explicités. EarthCloudsMapHigh.png reste à retrouver pour la couche alpha de cette révision.
+À poursuivre : EarthCloudsMapHigh.png reste à retrouver. Le mélange alpha Web approxime le mélange couleur TV3D de 2017. Matériaux, lumière et cadrage sont adaptés.
 
-Implémentation / données : [src/archive-milkyway.ts](../src/archive-milkyway.ts), [src/ballz2015-early-scene.ts](../src/ballz2015-early-scene.ts), [src/content/ballz2015-early.json](../src/content/ballz2015-early.json), [docs/BALLZ2015_EARLY_REVIVAL.md](../docs/BALLZ2015_EARLY_REVIVAL.md).
+Implémentation / données : [src/archive-milkyway.ts](../src/archive-milkyway.ts), [src/ballz2015-early-scene.ts](../src/ballz2015-early-scene.ts), [scripts/fixtures/prototypes/archive-cloud-alpha.json](../scripts/fixtures/prototypes/archive-cloud-alpha.json), [src/content/ballz2015-early.json](../src/content/ballz2015-early.json), [docs/BALLZ2015_EARLY_REVIVAL.md](../docs/BALLZ2015_EARLY_REVIVAL.md).
 
-Contrôles liés : [smoke-milkyway.mjs](../scripts/smoke-milkyway.mjs), [smoke-ballz2015-early.mjs](../scripts/smoke-ballz2015-early.mjs), [vendor-ballz2015-early.mjs](../scripts/vendor-ballz2015-early.mjs).
+Contrôles liés : [smoke-milkyway.mjs](../scripts/smoke-milkyway.mjs), [smoke-ballz2015-early.mjs](../scripts/smoke-ballz2015-early.mjs), [vendor-archive-cloud-alpha.py](../scripts/vendor-archive-cloud-alpha.py), [vendor-ballz2015-early.mjs](../scripts/vendor-ballz2015-early.mjs).
 
 <a id="archive-census-49"></a>
 ## 49. Common Room

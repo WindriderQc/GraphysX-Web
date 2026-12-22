@@ -5637,8 +5637,9 @@ function applyMaterial(material: MeshStandardMaterial, definition: AgentWorldMat
   material.roughness = definition.roughness;
   material.metalness = definition.metalness;
   material.opacity = definition.opacity;
-  material.transparent = definition.opacity < 1;
-  material.depthWrite = definition.opacity >= 0.5;
+  const textureAlpha = definition.texture ? findAgentWorldTexture(definition.texture.id)?.alpha === true : false;
+  material.transparent = textureAlpha || definition.opacity < 1;
+  material.depthWrite = !textureAlpha && definition.opacity >= 0.5;
   material.wireframe = definition.wireframe;
   material.normalScale.set(definition.normalScale, definition.normalScale);
   material.needsUpdate = true;

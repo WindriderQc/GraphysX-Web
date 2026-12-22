@@ -1,16 +1,46 @@
 import type { AgentWorldCommand, AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 export const TRACKS_SOURCE_URL = "/assets/ports/archive-ballz-tracks-v2.json";
 export const TRACKS_WORLD_ID = "archive-ballz-tracks";
-export type TrackView = "source" | "compare" | "trial";
+export type TrackView = "source" | "compare" | "trial" | "markers";
 type Bounds = { min: number[]; max: number[]; size: number[] };
 export type TrackModel = { id: string; label: string; url: string; source: string; sourceSha256: string; vertices: number; triangles: number; bounds: Bounds; host: { position: number[] | null; scale: number[] | null } | null; normalization: { anchor: number[]; displayScale: number } | null; materialGroups: number };
-export type TrackSource = { schema: string; ids: string[]; models: TrackModel[]; assembly: { slide: { position: number[]; scale: number[] }; ball: { position: number[]; scale: number[]; mass: number }; physics: { gravity: number[] } }; evidence: { faithful: string[]; adapted: string[]; unestablished: string[] } };
+type AtmelMarkers = { count: number; first: number[]; step?: number[]; geometry?: { type: "sphere"; radius: number; slices: number; stacks: number; color: string } };
+export type TrackSource = {
+  schema: string;
+  ids: string[];
+  models: TrackModel[];
+  assembly: {
+    slide: { position: number[]; scale: number[] };
+    ball: { position: number[]; scale: number[]; mass: number };
+    physics: { gravity: number[] };
+    rings?: AtmelMarkers;
+    camera?: { offset: number[]; lookAtOffset: number[]; smoothing: number };
+  };
+  evidence: { faithful: string[]; adapted: string[]; unestablished: string[] };
+};
 const vec = (n: number[]) => n as AgentWorldVector3;
 const reflect = (n: number[]) => vec([n[0], n[1], -n[2]]);
 const center = (m: TrackModel) => m.bounds.min.map((n, a) => (n + m.bounds.max[a]) / 2);
 const model = (s: TrackSource, id: string) => { const m = s.models.find(m => m.id === id); if (!m) throw Error("Missing track " + id); return m; };
 export const trackRoot = (id: string) => "tracks-source-" + id;
+export const ATMEL_MARKERS = "tracks-atmel-markers";
+export const atmelMarkerId = (index: number) => `${ATMEL_MARKERS}-${index + 1}`;
 const reference = (m: TrackModel, id: string, parentId?: string): AgentWorldEntityDefinition => ({ id, parentId, type: "model", label: m.label, asset: { url: m.url, format: "graphysx-mesh-json", fitSize: Math.max(...m.bounds.size) }, transform: { position: reflect(center(m)) }, tags: ["archive", "source:" + m.source, "track:" + m.id] });
+
+/** CLLevel places these debug spheres in world coordinates, independently of the slide's pose. */
+function atmelMarkerEntities(s: TrackSource): AgentWorldEntityDefinition[] {
+  const rings = s.assembly.rings, geometry = rings?.geometry, step = rings?.step;
+  if (!rings || !geometry || !step) return [];
+  return [
+    { id: ATMEL_MARKERS, parentId: trackRoot(s.ids[0]), type: "group", label: "Atmel · 100 repères de débogage", visible: false, tags: ["archive", "source:AtmelCubx/AtmelCubx/Level.cpp"] },
+    ...Array.from({ length: rings.count }, (_, index): AgentWorldEntityDefinition => ({
+      id: atmelMarkerId(index), parentId: ATMEL_MARKERS, type: "sphere", label: `Repère Atmel ${index + 1}`,
+      transform: { position: reflect(rings.first.map((value, axis) => value + index * step[axis])) },
+      geometry: { radius: geometry.radius, radialSegments: geometry.slices }, material: { color: geometry.color, roughness: .65 },
+      tags: ["archive", "atmel-debug-marker", "source:AtmelCubx/AtmelCubx/Anneau.cpp"],
+    })),
+  ];
+}
 
 /** Reversible presentation transform. Source poses and native vertex buffers stay intact. */
 export function buildBallzTracks(s: TrackSource, selected = s.ids[0]): AgentWorldDefinition {
@@ -30,6 +60,7 @@ export function buildBallzTracks(s: TrackSource, selected = s.ids[0]): AgentWorl
   }
   const ball = model(s, "ball-tvm-atmel");
   entities.push({ id: "tracks-ball-source-pose", parentId: trackRoot(s.ids[0]), type: "group", label: "Balle · placement Atmel d’origine", transform: { position: reflect(s.assembly.ball.position), scale: vec(s.assembly.ball.scale) } }, reference(ball, "tracks-ball-source", "tracks-ball-source-pose"));
+  entities.push(...atmelMarkerEntities(s));
   entities.push({ id: "tracks-comparison", type: "group", label: "Comparaison actuelle · deux révisions Slide 1", visible: false, tags: ["archive", "adapted:revision-comparison"] });
   for (const [i, id] of [s.ids[0], "slide1-stockroom-revision"].entries()) {
     const m = model(s, id);
@@ -51,8 +82,10 @@ export function trackTrialModels(s: TrackSource): AgentWorldEntityDefinition[] {
 
 export function trackViewCommands(s: TrackSource, doc: AgentWorldDefinition, id: string, view: TrackView): AgentWorldCommand[] {
   if (![...s.ids, "slide1-stockroom-revision"].includes(id)) throw Error("Unknown track selection");
+  if (view === "markers" && id !== s.ids[0]) throw Error("The debug markers belong to Atmel Slide 1");
   const tags = doc.entities.find(e => e.id === "tracks-selection")?.tags ?? [];
-  const commands: AgentWorldCommand[] = [...s.ids, "slide1-stockroom-revision"].map(candidate => ({ op: "update", id: trackRoot(candidate), patch: { visible: view === "source" && id === candidate } }));
+  const commands: AgentWorldCommand[] = [...s.ids, "slide1-stockroom-revision"].map(candidate => ({ op: "update", id: trackRoot(candidate), patch: { visible: (view === "source" || view === "markers") && id === candidate } }));
+  if (doc.entities.some(e => e.id === ATMEL_MARKERS)) commands.push({ op: "update", id: ATMEL_MARKERS, patch: { visible: view === "markers" } });
   commands.push({ op: "update", id: "tracks-comparison", patch: { visible: view === "compare" } },
     { op: "update", id: "tracks-selection", patch: { tags: [...tags.filter(t => !t.startsWith("tracks-view:") && !t.startsWith("tracks-asset:")), "tracks-view:" + view, "tracks-asset:" + id] } },
     // Use a brisk presentation clock: scaling gravity down with the geometry lets the
