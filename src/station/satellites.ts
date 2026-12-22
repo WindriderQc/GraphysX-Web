@@ -327,7 +327,7 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
         const reading = holdReading(existing?.satellite ?? null, satellite, clockNow, entry.observedSeenMs);
         if (satellite.observed) entry.observedSeenMs = clockNow;
         const runMs = reading.lastRunAt ? Date.parse(reading.lastRunAt) : null;
-        if (runMs !== null && (entry.lastRunMs === null || runMs > entry.lastRunMs) && (existing || clockNow - runMs < RUN_GLOW_MS)) entry.flash = 1;
+        if (existing && runMs !== null && (entry.lastRunMs === null || runMs > entry.lastRunMs)) entry.flash = 1;
         entry.lastRunMs = runMs;
         entry.satellite = reading;
         paint(entry);
@@ -395,17 +395,20 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
         clockPoint(angle, radius, point);
         entry.body.position.copy(point);
         entry.body.rotation.y = -angle;
-        // A run stays lit for its first minute, whenever its reading arrives; the flash is its start.
+        // Two lights: the flash is the burst of a newly seen run (summary().flashing counts it); the
+        // glow keeps any run lit for its first minute by its start time, even when its satellite
+        // was just built or came back after a gap, so a real run is never missed.
         const since = entry.lastRunMs === null ? Number.POSITIVE_INFINITY : nowMs - entry.lastRunMs;
         const glow = since >= 0 && since < RUN_GLOW_MS ? 1 - since / RUN_GLOW_MS : 0;
-        entry.flash = Math.max(glow * 0.6, entry.flash - seconds / 4);
+        entry.flash = Math.max(0, entry.flash - seconds / 4);
+        const light = Math.max(entry.flash, glow * 0.6);
         const failing = viewStatus === "available" && entry.satellite.observed && entry.satellite.lastResult === "failure";
         const flicker = failing ? 0.55 + 0.45 * Math.abs(Math.sin(nowMs / 37) * Math.sin(nowMs / 113)) : 1;
-        entry.material.emissiveIntensity = (0.9 + entry.flash * 3.5) * flicker;
-        entry.body.scale.setScalar(1.4 * (1 + entry.flash * 0.8));
+        entry.material.emissiveIntensity = (0.9 + light * 3.5) * flicker;
+        entry.body.scale.setScalar(1.4 * (1 + light * 0.8));
         if (entry.moon && entry.moonMaterial) {
           entry.moon.visible = entry.pivot.visible;
-          entry.moon.scale.setScalar((1 + entry.flash * 1.4) * (failing ? flicker : 1));
+          entry.moon.scale.setScalar((1 + light * 1.4) * (failing ? flicker : 1));
         }
         // The tether: pointed at or opened, a job shows the machine it runs on.
         if (entry.satellite.id === linked && entry.satellite.hostId) {
@@ -423,13 +426,13 @@ export function createSatellites(stationRoot: Object3D, anchorOf?: (hostId: stri
         }
         if (entry.beam && entry.beamMaterial && entry.moon) {
           // The run's beam: from the satellite on the clock to its moon at the machine, fading.
-          entry.beam.visible = entry.pivot.visible && entry.flash > 0.04;
+          entry.beam.visible = entry.pivot.visible && light > 0.04;
           if (entry.beam.visible) {
             const positions = entry.beam.geometry.attributes.position as Float32BufferAttribute;
             positions.setXYZ(0, entry.body.position.x, entry.body.position.y, entry.body.position.z);
             positions.setXYZ(1, entry.moon.position.x, entry.moon.position.y, entry.moon.position.z);
             positions.needsUpdate = true;
-            entry.beamMaterial.opacity = Math.min(1, entry.flash * 1.4);
+            entry.beamMaterial.opacity = Math.min(1, light * 1.4);
           }
         }
       }
