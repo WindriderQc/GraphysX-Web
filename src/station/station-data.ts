@@ -211,17 +211,16 @@ export function cadenceRank(cadenceSeconds: number | null): number {
  */
 export const CLOCK_RINGS: readonly { id: string; label: string; upTo: number; radius: number }[] = [
   { id: "fast", label: "1–5 min", upTo: 450, radius: 1.56 },
-  { id: "quarter", label: "15–30 min", upTo: 1_800, radius: 1.62 },
-  { id: "hours", label: "1–6 h", upTo: 21_600, radius: 1.68 },
-  { id: "days", label: "jour +", upTo: Number.POSITIVE_INFINITY, radius: 1.74 },
-  { id: "unknown", label: "?", upTo: Number.NaN, radius: 1.8 },
+  { id: "quarter", label: "15–30 min", upTo: 1_800, radius: 1.64 },
+  { id: "hours", label: "1–6 h", upTo: 21_600, radius: 1.72 },
+  { id: "days", label: "jour +", upTo: Number.POSITIVE_INFINITY, radius: 1.8 },
+  { id: "unknown", label: "?", upTo: Number.NaN, radius: 1.88 },
 ];
 /** A clock's size: where its first ring sits and how far apart its rings are, in model units. */
 export type ClockSize = { inner: number; step: number };
 export const FLEET_CLOCK: ClockSize = { inner: CLOCK_RINGS[0].radius, step: CLOCK_RINGS[1].radius - CLOCK_RINGS[0].radius };
 /** A station's own clock (fits inside the room each station keeps around it). */
-export const STATION_CLOCK: ClockSize = { inner: 0.26, step: 0.04 };
-export const DEVX_CLOCK: ClockSize = { inner: 0.17, step: 0.03 };
+export const STATION_CLOCK: ClockSize = { inner: 0.25, step: 0.05 };
 /** The index of the ring a cadence belongs to. */
 export function clockRing(cadenceSeconds: number | null): number {
   if (cadenceSeconds === null || !(cadenceSeconds > 0)) return CLOCK_RINGS.length - 1;

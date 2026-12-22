@@ -26,7 +26,9 @@ export const STATION_PITCH_MAX = 1.25;
 /** Viewing distances around the station, in metres, for a station of span 1 m (scaled by `stationSpan`). */
 // Sixth headset test: the clock's rings reach 1.74 model units (3.5 m); the dive stops far enough
 // to see the whole face.
-export const STATION_DISTANCE = { min: 0.35, max: 3.2, start: 2 };
+// Ninth headset test: with the fleet the span doubled and the eye could no longer come close.
+// The eye may now come right up to (and through) any part of the fleet; a pick only frames it.
+export const STATION_DISTANCE = { min: 0.02, max: 3.2, start: 2 };
 
 export interface NavPose {
   position: Vector3;
