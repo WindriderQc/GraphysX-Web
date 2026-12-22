@@ -187,7 +187,7 @@ const viewStation = params.get("view") === "station";
 
 const live = createEcosystemLiveState(stationLiveCatalog);
 const orbits = createOrbitLiveState();
-const satellites = createSatellites(station.group, (id) => station.anchorOf(id));
+const satellites = createSatellites(station.group);
 const screen = createSatelliteScreen();
 scene.add(screen.mesh);
 let screenHeldBy: XRHandedness | "api" | null = null;

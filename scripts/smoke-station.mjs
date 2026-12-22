@@ -306,8 +306,8 @@ try {
   assert.equal(demoState.satellites.count, 10);
   assert.equal(demoState.satellites.status, "available");
   assert.ok(demoState.station.reactors.every((reactor) => reactor.label !== "Sans télémétrie"), "demo reactors are lit");
-  // The fleet (eighth headset test): a clock per machine that has jobs, and the fleet's own.
-  assert.deepEqual(demoState.satellites.clocks, ["fleet", "ugalien", "ugbrutal", "ugfrank"]);
+  // Tenth headset test: one set of time marks, the fleet's clock; no clock per machine.
+  assert.deepEqual(demoState.satellites.clocks, ["fleet"]);
   assert.equal(await page.evaluate(() => window.graphysxStation.pulseSatellite("demo:modeles")), true);
   assert.equal(await page.evaluate(() => window.graphysxStation.pulseSatellite("nope")), false);
   await page.waitForTimeout(300);
