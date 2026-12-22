@@ -7,8 +7,22 @@
  * (lots NVR-B3 and NVR-B2).
  */
 export const STATION_TEXTURES = {
-  earthDay: "/assets/sbqc/orbital/earth-day.jpg",
-  earthNight: "/assets/sbqc/orbital/earth-night.jpg",
+  /**
+   * 8192x4096 day map (about 5 km a pixel): NASA Earth Observatory, Blue Marble Next Generation
+   * with topography, December 2004 (world.topo.200412.3x21600x10800.jpg, Reto Stöckli), downsampled
+   * with area averaging, JPEG quality 86, on 22 December 2026. Credit "NASA Earth Observatory".
+   */
+  earthDay: "/assets/station/earth-day-8k.jpg",
+  /** The recovered SBQC 2500x1250 day map: the fallback while Core does not relay the 8K one. */
+  earthDayFallback: "/assets/sbqc/orbital/earth-day.jpg",
+  /**
+   * 4096x2048 city lights: NASA Earth Observatory, Black Marble 2016 colour map (BlackMarble_2016_3km.jpg,
+   * Joshua Stevens, Suomi NPP VIIRS data from Miguel Román, NASA GSFC). The faint blue moonlit ground is
+   * removed (kept only warm light, red above blue, and white city cores), on 22 December 2026.
+   */
+  earthNight: "/assets/station/earth-night-4k.jpg",
+  /** The recovered SBQC night map, the fallback like the day one. */
+  earthNightFallback: "/assets/sbqc/orbital/earth-night.jpg",
   earthOcean: "/assets/sbqc/orbital/earth-mask.jpg",
   /** 4096x2048 greyscale (brightness is cloud cover), downsampled from the archived 8K map
    * (public/assets/archives/milky-way/earth-clouds.jpg) with Lanczos on 20 December 2026. */

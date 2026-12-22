@@ -14,6 +14,8 @@ export interface StationEarth {
   radius: number;
   ready: Promise<void>;
   status(): "loading" | "ready" | "error";
+  /** Widths of the surface maps in use (8192 and 4096 when the HD maps loaded), null until ready. */
+  mapWidths(): { day: number; night: number } | null;
   setSunDirection(direction: Vector3): void;
   setOrientation(rotation: Quaternion): void;
   /** Replace the cloud layer (Core's dated map); the Earth keeps its previous layer until then. */
@@ -173,8 +175,10 @@ export function createEarth(options: { radius?: number; sunDirection: Vector3 })
       clouds.visible = surface.visible;
     }, () => { /* No fixed clouds: the live map, if any, still takes their place. */ });
   const ready = Promise.all([
-    load(STATION_TEXTURES.earthDay, true),
-    load(STATION_TEXTURES.earthNight, true),
+    // The 8K day and 4K night maps, each with the recovered map behind it (Core relays only the
+    // assets it lists, so the Core-served page may not have the new ones yet).
+    load(STATION_TEXTURES.earthDay, true).catch(() => load(STATION_TEXTURES.earthDayFallback, true)),
+    load(STATION_TEXTURES.earthNight, true).catch(() => load(STATION_TEXTURES.earthNightFallback, true)),
     load(STATION_TEXTURES.earthOcean, false),
   ]).then(([day, night, ocean]) => {
     surfaceMaterial.uniforms.dayMap.value = day;
@@ -194,6 +198,10 @@ export function createEarth(options: { radius?: number; sunDirection: Vector3 })
     radius,
     ready,
     status: () => state,
+    mapWidths() {
+      const width = (texture: unknown) => ((texture as Texture | null)?.image as { width?: number } | undefined)?.width ?? 0;
+      return state === "ready" ? { day: width(surfaceMaterial.uniforms.dayMap.value), night: width(surfaceMaterial.uniforms.nightMap.value) } : null;
+    },
     setSunDirection(direction) { sun.value.copy(direction).normalize(); },
     setOrientation(rotation) { globe.quaternion.copy(rotation); },
     setCloudMap(texture) {

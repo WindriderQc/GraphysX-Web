@@ -80,6 +80,8 @@ try {
   await page.screenshot({ path: path.join(ART, "station-intro.png") });
   await page.waitForFunction(() => window.graphysxStation.state().intro >= 1, null, { timeout: SMOKE_TIMEOUT });
   await page.waitForFunction(() => window.graphysxStation.state().earth !== "loading", null, { timeout: SMOKE_TIMEOUT });
+  // The HD surface (NASA Blue Marble 8K day, Black Marble 4K night), not the recovered fallback.
+  assert.deepEqual(await page.evaluate(() => window.graphysxStation.state().earthMaps), { day: 8192, night: 4096 });
   const sky = await page.evaluate(() => window.graphysxStation.state());
   assert.equal(sky.earth, "ready", "Earth maps loaded from the same origin");
   assert.equal(sky.frozenAt, "2026-12-20T23:30:00.000Z");
