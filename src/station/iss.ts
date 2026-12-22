@@ -1,6 +1,6 @@
 import {
   BoxGeometry, BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, Line, LineBasicMaterial, Mesh, MeshStandardMaterial,
-  Matrix4, MeshBasicMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, Sprite, SpriteMaterial, TextureLoader, Vector3, DoubleSide,
+  Matrix4, MeshBasicMaterial, PlaneGeometry, Points, PointsMaterial, Quaternion, SRGBColorSpace, Sprite, SpriteMaterial, TextureLoader, Vector3, DoubleSide,
 } from "three";
 // Core relays only the entry and its declared static module dependencies.
 import * as sat from "satellite.js";
@@ -117,6 +117,11 @@ export interface RealIss {
   reading(): IssReading;
   /** Show or hide its floating name (hidden when its card is open up close). */
   setTagVisible(visible: boolean): void;
+  /**
+   * Selected (its card open, or the view on it): the way ahead lights up, the way behind dims, and
+   * its track over the ground is drawn with a mark every ten minutes, like the ISS tracker's map.
+   */
+  setSelected(selected: boolean): void;
   /** Where the ISS is drawn, in world space, or null. */
   worldPosition(): [number, number, number] | null;
   dispose(): void;
@@ -171,13 +176,38 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17, imageU
   tag.position.y = modelSize * 0.5;
   body.add(tag);
   group.add(body);
-  const pathMaterial = new LineBasicMaterial({ color: "#ffd27a", transparent: true, opacity: 0.35, depthWrite: false });
-  const pathGeometry = new BufferGeometry();
-  const pathPositions = new Float32Array((MINUTES_PER_ORBIT + 1) * 3);
-  pathGeometry.setAttribute("position", new Float32BufferAttribute(pathPositions, 3));
-  const path = new Line(pathGeometry, pathMaterial);
-  path.frustumCulled = false;
-  group.add(path);
+  // Its orbit, half an orbit behind and half ahead, as two lines: behind and ahead read apart
+  // once it is selected. Its ground track, the same minutes projected on the ground, shows then.
+  const HALF = Math.floor(MINUTES_PER_ORBIT / 2);
+  const trace = (colour: string, opacity: number) => {
+    const material = new LineBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false });
+    const geometry = new BufferGeometry();
+    // Float32BufferAttribute copies the array it is given: write into the attribute's own array.
+    // (The single orbit trace before this wrote into its source array and never showed.)
+    geometry.setAttribute("position", new Float32BufferAttribute(new Float32Array((HALF + 1) * 3), 3));
+    const positions = geometry.attributes.position.array as Float32Array;
+    const line = new Line(geometry, material);
+    line.frustumCulled = false;
+    line.renderOrder = 4; // After the clouds and the atmosphere, like the picture.
+    group.add(line);
+    return { material, geometry, positions, line };
+  };
+  const behind = trace("#ffd27a", 0.35);
+  const aheadPath = trace("#ffd27a", 0.35);
+  const groundBehind = trace("#ffe3a8", 0.3);
+  const groundAhead = trace("#ffb347", 0.95);
+  groundBehind.line.visible = groundAhead.line.visible = false;
+  const markGeometry = new BufferGeometry();
+  markGeometry.setAttribute("position", new Float32BufferAttribute(new Float32Array((Math.floor(HALF / 10) + 1) * 3), 3));
+  const markPositions = markGeometry.attributes.position.array as Float32Array;
+  const markMaterial = new PointsMaterial({ color: "#ffb347", size: earthRadiusLocal * 0.025, sizeAttenuation: true, transparent: true, depthWrite: false });
+  const marks = new Points(markGeometry, markMaterial);
+  marks.frustumCulled = false;
+  marks.renderOrder = 4;
+  marks.visible = false;
+  group.add(marks);
+  let selected = false;
+  const surfacePoint = new Vector3();
 
   let satrec: sat.SatRec | null = null;
   let epochMs: number | null = null;
@@ -193,6 +223,13 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17, imageU
     const y = -position.x * sinG + position.y * cosG;
     const distance = Math.hypot(position.x, position.y, position.z);
     return earthFrame(x, y, position.z, out).normalize().multiplyScalar(drawnRadius(distance, earthRadiusLocal)).applyQuaternion(rotation);
+  }
+
+  /** The point of the ground under the ISS at a given instant (the Earth turns under its orbit). */
+  function eciToGround(position: { x: number; y: number; z: number }, gmst: number, rotation: Quaternion, out: Vector3): Vector3 {
+    const cosG = Math.cos(gmst), sinG = Math.sin(gmst);
+    return earthFrame(position.x * cosG + position.y * sinG, -position.x * sinG + position.y * cosG, position.z, out)
+      .normalize().multiplyScalar(earthRadiusLocal * 1.016).applyQuaternion(rotation); // Just above the clouds.
   }
 
   function propagate(nowMs: number): { x: number; y: number; z: number } | null {
@@ -251,15 +288,29 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17, imageU
       // The orbit trace changes slowly: once every 30 s keeps the frame budget for the headset.
       const retrace = nowMs - lastTraceAt > 30000 || nowMs < lastTraceAt;
       if (retrace) lastTraceAt = nowMs;
-      for (let minute = 0; retrace && minute <= MINUTES_PER_ORBIT; minute += 1) {
-        const sample = propagate(nowMs + (minute - MINUTES_PER_ORBIT / 2) * 60000);
-        if (sample) eciToLocal(sample, gmst, earthRotation, next).toArray(pathPositions, minute * 3);
+      for (let step = 0; retrace && step <= HALF; step += 1) {
+        // Behind runs from half an orbit ago up to now; ahead from now on.
+        for (const [lineTrace, ground, minute] of [[behind, groundBehind, step - HALF], [aheadPath, groundAhead, step]] as const) {
+          const at = nowMs + minute * 60000;
+          const sample = propagate(at);
+          if (!sample) continue;
+          eciToLocal(sample, gmst, earthRotation, next).toArray(lineTrace.positions, step * 3);
+          eciToGround(sample, sat.gstime(new Date(at)), earthRotation, surfacePoint).toArray(ground.positions, step * 3);
+          if (ground === groundAhead && step % 10 === 0) surfacePoint.toArray(markPositions, (step / 10) * 3);
+        }
       }
-      if (retrace) pathGeometry.attributes.position.needsUpdate = true;
+      if (retrace) {
+        for (const item of [behind, aheadPath, groundBehind, groundAhead]) item.geometry.attributes.position.needsUpdate = true;
+        markGeometry.attributes.position.needsUpdate = true;
+      }
       const stale = status === "stale";
       hull.opacity = panel.opacity = stale ? 0.45 : 1;
       hull.transparent = panel.transparent = stale;
-      pathMaterial.opacity = stale ? 0.15 : 0.35;
+      const base = stale ? 0.15 : 0.35;
+      behind.material.opacity = selected ? base * 0.6 : base;
+      aheadPath.material.opacity = selected ? Math.min(1, base * 2.6) : base;
+      aheadPath.material.color.set(selected ? "#ffcf5a" : "#ffd27a");
+      groundBehind.line.visible = groundAhead.line.visible = marks.visible = selected;
       group.visible = true;
       const geodetic = sat.eciToGeodetic(position, gmst);
       Object.assign(current, {
@@ -273,9 +324,17 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17, imageU
     },
     reading: () => ({ ...current, status }),
     setTagVisible(visible) { tag.visible = visible; },
+    setSelected(value) {
+      if (value === selected) return;
+      selected = value;
+      lastTraceAt = -Infinity; // Redraw at once on the next update.
+    },
     worldPosition: () => (group.visible ? body.getWorldPosition(new Vector3()).toArray() as [number, number, number] : null),
     dispose() {
-      for (const item of [hull, panel, pathMaterial, pathGeometry, wingGeometry, truss.geometry, core.geometry, tag.material, tag.material.map!, ...disposables]) item.dispose();
+      for (const item of [behind, aheadPath, groundBehind, groundAhead]) { item.material.dispose(); item.geometry.dispose(); }
+      markGeometry.dispose();
+      markMaterial.dispose();
+      for (const item of [hull, panel, wingGeometry, truss.geometry, core.geometry, tag.material, tag.material.map!, ...disposables]) item.dispose();
       group.removeFromParent();
     },
   };
