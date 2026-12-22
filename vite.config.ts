@@ -130,6 +130,8 @@ export default defineConfig(({ command, mode }) => {
           "math-lab": path.resolve("math-lab.html"),
           // Nestor VR: the AgentX station in the Quest (agentx-home backlog/architecture/2026-12-19-nestor-vr/).
           station: path.resolve("station.html"),
+          // Slime lab: bare-hand throws and a slingshot on a night hill (docs/SLIME_LAB.md).
+          "slime-lab": path.resolve("slime-lab.html"),
         },
       },
     },
