@@ -1,0 +1,892 @@
+/**
+ * Slime lab: a standing spot on a night hill, two pots of glowing slime and a slingshot, things to
+ * paint. No score, no creatures: this page exists to find the look of the slime and to compare two
+ * ways of launching it with bare hands, before any game is built on top.
+ *
+ * - Hand throw: dip a hand in a pot and it comes out with a blob stuck to it. The blob leaves by
+ *   itself on a fast swing (gesture.ts, FlingDetector): no pinch to release.
+ * - Slingshot: pinch the pouch between the fork's arms, pull, let go.
+ *
+ * Hands come from the shared rig (src/xr). On a screen the mouse stands in, as an explicit
+ * equivalent: it shows the visuals, it says nothing about how the gestures feel.
+ */
+import {
+  CanvasTexture,
+  Color,
+  Group,
+  IcosahedronGeometry,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  PlaneGeometry,
+  SRGBColorSpace,
+  Scene,
+  SphereGeometry,
+  Sprite,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+  type ShaderMaterial,
+} from "three";
+import { VrInputRig, type VrInputAction, type VrInputSlot } from "../xr/vr-input";
+import { VrSessionController, type VrSessionPhase } from "../xr/vr-session";
+import { QUEST_PROFILES, negotiateQuestRate, type QuestProfile } from "../xr/quest-profile";
+import { SlimeAudio } from "./audio";
+import { DecalPool, DropletPool, ShotPool, Strand, type Shot, type SurfaceHit, type Trace } from "./effects";
+import { FORK, GRAVITY, POT_RADIUS, TARGET_RADIUS, WALL, groundHeight, groundNormal, wallFrame } from "./field";
+import { FlingDetector, PoseTrail, SLING, aimDirection, assistAim, clampPull, flightPoint, slingshotLaunch, type Vec3 } from "./gesture";
+import {
+  DECAL_FREE, DECAL_ON_DISC, DECAL_ON_GROUND, DECAL_ON_WALL, PALETTE, TIME, blobMaterial, dripMaterial, haloMaterial, splatMaterial,
+} from "./shaders";
+import { buildWorld } from "./world";
+
+// ---------------------------------------------------------------- tuning from the address
+const params = new URLSearchParams(window.location.search);
+function setting(name: string, fallback: number, min: number, max: number): number {
+  const value = Number(params.get(name));
+  return params.has(name) && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+}
+const PROFILE: QuestProfile = (["quality", "balanced", "economy"] as const).find((name) => name === params.get("profil")) ?? "balanced";
+const tuning = {
+  /** Hand speed to launch speed. Tracking under-reads a fast hand, and gentle throws are safer indoors. */
+  gain: setting("gain", 1.3, 0.8, 2.5),
+  /** Aim help: 0 none, 0.5 light, 1 strong. */
+  assist: setting("aide", 0.5, 0, 1),
+};
+/** Half-angle within which a throw is bent toward a target, degrees. */
+const cone = (): number => 6 + 12 * tuning.assist;
+
+// ---------------------------------------------------------------- renderer, scene, rig
+const canvas = document.querySelector<HTMLCanvasElement>("#lab")!;
+const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.outputColorSpace = SRGBColorSpace;
+renderer.xr.enabled = true;
+renderer.xr.setFoveation(QUEST_PROFILES[PROFILE].foveation);
+renderer.xr.setFramebufferScaleFactor(QUEST_PROFILES[PROFILE].scale);
+
+const scene = new Scene();
+scene.background = new Color("#03040c");
+const camera = new PerspectiveCamera(68, 1, 0.03, 320);
+const rig = new Group();
+rig.name = "SlimeLab.Rig";
+rig.add(camera);
+scene.add(rig);
+function seatCamera(): void {
+  camera.position.set(0, 1.66, 0.75);
+  camera.lookAt(0, 1.05, -3.2);
+}
+seatCamera();
+
+const world = buildWorld(scene);
+const audio = new SlimeAudio();
+const shots = new ShotPool(20);
+const droplets = new DropletPool(160);
+const splatLook = splatMaterial(true, 1);
+const speckLook = splatMaterial(false, 0.45);
+const splats = new DecalPool(new PlaneGeometry(2, 2, 8, 8), splatLook, 110);
+const specks = new DecalPool(new PlaneGeometry(2, 2, 3, 3), speckLook, 160);
+const drips = new DecalPool(new PlaneGeometry(1, 1, 1, 6).translate(0, -0.5, 0), dripMaterial(), 150);
+// Small drops under the big splats, drips over both.
+specks.mesh.renderOrder = 1;
+drips.mesh.renderOrder = 3;
+scene.add(shots.group, droplets.mesh, specks.mesh, splats.mesh, drips.mesh);
+
+const stats = { thrown: 0, splats: 0, hits: 0, last: "", fps: 0, hz: null as number | null };
+
+// ---------------------------------------------------------------- what the slime can land on
+const wall = wallFrame();
+const wallCentre = new Vector3(...wall.centre);
+const wallNormal = new Vector3(...wall.normal);
+const wallUp = new Vector3(...wall.up);
+for (const look of [splatLook, speckLook]) {
+  (look.uniforms.uWallCentre.value as Vector3).copy(wallCentre);
+  (look.uniforms.uWallUp.value as Vector3).copy(wallUp);
+  (look.uniforms.uWallHalf.value as Vector3).set(WALL.width / 2, WALL.height / 2, 0);
+}
+const at = new Vector3();
+const off = new Vector3();
+
+/** Share of the step at which a ball coming from the front touches a plane, or null. */
+function touch(from: Vector3, to: Vector3, radius: number, centre: Vector3, normal: Vector3): number | null {
+  const before = off.copy(from).sub(centre).dot(normal) - radius * 0.5;
+  const after = off.copy(to).sub(centre).dot(normal) - radius * 0.5;
+  return before > 0 && after <= 0 ? before / (before - after) : null;
+}
+
+const trace: Trace = (from, to, radius) => {
+  let best: SurfaceHit | null = null;
+  for (let index = 0; index < world.targets.length; index++) {
+    const target = world.targets[index];
+    const fraction = touch(from, to, radius, target.centre, target.normal);
+    if (fraction === null || (best && fraction >= best.fraction)) continue;
+    at.copy(from).lerp(to, fraction);
+    off.copy(at).sub(target.centre);
+    off.addScaledVector(target.normal, -off.dot(target.normal));
+    const reach = off.length();
+    if (reach > TARGET_RADIUS + radius * 0.4) continue;
+    if (reach > TARGET_RADIUS * 0.94) off.multiplyScalar((TARGET_RADIUS * 0.94) / reach);
+    const half = Math.sqrt(Math.max(TARGET_RADIUS * TARGET_RADIUS - (off.lengthSq() - off.y * off.y), 0));
+    best = {
+      point: target.centre.clone().add(off),
+      normal: target.normal.clone(),
+      parent: target.pivot,
+      kind: DECAL_ON_DISC,
+      disc: { centre: target.centre.clone(), radius: TARGET_RADIUS },
+      room: Math.max(0, off.y + half),
+      target: index,
+      fraction,
+    };
+  }
+  const onWall = touch(from, to, radius, wallCentre, wallNormal);
+  if (onWall !== null && (!best || onWall < best.fraction)) {
+    at.copy(from).lerp(to, onWall);
+    off.copy(at).sub(wallCentre);
+    const up = off.dot(wallUp);
+    if (Math.abs(off.x) <= WALL.width / 2 && Math.abs(up) <= WALL.height / 2) {
+      best = {
+        point: at.clone().addScaledVector(wallNormal, -off.dot(wallNormal)),
+        normal: wallNormal.clone(),
+        parent: null,
+        kind: DECAL_ON_WALL,
+        disc: null,
+        room: up + WALL.height / 2,
+        target: -1,
+        fraction: onWall,
+      };
+    }
+  }
+  if (to.y - radius * 0.4 <= groundHeight(to.x, to.z)) {
+    let low = 0;
+    let high = 1;
+    for (let pass = 0; pass < 6; pass++) {
+      const middle = (low + high) / 2;
+      at.copy(from).lerp(to, middle);
+      if (at.y - radius * 0.4 <= groundHeight(at.x, at.z)) high = middle;
+      else low = middle;
+    }
+    if (!best || high < best.fraction) {
+      at.copy(from).lerp(to, high);
+      best = {
+        point: new Vector3(at.x, groundHeight(at.x, at.z), at.z),
+        normal: new Vector3(...groundNormal(at.x, at.z)),
+        parent: null,
+        kind: DECAL_ON_GROUND,
+        disc: null,
+        room: 0,
+        target: -1,
+        fraction: high,
+      };
+    }
+  }
+  return best;
+};
+
+// ---------------------------------------------------------------- landing
+const axisX = new Vector3();
+const axisY = new Vector3();
+const down = new Vector3();
+const start = new Vector3();
+const placed = new Matrix4();
+const clipAt = new Vector3();
+
+/** Leave slime on a surface: one splat stretched the way it was travelling, and drips where it is steep. */
+function stick(pool: DecalPool, hit: SurfaceHit, travel: Vector3, body: number, color: Color, runs: boolean): void {
+  const normal = hit.normal;
+  axisX.copy(travel).addScaledVector(normal, -travel.dot(normal));
+  const skim = Math.min(1, axisX.length());
+  if (skim < 0.05) axisX.set(1, 0, 0).addScaledVector(normal, -normal.x);
+  if (axisX.lengthSq() < 1e-6) axisX.set(0, 0, 1).addScaledVector(normal, -normal.z);
+  axisX.normalize();
+  axisY.crossVectors(normal, axisX);
+  const clip = hit.disc ? clipAt.set(off.copy(hit.disc.centre).sub(hit.point).dot(axisX), off.dot(axisY), hit.disc.radius) : null;
+  // The splat's body is 0.3 of the quad's half-width (see splatMaterial).
+  const reach = body / 0.3;
+  start.copy(hit.point).addScaledVector(normal, 0.006);
+  placed.makeBasis(axisX.multiplyScalar(reach * (1 + 0.45 * skim)), axisY.multiplyScalar(reach), normal).setPosition(start);
+  pool.add(placed, color, Math.random() * 10, hit.kind, hit.parent, clip);
+  if (!runs || normal.y > 0.6 || hit.room < 0.1) return;
+  down.set(0, -1, 0).addScaledVector(normal, normal.y).normalize();
+  const count = 1 + Math.floor(Math.random() * 2.6);
+  for (let index = 0; index < count; index++) {
+    const drop = body * (0.15 + 0.4 * Math.random());
+    const run = Math.min(hit.room - drop, 0.16 + Math.random() * 0.5);
+    if (run < 0.05) continue;
+    const width = 0.035 + body * 0.3 * (0.6 + 0.6 * Math.random());
+    // Quad axes: x across, y up the slope, z out of the surface.
+    axisY.copy(down).negate();
+    axisX.crossVectors(axisY, normal);
+    start.copy(hit.point).addScaledVector(axisX, (Math.random() - 0.5) * body * 1.1).addScaledVector(down, drop).addScaledVector(normal, 0.005);
+    placed.makeBasis(axisX.multiplyScalar(width), axisY.multiplyScalar(run), normal).setPosition(start);
+    drips.add(placed, color, Math.random() * 10, DECAL_FREE, hit.parent);
+  }
+}
+
+const travel = new Vector3();
+function impact(shot: Shot, hit: SurfaceHit): void {
+  const speed = shot.velocity.length();
+  travel.copy(shot.velocity).multiplyScalar(1 / Math.max(speed, 1e-5));
+  const color = PALETTE[shot.color];
+  stick(splats, hit, travel, shot.radius * (1.9 + 0.12 * Math.min(speed, 12)), color, true);
+  droplets.burst(hit.point, hit.normal, travel, color, Math.round(7 + speed * 0.9), Math.max(2, speed * 0.55), shot.radius * 0.3);
+  if (hit.target >= 0) {
+    world.targets[hit.target].kick(travel, Math.min(4, speed * 0.35) * (shot.radius / 0.05));
+    stats.hits++;
+  }
+  audio.splat(hit.point, shot.radius);
+  stats.splats++;
+}
+
+function shed(shot: Shot): void {
+  travel.copy(shot.velocity).multiplyScalar(0.55);
+  travel.x += (Math.random() - 0.5) * 0.6;
+  travel.y += (Math.random() - 0.5) * 0.6;
+  travel.z += (Math.random() - 0.5) * 0.6;
+  droplets.emit(shot.position, travel, PALETTE[shot.color], shot.radius * (0.18 + 0.2 * Math.random()), 1.6, false);
+}
+
+function land(hit: SurfaceHit, drop: { size: number; color: Color; velocity: Vector3; stains: boolean }): void {
+  if (!drop.stains || drop.size < 0.007 || Math.random() > 0.6) return;
+  travel.copy(drop.velocity).normalize();
+  stick(specks, hit, travel, drop.size * 2, drop.color, false);
+  if (Math.random() < 0.25) audio.plip(hit.point);
+}
+
+const asVec = (v: Vector3): Vec3 => [v.x, v.y, v.z];
+/** Bend a launch toward a target it nearly hits. `share` scales the help for more precise launchers. */
+function assisted(from: Vector3, velocity: Vec3, share = 1): Vec3 {
+  return assistAim(asVec(from), velocity, world.targets.map((target) => asVec(target.centre)), GRAVITY, cone(), tuning.assist * share);
+}
+
+// ---------------------------------------------------------------- hands and pots
+const input = new VrInputRig(renderer, onAction);
+rig.add(input.group);
+
+const HAND_COLOR = new Color("#4b8bbf");
+const HAND_GLOW = new Color("#1c527c");
+const BLOB_MIN = 0.03;
+const BLOB_MAX = 0.062;
+/** Joints whose middle sits in the hollow of the hand, open or closed. */
+const HOLD = ["index-finger-phalanx-proximal", "pinky-finger-phalanx-proximal", "middle-finger-tip", "thumb-tip"] as const;
+
+interface Hand {
+  readonly index: number;
+  readonly slot: VrInputSlot;
+  readonly trail: PoseTrail;
+  readonly fling: FlingDetector;
+  readonly grip: Vector3;
+  readonly tip: Vector3;
+  readonly blob: Mesh<IcosahedronGeometry, ShaderMaterial>;
+  readonly halo: Sprite;
+  readonly strand: Strand;
+  readonly dipAt: Vector2;
+  readonly slimeColor: Color;
+  tracked: boolean;
+  /** Palette index of the blob stuck to this hand, or -1. */
+  color: number;
+  radius: number;
+  /** Pot the hand is in, and the pot its thread still hangs from, or -1. */
+  pot: number;
+  strandPot: number;
+  strandAge: number;
+  /** How slimy the hand looks, 0 to 1. */
+  slime: number;
+  dripsLeft: number;
+  dripIn: number;
+}
+
+const blobGeometry = new IcosahedronGeometry(1, 5);
+const hands: Hand[] = input.slots.map((slot, index) => {
+  const blob = new Mesh(blobGeometry, blobMaterial(PALETTE[0], 0.07));
+  const halo = new Sprite(haloMaterial(PALETTE[0], 0.5));
+  const strand = new Strand(PALETTE[0]);
+  blob.visible = halo.visible = false;
+  blob.frustumCulled = false;
+  scene.add(blob, halo, strand.mesh);
+  return {
+    index, slot, trail: new PoseTrail(), fling: new FlingDetector(), grip: new Vector3(), tip: new Vector3(), blob, halo, strand,
+    dipAt: new Vector2(), slimeColor: new Color(), tracked: false, color: -1, radius: 0, pot: -1, strandPot: -1, strandAge: 0,
+    slime: 0, dripsLeft: 0, dripIn: 0,
+  };
+});
+
+const joint = new Vector3();
+/** Where this hand would hold slime, and its lowest fingertip. False when the hand is not seen. */
+function readHand(hand: Hand): boolean {
+  const slot = hand.slot;
+  if (!slot.source) return false;
+  if (!slot.source.hand) {
+    if (!slot.grip.visible) return false;
+    slot.grip.getWorldPosition(hand.grip);
+    hand.tip.copy(hand.grip);
+    return true;
+  }
+  if (!slot.hand.visible) return false;
+  hand.grip.set(0, 0, 0);
+  for (const name of HOLD) {
+    const space = slot.hand.joints[name];
+    if (!space?.visible) return false;
+    hand.grip.add(space.getWorldPosition(joint));
+  }
+  hand.grip.multiplyScalar(1 / HOLD.length);
+  hand.tip.copy(hand.grip);
+  for (const name of ["index-finger-tip", "middle-finger-tip"] as const) {
+    const space = slot.hand.joints[name];
+    if (space?.visible && space.getWorldPosition(joint).y < hand.tip.y) hand.tip.copy(joint);
+  }
+  return true;
+}
+
+function paintHand(hand: Hand): void {
+  hand.slot.modelRoot?.traverse((child) => {
+    const material = (child as Mesh).material;
+    for (const one of Array.isArray(material) ? material : [material]) {
+      if (!(one instanceof MeshStandardMaterial)) continue;
+      one.color.copy(HAND_COLOR).lerp(hand.slimeColor, hand.slime * 0.8);
+      one.emissive.copy(HAND_GLOW).lerp(hand.slimeColor, hand.slime);
+      one.emissiveIntensity = 0.35 + 1.1 * hand.slime;
+    }
+  });
+}
+
+function dropBlob(hand: Hand): void {
+  hand.color = -1;
+  hand.blob.visible = hand.halo.visible = false;
+  hand.fling.reset();
+}
+
+const launch = new Vector3();
+function release(hand: Hand, velocity: Vec3): void {
+  if (hand.color < 0) return;
+  const out = assisted(hand.blob.position, [velocity[0] * tuning.gain, velocity[1] * tuning.gain, velocity[2] * tuning.gain]);
+  launch.set(...out);
+  shots.spawn(hand.color, hand.radius, hand.blob.position, launch);
+  audio.fling(hand.blob.position, launch.length());
+  stats.thrown++;
+  stats.last = `main · ${launch.length().toFixed(1)} m/s`;
+  hand.dripsLeft = 4;
+  hand.dripIn = 0.12;
+  dropBlob(hand);
+}
+
+const surfacePoint = new Vector3();
+const wobble = new Vector3();
+function updateHand(hand: Hand, dt: number, forward: Vec3): void {
+  const wasTracked = hand.tracked;
+  hand.tracked = readHand(hand);
+  if (hand.slime > 0 || hand.color >= 0) {
+    hand.slime = hand.color >= 0 ? 1 : Math.max(0, hand.slime - dt * 0.35);
+    paintHand(hand);
+  }
+  if (!hand.tracked) {
+    if (wasTracked) {
+      hand.trail.clear();
+      // A swing fast enough to outrun the cameras still throws; anything slower keeps its blob.
+      const out = hand.fling.update(null, forward);
+      if (out) release(hand, out);
+      if (hand.pot >= 0) world.pots[hand.pot].dent(hand.index, 0, 0, 0);
+      hand.pot = -1;
+    }
+    hand.blob.visible = hand.halo.visible = false;
+    hand.strand.hide();
+    hand.strandPot = -1;
+    return;
+  }
+  hand.trail.push(TIME.value, asVec(hand.grip));
+  const velocity = hand.trail.velocity(TIME.value);
+
+  // In a pot? The lowest fingertip decides, so a pointed finger is enough.
+  let dipped = -1;
+  for (let index = 0; index < world.pots.length; index++) {
+    const pot = world.pots[index];
+    const depth = world.stationHeight + 0.02 - hand.tip.y;
+    const inside = Math.hypot(hand.tip.x - pot.x, hand.tip.z - pot.z) < POT_RADIUS - 0.012 && depth > 0.008 && depth < 0.17;
+    if (inside) {
+      dipped = index;
+      hand.dipAt.set(hand.tip.x - pot.x, hand.tip.z - pot.z);
+      pot.dent(hand.index, hand.dipAt.x, hand.dipAt.y, Math.min(depth, 0.035));
+    } else if (hand.pot === index) pot.dent(hand.index, 0, 0, 0);
+  }
+  if (dipped >= 0) {
+    const pot = world.pots[dipped];
+    if (hand.pot !== dipped) {
+      pot.ripple(hand.dipAt.x, hand.dipAt.y, 0.006);
+      audio.scoop(hand.tip);
+    }
+    if (hand.color < 0) {
+      hand.color = pot.color;
+      hand.radius = BLOB_MIN;
+      hand.fling.reset();
+      (hand.blob.material.uniforms.uColor.value as Color).copy(PALETTE[pot.color]);
+      hand.halo.material.color.copy(PALETTE[pot.color]);
+      hand.strand.tint(PALETTE[pot.color]);
+    }
+    // A longer dip takes a bigger blob.
+    if (hand.color === pot.color) hand.radius = Math.min(BLOB_MAX, hand.radius + dt * 0.045);
+    hand.slimeColor.copy(PALETTE[pot.color]);
+    hand.slime = 1;
+  } else if (hand.pot >= 0) {
+    hand.strandPot = hand.pot;
+    hand.strandAge = 0;
+    world.pots[hand.pot].ripple(hand.dipAt.x, hand.dipAt.y, 0.008);
+  }
+  hand.pot = dipped;
+
+  if (hand.color >= 0) {
+    const speed = velocity ? Math.hypot(...velocity) : 0;
+    hand.blob.visible = hand.halo.visible = true;
+    hand.blob.position.copy(hand.grip);
+    hand.blob.scale.setScalar(hand.radius);
+    if (velocity && speed > 0.25) hand.blob.quaternion.setFromUnitVectors(wobble.set(0, 0, 1), joint.set(...velocity).multiplyScalar(1 / speed));
+    hand.blob.material.uniforms.uTail.value = Math.min(speed * 0.1, 0.45);
+    hand.halo.position.copy(hand.grip);
+    hand.halo.scale.setScalar(hand.radius * 7);
+    if (dipped < 0 && velocity) {
+      const out = hand.fling.update(velocity, forward);
+      if (out) release(hand, out);
+    }
+  } else if (hand.dripsLeft > 0) {
+    hand.dripIn -= dt;
+    if (hand.dripIn <= 0) {
+      hand.dripIn = 0.18 + Math.random() * 0.2;
+      hand.dripsLeft--;
+      droplets.emit(hand.grip, wobble.set((Math.random() - 0.5) * 0.4, -0.2, (Math.random() - 0.5) * 0.4), hand.slimeColor, 0.011, 1.5);
+    }
+  }
+
+  // The thread back to the pot: it thins as it stretches, then snaps and drops a bead.
+  if (hand.strandPot >= 0) {
+    const pot = world.pots[hand.strandPot];
+    surfacePoint.set(pot.x + hand.dipAt.x, world.stationHeight + 0.012, pot.z + hand.dipAt.y);
+    const stretch = surfacePoint.distanceTo(hand.grip);
+    hand.strandAge += dt;
+    if (hand.color < 0 || stretch > 0.34 || hand.strandAge > 1.4) {
+      if (hand.color >= 0) {
+        pot.ripple(hand.dipAt.x, hand.dipAt.y, 0.007);
+        droplets.emit(joint.copy(surfacePoint).lerp(hand.grip, 0.5), wobble.set(0, 0.2, 0), PALETTE[pot.color], 0.012, 1.2);
+      }
+      hand.strandPot = -1;
+      hand.strand.hide();
+    } else {
+      const thin = 1 - stretch / 0.34;
+      hand.strand.set(surfacePoint, hand.grip, stretch * 0.2, 0.022, hand.radius * 0.55, 0.003 + 0.012 * thin);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- slingshot
+const AMMO = 0.042;
+const sling = {
+  holder: null as VrInputSlot | null,
+  action: "grab" as VrInputAction["action"],
+  pouch: new Vector3(),
+  swing: new Vector3(),
+  centre: new Vector3(),
+  rest: new Vector3(),
+  color: 2,
+  ready: true,
+  reload: 0,
+  /** Mouse stand-in: the pouch pulls itself to `to`, then lets go. */
+  auto: null as { to: Vector3; t: number } | null,
+  ball: new Mesh(blobGeometry, blobMaterial(PALETTE[2], 0.06)),
+  halo: new Sprite(haloMaterial(PALETTE[2], 0.45)),
+  bands: [new Strand(new Color("#7df5e6")), new Strand(new Color("#7df5e6"))],
+  dots: new InstancedMesh(new SphereGeometry(0.013, 8, 6), new MeshBasicMaterial({ color: "#eaffff", transparent: true, opacity: 0.7 }), 26),
+};
+sling.ball.frustumCulled = sling.dots.frustumCulled = false;
+sling.dots.count = 0;
+scene.add(sling.ball, sling.halo, sling.dots, sling.bands[0].mesh, sling.bands[1].mesh);
+
+function placeSling(): void {
+  sling.centre.set(FORK.x, world.stationHeight + FORK.rise, FORK.z);
+  sling.rest.copy(sling.centre).add(wobble.set(...FORK.pouch));
+}
+placeSling();
+sling.pouch.copy(sling.rest);
+
+/** The shot the pouch would make from where it is now, help included, or null if the pull is too short. */
+function slingLaunch(): { velocity: Vec3; pull: number } | null {
+  const made = slingshotLaunch(asVec(sling.pouch), asVec(sling.centre));
+  return made && { pull: made.pull, velocity: assisted(sling.pouch, made.velocity, 0.6) };
+}
+
+function fire(): void {
+  const made = sling.ready ? slingLaunch() : null;
+  if (!made) return;
+  launch.set(...made.velocity);
+  shots.spawn(sling.color, AMMO, sling.pouch, launch);
+  audio.twang(sling.pouch, made.pull / SLING.maxPull);
+  stats.thrown++;
+  stats.last = `lance-pierre · ${launch.length().toFixed(1)} m/s`;
+  sling.swing.copy(launch).normalize().multiplyScalar(5);
+  sling.ready = false;
+  sling.reload = 0.5;
+}
+
+const pinch = new Vector3();
+function onAction(event: VrInputAction): void {
+  const slot = input.slots.find((candidate) => candidate.anchor === event.anchor);
+  if (!slot) return;
+  if (event.phase === "start") {
+    if (sling.holder || !sling.ready) return;
+    if (event.anchor.getWorldPosition(pinch).distanceTo(sling.pouch) > 0.12) return;
+    sling.holder = slot;
+    sling.action = event.action;
+    sling.auto = null;
+  } else if (sling.holder === slot && sling.action === event.action) {
+    sling.holder = null;
+    // Lost tracking is never a shot: the pouch just springs back.
+    if (!event.cancelled) fire();
+  }
+}
+
+function updateSling(dt: number): void {
+  placeSling();
+  if (sling.holder) {
+    sling.holder.anchor.getWorldPosition(pinch);
+    sling.pouch.set(...clampPull(asVec(pinch), asVec(sling.centre), SLING.maxPull));
+    sling.swing.set(0, 0, 0);
+  } else if (sling.auto) {
+    sling.auto.t += dt / 0.3;
+    const eased = 1 - (1 - Math.min(1, sling.auto.t)) ** 3;
+    sling.pouch.copy(sling.rest).lerp(sling.auto.to, eased);
+    if (sling.auto.t >= 1.3) {
+      sling.auto = null;
+      fire();
+    }
+  } else {
+    // An under-damped spring: after a shot the pouch overshoots and shivers back to rest.
+    sling.swing.addScaledVector(pinch.copy(sling.rest).sub(sling.pouch), 420 * dt).multiplyScalar(Math.exp(-14 * dt));
+    sling.pouch.addScaledVector(sling.swing, dt);
+  }
+  if (!sling.ready && (sling.reload -= dt) <= 0) {
+    sling.ready = true;
+    sling.color = (sling.color + 1) % PALETTE.length;
+    (sling.ball.material.uniforms.uColor.value as Color).copy(PALETTE[sling.color]);
+    sling.halo.material.color.copy(PALETTE[sling.color]);
+  }
+  const pull = sling.pouch.distanceTo(sling.centre) / SLING.maxPull;
+  sling.ball.visible = sling.halo.visible = sling.ready;
+  sling.ball.position.copy(sling.pouch);
+  sling.ball.scale.setScalar(AMMO);
+  sling.halo.position.copy(sling.pouch);
+  sling.halo.scale.setScalar(AMMO * 7);
+  for (const side of [0, 1]) {
+    pinch.copy(sling.centre).x += (side ? 1 : -1) * FORK.halfWidth;
+    sling.bands[side].set(pinch, sling.pouch, 0, 0.008, 0.012, 0.0025 + 0.006 * (1 - Math.min(1, pull)));
+  }
+  // Dotted path of the shot while the pouch is pulled.
+  const made = sling.holder || sling.auto ? slingLaunch() : null;
+  sling.dots.count = 0;
+  if (made && sling.ready) {
+    for (let index = 1; index <= 26; index++) {
+      const [x, y, z] = flightPoint(asVec(sling.pouch), made.velocity, GRAVITY, index * 0.035);
+      if (y < groundHeight(x, z)) break;
+      sling.dots.setMatrixAt(sling.dots.count++, placed.makeTranslation(x, y, z));
+    }
+    sling.dots.instanceMatrix.needsUpdate = true;
+  }
+}
+
+// ---------------------------------------------------------------- readout beside the pots
+const readout = document.createElement("canvas");
+readout.width = 512;
+readout.height = 192;
+const readoutTexture = new CanvasTexture(readout);
+readoutTexture.colorSpace = SRGBColorSpace;
+const board = new Mesh(new PlaneGeometry(0.44, 0.165), new MeshBasicMaterial({ map: readoutTexture, transparent: true }));
+board.position.set(-0.68, 0.14, -0.4);
+board.rotation.set(-0.35, 0.8, 0, "YXZ");
+world.station.add(board);
+function drawReadout(): void {
+  const context = readout.getContext("2d")!;
+  context.clearRect(0, 0, 512, 192);
+  context.fillStyle = "rgba(8, 12, 34, 0.78)";
+  context.beginPath();
+  context.roundRect(0, 0, 512, 192, 28);
+  context.fill();
+  context.fillStyle = "#dfe6ff";
+  context.font = "600 34px system-ui, sans-serif";
+  context.fillText(stats.last || "Trempe une main dans un pot", 28, 60);
+  context.font = "28px system-ui, sans-serif";
+  context.fillStyle = "#9fb0e8";
+  context.fillText(`${stats.splats} tache${stats.splats > 1 ? "s" : ""} · ${stats.hits} cible${stats.hits > 1 ? "s" : ""} touchée${stats.hits > 1 ? "s" : ""}`, 28, 108);
+  context.fillText(`${stats.fps} images/s${stats.hz ? ` sur ${stats.hz}` : ""} · aide ${tuning.assist}`, 28, 152);
+  readoutTexture.needsUpdate = true;
+}
+drawReadout();
+
+// ---------------------------------------------------------------- session
+let referenceSpace: "local-floor" | "local" = "local-floor";
+/** Seconds since the headset started tracking; -1 once the station has been set to the player's height. */
+let settle = -1;
+function letGo(): void {
+  input.setActive(false);
+  sling.holder = null;
+}
+const session = new VrSessionController({
+  xr: navigator.xr,
+  secureContext: window.isSecureContext,
+  bindSession: async (xr) => {
+    // Standing play wants the floor; a runtime without it gets a seated origin at 1.6 m.
+    try {
+      await xr.requestReferenceSpace("local-floor");
+      referenceSpace = "local-floor";
+    } catch {
+      referenceSpace = "local";
+    }
+    if (session.session !== xr) return;
+    rig.position.y = referenceSpace === "local" ? 1.6 : 0;
+    renderer.xr.setReferenceSpaceType(referenceSpace);
+    await renderer.xr.setSession(xr);
+    if (session.session !== xr) return;
+    stats.hz = (await negotiateQuestRate(xr, PROFILE)).activeHz;
+  },
+  onStarted: (xr) => {
+    camera.position.set(0, 0, 0);
+    camera.rotation.set(0, 0, 0);
+    settle = 0;
+    input.setActive(xr.visibilityState === "visible");
+  },
+  onInterrupted: letGo,
+  onEnded: () => {
+    letGo();
+    rig.position.y = 0;
+    stats.hz = null;
+    seatCamera();
+    resize();
+  },
+});
+
+// ---------------------------------------------------------------- frame
+const head = new Vector3();
+const look = new Vector3();
+let manual = false;
+let frames = 0;
+let window500 = 0;
+
+function update(dt: number, tracking: boolean): void {
+  TIME.value += dt;
+  input.setActive(tracking);
+  input.update(dt);
+  const eye = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
+  eye.getWorldPosition(head);
+  eye.getWorldDirection(look);
+  const flat = Math.hypot(look.x, look.z);
+  const forward: Vec3 = flat > 0.2 ? [look.x / flat, 0, look.z / flat] : [0, 0, -1];
+  if (tracking && settle >= 0 && (settle += dt) > 0.8) {
+    // Slime at a comfortable reach whatever the player's height: about 60 cm below the eyes.
+    world.setStationHeight(Math.min(1.2, Math.max(0.6, head.y - 0.6)));
+    settle = -1;
+  }
+  world.update(dt);
+  for (const hand of hands) updateHand(hand, dt, forward);
+  updateSling(dt);
+  shots.update(dt, GRAVITY, trace, impact, shed);
+  droplets.update(dt, GRAVITY, trace, land);
+  splats.update();
+  specks.update();
+  drips.update();
+  audio.listener(head, look);
+  frames++;
+  if ((window500 += dt) >= 0.5) {
+    stats.fps = Math.round(frames / window500);
+    frames = window500 = 0;
+    drawReadout();
+  }
+}
+
+let previous = 0;
+renderer.setAnimationLoop((time: number, frame?: XRFrame) => {
+  const dt = Math.min(0.05, Math.max(0, (time - previous) / 1000));
+  previous = time;
+  if (!manual) update(dt, !!frame && session.session?.visibilityState === "visible");
+  renderer.render(scene, camera);
+});
+
+function resize(): void {
+  if (renderer.xr.isPresenting) return;
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize);
+resize();
+
+function clearSlime(): void {
+  shots.clear();
+  droplets.clear();
+  splats.clear();
+  specks.clear();
+  drips.clear();
+  stats.splats = stats.hits = stats.thrown = 0;
+  stats.last = "";
+}
+
+// ---------------------------------------------------------------- mouse stand-in
+const goal = new Vector3();
+const from = new Vector3();
+const next = new Vector3();
+/** The first thing under the pointer, or a point ten metres out. */
+function pointed(clientX: number, clientY: number): Vector3 {
+  const bounds = canvas.getBoundingClientRect();
+  camera.getWorldPosition(from);
+  travel.set(((clientX - bounds.left) / bounds.width) * 2 - 1, 1 - ((clientY - bounds.top) / bounds.height) * 2, 0.5).unproject(camera).sub(from).normalize();
+  const origin = from.clone();
+  for (let stride = 1; stride <= 140; stride++) {
+    next.copy(origin).addScaledVector(travel, stride * 0.25);
+    const hit = trace(from, next, 0.01);
+    if (hit) return goal.copy(hit.point);
+    from.copy(next);
+  }
+  return goal.copy(origin).addScaledVector(travel, 10);
+}
+
+/** Direction and speed that reach a point, trying gentle speeds first. */
+function reach(origin: Vector3, target: Vector3, speeds: readonly number[]): Vec3 {
+  for (const speed of speeds) {
+    const direction = aimDirection(asVec(origin), asVec(target), speed, GRAVITY);
+    if (direction) return [direction[0] * speed, direction[1] * speed, direction[2] * speed];
+  }
+  const fast = speeds[speeds.length - 1];
+  const straight = target.clone().sub(origin).normalize();
+  return [straight.x * fast, straight.y * fast + 2, straight.z * fast];
+}
+
+let potTurn = 0;
+function throwFromPot(target: Vector3): void {
+  const pot = world.pots[potTurn++ % world.pots.length];
+  from.set(pot.x, world.stationHeight + 0.3, pot.z);
+  launch.set(...reach(from, target, [7, 9, 11.5, 14.5, 18]));
+  shots.spawn(pot.color, 0.05, from, launch);
+  pot.ripple(0, 0, 0.007);
+  audio.fling(from, launch.length());
+  stats.thrown++;
+  stats.last = `souris · ${launch.length().toFixed(1)} m/s`;
+}
+
+function slingAt(target: Vector3): void {
+  if (!sling.ready || sling.holder) return;
+  const speeds = [0.2, 0.3, 0.4, 0.5].map((pull) => SLING.minSpeed + SLING.speedPerMetre * (pull - SLING.minPull));
+  const velocity = reach(sling.centre, target, speeds);
+  const speed = Math.hypot(...velocity);
+  const pull = SLING.minPull + (speed - SLING.minSpeed) / SLING.speedPerMetre;
+  const scale = -Math.min(pull, SLING.maxPull) / speed;
+  sling.auto = { to: sling.centre.clone().add(pinch.set(velocity[0] * scale, velocity[1] * scale, velocity[2] * scale)), t: 0 };
+}
+
+canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+canvas.addEventListener("pointerdown", (event) => {
+  audio.unlock();
+  if (renderer.xr.isPresenting) return;
+  const target = pointed(event.clientX, event.clientY);
+  if (event.shiftKey || event.button === 2) slingAt(target);
+  else throwFromPot(target);
+});
+window.addEventListener("keydown", (event) => {
+  if (renderer.xr.isPresenting || event.repeat) return;
+  if (event.code === "KeyR") clearSlime();
+  if (event.code === "Space") {
+    event.preventDefault();
+    audio.unlock();
+    for (let volley = 0; volley < 8; volley++) {
+      const x = (Math.random() * 2 - 1) * 3.4;
+      const z = -2.2 - Math.random() * 5.5;
+      throwFromPot(goal.set(x, groundHeight(x, z) + Math.random() * 1.8, z));
+    }
+  }
+});
+
+// ---------------------------------------------------------------- page
+const panel = document.querySelector<HTMLElement>("#panel")!;
+const status = document.querySelector<HTMLElement>("#status")!;
+const enter = document.querySelector<HTMLButtonElement>("#enter")!;
+const FRENCH: Record<VrSessionPhase, string> = {
+  checking: "Vérification de la réalité virtuelle…",
+  unsupported: "Pas de VR ici. Ouvre cette page dans le navigateur du Quest, ou essaie à la souris.",
+  ready: "Prêt. Mets le casque, pose les manettes et entre.",
+  starting: "Entrée dans le labo…",
+  active: "En VR.",
+  stopping: "Sortie de la VR…",
+  error: "La VR n’a pas démarré. Vérifie les autorisations du casque et réessaie.",
+  disposed: "Session terminée.",
+};
+session.subscribe(({ phase }) => {
+  status.textContent = FRENCH[phase];
+  enter.hidden = phase === "checking" || phase === "unsupported";
+  enter.disabled = phase === "starting" || phase === "stopping";
+  enter.textContent = session.session ? "Quitter la VR" : "Entrer en VR";
+  panel.classList.toggle("quiet", phase === "active");
+});
+enter.addEventListener("click", () => {
+  audio.unlock();
+  void (session.session ? session.exit() : session.enter());
+});
+// Each link flips one setting of the address, so nothing has to be typed in the headset.
+for (const link of document.querySelectorAll<HTMLAnchorElement>("#panel a[data-param]")) {
+  const name = link.dataset.param ?? "";
+  const value = link.dataset.value ?? "";
+  const address = new URLSearchParams(params);
+  address.set(name, value);
+  link.href = `${window.location.pathname}?${address.toString()}`;
+  const current = params.get(name) ?? link.dataset.default;
+  link.setAttribute("aria-current", String(current === value));
+}
+window.addEventListener("pagehide", () => void session.exit());
+void session.checkSupport();
+
+// ---------------------------------------------------------------- hooks for tests
+const lab = {
+  input,
+  camera,
+  world,
+  tuning,
+  sling,
+  hands,
+  /** Tests place the hands themselves: updates stop following the browser's frames. */
+  manual(on: boolean): void {
+    manual = on;
+  },
+  step(seconds: number): void {
+    update(seconds, true);
+  },
+  clear: clearSlime,
+  /** The mouse stand-ins, by coordinates. */
+  throwAt(x: number, y: number, z: number): void {
+    throwFromPot(goal.set(x, y, z));
+  },
+  slingAt(x: number, y: number, z: number): void {
+    slingAt(goal.set(x, y, z));
+  },
+  state() {
+    return {
+      mode: renderer.xr.isPresenting ? "vr" : "desktop",
+      time: TIME.value,
+      stationHeight: world.stationHeight,
+      thrown: stats.thrown,
+      splats: splats.count,
+      specks: specks.count,
+      drips: drips.count,
+      hits: stats.hits,
+      flying: shots.flying,
+      last: stats.last,
+      fps: stats.fps,
+      hands: hands.map((hand) => ({ tracked: hand.tracked, color: hand.color, radius: hand.radius, pot: hand.pot, thread: hand.strandPot >= 0, armed: hand.fling.armed })),
+      sling: { ready: sling.ready, held: !!sling.holder, color: sling.color, pull: sling.pouch.distanceTo(sling.centre), path: sling.dots.count },
+      axes: "metres, +x right, +y up, -z forward, player at the origin",
+    };
+  },
+};
+Object.assign(window, {
+  __SLIME_LAB__: lab,
+  render_game_to_text: () => JSON.stringify(lab.state()),
+  advanceTime: (ms: number) => {
+    if (!Number.isFinite(ms) || ms <= 0) return;
+    manual = true;
+    const steps = Math.ceil(Math.min(ms, 60000) / (1000 / 60));
+    for (let index = 0; index < steps; index++) update(Math.min(ms, 60000) / steps / 1000, false);
+  },
+});

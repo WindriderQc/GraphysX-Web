@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr-CA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Labo slime · GraphysX</title>
+    <style>
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #03040c;
+        color: #e6ebff;
+        font:
+          16px/1.45 system-ui,
+          "Segoe UI",
+          sans-serif;
+      }
+      canvas#lab {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+      #panel {
+        position: fixed;
+        left: 16px;
+        bottom: 16px;
+        width: min(380px, calc(100% - 32px));
+        box-sizing: border-box;
+        padding: 16px 18px;
+        border-radius: 18px;
+        background: #0a0f2bd9;
+        border: 1px solid #2c3a7a;
+      }
+      #panel.quiet {
+        opacity: 0.35;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 20px;
+        font-weight: 600;
+        color: #b6ff3d;
+      }
+      p {
+        margin: 6px 0;
+        color: #b9c4ee;
+        font-size: 14px;
+      }
+      button {
+        margin: 8px 0 4px;
+        padding: 12px 22px;
+        border: 0;
+        border-radius: 999px;
+        background: #b6ff3d;
+        color: #10210a;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.5;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        margin-top: 8px;
+        font-size: 14px;
+        color: #8f9bd0;
+      }
+      nav a {
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid #2c3a7a;
+        color: #cfd8ff;
+        text-decoration: none;
+      }
+      nav a[aria-current="true"] {
+        background: #3df5e0;
+        border-color: #3df5e0;
+        color: #06262a;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="lab"></canvas>
+    <section id="panel">
+      <h1>Labo slime</h1>
+      <p id="status">Vérification de la réalité virtuelle…</p>
+      <button id="enter" hidden>Entrer en VR</button>
+      <p>
+        Dans le casque, mains nues&nbsp;: trempe une main dans un pot puis fouette pour lancer, ou pince la poche du
+        lance-pierre, tire et relâche.
+      </p>
+      <p>À la souris&nbsp;: clic pour lancer, Maj+clic pour le lance-pierre, Espace pour une rafale, R pour effacer.</p>
+      <nav aria-label="Aide à la visée">
+        Aide à la visée
+        <a data-param="aide" data-value="0" data-default="0.5">aucune</a>
+        <a data-param="aide" data-value="0.5" data-default="0.5">légère</a>
+        <a data-param="aide" data-value="1" data-default="0.5">forte</a>
+      </nav>
+      <nav aria-label="Qualité d’image">
+        Image
+        <a data-param="profil" data-value="quality" data-default="balanced">fine</a>
+        <a data-param="profil" data-value="balanced" data-default="balanced">équilibrée</a>
+        <a data-param="profil" data-value="economy" data-default="balanced">légère</a>
+      </nav>
+    </section>
+    <script type="module" src="/src/slime-lab/main.ts"></script>
+  </body>
+</html>
