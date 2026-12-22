@@ -962,6 +962,7 @@ function pressOn(aim: AimResult, by: XRHandedness | "api"): void {
 }
 /** What a quick tap does when it is released: one meaning per target, for hands, controllers and the mouse. */
 function tapOn(hold: Pick<AimResult, "mode" | "target">): void {
+  station.group.getWorldPosition(stationCentre);
   // Cards stay open once opened (a moving hand used to lose them): a quick tap on empty space
   // closes the card, as does a tap on its own subject.
   if (hold.mode === "turn" && screen.shown()) closeSatellite();
@@ -1061,6 +1062,10 @@ renderer.domElement.addEventListener("pointerup", (event) => {
   else tapOn(aim);
 });
 renderer.domElement.addEventListener("pointerleave", () => { mouseInside = false; });
+// A drag the browser takes back (a system gesture, a lost capture) ends without a pointerup: left
+// set, hover stayed off and the view kept turning with no button held.
+renderer.domElement.addEventListener("pointercancel", () => { drag = null; });
+renderer.domElement.addEventListener("lostpointercapture", () => { drag = null; });
 renderer.domElement.addEventListener("wheel", (event) => {
   if (renderer.xr.isPresenting) return;
   event.preventDefault();
@@ -1078,7 +1083,7 @@ window.addEventListener("keydown", (event) => {
   if (action.kind === "orbit") nav.orbit(action.yaw, action.pitch);
   else if (action.kind === "zoom") nav.zoom(action.factor);
   else if (action.kind === "close") closeSatellite();
-  else if (action.kind === "dive") nav.dive(stationCentre);
+  else if (action.kind === "dive") tapOn({ mode: "station" }); // As a click on the station: dive, then its card.
   else pressNavButton(action.kind);
 });
 

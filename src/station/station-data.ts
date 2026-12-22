@@ -363,6 +363,8 @@ export const RECEIPT_WAIT_MS = 120_000;
  */
 export function holdReading(previous: OrbitSatellite | null, reading: OrbitSatellite, nowMs: number, observedSeenMs: number | null): OrbitSatellite {
   if (!previous || previous.id !== reading.id) return reading;
+  // A fenced job is Core's verdict, not a gap in its view: it shows at once and holds nothing.
+  if (reading.lastResult === "fenced") return reading;
   let merged = reading;
   if (!reading.observed && previous.observed && observedSeenMs !== null && nowMs - observedSeenMs < ORBIT_HOLD_MS) {
     merged = { ...merged, observed: true, lastRunAt: previous.lastRunAt, lastResult: previous.lastResult };
