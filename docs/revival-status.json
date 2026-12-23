@@ -100,9 +100,9 @@
         "visible": 49,
         "unresolved": 12,
         "verification": "scripts/vendor-object-library.mjs",
-        "archivedVariants": 9,
-        "visibleWithVariants": 58,
-        "emptyWithVariants": 3,
+        "archivedVariants": 10,
+        "visibleWithVariants": 59,
+        "emptyWithVariants": 2,
         "supplement": "src/content/object-library-recovered.json",
         "supplementVerification": "scripts/vendor-object-library-recovery.mjs"
       },
@@ -111,10 +111,11 @@
         "renzokscale.X: 917 vertices, 1118 triangles and the original RENZOKDO.JPG recovered from binary X.",
         "The previous 63 decoded / 2 unsupported snapshot is superseded for these two assets; its original evidence is retained.",
         "Lamp.TVM from the C++ backup is byte-identical in the datalake. Lamp.3DS independently matches 1,875 vertices, 3,567 triangles, five material names and source bounds under the axis permutation. The native TVM origin and two material alpha values persist in the scene.",
-        "MainBoard_medPoly.3ds.zip supplies a 16,135-vertex, 23,376-triangle board and two original texture files. The fountain draft (five vertices) and seven Dominus foliage instances are explicitly identified archive variants; the strict library retains the missing references."
+        "MainBoard_medPoly.3ds.zip supplies a 16,135-vertex, 23,376-triangle board and two original texture files. The fountain draft (five vertices) and seven Dominus foliage instances are explicitly identified archive variants; the strict library retains the missing references.",
+        "Pipe_set_01.zip supplies valve_handle.obj (276 source vertices, 572 triangulated faces) and all three TGA maps. The GLB embeds the lossless image conversions and the original CC-BY-NC-ND-3.0 license and archangelstudio attribution."
       ],
       "remaining": [
-        "Twelve exact XML references remain unresolved. The optional variants fill nine of those positions and leave valve_handle, ArcheChinois and SpaceControlTower empty. The 65-model gallery remains an inspection layout of the archived assets. No distinct completed composition has been established."
+        "Twelve exact XML references remain unresolved. The optional variants fill ten of those positions and leave ArcheChinois and SpaceControlTower empty. The 65-model gallery remains an inspection layout of the archived assets. No distinct completed composition has been established."
       ],
       "verification": [
         "test/archive-revivals.test.mjs",
@@ -727,7 +728,7 @@
       "id": "object-library-catalog",
       "disposition": "partial-counterpart",
       "experience": "dominus",
-      "note": "All 61 ObjectLibrary records are mapped into Dominus. The strict library displays 49 source visuals, and the extended view displays 58, including nine identified archive variants."
+      "note": "All 61 ObjectLibrary records are mapped into Dominus. The strict library displays 49 source visuals, and the extended view displays 59, including ten identified archive variants."
     },
     {
       "id": "particle-effect",

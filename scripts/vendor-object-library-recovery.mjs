@@ -7,8 +7,11 @@ import { createHash } from "node:crypto";
 import { unzipSync } from "fflate";
 import { Texture, TextureLoader, Vector3, Box3, Matrix3 } from "three";
 import { TDSLoader } from "three/examples/jsm/loaders/TDSLoader.js";
+import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
+import { TGALoader } from "three/examples/jsm/loaders/TGALoader.js";
 import { decodeTvmGeometry, webTvmMesh, meshBounds } from "./impreza-source.mjs";
 import { decodeXmlMaterials } from "./archive-xml-source.mjs";
+import { encodeRgbaPng } from "./vendor-emitter-animation.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const option = name => process.argv.find(arg => arg.startsWith("--" + name + "="))?.slice(name.length + 3);
@@ -159,12 +162,75 @@ assert.deepEqual(receipt("archive",fountainCopy,await source(fountainCopy)),foun
 const draft=await publish3ds(fountain,"/assets/ports/archive-object-library-fountain-3ds-v1.json",fountainFile,"ObjectLibrary · étude fountain.3ds");
 assert.deepEqual([draft.vertices,draft.triangles],[5,6]);
 
+// The Pipe Set ZIP preserves the named OBJ and all three source TGA maps. Package
+// the original triangulated surface and losslessly decoded pixels in a GLB.
+async function publishValveArchive() {
+  const file=media+"pipe_set_01.zip", bytes=receipt("archive",file,await source(file)), zip=unzipSync(bytes);
+  const obj=Buffer.from(zip["valve_handle.obj"]), notice=Buffer.from(zip["pipeset_read-me.txt"]);
+  const copyright="Pipe Set 01 · archangelstudio · CC BY-NC-ND 3.0 · https://creativecommons.org/licenses/by-nc-nd/3.0/";
+  assert.match(notice.toString("latin1"),/Attribution-Non-commercial-No Derivative Works 3\.0/i);
+  const object=new OBJLoader().parse(obj.toString("utf8")), meshes=object.children.filter(child=>child.isMesh);
+  assert.equal(meshes.length,1);
+  const mesh=meshes[0], geometry=mesh.geometry, positions=Array.from(geometry.attributes.position.array);
+  const normals=Array.from(geometry.attributes.normal.array), uvs=Array.from(geometry.attributes.uv.array);
+  for(let i=1;i<uvs.length;i+=2)uvs[i]=1-uvs[i];
+  const sourceVertices=obj.toString("utf8").split(/\r?\n/).filter(line=>line.startsWith("v ")).length;
+  const triangles=positions.length/9;
+  assert.equal(sourceVertices,276);
+  assert.equal(triangles,obj.toString("utf8").split(/\r?\n/).filter(line=>line.startsWith("f "))
+    .reduce((sum,line)=>sum+line.trim().split(/\s+/).length-3,0));
+  const bounds=meshBounds(positions), chunks=[], bufferViews=[], accessors=[], images=[], maps=[];
+  let length=0;
+  function addBuffer(data,target) {
+    const padding=(4-length%4)%4;
+    if(padding){chunks.push(Buffer.alloc(padding));length+=padding;}
+    const view={buffer:0,byteOffset:length,byteLength:data.length,...(target?{target}:{})};
+    chunks.push(data);length+=data.length;return bufferViews.push(view)-1;
+  }
+  function attribute(values,components,minMax={}) {
+    const data=Buffer.alloc(values.length*4);values.forEach((value,i)=>data.writeFloatLE(value,i*4));
+    return accessors.push({bufferView:addBuffer(data,34962),componentType:5126,count:values.length/components,type:components===3?"VEC3":"VEC2",...minMax})-1;
+  }
+  const attributes={POSITION:attribute(positions,3,{min:bounds.min,max:bounds.max}),NORMAL:attribute(normals,3),TEXCOORD_0:attribute(uvs,2)};
+  for(const kind of ["diffuse","normal","specular"]){
+    const name="valve-handle_"+kind+".tga", raw=Buffer.from(zip[name]);
+    const decoded=new TGALoader().parse(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength));
+    assert.deepEqual([decoded.width,decoded.height],[512,512]);
+    const pixels=Buffer.from(decoded.data), png=encodeRgbaPng(decoded.width,decoded.height,pixels);
+    images.push({name,mimeType:"image/png",bufferView:addBuffer(png)});
+    maps.push({name,sourceSha256:sha(raw),rgbaSha256:sha(pixels),pngSha256:sha(png)});
+  }
+  const license={credit:"Pipe Set 01 · archangelstudio",id:"CC-BY-NC-ND-3.0",url:"https://creativecommons.org/licenses/by-nc-nd/3.0/",noticeSha256:sha(notice)};
+  const gltf={
+    asset:{version:"2.0",generator:"GraphysX archived OBJ format conversion",copyright,
+      extras:{source:file+"!valve_handle.obj",sourceSha256:sha(obj),license,originalNotice:notice.toString("latin1"),maps}},
+    scene:0,scenes:[{nodes:[0]}],nodes:[{name:mesh.name,mesh:0}],
+    meshes:[{name:mesh.name,primitives:[{attributes,material:0,mode:4}]}],accessors,bufferViews,
+    buffers:[{byteLength:length}],images,samplers:[{wrapS:10497,wrapT:10497}],
+    textures:images.map((_,source)=>({source,sampler:0})),
+    materials:[{name:"02_-_Default",doubleSided:true,pbrMetallicRoughness:{baseColorTexture:{index:0},metallicFactor:0,roughnessFactor:.65},
+      normalTexture:{index:1},extensions:{KHR_materials_specular:{specularColorTexture:{index:2}}}}],
+    extensionsUsed:["KHR_materials_specular"],
+  };
+  const json=Buffer.from(JSON.stringify(gltf)), jsonPad=Buffer.concat([json,Buffer.alloc((4-json.length%4)%4,32)]);
+  const binary=Buffer.concat([...chunks,Buffer.alloc((4-length%4)%4)]);
+  const header=Buffer.alloc(20), binHeader=Buffer.alloc(8);
+  header.writeUInt32LE(0x46546c67);header.writeUInt32LE(2,4);header.writeUInt32LE(header.length+jsonPad.length+binHeader.length+binary.length,8);
+  header.writeUInt32LE(jsonPad.length,12);header.writeUInt32LE(0x4e4f534a,16);
+  binHeader.writeUInt32LE(binary.length);binHeader.writeUInt32LE(0x004e4942,4);
+  const url="/assets/ports/archive-object-library-valve-obj-v1.glb";
+  await publish("public"+url,Buffer.concat([header,jsonPad,binHeader,binary]));
+  return {relation:"alternate-format",assetId:"archive-object-library-valve-obj-v1",url,format:"gltf",
+    source:file+"!valve_handle.obj",sourceSha256:sha(obj),sourceVertices,vertices:positions.length/3,triangles,bounds,license,maps};
+}
+
 const dominus=JSON.parse(await local("public/assets/ports/archive-dominus.json"));
 const entries={
   Lamp:{relation:"same-model",assetId:path.basename(lampUrl,".json"),url:lampUrl,source:lampFile,vertices:lamp.vertexCount,triangles:lamp.triangleCount,
     opacities:lampMaterials.filter(m=>m.color[3]<1).map(m=>({meshName:"Lamp",materialName:m.name,materialIndex:m.index,opacity:m.color[3]}))},
   MainBoard:{relation:"alternate-format",...board},
   Fontaine:{relation:"alternate-draft",...draft},
+  valve_handle:await publishValveArchive(),
 };
 for(const [name,id] of [["Bushx1","bush_01"],["Bushx1_1","bush_01"],["Bushx1_2","bush_01"],["Bushx2","bush_02"],["Bushx3","bush_03"],["Bushx4","bush_04"],["green01","tree_green01"]]){
   const model=dominus.models.find(m=>m.id===id);
@@ -176,4 +242,4 @@ for(const [name,id] of [["Bushx1","bush_01"],["Bushx1_1","bush_01"],["Bushx1_2",
 }
 const manifest={schema:"graphysx.object-library-recovery/v1",references,entries,textures};
 await publish("src/content/object-library-recovered.json",manifest);
-console.log(JSON.stringify({check,exact:1,alternatives:Object.keys(entries).length-1,unresolved:3,sourceFiles:references.length,boardTriangles:board.triangles}));
+console.log(JSON.stringify({check,exact:1,alternatives:Object.keys(entries).length-1,unresolved:2,sourceFiles:references.length,boardTriangles:board.triangles,valveTriangles:entries.valve_handle.triangles}));

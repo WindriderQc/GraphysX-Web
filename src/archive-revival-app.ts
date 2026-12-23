@@ -119,7 +119,7 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
       const ids = button.dataset.playgroundFocus === "airplane" ? ["playground-airplane"] : [0, 1, 2].map(i => `playground-morph-${i}`); api.select(ids); frame(ids);
     }));
   } else {
-    specific.innerHTML = `<div class="gx-revival-views" role="group" aria-label="Composition Dominus"><button type="button" data-dominus-view="source">Port · 28</button><button type="button" data-dominus-view="library">Bibliothèque · 61</button><button type="button" data-dominus-view="variants">Avec variantes</button><button type="button" data-dominus-view="models">Les 65 modèles</button></div><p class="gx-revival-help" data-dominus-context></p><label class="gx-revival-model-picker">Choisir un modèle<select data-dominus-model aria-label="Modèle Dominus"></select></label><button type="button" data-dominus-focus>Cadrer le modèle</button>`;
+    specific.innerHTML = `<div class="gx-revival-views" role="group" aria-label="Composition Dominus"><button type="button" data-dominus-view="source">Port · 28</button><button type="button" data-dominus-view="library">Bibliothèque · 61</button><button type="button" data-dominus-view="variants">Avec variantes</button><button type="button" data-dominus-view="models">Les 65 modèles</button></div><p class="gx-revival-help" data-dominus-context></p><p class="gx-revival-help" data-dominus-license hidden>Valve · Pipe Set 01, archangelstudio · <a href="https://creativecommons.org/licenses/by-nc-nd/3.0/" target="_blank" rel="noopener">CC BY-NC-ND 3.0</a></p><label class="gx-revival-model-picker">Choisir un modèle<select data-dominus-model aria-label="Modèle Dominus"></select></label><button type="button" data-dominus-focus>Cadrer le modèle</button>`;
     specific.querySelectorAll<HTMLButtonElement>("[data-dominus-view]").forEach(button => button.addEventListener("click", () => {
       const next = button.dataset.dominusView as DominusView;
       if (apply(dominusViewCommands(next))) { view = next; const url = new URL(location.href); url.searchParams.set("view", view); history.replaceState(null, "", url); populateModels(); render(); frame(); }
@@ -140,6 +140,7 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
   const populateModels = (): void => {
     if (id !== "dominus" || !source) return;
     const data = source as DominusSource, select = element<HTMLSelectElement>("[data-dominus-model]"), previousValue = select.value;
+    element<HTMLElement>("[data-dominus-license]").hidden = view !== "variants";
     select.replaceChildren();
     if (isLibraryView(view)) {
       for (const entry of libraryEntries) {
@@ -152,7 +153,7 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
       if (libraryEntries.some(e => e.record.name.toLowerCase() === previousValue)) select.value = previousValue;
       const counts = libraryCounts(view);
       element<HTMLElement>("[data-dominus-context]").textContent = view === "variants"
-        ? `${counts.source} objets sources et ${counts.variants} variantes archivées · ${counts.missing} emplacements encore vides. La carte mère et l’étude fountain sont issues des fichiers 3DS.`
+        ? `${counts.source} objets sources et ${counts.variants} variantes archivées · ${counts.missing} emplacements encore vides. Carte mère, fontaine et vanne proviennent d’exports archivés.`
         : `Grille de l’éditeur · ${counts.source} objets visibles et ${counts.missing} références sans fichier exact. La lampe TVM est retrouvée.`;
       return;
     }

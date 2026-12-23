@@ -58,16 +58,19 @@ test('ObjectLibrary shares port edits and preserves all rows through Studio comm
  }
  assert.equal(visible,49);
  assert.deepEqual(libraryCounts('library'),{source:49,variants:0,missing:12});
- assert.deepEqual(libraryCounts('variants'),{source:49,variants:9,missing:3});
+ assert.deepEqual(libraryCounts('variants'),{source:49,variants:10,missing:2});
  const lamp=get('dominus-source-lamp-model');
  assert.ok(lamp.tags.includes('library-recovered'));
  assert.equal(lamp.asset.id,'archive-object-library-lamp-v1');
  assert.deepEqual(Object.values(lamp.modelMaterialOverrides).map(m=>Math.round(m.opacity*100)),[33,8]);
  const extended=applyCommands(scene,dominusViewCommands('variants')).definition;
  validateStoredSceneDefinition(extended);
- assert.equal(extended.entities.filter(e=>e.tags?.includes('library-variant')&&e.visible).length,9);
+ assert.equal(extended.entities.filter(e=>e.tags?.includes('library-variant')&&e.visible).length,10);
  assert.equal(get('dominus-source-mainboard-model').visible,false);
  assert.ok(extended.entities.find(e=>e.id==='dominus-source-mainboard-model').visible);
+ const valve=extended.entities.find(e=>e.id==='dominus-source-valve_handle-model');
+ assert.equal(valve.asset.format,'gltf');
+ assert.ok(valve.tags.includes('license:CC-BY-NC-ND-3.0'));
  const strict=applyCommands(extended,dominusViewCommands('library')).definition;
  assert.deepEqual(JSON.parse(JSON.stringify(strict.entities)),scene.entities);
  assert.equal(get('dominus-source-ballfloor-model').material.texture.id,'checker');
@@ -79,7 +82,7 @@ test('ObjectLibrary shares port edits and preserves all rows through Studio comm
 
 test('all 65 Dominus models and all 28 source pivots remain ordinary editable model entities',()=>{
  const world=buildDominus(dominus);validateStoredSceneDefinition(world);
- assert.equal(world.entities.filter(e=>e.type==='model').length,117);
+ assert.equal(world.entities.filter(e=>e.type==='model').length,118);
  for(const p of dominus.portPlacements){
   const key=p.name.toLowerCase(),group=world.entities.find(e=>e.id==='dominus-source-'+key),mesh=world.entities.find(e=>e.parentId===group.id&&e.type==='model'),record=dominus.models.find(m=>m.id===key);
   assert.deepEqual(group.transform.position,[p.position[0],p.position[1],-p.position[2]]);assert.deepEqual(group.transform.scale,p.scale);
@@ -122,6 +125,24 @@ test('ObjectLibrary supplemental media bind the native Lamp and identify alterna
  const pcbGroup=mesh.groups[0],pcbUvs=mesh.indices.slice(pcbGroup.start,pcbGroup.start+pcbGroup.count).flatMap(i=>mesh.uvs.slice(i*2,i*2+2));
  assert.equal(bindings[0].triangleIndexSha256,'844add3c16ca7508910c017da947bee8e5f019c70dd1f46dbc4f39287aff3d72');
  assert.ok(pcbUvs.every(uv=>uv>=0&&uv<=1),'The mainboard texture faces must use their authored UV island');
+ const valve=recovery.entries.valve_handle,glb=read('public'+valve.url);
+ assert.ok(manifest.has(valve.url));
+ assert.equal(glb.readUInt32LE(0),0x46546c67);
+ assert.equal(glb.readUInt32LE(8),glb.length);
+ const jsonBytes=glb.readUInt32LE(12),gltf=JSON.parse(glb.subarray(20,20+jsonBytes).toString('utf8')),binStart=28+jsonBytes;
+ assert.equal(gltf.accessors[gltf.meshes[0].primitives[0].attributes.POSITION].count,valve.triangles*3);
+ assert.equal(valve.sourceVertices,276);
+ assert.equal(valve.triangles,572);
+ assert.equal(gltf.asset.extras.license.id,'CC-BY-NC-ND-3.0');
+ assert.equal(gltf.asset.extras.sourceSha256,valve.sourceSha256);
+ assert.equal(gltf.materials[0].normalTexture.index,1);
+ assert.equal(gltf.materials[0].extensions.KHR_materials_specular.specularColorTexture.index,2);
+ assert.equal(gltf.images.length,3);
+ for(const [i,map] of valve.maps.entries()){
+  const view=gltf.bufferViews[gltf.images[i].bufferView];
+  const png=glb.subarray(binStart+view.byteOffset,binStart+view.byteOffset+view.byteLength);
+  assert.equal(createHash('sha256').update(png).digest('hex'),map.pngSha256);
+ }
 });
 
 test('formerly unsupported binary source files decode every mesh, UV and material binding',()=>{

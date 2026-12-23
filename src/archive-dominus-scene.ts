@@ -16,6 +16,9 @@ const tuple = (values: number[]) => values as AgentWorldVector3;
 type SupplementalModel = {
   relation: "same-model" | "alternate-format" | "alternate-draft" | "alternate-dominus";
   source: string; modelId?: string; assetId?: string; url?: string;
+  format?: "gltf";
+  bounds?: { min: number[]; max: number[]; size: number[] };
+  license?: { credit: string; id: string; url: string };
   opacities?: {meshName: string; materialName: string; materialIndex: number; opacity: number}[];
 };
 const recovered = recovery.entries as Record<string, SupplementalModel>;
@@ -66,12 +69,16 @@ export function buildDominus(source: DominusSource, view: DominusView = "source"
         const model = source.models.find(m => m.id === supplement.modelId)!;
         entry = modelEntity(model, parentId, id, Math.max(...model.bounds.size), true);
       } else {
-        entry = { id, parentId, type: "model", asset: { id: supplement.assetId, url: supplement.url, format: "graphysx-mesh-json" },
+        const bounds = supplement.format === "gltf" ? supplement.bounds : undefined;
+        entry = { id, parentId, type: "model", asset: { id: supplement.assetId, url: supplement.url, format: supplement.format ?? "graphysx-mesh-json",
+          ...(bounds ? { fitSize: Math.max(...bounds.size) } : {}) },
+          ...(bounds ? { transform: { position: tuple(bounds.min.map((value, axis) => (value + bounds.max[axis]) / 2)) } } : {}),
           modelMaterialOverrides: Object.fromEntries((supplement.opacities ?? []).map(m => [modelMaterialSlotId(m.meshName,0,m.materialName,m.materialIndex), {opacity:m.opacity}])) };
       }
       entry.label = record.name + (sameModel ? " · TVM retrouvé" : " · variante archivée");
       entry.visible = sameModel || view === "variants";
       entry.tags = [...new Set([...(entry.tags ?? []), "archive", "source:" + supplement.source, sameModel ? "library-recovered" : "library-variant", supplement.relation])];
+      if (supplement.license) entry.tags.push("credit:" + supplement.license.credit, "license:" + supplement.license.id, "license-url:" + supplement.license.url);
       entities.push(entry);
       continue;
     }

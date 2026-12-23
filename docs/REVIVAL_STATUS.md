@@ -9,10 +9,12 @@ Les commits et descriptions de PR conservent les résultats de validation et de 
 
 **Archives → Dominus → Bibliothèque** affiche 49 objets sources sur les
 61 lignes XML. Lamp.TVM est retrouvé avec ses 1 875 sommets, 3 567 triangles
-et cinq matières, dont deux translucides. **Avec variantes** affiche 58
+et cinq matières, dont deux translucides. **Avec variantes** affiche 59
 emplacements avec la carte mère 3DS détaillée et texturée, l’étude fountain
-et sept plantes de Dominus. Douze exports exacts restent à établir et seuls
-trois emplacements demeurent vides dans la vue étendue.
+et sept plantes de Dominus, ainsi que valve_handle.obj et ses trois textures
+du Pipe Set 01. Douze exports exacts restent à établir et seuls deux
+emplacements demeurent vides dans la vue étendue. La vanne conserve le
+crédit archangelstudio et sa [licence CC BY-NC-ND 3.0](https://creativecommons.org/licenses/by-nc-nd/3.0/).
 [Manifeste et cheminements](REVIVAL_AND_UX.md#objectlibrary).
 
 Sur **BallZ2015 · le premier banc C++**, on peut suivre la bille, marquer

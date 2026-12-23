@@ -693,11 +693,11 @@ Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 148 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les 61 entrées originales passent dans le Studio, dont les 28 placements partagés avec le port. La lampe TVM retrouvée porte ses 1 875 sommets, 3 567 triangles et cinq matériaux. La vue Bibliothèque montre 49 objets sources. Avec variantes, le modèle MainBoard 3DS (16 135 sommets, deux textures), l’étude fountain 3DS et sept placements végétaux Dominus portent à 58 les emplacements visibles. Les pivots, actions, matériaux et chemins du XML demeurent conservés.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les 61 entrées originales passent dans le Studio, dont les 28 placements partagés avec le port. La lampe TVM retrouvée porte ses 1 875 sommets, 3 567 triangles et cinq matériaux. La vue Bibliothèque montre 49 objets sources. Avec variantes, MainBoard 3DS (16 135 sommets, deux textures), l’étude fountain 3DS, valve_handle.obj (572 triangles et trois cartes TGA converties sans perte) et sept placements végétaux Dominus portent à 59 les emplacements visibles. Les pivots, actions, matières, licences et chemins du XML demeurent conservés.
 
 - Archives → Dominus → Bibliothèque — [?app=dominus](https://graphysx.specialblend.ca/?app=dominus) ; [branchement](../src/main.ts).
 
-À poursuivre : Les fichiers exacts de douze références restent non établis. Neuf ont une variante archivée identifiée. Les seuls pivots encore vides dans les deux vues sont valve_handle, ArcheChinois et SpaceControlTower. Retrouver les exports TVM/X exacts et une composition indépendante de la grille.
+À poursuivre : Les fichiers exacts de douze références restent non établis. Dix ont une variante archivée identifiée. Les seuls pivots encore vides dans les deux vues sont ArcheChinois et SpaceControlTower. Retrouver les exports TVM/X exacts et une composition indépendante de la grille.
 
 Implémentation / données : [src/archive-dominus-scene.ts](../src/archive-dominus-scene.ts), [src/content/object-library-catalog.json](../src/content/object-library-catalog.json), [src/content/object-library-placements.json](../src/content/object-library-placements.json), [scripts/vendor-object-library.mjs](../scripts/vendor-object-library.mjs), [src/content/object-library-recovered.json](../src/content/object-library-recovered.json), [scripts/vendor-object-library-recovery.mjs](../scripts/vendor-object-library-recovery.mjs), [docs/REVIVAL_AND_UX.md](../docs/REVIVAL_AND_UX.md).
 
@@ -787,7 +787,7 @@ Contrôles liés : [smoke-meshlight.mjs](../scripts/smoke-meshlight.mjs), [smoke
 
 Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 166 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les 65 modèles Dominus et les 28 placements de catalogue sont éditables ; les deux X binaires sont décodés. La bibliothèque complémentaire retrouve Lamp.TVM et expose neuf variantes de modèles archivés à leurs poses XML, dont MainBoard 3DS avec ses deux textures.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les 65 modèles Dominus et les 28 placements de catalogue sont éditables ; les deux X binaires sont décodés. La bibliothèque complémentaire retrouve Lamp.TVM et expose dix variantes de modèles archivés à leurs poses XML, dont MainBoard 3DS avec ses deux textures et la vanne Valve OBJ avec ses trois cartes.
 
 - Accueil → Archives → Dominus — [?app=dominus](https://graphysx.specialblend.ca/?app=dominus) ; [branchement](../src/main.ts).
 
