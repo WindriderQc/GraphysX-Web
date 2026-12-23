@@ -54,7 +54,7 @@ import { cadenceShort, createOrbitLiveState, gpuFor, stationLiveCatalog, parseCl
 import { createSatellites } from "./satellites";
 import { demoGpus, demoOrbits } from "./station-demo";
 import { createSatelliteScreen, type ScreenCard } from "./satellite-screen";
-import { createNavigator } from "./station-nav";
+import { clearFacing, createNavigator } from "./station-nav";
 import { ease, oneHandLock, palmFacesHead, pickByAngle, twoHandStep, yawDelta, type AimCandidate } from "./station-gestures";
 import { createEcosystemLiveState } from "../ecosystem-live-state";
 import { parseHostInventory, sampleInventory, stackCard, type HostInventory } from "./inventory";
@@ -172,13 +172,20 @@ earth.ready.catch(() => { /* status() reports the failure; the sky stays usable.
 // seen edge-on and its orbits crossed the wings. It now stands upright like a clock face (the
 // satellites are a clock: satellites.ts), facing away from the Earth, so the dive, which looks
 // at it with the Earth behind, meets it face on. It no longer turns on itself: the satellites move.
+// 23 Dec: seen face on, the Earth and the Moon stood right behind the fleet and hid it. The fleet
+// now faces open sky: of the directions the seat still sees its face from (within 40 degrees),
+// the one whose background is furthest from both discs (about 33 degrees clear of their edges).
+const STATION_FACE = clearFacing({
+  station: STATION_PARKING,
+  seat: new Vector3(),
+  bodies: [{ centre: earth.group.position, radius: EARTH_RADIUS }, { centre: MOON_CENTRE, radius: MOON_RADIUS }],
+  maxOffSeat: (40 * Math.PI) / 180,
+}).face;
 const orbit = new Group();
 orbit.name = "Station.Parking";
 orbit.position.copy(STATION_PARKING);
-{
-  const away = STATION_PARKING.clone().sub(earth.group.position);
-  orbit.rotation.y = Math.atan2(-away.x, -away.z);
-}
+// The model's face ends up on the parking group's −z (see the rotation below): point −z at the eye.
+orbit.lookAt(STATION_PARKING.clone().sub(STATION_FACE));
 scene.add(orbit);
 const station = createStationModel();
 station.group.scale.setScalar(STATION_WORLD_SCALE);
@@ -349,6 +356,7 @@ const nav = createNavigator({
   keepOut: { centre: moonBall.mesh.position, distance: MOON_RADIUS + MOON_CLEARANCE },
   // The ISS is seen from about 3 m: its picture stays sharp instead of filling the view.
   issSpan: 2.4,
+  stationFace: STATION_FACE,
 });
 const stationCentre = new Vector3();
 const issCentre = new Vector3();
@@ -456,17 +464,21 @@ panel.name = "Station.Panel";
 // Sixth test: still too central; twice as far to the right, turned to face the eyes.
 // Ninth test (21 Dec): out of the first view, within reach. Off to the right (about 70 degrees),
 // at chest height, a forearm away, so a fingertip presses its buttons; facing the eyes.
-const PANEL_AT = new Vector3(0.42, -0.34, -0.16);
+// 23 Dec: "a little too close and a little too low": 8 cm higher and 4 cm further, tilted less.
+const PANEL_AT = new Vector3(0.44, -0.26, -0.3);
 panel.position.copy(PANEL_AT);
 panel.scale.setScalar(0.8);
-panel.rotation.set(-0.5, Math.atan2(-PANEL_AT.x, -PANEL_AT.z), 0, "YXZ");
+panel.rotation.set(-0.4, Math.atan2(-PANEL_AT.x, -PANEL_AT.z), 0, "YXZ");
 rig.add(panel);
 
 // Navigation buttons under the dashboard (third headset test: "hard to backtrack"), aimed and
 // pinched like anything else: back to the previous view, the Moon seat, the station, the Earth.
-type NavButton = { id: "back" | "home" | "station" | "earth" | "legend"; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean };
+// 23 Dec: « Poste » and « Station » felt like the same thing: one « Station » button (the seat
+// stays the starting view, and « Retour » walks back to it); its place goes to « Aide », the gestures.
+type NavButton = { id: "back" | "station" | "earth" | "legend" | "help"; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean; glow: MeshBasicMaterial; pressedUntil: number };
+const glowGeometry = new PlaneGeometry(0.1, 0.048);
 const navButtons: NavButton[] = ([
-  ["back", "← Retour"], ["home", "Poste"], ["station", "Station"], ["earth", "Terre"], ["legend", "Légende"],
+  ["back", "← Retour"], ["station", "Station"], ["earth", "Terre"], ["legend", "Légende"], ["help", "Aide"],
 ] as const).map(([id, label], index) => {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
@@ -493,7 +505,14 @@ const navButtons: NavButton[] = ([
   mesh.name = `Station.NavButton:${id}`;
   mesh.position.set(-0.188 + index * 0.094, -0.14, 0.002);
   panel.add(mesh);
-  return { id, label, mesh, material, enabled: true };
+  // 23 Dec: "a feedback when the finger reaches the button": a halo behind it that brightens as the
+  // fingertip comes near, and turns green when it presses.
+  const glow = new MeshBasicMaterial({ color: "#7fe3ff", transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false });
+  const halo = new Mesh(glowGeometry, glow);
+  halo.name = `Station.NavButtonGlow:${id}`;
+  halo.position.set(mesh.position.x, mesh.position.y, 0.001);
+  panel.add(halo);
+  return { id, label, mesh, material, enabled: true, glow, pressedUntil: 0 };
 });
 // A fingertip (or a controller's tip) pressing a button: it must come from in front of the button
 // and cross its face, then lift off before the button can be pressed again.
@@ -502,7 +521,16 @@ const touchLocal = new Vector3();
 const touchArmed = new Map<string, boolean>();
 const NAV_BUTTON_SIZE = { width: 0.088, height: 0.036 };
 function pokeNavButtons(): void {
-  if (!renderer.xr.isPresenting || dashboardHidden) return;
+  const proximity = new Map<NavButton, number>();
+  const nowMs = performance.now();
+  const showGlows = () => {
+    for (const button of navButtons) {
+      const pressed = nowMs < button.pressedUntil;
+      button.glow.color.set(pressed ? "#6dffa8" : "#7fe3ff");
+      button.glow.opacity = pressed ? 0.95 : button.enabled ? (proximity.get(button) ?? 0) * 0.8 : 0;
+    }
+  };
+  if (!renderer.xr.isPresenting || dashboardHidden) { showGlows(); return; }
   for (const slot of xrInput.slots) {
     if (!slot.source) continue;
     const handedness = slot.source.handedness;
@@ -517,12 +545,18 @@ function pokeNavButtons(): void {
       // worldToLocal undoes the panel's scale, so compare in the button's own units.
       const inside = Math.abs(touchLocal.x) < NAV_BUTTON_SIZE.width / 2 && Math.abs(touchLocal.y) < NAV_BUTTON_SIZE.height / 2;
       if (inside && touchLocal.z < 0.05) near = true;
+      // Within 8 cm in front of the face, over the button (a little margin): the halo comes up.
+      const over = Math.abs(touchLocal.x) < NAV_BUTTON_SIZE.width * 0.6 && Math.abs(touchLocal.y) < NAV_BUTTON_SIZE.height * 0.7;
+      if (over && touchLocal.z < 0.08 && touchLocal.z > -0.03) {
+        proximity.set(button, Math.max(proximity.get(button) ?? 0, 0.3 + 0.7 * (1 - Math.max(0, touchLocal.z) / 0.08)));
+      }
       if (inside && touchLocal.z < 0.004 && touchLocal.z > -0.03) touching = button;
     }
     const key = handedness;
     if (touching && touching.enabled && touchArmed.get(key) !== false) {
       touchArmed.set(key, false);
       touching.mesh.scale.setScalar(0.9);
+      touching.pressedUntil = nowMs + 300;
       window.setTimeout(() => touching.mesh.scale.setScalar(1), 160);
       pressNavButton(touching.id);
       refreshNavButtons();
@@ -530,19 +564,24 @@ function pokeNavButtons(): void {
       touchArmed.set(key, true);
     }
   }
+  showGlows();
 }
 function refreshNavButtons(): void {
   for (const button of navButtons) {
-    button.enabled = button.id === "legend" ? true : button.id === "back" ? nav.canGoBack() : button.id === "home" ? !nav.home()
+    button.enabled = button.id === "legend" || button.id === "help" ? true : button.id === "back" ? nav.canGoBack()
       : button.id === "station" ? nav.focus() !== "station" : nav.focus() !== "earth" || nav.home();
     button.material.opacity = button.enabled ? 1 : 0.3;
   }
 }
-function pressNavButton(id: NavButton["id"]): boolean {
+function pressNavButton(id: NavButton["id"] | "home"): boolean {
   station.group.getWorldPosition(stationCentre);
   if (id === "back") return nav.back();
-  if (id === "home") return nav.surface();
+  if (id === "home") return nav.surface(); // The seat: keyboard and controller keys keep it.
   if (id === "station") return nav.dive(stationCentre);
+  if (id === "help") {
+    if (screen.shown() === "help") closeSatellite(); else openHelp("api");
+    return true;
+  }
   if (id === "legend") {
     if (screen.shown() === "legend") closeSatellite(); else openLegend("api");
     return true;
@@ -831,6 +870,20 @@ function openLegend(by: XRHandedness | "api"): boolean {
   screenHeldBy = by;
   return true;
 }
+/** The gestures, said plainly (23 Dec: "make sure every axis is possible, and explained"). */
+function helpCard(): ScreenCard {
+  return {
+    title: "Gestes",
+    status: "Mains nues",
+    colour: "#7fe3ff",
+    lines: GESTURE_HELP,
+  };
+}
+function openHelp(by: XRHandedness | "api"): boolean {
+  screen.openCard("help", helpCard());
+  screenHeldBy = by;
+  return true;
+}
 function openStationCard(by: XRHandedness | "api"): boolean {
   screen.openCard("station", stationCard());
   screenHeldBy = by;
@@ -921,7 +974,7 @@ function screenSubject(id: string): Vector3 | null {
   if (id.startsWith("module:")) return station.anchorOf(id.slice(7))?.getWorldPosition(new Vector3()) ?? null;
   if (id === "iss") { const at = iss.worldPosition(); return at ? new Vector3().fromArray(at) : null; }
   if (id === "station") return station.group.getWorldPosition(new Vector3());
-  if (id === "legend") return nav.focus() === "station" ? station.group.getWorldPosition(new Vector3()) : earthCentre.clone();
+  if (id === "legend" || id === "help") return nav.focus() === "station" ? station.group.getWorldPosition(new Vector3()) : earthCentre.clone();
   return satellites.targets().find((target) => target.id === id)?.position ?? null;
 }
 
@@ -1331,6 +1384,34 @@ const RAMP_METRES = 0.05;
 // the view now; only a tap picks.
 const DRAG_TURNS: ReadonlySet<Hold["mode"]> = new Set(["earth", "station", "iss", "home", "beacon", "satellite", "module"]);
 const PULL_GAIN = 2.5; // 20 cm pulled in: about 1.6 times closer.
+/**
+ * 23 Dec: "no way to move sideways; every axis must be possible, and explained". Around the fleet,
+ * one hand now grabs the world and moves it with the hand, on every axis (sideways, up and down,
+ * toward and away); two hands turn it and zoom, as at first. The move scales with the distance to
+ * what is looked at, so 30 cm of hand crosses the fleet from afar and a module up close.
+ */
+const MOVE_GAIN_PER_METRE = 0.35;
+const MOVE_GAIN_MIN = 1;
+const MOVE_LIMIT_SPANS = 3; // The view never wanders further than this from the fleet's centre.
+const GESTURE_HELP = [
+  "Pincer sans bouger : la fiche de l'objet",
+  "Une main : glisser = gauche, droite, haut, bas",
+  "Une main : tirer, pousser = avancer, reculer",
+  "Deux mains : tourner ou glisser = pivoter",
+  "Deux mains : écarter, rapprocher = zoomer",
+  "Loin de la flotte, une main tourne autour",
+];
+/** Move the view around the fleet (metres, along the view: right, up, forward), as a hand would. */
+function moveView(right: number, up: number, forward: number): boolean {
+  if (nav.focus() !== "station" || nav.moving()) return false;
+  // Moving the view right is the world moving left under the hand.
+  moveDelta.set(right, up, -forward).applyQuaternion(rig.quaternion);
+  pivotOffset.add(moveDelta);
+  const limit = STATION_SPAN * MOVE_LIMIT_SPANS;
+  if (pivotOffset.length() > limit) pivotOffset.setLength(limit);
+  return true;
+}
+const moveDelta = new Vector3();
 /** Horizontal distance from the head, in the rig's tracking space. */
 function reach(point: Vector3): number {
   return Math.hypot(point.x - headPoint.x, point.z - headPoint.z);
@@ -1404,6 +1485,14 @@ function applyHolds(seconds: number): void {
       const turn = (gesture.yawOn ? -step.yaw * TWO_HAND_YAW_GAIN : 0) + (gesture.sweepOn ? sweep * ORBIT_GAIN : 0);
       if (turn !== 0 || gesture.riseOn) nav.orbit(turn, gesture.riseOn ? -step.rise * ORBIT_GAIN_VERTICAL : 0);
     }
+  } else if (turning.length === 1 && !nav.moving() && nav.focus() === "station") {
+    // One hand around the fleet: the world follows the hand, on all three axes.
+    const hold = turning[0];
+    moveDelta.copy(hold.smooth).sub(hold.last).applyQuaternion(rig.quaternion);
+    const gain = Math.max(MOVE_GAIN_MIN, nav.snapshot().distance * MOVE_GAIN_PER_METRE);
+    pivotOffset.addScaledVector(moveDelta, -gain);
+    const limit = STATION_SPAN * MOVE_LIMIT_SPANS;
+    if (pivotOffset.length() > limit) pivotOffset.setLength(limit);
   } else if (turning.length === 1 && !nav.moving()) {
     const hold = turning[0];
     // One hand, also one thing at a time: pulling toward you (or pushing away) zooms; moving
@@ -1557,12 +1646,14 @@ declare global {
       /** Make the Earth the focus. */
       focusEarth(): boolean;
       zoom(factor: number): void;
+      move(right: number, up: number, forward: number): boolean;
       /** Open a satellite's screen (as a held pinch would), or close it. */
       openSatellite(id: string): boolean;
       /** Open a module's fiche (ugfrank, ugalien, ugbrutal, or an edge pod). */
       openModule(id: string): boolean;
       /** Open or close the legend card, as the « Légende » button does. */
       legend(): boolean;
+      help(): boolean;
       /** Orbit the real ISS (false when it is not drawn). */
       focusIss(): boolean;
       /** Fly down to home, Québec City's light on the globe. */
@@ -1600,6 +1691,8 @@ window.graphysxStation = {
     station: { modules: station.moduleIds.length, reactors: station.reactors(), districts: station.districts(), live: live.view()?.status ?? "none", pollCore },
     satellites: satellites.summary(),
     nav: nav.snapshot(),
+    eye: rig.position.toArray().map((value) => Number(value.toFixed(3))),
+    pivot: pivotOffset.toArray().map((value) => Number(value.toFixed(3))),
     intro: Number((introElapsed / INTRO_SECONDS).toFixed(3)),
     screen: screen.shown(),
     screenOpenedBy: screenHeldBy,
@@ -1619,9 +1712,11 @@ window.graphysxStation = {
   orbit: (deltaYaw, deltaPitch) => nav.orbit(deltaYaw, deltaPitch),
   focusEarth: () => nav.focusEarth(rig.position),
   zoom: (factor) => nav.zoom(factor),
+  move: moveView,
   openSatellite: (id) => openSatellite(id, "api"),
   openModule: (id) => openModule(id, "api"),
   legend: () => pressNavButton("legend"),
+  help: () => pressNavButton("help"),
   focusIss: () => { refreshNavTargets(); return !!navInputs.issCentre && nav.focusIss(rig.position, navInputs.issCentre) && openIssCard("api"); },
   focusHome: () => { refreshNavTargets(); return !!navInputs.homeCentre && nav.focusHome(navInputs.homeCentre); },
   closeSatellite,

@@ -318,6 +318,27 @@ try {
   assert.equal(await page.evaluate(() => window.graphysxStation.dive()), true);
   await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "station" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
   out.nav = { opened, zoomed, back };
+  // 23 Dec: every axis. At the fleet, a move shifts the eye along the view without turning it, and
+  // never further than three spans; the gestures are explained on « Aide ».
+  await page.waitForTimeout(200);
+  const before = await page.evaluate(() => window.graphysxStation.state());
+  assert.equal(await page.evaluate(() => window.graphysxStation.move(1, 0.5, 0)), true);
+  await page.waitForTimeout(200);
+  const after = await page.evaluate(() => window.graphysxStation.state());
+  const shifted = Math.hypot(...after.eye.map((value, index) => value - before.eye[index]));
+  assert.ok(Math.abs(shifted - Math.hypot(1, 0.5)) < 0.05, `the eye moved ${shifted.toFixed(3)} m`);
+  assert.ok(Math.abs(after.nav.yaw - before.nav.yaw) < 1e-6 && Math.abs(after.nav.distance - before.nav.distance) < 1e-6, "a move does not turn or zoom");
+  await page.evaluate(() => window.graphysxStation.move(1000, 0, 0));
+  assert.ok(Math.hypot(...(await page.evaluate(() => window.graphysxStation.state().pivot))) <= 7.2 * 3 + 1e-3, "never further than three spans");
+  assert.equal(await page.evaluate(() => window.graphysxStation.help()), true);
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), "help");
+  await page.evaluate(() => window.graphysxStation.help());
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), null);
+  assert.equal(await page.evaluate(() => window.graphysxStation.back()), true, "Retour leaves the moved view");
+  await page.waitForFunction(() => !window.graphysxStation.state().nav.moving, null, { timeout: SMOKE_TIMEOUT });
+  assert.equal(await page.evaluate(() => window.graphysxStation.dive()), true);
+  await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "station" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
+  assert.deepEqual(await page.evaluate(() => window.graphysxStation.state().pivot), [0, 0, 0], "a new visit starts centred");
 
   // Real clouds (NVR-B3, scene side): a same-origin image with Core's meta replaces the fixed map
   // and is shown dated and attributed; a malformed meta or another origin is refused.
