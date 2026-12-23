@@ -31,11 +31,46 @@ export const STATION_PITCH_MAX = 1.25;
 // Tenth headset test: stepping back stopped at 1.6 times the start distance; now four times.
 export const STATION_DISTANCE = { min: 0.02, max: 6, start: 1.5 };
 /**
- * The resting view of the fleet (22 Dec, "a camera angle that helps a clean visual"): a little to
- * the side and above, so the clock stands on open sky, the Earth passes above it and the network's
- * board reads beside it.
+ * The resting view of the fleet: face on (23 Dec: "the Earth and the Moon must not be right behind
+ * the fleet, they hide its information"). The fleet itself is turned toward open sky (clearFacing),
+ * so face on is the clean view; a touch above, so the clock reads from slightly over.
  */
-export const STATION_VIEW = { yaw: -0.3, lift: 0.35 };
+export const STATION_VIEW = { yaw: 0, lift: 0.06 };
+
+/**
+ * Which way the fleet should face so that, seen face on, the sky right behind it is empty: the
+ * direction whose opposite stays furthest from the Earth's and the Moon's discs, among directions
+ * at most `maxOffSeat` radians from the seat (so the seat still sees its face, obliquely).
+ * Returns the unit direction from the fleet toward the eye, and the clear angle (radians) between
+ * the view's centre and the nearest disc's edge.
+ */
+export function clearFacing(options: {
+  station: Vector3;
+  seat: Vector3;
+  bodies: { centre: Vector3; radius: number }[];
+  maxOffSeat: number;
+}): { face: Vector3; clearance: number } {
+  const toSeat = options.seat.clone().sub(options.station).normalize();
+  const bodies = options.bodies.map((body) => {
+    const offset = body.centre.clone().sub(options.station);
+    return { direction: offset.clone().normalize(), angular: Math.asin(clamp(body.radius / offset.length(), 0, 1)) };
+  });
+  const candidate = new Vector3();
+  let best = { face: toSeat.clone(), clearance: -Infinity };
+  for (let yawStep = 0; yawStep < 180; yawStep += 1) {
+    const yaw = (yawStep / 180) * Math.PI * 2 - Math.PI;
+    for (let pitchStep = -30; pitchStep <= 30; pitchStep += 1) {
+      const pitch = (pitchStep / 30) * (Math.PI / 3);
+      candidate.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+      if (candidate.angleTo(toSeat) > options.maxOffSeat) continue;
+      // The sky behind the fleet, seen face on, is the opposite of where the eye stands.
+      let clearance = Infinity;
+      for (const body of bodies) clearance = Math.min(clearance, Math.acos(clamp(-candidate.dot(body.direction), -1, 1)) - body.angular);
+      if (clearance > best.clearance) best = { face: candidate.clone(), clearance };
+    }
+  }
+  return best;
+}
 
 export interface NavPose {
   position: Vector3;
@@ -88,6 +123,8 @@ export function createNavigator(options: {
   keepOut?: { centre: Vector3; distance: number };
   /** The ISS model's size in metres: its viewing distances scale with it. */
   issSpan?: number;
+  /** The way the fleet faces (from it toward the eye, world space): « Station » looks at it face on. */
+  stationFace?: Vector3;
 }) {
   const earthCentre = options.earthCentre.clone();
   const homeEye = (options.homeEye ?? new Vector3()).clone();
@@ -98,6 +135,7 @@ export function createNavigator(options: {
   const stationYaw = options.stationYaw ?? 0;
   const span = options.stationSpan ?? 1;
   const stationDistance = { min: STATION_DISTANCE.min * span, max: STATION_DISTANCE.max * span, start: STATION_DISTANCE.start * span };
+  const stationFace = options.stationFace ? options.stationFace.clone().normalize() : null;
   const issSpan = options.issSpan ?? 1.3;
   const issDistance = { min: STATION_DISTANCE.min * issSpan, max: STATION_DISTANCE.max * issSpan * 1.5, start: STATION_DISTANCE.start * issSpan };
   const homeDistance = { min: 1.5, max: 14, start: 6 };
@@ -159,7 +197,9 @@ export function createNavigator(options: {
       begin();
       focus = "station";
       atHome = false;
-      const framed = stationCentre ? framedWithEarth(stationCentre) : { yaw: stationYaw, pitch: 0.12 };
+      const framed = stationFace
+        ? { yaw: Math.atan2(stationFace.x, stationFace.z), pitch: Math.asin(clamp(stationFace.y, -1, 1)) }
+        : stationCentre ? framedWithEarth(stationCentre) : { yaw: stationYaw, pitch: 0.12 };
       yaw = framed.yaw + STATION_VIEW.yaw;
       pitch = clamp(framed.pitch + STATION_VIEW.lift, STATION_PITCH_MIN, STATION_PITCH_MAX);
       distance = stationDistance.start;

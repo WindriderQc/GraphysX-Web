@@ -534,12 +534,13 @@ test("Retour walks the views back; approaches keep the Earth behind the subject;
   assert.equal(nav.dive(stationAt), true);
   nav.settle();
   let pose = nav.update(0.016, inputs);
-  // The eye is beyond the station, away from the Earth. 22 Dec: the resting view is turned and
-  // lifted a little (STATION_VIEW), so the Earth stays in the frame beside the station, not behind it.
+  // The eye is beyond the station, away from the Earth. 23 Dec: the view is face on (STATION_VIEW
+  // offsets ~0); given no facing, the station is framed with the Earth behind it. The page always
+  // gives the fleet's facing toward open sky (see "the fleet faces open sky").
   const toStation = stationAt.clone().sub(pose.position).normalize();
   const toEarth = earthCentre.clone().sub(pose.position).normalize();
   const apart = Math.acos(toStation.dot(toEarth));
-  assert.ok(apart > 0.1 && apart < 0.6, `Earth in the frame beside the station (${apart.toFixed(2)} rad apart)`);
+  assert.ok(apart < 0.1, `without a facing, the Earth behind the station (${apart.toFixed(2)} rad apart)`);
   assert.equal(nav.canGoBack(), true);
   assert.equal(nav.back(), true);
   nav.settle();
@@ -796,4 +797,27 @@ test("the fleet clock writes the local time over its hand, midnight as 00", asyn
   const at = new Date(2026, 11, 23, 14, 42, 7).getTime();
   assert.deepEqual(clockWords(at), { time: "14:42:07", day: "maintenant · mer. 23 déc." });
   assert.equal(clockWords(new Date(2026, 11, 24, 0, 5, 9).getTime()).time, "00:05:09");
+});
+
+test("the fleet faces open sky: seen face on, neither the Earth nor the Moon is behind it", async () => {
+  const { clearFacing, createNavigator } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
+  const { Vector3 } = await import("three");
+  // The scene of 23 Dec: seat at the origin, fleet ahead, the Earth far up ahead, the Moon low left.
+  const station = new Vector3(-1.5, -1, -11);
+  const earth = new Vector3(0, 2.6, -10).normalize().multiplyScalar(126);
+  const moon = new Vector3(-9, -5, -20);
+  const bodies = [{ centre: earth, radius: 24 }, { centre: moon, radius: 24 * 0.273 }];
+  const { face, clearance } = clearFacing({ station, seat: new Vector3(), bodies, maxOffSeat: (40 * Math.PI) / 180 });
+  assert.ok(face.angleTo(new Vector3().sub(station)) <= (40 * Math.PI) / 180 + 1e-9, "the seat still sees the face");
+  assert.ok(clearance > (30 * Math.PI) / 180, `more than 30 degrees of empty sky round the view's centre (got ${(clearance * 180 / Math.PI).toFixed(1)})`);
+  // Facing away from the Earth (the old way) put the Earth right behind the fleet.
+  const away = station.clone().sub(earth).normalize();
+  const behind = away.clone().negate();
+  assert.ok(behind.angleTo(earth.clone().sub(station).normalize()) < 0.01);
+  // « Station » looks at it face on.
+  const nav = createNavigator({ earthCentre: earth, earthRadius: 24, stationSpan: 7.2, stationFace: face });
+  nav.dive(station);
+  nav.settle();
+  const eyeDirection = nav.update(0.016, { stationCentre: station }).position.clone().sub(station).normalize();
+  assert.ok(eyeDirection.angleTo(face) < 0.08, "the eye stands on the face's side, face on (a touch above)");
 });
