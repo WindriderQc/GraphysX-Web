@@ -6036,3 +6036,10 @@ User request: "Lets go!! Retrouve le StockRoom/Spline.xml d’origine et compare
 - Recouper les révisions et appels physiques de Suzanne2. Le maillage BonedGate garde maintenant le pivot et l’échelle du XML dans la course, avec les deux modes existants. Direct3D9 n’a pas initialisé le banc de mesure TV3D supplémentaire.
 - Corridor.TVM conserve ses 12 triangles propres, distincts du maître World1. Le trajet historique et le déclencheur natif restent ouverts en l’absence de liaison active établie.
 - Reconstituer la composition de Archive/bckup/3DScenes.cpp avec les cubes de référence, Finish, grands empilements, AirplaneLP et planètes aux poses d’origine. La variante se sauvegarde dans le Studio. Les fichiers et limites sont détaillés dans docs/BALLZ2015_EARLY_REVIVAL.md.
+
+## BallZ descents · 2026-12-23
+
+- Paused serial work. Selected tracks 37–40 from the current census. The archives and alias names establish geometry, without a verified playable host. Building separate Web challenges on exact triangle colliders using the shared BallZ prefab, finish rules and Studio.
+- Split Level.Steps into its ten source solids after observing the ball lodge inside the triangle shell. Checked every transformed vertex. The other three runs use the imported triangles.
+- Completed all four runs with keyboard input. Verified touch, missed gates, automatic recovery, restart and the first finish after a cold Studio edit/save/reopen. Fixed the personal ghost being mistaken for a user edit on replay. Both gallery and descent browser pilots passed under the shared lock.
+- The historical hosts, original inputs and objectives remain open. See docs/BALLZ_DESCENTS.md. Serial work remains deferred.

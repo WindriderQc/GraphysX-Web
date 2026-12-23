@@ -3,6 +3,10 @@
 Audit date: 2026-11-11 (America/Toronto). Product base: `b61fe2a`.
 Historical archive: `../GraphysX`, revision `f4cf357`.
 
+## BallZ descents
+
+From Archives → Pistes BallZ, choose **Découvrir les quatre descentes** or a supported model, then **Jouer**. Each [Web route](BALLZ_DESCENTS.md) has its own record. Use Studio during a run to edit a fresh start, or return to the gallery for the original study.
+
 ## Scene3D editing and physics inspection
 
 [EditorScreen and GfxNet](SCENE3D_EDITOR.md) share the existing Studio.

@@ -177,7 +177,7 @@ try {
     { id: "operations:gmail-triage", name: "Tri des courriels", scope: "host", hostId: "ugfrank", cadenceSeconds: 3600, observed: true, lastRunAt: generatedAt, lastResult: "success", nextRunAt: expiresAt },
     { id: "ugalien:probe", name: "Sonde", scope: "host", hostId: "ugalien", cadenceSeconds: 60, observed: true, lastRunAt: generatedAt, lastResult: "failure", nextRunAt: null },
     { id: "ugbrutal:copies", name: "Copies", scope: "host", hostId: "ugbrutal", cadenceSeconds: 86400, observed: false, lastRunAt: null, lastResult: "missed", nextRunAt: null },
-    { id: "operations:backup", name: "Sauvegarde", scope: "fleet", hostId: null, cadenceSeconds: 86400, observed: true, lastRunAt: generatedAt, lastResult: "success", nextRunAt: null },
+    { id: "operations:backup", name: "Sauvegarde", scope: "fleet", hostId: null, cadenceSeconds: 86400, observed: true, lastRunAt: generatedAt, lastResult: "success", nextRunAt: new Date(Date.parse(generatedAt) + 3 * 86_400_000).toISOString() },
     { id: "operations:weekly", name: "Revue", scope: "fleet", hostId: null, cadenceSeconds: 604800, observed: false, lastRunAt: null, lastResult: "unknown", nextRunAt: null },
     { id: "core:unknown", name: "Inconnu", scope: "fleet", hostId: null, cadenceSeconds: null, observed: false, lastRunAt: null, lastResult: "unknown", nextRunAt: null } ] } };
   assert.equal(await page.evaluate((value) => window.graphysxStation.setOrbitState(value), orbit), true);
@@ -188,6 +188,7 @@ try {
   assert.equal(sats.status, "available");
   assert.deepEqual(sats.byResult, { success: 2, failure: 1, missed: 1, unobserved: 2 }, "a missed run is not a job never seen (D1)");
   assert.equal(sats.flashing, 0, "a satellite seen for the first time does not flash");
+  assert.equal(sats.skipping, 1, "the daily backup next due in three days let two passes go by: its dashed ring shows");
   // D1: a newer run of a known job lights its satellite (Core lists a run once it has finished).
   const later = new Date(Date.parse(generatedAt) + 30_000).toISOString();
   const rerun = structuredClone(orbit);
@@ -222,6 +223,38 @@ try {
   await page.screenshot({ path: path.join(ART, "station-fiche.png") });
   await page.evaluate(() => window.graphysxStation.closeSatellite());
   assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), null);
+  // devX is a pod of UGBrutal's district now, not a station: opening UGBrutal shows it.
+  assert.equal(await page.evaluate(() => window.graphysxStation.openModule("ugbrutal")), true);
+  await page.waitForFunction(() => window.graphysxStation.state().station.districts.includes("ugbrutal"), null, { timeout: SMOKE_TIMEOUT });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(ART, "station-district-ugbrutal.png") });
+  await page.evaluate(() => window.graphysxStation.closeSatellite());
+  // Core's live inventory (agentx.host-inventory/v1): one pod per stack, a stack's fiche lists its
+  // containers, a refused answer changes nothing, and no inventory brings the map's services back.
+  const inventory = {
+    contract: "agentx.host-inventory/v1",
+    generatedAt: new Date().toISOString(),
+    hosts: [
+      { id: "ugalien", observedAt: new Date().toISOString(), freshness: "current", stacks: [{ id: "ugalien/ollama", name: "Ollama", kind: "native", state: "online", members: [{ name: "ollama.service", state: "running" }] }] },
+      { id: "ugbrutal", observedAt: new Date().toISOString(), freshness: "current", stacks: [{ id: "ugbrutal/devx", name: "devX", kind: "vm", state: "degraded", members: [{ name: "devX", state: "running" }] }] },
+    ],
+  };
+  assert.equal(await page.evaluate(() => window.graphysxStation.setHostInventory({ contract: "nope" })), false);
+  assert.equal(await page.evaluate((value) => window.graphysxStation.setHostInventory(value), inventory), true);
+  assert.deepEqual(await page.evaluate(() => window.graphysxStation.state().inventory), [{ id: "ugalien", stale: false, stacks: 1 }, { id: "ugbrutal", stale: false, stacks: 1 }]);
+  assert.equal(await page.evaluate(() => window.graphysxStation.openModule("devx")), false, "devX is the inventory's VM now");
+  assert.equal(await page.evaluate(() => window.graphysxStation.openModule("stack:ugbrutal/devx")), true);
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), "module:stack:ugbrutal/devx");
+  await page.evaluate(() => window.graphysxStation.closeSatellite());
+  assert.equal(await page.evaluate(() => window.graphysxStation.openModule("ugalien")), true);
+  await page.waitForFunction(() => window.graphysxStation.state().station.districts.includes("ugalien"), null, { timeout: SMOKE_TIMEOUT });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(ART, "station-district-inventory.png") });
+  await page.evaluate(() => window.graphysxStation.closeSatellite());
+  assert.equal(await page.evaluate(() => window.graphysxStation.setHostInventory(null)), true);
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().inventory), null);
+  assert.equal(await page.evaluate(() => window.graphysxStation.openModule("devx")), true, "the map's devX is back");
+  await page.evaluate(() => window.graphysxStation.closeSatellite());
   assert.equal(await page.evaluate(() => window.graphysxStation.openSatellite("nope")), false);
   // The machine pick turned the view to UGFrank: the zoom and orbit checks start from here.
   const picked = await page.evaluate(() => window.graphysxStation.state().nav);

@@ -1,6 +1,6 @@
 import { BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Vector3, type Camera } from "three";
 import { cadenceWords, relativeWords } from "./station-gestures";
-import { clockTarget, machineShape, type OrbitSatellite } from "./station-data";
+import { clockTarget, machineShape, skippedPasses, type OrbitSatellite } from "./station-data";
 
 const UP = new Vector3(0, 1, 0);
 /** Where a card stands: metres from the eye, and how far right and down of the subject's direction. */
@@ -74,6 +74,11 @@ export function createSatelliteScreen(): SatelliteScreen {
   const local = new Vector3();
 
   const MACHINE_GLYPHS: Record<string, string> = { ugfrank: "■", ugalien: "◆", ugbrutal: "○", devx: "▲", fleet: "●" };
+  // Passes let go by (the dashed ring round the satellite), said plainly: not a failure, a gap.
+  function skippedLine(satellite: OrbitSatellite): string[] {
+    const skipped = skippedPasses(satellite);
+    return skipped ? [`${skipped} passage${skipped > 1 ? "s" : ""} sans exécution depuis le dernier`] : [];
+  }
   function satelliteCard(satellite: OrbitSatellite, nowMs: number): ScreenCard {
     // A missed run and a fenced job have no execution, but they are not "never seen" (D1).
     const named = satellite.observed || satellite.lastResult === "missed" || satellite.lastResult === "fenced";
@@ -90,6 +95,7 @@ export function createSatelliteScreen(): SatelliteScreen {
         `${where} · ${cadenceWords(satellite.cadenceSeconds)}`,
         `Dernier passage : ${relativeWords(satellite.lastRunAt, nowMs)}`,
         `Prochain : ${relativeWords(satellite.nextRunAt, nowMs)}`,
+        ...skippedLine(satellite),
       ],
     };
   }

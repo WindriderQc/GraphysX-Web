@@ -6,6 +6,7 @@ import {
 } from "three";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
 import { reactorLook, RING_COLOURS, type ReactorLook } from "./station-data";
+import { stackColour, type HostInventory } from "./inventory";
 
 /**
  * The fleet (eighth headset test, 21 Dec: "one station for three hosts hides which host runs a
@@ -36,7 +37,6 @@ export const FLEET_LAYOUT: Readonly<Record<string, { at: [number, number, number
   ugfrank: { at: [0, 0, 0.3], radius: 0.1, length: 0.42 },
   ugalien: { at: [-1.0, 0, 0.3], radius: 0.095, length: 0.4 },
   ugbrutal: { at: [1.0, 0, 0.3], radius: 0.09, length: 0.36 },
-  devx: { at: [1.0, 0, -0.62], radius: 0.055, length: 0.2 },
 };
 /** The shape built into each machine's hull; jobs on that machine wear the same shape. */
 export const MACHINE_GLYPHS: Readonly<Record<string, string>> = { ugfrank: "■", ugalien: "◆", ugbrutal: "○", devx: "▲", fleet: "●" };
@@ -59,6 +59,11 @@ export interface StationModel {
   setNodeColour(id: string, colour: string | null): void;
   /** The machines whose services are shown round their station (the eye is close to them). */
   districts(): string[];
+  /**
+   * Core's live inventory: each machine it covers shows one pod per stack (`stack:<id>`), lit by the
+   * stack's state; the machines it does not cover, and a null inventory, show the map's services.
+   */
+  setInventory(inventory: HostInventory | null): void;
   /** The object a host-scoped satellite circles: the machine's module, or null if unknown. */
   anchorOf(id: string): Object3D | null;
   setReactor(hostId: string, index: number, look: ReactorLook): void;
@@ -309,24 +314,22 @@ export function createStationModel(): StationModel {
     ugfrank: keep(new BoxGeometry(0.12, 0.12, 0.08)),
     ugalien: keep(new OctahedronGeometry(0.1)),
     ugbrutal: keep(new TorusGeometry(0.085, 0.024, 12, 36)),
-    devx: keep(new ConeGeometry(0.05, 0.1, 4)),
   };
   crowns.ugalien.scale(1, 1, 1.25);
-  crowns.devx.rotateX(Math.PI / 2);
   crowns.ugfrank.translate(0, 0, 0.03);
   crowns.ugalien.translate(0, 0, 0.1);
-  crowns.devx.translate(0, 0, 0.05);
   const front = (radius: number, z: number) => new Vector3(0, radius + 0.004, z);
   const at = (id: string) => new Vector3(...FLEET_LAYOUT[id].at);
   const station = (id: string, axis: "z" = "z") => {
     const { radius, length } = FLEET_LAYOUT[id];
     const anchor = addModule(id, radius, length, at(id), axis, crowns[id]);
-    addWings(anchor, radius, id === "devx" ? 0.6 : 1);
+    addWings(anchor, radius, 1);
     return anchor;
   };
 
   // UGFrank (services and data, the hub) with its storage drum; UGAlien (local AI) to its left;
-  // UGBrutal to its right, with devX, its VM, docked below.
+  // UGBrutal to its right. devX, its VM, is a pod of UGBrutal's district (no station of its own,
+  // no orbit round it: "je ne mettrai pas d'orbite autour").
   const frank = station("ugfrank");
   addReactors("ugfrank", frank, front(0.1, -0.09), new Vector3(0, 0, 0), 0.1);
   const nas = new Mesh(keep(new CylinderGeometry(0.05, 0.05, 0.1, 24)), hull);
@@ -339,56 +342,82 @@ export function createStationModel(): StationModel {
   addReactors("ugalien", alien, front(0.095, -0.06), new Vector3(0, 0, -0.1), 0.095);
   const brutal = station("ugbrutal");
   addReactors("ugbrutal", brutal, front(0.09, -0.08), new Vector3(0, 0, 0), 0.09);
-  station("devx");
 
   // Districts (the "city" level, 22 Dec): each machine's services as small pods around its
   // station, shown only when the eye comes close ("not from afar": the fleet view stays clean).
   // A pod's light is its service's live state, like a station's halo; pinched, it opens its fiche.
-  const districts: { host: string; anchor: Object3D; group: Group; shown: number }[] = [];
-  {
-    const podGeometry = keep(new CylinderGeometry(0.022, 0.022, 0.05, 16));
-    podGeometry.rotateX(Math.PI / 2);
-    const podCap = keep(new CylinderGeometry(0.023, 0.023, 0.006, 16));
-    podCap.rotateX(Math.PI / 2);
-    const nameGeometry = keep(new PlaneGeometry(0.11, 0.11 * 96 / 512));
-    for (const host of ["ugfrank", "ugalien", "ugbrutal"] as const) {
-      const services = ECOSYSTEM_NODES.filter((node) => node.kind === "service" && node.host === host);
-      const anchor = modules.get(host)?.anchor;
-      if (!anchor || services.length === 0) continue;
-      const district = new Group();
-      district.name = `Station.District:${host}`;
-      district.position.copy(at(host)).add(new Vector3(0, 0.16, 0)); // In front of the hull and wings.
-      district.visible = false;
-      district.scale.setScalar(0.001);
-      group.add(district);
-      const radius = Math.max(0.24, services.length * 0.018);
-      services.forEach((node, index) => {
-        // Round the station, starting at the top, clockwise as the observer sees it.
-        const angle = (index / services.length) * Math.PI * 2;
-        const pod = new Group();
-        pod.name = `eco-node:${node.id}`;
-        pod.position.set(-Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
-        const body = new Mesh(podGeometry, hull);
-        const cap = new Mesh(podCap, mat(new MeshStandardMaterial({ color: RING_COLOURS[host] ?? "#9aa8be", emissive: RING_COLOURS[host] ?? "#9aa8be", emissiveIntensity: 0.4 })));
+  // The pods come from Core's live inventory (one per stack: a compose project, a lone container, a
+  // native service or a VM) when it has the machine; otherwise from the dated map's services.
+  type PodSpec = { id: string; name: string; kind: "service" | "vm" | "stack"; colour: string | null; live?: boolean };
+  type District = { host: string; anchor: Object3D; group: Group; shown: number; ids: string[]; owned: { dispose(): void }[] };
+  const districts: District[] = [];
+  const inventoryIds = new Set<string>();
+  const podGeometry = keep(new CylinderGeometry(0.022, 0.022, 0.05, 16));
+  podGeometry.rotateX(Math.PI / 2);
+  const podCap = keep(new CylinderGeometry(0.023, 0.023, 0.006, 16));
+  podCap.rotateX(Math.PI / 2);
+  const nameGeometry = keep(new PlaneGeometry(0.11, 0.11 * 96 / 512));
+  const lightGeometry = keep(new SphereGeometry(0.008, 10, 8));
+  // A virtual machine is a pod in the shape its jobs wear (devX: the tetrahedron ▲).
+  const vmGeometry = keep(new ConeGeometry(0.03, 0.05, 4));
+  vmGeometry.rotateX(Math.PI / 2);
+  const staticPods = (host: string): PodSpec[] => ECOSYSTEM_NODES
+    .filter((node) => (node.kind === "service" || node.kind === "vm") && node.host === host)
+    .map((node) => ({ id: node.id, name: node.name, kind: node.kind === "vm" ? "vm" : "service", colour: null }));
+  function fillDistrict(district: District, pods: PodSpec[]): void {
+    for (const id of district.ids) { modules.delete(id); inventoryIds.delete(id); }
+    for (const item of district.owned) item.dispose();
+    district.group.clear();
+    district.ids = [];
+    district.owned = [];
+    const own = <T extends { dispose(): void }>(item: T): T => { district.owned.push(item); return item; };
+    const { host } = district;
+    const ring = RING_COLOURS[host] ?? "#9aa8be";
+    const radius = Math.max(0.24, pods.length * 0.018);
+    pods.forEach((spec, index) => {
+      // Round the station, starting at the top, clockwise as the observer sees it.
+      const angle = (index / pods.length) * Math.PI * 2;
+      const pod = new Group();
+      pod.name = `eco-node:${spec.id}`;
+      pod.position.set(-Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
+      if (spec.kind === "vm") {
+        const colour = RING_COLOURS[spec.id] ?? RING_COLOURS[spec.id.split("/").pop() ?? ""] ?? ring;
+        pod.add(new Mesh(vmGeometry, own(new MeshStandardMaterial({ color: colour, emissive: colour, emissiveIntensity: 0.35, roughness: 0.45, metalness: 0.3 }))));
+      } else {
+        const cap = new Mesh(podCap, own(new MeshStandardMaterial({ color: ring, emissive: ring, emissiveIntensity: 0.4 })));
         cap.position.y = 0.026;
-        pod.add(body, cap);
-        const texture = paintedText([{ text: node.name, font: "700 46px Inter, system-ui, sans-serif", colour: "#f2f6ff" }], 512, 96);
-        textures.push(texture);
-        const name = new Mesh(nameGeometry, mat(new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false })));
-        name.rotation.x = Math.PI / 2;
-        name.rotation.y = Math.PI;
-        name.position.set(0, 0.01, -0.04);
-        pod.add(name);
-        district.add(pod);
-        const halo = mat(new MeshBasicMaterial({ color: UNKNOWN, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false }));
-        const light = new Mesh(keep(new SphereGeometry(0.008, 10, 8)), halo);
-        light.position.set(0, 0.03, 0.018);
-        pod.add(light);
-        modules.set(node.id, { id: node.id, halo, anchor: pod });
-      });
-      districts.push({ host, anchor, group: district, shown: 0 });
-    }
+        pod.add(new Mesh(podGeometry, hull), cap);
+      }
+      const texture = own(paintedText([{ text: spec.name, font: "700 46px Inter, system-ui, sans-serif", colour: "#f2f6ff" }], 512, 96));
+      const name = new Mesh(nameGeometry, own(new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false })));
+      name.rotation.x = Math.PI / 2;
+      name.rotation.y = Math.PI;
+      name.position.set(0, 0.01, -0.04);
+      pod.add(name);
+      const halo = own(new MeshBasicMaterial({ color: spec.colour ?? UNKNOWN, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false }));
+      const light = new Mesh(lightGeometry, halo);
+      light.position.set(0, 0.03, 0.018);
+      pod.add(light);
+      district.group.add(pod);
+      modules.set(spec.id, { id: spec.id, halo, anchor: pod });
+      district.ids.push(spec.id);
+      if (spec.live) inventoryIds.add(spec.id);
+    });
   }
+  for (const host of ["ugfrank", "ugalien", "ugbrutal"] as const) {
+    const anchor = modules.get(host)?.anchor;
+    if (!anchor) continue;
+    const districtGroup = new Group();
+    districtGroup.name = `Station.District:${host}`;
+    districtGroup.position.copy(at(host)).add(new Vector3(0, 0.16, 0)); // In front of the hull and wings.
+    districtGroup.visible = false;
+    districtGroup.scale.setScalar(0.001);
+    group.add(districtGroup);
+    const district: District = { host, anchor, group: districtGroup, shown: 0, ids: [], owned: [] };
+    districts.push(district);
+    fillDistrict(district, staticPods(host));
+  }
+  let inventoryHosts = "";
   const districtEye = new Vector3();
   const districtAt = new Vector3();
   const districtScale = new Vector3();
@@ -503,8 +532,6 @@ export function createStationModel(): StationModel {
   // and UGSmall.
   const WIRED: Readonly<Record<string, "main" | "second">> = { ugbrutal: "main", ps5: "main", tv: "main", ugfrank: "second", ugalien: "second", pit: "second", ugsmall: "second" };
   const port = (which: "main" | "second") => (which === "main" ? switchMain : switchSecond);
-  // devX is a VM on UGBrutal: docked, not cabled to a switch.
-  bridge(at("ugbrutal").add(new Vector3(0, 0, -0.18)), at("devx").add(new Vector3(0, 0, 0.1)), 0.01);
 
   // What each switch wires, listed to its right on the board. The hosts are small markers in their
   // shape's colour (their halos stay on the stations); the rest is the kit itself, with its halo.
@@ -568,12 +595,12 @@ export function createStationModel(): StationModel {
   const colour = new Color();
   return {
     group,
-    moduleIds: [...modules.keys()],
+    get moduleIds() { return [...modules.keys()]; },
     reactorCount: reactors.length,
     anchorOf: (id) => modules.get(id)?.anchor ?? null,
     setNodeColour(id, value) {
       const module = modules.get(id);
-      if (!module) return;
+      if (!module || inventoryIds.has(id)) return; // A stack's light is the inventory's.
       module.halo.color.set(value ?? UNKNOWN);
     },
     setReactor(hostId, index, look) {
@@ -589,6 +616,18 @@ export function createStationModel(): StationModel {
     },
     reactors: () => reactors.map((reactor) => ({ hostId: reactor.hostId, index: reactor.index, label: reactor.look.label })),
     districts: () => districts.filter((district) => district.group.visible).map((district) => district.host),
+    setInventory(inventory) {
+      // Rebuilt only when what is shown changes (stacks, names, kinds or lights), not every poll.
+      const key = JSON.stringify(inventory?.hosts.map((host) => [host.id, host.stale, host.stacks.map((stack) => [stack.id, stack.name, stack.kind, stack.state])]) ?? null);
+      if (key === inventoryHosts) return;
+      inventoryHosts = key;
+      for (const district of districts) {
+        const host = inventory?.hosts.find((entry) => entry.id === district.host);
+        fillDistrict(district, host
+          ? host.stacks.map((stack) => ({ id: `stack:${stack.id}`, name: stack.name, kind: stack.kind === "vm" ? "vm" : "stack", colour: stackColour(stack, host), live: true }))
+          : staticPods(district.host));
+      }
+    },
     setSun(direction) {
       sunWorld.copy(direction).normalize();
     },
@@ -601,7 +640,7 @@ export function createStationModel(): StationModel {
         district.anchor.getWorldPosition(districtAt);
         district.anchor.getWorldScale(districtScale);
         const reach = districtEye.distanceTo(districtAt) / Math.max(1e-6, districtScale.x);
-        const target = reach < 1.0 ? 1 : reach > 1.5 ? 0 : district.shown > 0.5 ? 1 : 0;
+        const target = district.ids.length === 0 ? 0 : reach < 1.0 ? 1 : reach > 1.5 ? 0 : district.shown > 0.5 ? 1 : 0;
         district.shown += (target - district.shown) * Math.min(1, 0.12);
         district.group.visible = district.shown > 0.02;
         district.group.scale.setScalar(Math.max(0.001, district.shown));

@@ -28,6 +28,10 @@ alpha des nuages StockRoom que Voie Lactée et le premier banc BallZ2015.
 Leurs planètes restent aux poses statiques du constructeur Scene3D.
 [Atelier](SCENE3D_EDITOR.md).
 
+## BallZ · quatre descentes jouables · 2026-12-23
+
+Depuis **Archives → Pistes BallZ → Découvrir les quatre descentes**, enchaîne les terrasses, la combe, les marches et le slalom. Les [défis Web](BALLZ_DESCENTS.md) reprennent les quatre maquettes #37 à #40. Les anneaux, le chrono, les records et les départs sont des adaptations. La galerie conserve ses vues et ses assemblages historiques.
+
 ## Les assemblages Slide 1A et RacinX
 
 Dans **Archives → Pistes BallZ**, choisir **Slide 1A** ou **BallZ Track 1**,
