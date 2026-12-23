@@ -177,7 +177,7 @@ try {
     { id: "operations:gmail-triage", name: "Tri des courriels", scope: "host", hostId: "ugfrank", cadenceSeconds: 3600, observed: true, lastRunAt: generatedAt, lastResult: "success", nextRunAt: expiresAt },
     { id: "ugalien:probe", name: "Sonde", scope: "host", hostId: "ugalien", cadenceSeconds: 60, observed: true, lastRunAt: generatedAt, lastResult: "failure", nextRunAt: null },
     { id: "ugbrutal:copies", name: "Copies", scope: "host", hostId: "ugbrutal", cadenceSeconds: 86400, observed: false, lastRunAt: null, lastResult: "missed", nextRunAt: null },
-    { id: "operations:backup", name: "Sauvegarde", scope: "fleet", hostId: null, cadenceSeconds: 86400, observed: true, lastRunAt: generatedAt, lastResult: "success", nextRunAt: null },
+    { id: "operations:backup", name: "Sauvegarde", scope: "fleet", hostId: null, cadenceSeconds: 86400, observed: true, lastRunAt: generatedAt, lastResult: "success", nextRunAt: new Date(Date.parse(generatedAt) + 3 * 86_400_000).toISOString() },
     { id: "operations:weekly", name: "Revue", scope: "fleet", hostId: null, cadenceSeconds: 604800, observed: false, lastRunAt: null, lastResult: "unknown", nextRunAt: null },
     { id: "core:unknown", name: "Inconnu", scope: "fleet", hostId: null, cadenceSeconds: null, observed: false, lastRunAt: null, lastResult: "unknown", nextRunAt: null } ] } };
   assert.equal(await page.evaluate((value) => window.graphysxStation.setOrbitState(value), orbit), true);
@@ -188,6 +188,7 @@ try {
   assert.equal(sats.status, "available");
   assert.deepEqual(sats.byResult, { success: 2, failure: 1, missed: 1, unobserved: 2 }, "a missed run is not a job never seen (D1)");
   assert.equal(sats.flashing, 0, "a satellite seen for the first time does not flash");
+  assert.equal(sats.skipping, 1, "the daily backup next due in three days let two passes go by: its dashed ring shows");
   // D1: a newer run of a known job lights its satellite (Core lists a run once it has finished).
   const later = new Date(Date.parse(generatedAt) + 30_000).toISOString();
   const rerun = structuredClone(orbit);

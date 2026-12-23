@@ -274,6 +274,20 @@ export function clockTarget(satellite: Pick<OrbitSatellite, "cadenceSeconds" | "
   const grace = Math.max(60_000, period * 0.1);
   return { turns: 1 + (nowMs - due) / period, pending: nowMs >= due, late: nowMs > due + grace };
 }
+/**
+ * Passes a job let go by without running (23 Dec: archive-mirror is due every 15 min and last ran
+ * thirteen hours ago): the slots strictly between its last run and its next one. A run a little
+ * late still counts as its slot's. Null when Core gives no last run, no next run or no cadence (it
+ * cannot be told), 0 when it ran at every slot.
+ */
+export function skippedPasses(satellite: Pick<OrbitSatellite, "observed" | "cadenceSeconds" | "lastRunAt" | "nextRunAt">): number | null {
+  const cadence = satellite.cadenceSeconds;
+  if (!satellite.observed || !cadence || cadence <= 0 || !satellite.lastRunAt || !satellite.nextRunAt) return null;
+  const last = Date.parse(satellite.lastRunAt);
+  const next = Date.parse(satellite.nextRunAt);
+  if (!Number.isFinite(last) || !Number.isFinite(next) || next <= last) return null;
+  return Math.max(0, Math.round((next - last) / (cadence * 1000)) - 1);
+}
 /** How long a run stays lit: a minute, or half its cadence for jobs that run more often. */
 export function runGlowMs(cadenceSeconds: number | null): number {
   return cadenceSeconds && cadenceSeconds > 0 ? Math.min(RUN_GLOW_MS, cadenceSeconds * 500) : RUN_GLOW_MS;
