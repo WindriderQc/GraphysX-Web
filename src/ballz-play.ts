@@ -52,7 +52,7 @@ export type BallzPlayOptions = {
   onCameraToggle?: () => void;
   isFreeCamera?: () => boolean;
   onStudio?: () => void;
-  scene3dRaceActions?: () => Scene3dRaceActions | undefined;
+  raceActions?: () => Scene3dRaceActions | undefined;
   /** Visible destination, supplied by the host for HUD, pause and results exits. */
   exitLabel?: string;
   /**
@@ -86,8 +86,11 @@ export function mountBallzPlay(
   onExit?: () => void,
   options: BallzPlayOptions = {},
 ): () => void {
-  const exitLabel = options.exitLabel ?? "← Back";
   const rules = api.rules.get();
+  const descent = rules?.presentation?.sourceId?.startsWith("descent-");
+  const gallery = descent ? options.raceActions?.() : undefined;
+  const exitLabel = gallery ? "← Pistes" : options.exitLabel ?? "← Back";
+  if (gallery) onExit = gallery.home;
   const level0 = rules?.presentation?.sourceId === "ballz-2011-level0";
   const recordProfile = arduinoProfile(rules?.presentation?.sourceId);
   if (recordProfile) void refreshArduinoRecord(recordProfile);
@@ -224,6 +227,10 @@ export function mountBallzPlay(
             ? "← → aim · ↑ roll · ↓ brake · space jump"
             : "arrow keys to roll";
     const run = rules?.presentation ? api.rules.status() : null;
+    if (descent) {
+      hint.textContent = "Défi Web · anneaux puis porte turquoise · ↑ avancer · ↓ freiner · ← → diriger · espace sauter";
+      return;
+    }
     if (level0 && rules?.completion === "manual") {
       hint.textContent = "Essai libre · maintiens ↑ pour rouler · ← → direction · C caméra";
       return;
@@ -344,6 +351,14 @@ export function mountBallzPlay(
     const run = api.rules.status();
     if (!run) {
       status.textContent = "roll the ball";
+      return;
+    }
+    if (descent) {
+      const found = run.collected.length, total = run.collectibleTarget;
+      const turn = rules?.presentation?.sourceId === "descent-level-steps" && found === 2;
+      status.textContent = (found === total ? "Porte ouverte" : found + " / " + total + " anneaux") + " · " + formatClock(run.elapsedSeconds);
+      if (turn) hint.textContent = "Tourne à droite au prochain palier pour rejoindre les marches du bas.";
+      else updateHint();
       return;
     }
     if (rules?.presentation?.hud) {
@@ -516,6 +531,11 @@ export function mountBallzPlay(
     if (won) return;
     projectiles?.tick();
     const run = api.rules.status();
+    if (descent && run?.phase === "running" && !menuPaused && !api.state()?.paused &&
+        api.query({ ids: [ballId] })[0]?.position[1] < -5) {
+      restart();
+      return;
+    }
     if (run && raceStarted) ghostSession?.tick(run.elapsedSeconds * 1000);
     if (run?.phase === "complete") {
       ghostSession?.finish(run.elapsedSeconds * 1000, !run.desynced);
@@ -530,7 +550,7 @@ export function mountBallzPlay(
     projectiles?.dispose();
     soundtrack?.dispose();
     menuPaused = false;
-    api.pause(false);
+    api.pause(Boolean(descent));
     hud.remove();
     ringDisplay?.remove();
     pauseOverlay.remove();
@@ -543,8 +563,8 @@ export function mountBallzPlay(
         ? () => { void reloadPristineScene(api, replayDefinition); }
         : undefined;
     const replayOwned = replay ? () => { if (!options.onRestart?.()) replay(); } : undefined;
-    const sourceActions = scene3d ? options.scene3dRaceActions?.() : undefined;
-    const panel = buildWinPanel(api, totalRings, seconds, desynced, sourceActions?.home ?? onExit, replayOwned, sourceActions ? "Menu principal" : exitLabel, sourceActions?.next);
+    const sourceActions = scene3d || descent ? options.raceActions?.() : undefined;
+    const panel = buildWinPanel(api, totalRings, seconds, desynced, sourceActions?.home ?? onExit, replayOwned, sourceActions && scene3d ? "Menu principal" : exitLabel, sourceActions?.next);
     container.append(panel);
     container.querySelector<HTMLElement>(".gx-bz-touch")?.setAttribute("inert", "");
     queueMicrotask(() => {
@@ -1044,18 +1064,19 @@ function buildWinPanel(
   panel.setAttribute("aria-modal", "true");
   const source = api.rules.get()?.presentation;
   const scene3d = isScene3dSuzanne(source?.sourceId);
+  const descent = source?.sourceId?.startsWith("descent-");
   panel.setAttribute("aria-label", scene3d ? "Résultats de la course" : "Course complete");
   panel.tabIndex = -1;
 
   const title = document.createElement("div");
   title.className = "gx-bz-win-title";
-  title.textContent = scene3d ? "Course terminée" : `✓ ${api.state()?.world.label ?? "Run"} Complete`;
+  title.textContent = descent ? "Descente terminée" : scene3d ? "Course terminée" : `✓ ${api.state()?.world.label ?? "Run"} Complete`;
 
   const sub = document.createElement("div");
   sub.className = "gx-bz-win-sub";
   const hunt = api.rules.status()?.hunt;
   const run = api.rules.status();
-  const summary = scene3d
+  const summary = scene3d || descent
     ? `${formatClock(seconds)} · ${run?.collected.length ?? 0} / ${totalRings} anneaux`
     : source ? `${run?.collected.length ?? 0} / ${run?.collectibleTarget ?? totalRings} anneaux · ${run?.lap ?? 0} tours · ${formatClock(seconds)}` : hunt ? `${hunt.humans} humains sauvés · ${hunt.defeated} infectés éliminés · ${formatClock(seconds)}` : totalRings > 0 ? `all ${totalRings} rings · ${formatClock(seconds)}` : `finish reached · ${formatClock(seconds)}`;
   // A time whose evidence had a gap in it is shown, and labelled. Honesty over theatre: the
@@ -1086,7 +1107,7 @@ function buildWinPanel(
     next.type = "button";
     next.className = "gx-bz-win-btn";
     next.dataset.ngNext = "";
-    next.textContent = "Niveau suivant";
+    next.textContent = descent ? "Descente suivante" : "Niveau suivant";
     next.addEventListener("click", onNextLevel);
     actions.append(next);
   }
@@ -1094,7 +1115,7 @@ function buildWinPanel(
     const again = document.createElement("button");
     again.type = "button";
     again.className = "gx-bz-win-btn gx-bz-win-again";
-    again.textContent = scene3d ? "↻ Rejouer" : "↻ Play again";
+    again.textContent = scene3d || descent ? "↻ Rejouer" : "↻ Play again";
     // Re-materialising/reloading fires world.loaded, which tears down this whole play layer and
     // mounts a fresh one — so the panel does not need a second reset path.
     again.addEventListener("click", onReplay);

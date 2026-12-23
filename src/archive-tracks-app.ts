@@ -4,6 +4,7 @@ import type { AgentWorldVector3 } from "./agent-world-runtime";
 import type { ArchiveRevivalApplication } from "./archive-revival-app";
 import { ATMEL_MARKERS, buildBallzTracks, trackViewCommands, TRACKS_SOURCE_URL, TRACKS_WORLD_ID, type TrackSource, type TrackView } from "./archive-ballz-tracks-scene";
 import { buildLegacyBallzHost, isLegacyHostTrack } from "./archive-legacy-ballz-hosts";
+import { buildDescent, descentLabel, nextDescent } from "./ballz-descents";
 import "./archive-revival.css";
 const vec = (v: Vector3) => v.toArray() as AgentWorldVector3;
 
@@ -12,6 +13,12 @@ export function mountArchiveTracks(root: HTMLElement, host: PlatformHost, onHome
   const { api } = host, previous = { title: document.title, orbit: host.orbitEnabled };
   let disposed = false, creating = false, loaded = false, foreign = false, framed = false, ready = false, pendingDrop = false, resumeDrop = false, notice = "", sampled = 0;
   let source: TrackSource | null = null, selected = "slide1-atmel-active", view: TrackView = "source";
+  let descent: string | undefined, preparing = false;
+  let unbindRestart: (() => void) | undefined, unbindStudio: (() => void) | undefined;
+  let unbindRace: (() => void) | undefined;
+  const ephemeralEntities = new Set<string>();
+  let authored = false, inReset = false;
+  const unbindPlay = () => { unbindRestart?.(); unbindStudio?.(); unbindRace?.(); };
   let markerFocus = false, following = false, followInitialized = false;
   const followCenter = new Vector3(), ballPosition = new Vector3(), chaseOffset = new Vector3();
   const requestedTrack = new URLSearchParams(location.search).get("track");
@@ -19,8 +26,13 @@ export function mountArchiveTracks(root: HTMLElement, host: PlatformHost, onHome
   document.title = "BallZ · pistes retrouvées · GraphysX"; host.setOrbitEnabled(true); host.cancelCameraMove();
   const surface = document.createElement("div"); surface.className = "gx-revival";
   surface.innerHTML = `<header class="gx-revival-header"><button type="button" data-tracks-home>← Accueil</button><span>Archives / Pistes BallZ</span><button type="button" data-tracks-studio>Ouvrir dans le Studio ↗</button></header>
-    <section class="gx-revival-card" aria-labelledby="tracks-title"><p class="gx-revival-eyebrow">MODÈLES ET COMPOSITIONS D’ORIGINE</p><h1 id="tracks-title">Les pistes BallZ</h1><p class="gx-revival-lead">Huit maquettes retrouvées, dont Level 1 de BallZ2015. Explore leurs reliefs et matériaux, compare les deux Slide 1, puis garde ta version dans le Studio.</p>
+    <section class="gx-revival-card" aria-labelledby="tracks-title"><p class="gx-revival-eyebrow">MODÈLES ET COMPOSITIONS D’ORIGINE</p><h1 id="tracks-title">Les pistes BallZ</h1><p class="gx-revival-lead">Huit maquettes retrouvées, dont Level 1 de BallZ2015. Compare les deux Slide 1 ou choisis Level.Slides, Level.Steps ou une des deux Slide Bump pour jouer.</p>
     <label class="gx-revival-model-picker">Choisir une maquette<select data-tracks-select aria-label="Maquette BallZ"></select></label>
+    <button type="button" data-descent-first hidden>Découvrir les quatre descentes ↗</button>
+    <div data-descent-row hidden>
+      <div class="gx-revival-actions"><button type="button" data-descent-play></button></div>
+      <p class="gx-revival-status">Défi Web · prends les trois anneaux et franchis la porte turquoise. ↑ avance, ↓ freine, ← → dirigent.</p>
+    </div>
     <div class="gx-revival-views"><button type="button" data-tracks-source>Vue source</button><button type="button" data-tracks-compare>Comparer Slide 1</button><button type="button" data-tracks-markers>Repères Atmel</button></div>
     <div class="gx-revival-actions" data-tracks-host-row hidden><button type="button" data-tracks-host>Assemblage d’époque ↗ Studio</button></div>
     <div class="gx-revival-actions"><button type="button" data-tracks-frame>Tout cadrer</button><button type="button" data-tracks-drop>Lâcher la balle</button></div>
@@ -31,6 +43,7 @@ export function mountArchiveTracks(root: HTMLElement, host: PlatformHost, onHome
   const el = <T extends HTMLElement>(selector: string) => surface.querySelector<T>(selector)!;
   const select = el<HTMLSelectElement>("[data-tracks-select]"), status = el<HTMLElement>("[data-tracks-status]");
   const owned = () => loaded && !foreign && host.world.getClock().worldId === TRACKS_WORLD_ID;
+  const inRun = () => !disposed && !foreign && descent && host.world.getClock().worldId === descent;
   const displayScale = () => source?.models.find(m => m.id === source?.ids[0])?.normalization?.displayScale;
   const markerIds = () => api.query({ tag: "atmel-debug-marker" }).map(entity => entity.id);
   const setFollowing = (active: boolean) => {
@@ -80,13 +93,32 @@ export function mountArchiveTracks(root: HTMLElement, host: PlatformHost, onHome
   const change = (next: TrackView, id = selected, play = false) => {
     if (!owned() || !ready || !source) return;
     const doc = api.exportDocument(); if (!doc) return; api.pause(true);
-    const result = api.transaction(trackViewCommands(source, doc, id, next));
+    creating = true;
+    let result;
+    try { result = api.transaction(trackViewCommands(source, doc, id, next)); } finally { creating = false; }
     if (!result.ok) { notice = result.error ?? "La scène est conservée."; render(); return; }
     setFollowing(false); markerFocus = next === "markers";
     notice = ""; pendingDrop = next === "trial"; resumeDrop = play; view = next; selected = id; render(); frame(markerFocus ? markerIds() : undefined);
   };
   const render = () => {
     if (disposed) return;
+    if (inRun()) {
+      if (preparing) {
+        const models = api.query({ type: "model" });
+        const collision = models.find(m => m.id === "slope")?.physics?.collider.effective;
+        if (models.some(m => m.asset?.status === "error") || collision === "error") {
+          preparing = false;
+          status.textContent = "Chargement impossible. Le Studio peut conserver la scène.";
+        } else if ((collision === "trimesh" || (selected === "level-steps" &&
+          api.query({ tag: "descent-step" }).filter(e => e.physics?.mode === "static").length === 10)) && models.every(m => m.asset?.status === "ready")) {
+          preparing = false;
+          surface.hidden = true;
+          host.setMode("play");
+          api.pause(false);
+        }
+      }
+      return;
+    }
     if (owned()) {
       const models = api.query({ type: "model" }); ready = models.every(m => m.asset?.status === "ready");
       const error = models.find(m => m.asset?.status === "error"); if (error) notice = error.asset?.error ?? "Un modèle n’a pas pu être chargé.";
@@ -107,6 +139,13 @@ export function mountArchiveTracks(root: HTMLElement, host: PlatformHost, onHome
     el<HTMLButtonElement>("[data-tracks-markers]").disabled = disabled || !source?.assembly.rings?.geometry;
     el<HTMLElement>("[data-tracks-host-row]").hidden = view !== "source" || !isLegacyHostTrack(selected);
     el<HTMLButtonElement>("[data-tracks-host]").disabled = disabled;
+    const label = descentLabel(selected);
+    el<HTMLButtonElement>("[data-descent-first]").disabled = disabled;
+    el<HTMLButtonElement>("[data-descent-first]").hidden = disabled || view !== "source" || Boolean(label);
+    el<HTMLElement>("[data-descent-row]").hidden = view !== "source" || !label;
+    const launch = el<HTMLButtonElement>("[data-descent-play]");
+    launch.disabled = disabled || !label;
+    launch.textContent = "Jouer · " + (label ?? "");
     select.disabled = disabled;
     el<HTMLElement>("[data-tracks-trial-actions]").hidden = view !== "trial";
     for (const button of surface.querySelectorAll<HTMLButtonElement>("[data-tracks-pause],[data-tracks-step],[data-tracks-reset],[data-tracks-follow]")) button.disabled = disabled || view !== "trial" || pendingDrop;
@@ -122,6 +161,82 @@ export function mountArchiveTracks(root: HTMLElement, host: PlatformHost, onHome
     const current = source?.models.find(m => m.id === selected);
     status.textContent = foreign ? "Une autre scène est ouverte. Le Studio la conservera." : notice || (!ready ? "Chargement des maquettes…" : pendingDrop ? "Préparation des collisions…" : view === "compare" ? "Deux fichiers Slide 1 différents : 566 et 282 sommets. Échelles de comparaison adaptées." : view === "trial" ? "Essai actuel · collisions des modèles d’origine · chute accélérée à l’échelle de présentation" : view === "markers" ? "100 sphères de débogage d’Atmel · position d’origine, bien au-dessus de la piste · Tout cadrer montre leur disposition complète." : `${current?.vertices} sommets · ${current?.triangles} triangles · ${current?.materialGroups} groupes de matériaux`);
   };
+  function startDescent() {
+    if (!source || !owned() || !ready || view !== "source" || !descentLabel(selected)) return;
+    if (authored) { notice = "Conserve tes modifications dans le Studio avant de jouer."; render(); return; }
+    openCourse(selected);
+  }
+  function openCourse(id: string) {
+    if (!source || foreign || disposed) return;
+    const course = buildDescent(source, id);
+    unbindPlay();
+    host.setMode("scene");
+    api.pause(true);
+    creating = true;
+    try {
+      const result = api.create(course);
+      if (!result.ok) { notice = result.error ?? "Défi indisponible."; render(); return; }
+    } finally { creating = false; }
+    ephemeralEntities.clear();
+    selected = id;
+    descent = course.id;
+    unbindStudio = host.bindPresentationStudio(() => {
+      if (!inRun()) return;
+      resetDescent();
+      const spawn = api.rules.get()?.spawn?.position;
+      if (spawn) api.update("runner", { transform: { position: spawn } });
+      onStudio();
+    });
+    unbindRace = host.bindRaceActions(() => {
+      if (!inRun()) return undefined;
+      const next = nextDescent(selected);
+      return { home: returnToGallery, ...(!authored && next && { next: () => openCourse(next) }) };
+    });
+    unbindRestart = host.bindPresentationRestart(() => {
+      if (!inRun()) return;
+      host.setMode("scene");
+      api.pause(true);
+      resetDescent();
+      host.setMode("play");
+      api.pause(false);
+    });
+    surface.hidden = false;
+    host.setMode("scene");
+    api.pause(true);
+    host.applyEnvironment();
+    preparing = true;
+    for (const control of surface.querySelectorAll<HTMLButtonElement | HTMLSelectElement>("button,select")) {
+      control.disabled = !control.matches("[data-tracks-home],[data-tracks-studio]");
+    }
+    status.textContent = "Préparation de la descente…";
+    render();
+  }
+  function returnToGallery() {
+    if (!inRun() || !source) return;
+    if (authored) { onStudio(); return; }
+    unbindPlay();
+    host.setMode("scene");
+    creating = true;
+    try {
+      const result = api.create(buildBallzTracks(source, selected));
+      if (!result.ok) { onStudio(); return; }
+    } finally { creating = false; }
+    api.pause(true);
+    descent = undefined;
+    ready = framed = false;
+    surface.hidden = false;
+    render();
+  }
+  function resetDescent() {
+    inReset = true;
+    try {
+      api.steer("runner", { thrust: 0, turn: 0, headingDegrees: 0 });
+      for (const ring of api.query({ tag: "collectible" })) if (!ring.visible) api.update(ring.id, { visible: true });
+      api.rules.reset();
+    } finally { inReset = false; }
+  }
+  el<HTMLElement>("[data-descent-first]").addEventListener("click", () => change("source", "level-slides"));
+  el<HTMLElement>("[data-descent-play]").addEventListener("click", startDescent);
   el<HTMLElement>("[data-tracks-home]").addEventListener("click", onHome);
   el<HTMLElement>("[data-tracks-studio]").addEventListener("click", () => { if (owned()) api.pause(true); onStudio(); });
   select.addEventListener("change", () => change("source", select.value));
@@ -145,8 +260,33 @@ export function mountArchiveTracks(root: HTMLElement, host: PlatformHost, onHome
   el<HTMLElement>("[data-tracks-frame]").addEventListener("click", () => { setFollowing(false); markerFocus = false; frame(); render(); });
   const resize = () => { if (!following) frame(markerFocus ? markerIds() : undefined); }; window.addEventListener("resize", resize);
   el<HTMLDetailsElement>("[data-tracks-evidence]").addEventListener("toggle", resize);
-  const unsubscribe = host.world.subscribeEvents(event => { if (event.type === "world.loaded" && !creating && event.data.reason === "replace") { foreign = true; ready = false; pendingDrop = false; setFollowing(false); host.cancelCameraMove(); render(); } });
-  const stopFrames = host.subscribeFrame(delta => { if (disposed) return; updateFollow(delta); if (performance.now() - sampled < 200) return; sampled = performance.now(); render(); if (ready && owned() && !framed) { framed = true; frame(); } });
+  const unsubscribe = host.world.subscribeEvents(event => {
+    if (creating || inReset || disposed) return;
+    if (event.type === "world.loaded" && event.data.reason === "replace") {
+      foreign = true; ready = false; surface.hidden = false; unbindPlay();
+      pendingDrop = false; setFollowing(false); host.cancelCameraMove(); render();
+    }
+    if ((owned() || inRun()) && ["entity.spawned", "entity.removed", "entity.updated"].includes(event.type)) {
+      if (event.type === "entity.spawned" && event.data.ephemeral === true) {
+        for (const id of event.entityIds) ephemeralEntities.add(id);
+        return;
+      }
+      if (event.type === "entity.removed") {
+        const allEphemeral = event.entityIds.every(id => ephemeralEntities.has(id));
+        for (const id of event.entityIds) ephemeralEntities.delete(id);
+        if (allEphemeral) return;
+      }
+      if (event.type === "entity.updated" && event.entityIds.every(id => ephemeralEntities.has(id)
+        && api.query({ ids: [id] })[0]?.ephemeral)) return;
+      const fields = event.data.fields as string[] | undefined;
+      if (event.type === "entity.updated" && fields?.every(f => f === "visible") &&
+          event.entityIds.every(id => id.startsWith("hoop-"))) return;
+      authored = true;
+    }
+  });
+  const stopFrames = host.subscribeFrame(delta => { if (disposed) return;
+    if (inRun() && !preparing) return;
+    updateFollow(delta); if (performance.now() - sampled < 200) return; sampled = performance.now(); render(); if (ready && owned() && !framed) { framed = true; frame(); } });
   void fetch(TRACKS_SOURCE_URL, { signal: abort.signal }).then(async r => { if (!r.ok) throw Error("Source HTTP " + r.status); return await r.json() as TrackSource; }).then(data => {
     if (disposed || foreign) return;
     source = data;
@@ -158,7 +298,11 @@ export function mountArchiveTracks(root: HTMLElement, host: PlatformHost, onHome
     for (const [label, lines] of [["Retrouvé", data.evidence.faithful], ["Adapté", data.evidence.adapted], ["Recherche ouverte", data.evidence.unestablished]] as const) { const title = document.createElement("strong"), ul = document.createElement("ul"); title.textContent = label; for (const line of lines) { const li = document.createElement("li"); li.textContent = line; ul.append(li); } list.append(title, ul); }
     render();
   }).catch((error: unknown) => { if (!disposed && !foreign) { notice = error instanceof Error ? error.message : String(error); render(); } });
-  const state = () => ({ id: "ballz-tracks", ready: owned() && ready, framed, foreign, selected, view, pendingDrop, notice, sourceViews: source?.ids.length ?? 0, models: api.query({ type: "model" }).map(m => ({ id: m.id, status: m.asset?.status })), markers: { count: markerIds().length, visible: api.query({ ids: [ATMEL_MARKERS] })[0]?.visible ?? false }, ball: api.query({ ids: ["tracks-trial-ball"] })[0]?.position, nativeVelocity: view === "trial" ? nativeVelocity() : null, camera: { following, position: host.camera.position.toArray(), target: host.orbitTarget.toArray() } });
+  const state = () => inRun() ? {
+    id: "ballz-tracks", selected, view: "descent", ready: !preparing && host.mode === "play",
+    coordinates: "Y up, -Z down-course", paused: host.world.getClock().paused, run: api.rules.status(),
+    ball: api.query({ ids: ["runner"] })[0]?.position, camera: host.camera.position.toArray(),
+  } : ({ id: "ballz-tracks", ready: owned() && ready, framed, foreign, selected, view, pendingDrop, notice, sourceViews: source?.ids.length ?? 0, models: api.query({ type: "model" }).map(m => ({ id: m.id, status: m.asset?.status })), markers: { count: markerIds().length, visible: api.query({ ids: [ATMEL_MARKERS] })[0]?.visible ?? false }, ball: api.query({ ids: ["tracks-trial-ball"] })[0]?.position, nativeVelocity: view === "trial" ? nativeVelocity() : null, camera: { following, position: host.camera.position.toArray(), target: host.orbitTarget.toArray() } });
   render();
-  return { state, advanceTime: ms => { if (!Number.isFinite(ms) || ms < 0) throw Error("Non-negative milliseconds required"); if (owned() && view === "trial" && !host.world.getClock().paused && !pendingDrop) api.step(Math.min(ms, 60000) / 1000); render(); return state(); }, dispose: () => { if (disposed) return; disposed = true; abort.abort(); unsubscribe(); stopFrames(); window.removeEventListener("resize", resize); host.cancelCameraMove(); host.setOrbitEnabled(previous.orbit); document.title = previous.title; surface.remove(); } };
+  return { state, advanceTime: ms => { if (!Number.isFinite(ms) || ms < 0) throw Error("Non-negative milliseconds required"); if (((owned() && view === "trial" && !pendingDrop) || (inRun() && !preparing)) && !host.world.getClock().paused) api.step(Math.min(ms, 60000) / 1000); render(); return state(); }, dispose: () => { if (disposed) return; disposed = true; unbindPlay(); abort.abort(); unsubscribe(); stopFrames(); window.removeEventListener("resize", resize); host.cancelCameraMove(); host.setOrbitEnabled(previous.orbit); document.title = previous.title; surface.remove(); } };
 }

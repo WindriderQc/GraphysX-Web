@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-census/v1",
-  "reviewed": "2026-12-22",
+  "reviewed": "2026-12-23",
   "source": {
     "path": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
     "date": "2026-07-18",
@@ -40,11 +40,12 @@
     },
     {
       "title": "4. Règles, HUD, caméras et petits jeux",
-      "work": "Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Pour Suzanne, rapprocher les six reprises de contact des huit reprises Newton et réduire la dérive de rotation. BallZ18 retrouve Ethan, ses animations, le NavMesh et le changement de cible par sa capsule dans le profil Unity. La comparaison du mouvement racine et des contacts PhysX demeure ouverte. Les chocs simultanés et en chaîne du Level 2 ainsi que deux sauvetages successifs sont mesurés. Le banc couvre aussi le choc triple, seize chocs de canettes, la chute sur 180 pas et un tour avec les dix canettes au Level 3. La réduction angulaire Newton des canettes est intégrée. Trois vitesses au mur, six contacts canette-plateforme et trois chutes de 60 secondes sont mesurés. Le rebond des canettes sur un bloc et proche du bord est rétabli. Le glissement pondéré et l’ordre stable améliorent l’effondrement. Six essais simultanés et quatre extraits du tour mesurent la durée des contacts porteurs. La rampe de glissement est étendue aux contacts simultanés chargés. Le tour enregistré retrouve 127 des 209 pas de contact. La pose des canettes lors des rotations rapides est désormais limitée avec la vitesse de rotation. Les six chocs rapides rapprochent l’orientation et la position. Les impulsions, certaines poussées et les poses, sorties et endormissements individuels restent des différences de solveur documentées. Les deux premiers Levels reprennent les sorties de jonction mesurées sur Newton. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. La chaîne Scene3D confirme dix Human et leur cadence. Chercher une autre version contenant une chasse et des zombies aboutis.",
+      "work": "Quatre défis Web relient les maquettes #37 à #40 dans Pistes BallZ. Retrouver les chargeurs et objectifs natifs de ces quatre modèles. Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Pour Suzanne, rapprocher les six reprises de contact des huit reprises Newton et réduire la dérive de rotation. BallZ18 retrouve Ethan, ses animations, le NavMesh et le changement de cible par sa capsule dans le profil Unity. La comparaison du mouvement racine et des contacts PhysX demeure ouverte. Les chocs simultanés et en chaîne du Level 2 ainsi que deux sauvetages successifs sont mesurés. Le banc couvre aussi le choc triple, seize chocs de canettes, la chute sur 180 pas et un tour avec les dix canettes au Level 3. La réduction angulaire Newton des canettes est intégrée. Trois vitesses au mur, six contacts canette-plateforme et trois chutes de 60 secondes sont mesurés. Le rebond des canettes sur un bloc et proche du bord est rétabli. Le glissement pondéré et l’ordre stable améliorent l’effondrement. Six essais simultanés et quatre extraits du tour mesurent la durée des contacts porteurs. La rampe de glissement est étendue aux contacts simultanés chargés. Le tour enregistré retrouve 127 des 209 pas de contact. La pose des canettes lors des rotations rapides est désormais limitée avec la vitesse de rotation. Les six chocs rapides rapprochent l’orientation et la position. Les impulsions, certaines poussées et les poses, sorties et endormissements individuels restent des différences de solveur documentées. Les deux premiers Levels reprennent les sorties de jonction mesurées sur Newton. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. La chaîne Scene3D confirme dix Human et leur cadence. Chercher une autre version contenant une chasse et des zombies aboutis.",
       "references": [
         "NATIVE_GAMEPLAY_REVIVAL.md",
         "BALLZ18_REVIVAL.md",
-        "ZOMBIEKILLER_REVIVAL.md"
+        "ZOMBIEKILLER_REVIVAL.md",
+        "BALLZ_DESCENTS.md"
       ]
     },
     {
@@ -1670,11 +1671,13 @@
         "datedFinding": "Exact 792v/1,524t three-group geometry/material study is visitable; no host assembly or behavior survives"
       },
       "disposition": "mapped-current",
-      "current": "Maquette v2 sélectionnable : 792 sommets / 1524 triangles et groupes de matières.",
+      "current": "Maquette sélectionnable : 792 sommets / 1524 triangles et groupes de matières. Défi Web « Les terrasses » avec descente sur le maillage, chrono et record.",
       "remaining": "Chargeur, pose native, caméra, spawn et objectif non établis.",
       "implementation": [
         "src/archive-ballz-tracks-scene.ts",
-        "public/assets/ports/archive-ballz-tracks.json"
+        "public/assets/ports/archive-ballz-tracks-v3.json",
+        "src/ballz-descents.ts",
+        "src/archive-tracks-app.ts"
       ],
       "destinations": [
         {
@@ -1688,7 +1691,9 @@
       ],
       "verification": [
         "scripts/smoke-ballz-tracks.mjs",
-        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+        "scripts/smoke-ballz-tracks-lifecycle.mjs",
+        "test/ballz-descents.test.mjs",
+        "scripts/smoke-ballz-descents.mjs"
       ]
     },
     {
@@ -1704,11 +1709,13 @@
         "datedFinding": "Exact 200v/120t study is visitable with byte-locked grass/concrete/wood bindings; no host behavior survives"
       },
       "disposition": "mapped-current",
-      "current": "Maquette v2 sélectionnable : 200 sommets / 120 triangles ; les trois textures herbe, béton et bois sont retrouvées et liées.",
+      "current": "Maquette sélectionnable : 200 sommets / 120 triangles, les trois textures herbe, béton et bois sont retrouvées et liées. Défi Web « Les marches » avec virage sur dix volumes ajustés aux marches, chrono et record.",
       "remaining": "Chargeur, pose native, spawn, collisions et objectif non établis.",
       "implementation": [
         "src/archive-ballz-tracks-scene.ts",
-        "public/assets/ports/archive-ballz-tracks.json"
+        "public/assets/ports/archive-ballz-tracks-v3.json",
+        "src/ballz-descents.ts",
+        "src/archive-tracks-app.ts"
       ],
       "destinations": [
         {
@@ -1722,7 +1729,9 @@
       ],
       "verification": [
         "scripts/smoke-ballz-tracks.mjs",
-        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+        "scripts/smoke-ballz-tracks-lifecycle.mjs",
+        "test/ballz-descents.test.mjs",
+        "scripts/smoke-ballz-descents.mjs"
       ]
     },
     {
@@ -1738,11 +1747,13 @@
         "datedFinding": "Exact 699v/1,456t topology study is visitable; its zero material record and neutral inspection fallback are explicit"
       },
       "disposition": "mapped-current",
-      "current": "Maquette v2 sélectionnable : 699 sommets / 1456 triangles et topologie originale ; matière nulle remplacée explicitement pour inspection.",
+      "current": "Maquette sélectionnable : 699 sommets / 1456 triangles et topologie originale, matière nulle remplacée explicitement pour inspection. Défi Web « La combe » avec descente dans la combe, chrono et record.",
       "remaining": "Chargeur, matériau/pose et règles non établis.",
       "implementation": [
         "src/archive-ballz-tracks-scene.ts",
-        "public/assets/ports/archive-ballz-tracks.json"
+        "public/assets/ports/archive-ballz-tracks-v3.json",
+        "src/ballz-descents.ts",
+        "src/archive-tracks-app.ts"
       ],
       "destinations": [
         {
@@ -1756,7 +1767,9 @@
       ],
       "verification": [
         "scripts/smoke-ballz-tracks.mjs",
-        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+        "scripts/smoke-ballz-tracks-lifecycle.mjs",
+        "test/ballz-descents.test.mjs",
+        "scripts/smoke-ballz-descents.mjs"
       ]
     },
     {
@@ -1772,11 +1785,13 @@
         "datedFinding": "Distinct 685v/1,456t revision is visitable with exact EarthGri binding and topology evidence; it is not merged with Slide Bump"
       },
       "disposition": "mapped-current",
-      "current": "Maquette v2 sélectionnable : 685 sommets / 1456 triangles et EarthGri.bmp ; réexport UV distinct, pas un doublon à supprimer.",
+      "current": "Maquette sélectionnable : 685 sommets / 1456 triangles et EarthGri.bmp, réexport UV distinct, pas un doublon à supprimer. Défi Web « Le slalom » avec trois anneaux décalés sur le réexport UV, chrono et record.",
       "remaining": "Chargeur, pose et règles non établis.",
       "implementation": [
         "src/archive-ballz-tracks-scene.ts",
-        "public/assets/ports/archive-ballz-tracks.json"
+        "public/assets/ports/archive-ballz-tracks-v3.json",
+        "src/ballz-descents.ts",
+        "src/archive-tracks-app.ts"
       ],
       "destinations": [
         {
@@ -1790,7 +1805,9 @@
       ],
       "verification": [
         "scripts/smoke-ballz-tracks.mjs",
-        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+        "scripts/smoke-ballz-tracks-lifecycle.mjs",
+        "test/ballz-descents.test.mjs",
+        "scripts/smoke-ballz-descents.mjs"
       ]
     },
     {
