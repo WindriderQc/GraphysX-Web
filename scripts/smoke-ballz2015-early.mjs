@@ -13,7 +13,7 @@ const errors = [];
 let context, page;
 
 async function open(url) {
-  context = await launchPersistentSmokeContext(profile, { viewport: { width: 1440, height: 960 }, reducedMotion: "reduce" });
+  context = await launchPersistentSmokeContext(profile, { viewport: { width: 1440, height: 960 }, reducedMotion: "reduce", acceptDownloads: true });
   page = applySmokeTimeout(await context.newPage());
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
@@ -69,8 +69,8 @@ async function measure() {
     };
   });
 }
-function check(result) {
-  assert.deepEqual([result.flyers, result.column, result.pile, result.planets, result.rings], [8, 10, 21, 5, 60]);
+function check(result, rings = 60) {
+  assert.deepEqual([result.flyers, result.column, result.pile, result.planets, result.rings], [8, 10, 21, 5, rings]);
   assert.equal(result.joints, 1);
   assert.equal(result.cloudTexture, "earth-clouds-alpha");
   assert.ok(result.referenceSize.every(size => size > 1.99 && size < 2.08), JSON.stringify(result.referenceSize));
@@ -103,6 +103,52 @@ try {
   const observed = await measure();
   check(observed);
 
+  await page.locator(".gx-archive-workbench--early").waitFor();
+  const capture = async (position, index) => {
+    const live = await page.evaluate(position => {
+      const { api, world } = window.__GRAPHYSX_HOST__;
+      const id = "ballz2015-lift-test-driver";
+      const result = api.update(id, { transform: { position } });
+      if (!result.ok) throw Error(result.error);
+      api.step(.05);
+      const object = world.getEntityObject(id);
+      return object.getWorldPosition(object.position.clone()).toArray();
+    }, position);
+    await page.click('[data-archive-action="early-capture"]');
+    const marker = (await sceneDocument(page)).entities.find(entity => entity.id === "early-ring-" + index);
+    assert.ok(marker.tags.includes("recorded-anneau"));
+    assert.ok(marker.transform.position.every((value, axis) => Math.abs(value-live[axis]) < 1e-6), JSON.stringify({ marker, live }));
+    return marker.transform.position;
+  };
+  const firstPoint = await capture([6, 2, 3], 60);
+  await page.click('[data-archive-action="early-follow"]');
+  await page.waitForFunction(() => {
+    const host=window.__GRAPHYSX_HOST__,ball=host.world.getEntityObject("ballz2015-lift-test-driver");
+    const pose=ball.getWorldPosition(ball.position.clone()),offset=host.camera.position.clone().sub(pose);
+    return host.camera.fov===60&&host.orbitTarget.distanceTo(pose)<.005&&Math.hypot(offset.x,offset.y-.3,offset.z-.15)<.005;
+  });
+  await drawStudio(page); await page.screenshot({ path: path.join(output, "early-ball-chase.png") });
+  await page.click('[data-archive-action="early-follow"]');
+  const secondPoint = await capture([5, 3.25, 1], 61);
+  await page.evaluate(() => window.__GRAPHYSX__.undo());
+  assert.equal((await sceneDocument(page)).entities.some(entity => entity.id === "early-ring-61"), false);
+  await page.evaluate(() => window.__GRAPHYSX__.redo());
+  assert.equal((await sceneDocument(page)).entities.some(entity => entity.id === "early-ring-61"), true);
+  const exportXml = async () => {
+    const pending = page.waitForEvent("download");
+    await page.click('[data-archive-action="early-export"]');
+    const download = await pending;
+    assert.equal(download.suggestedFilename(), "Anneaux.xml");
+    const xml = await fs.readFile(await download.path(), "utf8");
+    const draft = JSON.parse(await fs.readFile(new URL("../src/content/ballz-ring-field.json", import.meta.url))).find(source=>source.id==="draft");
+    const points = [...xml.matchAll(/<point x="([^"]+)" y="([^"]+)" z="([^"]+)" \/>/g)].map(match=>match.slice(1).map(Number));
+    assert.deepEqual(points.slice(0,60), draft.points);
+    assert.deepEqual(points.slice(-2), [firstPoint,secondPoint].map(([x,y,z])=>[x,y,-z||0]));
+    return xml;
+  };
+  const authoredXml = await exportXml();
+  await fs.writeFile(path.join(output, "Anneaux.xml"), authoredXml);
+
   await selectStudioObject(page, "early-ref-model");
   await page.getByLabel("Nom de l’objet", { exact: true }).fill("Mon cube Blender");
   await page.getByLabel("Nom de l’objet", { exact: true }).press("Tab");
@@ -115,13 +161,15 @@ try {
   await context.close();
   await open(saved);
   await ready();
+  await page.locator(".gx-archive-workbench--early").waitFor();
   assert.deepEqual(canonicalScene(await sceneDocument(page)), canonicalScene(scene));
+  assert.equal(await exportXml(), authoredXml);
   const cold = await measure();
-  check(cold);
+  check(cold,62);
   await drawStudio(page);
   await page.screenshot({ path: path.join(output, "early-cold.png") });
   assert.deepEqual(errors, []);
-  await fs.writeFile(path.join(output, "ballz2015-early.json"), JSON.stringify({ passed: true, observed, cold, errors }, null, 2));
+  await fs.writeFile(path.join(output, "ballz2015-early.json"), JSON.stringify({ passed: true, observed, cold, capturedRings: [firstPoint,secondPoint], xmlPoints:62, errors }, null, 2));
   console.log("PASS earlier BallZ2015 archive composition, original assets, physics, planets, flight, two entry points and named cold Studio save.");
 } catch (error) {
   await page?.screenshot({ path: path.join(output, "early-failure.png") }).catch(() => {});

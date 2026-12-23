@@ -100,7 +100,7 @@ export async function runRevivalSmoke(mode){
    }
   }else if(mode==='revival-dominus'){
    const {page,context}=await open();await page.goto(new URL('?app=dominus&intro=0',base).href);await ready(page);await layout(page);
-   assert.equal((await appState(page)).models.length,107);assert.equal(await page.locator('[data-dominus-model] option').count(),28);
+   assert.equal((await appState(page)).models.length,118);assert.equal(await page.locator('[data-dominus-model] option').count(),28);
    const bounds=await page.evaluate(async()=>{
     const data=await(await fetch('/assets/ports/archive-dominus.json')).json(),host=window.__GRAPHYSX_HOST__,result=[];
     for(const p of data.portPlacements){
@@ -118,13 +118,40 @@ export async function runRevivalSmoke(mode){
    await page.locator('[data-dominus-model]').selectOption('renzokscale');await page.click('[data-dominus-focus]');await projected(page,'dominus-gallery-renzokscale-model');await shot(page,'dominus-binary-renzok');
    await page.click('[data-dominus-view="library"]');
    assert.equal(await page.locator('[data-dominus-model] option').count(),61);
-   assert.equal(await page.locator('[data-dominus-model] option').filter({hasText:'fichier absent'}).count(),13);
+   assert.equal(await page.locator('[data-dominus-model] option').filter({hasText:'fichier absent'}).count(),12);
    await page.click('[data-revival-frame]');await shot(page,'dominus-library');
    for(const key of ['tree_dead01','camp1_tent1','prisme','airplane','conetestphys']){
     await page.locator('[data-dominus-model]').selectOption(key);await page.click('[data-dominus-focus]');await projected(page,'dominus-source-'+key+'-model');
    }
+   await page.locator('[data-dominus-model]').selectOption('lamp');await page.click('[data-dominus-focus]');await projected(page,'dominus-source-lamp-model');
+   const lamp=await page.evaluate(()=>window.__GRAPHYSX__.query({ids:['dominus-source-lamp-model']})[0].materialSlots);
+   assert.equal(lamp.length,5);
+   assert.deepEqual(lamp.filter(m=>m.transparent).map(m=>Math.round(m.opacity*100)).sort((a,b)=>a-b),[8,33]);
+   await shot(page,'dominus-recovered-lamp');
+   await page.click('[data-dominus-view="variants"]');
+   assert.equal(await page.locator('[data-dominus-model] option').filter({hasText:'variante archivée'}).count(),10);
+   assert.equal(await page.locator('[data-dominus-model] option').filter({hasText:'fichier absent'}).count(),2);
+   await page.locator('[data-dominus-model]').selectOption('mainboard');await page.click('[data-dominus-focus]');await projected(page,'dominus-source-mainboard-model');
+   await page.waitForFunction(()=>{
+    const maps=new Set(),board=window.__GRAPHYSX_HOST__.world.getEntityObject('dominus-source-mainboard-model');
+    board.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m.map?.image?.width)maps.add(m.map.image.src);});
+    return [...maps].some(s=>s?.includes('object-library-p4sba-mb-v1.jpg'))&&[...maps].some(s=>s?.includes('object-library-mb-ps-2-v1.png'));
+   });
+   await shot(page,'dominus-recovered-mainboard');
+   await page.locator('[data-dominus-model]').selectOption('valve_handle');await page.click('[data-dominus-focus]');await projected(page,'dominus-source-valve_handle-model');
+   await page.waitForFunction(()=>{
+    const valve=window.__GRAPHYSX_HOST__.world.getEntityObject('dominus-source-valve_handle-model');
+    let ready=false;valve.traverse(object=>{if(object.isMesh&&object.material.map?.image&&object.material.normalMap?.image&&object.material.specularColorMap?.image)ready=true;});
+    return ready;
+   });
+   assert.equal(await page.locator('[data-dominus-license] a').getAttribute('href'),'https://creativecommons.org/licenses/by-nc-nd/3.0/');
+   await shot(page,'dominus-recovered-valve');
+   for(const key of ['fontaine','bushx1_1','green01']){
+    await page.locator('[data-dominus-model]').selectOption(key);await page.click('[data-dominus-focus]');await projected(page,'dominus-source-'+key+'-model');
+   }
+   await shot(page,'dominus-archived-variants');
    const expected=await sceneDocument(page),saved=await saveAndReopen(page,'Dominus retrouvé',expected);await shot(page,'dominus-studio-reopened');
-   assert.equal((await sceneDocument(page)).entities.find(e=>e.id==='dominus-source-port_crateshed-model').label,'My recovered shed');receipts.push({nativePlacementBounds:bounds.length,modelCount:65,libraryEntries:61,missing:13,binaryModels:2,viewUndoRedo:true,saved});await context.close();
+   assert.equal((await sceneDocument(page)).entities.find(e=>e.id==='dominus-source-port_crateshed-model').label,'My recovered shed');receipts.push({nativePlacementBounds:bounds.length,modelCount:65,libraryEntries:61,sourceObjects:49,variants:10,unresolvedExact:12,empty:2,binaryModels:2,viewUndoRedo:true,saved});await context.close();
    for(const viewport of [{width:320,height:740},{width:844,height:390}]){
     const {page,context}=await open(viewport,'reduce');await page.goto(new URL('?app=dominus&view=models&intro=0',base).href);await ready(page);await layout(page);
     await page.locator('[data-dominus-model]').selectOption('renzokscale');await page.locator('[data-dominus-focus]').scrollIntoViewIfNeeded();await page.click('[data-dominus-focus]');await projected(page,'dominus-gallery-renzokscale-model');await shot(page,'dominus-model-'+viewport.width);

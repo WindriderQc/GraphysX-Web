@@ -82,10 +82,31 @@ de score et de fin de boucle propres à cette révision n'ont pas encore
 été transformés en parcours dédié. Le repère NoWhere conserve sa pose
 initiale dans cette étude.
 
-Le [manifeste](../src/content/ballz2015-early.json) épingle six fichiers de
-code, les trois modèles géométriques et le TVM de l'avion. Les convertisseurs
+Le [manifeste](../src/content/ballz2015-early.json) épingle sept fichiers de
+code, le brouillon Anneaux.xml, les trois modèles géométriques et le TVM de l'avion. Les convertisseurs
 lisent les originaux et génèrent les médias du produit actuel. Les deux
 révisions historiques restent consultables dans leurs propres visites.
+
+## Relevé des anneaux
+
+`3DScenes.cpp::ManageInput` relève la position courante de BallZShell
+lors d'un appui sur R. `TV3DMoteur.cpp::XmlSplineAddNode` ajoute un
+élément `point` avec ses attributs x, y et z à la racine existante
+`Spline`. Le brouillon source épinglé contient 60 points.
+
+Dans le Studio, le panneau du banc propose **Suivre la bille**,
+**Marquer un anneau** et **Exporter Anneaux.xml**. Le suivi utilise le
+repère de translation de CameraAim et le décalage source (0, 0,3, -0,15)
+avec l'interpolation temporelle Web. Le relevé lit la pose physique visible
+de la bille. Chaque point devient une sphère éditable de rayon 0,05 avec
+un identifiant ordonné. Il participe aux opérations d’annulation et
+de sauvegarde du Studio. Le téléchargement restitue les coordonnées TV3D
+en réfléchissant Z et contient les points restants dans l'ordre du relevé,
+y compris les modifications de l'utilisateur. Le panneau revient lors de
+la réouverture d'une création de ce banc.
+
+Le score de collectes, le contact Finish et les commandes physiques du
+premier prototype restent à porter.
 
 ## Contrôles
 

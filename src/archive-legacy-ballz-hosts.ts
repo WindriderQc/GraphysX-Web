@@ -10,6 +10,12 @@ export const isLegacyHostTrack = (id: string) => id === legacyId || id === racin
 const reflect = ([x, y, z]: number[]): AgentWorldVector3 => [x, y, -z || 0];
 const nativeCenter = (bounds: Bounds) => bounds.min.map((value, axis) => (value + bounds.max[axis]) / 2);
 const stageId = "legacy-host-native-stage";
+export const RACINX_PHYSICS_ID = "archive-racinx-ballz-physics";
+export const RACINX_SHELL = "legacy-host-shell";
+const racinx = source.hosts[racinxId];
+export const RACINX_CHASE = {
+  initial: reflect(racinx.camera.initial), offset: reflect(racinx.camera.chaseOffset), fov: racinx.camera.fov,
+};
 
 /** The saved document contains the source geometry, poses, and reversible whole-scene framing. */
 export function buildLegacyBallzHost(tracks: TrackSource, selected: string): AgentWorldDefinition {
@@ -83,4 +89,30 @@ export function buildLegacyBallzHost(tracks: TrackSource, selected: string): Age
   return { schema: "graphysx.agent-world/v2", id: host.id, label: host.label,
     environment: { background: "#162b3b", ...(selected === racinxId ? { sky: "clearblue" } : {}),
       envelope: { cameraFar: 1500, fogNear: 600, fogFar: 1200 }, ground: { visible: false, grid: false, size: 120, color: "#263039", gridColor: "#263039" } }, entities };
+}
+
+/** The native-unit simulation keeps the two independent CL3DObject bodies and the mass-zero hulls. */
+export function buildRacinxPhysics(tracks: TrackSource): AgentWorldDefinition {
+  const scene = buildLegacyBallzHost(tracks, racinxId);
+  const { gravity, damping } = racinx.physics;
+  return {
+    ...scene, id: RACINX_PHYSICS_ID, label: "RacinX · banc physique BallZ Track 1",
+    environment: {
+      ...scene.environment,
+      physics: { gravity: reflect(gravity) },
+      envelope: { cameraFar: 6000, fogNear: 3000, fogFar: 5200 },
+    },
+    entities: scene.entities.filter(entity => entity.id !== stageId).map<AgentWorldEntityDefinition>(entity => {
+      if (entity.parentId !== stageId) return entity;
+      const { parentId: _parentId, ...rootEntity } = entity;
+      const part = entity.id === RACINX_SHELL ? racinx.ball.shell : entity.id === "legacy-host-control" ? racinx.ball.control : null;
+      return {
+        ...rootEntity,
+        physics: part
+          ? { mode: "dynamic", material: "default", collider: "convex-hull", mass: part.mass, linearDamping: damping, angularDamping: damping }
+          : { mode: "static", material: "default", collider: "convex-hull" },
+        tags: [...(entity.tags ?? []), "source:RacinX/3DObject.cpp", "racinx-physics"],
+      };
+    }),
+  };
 }
