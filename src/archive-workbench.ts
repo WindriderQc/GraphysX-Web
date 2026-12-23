@@ -4,27 +4,35 @@ import { playCubzTrack } from "./archive-world-motion";
 import type { CubzRotationSelection } from "./cubz-tva-animation";
 import { Vector3 } from "three";
 import { applyFlightxPose, FLIGHTX_START } from "./flightx-revival";
-import { frameBallz2015Early } from "./ballz2015-early-scene";
+import { earlyChaseFov, earlyChaseOffset, earlyRingEntity, earlyRingIndex, encodeEarlyRingXml, frameBallz2015Early } from "./ballz2015-early-scene";
+import { BALLZ2015_LIFT_TEST_DRIVER } from "./ballz2015-slider";
+import { RACINX_CHASE, RACINX_SHELL } from "./archive-legacy-ballz-hosts";
 
 /** Views and source interactions use normal scene commands; the panel owns no world state. */
-export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost, id: ArchiveWorldId): () => void {
+export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost, id: ArchiveWorldId | "racinx-physics", frameInitial = true): () => void {
   const worldId = host.api.state()?.world.id;
   const panel = document.createElement("details");
-  panel.className = id === "ballz2015-early" ? "gx-archive-workbench gx-archive-workbench--early" : "gx-archive-workbench";
+  panel.className = "gx-archive-workbench" + (id === "ballz2015-early" ? " gx-archive-workbench--early" : id === "racinx-physics" ? " gx-archive-workbench--racinx" : "");
   panel.open = innerWidth > 760;
-  const summary = document.createElement("summary"); summary.textContent = `${ARCHIVE_WORLD_LABELS[id]} · vues et provenance`;
+  const summary = document.createElement("summary"); summary.textContent = `${id === "racinx-physics" ? "RacinX · banc physique" : ARCHIVE_WORLD_LABELS[id]} · vues et provenance`;
   const controls = document.createElement("div"); controls.className = "gx-archive-controls";
   const note = document.createElement("p"); note.className = "gx-archive-evidence"; note.setAttribute("role", "status");
   const cleanups: (() => void)[] = [];
+  let stopBallFollow = () => {};
   const button = (label: string, action: () => void, key: string): HTMLButtonElement => {
     const element = document.createElement("button"); element.type = "button"; element.textContent = label; element.dataset.archiveAction = key;
     element.addEventListener("click", action); controls.append(element); return element;
   };
   const view = (): MaisonView => MAISON_VIEWS.find((candidate) => host.api.query({ ids: [`maison-${candidate}`] })[0]?.visible) ?? "house";
   const sourceCamera = (): void => {
+    stopBallFollow();
     if (id === "maison") { const camera = maisonSourceView(view()); host.frameView(camera.position, camera.target, 0); }
     if (id === "arena") host.frameView([0, 1, -10], [0, 1, 0], 0);
     if (id === "ballz2015-early") frameBallz2015Early(host, "bench");
+    if (id === "racinx-physics") {
+      const ball = host.world.getEntityObject(RACINX_SHELL);
+      if (ball) host.frameView(RACINX_CHASE.initial, ball.getWorldPosition(new Vector3()).toArray(), 0);
+    }
     if (id === "common-room") host.frameView([0, 11, 8], [0, 10, -8], 0);
     if (id === "notes") host.frameView([3, 2, 4], [0.9, -0.5, -0.6], 0);
     if (id === "cubz") host.frameView(host.camera.aspect < 0.8 ? [20, 18, 33] : [12, 10, 17], [0, 3.5, 0], 0);
@@ -36,6 +44,7 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
   }, choice);
   button(["common-room", "notes", "cubz", "flightx", "ballz2015-early"].includes(id) ? "Vue de visite" : "Caméra source", sourceCamera, "source-camera");
   button("Vue d’ensemble", () => {
+    stopBallFollow();
     if (id === "maison") {
       if (view() === "kitchen") host.frameView([8, 7, 3], [2, 1, -4], 0);
       else if (view() === "massing") host.frameView([0, 24, 34], [0, 3, 0], 0);
@@ -43,9 +52,70 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
     } else if (id === "arena") host.frameView([35, 32, 35], [1.4, 0.7, -1.65], 0);
     else if (id === "common-room") host.frameView([0, 21, 10], [0, 8, -8], 0);
     else if (id === "ballz2015-early") frameBallz2015Early(host);
+    else if (id === "racinx-physics") host.editor?.frameVisibleWorld();
     else sourceCamera();
   }, "overview");
-  if (id === "ballz2015-early") button("Planètes", () => frameBallz2015Early(host, "planets"), "early-planets");
+  if (id === "ballz2015-early") button("Planètes", () => { stopBallFollow(); frameBallz2015Early(host, "planets"); }, "early-planets");
+  if (id === "ballz2015-early" || id === "racinx-physics") {
+    const early = id === "ballz2015-early", ballId = early ? BALLZ2015_LIFT_TEST_DRIVER : RACINX_SHELL;
+    const target = new Vector3(), smoothed = new Vector3(), offset = new Vector3(...(early ? earlyChaseOffset : RACINX_CHASE.offset)), eye = new Vector3();
+    let following = false;
+    let previousFov = host.camera.fov;
+    const follow = button("Suivre la bille", () => {
+      if (following) { stopBallFollow(); return; }
+      const ball = host.world.getEntityObject(ballId);
+      if (!ball) return;
+      following = true;
+      previousFov = host.camera.fov;
+      host.camera.fov = early ? earlyChaseFov : RACINX_CHASE.fov;
+      host.camera.updateProjectionMatrix();
+      host.editor?.showViewport();
+      host.api.select([ballId]);
+      ball.getWorldPosition(smoothed);
+      host.frameView(eye.copy(smoothed).add(offset).toArray(), smoothed.toArray(), 0);
+      follow.setAttribute("aria-pressed", "true");
+    }, early ? "early-follow" : "racinx-follow");
+    follow.setAttribute("aria-pressed", "false");
+    stopBallFollow = () => {
+      if (following) { host.camera.fov = previousFov; host.camera.updateProjectionMatrix(); }
+      following = false; follow.setAttribute("aria-pressed", "false");
+    };
+    cleanups.push(stopBallFollow);
+    panel.addEventListener("toggle", () => { if (!panel.open) stopBallFollow(); });
+    panel.hidden = host.mode !== "editor";
+    cleanups.push(host.subscribeFrame(delta => {
+      const studio = host.mode === "editor";
+      if (panel.hidden !== !studio) panel.hidden = !studio;
+      if (!studio) { if (following) stopBallFollow(); return; }
+      if (!following) return;
+      const ball = host.world.getEntityObject(ballId);
+      if (!ball) { stopBallFollow(); return; }
+      ball.getWorldPosition(target);
+      // The source camera follows a translation-only aim mesh. Smooth with elapsed seconds on Web.
+      smoothed.lerp(target, 1 - Math.exp(-Math.max(0, delta) * 15));
+      host.frameView(eye.copy(smoothed).add(offset).toArray(), smoothed.toArray(), 0);
+    }));
+  }
+  if (id === "ballz2015-early") {
+    button("Marquer un anneau", () => {
+      const ball = host.world.getEntityObject(BALLZ2015_LIFT_TEST_DRIVER);
+      if (!ball) return;
+      const index = Math.max(-1, ...host.api.query().map(entity => earlyRingIndex(entity.id) ?? -1)) + 1;
+      if (!Number.isSafeInteger(index)) { note.textContent = "Index d’anneau invalide."; return; }
+      const result = host.api.spawn(earlyRingEntity(index, ball.getWorldPosition(new Vector3()).toArray(), true));
+      if (!result.ok) note.textContent = result.error ?? "Impossible d’enregistrer l’anneau.";
+    }, "early-capture");
+    button("Exporter Anneaux.xml", () => {
+      const ordered = host.api.query({ type: "sphere" }).flatMap(entity => {
+        const index = earlyRingIndex(entity.id), object = host.world.getEntityObject(entity.id);
+        return index === null || !object ? [] : [{ index, position: object.getWorldPosition(new Vector3()).toArray() }];
+      }).sort((a,b) => a.index - b.index);
+      if (!ordered.length) return;
+      const url = URL.createObjectURL(new Blob([encodeEarlyRingXml(ordered.map(row => row.position))], { type: "application/xml" }));
+      const link = document.createElement("a"); link.href = url; link.download = "Anneaux.xml"; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+    }, "early-export");
+  }
   if (id === "notes") {
     button("Ajouter une plaque", () => {
       const add = host.api.query({ tag: "note-add" }).find((entity) => entity.visible && entity.interactions.length);
@@ -155,7 +225,16 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
     else if (id === "common-room") note.textContent = "Coque exacte de room.tvm et diffuse/normal DDS d’origine. Caméra et éclairage de visite adaptés : aucune composition de scène ne les impose.";
     else if (id === "cubz") note.textContent = "Clés et plages TVA d’origine à 30 images/s. À gauche : rotation de l’ensemble. À droite : étude d’ouverture. Géométrie et pivots adaptés ; menu acteur complet encore incomplet. Retour = même plage lue à l’envers.";
     else if (id === "flightx") note.textContent = "Retrouvé : Airplane.tvm (11 168 triangles, 48 groupes), six BMP et pipe1.tvm à son placement C++. Poses C++ : repères masqués ; l’avion 2011 est dix fois plus petit. W/S avance et recule dans l’axe natif de l’avion, sans réorientation ajoutée. Flèches : rotations ; R : redresser ; Retour au départ : replacer ; Espace renforce la rotation basse. Échelle 1/100, remontée +16, vitesse, éclairage et repères adaptés. Aucune course ni collision native certifiée.";
-    else if (id === "ballz2015-early") note.textContent = "Révision Archive/bckup/3DScenes.cpp. Les cubes, le Finish, les planètes et AirplaneLP reprennent leurs poses. Éclairage, sol de récupération et nuages adaptés. Les 60 anneaux sont la table de la sauvegarde associée.";
+    else if (id === "racinx-physics") {
+      controls.querySelector<HTMLButtonElement>('[data-archive-action="racinx-follow"]')!.disabled = !host.world.getEntityObject(RACINX_SHELL);
+      note.textContent = "RacinX C++ : deux corps de masse 50, 101 enveloppes statiques, gravité et amortissement sources, positions natives. Utilise Simuler pour lâcher les deux corps et observer la piste. Les contacts et la durée sous Rapier sont adaptés.";
+    } else if (id === "ballz2015-early") {
+      const rows = host.api.query({ type: "sphere" }).filter(entity => earlyRingIndex(entity.id) !== null);
+      const ball = Boolean(host.world.getEntityObject(BALLZ2015_LIFT_TEST_DRIVER));
+      for (const action of ["early-follow", "early-capture"]) controls.querySelector<HTMLButtonElement>(`[data-archive-action="${action}"]`)!.disabled = !ball;
+      controls.querySelector<HTMLButtonElement>('[data-archive-action="early-export"]')!.disabled = rows.length === 0;
+      note.textContent = `${rows.length} anneaux · brouillon C++ et relevés. Marquer ajoute la position actuelle de la bille, comme la touche R d’époque. Le XML exporté reprend ses coordonnées TV3D.`;
+    }
     else {
       const total = host.api.query({ tag: "note-plate" }).filter((entity) => entity.visible).length;
       note.textContent = `${total} / 50 plaques · composition spatiale retrouvée. Aucun éditeur de texte ni sauvegarde native n’est prétendu restauré.`;
@@ -163,9 +242,9 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
     }
   };
   const style = document.createElement("style");
-  style.textContent = `.gx-archive-workbench{position:fixed;z-index:35;top:78px;left:260px;width:min(620px,calc(100vw - 590px));box-sizing:border-box;padding:9px 12px;border:1px solid #9dc6cf66;border-radius:12px;background:#0b1e2ded;color:#e0ebef;font:12px/1.45 var(--gx-font)}.gx-archive-workbench--early{top:170px;width:min(480px,calc(100vw - 590px))}.gx-archive-workbench summary{cursor:pointer;min-height:28px;font-weight:700}.gx-archive-controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.gx-archive-controls button{min-height:38px;border:1px solid #8ebbbf66;border-radius:7px;padding:6px 10px;background:#183746;color:#e0f5f1;font:inherit;cursor:pointer}.gx-archive-controls button[aria-pressed=true]{background:#b0e9d7;color:#143233}.gx-archive-controls button:disabled{opacity:.4}.gx-archive-controls button:focus-visible{outline:2px solid white}.gx-archive-evidence{margin:8px 0 0;color:#b8cbd0}@media(max-width:900px){.gx-archive-controls button{min-height:44px;min-width:44px}.gx-archive-workbench{left:12px;right:12px;top:76px;width:auto;max-height:32dvh;overflow:auto}.gx-archive-workbench--early{top:152px}}`;
+  style.textContent = `.gx-archive-workbench{position:fixed;z-index:35;top:78px;left:260px;width:min(620px,calc(100vw - 590px));box-sizing:border-box;padding:9px 12px;border:1px solid #9dc6cf66;border-radius:12px;background:#0b1e2ded;color:#e0ebef;font:12px/1.45 var(--gx-font)}.gx-archive-workbench--early,.gx-archive-workbench--racinx{top:170px;width:min(480px,calc(100vw - 590px))}.gx-archive-workbench summary{cursor:pointer;min-height:28px;font-weight:700}.gx-archive-controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.gx-archive-controls button{min-height:38px;border:1px solid #8ebbbf66;border-radius:7px;padding:6px 10px;background:#183746;color:#e0f5f1;font:inherit;cursor:pointer}.gx-archive-controls button[aria-pressed=true]{background:#b0e9d7;color:#143233}.gx-archive-controls button:disabled{opacity:.4}.gx-archive-controls button:focus-visible{outline:2px solid white}.gx-archive-evidence{margin:8px 0 0;color:#b8cbd0}@media(max-width:900px){.gx-archive-controls button{min-height:44px;min-width:44px}.gx-archive-workbench{left:12px;right:12px;top:76px;width:auto;max-height:32dvh;overflow:auto}.gx-archive-workbench--early,.gx-archive-workbench--racinx{top:152px}}`;
   const dispose = (): void => { if (disposed) return; disposed = true; unsubscribe(); cleanups.forEach(cleanup => cleanup()); panel.remove(); style.remove(); };
   const unsubscribe = host.world.subscribeEvents(refresh);
-  panel.append(summary, controls, note); container.append(style, panel); refresh(); sourceCamera();
+  panel.append(summary, controls, note); container.append(style, panel); refresh(); if (frameInitial) sourceCamera();
   return dispose;
 }

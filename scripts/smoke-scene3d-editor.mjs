@@ -82,6 +82,15 @@ try {
     assert.deepEqual(canonicalScene(await scene()),canonicalScene(first));
   }
   await view("planets"); await shot("planets");
+  await page.waitForFunction(()=>{
+    const cloud=window.__GRAPHYSX_HOST__.world.getEntityObject("scene3d-clouds");
+    let ready=false;
+    cloud?.traverse(object=>{
+      if(object.isMesh&&object.material.map?.name==="GraphysXTexture:earth-clouds-alpha")
+        ready=object.material.transparent&&!object.material.depthWrite;
+    });
+    return ready;
+  });
   await testCube(); await shot("ppl");
   await view("drop");
   for(const key of ["axes","physics"]) { await tools();await page.click("[data-s3-"+key+"]"); }

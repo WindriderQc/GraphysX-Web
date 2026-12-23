@@ -2,7 +2,7 @@ import { Box3, Line, Mesh, Raycaster, Vector2, Vector3 } from "three";
 import type { PlatformHost } from "./platform-host";
 import type { AgentWorldCommand, AgentWorldVector3 } from "./agent-world-runtime";
 import { buildPlayground, playgroundSpin, playgroundTerrainCommands, PLAYGROUND_SOURCE_URL, PLAYGROUND_WORLD_ID, type PlaygroundSource } from "./archive-playground-scene";
-import { libraryEntries, buildDominus, dominusViewCommands, DOMINUS_SOURCE_URL, DOMINUS_WORLD_ID, type DominusSource, type DominusView } from "./archive-dominus-scene";
+import { libraryEntries, libraryAvailability, libraryCounts, isLibraryView, buildDominus, dominusViewCommands, DOMINUS_SOURCE_URL, DOMINUS_WORLD_ID, type DominusSource, type DominusView } from "./archive-dominus-scene";
 import "./archive-revival.css";
 
 export type ArchiveRevivalId = "playground" | "dominus";
@@ -17,7 +17,7 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
   const previous = { title: document.title, language: document.documentElement.lang, orbit: host.orbitEnabled, fov: host.camera.fov };
   let disposed = false, creating = false, loaded = false, ready = false, phase: Phase = "loading", notice = "", prepared = false, sampledAt = performance.now();
   const requestedView = new URLSearchParams(location.search).get("view");
-  let source: PlaygroundSource | DominusSource | null = null, view: DominusView = requestedView === "library" || requestedView === "models" ? requestedView : "source";
+  let source: PlaygroundSource | DominusSource | null = null, view: DominusView = requestedView === "library" || requestedView === "models" || requestedView === "variants" ? requestedView : "source";
   let modelIds: string[] = [], frames = 0, fps = 0, pointerHit: number[] | null = null, parametersDirty = true;
   const controller = new AbortController(), compact = matchMedia("(max-width: 740px)"), reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const raycaster = new Raycaster(), pointer = new Vector2();
@@ -119,7 +119,7 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
       const ids = button.dataset.playgroundFocus === "airplane" ? ["playground-airplane"] : [0, 1, 2].map(i => `playground-morph-${i}`); api.select(ids); frame(ids);
     }));
   } else {
-    specific.innerHTML = `<div class="gx-revival-views" role="group" aria-label="Composition Dominus"><button type="button" data-dominus-view="source">Port · 28</button><button type="button" data-dominus-view="library">Bibliothèque · 61</button><button type="button" data-dominus-view="models">Les 65 modèles</button></div><p class="gx-revival-help" data-dominus-context></p><label class="gx-revival-model-picker">Choisir un modèle<select data-dominus-model aria-label="Modèle Dominus"></select></label><button type="button" data-dominus-focus>Cadrer le modèle</button>`;
+    specific.innerHTML = `<div class="gx-revival-views" role="group" aria-label="Composition Dominus"><button type="button" data-dominus-view="source">Port · 28</button><button type="button" data-dominus-view="library">Bibliothèque · 61</button><button type="button" data-dominus-view="variants">Avec variantes</button><button type="button" data-dominus-view="models">Les 65 modèles</button></div><p class="gx-revival-help" data-dominus-context></p><p class="gx-revival-help" data-dominus-license hidden>Valve · Pipe Set 01, archangelstudio · <a href="https://creativecommons.org/licenses/by-nc-nd/3.0/" target="_blank" rel="noopener">CC BY-NC-ND 3.0</a></p><label class="gx-revival-model-picker">Choisir un modèle<select data-dominus-model aria-label="Modèle Dominus"></select></label><button type="button" data-dominus-focus>Cadrer le modèle</button>`;
     specific.querySelectorAll<HTMLButtonElement>("[data-dominus-view]").forEach(button => button.addEventListener("click", () => {
       const next = button.dataset.dominusView as DominusView;
       if (apply(dominusViewCommands(next))) { view = next; const url = new URL(location.href); url.searchParams.set("view", view); history.replaceState(null, "", url); populateModels(); render(); frame(); }
@@ -128,7 +128,8 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
       const selected = element<HTMLSelectElement>("[data-dominus-model]").value; if (!selected || !owned()) return;
       const pivot = `dominus-${view === "models" ? "gallery" : "source"}-${selected}`;
       const target = pivot + "-model";
-      if (view === "library" && !host.world.getEntityObject(target)) {
+      const row = libraryEntries.find(entry => entry.record.name.toLowerCase() === selected);
+      if (isLibraryView(view) && row && libraryAvailability(row, view) === "missing") {
         api.select([pivot]); notice = "Fichier absent. Son emplacement est sélectionné dans la scène.";
         return;
       }
@@ -139,16 +140,21 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
   const populateModels = (): void => {
     if (id !== "dominus" || !source) return;
     const data = source as DominusSource, select = element<HTMLSelectElement>("[data-dominus-model]"), previousValue = select.value;
+    element<HTMLElement>("[data-dominus-license]").hidden = view !== "variants";
     select.replaceChildren();
-    if (view === "library") {
-      for (const {record,kind} of libraryEntries) {
+    if (isLibraryView(view)) {
+      for (const entry of libraryEntries) {
+        const {record} = entry, availability = libraryAvailability(entry,view);
         const option = document.createElement("option");
         option.value = record.name.toLowerCase();
-        option.textContent = record.name + (kind === "missing" ? " · fichier absent" : "");
+        option.textContent = record.name + (availability === "missing" ? " · fichier absent" : availability === "variant" ? " · variante archivée" : "");
         select.append(option);
       }
       if (libraryEntries.some(e => e.record.name.toLowerCase() === previousValue)) select.value = previousValue;
-      element<HTMLElement>("[data-dominus-context]").textContent = "Grille de l’éditeur · 48 objets visibles et 13 emplacements sans fichier. Le port partage ses objets avec cette vue.";
+      const counts = libraryCounts(view);
+      element<HTMLElement>("[data-dominus-context]").textContent = view === "variants"
+        ? `${counts.source} objets sources et ${counts.variants} variantes archivées · ${counts.missing} emplacements encore vides. Carte mère, fontaine et vanne proviennent d’exports archivés.`
+        : `Grille de l’éditeur · ${counts.source} objets visibles et ${counts.missing} références sans fichier exact. La lampe TVM est retrouvée.`;
       return;
     }
     const models = view === "source" ? data.models.filter(m => data.portPlacements.some(p => p.name.toLowerCase() === m.id)) : data.models;
@@ -174,7 +180,9 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
       if (owned()) {
         const roots = api.query({ ids: ["dominus-source", "dominus-models", "dominus-library"] });
         const sourceVisible = roots.find(e => e.id === "dominus-source")?.visible, modelsVisible = roots.find(e => e.id === "dominus-models")?.visible;
-        const inferred = roots.find(e => e.id === "dominus-library")?.visible ? "library" : sourceVisible && !modelsVisible ? "source" : modelsVisible && !sourceVisible ? "models" : view;
+        const inferred = roots.find(e => e.id === "dominus-library")?.visible
+          ? api.query({tag:"library-variant"}).some(e=>e.visible) ? "variants" : "library"
+          : sourceVisible && !modelsVisible ? "source" : modelsVisible && !sourceVisible ? "models" : view;
         if (inferred !== view) { view = inferred; populateModels(); }
       }
       specific.querySelectorAll<HTMLButtonElement>("[data-dominus-view]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.dominusView === view)));

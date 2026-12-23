@@ -5,6 +5,29 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Bibliothèque ObjectLibrary et banc BallZ2015 du 23 décembre 2026
+
+**Archives → Dominus → Bibliothèque** affiche 49 objets sources sur les
+61 lignes XML. Lamp.TVM est retrouvé avec ses 1 875 sommets, 3 567 triangles
+et cinq matières, dont deux translucides. **Avec variantes** affiche 59
+emplacements avec la carte mère 3DS détaillée et texturée, l’étude fountain
+et sept plantes de Dominus, ainsi que valve_handle.obj et ses trois textures
+du Pipe Set 01. Douze exports exacts restent à établir et seuls deux
+emplacements demeurent vides dans la vue étendue. La vanne conserve le
+crédit archangelstudio et sa [licence CC BY-NC-ND 3.0](https://creativecommons.org/licenses/by-nc-nd/3.0/).
+[Manifeste et cheminements](REVIVAL_AND_UX.md#objectlibrary).
+
+Sur **BallZ2015 · le premier banc C++**, on peut suivre la bille, marquer
+sa position actuelle dans le brouillon et télécharger Anneaux.xml. Les
+nouveaux points s’éditent et s’enregistrent dans le Studio. La commande
+reprend le relevé fait par R dans le C++.
+[Source et export](BALLZ2015_EARLY_REVIVAL.md#relevé-des-anneaux).
+
+L’atelier orbital Scene3D et les deux Suzanne utilisent la même dérivation
+alpha des nuages StockRoom que Voie Lactée et le premier banc BallZ2015.
+Leurs planètes restent aux poses statiques du constructeur Scene3D.
+[Atelier](SCENE3D_EDITOR.md).
+
 ## BallZ · quatre descentes jouables · 2026-12-23
 
 Depuis **Archives → Pistes BallZ → Découvrir les quatre descentes**, enchaîne les terrasses, la combe, les marches et le slalom. Les [défis Web](BALLZ_DESCENTS.md) reprennent les quatre maquettes #37 à #40. Les anneaux, le chrono, les records et les départs sont des adaptations. La galerie conserve ses vues et ses assemblages historiques.
@@ -22,13 +45,24 @@ Ring.tvm à `(10i,-397,10i)`, à l’échelle 0,25. `CLBallZ.cpp` crée la coque
 et la bille interne à `(-20,310,225)`, de masse 50 chacune, avec une opacité
 de coque de 0,5 et une échelle interne de 0,8. Le ciel Clearblue est repris.
 Le suivi natif utilisait le décalage `(25,100,30)` et un frustum de 45°.
-La visite utilise une composition éditable et un cadrage ajusté. La
-dynamique de la double bille demeure à qualifier. `UpdateScene` est vide
-et ses commandes sont commentées.
+La visite utilise une composition éditable et un cadrage ajusté.
+`UpdateScene` est vide et ses commandes sont commentées.
+
+**Banc physique ↗ Studio** ouvre aussi l’assemblage RacinX en unités
+natives. Les deux billes restent deux corps indépendants de masse 50 et
+les 101 objets de masse nulle utilisent des enveloppes convexes. Les
+appels de `RacinX/3DObject.cpp` établissent les colliders et
+l’amortissement 0,00001. `Area.cpp` et `Global.cpp` établissent la gravité
+de -9,800908285 et l’activation du moteur physique. **Suivre la bille**
+utilise la translation de la coque, le décalage réfléchi et le frustum de
+45°. L’essai Rapier garde le pas actuel et place les colliders des anneaux
+aux poses visibles, car `SetRingPos` écrit directement les meshes dans
+l’ancien code. Le contact de départ des deux enveloppes concentriques
+et la durée des pas ne sont pas encore mesurés dans TV3D.
 
 Les six paires de médias de `cpp/Release/Media` et `BallZ 2011/Release/Media`
 sont identiques octet pour octet. Le manifeste de
-[sources et poses](../src/content/legacy-ballz-hosts.json) épingle sept fichiers
+[sources et poses](../src/content/legacy-ballz-hosts.json) épingle dix fichiers
 de code, les médias appariés et les écarts des modèles compacts conservés.
 Le Ring.tvm réutilise la conversion à origine native d’Impreza. Les deux
 maillages compacts de la bille ont les mêmes indices natifs et un écart de

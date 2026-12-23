@@ -115,7 +115,7 @@ test("the active BallZ2015 gate actor replays the TV3D samples once and preserve
 
 test("the earlier BallZ2015 host preserves the distinct C++ composition and native TVM origins", async () => {
   const source = json("src/content/ballz2015-early.json");
-  const { buildBallz2015Early, BALLZ2015_EARLY_ID } = await importBrowserModule(new URL("../src/ballz2015-early-scene.ts", import.meta.url));
+  const { buildBallz2015Early, BALLZ2015_EARLY_ID, earlyChaseOffset, earlyRingEntity, earlyRingIndex, encodeEarlyRingXml } = await importBrowserModule(new URL("../src/ballz2015-early-scene.ts", import.meta.url));
   const scene = buildBallz2015Early();
   const entity = id => scene.entities.find(object => object.id === id);
   assert.equal(scene.id, BALLZ2015_EARLY_ID);
@@ -125,6 +125,18 @@ test("the earlier BallZ2015 host preserves the distinct C++ composition and nati
   assert.deepEqual(entity("early-column-0").transform.position, [2,-8,-7]);
   assert.deepEqual(entity("early-pile-5-0").transform.position, [-5,7,0]);
   assert.equal(scene.entities.filter(object => object.id.startsWith("early-ring-")).length, 60);
+  const draft = json("src/content/ballz-ring-field.json").find(entry => entry.id === "draft");
+  const sourceRings = scene.entities.filter(object => object.id.startsWith("early-ring-"));
+  const recorded = earlyRingEntity(60, [1.25,-.375,2.5], true);
+  const xml = encodeEarlyRingXml([...sourceRings, recorded].map(ring => ring.transform.position));
+  const points = [...xml.matchAll(/<point x="([^"]+)" y="([^"]+)" z="([^"]+)" \/>/g)].map(match => match.slice(1).map(Number));
+  assert.ok(xml.startsWith('<?xml version="1.0" ?>\n<Spline>'));
+  assert.deepEqual(points.slice(0,60), draft.points);
+  assert.deepEqual(points.at(-1), [1.25,-.375,-2.5]);
+  assert.deepEqual(recorded.tags, ["ballz2015-early", "recorded-anneau"]);
+  assert.equal(earlyRingIndex(recorded.id),60);
+  assert.equal(earlyRingIndex("early-ring-copy"),null);
+  assert.deepEqual(earlyChaseOffset, [0,.3,.15]);
   assert.equal(scene.entities.filter(object => object.id.startsWith("early-flyer-")).length, 8);
   assert.equal(scene.entities.filter(object => object.id.startsWith("early-pile-")).length, 21);
   assert.deepEqual(entity("early-planet-mars").transform.position, [-25,15,0]);

@@ -22,8 +22,10 @@ GraphysX `f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25`
   `Scene.cpp:89–105,144–149,419–423,760–772` supplies the point source
   (25, 10, −5), Earth tilt 23°, clouds, Moon, Mars and Venus. The Moon
   intersects Earth in these original coordinates. No 2015 orbit update runs.
-  Native Z is reflected once. The Earth cloud opacity, fill, gravity,
-  directional light, shader translation and Rapier contacts are Web adaptations.
+  Native Z is reflected once. The original color-key intent is represented
+  by the luminance-derived StockRoom cloud alpha in the editor and both
+  Suzanne profiles. The alpha blend, fill, gravity, directional light,
+  shader translation and Rapier contacts are Web adaptations.
 - `EditorScreen.cpp:32–41,68–137` reports polygons and time, picks meshes,
   toggles camera input with C, turns toward the picked point with R,
   creates cubeBasic with Space and moves toward the point with M.

@@ -97,22 +97,31 @@
       "sourcePortPlacements": 28,
       "objectLibrary": {
         "records": 61,
-        "visible": 48,
-        "unresolved": 13,
-        "verification": "scripts/vendor-object-library.mjs"
+        "visible": 49,
+        "unresolved": 12,
+        "verification": "scripts/vendor-object-library.mjs",
+        "archivedVariants": 10,
+        "visibleWithVariants": 59,
+        "emptyWithVariants": 2,
+        "supplement": "src/content/object-library-recovered.json",
+        "supplementVerification": "scripts/vendor-object-library-recovery.mjs"
       },
       "discovered": [
         "port_crateshed.X: 274 vertices, 176 triangles and four original material bindings recovered from binary X.",
         "renzokscale.X: 917 vertices, 1118 triangles and the original RENZOKDO.JPG recovered from binary X.",
-        "The previous 63 decoded / 2 unsupported snapshot is superseded for these two assets; its original evidence is retained."
+        "The previous 63 decoded / 2 unsupported snapshot is superseded for these two assets; its original evidence is retained.",
+        "Lamp.TVM from the C++ backup is byte-identical in the datalake. Lamp.3DS independently matches 1,875 vertices, 3,567 triangles, five material names and source bounds under the axis permutation. The native TVM origin and two material alpha values persist in the scene.",
+        "MainBoard_medPoly.3ds.zip supplies a 16,135-vertex, 23,376-triangle board and two original texture files. The fountain draft (five vertices) and seven Dominus foliage instances are explicitly identified archive variants; the strict library retains the missing references.",
+        "Pipe_set_01.zip supplies valve_handle.obj (276 source vertices, 572 triangulated faces) and all three TGA maps. The GLB embeds the lossless image conversions and the original CC-BY-NC-ND-3.0 license and archangelstudio attribution."
       ],
       "remaining": [
-        "The 28 port placements belong to a 61-entry editor grid with 13 unresolved references. A completed authored village/game was not established; the 65-model gallery is a current inspection layout."
+        "Twelve exact XML references remain unresolved. The optional variants fill ten of those positions and leave ArcheChinois and SpaceControlTower empty. The 65-model gallery remains an inspection layout of the archived assets. No distinct completed composition has been established."
       ],
       "verification": [
         "test/archive-revivals.test.mjs",
         "scripts/smoke-revival-dominus.mjs",
-        "scripts/smoke-revival-lifecycle.mjs"
+        "scripts/smoke-revival-lifecycle.mjs",
+        "scripts/vendor-object-library-recovery.mjs"
       ]
     },
     {
@@ -134,11 +143,13 @@
         "BallZ2015 Level1.TVM is a distinct study of 460 vertices, 276 triangles and 23 source material slots. Three byte-locked textures bind to its groups. Level.TVM and Level4.TVM match Level.Steps and Level.Slides; the two levelhole exports match the full 528-triangle World1 master.",
         "Anneau.cpp constructs 100 yellow spheres of radius 20. Level.cpp assigns positions (10i, 100-i, 10i) in native world space. The Atmel view includes every marker, the source chase offset and the XYZ speed HUD.",
         "The legacy Slide1A host loads its own Ball.tvm at the origin and the 100 debug spheres. RacinX loads BallZTrack1, BallShell and BallCtrl at (-20,310,225), opacity 0.5, inner scale 0.8 and 100 original Ring.tvm models at y=-397. Six media pairs are byte identical across the release copies. Both source assemblies open in Studio.",
+        "RacinX/3DObject.cpp uses CreateBody with a convex hull and 0.00001 linear and angular damping. Area.cpp and Global.cpp establish active gravity (-9.800908285). A separate native-unit Studio physics bench retains the two mass-50 hulls and 101 static hulls, plus the translation-only 45-degree shell camera.",
         "Four independent Web descents on Level.Slides, Level.Steps and both Slide Bump exports use three triangle colliders and ten oriented solids for the stairs. The turn, slalom, rings and times are Web designs."
       ],
       "remaining": [
         "Native input is incomplete. The debug markers have no confirmed pickup or finish rule. Rapier time and camera smoothing remain current adaptations.",
-        "Unhosted studies still have no proven native spawn/camera/objective. StockRoom uses its earlier compact adapted export."
+        "Unhosted studies still have no proven native spawn/camera/objective. StockRoom uses its earlier compact adapted export.",
+        "The RacinX source writes ring mesh transforms directly and does not document body synchronization. The bench places their static hulls at the visible source positions. The 0.0025 elapsed-millisecond multiplier and the initially concentric ball response need native witness measurements; Web uses the current simulation clock."
       ],
       "verification": [
         "test/ballz-tracks.test.mjs",
@@ -461,7 +472,8 @@
         "StockRoom intro and looped Piano have matching bytes across two archive copies. Only their editable source descriptors persist in a Studio save.",
         "Newton can spin witnesses now retain the full rotation basis. Rapier applies the limited angular displacement to the tagged cylinder pose when its rotation is reduced. Free-spin pose RMS drops from 43.88 to 0.073 degrees. Six fast strikes reduce mean pose orientation RMS from 52.94 to 37.04 degrees and mean position RMS from 0.643 to 0.436. The recorded and immediate game laps retain their gate and contact results.",
         "Level 3 detailed Newton witnesses record six coupled tests and four native-pose course windows. The kinetic ramp now covers established, simultaneously supported and sliding ball/can pairs with the same authored partner friction. The immediate complete-board race gains 36 to 148 active contact ticks and 32 to 146 loaded supported ticks; Newton has 181 and 143 before the final crossing. The 1626-pick replay gains 123 to 127 contact ticks and 36 to 40 matches for can 8. All reload histories complete.",
-        "Impulse-weighted can slip improves the twelve-drop height RMS from 0.290 to 0.241. The Suzanne five-second drop reduces sampled position RMS from 1.218 to 0.193, while angular velocity RMS grows from 3.427 to 3.758."
+        "Impulse-weighted can slip improves the twelve-drop height RMS from 0.290 to 0.241. The Suzanne five-second drop reduces sampled position RMS from 1.218 to 0.193, while angular velocity RMS grows from 3.427 to 3.758.",
+        "Both Suzanne compositions and the Scene3D orbital editor now use the pinned StockRoom grayscale-derived cloud alpha texture. The source positions, tilt and static scene behavior remain the same."
       ],
       "remaining": [
         "No launch into 999, Map1 or Level1 loader, hardware controller trace or native camera and Newton parity recording has been verified for 2011.",
@@ -623,10 +635,11 @@
       "discovered": [
         "The sibling BallZ2015.vcxproj references the earlier active SetupScene: 8 flyers, two reference cubes, 10 column boxes and 21 pile boxes, Finish, AirplaneLP and 5 planets at their 2015 poses.",
         "The referenced BlenderRefBox3ds.TVM and RefCube.TVM bytes are identical. The finish plate and the reference model keep their native pivots and the original override textures. Corridor.TVM is a separate 12-triangle commented study.",
-        "StockRoom/Galaxy/EarthCloudsLowRes.png supplies all 2048 by 1024 cloud coverage samples. The derived RGBA map restores per-pixel transparency in this composition and Voie Lactée."
+        "StockRoom/Galaxy/EarthCloudsLowRes.png supplies all 2048 by 1024 cloud coverage samples. The derived RGBA map restores per-pixel transparency in this composition and Voie Lactée.",
+        "3DScenes.cpp handles R by querying BallZShell's mesh position and calling XmlSplineAddNode; TV3DMoteur.cpp appends the x/y/z point under Spline. The Studio workbench captures the current live pose, makes an undoable ring entity and exports the ordered native-coordinate XML. Camera.cpp supplies the translation-only aim and 0.3/-0.15 chase offset."
       ],
       "remaining": [
-        "The source bush1.X and exact EarthCloudsMapHigh.png remain unresolved. Cloud alpha uses the recovered low-resolution coverage. The companion draft ring table, illumination and catch floor are current choices. The earlier score/finish loop remains to be qualified."
+        "The source bush1.X and exact EarthCloudsMapHigh.png remain unresolved. Cloud alpha uses the recovered low-resolution coverage. The companion draft ring table, illumination, catch floor and chase interpolation are current choices. The earlier pickup, finish/lap loop and control timing remain open."
       ],
       "verification": [
         "scripts/vendor-ballz2015-early.mjs",
@@ -718,7 +731,7 @@
       "id": "object-library-catalog",
       "disposition": "partial-counterpart",
       "experience": "dominus",
-      "note": "The 28 Dominus port records are covered. Reconcile the other ObjectLibrary records separately."
+      "note": "All 61 ObjectLibrary records are mapped into Dominus. The strict library displays 49 source visuals, and the extended view displays 59, including ten identified archive variants."
     },
     {
       "id": "particle-effect",
