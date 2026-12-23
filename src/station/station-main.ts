@@ -57,6 +57,7 @@ import { createSatelliteScreen, type ScreenCard } from "./satellite-screen";
 import { createNavigator } from "./station-nav";
 import { ease, oneHandLock, palmFacesHead, pickByAngle, twoHandStep, yawDelta, type AimCandidate } from "./station-gestures";
 import { createEcosystemLiveState } from "../ecosystem-live-state";
+import { parseHostInventory, sampleInventory, stackCard, type HostInventory } from "./inventory";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
 
 const PROFILE = "quality" as const;
@@ -237,6 +238,17 @@ function setGpuStatus(value: unknown): boolean {
   applyGpu();
   return true;
 }
+// What runs on each machine (Core's agentx.host-inventory/v1): one pod per stack in its district.
+let inventory: HostInventory | null = null;
+function setHostInventory(value: unknown): boolean {
+  if (value === null) { inventory = null; station.setInventory(null); return true; }
+  const parsed = parseHostInventory(value);
+  if (!parsed) return false;
+  inventory = parsed;
+  station.setInventory(parsed);
+  applyLive(); // The map's service pods that came back take their live light again.
+  return true;
+}
 // When Core serves this page (lot NVR-B2), read its routes on the same origin every ten seconds.
 const demo = !pollCore && params.get("demo") === "1";
 async function pollOnce(): Promise<void> {
@@ -248,9 +260,10 @@ async function pollOnce(): Promise<void> {
   try { setLiveState(await read("/api/nerve-center/ecosystem/live")); } catch { setLiveState(null); }
   try { setGpuStatus(await read("/api/nerve-center/inference/gpu-status")); } catch { setGpuStatus(null); }
   try { setOrbitState(await read("/api/nerve-center/orbits/live")); } catch { setOrbitState(null); }
+  try { setHostInventory(await read("/api/nerve-center/inventory/live")); } catch { setHostInventory(null); }
 }
 if (demo) {
-  const feed = () => { setOrbitState(demoOrbits(Date.now())); setGpuStatus(demoGpus(Date.now())); };
+  const feed = () => { setOrbitState(demoOrbits(Date.now())); setGpuStatus(demoGpus(Date.now())); setHostInventory(sampleInventory(Date.now())); };
   feed();
   window.setInterval(feed, 10_000);
 }
@@ -826,6 +839,15 @@ function openStationCard(by: XRHandedness | "api"): boolean {
 
 /** A module's fiche: what the map knows, plus what is observed now (or says it is not). */
 function moduleCard(id: string): ScreenCard {
+  if (id.startsWith("stack:")) {
+    for (const host of inventory?.hosts ?? []) {
+      const stack = host.stacks.find((entry) => `stack:${entry.id}` === id);
+      if (stack) {
+        const card = stackCard(stack, host);
+        return demo ? { ...card, status: `Démo · ${card.status}` } : card;
+      }
+    }
+  }
   const node = ecoNode(id);
   const liveNode = live.view()?.nodes.find((entry) => entry.id === id);
   const services = ECOSYSTEM_NODES.filter((entry) => entry.host === id && entry.kind === "service").map((entry) => entry.name);
@@ -1523,6 +1545,7 @@ declare global {
       setGpuStatus(value: unknown): boolean;
       /** Core's agentx.orbit-live/v1 payload, or null when unavailable. */
       setOrbitState(value: unknown): boolean;
+      setHostInventory(value: unknown): boolean;
       /** Gestures as calls: dive into the station, come back to the Moon, turn, zoom. */
       dive(): boolean;
       /** Back to the previous view (the Retour button). */
@@ -1571,6 +1594,7 @@ window.graphysxStation = {
     rateNote,
     earth: earth.status(),
     earthMaps: earth.mapWidths(),
+    inventory: inventory ? inventory.hosts.map((host) => ({ id: host.id, stale: host.stale, stacks: host.stacks.length })) : null,
     frozenAt: frozenAt === null ? null : new Date(frozenAt).toISOString(),
     subsolar: { latDeg: Number(subsolar.latDeg.toFixed(3)), lonDeg: Number(subsolar.lonDeg.toFixed(3)) },
     station: { modules: station.moduleIds.length, reactors: station.reactors(), districts: station.districts(), live: live.view()?.status ?? "none", pollCore },
@@ -1606,4 +1630,5 @@ window.graphysxStation = {
   setLiveState,
   setGpuStatus,
   setOrbitState,
+  setHostInventory,
 };

@@ -228,6 +228,32 @@ try {
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(ART, "station-district-ugbrutal.png") });
   await page.evaluate(() => window.graphysxStation.closeSatellite());
+  // Core's live inventory (agentx.host-inventory/v1): one pod per stack, a stack's fiche lists its
+  // containers, a refused answer changes nothing, and no inventory brings the map's services back.
+  const inventory = {
+    contract: "agentx.host-inventory/v1",
+    generatedAt: new Date().toISOString(),
+    hosts: [
+      { id: "ugalien", observedAt: new Date().toISOString(), freshness: "current", stacks: [{ id: "ugalien/ollama", name: "Ollama", kind: "native", state: "online", members: [{ name: "ollama.service", state: "running" }] }] },
+      { id: "ugbrutal", observedAt: new Date().toISOString(), freshness: "current", stacks: [{ id: "ugbrutal/devx", name: "devX", kind: "vm", state: "degraded", members: [{ name: "devX", state: "running" }] }] },
+    ],
+  };
+  assert.equal(await page.evaluate(() => window.graphysxStation.setHostInventory({ contract: "nope" })), false);
+  assert.equal(await page.evaluate((value) => window.graphysxStation.setHostInventory(value), inventory), true);
+  assert.deepEqual(await page.evaluate(() => window.graphysxStation.state().inventory), [{ id: "ugalien", stale: false, stacks: 1 }, { id: "ugbrutal", stale: false, stacks: 1 }]);
+  assert.equal(await page.evaluate(() => window.graphysxStation.openModule("devx")), false, "devX is the inventory's VM now");
+  assert.equal(await page.evaluate(() => window.graphysxStation.openModule("stack:ugbrutal/devx")), true);
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), "module:stack:ugbrutal/devx");
+  await page.evaluate(() => window.graphysxStation.closeSatellite());
+  assert.equal(await page.evaluate(() => window.graphysxStation.openModule("ugalien")), true);
+  await page.waitForFunction(() => window.graphysxStation.state().station.districts.includes("ugalien"), null, { timeout: SMOKE_TIMEOUT });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(ART, "station-district-inventory.png") });
+  await page.evaluate(() => window.graphysxStation.closeSatellite());
+  assert.equal(await page.evaluate(() => window.graphysxStation.setHostInventory(null)), true);
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().inventory), null);
+  assert.equal(await page.evaluate(() => window.graphysxStation.openModule("devx")), true, "the map's devX is back");
+  await page.evaluate(() => window.graphysxStation.closeSatellite());
   assert.equal(await page.evaluate(() => window.graphysxStation.openSatellite("nope")), false);
   // The machine pick turned the view to UGFrank: the zoom and orbit checks start from here.
   const picked = await page.evaluate(() => window.graphysxStation.state().nav);

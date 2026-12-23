@@ -739,3 +739,39 @@ test("the Milky Way turns with the stars and its map puts the galactic centre wh
   assert.deepEqual(milkyWayUv(0, 90), [0.5, 1]);
   assert.equal(milkyWayUv(90, 0)[0], 0.25); // 6h is left of centre.
 });
+
+test("the host inventory is read strictly: one pod per stack, stale hosts unlit, junk dropped", async () => {
+  const { parseHostInventory, sampleInventory, stackCard, stackColour, INVENTORY_CONTRACT } = await importBrowserModule(new URL("../src/station/inventory.ts", import.meta.url));
+  const now = Date.parse("2026-12-23T19:00:00Z");
+  const sample = parseHostInventory({ ok: true, status: "success", data: sampleInventory(now) }, now);
+  assert.deepEqual(sample.hosts.map((host) => [host.id, host.stacks.length, host.stale]), [["ugfrank", 11, false], ["ugalien", 5, false], ["ugbrutal", 1, false]]);
+  assert.equal(sample.hosts[2].stacks[0].kind, "vm");
+  assert.equal(parseHostInventory({ contract: "agentx.other/v1", generatedAt: "2026-12-23T19:00:00Z", hosts: [] }), null);
+  assert.equal(parseHostInventory({ contract: INVENTORY_CONTRACT, hosts: [] }), null, "no generatedAt, no inventory");
+  const messy = parseHostInventory({
+    contract: INVENTORY_CONTRACT,
+    generatedAt: "2026-12-23T19:00:00Z",
+    hosts: [
+      { id: "ugfrank", observedAt: "2026-12-23T18:50:00Z", stacks: [
+        { id: "ugfrank/a", name: "A", kind: "compose", state: "degraded", members: [{ name: "a-1", state: "running", health: "unhealthy" }, { name: "a-2", state: "exited" }, { state: "running" }] },
+        { id: "ugfrank/a", name: "duplicate" },
+        { id: "Not An Id!", name: "bad" },
+        { id: "ugfrank/b", kind: "spaceship", state: "on fire" },
+      ] },
+      { id: "ugfrank", stacks: [] },
+      { id: "somewhere-else", observedAt: "2026-12-23T19:00:00Z", stacks: [] },
+    ],
+  }, now);
+  assert.equal(messy.hosts.length, 1);
+  const [host] = messy.hosts;
+  assert.equal(host.stale, true, "a reading ten minutes old is stale");
+  assert.deepEqual(host.stacks.map((stack) => [stack.id, stack.name, stack.kind, stack.state]), [["ugfrank/a", "A", "compose", "degraded"], ["ugfrank/b", "b", "container", "unknown"]]);
+  assert.equal(host.stacks[0].members.length, 2);
+  assert.equal(stackColour(host.stacks[0], host), "#8e98ad", "stale: not shown as current");
+  assert.equal(stackColour(host.stacks[0], { ...host, stale: false }), "#f5b83d");
+  const card = stackCard(host.stacks[0], { ...host, stale: false });
+  assert.equal(card.title, "A");
+  assert.equal(card.status, "Dégradé");
+  assert.ok(card.lines.includes("1/2 en marche"));
+  assert.ok(card.lines.some((line) => line.startsWith("▲ a-1") && line.includes("malade")));
+});
