@@ -30,13 +30,47 @@ function receipt(location, file, bytes) {
   return bytes;
 }
 
-// TDSLoader already understands the counted 3DS chunks and local matrices. Capture its
-// texture references in memory without browser image loads, then publish the original bytes.
+// TDSLoader understands the counted 3DS chunks and local matrices, but its stock
+// readFaceArray assumes material groups contain consecutive faces. The 3DS chunks
+// actually carry explicit face indices, which are interleaved in the motherboard.
+class IndexedMaterial3dsLoader extends TDSLoader {
+  readMaterialGroup(chunk) {
+    const group = super.readMaterialGroup(chunk);
+    this.sourceGroups.push(group);
+    return group;
+  }
+  readFaceArray(chunk, mesh) {
+    this.sourceGroups = [];
+    super.readFaceArray(chunk, mesh);
+    if (!this.sourceGroups.length) return;
+    const original = Array.from(mesh.geometry.index.array);
+    const ordered = [], assigned = new Set(), bindings = [];
+    mesh.geometry.clearGroups();
+    this.sourceGroups.forEach(({ name, index }, materialIndex) => {
+      const start = ordered.length;
+      for (const face of index) {
+        assert.ok(face * 3 + 2 < original.length && !assigned.has(face), "Invalid or duplicate 3DS material face");
+        assigned.add(face);
+        ordered.push(...original.slice(face * 3, face * 3 + 3));
+      }
+      const count = ordered.length - start;
+      mesh.geometry.addGroup(start, count, materialIndex);
+      bindings.push({ name, faces: index.length, firstFace: index[0], lastFace: index.at(-1),
+        consecutive: index.every((face, i) => face === start / 3 + i),
+        triangleIndexSha256: sha(Buffer.from(JSON.stringify(ordered.slice(start)))) });
+    });
+    assert.equal(assigned.size * 3, original.length, "3DS material face coverage");
+    mesh.geometry.setIndex(ordered);
+    mesh.userData.faceBindings = bindings;
+  }
+}
+
+// Capture texture references in memory without browser image loads.
 function read3ds(bytes) {
   const originalLoad = TextureLoader.prototype.load;
   TextureLoader.prototype.load = function(name) { const texture = new Texture(); texture.name = name; return texture; };
   try {
-    const result = new TDSLoader().parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength), "");
+    const result = new IndexedMaterial3dsLoader().parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength), "");
     result.updateMatrixWorld(true);
     return result;
   } finally { TextureLoader.prototype.load = originalLoad; }
@@ -83,7 +117,7 @@ for (const texture of textures) {
 // Lamp's matched TVM/3DS pair establishes the axis mapping [x,z,-y] for the
 // alternative source 3DS models. Bake each object's local matrix into its vertices.
 async function publish3ds(bytes, url, original, label, availableTextures=[]) {
-  const group = read3ds(bytes), meshes=[], materialRecords=[];
+  const group = read3ds(bytes), meshes=[], materialRecords=[], faceBindings=[];
   const p=new Vector3(), n=new Vector3();
   const convert = (v, result) => result.push(v.x,v.z,-v.y);
   group.traverse(object=>{
@@ -109,11 +143,12 @@ async function publish3ds(bytes, url, original, label, availableTextures=[]) {
     });
     const groups=geometry.groups.length?geometry.groups.map(g=>({start:g.start,count:g.count,materialIndex:g.materialIndex})):[{start:0,count:indices.length,materialIndex:0}];
     assert.equal(groups.reduce((count,g)=>count+g.count,0),indices.length);
+    faceBindings.push({ mesh: object.name, groups: object.userData.faceBindings ?? [] });
     meshes.push({name:object.name,positions,normals,...(uvs.length?{uvs}:{}),indices,groups,materials});
   });
   assert.ok(meshes.length);
   const bounds=meshBounds(meshes.flatMap(mesh=>mesh.positions)), vertices=meshes.reduce((count,m)=>count+m.positions.length/3,0), triangles=meshes.reduce((count,m)=>count+m.indices.length/3,0);
-  await publish("public"+url,{catalog:{label,category:"archive-prop"},provenance:{archiveSource:original,sourceSha256:sha(bytes),coordinateBoundary:"3DS Z-up to Web Y-up [x,z,-y]; original local matrices baked. Lamp TVM/3DS pair verifies the axis mapping.",materialRecords},sourceBounds:bounds,meshCount:meshes.length,vertexCount:vertices,triangleCount:triangles,meshes});
+  await publish("public"+url,{catalog:{label,category:"archive-prop"},provenance:{archiveSource:original,sourceSha256:sha(bytes),coordinateBoundary:"3DS Z-up to Web Y-up [x,z,-y]; original local matrices baked. Lamp TVM/3DS pair verifies the axis mapping.",materialRecords,faceBindings},sourceBounds:bounds,meshCount:meshes.length,vertexCount:vertices,triangleCount:triangles,meshes});
   return {url,assetId:path.basename(url,".json"),source:original,sourceSha256:sha(bytes),vertices,triangles,bounds};
 }
 const board=await publish3ds(Buffer.from(zip["mainboard.3DS"]),"/assets/ports/archive-object-library-mainboard-3ds-v1.json",zipFile+"!mainboard.3DS","ObjectLibrary · carte mère 3DS",textures);

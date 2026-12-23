@@ -11,6 +11,7 @@ export const EARLY_RING_PREFIX = "early-ring-";
 const { placements } = data;
 const reflect = ([x, y, z]: number[]): AgentWorldVector3 => [x, y, -z || 0];
 export const earlyChaseOffset = reflect(data.authoring.chase.offset);
+export const earlyChaseFov = data.authoring.chase.fov;
 const tag = "ballz2015-early";
 const placementTag = (name: string) => [tag, "source-placement", name];
 

@@ -39,13 +39,24 @@ Ring.tvm à `(10i,-397,10i)`, à l’échelle 0,25. `CLBallZ.cpp` crée la coque
 et la bille interne à `(-20,310,225)`, de masse 50 chacune, avec une opacité
 de coque de 0,5 et une échelle interne de 0,8. Le ciel Clearblue est repris.
 Le suivi natif utilisait le décalage `(25,100,30)` et un frustum de 45°.
-La visite utilise une composition éditable et un cadrage ajusté. La
-dynamique de la double bille demeure à qualifier. `UpdateScene` est vide
-et ses commandes sont commentées.
+La visite utilise une composition éditable et un cadrage ajusté.
+`UpdateScene` est vide et ses commandes sont commentées.
+
+**Banc physique ↗ Studio** ouvre aussi l’assemblage RacinX en unités
+natives. Les deux billes restent deux corps indépendants de masse 50 et
+les 101 objets de masse nulle utilisent des enveloppes convexes. Les
+appels de `RacinX/3DObject.cpp` établissent les colliders et
+l’amortissement 0,00001. `Area.cpp` et `Global.cpp` établissent la gravité
+de -9,800908285 et l’activation du moteur physique. **Suivre la bille**
+utilise la translation de la coque, le décalage réfléchi et le frustum de
+45°. L’essai Rapier garde le pas actuel et place les colliders des anneaux
+aux poses visibles, car `SetRingPos` écrit directement les meshes dans
+l’ancien code. Le contact de départ des deux enveloppes concentriques
+et la durée des pas ne sont pas encore mesurés dans TV3D.
 
 Les six paires de médias de `cpp/Release/Media` et `BallZ 2011/Release/Media`
 sont identiques octet pour octet. Le manifeste de
-[sources et poses](../src/content/legacy-ballz-hosts.json) épingle sept fichiers
+[sources et poses](../src/content/legacy-ballz-hosts.json) épingle dix fichiers
 de code, les médias appariés et les écarts des modèles compacts conservés.
 Le Ring.tvm réutilise la conversion à origine native d’Impreza. Les deux
 maillages compacts de la bille ont les mêmes indices natifs et un écart de

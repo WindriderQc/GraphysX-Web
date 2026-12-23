@@ -201,7 +201,10 @@ values. The strict library now displays 49 of the 61 entries.
 
 **Avec variantes** displays 58 entries, including nine identified archive
 variants. MainBoard comes from MainBoard_medPoly.3ds.zip (16,135 vertices,
-23,376 triangles, eight materials and its two maps), fountain.3ds is a
+23,376 triangles, eight materials and its two maps). All eight face lists
+are interleaved in the file. The converter follows the original material
+face indices and retains their hashes; the PCB map uses its 0–1 UV island.
+The fountain.3ds file is a
 five-vertex draft, and seven plant instances use the matching Dominus
 Bush_01 through Bush_04 and tree_green01 X assets. The XML pivots, paths
 and transforms remain attached to each source record. The twelve unconfirmed

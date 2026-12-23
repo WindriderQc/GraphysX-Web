@@ -141,11 +141,13 @@
         "Scaling down gravity allowed the solver to sleep in mid-air; the modern accelerated drop keeps native poses and tests an independent free-fall control.",
         "BallZ2015 Level1.TVM is a distinct study of 460 vertices, 276 triangles and 23 source material slots. Three byte-locked textures bind to its groups. Level.TVM and Level4.TVM match Level.Steps and Level.Slides; the two levelhole exports match the full 528-triangle World1 master.",
         "Anneau.cpp constructs 100 yellow spheres of radius 20. Level.cpp assigns positions (10i, 100-i, 10i) in native world space. The Atmel view includes every marker, the source chase offset and the XYZ speed HUD.",
-        "The legacy Slide1A host loads its own Ball.tvm at the origin and the 100 debug spheres. RacinX loads BallZTrack1, BallShell and BallCtrl at (-20,310,225), opacity 0.5, inner scale 0.8 and 100 original Ring.tvm models at y=-397. Six media pairs are byte identical across the release copies. Both source assemblies open in Studio."
+        "The legacy Slide1A host loads its own Ball.tvm at the origin and the 100 debug spheres. RacinX loads BallZTrack1, BallShell and BallCtrl at (-20,310,225), opacity 0.5, inner scale 0.8 and 100 original Ring.tvm models at y=-397. Six media pairs are byte identical across the release copies. Both source assemblies open in Studio.",
+        "RacinX/3DObject.cpp uses CreateBody with a convex hull and 0.00001 linear and angular damping. Area.cpp and Global.cpp establish active gravity (-9.800908285). A separate native-unit Studio physics bench retains the two mass-50 hulls and 101 static hulls, plus the translation-only 45-degree shell camera."
       ],
       "remaining": [
         "Native input is incomplete. The debug markers have no confirmed pickup or finish rule. Rapier time and camera smoothing remain current adaptations.",
-        "Unhosted studies still have no proven native spawn/camera/objective. StockRoom uses its earlier compact adapted export."
+        "Unhosted studies still have no proven native spawn/camera/objective. StockRoom uses its earlier compact adapted export.",
+        "The RacinX source writes ring mesh transforms directly and does not document body synchronization. The bench places their static hulls at the visible source positions. The 0.0025 elapsed-millisecond multiplier and the initially concentric ball response need native witness measurements; Web uses the current simulation clock."
       ],
       "verification": [
         "test/ballz-tracks.test.mjs",

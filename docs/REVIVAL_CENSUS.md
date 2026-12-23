@@ -633,15 +633,15 @@ Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), 
 
 Source : 5. BallZ world and slide concepts, ligne 135 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** L’assemblage RacinX contient la piste 385/447, BallShell et BallCtrl à (-20,310,225), la coque à 50 %, l’échelle interne 0,8, les 100 Ring.tvm à y=-397 et le ciel Clearblue. Les deux copies Release des modèles concordent. Le Studio conserve tous les objets.
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’assemblage RacinX contient la piste 385/447, BallShell et BallCtrl à (-20,310,225), la coque à 50 %, l’échelle interne 0,8, les 100 Ring.tvm à y=-397 et le ciel Clearblue. Les deux copies Release des modèles concordent. Le Studio conserve tous les objets. Le banc physique ouvre une deuxième composition en unités source avec les deux masses 50, les 101 enveloppes statiques, la gravité et l’amortissement des constructeurs. Le suivi de la coque reprend son décalage et son frustum C++. Studio conserve le banc et ses colliders.
 
-- Archives → Pistes BallZ → BallZ Track 1 → Assemblage d’époque — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
+- Archives → Pistes BallZ → BallZ Track 1 → Assemblage d’époque / Banc physique ↗ Studio — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
 
-À poursuivre : UpdateScene est vide et les commandes sont commentées. Les masses source et le décalage de caméra sont documentés. L’assemblage éditable conserve les poses initiales avec un cadrage Web. La dynamique de la double bille sous Newton reste ouverte.
+À poursuivre : UpdateScene est vide et les commandes sont commentées. Rapier simule les enveloppes convexes dans le banc en unités natives. Le pas TV3D et la réponse du contact des deux corps concentriques restent à mesurer. SetRingPos écrit uniquement les meshes dans le C++; les colliders statiques du banc sont placés aux poses visuelles.
 
-Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-legacy-ballz-hosts.ts](../src/archive-legacy-ballz-hosts.ts), [src/content/legacy-ballz-hosts.json](../src/content/legacy-ballz-hosts.json).
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-legacy-ballz-hosts.ts](../src/archive-legacy-ballz-hosts.ts), [src/content/legacy-ballz-hosts.json](../src/content/legacy-ballz-hosts.json), [src/archive-workbench.ts](../src/archive-workbench.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts).
 
-Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-hosts.mjs](../scripts/smoke-ballz-tracks-hosts.mjs), [vendor-legacy-ballz-hosts.mjs](../scripts/vendor-legacy-ballz-hosts.mjs).
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-hosts.mjs](../scripts/smoke-ballz-tracks-hosts.mjs), [vendor-legacy-ballz-hosts.mjs](../scripts/vendor-legacy-ballz-hosts.mjs), [ballz-tracks.test.mjs](../test/ballz-tracks.test.mjs).
 
 <a id="archive-census-42"></a>
 ## 42. MyWorld

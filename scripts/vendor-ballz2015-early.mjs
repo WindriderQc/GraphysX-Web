@@ -47,6 +47,7 @@ assert.match(text["Anneaux.h"], /XmlSplineRead\("Media\\\\Anneaux\.xml"\)/);
 assert.match(text["3DScenes.cpp"], /Pressedkey == cTV_KEY_R[\s\S]*?clBallZ->clShell->Mesh->GetPosition\(\)[\s\S]*?XmlSplineAddNode\(pos, "Media\\\\Anneaux\.xml"\)/);
 assert.match(text["3DScenes.cpp"], /SetChase\(cTV_3DVECTOR\(0, 0\.3f, -0\.15f\), cTV_3DVECTOR\(0, 0, 0\), 50\)/);
 assert.match(text["Camera.cpp"], /ChaseCamera\(pCameraAim, &EndPos, &LookAtInMesh, fSpeed, true\)/);
+assert.match(text["Camera.cpp"], /SetViewFrustum\(60, 20000, 1\.0f\)/);
 assert.match(text["TV3DMoteur.cpp"], /TiXmlElement NewPoint\("point"\);[\s\S]*?SetDoubleAttribute\("x", vec\.x\)[\s\S]*?SetDoubleAttribute\("y", vec\.y\)[\s\S]*?SetDoubleAttribute\("z", vec\.z\)[\s\S]*?InsertEndChild\(NewPoint\)/);
 const draft = await original(media + "Anneaux.xml", "4211777da68fd841e1a97729cfbbeff3522b453d13cf012227a1c89e3a10197c");
 assert.match(draft.toString("utf8"), /<Spline>\s*<point x=/);
@@ -110,7 +111,7 @@ assert.equal(JSON.parse(await read("public/assets/ports/archive-xml-airplane-lp.
 await publish("src/content/ballz2015-early.json", {
   schema: "graphysx.ballz2015-early/v1", sources, models: records, corridorMatches,
   authoring: { sourceKey: "R", sourceFile: "Media/Anneaux.xml", draftSource: media + "Anneaux.xml",
-    draftSha256: sha(draft), root: "Spline", element: "point", chase: { offset: [0, .3, -.15], speed: 50 } },
+    draftSha256: sha(draft), root: "Spline", element: "point", chase: { offset: [0, .3, -.15], speed: 50, fov: 60 } },
   referenceAlias: "RefCube.TVM", airplane: { source: media + "Airplane/AirplaneLP.TVM", sourceSha256: planeHash },
   placements: {
     formation: { first: [-25, 0, 20], count: 8, spacing: 5, size: 1.5 },

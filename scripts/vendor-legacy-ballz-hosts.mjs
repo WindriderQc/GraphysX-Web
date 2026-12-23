@@ -20,9 +20,10 @@ const code = async relative => {
   sources.push({ path: prefix + relative, sha256: sha(bytes) });
   return bytes.toString("latin1");
 };
-const [legacyBallZ, legacyBall, legacyLevel, legacyRings, rScene, rBall, rRings] = await Promise.all([
+const [legacyBallZ, legacyBall, legacyLevel, legacyRings, rScene, rBall, rRings, rObject, rArea, rGlobal] = await Promise.all([
   code("BallZ.cpp"), code("Ball.cpp"), code("Level.cpp"), code("Anneau.cpp"),
   code("RacinX/3DScenes.h"), code("RacinX/CLBallZ.cpp"), code("RacinX/Anneau.cpp"),
+  code("RacinX/3DObject.cpp"), code("RacinX/Area.cpp"), code("RacinX/Global.cpp"),
 ]);
 sources.sort((a,b)=>a.path.localeCompare(b.path));
 assert.match(legacyBallZ, /LoadLevel\("media\\\\slide1a\.tvm",1\)/i);
@@ -40,6 +41,14 @@ assert.match(rBall, /SetOpacity\(\.5\)/);
 assert.match(rBall, /BallCtrl\.tvm", 0\.8, NULL, cTV_3DVECTOR\(-20,310,225\), true, 50/);
 assert.match(rRings, /stRings\[i\]\.fSize = 0\.25/);
 assert.match(rRings, /new CL3DObject\("media\\\\Ring\.tvm"/i);
+assert.match(rRings, /Ring\.tvm", stRings\[i\]\.fSize, NULL, cTV_3DVECTOR\(0,1000,0\), true, 0\)/);
+assert.match(rRings, /SetColor\(RGBA\(1,1,0,1\),true\)/);
+assert.match(rRings, /SetRingPos[\s\S]*?GetMesh\(\)->SetPosition\(pos\.x, pos\.y, pos\.z\)/);
+assert.match(rObject, /CreateBody\(fMasse\);[\s\S]*?AddMesh\(iPhysicBody, Mesh, cTV_BODY_CONVEXHULL, true\)/);
+assert.match(rObject, /SetDamping\(iPhysicBody,0\.00001, new cTV_3DVECTOR\(0\.00001,0\.00001,0\.00001\)\)/);
+assert.match(rArea, /SetGlobalGravity\(new cTV_3DVECTOR\(0, -9\.800908285f, 0\)\)/);
+assert.match(rArea, /Simulate\(clTV3D->GetTimeElapsed\(\) \* 0\.0025f\)/);
+assert.match(rGlobal, /SetbUSE_TV_PHYSICS\(true\)/);
 
 const media = [];
 async function paired(name, expected) {
@@ -81,6 +90,8 @@ const manifest = {
     "ballz-track1": { id: "archive-racinx-ballz-host", label: "RacinX · BallZ Track 1", track: track.id, trackPosition: [0,0,0],
       ball: { position: [-20,310,225], shell, control },
       rings: { count: 100, first: [0,-397,0], step: [10,0,10], assetId: "archive-racinx-ring", url: ringUrl, nativeBounds: ring.sourceBounds, size: .25 },
+      physics: { active: true, collider: "convex-hull", gravity: [0,-9.800908285,0], damping: .00001,
+        elapsedMultiplier: .0025, ringMass: 0, ringColor: "#ffff00", ringConstructorPosition: [0,1000,0], ringPlacementWrites: "mesh" },
       camera: { initial: [400,300,200], fov: 45, chaseOffset: [25,100,30], smoothing: 100 }, sky: "clearblue" },
   },
 };

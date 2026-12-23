@@ -98,7 +98,7 @@ test('the BallZ2015 Level1 master keeps all 23 material slots and can be opened 
 test('Slide 1A and RacinX retain their distinct constructor assemblies and editable source objects',async()=>{
  const updated=json('public/assets/ports/archive-ballz-tracks-v3.json');
  const evidence=json('src/content/legacy-ballz-hosts.json');
- const {buildLegacyBallzHost}=await importBrowserModule(new URL('../src/archive-legacy-ballz-hosts.ts',import.meta.url));
+ const {buildLegacyBallzHost,buildRacinxPhysics,RACINX_CHASE}=await importBrowserModule(new URL('../src/archive-legacy-ballz-hosts.ts',import.meta.url));
  const published=new Set((await productAssetManifest()).files);
  for(const id of ['slide1a-legacy-active','ballz-track1']){
   const doc=buildLegacyBallzHost(updated,id);validateStoredSceneDefinition(doc);
@@ -126,4 +126,18 @@ test('Slide 1A and RacinX retain their distinct constructor assemblies and edita
   }
  }
  assert.ok(evidence.media.every(entry=>entry.copies.length===2&&entry.sha256.length===64));
+ const physical=buildRacinxPhysics(updated), bodies=physical.entities.filter(entity=>entity.physics);
+ validateStoredSceneDefinition(physical);
+ assert.equal(physical.id,'archive-racinx-ballz-physics');
+ assert.equal(physical.rules,undefined);
+ assert.deepEqual(physical.environment.physics.gravity,[0,-9.800908285,0]);
+ assert.equal(bodies.length,103);
+ assert.ok(bodies.every(entity=>!entity.parentId&&entity.physics.collider==='convex-hull'));
+ assert.equal(bodies.filter(entity=>entity.physics.mode==='static').length,101);
+ const dynamic=bodies.filter(entity=>entity.physics.mode==='dynamic');
+ assert.deepEqual(dynamic.map(e=>e.id),['legacy-host-shell','legacy-host-control']);
+ assert.ok(dynamic.every(e=>e.physics.mass===50&&e.physics.linearDamping===.00001&&e.physics.angularDamping===.00001));
+ assert.deepEqual(dynamic.map(e=>e.transform.position),[[-20,310,-225],[-20,310,-225]]);
+ assert.deepEqual(physical.entities.find(e=>e.id==='legacy-host-ring-100').transform.position,[990,-397,-990]);
+ assert.deepEqual(RACINX_CHASE,{initial:[400,300,-200],offset:[25,100,-30],fov:45});
 });

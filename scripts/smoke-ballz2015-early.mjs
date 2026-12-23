@@ -125,7 +125,7 @@ try {
   await page.waitForFunction(() => {
     const host=window.__GRAPHYSX_HOST__,ball=host.world.getEntityObject("ballz2015-lift-test-driver");
     const pose=ball.getWorldPosition(ball.position.clone()),offset=host.camera.position.clone().sub(pose);
-    return host.orbitTarget.distanceTo(pose)<.005&&Math.hypot(offset.x,offset.y-.3,offset.z-.15)<.005;
+    return host.camera.fov===60&&host.orbitTarget.distanceTo(pose)<.005&&Math.hypot(offset.x,offset.y-.3,offset.z-.15)<.005;
   });
   await drawStudio(page); await page.screenshot({ path: path.join(output, "early-ball-chase.png") });
   await page.click('[data-archive-action="early-follow"]');

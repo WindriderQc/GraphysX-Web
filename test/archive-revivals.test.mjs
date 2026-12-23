@@ -110,6 +110,18 @@ test('ObjectLibrary supplemental media bind the native Lamp and identify alterna
  }
  const board=json('public'+recovery.entries.MainBoard.url);
  assert.deepEqual(new Set(board.meshes.flatMap(m=>m.materials.map(s=>s.textureUrl).filter(Boolean))),new Set(recovery.textures.map(t=>t.url)));
+ const mesh=board.meshes[0],bindings=board.provenance.faceBindings[0].groups;
+ assert.equal(bindings.length,8);
+ assert.ok(bindings.every(binding=>!binding.consecutive));
+ for(const [index,group] of mesh.groups.entries()){
+  const binding=bindings[index];
+  assert.equal(mesh.materials[group.materialIndex].name,binding.name);
+  assert.equal(group.count/3,binding.faces);
+  assert.equal(createHash('sha256').update(JSON.stringify(mesh.indices.slice(group.start,group.start+group.count))).digest('hex'),binding.triangleIndexSha256);
+ }
+ const pcbGroup=mesh.groups[0],pcbUvs=mesh.indices.slice(pcbGroup.start,pcbGroup.start+pcbGroup.count).flatMap(i=>mesh.uvs.slice(i*2,i*2+2));
+ assert.equal(bindings[0].triangleIndexSha256,'844add3c16ca7508910c017da947bee8e5f019c70dd1f46dbc4f39287aff3d72');
+ assert.ok(pcbUvs.every(uv=>uv>=0&&uv<=1),'The mainboard texture faces must use their authored UV island');
 });
 
 test('formerly unsupported binary source files decode every mesh, UV and material binding',()=>{

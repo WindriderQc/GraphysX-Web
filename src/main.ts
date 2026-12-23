@@ -1901,22 +1901,25 @@ if (appParam === "quest3") {
     }
     let welcomeSyncQueued = false;
     let disposeRoom2Camera: (() => void) | undefined;
-    let disposeEarlyWorkbench: (() => void) | undefined;
-    let earlyWorkbenchGeneration = 0;
+    let disposeBallWorkbench: (() => void) | undefined;
+    let ballWorkbenchGeneration = 0;
+    let ballWorkbenchRequested: "ballz2015-early" | "racinx-physics" | null = null;
     host.world.subscribeEvents(event => {
       if (event.type === "world.loaded") {
-        const isEarly = event.data.worldId === "archive-ballz2015-early";
-        if (!isEarly || event.data.reason === "replace") {
-          earlyWorkbenchGeneration++;
-          disposeEarlyWorkbench?.();
-          disposeEarlyWorkbench = undefined;
+        const workbenchId = event.data.worldId === "archive-ballz2015-early" ? "ballz2015-early"
+          : event.data.worldId === "archive-racinx-ballz-physics" ? "racinx-physics" : null;
+        if (ballWorkbenchRequested !== workbenchId || event.data.reason === "replace") {
+          ballWorkbenchGeneration++;
+          disposeBallWorkbench?.();
+          disposeBallWorkbench = undefined;
+          ballWorkbenchRequested = workbenchId;
         }
-        if (isEarly && !disposeEarlyWorkbench) {
-          const generation = earlyWorkbenchGeneration;
+        if (workbenchId && !disposeBallWorkbench) {
+          const generation = ballWorkbenchGeneration, id = event.data.worldId;
           void import("./archive-workbench").then(({ mountArchiveWorkbench }) => {
-            if (!disposeEarlyWorkbench && generation === earlyWorkbenchGeneration &&
-              host.world.getClock().worldId === "archive-ballz2015-early") {
-              disposeEarlyWorkbench = mountArchiveWorkbench(root, host, "ballz2015-early", false);
+            if (!disposeBallWorkbench && generation === ballWorkbenchGeneration &&
+              host.world.getClock().worldId === id) {
+              disposeBallWorkbench = mountArchiveWorkbench(root, host, workbenchId, false);
             }
           }).catch((error: unknown) => showStartupError(root, error));
         }
