@@ -790,3 +790,10 @@ test("skipped passes are the slots between the last run and the next one, a late
   assert.equal(skippedPasses(job(null, "2026-12-23T19:37:14Z", "2026-12-23T19:45:00Z")), null);
   assert.equal(skippedPasses(job(900, null, "2026-12-23T19:45:00Z", false)), null);
 });
+
+test("the fleet clock writes the local time over its hand, midnight as 00", async () => {
+  const { clockWords } = await importBrowserModule(new URL("../src/station/satellites.ts", import.meta.url));
+  const at = new Date(2026, 11, 23, 14, 42, 7).getTime();
+  assert.deepEqual(clockWords(at), { time: "14:42:07", day: "maintenant · mer. 23 déc." });
+  assert.equal(clockWords(new Date(2026, 11, 24, 0, 5, 9).getTime()).time, "00:05:09");
+});
