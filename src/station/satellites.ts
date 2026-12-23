@@ -51,6 +51,8 @@ type Clock = {
   face: Group;
   /** Its rings, by band; a station's clock shows only the ones in use (ninth headset test). */
   rings: Line[];
+  /** The fleet's clock: shows the time it is now over its hand (the station's real-time clock). */
+  setNow?: (nowMs: number) => void;
   dispose: () => void;
 };
 
@@ -154,7 +156,16 @@ function labelTexture(text: string, colour: string): CanvasTexture {
  * A clock's face: its rings, its hand at twelve, and (on the fleet's clock) the bands written
  * along the rings and "maintenant" over the hand. A station's clock is tinted its machine's colour.
  */
-function buildFace(parent: Group, key: string, centre: Vector3, size: ClockSize, fleet: boolean): { face: Group; rings: Line[]; dispose: () => void } {
+const TIME = new Intl.DateTimeFormat("fr-CA", { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+const DAY = new Intl.DateTimeFormat("fr-CA", { weekday: "short", day: "numeric", month: "short" });
+/** The clock's time as written over its hand: "14:42:07" and "maintenant · mer. 23 déc.". */
+export function clockWords(nowMs: number): { time: string; day: string } {
+  const date = new Date(nowMs);
+  const part = (type: string) => TIME.formatToParts(date).find((entry) => entry.type === type)?.value ?? "00";
+  return { time: `${part("hour")}:${part("minute")}:${part("second")}`, day: `maintenant · ${DAY.format(date)}` };
+}
+
+function buildFace(parent: Group, key: string, centre: Vector3, size: ClockSize, fleet: boolean): { face: Group; rings: Line[]; setNow?: (nowMs: number) => void; dispose: () => void } {
   const face = new Group();
   face.name = `Station.Clock:${key}`;
   face.position.copy(centre);
@@ -195,7 +206,39 @@ function buildFace(parent: Group, key: string, centre: Vector3, size: ClockSize,
       disposers.push(() => { texture.dispose(); material.dispose(); });
     };
     CLOCK_RINGS.forEach((ring, index) => label(ring.label, "#f6ecc4", -0.115, ringRadius(index, size) + 0.02));
-    label("maintenant · la flotte", "#fff4cf", 0.11, outer + size.step * 1.6);
+    // Over the hand, the time it is now (ninth headset test: "a clock in the flotilla, the time in
+    // real time"): repainted when the second changes, never more.
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 144;
+    const context = canvas.getContext("2d");
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    const material = new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: FrontSide });
+    const plate = new Mesh(new PlaneGeometry(0.44, 0.124), material);
+    plate.name = "Station.ClockTime";
+    plate.quaternion.setFromRotationMatrix(facing);
+    plate.position.set(0, 0.002, outer + size.step * 2.9);
+    face.add(plate);
+    disposers.push(() => { texture.dispose(); material.dispose(); plate.geometry.dispose(); });
+    let shownSecond = Number.NaN;
+    const setNow = (nowMs: number) => {
+      const second = Math.floor(nowMs / 1000);
+      if (second === shownSecond || !context) return;
+      shownSecond = second;
+      const words = clockWords(nowMs);
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillStyle = "#fff4cf";
+      context.font = "700 76px Inter, system-ui, sans-serif";
+      context.fillText(words.time, canvas.width / 2, 52, canvas.width - 16);
+      context.fillStyle = "#f6ecc4";
+      context.font = "600 32px Inter, system-ui, sans-serif";
+      context.fillText(words.day, canvas.width / 2, 116, canvas.width - 16);
+      texture.needsUpdate = true;
+    };
+    return { face, rings, setNow, dispose: () => { disposers.forEach((dispose) => dispose()); face.removeFromParent(); } };
   }
   return { face, rings, dispose: () => { disposers.forEach((dispose) => dispose()); face.removeFromParent(); } };
 }
@@ -208,8 +251,8 @@ export function createSatellites(stationRoot: Object3D): StationSatellites {
   function fleetClock(): Clock {
     let clock = clocks.get("fleet");
     if (!clock) {
-      const { face, rings, dispose } = buildFace(group, "fleet", FLEET_CENTRE, FLEET_CLOCK, true);
-      clock = { key: "fleet", centre: FLEET_CENTRE.clone(), size: FLEET_CLOCK, scale: 1.4, face, rings, dispose };
+      const { face, rings, setNow, dispose } = buildFace(group, "fleet", FLEET_CENTRE, FLEET_CLOCK, true);
+      clock = { key: "fleet", centre: FLEET_CENTRE.clone(), size: FLEET_CLOCK, scale: 1.4, face, rings, setNow, dispose };
       clocks.set("fleet", clock);
     }
     return clock;
@@ -318,6 +361,7 @@ export function createSatellites(stationRoot: Object3D): StationSatellites {
     },
     tick(seconds, nowMs) {
       clockNow = nowMs;
+      clocks.get("fleet")?.setNow?.(nowMs);
       const order = [...live.keys()].sort();
       const lit = Math.round(reveal * order.length);
       order.forEach((id, index) => { const entry = live.get(id); if (entry) entry.pivot.visible = index < lit; });
