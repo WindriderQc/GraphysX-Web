@@ -5,6 +5,27 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Bibliothèque ObjectLibrary et banc BallZ2015 du 23 décembre 2026
+
+**Archives → Dominus → Bibliothèque** affiche 49 objets sources sur les
+61 lignes XML. Lamp.TVM est retrouvé avec ses 1 875 sommets, 3 567 triangles
+et cinq matières, dont deux translucides. **Avec variantes** affiche 58
+emplacements avec la carte mère 3DS détaillée et texturée, l’étude fountain
+et sept plantes de Dominus. Douze exports exacts restent à établir et seuls
+trois emplacements demeurent vides dans la vue étendue.
+[Manifeste et cheminements](REVIVAL_AND_UX.md#objectlibrary).
+
+Sur **BallZ2015 · le premier banc C++**, on peut suivre la bille, marquer
+sa position actuelle dans le brouillon et télécharger Anneaux.xml. Les
+nouveaux points s’éditent et s’enregistrent dans le Studio. La commande
+reprend le relevé fait par R dans le C++.
+[Source et export](BALLZ2015_EARLY_REVIVAL.md#relevé-des-anneaux).
+
+L’atelier orbital Scene3D et les deux Suzanne utilisent la même dérivation
+alpha des nuages StockRoom que Voie Lactée et le premier banc BallZ2015.
+Leurs planètes restent aux poses statiques du constructeur Scene3D.
+[Atelier](SCENE3D_EDITOR.md).
+
 ## Les assemblages Slide 1A et RacinX
 
 Dans **Archives → Pistes BallZ**, choisir **Slide 1A** ou **BallZ Track 1**,

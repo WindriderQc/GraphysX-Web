@@ -14,7 +14,7 @@ const read=file=>readFileSync(new URL('../'+file,import.meta.url));
 const json=file=>JSON.parse(read(file));
 const source=json('public/assets/ports/archive-playground.json'),dominus=json('public/assets/ports/archive-dominus.json');
 const {buildPlayground,playgroundTerrainCommands}=await importBrowserModule(new URL('../src/archive-playground-scene.ts',import.meta.url));
-const {buildDominus,dominusViewCommands}=await importBrowserModule(new URL('../src/archive-dominus-scene.ts',import.meta.url));
+const {buildDominus,dominusViewCommands,libraryCounts}=await importBrowserModule(new URL('../src/archive-dominus-scene.ts',import.meta.url));
 
 test('complete Playground composition survives bounded v2 storage with original topology',()=>{
  const world=buildPlayground(source);validateStoredSceneDefinition(world);assertMeshSceneBudget(world.entities);
@@ -53,9 +53,23 @@ test('ObjectLibrary shares port edits and preserves all rows through Studio comm
   const record=readXmlSourceRecord(group);
   for(const [key,value] of Object.entries(record))assert.deepEqual(value,row[key]);
   assert.deepEqual(group.transform.position,[row.position[0],row.position[1],-row.position[2] || 0]);
-  if(get(id+'-model'))visible++;else assert.ok(group.tags.includes('library:missing'));
+  const model=get(id+'-model');
+  if(model&&model.visible!==false)visible++;else assert.ok(group.tags.includes('library:missing'));
  }
- assert.equal(visible,48);
+ assert.equal(visible,49);
+ assert.deepEqual(libraryCounts('library'),{source:49,variants:0,missing:12});
+ assert.deepEqual(libraryCounts('variants'),{source:49,variants:9,missing:3});
+ const lamp=get('dominus-source-lamp-model');
+ assert.ok(lamp.tags.includes('library-recovered'));
+ assert.equal(lamp.asset.id,'archive-object-library-lamp-v1');
+ assert.deepEqual(Object.values(lamp.modelMaterialOverrides).map(m=>Math.round(m.opacity*100)),[33,8]);
+ const extended=applyCommands(scene,dominusViewCommands('variants')).definition;
+ validateStoredSceneDefinition(extended);
+ assert.equal(extended.entities.filter(e=>e.tags?.includes('library-variant')&&e.visible).length,9);
+ assert.equal(get('dominus-source-mainboard-model').visible,false);
+ assert.ok(extended.entities.find(e=>e.id==='dominus-source-mainboard-model').visible);
+ const strict=applyCommands(extended,dominusViewCommands('library')).definition;
+ assert.deepEqual(JSON.parse(JSON.stringify(strict.entities)),scene.entities);
  assert.equal(get('dominus-source-ballfloor-model').material.texture.id,'checker');
  assert.equal(get('dominus-source-prisme-model').mesh.indices.length,169*3);
  assert.equal(get('dominus-source-floor').visible,false);
@@ -65,7 +79,7 @@ test('ObjectLibrary shares port edits and preserves all rows through Studio comm
 
 test('all 65 Dominus models and all 28 source pivots remain ordinary editable model entities',()=>{
  const world=buildDominus(dominus);validateStoredSceneDefinition(world);
- assert.equal(world.entities.filter(e=>e.type==='model').length,107);
+ assert.equal(world.entities.filter(e=>e.type==='model').length,117);
  for(const p of dominus.portPlacements){
   const key=p.name.toLowerCase(),group=world.entities.find(e=>e.id==='dominus-source-'+key),mesh=world.entities.find(e=>e.parentId===group.id&&e.type==='model'),record=dominus.models.find(m=>m.id===key);
   assert.deepEqual(group.transform.position,[p.position[0],p.position[1],-p.position[2]]);assert.deepEqual(group.transform.scale,p.scale);
@@ -78,6 +92,24 @@ test('all 65 Dominus models and all 28 source pivots remain ordinary editable mo
  assert.equal(switched.entities.find(e=>e.id==='dominus-source').visible,false);
  assert.equal(switched.entities.find(e=>e.id==='dominus-models').visible,true);
  assert.equal(dominus.models.filter(m=>m.recovery==='decoded-binary-x').length,2);
+});
+
+test('ObjectLibrary supplemental media bind the native Lamp and identify alternate archive exports',async()=>{
+ const recovery=json('src/content/object-library-recovered.json');
+ const manifest=new Set((await productAssetManifest()).files);
+ for(const key of ['Lamp','MainBoard','Fontaine']){
+  const record=recovery.entries[key],model=json('public'+record.url);
+  assert.ok(manifest.has(record.url));
+  assert.equal(model.meshes.reduce((n,m)=>n+m.indices.length/3,0),record.triangles);
+  assert.equal(model.meshes.reduce((n,m)=>n+m.positions.length/3,0),record.vertices);
+  if(key==='Lamp')assert.equal(model.provenance.sourceSha256,recovery.references[0].sha256);
+ }
+ for(const t of recovery.textures){
+  assert.ok(manifest.has(t.url));
+  assert.equal(createHash('sha256').update(read('public'+t.url)).digest('hex'),t.sha256);
+ }
+ const board=json('public'+recovery.entries.MainBoard.url);
+ assert.deepEqual(new Set(board.meshes.flatMap(m=>m.materials.map(s=>s.textureUrl).filter(Boolean))),new Set(recovery.textures.map(t=>t.url)));
 });
 
 test('formerly unsupported binary source files decode every mesh, UV and material binding',()=>{

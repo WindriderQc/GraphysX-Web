@@ -192,9 +192,28 @@ pinned Dominus bytes. The TVMs use the native AirplaneLP mesh and reflected
 Prisme positions with generated normals (empty source normals). Five primitives
 reuse the Scene3D geometry conventions, TwoWay and Damier. Source records survive
 as v2 tags, including mass and material IDs. The editor does not run Newton.
-The 13 unresolved rows retain names, paths and transforms, including the two
-copies of Bushx1. No alternate bush is assigned. The separate 65-model gallery
-is a modern layout.
+The supplemental [recovery manifest](../src/content/object-library-recovered.json)
+pins 11 files in GraphysX and the datalake. Lamp.TVM (1,875 vertices, 3,567
+triangles, five materials) matches the second TVM byte for byte. The Lamp.3DS
+mesh has the same counts, five material names and bounds under the axis
+permutation. The library uses the native TVM pivot, materials and two alpha
+values. The strict library now displays 49 of the 61 entries.
+
+**Avec variantes** displays 58 entries, including nine identified archive
+variants. MainBoard comes from MainBoard_medPoly.3ds.zip (16,135 vertices,
+23,376 triangles, eight materials and its two maps), fountain.3ds is a
+five-vertex draft, and seven plant instances use the matching Dominus
+Bush_01 through Bush_04 and tree_green01 X assets. The XML pivots, paths
+and transforms remain attached to each source record. The twelve unconfirmed
+exact exports are visible as reference records in the strict view. Three
+of these, valve_handle, ArcheChinois and SpaceControlTower, remain empty
+in both views. The separate 65-model gallery retains its inspection layout.
+
+The supplemental vendor reads original inputs and supports a deterministic check.
+
+```powershell
+node scripts/vendor-object-library-recovery.mjs --check --archive=C:/Users/Yanik/codes/GraphysX --datalake=E:/Media/Datalake
+```
 
 The new welcome creation journey is documented in [DNA_CREATION.md](DNA_CREATION.md):
 choose one structural mutation, compare its actual growth and twin-seed physics,

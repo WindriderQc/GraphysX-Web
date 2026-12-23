@@ -1,5 +1,7 @@
 import library from "./content/object-library-placements.json";
+import recovery from "./content/object-library-recovered.json";
 import { sourceRecordTags, xmlPrimitive } from "./archive-xml-worlds-scene";
+import { modelMaterialSlotId } from "./agent-world-model-materials";
 export const libraryEntries = library.entries;
 import { GRAPHYSX_AGENT_WORLD_ASSET_CATALOG } from "./agent-world-asset-catalog";
 import type { AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
@@ -8,9 +10,26 @@ export const DOMINUS_SOURCE_URL = "/assets/ports/archive-dominus.json";
 export const DOMINUS_WORLD_ID = "archive-dominus";
 export type DominusModel = { id: string; name: string; family: string; url: string; source: string; sourceSha256: string; recovery: string; colorKey: boolean; bounds: { min: number[]; max: number[]; size: number[] }; vertices: number; triangles: number };
 export type DominusSource = { schema: string; models: DominusModel[]; textures: { url: string; runtimeColorKey: string | null }[]; portPlacements: { name: string; position: number[]; rotation: number[]; scale: number[] }[]; evidence: { faithful: string[]; adapted: string[]; unestablished: string[] } };
-export type DominusView = "source" | "models" | "library";
-export const dominusRoot = (view: DominusView) => `dominus-${view}`;
+export type DominusView = "source" | "models" | "library" | "variants";
+export const dominusRoot = (view: DominusView) => `dominus-${view === "variants" ? "library" : view}`;
 const tuple = (values: number[]) => values as AgentWorldVector3;
+type SupplementalModel = {
+  relation: "same-model" | "alternate-format" | "alternate-draft" | "alternate-dominus";
+  source: string; modelId?: string; assetId?: string; url?: string;
+  opacities?: {meshName: string; materialName: string; materialIndex: number; opacity: number}[];
+};
+const recovered = recovery.entries as Record<string, SupplementalModel>;
+export const isLibraryView = (view: DominusView) => view === "library" || view === "variants";
+export function libraryAvailability(entry: typeof libraryEntries[number], view: DominusView): "source" | "variant" | "missing" {
+  const supplement = recovered[entry.record.name];
+  if (entry.kind !== "missing" || supplement?.relation === "same-model") return "source";
+  return view === "variants" && supplement ? "variant" : "missing";
+}
+export const libraryCounts = (view: DominusView) => ({
+  source: libraryEntries.filter(entry => libraryAvailability(entry, view) === "source").length,
+  variants: libraryEntries.filter(entry => libraryAvailability(entry, view) === "variant").length,
+  missing: libraryEntries.filter(entry => libraryAvailability(entry, view) === "missing").length,
+});
 
 function modelEntity(model: DominusModel, parentId: string, id: string, fitSize: number, sourcePivot: boolean): AgentWorldEntityDefinition {
   const asset = GRAPHYSX_AGENT_WORLD_ASSET_CATALOG.find(a => a.url === model.url);
@@ -27,19 +46,35 @@ export function buildDominus(source: DominusSource, view: DominusView = "source"
     { id: "dominus-fill", type: "ambient-light", label: "Lumière de visite", material: { color: "#ffffff" }, intensity: 1.35, tags: ["adapted-lighting"] },
     { id: "dominus-key", type: "directional-light", label: "Lumière d’inspection", material: { color: "#ffffff" }, intensity: 2.5, transform: { position: [20, 50, 30] }, tags: ["adapted-lighting"] },
     { id: "dominus-source", type: "group", label: "ObjectLibrary · 28 placements d’origine", visible: view !== "models", tags: ["archive", "source:ObjectLibrary.xml"] },
-    { id: "dominus-library", type: "group", label: "ObjectLibrary · complément de la grille", visible: view === "library", tags: ["archive", "source:ObjectLibrary.xml"] },
+    { id: "dominus-library", type: "group", label: "ObjectLibrary · complément de la grille", visible: isLibraryView(view), tags: ["archive", "source:ObjectLibrary.xml"] },
     { id: "dominus-models", type: "group", label: "65 modèles · galerie d’inspection actuelle", visible: view === "models", tags: ["archive", "adapted:inspection-layout"] },
     { id: "dominus-gallery-floor", parentId: "dominus-models", type: "plane", label: "Fond de galerie adapté", geometry: { width: 65, height: 59 }, transform: { position: [0, -.05, 3.5], rotationDegrees: [-90, 0, 0] }, material: { color: "#d8d9c7", roughness: .95 }, tags: ["adapted:inspection-stage"] },
   ];
   // The port and the full library share the same editable source pivots.
   for (const { record, kind, port, family } of libraryEntries) {
     const key = record.name.toLowerCase(), parentId = "dominus-source-" + key, id = parentId + "-model";
+    const supplement = recovered[record.name], sameModel = supplement?.relation === "same-model";
     const [x,y,z] = record.position, [rx,ry,rz] = record.rotation;
     entities.push({ id: parentId, parentId: port ? "dominus-source" : "dominus-library", type: "group",
-      label: record.name + (kind === "missing" ? " · fichier absent" : " · placement source"),
+      label: record.name + (kind === "missing" && !sameModel ? " · référence source" : " · placement source"),
       transform: { position: [x,y,-z], rotationDegrees: [rx,-ry,-rz], scale: kind === "primitive" ? [1,1,1] : tuple(record.scale) },
-      tags: ["archive", "source:ObjectLibrary.xml", "library:" + kind, "family:" + family, ...sourceRecordTags(record)] });
-    if (kind === "missing") continue;
+      tags: ["archive", "source:ObjectLibrary.xml", "library:" + (sameModel ? "recovered" : kind), "family:" + family, ...sourceRecordTags(record)] });
+    if (kind === "missing") {
+      if (!supplement) continue;
+      let entry: AgentWorldEntityDefinition;
+      if (supplement.modelId) {
+        const model = source.models.find(m => m.id === supplement.modelId)!;
+        entry = modelEntity(model, parentId, id, Math.max(...model.bounds.size), true);
+      } else {
+        entry = { id, parentId, type: "model", asset: { id: supplement.assetId, url: supplement.url, format: "graphysx-mesh-json" },
+          modelMaterialOverrides: Object.fromEntries((supplement.opacities ?? []).map(m => [modelMaterialSlotId(m.meshName,0,m.materialName,m.materialIndex), {opacity:m.opacity}])) };
+      }
+      entry.label = record.name + (sameModel ? " · TVM retrouvé" : " · variante archivée");
+      entry.visible = sameModel || view === "variants";
+      entry.tags = [...new Set([...(entry.tags ?? []), "archive", "source:" + supplement.source, sameModel ? "library-recovered" : "library-variant", supplement.relation])];
+      entities.push(entry);
+      continue;
+    }
     if (kind === "primitive") entities.push(xmlPrimitive(record,id,parentId,record.textureName === "Damier" ? "checker" : "two-way"));
     else if (kind === "dominus") {
       const model = source.models.find(m => m.id === key);
@@ -69,10 +104,12 @@ export function buildDominus(source: DominusSource, view: DominusView = "source"
 }
 
 export function dominusViewCommands(view: DominusView) {
-  return Object.entries({
+  const visibility = {
     "dominus-source": view !== "models",
     "dominus-models": view === "models",
-    "dominus-library": view === "library",
+    "dominus-library": isLibraryView(view),
     "dominus-source-floor": view === "source",
-  }).map(([id, visible]) => ({ op: "update" as const, id, patch: { visible } }));
+    ...Object.fromEntries(Object.entries(recovered).filter(([,item]) => item.relation !== "same-model").map(([name]) => ["dominus-source-"+name.toLowerCase()+"-model",view === "variants"])),
+  };
+  return Object.entries(visibility).map(([id, visible]) => ({ op: "update" as const, id, patch: { visible } }));
 }

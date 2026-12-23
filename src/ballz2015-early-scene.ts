@@ -7,10 +7,37 @@ import { ballz2015FireEntity, ballz2015LiftEntities } from "./ballz2015-host-sce
 import { BALLZ2015_LIFT_TEST_DRIVER, ballz2015LiftJoint } from "./ballz2015-slider";
 
 export const BALLZ2015_EARLY_ID = "archive-ballz2015-early";
+export const EARLY_RING_PREFIX = "early-ring-";
 const { placements } = data;
 const reflect = ([x, y, z]: number[]): AgentWorldVector3 => [x, y, -z || 0];
+export const earlyChaseOffset = reflect(data.authoring.chase.offset);
 const tag = "ballz2015-early";
 const placementTag = (name: string) => [tag, "source-placement", name];
+
+export function earlyRingIndex(id: string): number | null {
+  const suffix = id.startsWith(EARLY_RING_PREFIX) ? id.slice(EARLY_RING_PREFIX.length) : "";
+  return /^\d+$/.test(suffix) && Number.isSafeInteger(Number(suffix)) ? Number(suffix) : null;
+}
+
+export function earlyRingEntity(index: number, position: AgentWorldVector3, recorded = false): AgentWorldEntityDefinition {
+  return {
+    id: EARLY_RING_PREFIX + index, type: "sphere", label: "Anneau " + (index + 1) + (recorded ? " · relevé" : " · XML"),
+    transform: { position }, geometry: { radius: .05 },
+    material: { color: "#ffff00", emissive: "#9e7a00", emissiveIntensity: .35 },
+    tags: [tag, recorded ? "recorded-anneau" : "companion-xml-draft"],
+  };
+}
+
+/** The C++ writer appends point attributes in the native left-handed coordinates. */
+export function encodeEarlyRingXml(points: readonly AgentWorldVector3[]): string {
+  const { root, element } = data.authoring;
+  const body = points.map(point => {
+    if (!point.every(Number.isFinite)) throw new Error("Position d’anneau invalide.");
+    const [x,y,z] = reflect(point);
+    return `    <${element} x="${x}" y="${y}" z="${z}" />`;
+  });
+  return ['<?xml version="1.0" ?>', `<${root}>`, ...body, `</${root}>`, ""].join("\n");
+}
 
 function cube(id: string, label: string, position: number[], size: number, texture: string, mass = 0, color = "#ffffff"): AgentWorldEntityDefinition {
   return {
@@ -126,10 +153,7 @@ export function buildBallz2015Early(): AgentWorldDefinition {
   // The surviving Media/Anneaux.xml from the companion backup is a draft.
   // Keep its 60 original placements visible without assigning a race target.
   for (const [index, point] of rings.find(entry => entry.id === "draft")!.points.entries()) {
-    entities.push({ id: "early-ring-" + index, type: "sphere", label: "Anneau " + (index + 1) + " · XML",
-      transform: { position: reflect(point) }, geometry: { radius: .05 },
-      material: { color: "#ffff00", emissive: "#9e7a00", emissiveIntensity: .35 },
-      tags: [tag, "companion-xml-draft"] });
+    entities.push(earlyRingEntity(index, reflect(point)));
   }
   return {
     schema: "graphysx.agent-world/v2", id: BALLZ2015_EARLY_ID, label: "BallZ2015 · le premier banc C++",

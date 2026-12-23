@@ -1618,7 +1618,7 @@ if (appParam === "quest3") {
               { app: "ring-field", id: "archive-ring-field", label: "Anneaux · les tracés de BallZ", openLabel: "Explorer les anneaux", summary: "Compare le tracé chargé par BallZ2015 et les deux tables XML retrouvées. Cadre chaque anneau puis ouvre le tracé dans le Studio.", meta: "12 sommets OBJ · deux tables XML · positions d’origine" },
               { app: "tracks", id: "archive-ballz-tracks", label: "BallZ · pistes et maquettes retrouvées", openLabel: "Explorer les pistes", summary: "Huit maquettes, dont Level 1 de BallZ2015, leurs vrais matériaux et les deux révisions de Slide 1. Explore, compare, essaie une chute physique puis garde ta version dans le Studio.", meta: "TVM d’origine · poses natives conservées · essai physique actuel distinct" },
               { app: "playground", id: "archive-threejs-playground", label: "Three.js Playground · la scène retrouvée", openLabel: "Explorer le Playground", summary: "L’avion GLB, trois planètes, les sphères déformées et le terrain du projet d’origine. Ajuste les réglages puis ouvre ta version dans le Studio.", meta: "9 fichiers d’origine · 16 réglages · animations et sauvegarde dans le même moteur" },
-              { app: "dominus", id: "archive-dominus", label: "Dominus · les modèles retrouvés", openLabel: "Explorer Dominus", summary: "Explore le port, la bibliothèque de l’éditeur et la galerie des 65 modèles. Emporte la scène dans le Studio.", meta: "Bibliothèque de 61 entrées · 48 objets visibles · 13 emplacements conservés" },
+              { app: "dominus", id: "archive-dominus", label: "Dominus · les modèles retrouvés", openLabel: "Explorer Dominus", summary: "Explore le port, la bibliothèque de l’éditeur et la galerie des 65 modèles. Emporte la scène dans le Studio.", meta: "Bibliothèque de 61 entrées · 49 objets sources · 9 variantes archivées" },
             ] as const).map(entry => ({ ...entry, open: () => {
               const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", entry.app);
               if (explicitStore) destination.searchParams.set("store", explicitStore);
@@ -1676,7 +1676,10 @@ if (appParam === "quest3") {
                 if (entry.world === "ballz2015-early") host.api.pause(true);
                 showroomEnvironment?.(); showroomEnvironment = null;
                 host.applyEnvironment(); enterBrowsedEditor();
-                mountArchiveWorkbench(root, host, entry.world);
+                if (entry.world === "ballz2015-early") {
+                  const { frameBallz2015Early, BALLZ2015_EARLY_ID } = await import("./ballz2015-early-scene");
+                  if (host.mode === "editor" && host.world.getClock().worldId === BALLZ2015_EARLY_ID) frameBallz2015Early(host, "bench");
+                } else mountArchiveWorkbench(root, host, entry.world);
               },
             })),
             // The Math Lab page: a person types the blocks Nestor writes in AgentX and sees the same
@@ -1898,8 +1901,25 @@ if (appParam === "quest3") {
     }
     let welcomeSyncQueued = false;
     let disposeRoom2Camera: (() => void) | undefined;
+    let disposeEarlyWorkbench: (() => void) | undefined;
+    let earlyWorkbenchGeneration = 0;
     host.world.subscribeEvents(event => {
       if (event.type === "world.loaded") {
+        const isEarly = event.data.worldId === "archive-ballz2015-early";
+        if (!isEarly || event.data.reason === "replace") {
+          earlyWorkbenchGeneration++;
+          disposeEarlyWorkbench?.();
+          disposeEarlyWorkbench = undefined;
+        }
+        if (isEarly && !disposeEarlyWorkbench) {
+          const generation = earlyWorkbenchGeneration;
+          void import("./archive-workbench").then(({ mountArchiveWorkbench }) => {
+            if (!disposeEarlyWorkbench && generation === earlyWorkbenchGeneration &&
+              host.world.getClock().worldId === "archive-ballz2015-early") {
+              disposeEarlyWorkbench = mountArchiveWorkbench(root, host, "ballz2015-early", false);
+            }
+          }).catch((error: unknown) => showStartupError(root, error));
+        }
         const isRoom2 = event.data.worldId === "archive-shadow-room2";
         if (!isRoom2 || event.data.reason === "replace") {
           disposeRoom2Camera?.();

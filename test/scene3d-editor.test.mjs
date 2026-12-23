@@ -18,6 +18,8 @@ test("Scene3D retains the editor composition without the gameplay offset or 2015
     ["Moon", [-8,14,-12], 2], ["Mars", [-40,15,-10], 12], ["Venus", [-70,15,-10], 4],
   ]);
   assert.equal(bodies[0].transform.rotationDegrees[2], 23);
+  assert.equal(bodies[1].material.texture.id, "earth-clouds-alpha");
+  assert.equal(bodies[1].material.opacity, undefined);
   assert.ok(bodies.every(e => !e.behaviors));
   const cube = scene.entities.find(e => e.id === "editor-test-cube");
   assert.equal(cube.physics.mass, 2);

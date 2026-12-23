@@ -31,6 +31,7 @@ const sources = [
   ["Archive/bckup/VoieLactee.cpp", "a3210aa58d7f8d77820a0a72f17d1604026d8b3bffe594e7240855bf2a68b963"],
   ["Archive/bckup/3DObject.cpp", "73da67aee5ce41352ac0a9d329eb3a93ebc7abdbf4a9cb0ccee958a1dc04aa9e"],
   ["Archive/bckup/Anneaux.h", "1a2cd6b9bf4834db36787954ded7c6e31d328ff0518a62374c3ca15776ffcfcd"],
+  ["Archive/bckup/Camera.cpp", "fc0737e1d450e2e465c6ed0d7f17effbda4b45aefd163d5c3c486b1a2399f835"],
 ];
 const text = {};
 for (const [file, hash] of sources) text[path.basename(file)] = (await original(file, hash)).toString("latin1");
@@ -43,6 +44,13 @@ assert.ok(!active.includes("World1LevelHole") && !active.includes("Corridor.TVM"
 assert.match(text["3DObject.cpp"], /\/\/Mesh->SetScale\(Scale\.x, Scale\.y, Scale\.z\)/);
 assert.match(text["TV3DMoteur.cpp"], /pos\.y \+ \(NbrEtage - iEtage\)\*BoxSize/);
 assert.match(text["Anneaux.h"], /XmlSplineRead\("Media\\\\Anneaux\.xml"\)/);
+assert.match(text["3DScenes.cpp"], /Pressedkey == cTV_KEY_R[\s\S]*?clBallZ->clShell->Mesh->GetPosition\(\)[\s\S]*?XmlSplineAddNode\(pos, "Media\\\\Anneaux\.xml"\)/);
+assert.match(text["3DScenes.cpp"], /SetChase\(cTV_3DVECTOR\(0, 0\.3f, -0\.15f\), cTV_3DVECTOR\(0, 0, 0\), 50\)/);
+assert.match(text["Camera.cpp"], /ChaseCamera\(pCameraAim, &EndPos, &LookAtInMesh, fSpeed, true\)/);
+assert.match(text["TV3DMoteur.cpp"], /TiXmlElement NewPoint\("point"\);[\s\S]*?SetDoubleAttribute\("x", vec\.x\)[\s\S]*?SetDoubleAttribute\("y", vec\.y\)[\s\S]*?SetDoubleAttribute\("z", vec\.z\)[\s\S]*?InsertEndChild\(NewPoint\)/);
+const draft = await original(media + "Anneaux.xml", "4211777da68fd841e1a97729cfbbeff3522b453d13cf012227a1c89e3a10197c");
+assert.match(draft.toString("utf8"), /<Spline>\s*<point x=/);
+assert.equal([...draft.toString("utf8").matchAll(/<point\s/g)].length, 60);
 assert.match(text["VoieLactee.cpp"], /clMoon->RotateAround\( -0\.003f \* clGlobalVar->fTimeElapsed/);
 
 const textures = [
@@ -101,6 +109,8 @@ assert.equal(JSON.parse(await read("public/assets/ports/archive-xml-airplane-lp.
 
 await publish("src/content/ballz2015-early.json", {
   schema: "graphysx.ballz2015-early/v1", sources, models: records, corridorMatches,
+  authoring: { sourceKey: "R", sourceFile: "Media/Anneaux.xml", draftSource: media + "Anneaux.xml",
+    draftSha256: sha(draft), root: "Spline", element: "point", chase: { offset: [0, .3, -.15], speed: 50 } },
   referenceAlias: "RefCube.TVM", airplane: { source: media + "Airplane/AirplaneLP.TVM", sourceSha256: planeHash },
   placements: {
     formation: { first: [-25, 0, 20], count: 8, spacing: 5, size: 1.5 },
