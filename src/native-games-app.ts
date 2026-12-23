@@ -338,7 +338,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     void choose(selected, scene3dRaceOption(api.rules.get()));
   });
   const unbindStudio = host.bindPresentationStudio(onStudio);
-  const unbindRaceActions = host.bindScene3dRaceActions(() => {
+  const unbindRaceActions = host.bindRaceActions(() => {
     const next = profile()?.next;
     if (!owned() || !isScene3dSuzanne(selected)) return undefined;
     const home = async () => {

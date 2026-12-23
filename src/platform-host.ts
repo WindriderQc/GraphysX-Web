@@ -321,7 +321,7 @@ export class PlatformHost {
   private presentationCameraInitialized = false;
   private presentationRestart: (() => void) | null = null;
   private presentationStudio: (() => void) | null = null;
-  private presentationScene3dRaceActions: BallzPlayOptions["scene3dRaceActions"];
+  private presentationRaceActions: BallzPlayOptions["raceActions"];
   private presentationFov: number | null = null;
   /** The subject's world radius, for camera distances and the aim plane's height. */
   private chaseRadius = 0.5;
@@ -704,9 +704,9 @@ export class PlatformHost {
     this.presentationStudio = action;
     return () => { if (this.presentationStudio === action) this.presentationStudio = null; };
   }
-  bindScene3dRaceActions(action: NonNullable<BallzPlayOptions["scene3dRaceActions"]>): () => void {
-    this.presentationScene3dRaceActions = action;
-    return () => { if (this.presentationScene3dRaceActions === action) this.presentationScene3dRaceActions = undefined; };
+  bindRaceActions(action: NonNullable<BallzPlayOptions["raceActions"]>): () => void {
+    this.presentationRaceActions = action;
+    return () => { if (this.presentationRaceActions === action) this.presentationRaceActions = undefined; };
   }
 
   /** True while a {@link focusOn} move is still easing. */
@@ -1408,7 +1408,7 @@ export class PlatformHost {
           onCameraToggle: () => { this.presentationCameraFree = !this.presentationCameraFree; },
           isFreeCamera: () => this.presentationCameraFree,
           onRestart: () => { if (!this.presentationRestart || !this.api.rules.get()?.presentation) return false; this.presentationRestart(); return true; },
-          scene3dRaceActions: () => this.presentationScene3dRaceActions?.(),
+          raceActions: () => this.presentationRaceActions?.(),
           onStudio: () => { if (this.presentationStudio && this.api.rules.get()?.presentation) this.presentationStudio(); else void this.enterEditor(); },
         })
       : null;

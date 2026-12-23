@@ -5,6 +5,10 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## BallZ · quatre descentes jouables · 2026-12-23
+
+Depuis **Archives → Pistes BallZ → Découvrir les quatre descentes**, enchaîne les terrasses, la combe, les marches et le slalom. Les [défis Web](BALLZ_DESCENTS.md) reprennent les quatre maquettes #37 à #40. Les anneaux, le chrono, les records et les départs sont des adaptations. La galerie conserve ses vues et ses assemblages historiques.
+
 ## Les assemblages Slide 1A et RacinX
 
 Dans **Archives → Pistes BallZ**, choisir **Slide 1A** ou **BallZ Track 1**,

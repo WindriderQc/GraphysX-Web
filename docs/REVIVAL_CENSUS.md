@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-12-22. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2026-12-23. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -573,60 +573,60 @@ Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), 
 
 Source : 5. BallZ world and slide concepts, ligne 131 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Maquette v2 sélectionnable : 792 sommets / 1524 triangles et groupes de matières.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Maquette sélectionnable : 792 sommets / 1524 triangles et groupes de matières. Défi Web « Les terrasses » avec descente sur le maillage, chrono et record.
 
 - Archives → Pistes BallZ → level-slides — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
 
 À poursuivre : Chargeur, pose native, caméra, spawn et objectif non établis.
 
-Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [public/assets/ports/archive-ballz-tracks.json](../public/assets/ports/archive-ballz-tracks.json).
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [public/assets/ports/archive-ballz-tracks-v3.json](../public/assets/ports/archive-ballz-tracks-v3.json), [src/ballz-descents.ts](../src/ballz-descents.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts).
 
-Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs), [ballz-descents.test.mjs](../test/ballz-descents.test.mjs), [smoke-ballz-descents.mjs](../scripts/smoke-ballz-descents.mjs).
 
 <a id="archive-census-38"></a>
 ## 38. Level.Steps
 
 Source : 5. BallZ world and slide concepts, ligne 132 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Maquette v2 sélectionnable : 200 sommets / 120 triangles ; les trois textures herbe, béton et bois sont retrouvées et liées.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Maquette sélectionnable : 200 sommets / 120 triangles, les trois textures herbe, béton et bois sont retrouvées et liées. Défi Web « Les marches » avec virage sur dix volumes ajustés aux marches, chrono et record.
 
 - Archives → Pistes BallZ → level-steps — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
 
 À poursuivre : Chargeur, pose native, spawn, collisions et objectif non établis.
 
-Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [public/assets/ports/archive-ballz-tracks.json](../public/assets/ports/archive-ballz-tracks.json).
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [public/assets/ports/archive-ballz-tracks-v3.json](../public/assets/ports/archive-ballz-tracks-v3.json), [src/ballz-descents.ts](../src/ballz-descents.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts).
 
-Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs), [ballz-descents.test.mjs](../test/ballz-descents.test.mjs), [smoke-ballz-descents.mjs](../scripts/smoke-ballz-descents.mjs).
 
 <a id="archive-census-39"></a>
 ## 39. Slide Bump
 
 Source : 5. BallZ world and slide concepts, ligne 133 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Maquette v2 sélectionnable : 699 sommets / 1456 triangles et topologie originale ; matière nulle remplacée explicitement pour inspection.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Maquette sélectionnable : 699 sommets / 1456 triangles et topologie originale, matière nulle remplacée explicitement pour inspection. Défi Web « La combe » avec descente dans la combe, chrono et record.
 
 - Archives → Pistes BallZ → slide-bump — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
 
 À poursuivre : Chargeur, matériau/pose et règles non établis.
 
-Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [public/assets/ports/archive-ballz-tracks.json](../public/assets/ports/archive-ballz-tracks.json).
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [public/assets/ports/archive-ballz-tracks-v3.json](../public/assets/ports/archive-ballz-tracks-v3.json), [src/ballz-descents.ts](../src/ballz-descents.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts).
 
-Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs), [ballz-descents.test.mjs](../test/ballz-descents.test.mjs), [smoke-ballz-descents.mjs](../scripts/smoke-ballz-descents.mjs).
 
 <a id="archive-census-40"></a>
 ## 40. Slide Bump GridTex
 
 Source : 5. BallZ world and slide concepts, ligne 134 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Maquette v2 sélectionnable : 685 sommets / 1456 triangles et EarthGri.bmp ; réexport UV distinct, pas un doublon à supprimer.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Maquette sélectionnable : 685 sommets / 1456 triangles et EarthGri.bmp, réexport UV distinct, pas un doublon à supprimer. Défi Web « Le slalom » avec trois anneaux décalés sur le réexport UV, chrono et record.
 
 - Archives → Pistes BallZ → slide-bump-gridtex — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
 
 À poursuivre : Chargeur, pose et règles non établis.
 
-Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [public/assets/ports/archive-ballz-tracks.json](../public/assets/ports/archive-ballz-tracks.json).
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [public/assets/ports/archive-ballz-tracks-v3.json](../public/assets/ports/archive-ballz-tracks-v3.json), [src/ballz-descents.ts](../src/ballz-descents.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts).
 
-Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs), [ballz-descents.test.mjs](../test/ballz-descents.test.mjs), [smoke-ballz-descents.mjs](../scripts/smoke-ballz-descents.mjs).
 
 <a id="archive-census-41"></a>
 ## 41. BallZ Track 1
