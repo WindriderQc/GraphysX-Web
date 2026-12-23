@@ -775,3 +775,18 @@ test("the host inventory is read strictly: one pod per stack, stale hosts unlit,
   assert.ok(card.lines.includes("1/2 en marche"));
   assert.ok(card.lines.some((line) => line.startsWith("▲ a-1") && line.includes("malade")));
 });
+
+test("skipped passes are the slots between the last run and the next one, a late run keeping its slot", async () => {
+  const { skippedPasses } = await importBrowserModule(new URL("../src/station/station-data.ts", import.meta.url));
+  const job = (cadenceSeconds, lastRunAt, nextRunAt, observed = true) => ({ observed, cadenceSeconds, lastRunAt, nextRunAt });
+  // archive-mirror on 23 Dec: every 15 min, last ran 06:45, next 19:45.
+  assert.equal(skippedPasses(job(900, "2026-12-23T06:45:40.234Z", "2026-12-23T19:45:00.000Z")), 51);
+  // accounting-delivery: ran at 19:31 for the 19:30 slot, next 19:45.
+  assert.equal(skippedPasses(job(900, "2026-12-23T19:31:02.266Z", "2026-12-23T19:45:00.000Z")), 0);
+  assert.equal(skippedPasses(job(86400, "2026-12-23T08:15:18Z", "2026-12-24T08:15:00Z")), 0);
+  assert.equal(skippedPasses(job(900, "2026-12-23T19:38:00Z", "2026-12-23T19:45:00Z")), 0, "eight minutes late is still its slot");
+  assert.equal(skippedPasses(job(900, "2026-12-23T19:00:00Z", "2026-12-23T19:45:00Z")), 2);
+  assert.equal(skippedPasses(job(60, "2026-12-23T19:37:14Z", null)), null, "no next run: cannot be told");
+  assert.equal(skippedPasses(job(null, "2026-12-23T19:37:14Z", "2026-12-23T19:45:00Z")), null);
+  assert.equal(skippedPasses(job(900, null, "2026-12-23T19:45:00Z", false)), null);
+});

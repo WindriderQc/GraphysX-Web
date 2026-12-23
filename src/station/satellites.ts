@@ -1,11 +1,11 @@
 import {
   BoxGeometry, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, FrontSide, Group, Line, LineBasicMaterial,
   IcosahedronGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, PlaneGeometry,
-  SRGBColorSpace, TetrahedronGeometry, TorusGeometry, Vector3, type Object3D,
+  RingGeometry, SRGBColorSpace, TetrahedronGeometry, TorusGeometry, Vector3, type Object3D,
 } from "three";
 import {
   CLOCK_RINGS, clockRing, clockTarget, FLEET_CLOCK, holdReading, machineShape, RUN_GLOW_MS, ringColour, runGlowMs,
-  ringRadius, satelliteLook, type ClockSize, type OrbitSatellite, type SatelliteLook,
+  ringRadius, satelliteLook, skippedPasses, type ClockSize, type OrbitSatellite, type SatelliteLook,
 } from "./station-data";
 
 /**
@@ -72,6 +72,8 @@ type Live = {
   litAtMs: number | null;
   /** Where the satellite is drawn, in turns (never decreases; it eases toward its target). */
   shownTurns: number | null;
+  /** The dashed ring shown while the job has let passes go by without running. */
+  skipRing: Group;
 };
 
 export interface StationSatellites {
@@ -80,7 +82,7 @@ export interface StationSatellites {
   tick(seconds: number, nowMs: number): void;
   /** The satellites whose own lane is drawn: the ones aimed at or with their card open. */
   trace(ids: ReadonlySet<string>): void;
-  summary(): { count: number; byResult: Record<string, number>; status: string; revealed: number; late: number; flashing: number; clocks: string[] };
+  summary(): { count: number; byResult: Record<string, number>; status: string; revealed: number; late: number; flashing: number; skipping: number; clocks: string[] };
   /** The satellites a pinch can reach, with their positions in world space (fresh each call). */
   targets(): { id: string; satellite: OrbitSatellite; position: Vector3 }[];
   /** Entry scene: the share of satellites lit, 0 to 1, in a stable order. */
@@ -105,6 +107,12 @@ function shapeGeometry(key: string): BufferGeometry {
   return geometry;
 }
 const panelGeometry = new PlaneGeometry(0.05, 0.015);
+// Passes let go by: a dashed ring round the satellite (eight arcs), facing the observer. A gap in
+// the schedule, not a failure: pale, whatever the last result's colour.
+const SKIP_DASHES = 8;
+const skipArc = new RingGeometry(0.032, 0.038, 6, 1, 0, (Math.PI * 2) / SKIP_DASHES * 0.55);
+skipArc.rotateX(Math.PI / 2);
+const skipMaterial = new MeshBasicMaterial({ color: "#d6deef", transparent: true, opacity: 0.75, side: DoubleSide, depthWrite: false });
 /**
  * Lanes (ninth headset test): jobs that share a ring each get an orbit of their own, the same
  * size, tilted "just a little" about a different axis of the face. They read as a sheaf in 3D, no
@@ -236,11 +244,20 @@ export function createSatellites(stationRoot: Object3D): StationSatellites {
     const panel = new Mesh(panelGeometry, panelMaterial);
     panel.rotation.x = Math.PI / 2; // Flat on the face, so its machine's colour shows.
     body.add(new Mesh(shapeGeometry(machineShape(satellite)), material), panel);
+    const skipRing = new Group();
+    skipRing.name = `Satellite.Skipped:${satellite.id}`;
+    for (let dash = 0; dash < SKIP_DASHES; dash += 1) {
+      const arc = new Mesh(skipArc, skipMaterial);
+      arc.rotation.y = (dash / SKIP_DASHES) * Math.PI * 2;
+      skipRing.add(arc);
+    }
+    skipRing.visible = false;
+    body.add(skipRing);
     pivot.add(body);
     return {
       satellite, clock: clock.key, pivot, orbit, body, material, panelMaterial,
       lastRunMs: satellite.lastRunAt ? Date.parse(satellite.lastRunAt) : null,
-      flash: 0, late: false, observedSeenMs: null, litAtMs: null, shownTurns: null,
+      flash: 0, late: false, observedSeenMs: null, litAtMs: null, shownTurns: null, skipRing,
     };
   }
 
@@ -257,6 +274,7 @@ export function createSatellites(stationRoot: Object3D): StationSatellites {
     colour.set(COLOURS[key]);
     entry.material.emissive.copy(colour);
     entry.material.wireframe = key === "unobserved" || key === "stale";
+    entry.skipRing.visible = viewStatus === "available" && (skippedPasses(satellite) ?? 0) > 0;
   }
 
   return {
@@ -404,7 +422,8 @@ export function createSatellites(stationRoot: Object3D): StationSatellites {
         if (entry.late) late += 1;
       }
       const flashing = [...live.values()].filter((entry) => entry.flash > 0).length;
-      return { count: live.size, byResult, status: viewStatus, revealed: reveal, late, flashing, clocks: [...clocks.keys()].sort() };
+      const skipping = [...live.values()].filter((entry) => entry.skipRing.visible).length;
+      return { count: live.size, byResult, status: viewStatus, revealed: reveal, late, flashing, skipping, clocks: [...clocks.keys()].sort() };
     },
     trace(ids) { traced = ids; },
     targets() {

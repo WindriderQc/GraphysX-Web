@@ -821,8 +821,8 @@ function legendCard(): ScreenCard {
       "Midi : le passage. Chaque satellite y revient à l'heure due",
       "Vert-bleu : réussi · rouge : échec · ambre : en retard, raté ou bloqué",
       "Couleur du panneau : la machine · fil de fer : jamais vu",
-      "Réacteur : vitesse = charge, couleur = chaleur",
-      "Jauge violette : VRAM · gris : aucune mesure",
+      "Réacteur : vitesse = charge, couleur = chaleur, jauge = VRAM",
+      "Anneau pointillé : des passages sans exécution",
     ],
   };
 }
