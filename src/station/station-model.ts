@@ -36,7 +36,6 @@ export const FLEET_LAYOUT: Readonly<Record<string, { at: [number, number, number
   ugfrank: { at: [0, 0, 0.3], radius: 0.1, length: 0.42 },
   ugalien: { at: [-1.0, 0, 0.3], radius: 0.095, length: 0.4 },
   ugbrutal: { at: [1.0, 0, 0.3], radius: 0.09, length: 0.36 },
-  devx: { at: [1.0, 0, -0.62], radius: 0.055, length: 0.2 },
 };
 /** The shape built into each machine's hull; jobs on that machine wear the same shape. */
 export const MACHINE_GLYPHS: Readonly<Record<string, string>> = { ugfrank: "■", ugalien: "◆", ugbrutal: "○", devx: "▲", fleet: "●" };
@@ -309,24 +308,22 @@ export function createStationModel(): StationModel {
     ugfrank: keep(new BoxGeometry(0.12, 0.12, 0.08)),
     ugalien: keep(new OctahedronGeometry(0.1)),
     ugbrutal: keep(new TorusGeometry(0.085, 0.024, 12, 36)),
-    devx: keep(new ConeGeometry(0.05, 0.1, 4)),
   };
   crowns.ugalien.scale(1, 1, 1.25);
-  crowns.devx.rotateX(Math.PI / 2);
   crowns.ugfrank.translate(0, 0, 0.03);
   crowns.ugalien.translate(0, 0, 0.1);
-  crowns.devx.translate(0, 0, 0.05);
   const front = (radius: number, z: number) => new Vector3(0, radius + 0.004, z);
   const at = (id: string) => new Vector3(...FLEET_LAYOUT[id].at);
   const station = (id: string, axis: "z" = "z") => {
     const { radius, length } = FLEET_LAYOUT[id];
     const anchor = addModule(id, radius, length, at(id), axis, crowns[id]);
-    addWings(anchor, radius, id === "devx" ? 0.6 : 1);
+    addWings(anchor, radius, 1);
     return anchor;
   };
 
   // UGFrank (services and data, the hub) with its storage drum; UGAlien (local AI) to its left;
-  // UGBrutal to its right, with devX, its VM, docked below.
+  // UGBrutal to its right. devX, its VM, is a pod of UGBrutal's district (no station of its own,
+  // no orbit round it: "je ne mettrai pas d'orbite autour").
   const frank = station("ugfrank");
   addReactors("ugfrank", frank, front(0.1, -0.09), new Vector3(0, 0, 0), 0.1);
   const nas = new Mesh(keep(new CylinderGeometry(0.05, 0.05, 0.1, 24)), hull);
@@ -339,7 +336,6 @@ export function createStationModel(): StationModel {
   addReactors("ugalien", alien, front(0.095, -0.06), new Vector3(0, 0, -0.1), 0.095);
   const brutal = station("ugbrutal");
   addReactors("ugbrutal", brutal, front(0.09, -0.08), new Vector3(0, 0, 0), 0.09);
-  station("devx");
 
   // Districts (the "city" level, 22 Dec): each machine's services as small pods around its
   // station, shown only when the eye comes close ("not from afar": the fleet view stays clean).
@@ -351,8 +347,11 @@ export function createStationModel(): StationModel {
     const podCap = keep(new CylinderGeometry(0.023, 0.023, 0.006, 16));
     podCap.rotateX(Math.PI / 2);
     const nameGeometry = keep(new PlaneGeometry(0.11, 0.11 * 96 / 512));
+    // A virtual machine is a pod in the shape its jobs wear (devX: the tetrahedron ▲).
+    const vmGeometry = keep(new ConeGeometry(0.03, 0.05, 4));
+    vmGeometry.rotateX(Math.PI / 2);
     for (const host of ["ugfrank", "ugalien", "ugbrutal"] as const) {
-      const services = ECOSYSTEM_NODES.filter((node) => node.kind === "service" && node.host === host);
+      const services = ECOSYSTEM_NODES.filter((node) => (node.kind === "service" || node.kind === "vm") && node.host === host);
       const anchor = modules.get(host)?.anchor;
       if (!anchor || services.length === 0) continue;
       const district = new Group();
@@ -368,10 +367,15 @@ export function createStationModel(): StationModel {
         const pod = new Group();
         pod.name = `eco-node:${node.id}`;
         pod.position.set(-Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
-        const body = new Mesh(podGeometry, hull);
-        const cap = new Mesh(podCap, mat(new MeshStandardMaterial({ color: RING_COLOURS[host] ?? "#9aa8be", emissive: RING_COLOURS[host] ?? "#9aa8be", emissiveIntensity: 0.4 })));
-        cap.position.y = 0.026;
-        pod.add(body, cap);
+        if (node.kind === "vm") {
+          const colour = RING_COLOURS[node.id] ?? RING_COLOURS[host] ?? "#9aa8be";
+          pod.add(new Mesh(vmGeometry, mat(new MeshStandardMaterial({ color: colour, emissive: colour, emissiveIntensity: 0.35, roughness: 0.45, metalness: 0.3 }))));
+        } else {
+          const body = new Mesh(podGeometry, hull);
+          const cap = new Mesh(podCap, mat(new MeshStandardMaterial({ color: RING_COLOURS[host] ?? "#9aa8be", emissive: RING_COLOURS[host] ?? "#9aa8be", emissiveIntensity: 0.4 })));
+          cap.position.y = 0.026;
+          pod.add(body, cap);
+        }
         const texture = paintedText([{ text: node.name, font: "700 46px Inter, system-ui, sans-serif", colour: "#f2f6ff" }], 512, 96);
         textures.push(texture);
         const name = new Mesh(nameGeometry, mat(new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false })));
@@ -503,8 +507,6 @@ export function createStationModel(): StationModel {
   // and UGSmall.
   const WIRED: Readonly<Record<string, "main" | "second">> = { ugbrutal: "main", ps5: "main", tv: "main", ugfrank: "second", ugalien: "second", pit: "second", ugsmall: "second" };
   const port = (which: "main" | "second") => (which === "main" ? switchMain : switchSecond);
-  // devX is a VM on UGBrutal: docked, not cabled to a switch.
-  bridge(at("ugbrutal").add(new Vector3(0, 0, -0.18)), at("devx").add(new Vector3(0, 0, 0.1)), 0.01);
 
   // What each switch wires, listed to its right on the board. The hosts are small markers in their
   // shape's colour (their halos stay on the stations); the rest is the kit itself, with its halo.

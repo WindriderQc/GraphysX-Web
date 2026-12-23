@@ -222,6 +222,12 @@ try {
   await page.screenshot({ path: path.join(ART, "station-fiche.png") });
   await page.evaluate(() => window.graphysxStation.closeSatellite());
   assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), null);
+  // devX is a pod of UGBrutal's district now, not a station: opening UGBrutal shows it.
+  assert.equal(await page.evaluate(() => window.graphysxStation.openModule("ugbrutal")), true);
+  await page.waitForFunction(() => window.graphysxStation.state().station.districts.includes("ugbrutal"), null, { timeout: SMOKE_TIMEOUT });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(ART, "station-district-ugbrutal.png") });
+  await page.evaluate(() => window.graphysxStation.closeSatellite());
   assert.equal(await page.evaluate(() => window.graphysxStation.openSatellite("nope")), false);
   // The machine pick turned the view to UGFrank: the zoom and orbit checks start from here.
   const picked = await page.evaluate(() => window.graphysxStation.state().nav);
