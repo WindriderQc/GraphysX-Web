@@ -333,6 +333,16 @@ test("the arrival: the Earth, the Moon beside it, then a flight to the seat that
   assert.equal(nav.home(), true, "« Retour » leads to the seat");
 });
 
+test("a slow hand places the view finely, a frank one keeps its reach", async () => {
+  const { handPrecision, FINE_SHARE } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
+  assert.equal(handPrecision(0), FINE_SHARE);
+  assert.equal(handPrecision(0.05), FINE_SHARE);
+  assert.equal(handPrecision(0.3), 1);
+  assert.equal(handPrecision(2), 1);
+  assert.equal(handPrecision(Infinity), 1);
+  for (let speed = 0; speed < 0.4; speed += 0.01) assert.ok(handPrecision(speed + 0.01) >= handPrecision(speed), "never less for a faster hand");
+});
+
 test("both hands: a turn, a spread and a slide do not leak into one another", () => {
   // What the hands do together counts at the slower hand's pace; one hand alone, or two going
   // opposite ways, slides nothing.

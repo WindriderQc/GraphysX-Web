@@ -60,7 +60,7 @@ import { demoGpus, demoOrbits } from "./station-demo";
 import { createSatelliteScreen, type ScreenCard } from "./satellite-screen";
 import { clearFacing, createNavigator } from "./station-nav";
 import { behindEarth, createEntry, ENTRY_HOLD_SECONDS, ENTRY_SECONDS } from "./station-entry";
-import { ease, holdRole, pairMotion, palmFacesHead, pickByAngle, yawDelta, type AimCandidate } from "./station-gestures";
+import { ease, holdRole, handPrecision, pairMotion, palmFacesHead, pickByAngle, yawDelta, type AimCandidate } from "./station-gestures";
 import { createEcosystemLiveState } from "../ecosystem-live-state";
 import { parseHostInventory, sampleInventory, stackCard, type HostInventory } from "./inventory";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
@@ -1715,10 +1715,13 @@ const deskGaze = new Vector3();
 // Sixth test: a dead start, then too fast. No waiting threshold for turning any more: the
 // turn starts at once and ramps to full speed over the first RAMP_METRES of travel; lower gains;
 // a shorter filter so the view keeps up with the hand.
-const ORBIT_GAIN = 1.15;
+// 24 Dec, live test: "everything is far too sensitive; there was not enough before, now a little too
+// much". Every gain comes down, one hand and both, and a slow hand moves the view finely
+// (handPrecision), so a wide gesture still carries.
+const ORBIT_GAIN = 0.85; // It was 1.15.
 // 24 Dec: "one plane only". Climbing took more than a metre of hand; it now answers like turning does
 // for a hand half a metre away.
-const ORBIT_GAIN_VERTICAL = 2.2; // Radians per metre of hand travel.
+const ORBIT_GAIN_VERTICAL = 1.7; // It was 2.2. Radians per metre of hand travel.
 const SMOOTH_SECONDS = 0.05;
 const RAMP_METRES = 0.05;
 /** A pinch on one of these that moves past a tap turns the view, as on empty space (fifth test). */
@@ -1727,8 +1730,10 @@ const RAMP_METRES = 0.05;
 // the view now; only a tap picks.
 const DRAG_TURNS: ReadonlySet<Hold["mode"]> = new Set(["earth", "station", "iss", "home", "beacon", "satellite", "module", "dock"]);
 // 24 Dec: "pinch and push, it moves back, but far too little, far too slow; it must be much more
-// reactive" (both ways). 20 cm pulled in is now about 3.3 times closer (it was 1.6).
-const PULL_GAIN = 6;
+// reactive" (both ways). 20 cm pulled in was 1.6 times closer, then 3.3; now 2.2.
+const PULL_GAIN = 4;
+/** Both hands spread: 1 would bring the subject closer exactly as much as the hands part. */
+const SPREAD_GAIN = 0.75;
 /**
  * 23 Dec: "no way to move sideways; every axis must be possible, and explained". 24 Dec: "one role
  * per hand". The left hand grabs the world and moves it with the hand, on every axis (sideways, up
@@ -1737,12 +1742,12 @@ const PULL_GAIN = 6;
  * a module up close.
  */
 // 24 Dec, in the headset: "sideways could be more reactive; next to turning or zooming, the move is
-// short". 10 cm of hand now slides what is looked at by about 7 degrees (it was 2).
-const MOVE_GAIN_PER_METRE = 1.2;
-const MOVE_GAIN_MIN = 1;
-/** Toward and away around the fleet: 24 Dec's setting, kept. */
-const DEPTH_GAIN_PER_METRE = 1.05;
-const DEPTH_GAIN_MIN = 3;
+// short". 10 cm of hand slid what is looked at by 2 degrees, then by 7; now by about 4.
+const MOVE_GAIN_PER_METRE = 0.65;
+const MOVE_GAIN_MIN = 0.8;
+/** Toward and away around the fleet. */
+const DEPTH_GAIN_PER_METRE = 0.7;
+const DEPTH_GAIN_MIN = 2;
 const MOVE_LIMIT_SPANS = 3; // The view never wanders further than this from the fleet's centre.
 /** The same limit around the other subjects, in metres. */
 const MOVE_LIMIT_METRES = { earth: EARTH_RADIUS * 2, iss: 12, home: 12, system: EARTH_RADIUS * 12 } as const;
@@ -1784,8 +1789,8 @@ function sideGain(): number {
   return Math.max(MOVE_GAIN_MIN, seen * MOVE_GAIN_PER_METRE);
 }
 /** The left hand: the world follows it, on all three axes, wherever the view is. */
-function moveWithHand(hold: Hold): void {
-  moveDelta.copy(hold.smooth).sub(hold.last);
+function moveWithHand(hold: Hold, precision: number): void {
+  moveDelta.copy(hold.smooth).sub(hold.last).multiplyScalar(precision);
   if (moveDelta.lengthSq() === 0) return;
   const gain = sideGain();
   // In the rig's frame, z is toward and away.
@@ -1800,18 +1805,18 @@ function moveWithHand(hold: Hold): void {
   slidePivot(moveDelta.applyQuaternion(rig.quaternion), -gain);
 }
 /** The right hand: turns around what is looked at, as if grabbing it and spinning it, up to its poles. */
-function turnWithHand(hold: Hold): void {
+function turnWithHand(hold: Hold, precision: number): void {
   const sideways = yawDelta(hold.last, hold.smooth, headPoint);
   const rise = hold.smooth.y - hold.last.y;
   hold.travel = (hold.travel ?? 0) + Math.hypot(sideways * 0.4, rise);
-  const ramp = Math.min(1, hold.travel / RAMP_METRES);
+  const ramp = Math.min(1, hold.travel / RAMP_METRES) * precision;
   nav.orbit(sideways * ORBIT_GAIN * ramp, -rise * ORBIT_GAIN_VERTICAL * ramp);
 }
 /**
  * Both hands: spread them or pull them in to come closer, turn the pair like a wheel lying flat to
  * turn around, raise or lower both to tip over or under, move both sideways to slide.
  */
-function navigateWithBoth(left: Hold, right: Hold): void {
+function navigateWithBoth(left: Hold, right: Hold, precision: number): void {
   const now = pairMotion(left.last, right.last, left.smooth, right.smooth, headPoint);
   twoHands ??= { spread: { travel: 0, on: false }, pull: { travel: 0, on: false }, twist: { travel: 0, on: false }, rise: { travel: 0, on: false }, side: { travel: 0, on: false } };
   for (const part of Object.keys(TWO_HAND_START) as TwoHandPart[]) {
@@ -1820,11 +1825,11 @@ function navigateWithBoth(left: Hold, right: Hold): void {
     if (Math.abs(state.travel) >= TWO_HAND_START[part]) state.on = true;
     if (!state.on) now[part] = 0;
   }
-  nav.zoom(Math.exp(now.spread + now.pull * PULL_GAIN));
-  nav.orbit(-now.twist * ORBIT_GAIN, -now.rise * ORBIT_GAIN_VERTICAL);
+  nav.zoom(Math.exp((now.spread * SPREAD_GAIN + now.pull * PULL_GAIN) * precision));
+  nav.orbit(-now.twist * ORBIT_GAIN * precision, -now.rise * ORBIT_GAIN_VERTICAL * precision);
   if (now.side !== 0) {
     nav.leaveSeat();
-    slidePivot(moveDelta.copy(now.right).multiplyScalar(now.side).applyQuaternion(rig.quaternion), -sideGain());
+    slidePivot(moveDelta.copy(now.right).multiplyScalar(now.side * precision).applyQuaternion(rig.quaternion), -sideGain());
   }
 }
 /** Hands made up by the page's API (smokes, desktop): each slides from one point to another. */
@@ -1890,6 +1895,7 @@ function applyHolds(seconds: number): void {
     }
   }
   headPoint.copy(camera.position);
+  const precisionOf = (hold: Hold) => handPrecision(hold.smooth.distanceTo(hold.last) / Math.max(seconds, 1e-3));
   const left = holds.get("left");
   const right = holds.get("right");
   const both = left?.mode === "turn" && right?.mode === "turn";
@@ -1897,11 +1903,11 @@ function applyHolds(seconds: number): void {
   if (nav.moving()) {
     // A jump is under way: the hands wait.
   } else if (both) {
-    navigateWithBoth(left, right);
+    navigateWithBoth(left, right, Math.max(precisionOf(left), precisionOf(right)));
   } else {
     for (const [handedness, hold] of holds) {
       if (hold.mode !== "turn") continue;
-      if (holdRole(handedness, false) === "move") moveWithHand(hold); else turnWithHand(hold);
+      if (holdRole(handedness, false) === "move") moveWithHand(hold, precisionOf(hold)); else turnWithHand(hold, precisionOf(hold));
     }
   }
   for (const hold of holds.values()) hold.last.copy(hold.smooth);
