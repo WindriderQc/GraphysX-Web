@@ -1,4 +1,4 @@
-import { BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Vector3, type Camera } from "three";
+import { BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, Vector3, type Camera } from "three";
 import { cadenceWords, relativeWords } from "./station-gestures";
 import { clockTarget, machineShape, skippedPasses, type OrbitSatellite } from "./station-data";
 
@@ -60,6 +60,9 @@ export function createSatelliteScreen(): SatelliteScreen {
   const toCamera = new Vector3();
   const cameraPoint = new Vector3();
   const side = new Vector3();
+  /** Up for whoever looks: the rig's, which tips when the view goes over a pole. */
+  const up = new Vector3();
+  const upright = new Quaternion();
   // Sixth headset test: a card that moved with its satellite was hard to read. It is pinned where
   // it opens, with a leader line to its subject.
   let pinnedFor: string | null = null;
@@ -152,6 +155,8 @@ export function createSatelliteScreen(): SatelliteScreen {
       toCamera.copy(subjectPosition).sub(cameraPoint);
       if (toCamera.lengthSq() < 1e-8) toCamera.set(0, 0, -1);
       toCamera.normalize();
+      up.copy(UP);
+      if (camera.parent) up.applyQuaternion(camera.parent.getWorldQuaternion(upright));
       // Placed once per card, and again only when its subject has drifted far from where it was.
       // D1 check, 22 December: "ISS" opens its card as the jump starts; pinned there, the card
       // stayed behind at the seat while the eye flew to the ISS.
@@ -163,10 +168,10 @@ export function createSatelliteScreen(): SatelliteScreen {
         } else {
           // Fifth test: a card in front of its subject hid the orbit and the other satellites.
           // It stands 0.9 m from the eye, down and to the right of the subject's direction.
-          side.crossVectors(toCamera, UP);
+          side.crossVectors(toCamera, up);
           if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
           side.normalize();
-          mesh.position.copy(toCamera).addScaledVector(side, CARD_SIDE).addScaledVector(UP, -CARD_DOWN).normalize()
+          mesh.position.copy(toCamera).addScaledVector(side, CARD_SIDE).addScaledVector(up, -CARD_DOWN).normalize()
             .multiplyScalar(CARD_DISTANCE).add(cameraPoint);
         }
         // The same apparent size wherever it is pinned.
@@ -174,6 +179,7 @@ export function createSatelliteScreen(): SatelliteScreen {
       }
       // Ninth headset test: a card kept the angle it opened with and was read askew once the eye
       // moved. It stays where it is pinned but always turns to face the eye, upright.
+      mesh.up.copy(up);
       mesh.lookAt(cameraPoint);
       mesh.updateMatrixWorld(true);
       local.copy(subjectPosition);

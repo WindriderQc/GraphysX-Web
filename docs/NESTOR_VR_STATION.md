@@ -96,12 +96,17 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
 | Gesture | Effect |
 |---|---|
 | Pinch without moving, on an object | Its fiche (card facing the eye) |
-| One hand, pinch and slide (near the fleet) | Move the world on every axis: sideways, up-down, pull/push = forward/back; scales with distance, max 3 fleet spans; near the fleet, forward/back goes 3 times further than sideways (#332) |
-| Two hands, twist or slide | Turn around the subject |
-| Two hands, spread or close | Zoom |
-| One hand, away from the fleet | Turn around what is looked at (Earth, ISS) |
+| Left hand, pinch and slide | Moves the view on every axis, around any subject: sideways, up-down, pull/push = forward/back; scales with distance. Around the fleet, at most 3 fleet spans; around the Earth, the ISS or home, pull/push changes the distance |
+| Right hand, pinch and slide | Turns around what is looked at, sideways and up-down at once, nearly over the poles; past 43 degrees of height the rig tips (never rolls) so the subject stays ahead |
+| Two hands, spread or close (or pull both) | Zoom, and nothing else |
+| Push past the limit of the ISS or home | Steps back to the whole Earth |
 | Grab an object and pull | Brings it closer (reframes on it); 20 cm of pull bring it 3.3 times closer (#332) |
 | Palm toward the eyes, still, 0.25 s | Meta system gesture (not a pinch) |
+
+A pinch ends when the fingertips have really parted (`PinchHold` in `src/xr/vr-input.ts`: 1.5 cm more
+than at their closest, for 0.1 s), not when the headset first says so, and it survives 0.4 s without
+tracking. The option is the station's only: the throwing games keep the headset's own release. In
+every VR page, the translucent hand stays whole while one or two joints are lost for up to 0.6 s.
 
 Wrist panel (right hand reach, `PANEL_AT (0.44, -0.26, -0.3)`): ← Retour · Station · Terre ·
 Légende · Aide. Fingertip poke; as the finger nears, the button swells and tints inside a lit frame and a ring under
@@ -110,7 +115,7 @@ what is already selected no longer lights when pointed at (#332). « Aide » sho
 the gestures above. The seat on the Moon is the starting view; « Retour » walks back to it.
 
 API for tests and desktop: `window.graphysxStation` (`state()`, `dive()`, `surface()`, `back()`,
-`orbit()`, `zoom()`, `move(right, up, forward)`, `openModule(id)`, `openSatellite(id)`, `help()`,
+`orbit()`, `zoom()`, `move(right, up, forward)`, `dragHand(hand, from, to)` (a made-up pinching hand), `openModule(id)`, `openSatellite(id)`, `help()`,
 `legend()`, `setOrbitState()`, `setHostInventory()`, …).
 
 ## Verification
@@ -133,10 +138,8 @@ The relay of the Milky Way and of the 8K/4K Earth maps is served since 24 Dec (A
 
 ## Open after the 24 Dec headset feedback
 
-- Two hands turn in one plane only: one role per hand (left moves, right turns, both zoom), and an
-  easy way out when pressed against the Earth.
-- The pinch still lets go while the fingers stay closed; the translucent hand falls back to
-  spheres when one joint is lost for a moment.
+- To confirm in the headset: one role per hand (gains, tipping over the poles), the pinch that holds,
+  the hand that stays whole.
 - Network links as fine lit curves that touch their boxes, telling Internet, cable and Wi-Fi apart.
 - The fleet as a wall: spread it in depth; the clock should frame, not smother.
 - Stations: reactors half inside the hull, floating VRAM gauge and GPU labels, wings off axis,

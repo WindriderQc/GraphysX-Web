@@ -4,9 +4,8 @@ import { Vector3 } from "three";
  * Gesture math for the station (lot NVR-C6). Pure: vectors in, numbers out, so the Node tests
  * can check every rule without a headset.
  *
- * - One hand pinching on empty space, moved sideways: the world turns around the observer.
- * - Two hands pinching, moved apart or together: zoom (Earth closer on the Moon; the station
- *   bigger once dived into it).
+ * - One role per hand (24 Dec headset test): the left hand moves the view, the right hand turns it
+ *   around what is looked at, both hands together zoom.
  * - Aim and pinch: the candidate closest to the ray within a generous cone wins (large targets,
  *   a magnet toward the nearest), so a slightly off pinch still lands.
  */
@@ -82,25 +81,12 @@ export function cadenceWords(seconds: number | null): string {
 }
 
 /**
- * Both hands pinching, from one frame to the next (left hand `a`, right hand `b`, positions in
- * the rig's tracking space): how much they spread (zoom), how much the pair turned about the
- * vertical (yaw, like turning a wheel lying flat) and how much its midpoint rose (metres).
- * One gesture carries all three, so zoom and rotation combine.
+ * What a held pinch does. 24 Dec headset test: "one role per hand". Two hands used to turn, climb
+ * and zoom at once, in one plane only, and one hand did different things near the fleet and away.
  */
-export function twoHandStep(previousA: Vector3, previousB: Vector3, a: Vector3, b: Vector3): { scale: number; yaw: number; rise: number } {
-  const before = Math.hypot(previousB.x - previousA.x, previousB.z - previousA.z, previousB.y - previousA.y);
-  const after = Math.hypot(b.x - a.x, b.z - a.z, b.y - a.y);
-  const scale = before > 0.02 && after > 0 ? after / before : 1;
-  const flatBefore = Math.hypot(previousB.x - previousA.x, previousB.z - previousA.z);
-  const flatAfter = Math.hypot(b.x - a.x, b.z - a.z);
-  let yaw = 0;
-  if (flatBefore > 0.08 && flatAfter > 0.08) {
-    yaw = Math.atan2(b.x - a.x, b.z - a.z) - Math.atan2(previousB.x - previousA.x, previousB.z - previousA.z);
-    if (yaw > Math.PI) yaw -= Math.PI * 2;
-    if (yaw < -Math.PI) yaw += Math.PI * 2;
-  }
-  const rise = (a.y + b.y - previousA.y - previousB.y) / 2;
-  return { scale, yaw, rise };
+export function holdRole(handedness: XRHandedness, bothHands: boolean): "move" | "turn" | "zoom" {
+  if (bothHands) return "zoom";
+  return handedness === "left" ? "move" : "turn";
 }
 
 /**
@@ -159,18 +145,4 @@ export function keyAction(key: string): StationKeyAction | null {
     case "Enter": return { kind: "dive" };
     default: return null;
   }
-}
-
-/**
- * One hand: is it pulling or pushing (zoom), or moving across or up (turn)? Tenth headset test:
- * "pushing things away, stepping back, is not easy". A pushing arm also rises a little, and the
- * old rule (a pull twice the sideways travel) locked most pushes into a turn. The larger
- * movement now wins, by a small margin; until then nothing is locked.
- */
-export const ONE_HAND_ZOOM_METRES = 0.035;
-export function oneHandLock(pull: number, side: number, rampMetres: number): "zoom" | "turn" | null {
-  const along = Math.abs(pull);
-  if (along >= ONE_HAND_ZOOM_METRES && along >= side * 1.2) return "zoom";
-  if (side >= rampMetres && side > along * 1.2) return "turn";
-  return null;
 }

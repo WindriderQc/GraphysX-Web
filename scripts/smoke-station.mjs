@@ -32,8 +32,12 @@ const out = {};
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   applySmokeTimeout(page);
-  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
-  page.on("pageerror", (error) => errors.push(String(error)));
+  // Each error says when and on which page it came: a lost WebGL context on leaving a page reads
+  // like a broken shader otherwise.
+  const since = performance.now();
+  const note = (text) => errors.push(`${((performance.now() - since) / 1000).toFixed(1)} s, ${page.url().replace(origin, "")}: ${text}`);
+  page.on("console", (message) => { if (message.type() === "error") note(message.text()); });
+  page.on("pageerror", (error) => note(String(error)));
   page.on("request", (request) => {
     const url = new URL(request.url());
     if (request.url() === ISS_TLE_URL && new URL(page.url()).searchParams.get("live") !== "core") return;
@@ -264,8 +268,8 @@ try {
   await page.evaluate(() => { window.graphysxStation.zoom(0.0001); window.graphysxStation.zoom(1.6); window.graphysxStation.orbit(1.2, 0.3); });
   const zoomed = await page.evaluate(() => window.graphysxStation.state().nav);
   assert.ok(Math.abs(zoomed.distance - limits.max / 1.6) < 1e-9, `zoom from the far cap: ${zoomed.distance}`);
-  // Pitch stays within its limits (-0.6 to 0.75 rad); the approach may already sit near the top.
-  const expectedPitch = Math.min(0.75, Math.max(-0.6, picked.pitch + 0.3));
+  // Pitch goes nearly over the poles (24 Dec: every axis), far beyond this step.
+  const expectedPitch = picked.pitch + 0.3;
   assert.ok(Math.abs(zoomed.yaw - picked.yaw - 1.2) < 1e-9 && Math.abs(zoomed.pitch - expectedPitch) < 1e-9, `orbit around the station ${JSON.stringify({ picked, zoomed })}`);
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(ART, "station-orbited.png") });
@@ -330,8 +334,52 @@ try {
   assert.ok(Math.abs(after.nav.yaw - before.nav.yaw) < 1e-6 && Math.abs(after.nav.distance - before.nav.distance) < 1e-6, "a move does not turn or zoom");
   await page.evaluate(() => window.graphysxStation.move(1000, 0, 0));
   assert.ok(Math.hypot(...(await page.evaluate(() => window.graphysxStation.state().pivot))) <= 7.2 * 3 + 1e-3, "never further than three spans");
+  // 24 Dec: one role per hand, checked with made-up pinching hands. Left moves without turning.
+  const settled = () => page.waitForFunction(() => window.graphysxStation.state().holds === 0 && !window.graphysxStation.state().nav.moving, null, { timeout: SMOKE_TIMEOUT });
+  const navAnd = () => page.evaluate(() => { const { nav, eye, pivot } = window.graphysxStation.state(); return { nav, eye, pivot }; });
+  await page.evaluate(() => window.graphysxStation.back());
+  await settled();
+  assert.equal(await page.evaluate(() => window.graphysxStation.dive()), true);
+  await settled();
+  const start = await navAnd();
+  assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.2, -0.2, -0.4], [0, -0.1, -0.4])), true);
+  await settled();
+  const slid = await navAnd();
+  assert.ok(Math.hypot(...slid.eye.map((value, index) => value - start.eye[index])) > 0.2, "the left hand moves the view");
+  assert.ok(Math.abs(slid.nav.yaw - start.nav.yaw) < 1e-9 && Math.abs(slid.nav.pitch - start.nav.pitch) < 1e-9 && slid.nav.distance === start.nav.distance, "and only moves it");
+  // Right turns, sideways and up at once, without moving the point looked at nor the distance.
+  assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("right", [0.1, 0, -0.4], [0.3, -0.35, -0.3])), true);
+  await settled();
+  const turned = await navAnd();
+  assert.ok(Math.abs(turned.nav.yaw - slid.nav.yaw) > 0.2 && turned.nav.pitch - slid.nav.pitch > 0.5, `the right hand turns on both axes ${JSON.stringify(turned.nav)}`);
+  assert.deepEqual([turned.nav.distance, turned.pivot], [slid.nav.distance, slid.pivot], "and only turns");
+  // Both spread: closer, nothing else.
+  assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.1, -0.2, -0.4], [-0.3, -0.2, -0.4]) && window.graphysxStation.dragHand("right", [0.1, -0.2, -0.4], [0.3, -0.2, -0.4])), true);
+  await settled();
+  const spread = await navAnd();
+  assert.ok(turned.nav.distance / spread.nav.distance > 2, `both hands zoom ${turned.nav.distance} to ${spread.nav.distance}`);
+  assert.ok(Math.abs(spread.nav.yaw - turned.nav.yaw) < 1e-9 && Math.abs(spread.nav.pitch - turned.nav.pitch) < 1e-9, "and only zoom");
+  // Over the pole: the subject stays in the middle of the picture, the horizon tipped, not rolled.
+  await page.evaluate(() => window.graphysxStation.orbit(0, 3));
+  await page.evaluate(() => window.graphysxStation.zoom(0.2));
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(ART, "station-over-the-top.png") });
+  // Pressed against home, pushing with the left hand leaves for the whole Earth.
+  assert.equal(await page.evaluate(() => window.graphysxStation.focusHome()), true);
+  await settled();
+  assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.2, -0.2, -0.3], [-0.2, -0.2, -0.65])), true);
+  await page.waitForFunction(() => window.graphysxStation.state().nav.focus === "earth", null, { timeout: SMOKE_TIMEOUT });
+  await settled();
+  await page.screenshot({ path: path.join(ART, "station-stepped-back.png") });
+  assert.ok((await navAnd()).nav.distance > 48, "the whole globe in view");
+  out.hands = { slid: slid.eye, turned: turned.nav, spread: spread.nav.distance };
+  assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
+  await settled();
+  assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
+  await settled();
   assert.equal(await page.evaluate(() => window.graphysxStation.help()), true);
   assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), "help");
+  await page.screenshot({ path: path.join(ART, "station-help.png") });
   await page.evaluate(() => window.graphysxStation.help());
   assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), null);
   assert.equal(await page.evaluate(() => window.graphysxStation.back()), true, "Retour leaves the moved view");

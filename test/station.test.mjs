@@ -203,8 +203,8 @@ test("Core endpoint labels cannot invalidate the other hosts' GPU readings", () 
 });
 
 // ---------------------------------------------------------------- NVR-C6/C7: gestures and navigation
-const { yawDelta, pinchScale, pickByAngle, ease, relativeWords, cadenceWords, twoHandStep, palmFacesHead } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
-const { createNavigator, DIVE_SECONDS, STATION_DISTANCE, STATION_VIEW, PITCH_MIN, PITCH_MAX, STATION_PITCH_MIN, STATION_PITCH_MAX } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
+const { yawDelta, pinchScale, pickByAngle, ease, relativeWords, cadenceWords, holdRole, palmFacesHead } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
+const { createNavigator, DIVE_SECONDS, STATION_DISTANCE, STATION_VIEW, PITCH_MAX, ORBIT_PITCH_LIMIT, TILT_FROM } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
 
 test("a hand sweeping around the head gives a signed yaw, and none too close to the axis", () => {
   const front = new Vector3(0, 0, -0.4);
@@ -288,18 +288,18 @@ test("orbiting turns around the focus at a constant distance, with pitch capped 
   assert.ok(Math.abs(pose.position.distanceTo(inputs.stationCentre) - STATION_DISTANCE.start) < 1e-9);
   // 24 Dec: the arrival is closer (1.05 spans) and looks down (lift 0.38): the side offset is ~0.9.
   assert.ok(pose.position.x > inputs.stationCentre.x + 0.8, "a quarter turn moves the eye to the side");
-  // Around the station the eye climbs and drops much further than around the Earth.
+  // 24 Dec: every axis, around every subject: the eye goes nearly over the poles.
   nav.orbit(0, 10);
-  assert.equal(nav.snapshot().pitch, STATION_PITCH_MAX);
+  assert.equal(nav.snapshot().pitch, ORBIT_PITCH_LIMIT);
   nav.orbit(0, -10);
-  assert.equal(nav.snapshot().pitch, STATION_PITCH_MIN);
-  assert.ok(STATION_PITCH_MAX > PITCH_MAX && STATION_PITCH_MIN < PITCH_MIN);
+  assert.equal(nav.snapshot().pitch, -ORBIT_PITCH_LIMIT);
+  assert.ok(ORBIT_PITCH_LIMIT > PITCH_MAX && ORBIT_PITCH_LIMIT < Math.PI / 2, "past where a jump arrives, never over the pole");
   assert.equal(nav.focusEarth(pose.position), true);
   nav.settle();
   nav.orbit(0, 10);
-  assert.equal(nav.snapshot().pitch, PITCH_MAX);
+  assert.equal(nav.snapshot().pitch, ORBIT_PITCH_LIMIT);
   nav.orbit(0, -10);
-  assert.equal(nav.snapshot().pitch, PITCH_MIN);
+  assert.equal(nav.snapshot().pitch, -ORBIT_PITCH_LIMIT);
   assert.equal(nav.surface(), true);
   nav.settle();
   pose = nav.update(0.016, inputs);
@@ -404,16 +404,67 @@ test("the ISS's TLE: epoch read from line 1, malformed bodies refused, altitude 
   assert.equal(drawnRadius(6000, 3.2), 3.2, "never below the surface");
 });
 
-test("both hands at once: spread zooms, turning the pair orbits, raising it tilts, all together", () => {
-  const a0 = new Vector3(-0.2, 0, -0.4), b0 = new Vector3(0.2, 0, -0.4);
-  const spread = twoHandStep(a0, b0, new Vector3(-0.3, 0, -0.4), new Vector3(0.3, 0, -0.4));
-  assert.ok(Math.abs(spread.scale - 1.5) < 1e-9 && Math.abs(spread.yaw) < 1e-9 && spread.rise === 0);
-  // Turn the pair a quarter turn clockwise seen from above, while spreading and lifting.
-  const turned = twoHandStep(a0, b0, new Vector3(0, 0.1, -0.1), new Vector3(0, 0.1, -0.7));
-  assert.ok(Math.abs(Math.abs(turned.yaw) - Math.PI / 2) < 1e-9, `yaw ${turned.yaw}`);
-  assert.ok(turned.scale > 1.4 && Math.abs(turned.rise - 0.1) < 1e-9);
-  // Hands nearly on top of each other: no yaw from noise.
-  assert.equal(twoHandStep(new Vector3(0, 0, 0), new Vector3(0.01, 0.2, 0), new Vector3(0, 0, 0), new Vector3(0, 0.2, 0.01)).yaw, 0);
+test("one role per hand: left moves, right turns, both zoom", () => {
+  assert.equal(holdRole("left", false), "move");
+  assert.equal(holdRole("right", false), "turn");
+  assert.equal(holdRole("none", false), "turn");
+  assert.equal(holdRole("left", true), "zoom");
+  assert.equal(holdRole("right", true), "zoom");
+});
+
+test("over a pole the rig tips to keep the subject ahead, and stays level otherwise", () => {
+  const nav = createNavigator({ earthCentre: new Vector3(0, 0, -100), earthRadius: 24 });
+  const inputs = { stationCentre: new Vector3(3, 4, -9) };
+  assert.equal(nav.update(0.016, inputs).tilt, 0, "level at the seat");
+  /** How far below or above the rig's forward axis the subject is, in radians. */
+  const gaze = (pose, subject) => {
+    const local = subject.clone().sub(pose.position).applyAxisAngle(new Vector3(0, 1, 0), -pose.yaw).applyAxisAngle(new Vector3(1, 0, 0), -pose.tilt);
+    return Math.atan2(local.y, -local.z);
+  };
+  nav.orbit(0, TILT_FROM - 0.05);
+  assert.equal(nav.update(0.016, inputs).tilt, 0, "the horizon stays level at an ordinary height");
+  for (const way of [1, -1]) {
+    nav.orbit(0, way * 10);
+    const pose = nav.update(0.016, inputs);
+    assert.ok(Math.abs(Math.abs(pose.tilt) - (ORBIT_PITCH_LIMIT - TILT_FROM)) < 1e-9);
+    assert.ok(Math.abs(gaze(pose, new Vector3(0, 0, -100)) + way * TILT_FROM) < 1e-9, "the head never looks further than TILT_FROM");
+  }
+});
+
+test("the left hand's move shifts the Earth's view, and the eye never enters the globe", () => {
+  const earthCentre = new Vector3(0, 0, -100);
+  const nav = createNavigator({ earthCentre, earthRadius: 24 });
+  const inputs = { stationCentre: new Vector3(), offset: new Vector3() };
+  nav.leaveSeat();
+  const seat = nav.update(0.016, inputs).position.clone();
+  assert.equal(nav.home(), false);
+  assert.ok(seat.length() < 1e-9, "leaving the seat moves nothing");
+  const moved = nav.update(0.016, { ...inputs, offset: new Vector3(5, -2, 0) });
+  assert.ok(moved.position.distanceTo(new Vector3(5, -2, 0)) < 1e-9 && Math.abs(moved.yaw) < 1e-9, "the eye slides without turning");
+  nav.zoom(1e9);
+  const pressed = nav.update(0.016, { ...inputs, offset: new Vector3(0, 0, -20) });
+  assert.ok(pressed.position.distanceTo(earthCentre) >= 24 * 1.04 - 1e-9, "pushed into the ground, it stays above it");
+});
+
+test("stuck by the Earth: pushing past the limit of the ISS or home steps back to the whole Earth", () => {
+  const earthCentre = new Vector3(0, 32, -122);
+  const nav = createNavigator({ earthCentre, earthRadius: 24, issSpan: 1.3 });
+  const inputs = { stationCentre: new Vector3(20, 30, -110), issCentre: new Vector3(10, 40, -100), homeCentre: new Vector3(0, 50, -106) };
+  for (const go of [() => nav.focusIss(new Vector3(), inputs.issCentre), () => nav.focusHome(inputs.homeCentre)]) {
+    assert.equal(go(), true);
+    nav.settle();
+    nav.update(0.016, inputs);
+    const stuckAt = nav.focus();
+    nav.zoom(1e-9);
+    assert.equal(nav.focus(), stuckAt, "first to its own limit");
+    nav.zoom(0.99);
+    assert.equal(nav.focus(), "earth");
+    assert.equal(nav.moving(), true, "an eased jump, not a cut");
+    nav.settle();
+    const eye = nav.update(0.016, inputs).position;
+    assert.ok(eye.distanceTo(earthCentre) > 24 * 2, "far enough to see the globe whole");
+    assert.equal(nav.canGoBack(), true, "Retour comes back to it");
+  }
 });
 
 test("a palm turned to the eyes is the Quest's system gesture, never a navigation pinch", () => {
@@ -673,15 +724,6 @@ test("station: a satellite never stops; it waits for confirmation while it keeps
   // A job every minute pulses: lit half its cadence, not a whole minute.
   assert.equal(runGlowMs(60), 30_000);
   assert.equal(runGlowMs(900), 60_000);
-});
-
-test("tenth headset test: a push that rises a little still steps back", async () => {
-  const { oneHandLock } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
-  assert.equal(oneHandLock(-0.04, 0.02, 0.05), "zoom", "a 4 cm push with 2 cm of rise steps back");
-  assert.equal(oneHandLock(0.05, 0.03, 0.05), "zoom", "a pull toward you comes closer");
-  assert.equal(oneHandLock(0.01, 0.06, 0.05), "turn", "moving across turns");
-  assert.equal(oneHandLock(-0.02, 0.01, 0.05), null, "hand noise locks nothing");
-  assert.equal(oneHandLock(0.05, 0.05, 0.05), null, "an even mix waits for the larger movement");
 });
 
 test("a fenced job shows at once: no held reading masks Core's verdict", async () => {
