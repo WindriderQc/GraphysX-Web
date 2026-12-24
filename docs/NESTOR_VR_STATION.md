@@ -131,7 +131,8 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
 
 Both hands control the observer's own position, not an object (24 Dec). The pace is set as
 the hands grab, by how far what is looked at is (20 cm pulled in cover 44 % of the way), and holds until they let go. The same rule holds round everything, the
-ISS and home included; only the Earth and Moon pair at its true distance keeps being the subject. The left hand moves and the right hand turns, alone.
+ISS and home included; only the Earth and Moon pair at its true distance keeps being the subject. A chosen thing's card comes along with the observer,
+as large however far one backs off (`satellite-screen.ts`), with its line to the thing. The left hand moves and the right hand turns, alone.
 
 With both hands the centre is what the eyes are on as each part of the gesture starts, until the hands let go
 (`turnAboutGaze`): a part of the fleet (its small things too within 5 m), the ISS, the globe or the Moon the gaze falls on, the fleet at large,

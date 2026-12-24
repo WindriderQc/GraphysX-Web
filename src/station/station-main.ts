@@ -1833,6 +1833,16 @@ type FlightSubject = Parameters<typeof nav.turnAbout>[0];
 /** Up close, the small things count too: a job's satellite, a container on the dock (metres). */
 const SMALL_NEAR = 5;
 const ISS_CONE = 0.06;
+/**
+ * The ISS or home itself, not the point a former flight carried along: otherwise its distance never
+ * grew, and backing off to see the ISS's path went on at the pace of the close-up.
+ */
+function turnAboutOwn(kind: "iss" | "home", at: Vector3): boolean {
+  if (!nav.turnAbout(kind, at)) return false;
+  pivotOffset.set(0, 0, 0);
+  pivotFocus = kind;
+  return true;
+}
 function turnAboutGaze(origin: Vector3, direction: Vector3): boolean {
   // Out by the Earth and the Moon at their true distance, the pair is the subject.
   if (nav.moving() || nav.focus() === "system") return false;
@@ -1846,8 +1856,7 @@ function turnAboutGaze(origin: Vector3, direction: Vector3): boolean {
   const focus = nav.focus();
   const own = focus === "iss" || focus === "home" ? subjectAt(focus) : null;
   if (own && (focus === "iss" || focus === "home")) {
-    const at = own.clone().add(pivotOffset);
-    if (at.clone().sub(origin).angleTo(direction) < FLEET_CONE) return nav.turnAbout(focus, at);
+    if (own.clone().sub(origin).angleTo(direction) < FLEET_CONE) return turnAboutOwn(focus, own);
   }
   const maxAngle = wall < Infinity ? GAZE_CONE.globe : GAZE_CONE.sky;
   const parts: AimCandidate[] = [];
@@ -1908,7 +1917,8 @@ function chooseFlightCentre(): void {
     // On a screen the camera always faces the subject: that is what the eyes are on.
     const focus = nav.focus();
     const at = focus === "system" ? null : subjectAt(focus);
-    flying = focus !== "system" && !!at && nav.turnAbout(focus, at.clone().add(pivotOffset));
+    if (at && (focus === "iss" || focus === "home")) flying = turnAboutOwn(focus, at);
+    else flying = focus !== "system" && !!at && nav.turnAbout(focus, at.clone().add(pivotOffset));
     pivotFocus = nav.focus();
   }
   const focus = nav.focus();
@@ -2307,6 +2317,7 @@ window.graphysxStation = {
     pivot: pivotOffset.toArray().map((value) => Number(value.toFixed(3))),
     intro: Number((introElapsed / INTRO_SECONDS).toFixed(3)),
     screen: screen.shown(),
+    screenDegrees: screen.shown() ? Number(screen.apparentDegrees(camera).toFixed(1)) : null,
     screenOpenedBy: screenHeldBy,
     holds: holds.size,
     clouds: { ...cloudState },
