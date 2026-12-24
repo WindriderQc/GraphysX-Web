@@ -12,7 +12,7 @@
  */
 import {
   AdditiveBlending, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, Line, LineBasicMaterial,
-  Mesh, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, BoxGeometry, PlaneGeometry, RingGeometry, SRGBColorSpace, Vector3, type Material,
+  Mesh, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, BoxGeometry, PlaneGeometry, RingGeometry, SRGBColorSpace, TorusGeometry, Vector3, type Material,
 } from "three";
 import { DOCK_LOOK, type RibbonEntry } from "./dock-data";
 
@@ -146,8 +146,9 @@ export function createStationTable(): StationTable {
   [-0.06, 0, 0.06].forEach((x, index) => {
     const machine = new Mesh(keep(new CylinderGeometry(0.012, 0.012, 0.05, 16)), machineMaterial);
     machine.position.set(x, 0.05, 0);
-    const crown = new Mesh(index === 1 ? keep(new OctahedronGeometry(0.014)) : keep(new BoxGeometry(0.02, 0.012, 0.02)), machineMaterial);
-    crown.position.set(x, 0.083, 0);
+    // The same shapes as the fleet, in its order from the seat: UGBrutal, UGFrank, UGAlien.
+    const crown = new Mesh(keep([new TorusGeometry(0.009, 0.0032, 10, 28), new BoxGeometry(0.018, 0.018, 0.018), new OctahedronGeometry(0.0135)][index]), machineMaterial);
+    crown.position.set(x, 0.089, 0);
     const halo = own(new MeshBasicMaterial({ color: "#8e98ad", transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
     haloMaterials.push(halo);
     const ring = new Mesh(keep(new RingGeometry(0.018, 0.024, 24)), halo);

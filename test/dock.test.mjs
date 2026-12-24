@@ -4,6 +4,7 @@ import { importBrowserModule } from "./support/import-browser-module.mjs";
 
 const data = await importBrowserModule(new URL("../src/station/dock-data.ts", import.meta.url));
 const { demoTasks, projectDemo, demoDock } = await importBrowserModule(new URL("../src/station/dock-demo.ts", import.meta.url));
+const { CROWN_CENTRE, CROWN_LEVEL, FLEET_LAYOUT } = await importBrowserModule(new URL("../src/station/station-model.ts", import.meta.url));
 const { pileHeight, tankerBerth, tankerLength } = await importBrowserModule(new URL("../src/station/dock-model.ts", import.meta.url));
 
 const NOW = Date.parse("2026-12-24T15:00:00Z");
@@ -186,6 +187,11 @@ test("dock: every tanker has its own berth, and says what it waits for", () => {
     assert.ok(card.lines.length <= 6 && card.lines.every((line) => line.length <= 56), JSON.stringify(card.lines));
     assert.doesNotMatch(JSON.stringify(card), /action_required|automatic_queue|review_window/);
   }
+});
+
+test("fleet: the three machines' shapes are centred on one level", () => {
+  for (const [id, { at, length }] of Object.entries(FLEET_LAYOUT)) assert.ok(Math.abs(at[2] + length / 2 + 0.006 + CROWN_CENTRE - CROWN_LEVEL) < 1e-9, id);
+  assert.equal(Object.keys(FLEET_LAYOUT).length, 3);
 });
 
 test("dock: card lines wrap on words and never exceed their budget", () => {

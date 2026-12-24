@@ -13,8 +13,8 @@ import { drawLinks, linkCurve, type LinkEnd, type LinkKind, type NetworkLink } f
  * The fleet (eighth headset test, 21 Dec: "one station for three hosts hides which host runs a
  * job"): the AgentX homelab as a flotilla, one station per machine of the dated ecosystem map
  * (src/ecosystem-data.ts, ids `eco-node:<id>`), each with its own solar wings, one reactor per GPU,
- * and its machine's shape built into the hull (a cube crown for UGFrank, a diamond for UGAlien, a
- * collar for UGBrutal) instead of a floating logo. devX, a VM on UGBrutal, is a pod of its district.
+ * and its machine's shape on a short neck over the hull (a cube for UGFrank, a diamond for UGAlien, a
+ * standing ring for UGBrutal), their three centres on one level. devX, a VM on UGBrutal, is a pod of its district.
  * The network is the fleet's own wiring, inside the great clock and under the stations: the
  * Internet's dish, the Fizz router, the Pi-hole gate, two Deco X90 units each with a switch and its
  * Wi-Fi, links of light plugged into the stations' feet and the rest of the kit (station-links.ts); spare hardware stays as dim wireframe pods. Halos carry the live state Core provides
@@ -44,13 +44,25 @@ export const STATION_GPUS: Readonly<Record<string, readonly string[]>> = {
   ugbrutal: ["RTX 5070 Ti"],
 };
 
-/** Where each station sits (model frame) and how big it is. */
+/** A hull's top, over its centre: half its length and its lid. */
+const hullTop = (length: number) => length / 2 + 0.006;
+/** From a hull's top to the centre of its machine's shape, the same for the three. */
+export const CROWN_CENTRE = 0.1;
+/** How high the three shapes stand (model frame): one line across the fleet. */
+export const CROWN_LEVEL = 0.59;
+const standing = (x: number, y: number, radius: number, length: number): { at: [number, number, number]; radius: number; length: number } => (
+  { at: [x, y, CROWN_LEVEL - CROWN_CENTRE - hullTop(length)], radius, length });
+/**
+ * Where each station sits (model frame) and how big it is. 24 December, live test: "the centre of the
+ * logo should be at the same place for the three": the hulls differ in length and stand in depth, so
+ * each one's height follows from the line its shape is on.
+ */
 export const FLEET_LAYOUT: Readonly<Record<string, { at: [number, number, number]; radius: number; length: number }>> = {
-  ugfrank: { at: [0, 0.45, 0.2], radius: 0.1, length: 0.42 },
-  ugalien: { at: [-1.0, -0.5, 0.32], radius: 0.095, length: 0.4 },
-  ugbrutal: { at: [1.0, -0.05, 0.3], radius: 0.09, length: 0.36 },
+  ugfrank: standing(0, 0.45, 0.1, 0.42),
+  ugalien: standing(-1.0, -0.5, 0.095, 0.4),
+  ugbrutal: standing(1.0, -0.05, 0.09, 0.36),
 };
-/** The shape built into each machine's hull; jobs on that machine wear the same shape. */
+/** The shape on top of each machine; jobs on that machine wear the same shape. */
 export const MACHINE_GLYPHS: Readonly<Record<string, string>> = { ugfrank: "■", ugalien: "◆", ugbrutal: "○", devx: "▲", fleet: "●" };
 
 type Module = { id: string; halo: MeshBasicMaterial; anchor: Object3D };
@@ -300,11 +312,16 @@ export function createStationModel(): StationModel {
     }
     const ringTint = RING_COLOURS[id] ?? UNKNOWN;
     if (crown) {
-      // The machine's shape, built into the top of its hull: hull metal with a band of its colour.
+      // The machine's shape, over the top of its hull: hull metal with a band of its colour.
       const accent = mat(new MeshStandardMaterial({ color: "#dfe3ea", emissive: ringTint, emissiveIntensity: 0.55, roughness: 0.4, metalness: 0.4 }));
       const top = new Mesh(crown, accent);
-      top.position.z = length / 2 + 0.006;
-      anchor.add(top);
+      top.position.z = hullTop(length);
+      top.name = `crown:${id}`;
+      // The short neck that carries it: the shape is held by the station, not floating over it.
+      const neck = new Mesh(keep(new CylinderGeometry(0.018, 0.026, 0.045, 24)), dark);
+      neck.rotation.x = Math.PI / 2;
+      neck.position.z = hullTop(length) + 0.0225;
+      anchor.add(top, neck);
       const lid = new Mesh(keep(new CylinderGeometry(radius * 0.98, radius * 1.04, 0.012, 48)), dark);
       lid.rotation.x = Math.PI / 2;
       lid.position.z = length / 2 + 0.002;
@@ -414,16 +431,18 @@ export function createStationModel(): StationModel {
     });
   }
 
+  // 24 Dec, live test: UGBrutal's ring lay flat on its hull, "a flattened torus; with the other two you
+  // really see a 3D shape stand out". It stands up now, facing the observer, no wider than its hull,
+  // and the three shapes are centred on one height (CROWN_CENTRE) and about the same size.
   const crowns: Record<string, BufferGeometry> = {
-    ugfrank: keep(new BoxGeometry(0.12, 0.12, 0.08)),
-    ugalien: keep(new OctahedronGeometry(0.1)),
-    // 24 Dec: "UGBrutal's orange crown is out of line": it overhung the hull. Flush with it now.
-    ugbrutal: keep(new TorusGeometry(0.068, 0.022, 16, 56)),
+    ugfrank: keep(new BoxGeometry(0.135, 0.135, 0.135)),
+    ugalien: keep(new OctahedronGeometry(0.092)),
+    ugbrutal: keep(new TorusGeometry(0.067, 0.023, 20, 64)),
   };
-  crowns.ugalien.scale(1, 1, 1.25);
-  crowns.ugfrank.translate(0, 0, 0.04);
-  crowns.ugalien.translate(0, 0, 0.112);
-  crowns.ugbrutal.translate(0, 0, 0.018);
+  crowns.ugalien.scale(1, 1, 1.15);
+  crowns.ugbrutal.rotateX(Math.PI / 2);
+  crowns.ugfrank.rotateZ(Math.PI / 4); // Edge first: face on, a cube is only a square.
+  for (const crown of Object.values(crowns)) crown.translate(0, 0, CROWN_CENTRE);
   const at = (id: string) => new Vector3(...FLEET_LAYOUT[id].at);
   const station = (id: string, axis: "z" = "z") => {
     const { radius, length } = FLEET_LAYOUT[id];
