@@ -279,6 +279,60 @@ test("the dive takes two eased seconds, darkens the edges, and arrives facing th
   assert.ok(forward.dot(toStation) > 0.9999);
 });
 
+test("the arrival: the Earth, the Moon beside it, then a flight to the seat that never whips the view round", async () => {
+  const { createEntry, behindEarth, ENTRY_HOLD_SECONDS, ENTRY_FLIGHT_SECONDS } = await importBrowserModule(new URL("../src/station/station-entry.ts", import.meta.url));
+  const degrees = 180 / Math.PI;
+  const earth = new Vector3(0, 2.6, -10).normalize().multiplyScalar(100);
+  const moon = new Vector3(-9, -5, -20);
+  const station = new Vector3(-1.5, -1, -11);
+  const entry = createEntry({ earth, earthRadius: 24, moon, seat: new Vector3() });
+  // The first view: the Earth large, the Moon clear of its limb, both within half a screen of the centre.
+  const toEarth = earth.clone().sub(entry.vista), toMoon = moon.clone().sub(entry.vista);
+  const earthDisc = Math.asin(24 / toEarth.length()) * degrees, moonDisc = Math.asin(6.55 / toMoon.length()) * degrees;
+  assert.ok(earthDisc > 18 && earthDisc < 26, `the Earth is ${(earthDisc * 2).toFixed(0)} degrees wide`);
+  assert.ok(toEarth.angleTo(toMoon) * degrees > earthDisc + moonDisc, "the Moon stands beside the Earth, not behind it");
+  assert.ok(entry.gaze(0).angleTo(toEarth) * degrees < 30 && entry.gaze(0).angleTo(toMoon) * degrees < 30);
+  // The Sun starts right behind the Earth.
+  const sun = behindEarth(entry.vista, earth, 700).multiplyScalar(700).sub(entry.vista);
+  assert.ok(sun.angleTo(toEarth) < 1e-6);
+  // The flight: clear of everything, the fleet kept in sight, a gentle turn, and the seat facing ahead.
+  const steps = 360, eye = new Vector3();
+  let last = entry.yaw(0);
+  for (let step = 0; step <= steps; step += 1) {
+    const progress = step / steps;
+    entry.position(progress, eye);
+    assert.ok(eye.distanceTo(earth) > 24 * 1.3 && eye.distanceTo(moon) > 6.55 + 1.2 && eye.distanceTo(station) > 8, `clear at ${progress}`);
+    const turn = Math.abs(entry.yaw(progress) - last) * degrees / (ENTRY_FLIGHT_SECONDS / steps);
+    assert.ok(turn < 27, `${turn.toFixed(1)} degrees a second at ${progress}`);
+    last = entry.yaw(progress);
+    const heading = new Vector3(-Math.sin(last), 0, -Math.cos(last));
+    assert.ok(heading.angleTo(station.clone().sub(eye).setY(0)) * degrees < 35, `the fleet is in sight at ${progress}`);
+  }
+  assert.ok(eye.length() < 1e-9 && Math.abs(last) < 1e-9);
+  // In the navigator: it holds, flies, and ends seated; nothing to go back to.
+  const nav = createNavigator({ earthCentre: earth, earthRadius: 24 });
+  const inputs = { stationCentre: station };
+  nav.enter(entry);
+  let pose = nav.update(ENTRY_HOLD_SECONDS - 0.1, inputs);
+  assert.ok(pose.position.distanceTo(entry.vista) < 1e-9 && pose.entry === 0 && pose.fade === 0);
+  nav.update(ENTRY_FLIGHT_SECONDS / 2, inputs);
+  pose = nav.update(ENTRY_FLIGHT_SECONDS / 2 + 0.2, inputs);
+  assert.deepEqual([pose.home, pose.moving, pose.yaw, pose.position.length(), nav.canGoBack()], [true, false, 0, 0, false]);
+  // Cut short, it reaches the seat in a jump's time; a jump asked meanwhile leaves from where the eye is.
+  nav.enter(entry);
+  nav.update(ENTRY_HOLD_SECONDS + 3, inputs);
+  nav.skipEntry();
+  assert.equal(nav.entering(), false);
+  pose = nav.update(DIVE_SECONDS + 0.01, inputs);
+  assert.ok(pose.home && !pose.moving && pose.position.length() < 1e-9);
+  nav.enter(entry);
+  pose = nav.update(1, inputs);
+  assert.equal(nav.dive(station), true);
+  assert.ok(nav.update(0.001, inputs).position.distanceTo(entry.vista) < 1);
+  assert.equal(nav.back(), true);
+  assert.equal(nav.home(), true, "« Retour » leads to the seat");
+});
+
 test("both hands: a turn, a spread and a slide do not leak into one another", () => {
   // What the hands do together counts at the slower hand's pace; one hand alone, or two going
   // opposite ways, slides nothing.

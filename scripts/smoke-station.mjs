@@ -85,9 +85,17 @@ try {
   assert.ok(passes.next.rise.atMs >= Date.parse("2026-12-20T23:30:00Z") - 1000 && passes.next.rise.atMs < passes.next.set.atMs, "the next pass is ahead");
   // Entry scene (lot NVR-C7): it starts in the dark and ends; a capture mid-way for the eye.
   assert.ok(first.intro < 1, `the entry scene is playing (${first.intro})`);
-  await page.waitForFunction(() => window.graphysxStation.state().intro >= 0.45, null, { timeout: SMOKE_TIMEOUT });
+  // It opens on the whole scene, far beyond the Earth, holds, then flies to the seat.
+  assert.equal(first.nav.entering, true);
+  assert.ok(Math.hypot(...first.eye) > 100, `the first view is far from the seat (${first.eye})`);
+  await page.waitForFunction(() => window.graphysxStation.state().intro >= 0.3, null, { timeout: SMOKE_TIMEOUT });
   await page.screenshot({ path: path.join(ART, "station-intro.png") });
-  await page.waitForFunction(() => window.graphysxStation.state().intro >= 1, null, { timeout: SMOKE_TIMEOUT });
+  await page.waitForFunction(() => window.graphysxStation.state().intro >= 0.75, null, { timeout: SMOKE_TIMEOUT });
+  await page.screenshot({ path: path.join(ART, "station-intro-flight.png") });
+  await page.waitForFunction(() => window.graphysxStation.state().intro >= 1 && !window.graphysxStation.state().nav.moving, null, { timeout: SMOKE_TIMEOUT });
+  const landed = await page.evaluate(() => window.graphysxStation.state());
+  assert.equal(landed.nav.home, true, "the arrival ends at the seat");
+  assert.ok(Math.hypot(...landed.eye) < 0.001);
   await page.waitForFunction(() => window.graphysxStation.state().earth !== "loading", null, { timeout: SMOKE_TIMEOUT });
   // The HD surface (NASA Blue Marble 8K day, Black Marble 4K night), not the recovered fallback.
   assert.deepEqual(await page.evaluate(() => window.graphysxStation.state().earthMaps), { day: 8192, night: 4096 });

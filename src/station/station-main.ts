@@ -23,9 +23,11 @@
  *   zoom (capped); aim and pinch the station from the Moon to dive into it, the Moon beacon from
  *   the station to come back; pinch a satellite and hold to read its screen, release to close.
  *   Controllers do the same with the trigger. Every gesture is also a `graphysxStation` call.
- * - NVR-C7: the entry. Black, the Sun rises behind the Earth, the satellites light one by one,
- *   in eight seconds, replayed on entering the headset (`?intro=0` skips it). The dive lasts two
- *   seconds, eased, with the edges of the view darkened while moving.
+ * - NVR-C7: the entry (station-entry.ts). Black, then the Earth's night side with the Sun coming
+ *   out from behind it, the Milky Way and the Moon with the fleet; the eye then flies to the seat
+ *   while the satellites light one by one. Replayed on entering the headset, cut short by any
+ *   gesture (`?intro=0` skips it). The dive lasts two seconds, eased, with the edges of the view
+ *   darkened while moving.
  * - NVR-B3 (scene side): with `?live=core` the clouds are Core's dated map (`/api/station/clouds`),
  *   checked every ten minutes, shown with its date and "Contains modified EUMETSAT data"; until
  *   then, and whenever Core has none, the fixed map stays and says so.
@@ -57,6 +59,7 @@ import { createSatellites } from "./satellites";
 import { demoGpus, demoOrbits } from "./station-demo";
 import { createSatelliteScreen, type ScreenCard } from "./satellite-screen";
 import { clearFacing, createNavigator } from "./station-nav";
+import { behindEarth, createEntry, ENTRY_HOLD_SECONDS, ENTRY_SECONDS } from "./station-entry";
 import { ease, holdRole, pairMotion, palmFacesHead, pickByAngle, yawDelta, type AimCandidate } from "./station-gestures";
 import { createEcosystemLiveState } from "../ecosystem-live-state";
 import { parseHostInventory, sampleInventory, stackCard, type HostInventory } from "./inventory";
@@ -104,8 +107,6 @@ rig.add(camera);
 // The Sun keeps one direction in the scene: from the left, a little above the horizon, so the
 // Earth shows its terminator and its night side to the observer.
 const SUN_DIRECTION = new Vector3(-1, 0.2, 0.06).normalize();
-// Entry scene: the Sun starts hidden behind the Earth and rises past its left limb.
-const SUN_BEHIND_EARTH = new Vector3(-0.08, 0.24, -1).normalize();
 const sunNow = SUN_DIRECTION.clone();
 scene.add(new HemisphereLight("#8aa2d8", "#0a0a0c", 0.18));
 const sunlight = new DirectionalLight("#fff3e2", 2.6);
@@ -585,42 +586,37 @@ veil.renderOrder = 1000;
 veil.frustumCulled = false;
 camera.add(veil);
 
-const INTRO_SECONDS = 8;
-const introWanted = params.get("intro") !== "0";
+const INTRO_SECONDS = ENTRY_SECONDS;
+// Reduced motion: no flight, the seat at once.
+const introWanted = params.get("intro") !== "0" && !reducedMotion;
 let introElapsed = introWanted ? 0 : INTRO_SECONDS;
-// D1, first headset test: the entry wanted "a slight camera move, a framing closer to the
-// station". It opens on the station while the Sun rises and the satellites light, then the usual
-// two-second jump (edges darkened, comfort-tested) brings the eye back to the seat. Any gesture
-// during the entry keeps the viewer where they are.
-const INTRO_RETURN_AT = 7.6;
-let introReturn = false;
+// 24 Dec, live test: the entry opened on the station; it now opens on the whole scene, the Earth
+// first, and the eye travels to the seat. Any gesture cuts it short (two seconds to the seat).
+const entry = createEntry({ earth: earthCentre, earthRadius: EARTH_RADIUS, moon: MOON_CENTRE, seat: new Vector3() });
+const SUN_FAR = 700;
+/** Hidden behind the Earth from the first view: the Sun comes out past its limb, to its real place. */
+const SUN_BEHIND_EARTH = behindEarth(entry.vista, earthCentre, SUN_FAR);
 function restartIntro(): void {
   if (!introWanted) return;
   introElapsed = 0;
-  introReturn = !viewStation;
-  if (introReturn) {
-    station.group.updateWorldMatrix(true, false);
-    nav.dive(station.group.getWorldPosition(stationCentre));
-    nav.settle();
-  }
+  if (!viewStation) nav.enter(entry);
 }
-function userTookOver(): void { introReturn = false; }
+/** The pinch that pressed « Entrer » may still be closing: nothing cuts the first second, in the dark. */
+function userTookOver(): void { if (introElapsed > 1) nav.skipEntry(); }
 restartIntro();
 function applyIntro(seconds: number): number {
   introElapsed = Math.min(INTRO_SECONDS, introElapsed + seconds);
   const t = introElapsed;
-  // 0–1.6 s out of black; 0.6–5.5 s the Sun rises past the Earth; 4–7.5 s satellites light up.
-  const sweep = ease((t - 0.6) / 4.9);
+  // 0–1.6 s out of black; 0.6–4.8 s the Sun comes out; near the seat the satellites light up.
+  const sweep = ease((t - 0.6) / 4.2);
   sunNow.copy(SUN_BEHIND_EARTH).lerp(SUN_DIRECTION, sweep).normalize();
   earth.setSunDirection(sunNow);
   sunlight.position.copy(sunNow).multiplyScalar(50);
   sunlight.intensity = 2.6 * (0.15 + 0.85 * sweep);
-  sun.group.position.copy(sunNow).multiplyScalar(700);
-  satellites.setReveal((t - 4) / 3.5);
-  if (introReturn && t >= INTRO_RETURN_AT) {
-    introReturn = false;
-    if (nav.focus() === "station" && !nav.moving()) { nav.surface(); nav.forget(); }
-  }
+  sun.group.position.copy(sunNow).multiplyScalar(SUN_FAR);
+  // The jump of a cut entry takes two seconds: what lights up on arrival then lights at once.
+  if (!viewStation && !nav.entering()) introElapsed = Math.max(introElapsed, Math.min(INTRO_SECONDS, introElapsed + seconds * 4));
+  satellites.setReveal((t - ENTRY_HOLD_SECONDS - 4) / 4);
   return 1 - ease(t / 1.6);
 }
 
@@ -747,7 +743,7 @@ function pokeNavButtons(): void {
     }
   };
   for (const { ring } of fingerRings) ring.visible = false;
-  if (!renderer.xr.isPresenting || dashboardHidden) { showGlows(); return; }
+  if (!panelShown()) { showGlows(); return; }
   for (const slot of xrInput.slots) {
     if (!slot.source) continue;
     const handedness = slot.source.handedness;
@@ -891,7 +887,7 @@ function aimAt(origin: Vector3, direction: Vector3): AimResult {
   if (nav.moving()) return { mode: "turn" };
   station.group.getWorldPosition(stationCentre);
   const small: (AimResult & { candidate: AimCandidate })[] = [];
-  if (renderer.xr.isPresenting && !dashboardHidden) {
+  if (panelShown()) {
     for (const button of navButtons) {
       if (!button.enabled) continue;
       const position = button.mesh.getWorldPosition(new Vector3());
@@ -1437,6 +1433,8 @@ const STICK_TURN = 1.1; // Radians per second at full tilt.
 const STICK_CLIMB = 0.8;
 const STICK_ZOOM = 1.2; // Doubling or halving of the distance per second at full tilt, roughly.
 let dashboardHidden = false;
+/** In the headset, once arrived: the first view is the scene's alone. */
+function panelShown(): boolean { return renderer.xr.isPresenting && !dashboardHidden && !nav.entering(); }
 const pressedButtons = new Set<string>();
 function readControllers(seconds: number): void {
   const session = renderer.xr.getSession();
@@ -1707,6 +1705,8 @@ const headPoint = new Vector3();
 // V3D-C5: on a screen the table is the default view, three-quarters from above, the Earth beyond.
 const DESK_MOON_CAMERA = new Vector3(0, 0.2, 0.16);
 const DESK_MOON_TARGET = new Vector3(0, -0.4, -0.8);
+const entryGaze = new Vector3();
+const deskGaze = new Vector3();
 
 /** Sweeps and spreads of held pinches on empty space. */
 // Fifth headset test: turning was far too sensitive and shaky. Lower gains, and hand motion
@@ -1916,7 +1916,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
 
   xrInput.setActive(!!xrFrame);
   xrInput.update(seconds);
-  panel.visible = renderer.xr.isPresenting && !dashboardHidden; // The page chrome already says this on a screen.
+  panel.visible = panelShown(); // The page chrome already says this on a screen.
   pokeNavButtons();
   readControllers(seconds);
 
@@ -1952,6 +1952,15 @@ function frame(time: number, xrFrame?: XRFrame): void {
     if (pose.home && !pose.moving) {
       camera.position.copy(DESK_MOON_CAMERA);
       camera.lookAt(DESK_MOON_TARGET);
+    } else if (pose.entry !== null) {
+      // The arrival looks at its own subject, and lowers its eyes to the table as it sits down.
+      const landed = ease((pose.entry - 0.7) / 0.3);
+      rig.rotation.y = 0;
+      camera.position.copy(DESK_MOON_CAMERA).multiplyScalar(landed);
+      rig.updateMatrixWorld(true);
+      camera.getWorldPosition(viewerPoint);
+      deskGaze.copy(DESK_MOON_TARGET).sub(DESK_MOON_CAMERA).normalize();
+      camera.lookAt(entry.gaze(pose.entry, entryGaze).lerp(deskGaze, landed).add(viewerPoint));
     } else {
       camera.position.set(0, 0, 0);
       const focusPoint = pose.focus === "station" ? stationPoint : pose.focus === "iss" && navInputs.issCentre ? navInputs.issCentre
@@ -1968,8 +1977,8 @@ function frame(time: number, xrFrame?: XRFrame): void {
   moonBall.setOpacity(1 - farShare);
   orbit.visible = farShare < 0.5;
   // The Sun's disc stays in its direction, never a lamp standing between the eye and the Earth.
-  sun.group.position.copy(sunNow).multiplyScalar(700).addScaledVector(pose.position, farShare);
-  beacon.visible = (!pose.home || pose.moving) && farShare < 0.5;
+  sun.group.position.copy(sunNow).multiplyScalar(SUN_FAR).addScaledVector(pose.position, farShare);
+  beacon.visible = (!pose.home || pose.moving) && pose.entry === null && farShare < 0.5;
   // The beacon keeps a readable size from afar: about two degrees of view wherever the eye is.
   beacon.scale.setScalar(Math.min(60, Math.max(1, pose.position.distanceTo(beacon.position) / 6)));
   camera.getWorldPosition(viewerPoint);
@@ -1998,7 +2007,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
   }
   // The table belongs to the seat: shown there and during the jumps to and from it.
   table.group.visible = pose.home || pose.moving;
-  if (table.group.visible) table.tick(seconds, introWanted ? ease((introElapsed - 4.5) / 3) : 1, viewerPoint);
+  if (table.group.visible) table.tick(seconds, introWanted ? ease((introElapsed - ENTRY_HOLD_SECONDS - 6) / 3) : 1, viewerPoint);
   const shown = screen.shown();
   if (shown) {
     const subject = screenSubject(shown);

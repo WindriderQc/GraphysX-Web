@@ -98,6 +98,17 @@ export interface NavPose {
   focus: NavFocus;
   home: boolean;
   moving: boolean;
+  /** The arrival's flight, 0 to 1, while it plays; null otherwise. */
+  entry: number | null;
+}
+
+/** The arrival's flight to the seat (station-entry.ts): a pause, then a path with its own headings. */
+export interface EntryFlight {
+  hold: number;
+  seconds: number;
+  /** `progress` runs 0 to 1 over the flight; the path does its own easing. */
+  position(progress: number, out: Vector3): Vector3;
+  yaw(progress: number): number;
 }
 
 export interface NavInputs {
@@ -169,8 +180,8 @@ export function createNavigator(options: {
   let yaw = home.yaw;
   let pitch = home.pitch;
   let distance = home.distance;
-  let transition: { from: Vector3; fromYaw: number; fromTilt: number; elapsed: number } | null = null;
-  const pose: NavPose = { position: homeEye.clone(), yaw: 0, tilt: 0, fade: 0, focus, home: true, moving: false };
+  let transition: { from: Vector3; fromYaw: number; fromTilt: number; elapsed: number; entry?: EntryFlight } | null = null;
+  const pose: NavPose = { position: homeEye.clone(), yaw: 0, tilt: 0, fade: 0, focus, home: true, moving: false, entry: null };
   const eye = new Vector3();
 
   function limitsNow(): { min: number; max: number } {
@@ -255,6 +266,19 @@ export function createNavigator(options: {
       distance = stationDistance.start;
       return true;
     },
+    /** The arrival: from its first view to the seat. Any jump asked meanwhile starts from where the eye is. */
+    enter(entry: EntryFlight): void {
+      focus = "earth";
+      atHome = true;
+      yaw = home.yaw;
+      pitch = home.pitch;
+      distance = home.distance;
+      history.length = 0;
+      transition = { from: entry.position(0, new Vector3()), fromYaw: 0, fromTilt: 0, elapsed: 0, entry };
+    },
+    entering: () => !!transition?.entry,
+    /** Cut the arrival short: straight to the seat, in a jump's two seconds. */
+    skipEntry(): void { if (transition?.entry) begin(false); },
     /** Back to the seat on the Moon. */
     surface(): boolean {
       if (focus === "earth" && atHome) return false;
@@ -361,7 +385,7 @@ export function createNavigator(options: {
       distance = clamp(distance / factor, limits.min, limits.max);
     },
     snapshot: () => ({
-      focus, home: focus === "earth" && atHome, yaw, pitch, distance, moving: transition !== null,
+      focus, home: focus === "earth" && atHome, yaw, pitch, distance, moving: transition !== null, entering: !!transition?.entry,
       limits: limitsNow(),
     }),
     distanceLimits: () => limitsNow(),
@@ -390,7 +414,18 @@ export function createNavigator(options: {
       const targetYaw = seated ? 0 : yawToward(target, focusPoint);
       const elevation = seated ? 0 : anglesOf(target, focusPoint).pitch;
       const targetTilt = elevation > TILT_FROM ? TILT_FROM - elevation : elevation < -TILT_FROM ? -TILT_FROM - elevation : 0;
-      if (transition) {
+      pose.entry = null;
+      if (transition?.entry) {
+        const { entry } = transition;
+        transition.elapsed += seconds;
+        const t = clamp((transition.elapsed - entry.hold) / entry.seconds, 0, 1);
+        entry.position(t, pose.position);
+        pose.yaw = entry.yaw(t);
+        pose.tilt = 0;
+        pose.fade = t >= 1 ? 0 : Math.sin(Math.PI * t) * 0.6;
+        pose.entry = t;
+        if (t >= 1) transition = null;
+      } else if (transition) {
         transition.elapsed += seconds;
         const t = Math.min(1, transition.elapsed / DIVE_SECONDS);
         const p = ease(t);
