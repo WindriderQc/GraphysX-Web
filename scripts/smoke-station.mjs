@@ -516,8 +516,7 @@ try {
   out.hands = { slid: slid.eye, turned: turned.nav, spread: spread.nav.distance };
   assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
   await settled();
-  assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
-  await settled();
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().nav.focus), "station");
   assert.equal(await page.evaluate(() => window.graphysxStation.help()), true);
   assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), "help");
   await page.screenshot({ path: path.join(ART, "station-help.png") });
