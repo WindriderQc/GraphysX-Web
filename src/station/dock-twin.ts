@@ -112,6 +112,7 @@ export function createDockTwin(api: DockTwinApi, options: { reducedMotion: boole
 
   const startedAt = Date.now();
   let announced = "";
+  let announcedWithData = false;
   let announcedAt = -Infinity;
   let pending = "";
   let buttons = 0;
@@ -180,7 +181,10 @@ export function createDockTwin(api: DockTwinApi, options: { reducedMotion: boole
       pending = dockSummary(dock, status);
       // No source yet: give Core or the demo a few seconds before saying there is nothing.
       const early = !dock && status === "none" && nowMs - startedAt < 5_000;
-      if (!early && pending !== announced && nowMs - announcedAt >= SUMMARY_EVERY_MS) {
+      // The first sentence with data replaces a "no data" one at once; after that, once a minute.
+      const due = nowMs - announcedAt >= SUMMARY_EVERY_MS || (!!dock && !announcedWithData);
+      if (!early && pending !== announced && due) {
+        announcedWithData = !!dock;
         summaryNode.textContent = pending;
         announced = pending;
         announcedAt = nowMs;

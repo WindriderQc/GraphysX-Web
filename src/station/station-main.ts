@@ -272,6 +272,13 @@ async function pollOnce(): Promise<void> {
   try { setGpuStatus(await read("/api/nerve-center/inference/gpu-status")); } catch { setGpuStatus(null); }
   try { setOrbitState(await read("/api/nerve-center/orbits/live")); } catch { setOrbitState(null); }
   try { setHostInventory(await read("/api/nerve-center/inventory/live")); } catch { setHostInventory(null); }
+  // V3D-C3: the dock, from the work cockpit's projection (AgentX V3D-A1). Core answers
+  // { state: "unavailable" } when it could not read its own sources: that is silence, not data.
+  try {
+    const answer = await read("/owner/work/data/dock");
+    const silent = !!answer && typeof answer === "object" && (answer as { state?: unknown }).state !== "read";
+    setDockState(silent ? null : answer);
+  } catch { setDockState(null); }
 }
 // The dock (vues 3D, V3D-C1): Core's Pipeline and Coding Team, moored on UGAlien's side.
 const dockLive = createDockLiveState();
