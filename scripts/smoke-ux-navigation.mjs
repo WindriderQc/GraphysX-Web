@@ -45,7 +45,7 @@ try {
     assert.equal(await page.locator(".gx-go-quest3").getAttribute("href"), new URL("?app=quest3", base).pathname + "?app=quest3");
     assert.match(await page.locator(".gx-go-quest3").textContent(), /écran ou en VR/);
     assert.equal(await page.locator(".gx-go-station").getAttribute("href"), new URL("station.html", base).pathname, "the home page links to Nestor VR's station");
-    const links = page.locator(".gx-center-apps-list a,.gx-center-apps-list button"); assert.equal(await links.count(), 10);
+    const links = page.locator(".gx-center-apps-list a,.gx-center-apps-list button"); assert.equal(await links.count(), 11);
     for (const item of await links.all()) {
       await item.scrollIntoViewIfNeeded(); const box = await item.boundingBox(); assert.ok(box.height >= 44 && box.width >= 44);
       assert.equal(await item.evaluate(element => { const r = element.getBoundingClientRect(); return element.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), true);
