@@ -399,6 +399,31 @@ try {
   assert.equal(await page.evaluate(() => window.graphysxStation.focusDock()), true);
   await page.waitForFunction(() => { const state = window.graphysxStation.state(); return !state.nav.moving && state.dock.level !== "glance"; }, null, { timeout: SMOKE_TIMEOUT });
   await page.screenshot({ path: path.join(ART, "station-dock.png") });
+  // V3D-C4: each container of the sas opens its fiche by a pinch along a ray, five times in a row
+  // (open, then the same pinch closes it), and its words are Core's.
+  {
+    const eye = await page.evaluate(() => { window.graphysxStation.focusDockItem(null); return window.graphysxStation.state().eye; });
+    const targets = await page.evaluate(() => window.graphysxStation.dockTargets());
+    const sasTargets = targets.filter((target) => target.kind === "task");
+    assert.equal(sasTargets.length, dockDemo.sas.length);
+    for (const target of sasTargets.slice(0, 6)) {
+      const direction = target.position.map((value, axis) => value - eye[axis]);
+      for (let round = 0; round < 5; round += 1) {
+        const picked = await page.evaluate(([origin, ray]) => window.graphysxStation.pinch(origin, ray), [eye, direction]);
+        assert.deepEqual(picked, { mode: "dock", target: target.id }, `pinch ${round + 1} on ${target.id}`);
+        assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), round % 2 === 0 ? target.id : null);
+      }
+      await page.evaluate(() => window.graphysxStation.closeSatellite());
+    }
+    // Three distances: the overview here; far away only the sign is a target and the numbers hide.
+    assert.equal(await page.evaluate(() => window.graphysxStation.state().dock.level), "overview");
+    await page.evaluate(() => window.graphysxStation.zoom(1 / 8));
+    await page.waitForFunction(() => window.graphysxStation.state().dock.level === "glance", null, { timeout: SMOKE_TIMEOUT });
+    const far = await page.evaluate(() => window.graphysxStation.dockTargets().find((target) => target.kind === "dock"));
+    const farEye = await page.evaluate(() => window.graphysxStation.state().eye);
+    const farPick = await page.evaluate(([origin, ray]) => window.graphysxStation.aim(origin, ray), [farEye, far.position.map((value, axis) => value - farEye[axis])]);
+    assert.deepEqual(farPick, { mode: "dock", target: "dock", position: farPick.position, size: farPick.size, name: farPick.name });
+  }
   out.dock = await page.evaluate(() => window.graphysxStation.state().dock);
 
   // NVR-B2: the Core page gets its ISS from the local feed, with no public TLE request.
