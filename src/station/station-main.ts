@@ -1005,7 +1005,13 @@ function updateHighlights(): void {
     // Earth only its name, and a ring never spans more than about 11 degrees of view.
     const cardId = aim.mode === "satellite" || aim.mode === "dock" ? aim.target : aim.mode === "module" && aim.target ? `module:${aim.target}` : aim.mode === "iss" ? "iss" : null;
     const opened = !!cardId && screen.shown() === cardId;
-    const shown = aim.mode !== "turn" && aim.position && aim.size && !opened;
+    // 24 Dec: "once something is selected and we're on it, the ray must not light it up, it
+    // spoils the view; the same for its parent" (the ISS chosen: the Earth stays quiet).
+    const focus = nav.focus();
+    const focused = (aim.mode === "earth" && (focus === "earth" || focus === "iss" || screen.shown() === "iss"))
+      || (aim.mode === "iss" && focus === "iss")
+      || (aim.mode === "module" && !!aim.target && screen.shown() === `module:${aim.target}`);
+    const shown = aim.mode !== "turn" && aim.position && aim.size && !opened && !focused;
     highlight.ring.visible = !!shown;
     highlight.tag.sprite.visible = !!shown;
     if (!shown || !aim.position || !aim.size) continue;
@@ -1605,7 +1611,9 @@ const RAMP_METRES = 0.05;
 // so navigating through a crowded clock meant avoiding every object. Any pinch that moves turns
 // the view now; only a tap picks.
 const DRAG_TURNS: ReadonlySet<Hold["mode"]> = new Set(["earth", "station", "iss", "home", "beacon", "satellite", "module", "dock"]);
-const PULL_GAIN = 2.5; // 20 cm pulled in: about 1.6 times closer.
+// 24 Dec: "pinch and push, it moves back, but far too little, far too slow; it must be much more
+// reactive" (both ways). 20 cm pulled in is now about 3.3 times closer (it was 1.6).
+const PULL_GAIN = 6;
 /**
  * 23 Dec: "no way to move sideways; every axis must be possible, and explained". Around the fleet,
  * one hand now grabs the world and moves it with the hand, on every axis (sideways, up and down,
@@ -1615,6 +1623,7 @@ const PULL_GAIN = 2.5; // 20 cm pulled in: about 1.6 times closer.
 const MOVE_GAIN_PER_METRE = 0.35;
 const MOVE_GAIN_MIN = 1;
 const MOVE_LIMIT_SPANS = 3; // The view never wanders further than this from the fleet's centre.
+const MOVE_DEPTH_BOOST = 3; // Toward and away goes three times further than sideways (24 Dec).
 const GESTURE_HELP = [
   "Pincer sans bouger : la fiche de l'objet",
   "Une main : glisser = gauche, droite, haut, bas",
@@ -1716,7 +1725,9 @@ function applyHolds(seconds: number): void {
   } else if (turning.length === 1 && !nav.moving() && nav.focus() === "station") {
     // One hand around the fleet: the world follows the hand, on all three axes.
     const hold = turning[0];
-    moveDelta.copy(hold.smooth).sub(hold.last).applyQuaternion(rig.quaternion);
+    moveDelta.copy(hold.smooth).sub(hold.last);
+    moveDelta.z *= MOVE_DEPTH_BOOST; // In the rig's frame, z is toward and away.
+    moveDelta.applyQuaternion(rig.quaternion);
     const gain = Math.max(MOVE_GAIN_MIN, nav.snapshot().distance * MOVE_GAIN_PER_METRE);
     pivotOffset.addScaledVector(moveDelta, -gain);
     const limit = STATION_SPAN * MOVE_LIMIT_SPANS;
@@ -1812,7 +1823,11 @@ function frame(time: number, xrFrame?: XRFrame): void {
     // Sixth test: around the station, every card shows in one fixed place above it.
     let pinAt: Vector3 | null = null;
     // A dock fiche stands beside the dock (it is a fleet span away from the fleet's centre).
-    if (nav.focus() === "station" && !shown.startsWith("dock")) {
+    // 24 Dec: close to a machine, a pod's fiche opened by the fleet's centre, beyond the orbits:
+    // "I have to turn my head very far to see it" (and picking another pod seemed to do nothing).
+    // The fixed place is for the overview only; once the view has moved in, the fiche opens near
+    // the eye, beside its subject, like everywhere else.
+    if (nav.focus() === "station" && !shown.startsWith("dock") && pivotOffset.lengthSq() < 0.01) {
       cardRight.set(1, 0, 0).applyQuaternion(camera.getWorldQuaternion(cardQuaternion));
       cardRight.y = 0;
       if (cardRight.lengthSq() < 1e-6) cardRight.set(1, 0, 0);
@@ -1910,6 +1925,8 @@ declare global {
       openSatellite(id: string): boolean;
       /** Open a module's fiche (ugfrank, ugalien, ugbrutal, or an edge pod). */
       openModule(id: string): boolean;
+      modulePosition(id: string): [number, number, number] | null;
+      eyePosition(): [number, number, number];
       /** Open or close the legend card, as the « Légende » button does. */
       legend(): boolean;
       help(): boolean;
@@ -1976,6 +1993,8 @@ window.graphysxStation = {
   move: moveView,
   openSatellite: (id) => openSatellite(id, "api"),
   openModule: (id) => openModule(id, "api"),
+  modulePosition: (id) => station.anchorOf(id)?.getWorldPosition(new Vector3()).toArray() ?? null,
+  eyePosition: () => camera.getWorldPosition(new Vector3()).toArray(),
   legend: () => pressNavButton("legend"),
   help: () => pressNavButton("help"),
   focusIss: () => { refreshNavTargets(); return !!navInputs.issCentre && nav.focusIss(rig.position, navInputs.issCentre) && openIssCard("api"); },

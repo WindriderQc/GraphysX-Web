@@ -566,7 +566,8 @@ export function createStationModel(): StationModel {
     });
   }
 
-  // On Wi-Fi: no cable, drifting slowly around borne 2.
+  // On Wi-Fi: no cable. 24 Dec: "no need to turn; aligned in the direction of a Wi-Fi stream":
+  // they stand in a row going out from borne 2, along the way its rings swell, barely bobbing.
   const wireless = ECOSYSTEM_NODES.filter((node) => node.kind === "edge" && !WIRED[node.id] && node.id !== "piusb");
   const drifters: { pod: Mesh; phase: number; radius: number }[] = [];
   wireless.forEach((node, index) => {
@@ -574,13 +575,13 @@ export function createStationModel(): StationModel {
     pod.name = `eco-node:${node.id}`;
     group.add(pod);
     haloOn(node.id, pod);
-    drifters.push({ pod, phase: (index / Math.max(1, wireless.length)) * Math.PI * 2 + 0.6, radius: 0.22 + index * 0.04 });
+    drifters.push({ pod, phase: index * 1.7, radius: 0.24 + index * 0.13 });
   });
+  const stream = new Vector3(-0.85, 0, -0.52).normalize(); // From borne 2, out toward the observer's right and down.
   const placeDrifters = (elapsed: number) => {
     for (const drifter of drifters) {
-      const angle = drifter.phase + elapsed * 0.05;
-      drifter.pod.position.set(BORNE_SECOND.x + Math.cos(angle) * drifter.radius, 0.06 + Math.sin(angle * 2) * 0.03, BORNE_SECOND.z + Math.sin(angle) * drifter.radius * 0.6);
-      drifter.pod.rotation.z = angle;
+      drifter.pod.position.copy(BORNE_SECOND).addScaledVector(stream, drifter.radius);
+      drifter.pod.position.y = 0.02 + Math.sin(elapsed * 0.8 + drifter.phase) * 0.008;
     }
     // Wi-Fi: each wave swells from the drum to 0.4 and fades, the two half a cycle apart.
     for (const wave of waves) {

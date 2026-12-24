@@ -115,14 +115,7 @@ const SKIP_DASHES = 8;
 const skipArc = new RingGeometry(0.032, 0.038, 6, 1, 0, (Math.PI * 2) / SKIP_DASHES * 0.55);
 skipArc.rotateX(Math.PI / 2);
 const skipMaterial = new MeshBasicMaterial({ color: "#d6deef", transparent: true, opacity: 0.75, side: DoubleSide, depthWrite: false });
-/**
- * Lanes (ninth headset test): jobs that share a ring each get an orbit of their own, the same
- * size, tilted "just a little" about a different axis of the face. They read as a sheaf in 3D, no
- * two satellites ever sit on one another, and a crowded band shows as a thick sheaf.
- */
-const LANE_TILT = 0.13;
 const unitCircle = circle(1);
-const laneAxis = new Vector3();
 
 function circle(radius: number): BufferGeometry {
   const points: number[] = [];
@@ -171,8 +164,10 @@ function buildFace(parent: Group, key: string, centre: Vector3, size: ClockSize,
   face.position.copy(centre);
   parent.add(face);
   const disposers: (() => void)[] = [];
-  const tint = fleet ? "#f3e6b0" : ringColour({ scope: "host", hostId: key });
-  const ringMaterial = new LineBasicMaterial({ color: tint, transparent: true, opacity: fleet ? 0.32 : 0.4, depthWrite: false });
+  // 24 Dec: "the orbit lines a little less dominant, less coloured; the clock surrounds the
+  // ecosystem too much". A pale steel line, barely there: it frames, the satellites carry the colour.
+  const tint = fleet ? "#aab4c8" : ringColour({ scope: "host", hostId: key });
+  const ringMaterial = new LineBasicMaterial({ color: tint, transparent: true, opacity: fleet ? 0.16 : 0.4, depthWrite: false });
   disposers.push(() => ringMaterial.dispose());
   const rings = CLOCK_RINGS.map((ring, index) => {
     const geometry = circle(ringRadius(index, size));
@@ -261,7 +256,6 @@ export function createSatellites(stationRoot: Object3D): StationSatellites {
   /** The clock a job goes on: there is one, the fleet's (tenth headset test). */
   function clockFor(_satellite: OrbitSatellite): Clock { return fleetClock(); }
 
-  let traced: ReadonlySet<string> = new Set();
   const live = new Map<string, Live>();
   // The scene's clock (it can be set with ?at=), as of the last frame.
   let clockNow = Date.now();
@@ -406,38 +400,17 @@ export function createSatellites(stationRoot: Object3D): StationSatellites {
         const spread = row[0].clock.key === "fleet" ? 0.045 : 0.12;
         row.forEach((place, index) => { place.angle = Math.PI + (index - (row.length - 1) / 2) * spread; });
       }
-      // Jobs sharing a ring each take a lane (see LANE_TILT), in a stable order.
-      const groups = new Map<string, Place[]>();
-      for (const place of places.filter((entry) => !entry.docked)) {
-        const key = `${place.clock.key}:${place.ring}`;
-        const list = groups.get(key) ?? [];
-        list.push(place);
-        groups.set(key, list);
-      }
-      const lanes = new Map<Live, { index: number; count: number }>();
-      for (const list of groups.values()) {
-        list.sort((a, b) => a.entry.satellite.id.localeCompare(b.entry.satellite.id));
-        list.forEach((place, index) => lanes.set(place.entry, { index, count: list.length }));
-      }
       for (const place of places) {
         const { entry, clock } = place;
         const outer = ringRadius(CLOCK_RINGS.length - 1, clock.size);
-        const lane = lanes.get(entry);
-        const radius = place.docked
-          ? outer + clock.size.step * 1.4
-          : ringRadius(place.ring, clock.size) + (lane && lane.count > 1 ? (lane.index / (lane.count - 1) - 0.5) * clock.size.step * 0.35 : 0);
+        // 24 Dec: "most satellites are on no line: we can't see which ring they are on". The tilted
+        // lanes are gone: every satellite rides exactly on its band's ring.
+        const radius = place.docked ? outer + clock.size.step * 1.4 : ringRadius(place.ring, clock.size);
         entry.pivot.position.copy(clock.centre);
-        if (lane && lane.count > 1) {
-          // Each lane tilts about its own axis in the face, spread over half a turn.
-          const across = (lane.index / lane.count) * Math.PI;
-          laneAxis.set(Math.cos(across), 0, Math.sin(across));
-          entry.pivot.quaternion.setFromAxisAngle(laneAxis, LANE_TILT);
-        } else {
-          entry.pivot.quaternion.identity();
-        }
+        entry.pivot.quaternion.identity();
         // 22 Dec, "a clean visual": a lane is drawn only for a satellite aimed at or opened; the
         // clock's rings carry the rest. Thirty lanes on four rings made thick sheaves of lines.
-        entry.orbit.visible = traced.has(entry.satellite.id) && !place.docked && !!lane && lane.count > 1;
+        entry.orbit.visible = false; // Its ring is its orbit now.
         entry.orbit.scale.setScalar(radius);
         point.set(-Math.sin(place.angle) * radius, 0, Math.cos(place.angle) * radius);
         entry.body.position.copy(point);
@@ -469,7 +442,7 @@ export function createSatellites(stationRoot: Object3D): StationSatellites {
       const skipping = [...live.values()].filter((entry) => entry.skipRing.visible).length;
       return { count: live.size, byResult, status: viewStatus, revealed: reveal, late, flashing, skipping, clocks: [...clocks.keys()].sort() };
     },
-    trace(ids) { traced = ids; },
+    trace() { /* Lanes are gone (24 Dec): a satellite's ring is its orbit. */ },
     targets() {
       return [...live.values()].filter((entry) => entry.pivot.visible).map((entry) => ({
         id: entry.satellite.id,
