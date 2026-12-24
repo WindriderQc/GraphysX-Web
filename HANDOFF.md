@@ -17,10 +17,11 @@ cost real sessions real hours.
 
 `station.html` — the AgentX homelab live in WebXR on the Quest, hand-driven: real sky, Earth, Moon
 and ISS; one station per machine with GPU reactors; the network wired inside the fleet; every job
-a satellite on the fleet clock; districts of pods per machine. Production `d286dd8` (PR #323).
+a satellite on the fleet clock; districts of pods per machine. Production `673310f` (PR #333),
+Core `5b1eaa83`.
 **Read [docs/NESTOR_VR_STATION.md](docs/NESTOR_VR_STATION.md) before touching `src/station/`**:
-addresses, Core contracts, gestures, verification, what waits on Codex (host inventory route,
-asset relay) and what to confirm at the next headset test. The host inventory contract GraphysX
+addresses, Core contracts, gestures, verification, what is open on the Core side (host inventory
+route) and after the last headset feedback. The host inventory contract GraphysX
 asked Core for: [docs/station-host-inventory.md](docs/station-host-inventory.md).
 
 ## Current state (publication checked 2026-10-25)
