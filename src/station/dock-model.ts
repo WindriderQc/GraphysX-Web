@@ -16,15 +16,19 @@
  * No bloom, one light (the Sun, from the station), drawn halos; labels are canvas sprites.
  */
 import {
-  AdditiveBlending, BoxGeometry, CanvasTexture, CapsuleGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group,
+  AdditiveBlending, Box3, BoxGeometry, CanvasTexture, CapsuleGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group,
   InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, BufferGeometry,
-  Object3D, Points, PointsMaterial, Quaternion, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type Material,
+  Object3D, Points, PointsMaterial, Quaternion, Ray, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type Material,
 } from "three";
 import { FLEET_LAYOUT } from "./station-model";
 import { armId, armLoads, clockTime, DOCK_LOOK, dockTone, type Dock, type DockStatus, type DockTone } from "./dock-data";
 
 export type DockTargetKind = "dock" | "task" | "pile" | "arm" | "archives" | "convoy" | "delivered";
-export type DockTarget = { id: string; kind: DockTargetKind; name: string; position: Vector3; size: number };
+export type DockTarget = {
+  id: string; kind: DockTargetKind; name: string; position: Vector3; size: number;
+  /** Every place that answers for it: its body, and the words written over it. */
+  grips: Vector3[];
+};
 export type DockLevel = "glance" | "overview" | "close";
 
 const ALIEN = new Vector3(...FLEET_LAYOUT.ugalien.at);
@@ -35,6 +39,8 @@ export const DOCK_SCALE = 1.6;
 /** UGAlien's reactors, seen from the dock: the tankers' lane ends there. */
 const REACTOR_LOCAL = ALIEN.clone().sub(DOCK_AT).divideScalar(DOCK_SCALE).add(new Vector3(-0.12, 0.1, 0));
 const BOX = { x: 0.05, y: 0.032, z: 0.034 };
+/** The deck, its piles and its sas, as one block a ray does not pass through. */
+const SOLID = new Box3(new Vector3(-0.63, -0.08, -0.16), new Vector3(0.67, 0.08, 0.42));
 const MAX_PILES = 8;
 const PILE_BOXES = 9;
 const SAS_COLUMNS = 4;
@@ -148,6 +154,8 @@ export interface DockModel {
   update(dock: Dock | null, status: DockStatus, nowMs: number): void;
   tick(elapsed: number, seconds: number, viewer: Vector3): void;
   targets(): DockTarget[];
+  /** Whether a ray (world) meets the dock itself: nothing far behind is picked through it. */
+  blocks(origin: Vector3, direction: Vector3): boolean;
   level(): DockLevel;
   setReducedMotion(on: boolean): void;
   /** The keyboard's focus: a thick ring and the object's name (null clears it). */
@@ -388,7 +396,7 @@ export function createDockModel(): DockModel {
   let status: DockStatus = "none";
   let reduced = false;
   let level: DockLevel = "glance";
-  const targets = new Map<string, { kind: DockTargetKind; name: string; local: Vector3; size: number }>();
+  const targets = new Map<string, { kind: DockTargetKind; name: string; local: Vector3; size: number; label?: Label }>();
   const tint = new Color();
 
   function setTone(material: MeshLambertMaterial | MeshBasicMaterial | LineBasicMaterial | PointsMaterial, grey: boolean, colour: string) {
@@ -439,7 +447,7 @@ export function createDockModel(): DockModel {
       pile.tag.sprite.position.copy(pile.at).setZ(pile.at.z + height * (BOX.z + 0.002) + 0.004 + (index % 2) * 0.05);
       if (row) {
         paint(pile.tag, [String(row.count), row.epic || "Sans épopée"], grey ? DOCK_LOOK.stale.colour : "#cfe0ff");
-        targets.set(`dock:pile:${row.epic}`, { kind: "pile", name: `${row.count} en file · ${row.epic || "sans épopée"}`, local: pile.tag.sprite.position.clone().setZ(pile.at.z + height * BOX.z * 0.5), size: 0.04 });
+        targets.set(`dock:pile:${row.epic}`, { kind: "pile", name: `${row.count} en file · ${row.epic || "sans épopée"}`, local: pile.tag.sprite.position.clone().setZ(pile.at.z + height * BOX.z * 0.5), size: 0.04, label: pile.tag });
       }
     });
 
@@ -482,7 +490,7 @@ export function createDockModel(): DockModel {
       const tone = dockTone(task);
       paint(tag, [task.pipelineId, DOCK_LOOK[tone].word], grey ? DOCK_LOOK.stale.colour : DOCK_LOOK[tone].colour);
       tag.sprite.position.copy(sasSlot(slot)).setZ(sasSlot(slot).z + BOX.z / 2 + 0.002);
-      targets.set(`dock:task:${task.pipelineId}`, { kind: "task", name: `${DOCK_LOOK[tone].word} ${task.pipelineId} · ${task.title ?? ""}`.trim(), local: sasSlot(slot), size: 0.03 });
+      targets.set(`dock:task:${task.pipelineId}`, { kind: "task", name: `${DOCK_LOOK[tone].word} ${task.pipelineId} · ${task.title ?? ""}`.trim(), local: sasSlot(slot), size: 0.03, label: sasTags[slot] });
     });
     const extra = waiting - shown.length;
     paint(sasTitle, [`Sas · ${waiting}`, extra > 0 ? `+${extra} hors du sas : voir la liste` : waiting ? "ce qui attend ton geste" : "rien ne t'attend"], grey ? DOCK_LOOK.stale.colour : waiting ? DOCK_LOOK.review.colour : "#7fe0c4");
@@ -500,7 +508,7 @@ export function createDockModel(): DockModel {
     archiveTag.sprite.visible = !!dock;
     archiveTag.sprite.position.copy(archiveAt).setZ(archiveAt.z + archiveHeight * (BOX.z + 0.002) + 0.06);
     paint(archiveTag, [String(archived), "Archivées"], DOCK_LOOK.archived.colour);
-    if (dock) targets.set("dock:archives", { kind: "archives", name: `Archivées · ${archived} sans geste attendu`, local: archiveAt.clone(), size: 0.04 });
+    if (dock) targets.set("dock:archives", { kind: "archives", name: `Archivées · ${archived} sans geste attendu`, local: archiveAt.clone(), size: 0.04, label: archiveTag });
 
     // The deliveries.
     const delivered = dock?.delivered.count ?? 0;
@@ -513,7 +521,7 @@ export function createDockModel(): DockModel {
     if (delivered > 0) bright.position.fromArray(starPositions, (Math.min(MAX_STARS, delivered) - 1) * 3);
     starTag.sprite.visible = !!dock;
     paint(starTag, [`${delivered} livrées`, latest ? `dernière : ${latest.pipelineId}` : ""].filter(Boolean), grey ? DOCK_LOOK.stale.colour : "#dfe8ff");
-    if (dock) targets.set("dock:delivered", { kind: "delivered", name: `${delivered} livraisons · dernière ${latest?.pipelineId ?? "–"}`, local: new Vector3(0, -0.05, 0.55), size: 0.2 });
+    if (dock) targets.set("dock:delivered", { kind: "delivered", name: `${delivered} livraisons · dernière ${latest?.pipelineId ?? "–"}`, local: new Vector3(0, -0.05, 0.55), size: 0.2, label: starTag });
 
     // The tankers: one per convoy, then the ones plugged in at the reactors.
     const convoys = dock?.heavyWork?.convoys ?? [];
@@ -526,7 +534,7 @@ export function createDockModel(): DockModel {
       tankers.setMatrixAt(instance, matrix);
       tankers.setColorAt(instance, tint.set(grey ? DOCK_LOOK.stale.colour : operator ? DOCK_LOOK.review.colour : "#7f9cd6"));
       instance += 1;
-      targets.set(`dock:convoy:${convoy.id}`, { kind: "convoy", name: `${convoy.title ?? convoy.id} · ×${convoy.requestCount}`, local: tankerSlot(index, false), size: 0.03 });
+      targets.set(`dock:convoy:${convoy.id}`, { kind: "convoy", name: `${convoy.title ?? convoy.id} · ×${convoy.requestCount}`, local: tankerSlot(index, false), size: 0.03, label: tankerTags[index] });
     });
     plugged.slice(0, MAX_TANKERS - instance).forEach((job, index) => {
       matrix.compose(tankerSlot(index, true), quaternion.identity(), scale.set(1, 1, 1));
@@ -564,6 +572,7 @@ export function createDockModel(): DockModel {
 
   const dockWorld = new Vector3();
   const worldScale = new Vector3();
+  const sight = new Ray();
   let blockedFlicker = 0;
   return {
     group,
@@ -604,7 +613,18 @@ export function createDockModel(): DockModel {
     },
     targets() {
       group.updateWorldMatrix(true, false);
-      return [...targets].map(([id, entry]) => ({ id, kind: entry.kind, name: entry.name, position: group.localToWorld(entry.local.clone()), size: entry.size * group.getWorldScale(worldScale).x }));
+      return [...targets].map(([id, entry]) => {
+        const position = group.localToWorld(entry.local.clone());
+        const words = entry.label?.sprite;
+        // A label grows upward from its foot: its middle is what a hand points at.
+        const grips = words ? [position, group.localToWorld(words.position.clone().setZ(words.position.z + words.scale.y / 2))] : [position];
+        return { id, kind: entry.kind, name: entry.name, position, size: entry.size * group.getWorldScale(worldScale).x, grips };
+      });
+    },
+    blocks(origin, direction) {
+      group.updateWorldMatrix(true, false);
+      sight.set(origin, direction).applyMatrix4(matrix.copy(group.matrixWorld).invert());
+      return sight.intersectsBox(SOLID);
     },
     level: () => level,
     setReducedMotion(on) { reduced = on; },

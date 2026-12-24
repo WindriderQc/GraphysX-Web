@@ -10,7 +10,7 @@ export type DockWire = Omit<Dock, "heavyWork"> & {
   heavyWork: { observedAt: string; summary: { total: number; active: number; counts: Record<string, number> }; live: { id: string; title: string; phase: string }[]; convoys: NonNullable<Dock["heavyWork"]>["convoys"] };
 };
 
-const EPICS = ["Station", "Voix", "Mémoire", "Benchmark", "DiskX", "Famille"];
+const EPICS = ["Station", "Voix", "Mémoire", "Benchmark", "DiskX", "MCP Inbox"];
 const TITLES = [
   "Identifier la cible de test manquante", "Relier le relais Telegram", "Mesurer la latence d'allumage", "Corriger le gabarit de reçu",
   "Nettoyer les doublons d'empreintes", "Documenter la file lourde", "Tester la reprise du minuteur", "Vérifier le registre des exécuteurs",

@@ -253,6 +253,37 @@ export function armCard(id: string, dock: Dock, status: DockStatus, nowMs: numbe
     ].filter(Boolean).slice(0, 6),
   };
 }
+/**
+ * A pile's fiche. Same live test: « MCP Inbox » said nothing of what it holds. In Core it is the name
+ * a task gets when whoever adds it gives no epic (pipelineTaskService), so the card says that.
+ */
+export function pileCard(epic: string, count: number, dock: Dock, status: DockStatus): ScreenCard {
+  const others = epic === "Autres" && !dock.piles.some((pile) => pile.epic === epic);
+  return {
+    title: epic || "Sans épopée",
+    status: `${dock.demo ? "Démo · " : ""}${status === "stale" ? `À ${clockTime(dock.observedAt)} : ` : ""}${count} tâche${count > 1 ? "s" : ""} en file`,
+    colour: status === "stale" ? DOCK_LOOK.stale.colour : "#cfe0ff",
+    lines: [
+      "Une pile : les tâches de code d'un même projet",
+      epic === "MCP Inbox" ? "Celle-ci : tâches déposées sans projet précisé" : others ? "Celle-ci : les plus petits projets, réunis" : "",
+      `${count} des ${dock.counts.queued} tâches en file`,
+      "L'agent de code en prend une si tu l'autorises",
+      "Plus la pile est haute, plus il y en a",
+    ].filter(Boolean),
+  };
+}
+export function archivesCard(dock: Dock, status: DockStatus): ScreenCard {
+  return {
+    title: "Les archivées", status: `${dock.demo ? "Démo · " : ""}${dock.archived} tâche${dock.archived > 1 ? "s" : ""}`, colour: status === "stale" ? DOCK_LOOK.stale.colour : DOCK_LOOK.archived.colour,
+    lines: ["En révision ou bloquées dans Core,", "mais aucune n'attend ton geste"],
+  };
+}
+export function deliveredCard(dock: Dock, status: DockStatus, nowMs: number): ScreenCard {
+  return {
+    title: "Les livrées", status: `${dock.demo ? "Démo · " : ""}${dock.delivered.count} tâche${dock.delivered.count > 1 ? "s" : ""} terminée${dock.delivered.count > 1 ? "s" : ""}`, colour: status === "stale" ? DOCK_LOOK.stale.colour : "#dfe8ff",
+    lines: ["Chaque étoile est une tâche terminée. Dernières :", ...dock.delivered.recent.slice(0, 3).map((row) => cardLines(`${row.pipelineId} · ${row.title ?? "(sans titre)"}${row.at ? ` · ${ageWords(row.at, nowMs)}` : ""}`, 50, 1)[0])],
+  };
+}
 export function armId(executor: DockExecutor, index: number): string { return `dock:arm:${executor.id}:${index}`; }
 
 /**

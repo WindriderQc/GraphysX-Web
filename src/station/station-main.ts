@@ -64,7 +64,7 @@ import { ease, gazeHitsBall, handRole, handPrecision, pairMotion, palmFacesHead,
 import { createEcosystemLiveState } from "../ecosystem-live-state";
 import { parseHostInventory, sampleInventory, stackCard, type HostInventory } from "./inventory";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
-import { armCard, armLoads, containerCard, convoyCard, dockCard, dockRibbon, createDockLiveState } from "./dock-data";
+import { archivesCard, armCard, armLoads, containerCard, convoyCard, deliveredCard, dockCard, dockRibbon, createDockLiveState, pileCard } from "./dock-data";
 import { demoDock } from "./dock-demo";
 import { createDockModel } from "./dock-model";
 import { createDockTwin } from "./dock-twin";
@@ -358,8 +358,11 @@ function dockItemCard(id: string): { card: ScreenCard; reference: string | null 
     const card = armCard(id, data, view.status, Date.now());
     return card && { card, reference: null };
   }
+  if (id === "dock:archives") return { card: archivesCard(data, view.status), reference: null };
+  if (id === "dock:delivered") return { card: deliveredCard(data, view.status, Date.now()), reference: null };
   const target = dock.targets().find((entry) => entry.id === id);
   if (!target) return null;
+  if (target.kind === "pile") return { card: pileCard(id.slice(10), Number.parseInt(target.name, 10), data, view.status), reference: null };
   const summary = dockCard(data, view.status);
   return { card: { ...summary, title: target.name }, reference: null };
 }
@@ -924,7 +927,9 @@ function aimAt(origin: Vector3, direction: Vector3): AimResult {
     for (const target of dock.targets()) {
       if (glance !== (target.kind === "dock")) continue;
       const maxAngle = target.kind === "dock" ? 0.12 : target.kind === "task" ? 0.045 : 0.06;
-      small.push({ mode: "dock", target: target.id, position: target.position, size: target.size, name: target.name, candidate: { position: target.position, maxAngle } });
+      // 24 December, live test: pinching the words « MCP Inbox » flew to the Earth behind them. The
+      // words over an object now answer for it, like its body.
+      for (const grip of target.grips) small.push({ mode: "dock", target: target.id, position: target.position, size: target.size, name: target.name, candidate: { position: grip, maxAngle } });
     }
   } else {
     small.push({ mode: "station", position: stationCentre.clone(), size: STATION_SPAN * 0.6, name: "La station", candidate: { position: stationCentre, maxAngle: 0.14 } });
@@ -954,7 +959,10 @@ function aimAt(origin: Vector3, direction: Vector3): AimResult {
   const along = toCentre.dot(direction);
   const miss = toCentre.lengthSq() - along * along;
   const hit = miss < EARTH_RADIUS * EARTH_RADIUS ? along - Math.sqrt(EARTH_RADIUS * EARTH_RADIUS - miss) : Number.POSITIVE_INFINITY;
-  const visible = small.filter((entry) => !(hit > 0 && origin.distanceTo(entry.candidate.position) > hit + EARTH_RADIUS * 0.02));
+  // Nor through the dock: a near miss on a pile is not a wish to leave for the Earth or the ISS.
+  const behindDock = nav.focus() === "station" && dock.blocks(origin, direction);
+  const visible = small.filter((entry) => !(behindDock && (entry.mode === "iss" || entry.mode === "beacon"))
+    && !(hit > 0 && origin.distanceTo(entry.candidate.position) > hit + EARTH_RADIUS * 0.02));
   const index = pickByAngle(origin, direction, visible.map((entry) => entry.candidate));
   if (index >= 0) {
     const { candidate: _candidate, ...picked } = visible[index];
@@ -963,7 +971,7 @@ function aimAt(origin: Vector3, direction: Vector3): AimResult {
   // Sixth test: from the seat the Earth could not be pinched (it was already the focus). Eighth:
   // close to it, it showed no highlight and a pinch did nothing; it is always a target now (a
   // pinch while it is the focus frames it again).
-  {
+  if (!behindDock) {
     const distance = Math.max(EARTH_RADIUS * 1.01, origin.distanceTo(earthCentre));
     if (pickByAngle(origin, direction, [{ position: earthCentre, maxAngle: Math.asin(EARTH_RADIUS / distance) }]) === 0) {
       return { mode: "earth", name: "La Terre", position: earthCentre.clone(), size: EARTH_RADIUS * 1.06 };
@@ -2268,7 +2276,7 @@ declare global {
       /** Stop pulses and rotations (also follows the system's reduced-motion preference). */
       setReducedMotion(on: boolean): boolean;
       /** The dock's objects where they are now (world), as a ray would aim at them. */
-      dockTargets(): { id: string; kind: string; position: [number, number, number] }[];
+      dockTargets(): { id: string; kind: string; position: [number, number, number]; grips: [number, number, number][] }[];
       /** A quick pinch along a ray (world origin, direction): what a hand or a trigger does on release. */
       pinch(origin: [number, number, number], direction: [number, number, number]): { mode: string; target?: string };
       /** Lift a maquette of the table (overview), or put it back with null. */
@@ -2404,7 +2412,7 @@ window.graphysxStation = {
   focusDockItem,
   focusRibbon: () => twin.focusRibbon(),
   setReducedMotion,
-  dockTargets: () => dock.targets().map((target) => ({ id: target.id, kind: target.kind, position: target.position.toArray().map((value) => Number(value.toFixed(4))) as [number, number, number] })),
+  dockTargets: () => dock.targets().map((target) => ({ id: target.id, kind: target.kind, position: target.position.toArray().map((value) => Number(value.toFixed(4))) as [number, number, number], grips: target.grips.map((grip) => grip.toArray()) })),
   liftModel,
   diveModel,
   tableTargets: () => table.targets().map((target) => ({ id: target.id, kind: target.kind, position: target.position.toArray().map((value) => Number(value.toFixed(4))) as [number, number, number] })),
