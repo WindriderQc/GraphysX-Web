@@ -424,6 +424,43 @@ try {
     const farPick = await page.evaluate(([origin, ray]) => window.graphysxStation.aim(origin, ray), [farEye, far.position.map((value, axis) => value - farEye[axis])]);
     assert.deepEqual(farPick, { mode: "dock", target: "dock", position: farPick.position, size: farPick.size, name: farPick.name });
   }
+
+  // V3D-C5: the table at the lunar seat. The ribbon is the sas; lift a maquette, dive, come back.
+  await page.goto(`${BASE}station.html?at=2026-12-20T23:30:00Z&intro=0&demo=1&iss=0`, { waitUntil: "domcontentloaded", timeout: SMOKE_TIMEOUT });
+  await page.waitForFunction(() => window.graphysxStation?.state().dock.status === "available" && window.graphysxStation.state().table.ribbon.length > 0, null, { timeout: SMOKE_TIMEOUT });
+  const seat = await page.evaluate(() => window.graphysxStation.state());
+  assert.equal(seat.nav.home, true);
+  assert.equal(seat.table.visible, true);
+  assert.deepEqual(seat.table.models.map((model) => model.id), ["dock", "station", "house", "city"]);
+  assert.deepEqual(seat.table.ribbon.map((text) => text.split(" ")[1]), seat.dock.sas.slice(0, 7), "the ribbon is the sas, in Core's order");
+  assert.equal(seat.table.dock.waiting, seat.dock.waitingCount);
+  const htmlRibbon = await page.evaluate(() => [...document.querySelectorAll("#dock-ribbon button span:last-child")].map((words) => words.textContent));
+  assert.deepEqual(htmlRibbon, seat.table.ribbon, "on a screen the ribbon is an HTML list with the same entries");
+  await page.screenshot({ path: path.join(ART, "station-table.png") });
+  // A pinch on the station maquette lifts it; a pinch on a ribbon entry opens that decision's fiche.
+  const tableTargets = await page.evaluate(() => window.graphysxStation.tableTargets());
+  const seatEye = seat.eye;
+  const towards = (target) => target.position.map((value, axis) => value - seatEye[axis]);
+  const stationModel = tableTargets.find((target) => target.id === "table:station");
+  assert.deepEqual(await page.evaluate(([origin, ray]) => window.graphysxStation.pinch(origin, ray), [seatEye, towards(stationModel)]), { mode: "table", target: "table:station" });
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().table.lifted), "station");
+  assert.equal(await page.evaluate(() => window.graphysxStation.liftModel(null)), true);
+  const firstEntry = tableTargets.find((target) => target.kind === "ribbon");
+  assert.equal(firstEntry.id, `dock:task:${seat.dock.sas[0]}`);
+  await page.evaluate(([origin, ray]) => window.graphysxStation.pinch(origin, ray), [seatEye, towards(firstEntry)]);
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), `ribbon:${firstEntry.id}`);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), null);
+  // Keys: 1 lifts the dock, Enter dives into it; Retour comes back to the table.
+  await page.keyboard.press("1");
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().table.lifted), "dock");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => { const state = window.graphysxStation.state(); return state.nav.focus === "station" && !state.nav.moving && state.dock.level !== "glance"; }, null, { timeout: SMOKE_TIMEOUT });
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().table.visible), false);
+  assert.equal(await page.evaluate(() => window.graphysxStation.surface()), true);
+  await page.waitForFunction(() => { const state = window.graphysxStation.state(); return state.nav.home && !state.nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().table.visible), true);
+  out.table = await page.evaluate(() => window.graphysxStation.state().table);
   out.dock = await page.evaluate(() => window.graphysxStation.state().dock);
 
   // NVR-B2: the Core page gets its ISS from the local feed, with no public TLE request.
