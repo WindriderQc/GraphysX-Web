@@ -13,6 +13,16 @@ Read `PRODUCT_SPEC.md` §8.1 (the honest status table) for what ships versus wha
 as the v1 target. Read `CLAUDE.md` for the short list of rules that exist because breaking them
 cost real sessions real hours.
 
+## Nestor VR station (state 2026-12-24)
+
+`station.html` — the AgentX homelab live in WebXR on the Quest, hand-driven: real sky, Earth, Moon
+and ISS; one station per machine with GPU reactors; the network wired inside the fleet; every job
+a satellite on the fleet clock; districts of pods per machine. Production `d286dd8` (PR #323).
+**Read [docs/NESTOR_VR_STATION.md](docs/NESTOR_VR_STATION.md) before touching `src/station/`**:
+addresses, Core contracts, gestures, verification, what waits on Codex (host inventory route,
+asset relay) and what to confirm at the next headset test. The host inventory contract GraphysX
+asked Core for: [docs/station-host-inventory.md](docs/station-host-inventory.md).
+
 ## Current state (publication checked 2026-10-25)
 
 **Publication observed on 2026-10-25 is `237f474`**, deployed by

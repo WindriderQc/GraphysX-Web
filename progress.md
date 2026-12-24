@@ -6043,3 +6043,11 @@ User request: "Lets go!! Retrouve le StockRoom/Spline.xml d’origine et compare
 - Split Level.Steps into its ten source solids after observing the ball lodge inside the triangle shell. Checked every transformed vertex. The other three runs use the imported triangles.
 - Completed all four runs with keyboard input. Verified touch, missed gates, automatic recovery, restart and the first finish after a cold Studio edit/save/reopen. Fixed the personal ghost being mistaken for a user edit on replay. Both gallery and descent browser pilots passed under the shared lock.
 - The historical hosts, original inputs and objectives remain open. See docs/BALLZ_DESCENTS.md. Serial work remains deferred.
+
+## Nestor VR station · 2026-12-21 → 2026-12-24
+
+- V1 received at the ninth headset test (21 Dec): a real job, Import Finance, lit and left the hand. Then, in production: the fleet (one station per machine), network as cabled, look pass (reactors, names, halos, wings), districts, ISS track, real stars fixed (a `Float32BufferAttribute` copies its array: write into `geometry.attributes.position.array`).
+- 22–23 Dec: NASA SVS Milky Way (#310), Blue Marble 8K / Black Marble 4K Earth (#315), devX as a pod of UGBrutal (#316), live host inventory consumer + contract for Core (#317), skipped passes (#320), real-time clock (#321).
+- 23 Dec headset feedback (voice): no strafe; Poste and Station felt the same; Earth and Moon hid the fleet; wrist panel too low and close, no touch feedback; network apart from the fleet. Answered by #322 (fleet faces open sky via `clearFacing`, one hand moves on every axis, two hands turn and zoom, « Aide » card, panel higher with fingertip halos) and #323 (network as the fleet's wiring inside the clock).
+- Choices made without Yanik's answer, to confirm at the next test: one-hand move (not two-hand slide), network as structure, small devices hung on their switch.
+- Waiting on Codex: inventory route, relay of the new 4K/8K assets, run listing lag, devX collector. Current reference: docs/NESTOR_VR_STATION.md.
