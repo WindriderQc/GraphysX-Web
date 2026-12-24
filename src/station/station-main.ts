@@ -59,10 +59,11 @@ import { ease, oneHandLock, palmFacesHead, pickByAngle, twoHandStep, yawDelta, t
 import { createEcosystemLiveState } from "../ecosystem-live-state";
 import { parseHostInventory, sampleInventory, stackCard, type HostInventory } from "./inventory";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
-import { containerCard, convoyCard, dockCard, createDockLiveState } from "./dock-data";
+import { armLoads, containerCard, convoyCard, dockCard, dockRibbon, createDockLiveState } from "./dock-data";
 import { demoDock } from "./dock-demo";
 import { createDockModel } from "./dock-model";
 import { createDockTwin } from "./dock-twin";
+import { createStationTable, type TableModelId } from "./station-table";
 
 const PROFILE = "quality" as const;
 const params = new URLSearchParams(window.location.search);
@@ -344,10 +345,10 @@ function dockItemCard(id: string): { card: ScreenCard; reference: string | null 
   const summary = dockCard(data, view.status);
   return { card: { ...summary, title: target.name }, reference: null };
 }
-function openDockItem(id: string, by: XRHandedness | "api" = "api"): boolean {
+function openDockItem(id: string, by: XRHandedness | "api" = "api", cardId = id): boolean {
   const found = dockItemCard(id);
   if (!found || (id !== "dock" && !dock.positionOf(id))) return false;
-  screen.openCard(id, found.card);
+  screen.openCard(cardId, found.card);
   screenHeldBy = by;
   twin.showCard(found.card, found.reference);
   dock.setFocus(id === "dock" ? null : id);
@@ -373,6 +374,40 @@ const twin = createDockTwin({
 function renderTwin(): void {
   const view = dockLive.view();
   twin.render(view.dock, view.status, dock.targets(), Date.now());
+  refreshTable();
+}
+// The table at the lunar seat (V3D-C5): the dock and the station as maquettes, the house and the
+// city announced, and the ribbon of action. It stands at the seat, in front of the eyes.
+const table = createStationTable();
+scene.add(table.group);
+function refreshTable(): void {
+  const view = dockLive.view();
+  const data = view.dock;
+  const liveNodes = live.view()?.nodes ?? [];
+  const fresh = gpuReceivedAt !== null && Date.now() - gpuReceivedAt < 60_000 ? gpuStatus : null;
+  const orbitView = orbits.view();
+  table.update({
+    dock: { waiting: data ? data.waitingCount : null, armBusy: data ? armLoads(data).some((load) => load.task) : null, demo: !!data?.demo, stale: view.status === "stale" },
+    station: {
+      halos: ["ugbrutal", "ugfrank", "ugalien"].map((id) => liveNodes.find((node) => node.id === id)?.colour ?? null),
+      reactorsLit: station.reactors().filter((reactor) => gpuFor(fresh, reactor.hostId, reactor.index)).length,
+      reactors: station.reactors().length,
+      failed: orbitView.status === "available" || orbitView.status === "stale" ? orbitView.satellites.filter((entry) => entry.observed && entry.lastResult === "failure").length : null,
+      demo,
+    },
+    ribbon: dockRibbon(data, Date.now()),
+  });
+}
+/** Dive from the table into a maquette: the dock, or the station. */
+function diveModel(id: TableModelId): boolean {
+  table.lift(null);
+  if (id === "dock") return focusDock();
+  if (id === "station") { station.group.getWorldPosition(stationCentre); return nav.dive(stationCentre) && openStationCard("api"); }
+  return false;
+}
+function liftModel(id: TableModelId | null): boolean {
+  if (!nav.home()) return false;
+  return table.lift(id);
 }
 applyDock();
 function setDockState(value: unknown): boolean {
@@ -716,7 +751,7 @@ rig.add(xrInput.group);
 
 // A held pinch: what it grabbed, and where the hand was (in the tracking space of the rig).
 type Hold = {
-  mode: "turn" | "satellite" | "module" | "station" | "beacon" | "earth" | "iss" | "home" | "button" | "dock";
+  mode: "turn" | "satellite" | "module" | "station" | "beacon" | "earth" | "iss" | "home" | "button" | "dock" | "table";
   /** `smooth` follows the hand through a short low-pass filter: tracked fingers jitter by millimetres. */
   anchor: Object3D; start: Vector3; last: Vector3; smooth: Vector3; at: number; target?: string;
   /** What started it: a pinch (or a controller's trigger), or a controller's grip grabbing the world. */
@@ -796,6 +831,11 @@ function aimAt(origin: Vector3, direction: Vector3): AimResult {
   if (navInputs.homeCentre && nav.focus() !== "home" && nav.focus() !== "station") {
     const position = navInputs.homeCentre.clone();
     small.push({ mode: "home", position, size: 0.6, name: "Maison · Québec", candidate: { position, maxAngle: 0.06 } });
+  }
+  if (nav.home() && table.group.visible) {
+    for (const target of table.targets()) {
+      small.push({ mode: "table", target: target.id, position: target.position, size: target.size, name: target.name, candidate: { position: target.position, maxAngle: target.kind === "model" ? 0.12 : 0.05 } });
+    }
   }
   if (!nav.home()) {
     const position = beacon.getWorldPosition(new Vector3());
@@ -1093,6 +1133,7 @@ function screenSubject(id: string): Vector3 | null {
   if (id === "iss") { const at = iss.worldPosition(); return at ? new Vector3().fromArray(at) : null; }
   if (id === "station") return station.group.getWorldPosition(new Vector3());
   if (id.startsWith("dock")) return dock.positionOf(id);
+  if (id.startsWith("ribbon:")) return table.targets().find((target) => target.id === id.slice(7))?.position ?? null;
   if (id === "legend" || id === "help") return nav.focus() === "station" ? station.group.getWorldPosition(new Vector3()) : earthCentre.clone();
   return satellites.targets().find((target) => target.id === id)?.position ?? null;
 }
@@ -1105,7 +1146,7 @@ function openSatellite(id: string, by: XRHandedness | "api"): boolean {
   return true;
 }
 function closeSatellite(): void {
-  if (screen.shown()?.startsWith("dock")) { twin.showCard(null); dock.setFocus(null); }
+  if (screen.shown()?.startsWith("dock") || screen.shown()?.startsWith("ribbon:")) { twin.showCard(null); dock.setFocus(null); }
   screen.close();
   screenHeldBy = null;
 }
@@ -1205,6 +1246,13 @@ function pressOn(aim: AimResult, by: XRHandedness | "api"): void {
   if (cardId && screen.shown() === cardId) closeSatellite();
   else if (aim.mode === "dock" && aim.target === "dock") focusDock(); // From afar: go to the dock.
   else if (aim.mode === "dock" && aim.target) openDockItem(aim.target, by);
+  else if (aim.mode === "table" && aim.target?.startsWith("table:")) {
+    const id = aim.target.slice(6) as TableModelId;
+    liftModel(table.lifted() === id ? null : id);
+  } else if (aim.mode === "table" && aim.target) {
+    const cardId = `ribbon:${aim.target}`;
+    if (screen.shown() === cardId) closeSatellite(); else openDockItem(aim.target, by, cardId);
+  }
   else if (aim.mode === "satellite" && aim.target) openSatellite(aim.target, by);
   else if (aim.mode === "module" && aim.target) openModule(aim.target, by);
 }
@@ -1306,7 +1354,7 @@ renderer.domElement.addEventListener("pointerup", (event) => {
   setMouse(event);
   mouseRay(rayOrigin, rayDirection);
   const aim = aimAt(rayOrigin, rayDirection);
-  if (aim.mode === "satellite" || aim.mode === "module" || aim.mode === "dock") pressOn(aim, "api");
+  if (aim.mode === "satellite" || aim.mode === "module" || aim.mode === "dock" || aim.mode === "table") pressOn(aim, "api");
   else tapOn(aim);
 });
 renderer.domElement.addEventListener("pointerleave", () => { mouseInside = false; });
@@ -1324,6 +1372,17 @@ window.addEventListener("keydown", (event) => {
   if (renderer.xr.isPresenting || event.altKey || event.ctrlKey || event.metaKey) return;
   const target = event.target as HTMLElement | null;
   if (target && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(target.tagName)) return;
+  // The table's maquettes, 1 to 4 (V3D-C5); Enter dives into the one lifted.
+  if (/^[1-4]$/.test(event.key)) {
+    event.preventDefault();
+    liftModel((["dock", "station", "house", "city"] as const)[Number(event.key) - 1]);
+    return;
+  }
+  if (event.key === "Enter" && table.lifted()) {
+    event.preventDefault();
+    diveModel(table.lifted() as TableModelId);
+    return;
+  }
   const action = keyAction(event.key);
   if (!action) return;
   event.preventDefault();
@@ -1486,8 +1545,9 @@ let liveTimer = 1;
 const stationPoint = new Vector3();
 const viewerPoint = new Vector3();
 const headPoint = new Vector3();
-const DESK_MOON_CAMERA = new Vector3(0, 0.08, 1.1);
-const DESK_MOON_TARGET = new Vector3(0, 1.4, -10);
+// V3D-C5: on a screen the table is the default view, three-quarters from above, the Earth beyond.
+const DESK_MOON_CAMERA = new Vector3(0, 0.2, 0.16);
+const DESK_MOON_TARGET = new Vector3(0, -0.4, -0.8);
 
 /** Sweeps and spreads of held pinches on empty space. */
 // Fifth headset test: turning was far too sensitive and shaky. Lower gains, and hand motion
@@ -1562,6 +1622,12 @@ function applyHolds(seconds: number): void {
   const follow = 1 - Math.exp(-seconds / SMOOTH_SECONDS);
   for (const hold of holds.values()) {
     hold.smooth.lerp(hold.anchor.position, follow);
+    // A maquette held and pulled toward oneself (8 cm): dive into it (V3D-C5).
+    if (hold.mode === "table" && hold.target?.startsWith("table:") && reach(hold.start) - reach(hold.smooth) > 0.08) {
+      diveModel(hold.target.slice(6) as TableModelId);
+      hold.mode = "turn";
+      hold.target = undefined;
+    }
     if (DRAG_TURNS.has(hold.mode) && hold.smooth.distanceTo(hold.start) >= TAP_METRES) {
       // Grabbed on a satellite or a module, around the station: that thing becomes the point the
       // view turns about and the pull brings closer (ninth headset test: "grab objects, bring them
@@ -1697,6 +1763,9 @@ function frame(time: number, xrFrame?: XRFrame): void {
   station.tick(elapsed, viewerPoint);
   satellites.tick(seconds, Date.now());
   dock.tick(elapsed, seconds, viewerPoint);
+  // The table belongs to the seat: shown there and during the jumps to and from it.
+  table.group.visible = pose.home || pose.moving;
+  if (table.group.visible) table.tick(seconds, introWanted ? ease((introElapsed - 4.5) / 3) : 1, viewerPoint);
   const shown = screen.shown();
   if (shown) {
     const subject = screenSubject(shown);
@@ -1779,6 +1848,12 @@ declare global {
       dockTargets(): { id: string; kind: string; position: [number, number, number] }[];
       /** A quick pinch along a ray (world origin, direction): what a hand or a trigger does on release. */
       pinch(origin: [number, number, number], direction: [number, number, number]): { mode: string; target?: string };
+      /** Lift a maquette of the table (overview), or put it back with null. */
+      liftModel(id: "dock" | "station" | "house" | "city" | null): boolean;
+      /** Dive from the table into the dock or the station. */
+      diveModel(id: "dock" | "station" | "house" | "city"): boolean;
+      /** The table's targets where they are now (world). */
+      tableTargets(): { id: string; kind: string; position: [number, number, number] }[];
       /** Gestures as calls: dive into the station, come back to the Moon, turn, zoom. */
       dive(): boolean;
       /** Back to the previous view (the Retour button). */
@@ -1835,6 +1910,7 @@ window.graphysxStation = {
     station: { modules: station.moduleIds.length, reactors: station.reactors(), districts: station.districts(), live: live.view()?.status ?? "none", pollCore },
     satellites: satellites.summary(),
     dock: { ...dock.summary(), twin: twin.summary() },
+    table: table.summary(),
     nav: nav.snapshot(),
     eye: rig.position.toArray().map((value) => Number(value.toFixed(3))),
     pivot: pivotOffset.toArray().map((value) => Number(value.toFixed(3))),
@@ -1878,9 +1954,12 @@ window.graphysxStation = {
   focusRibbon: () => twin.focusRibbon(),
   setReducedMotion,
   dockTargets: () => dock.targets().map((target) => ({ id: target.id, kind: target.kind, position: target.position.toArray().map((value) => Number(value.toFixed(4))) as [number, number, number] })),
+  liftModel,
+  diveModel,
+  tableTargets: () => table.targets().map((target) => ({ id: target.id, kind: target.kind, position: target.position.toArray().map((value) => Number(value.toFixed(4))) as [number, number, number] })),
   pinch: (origin, direction) => {
     const aim = aimAt(new Vector3(...origin), new Vector3(...direction).normalize());
-    if (aim.mode === "satellite" || aim.mode === "module" || aim.mode === "dock") pressOn(aim, "api");
+    if (aim.mode === "satellite" || aim.mode === "module" || aim.mode === "dock" || aim.mode === "table") pressOn(aim, "api");
     else tapOn(aim);
     return { mode: aim.mode, target: aim.target };
   },

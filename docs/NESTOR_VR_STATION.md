@@ -35,6 +35,7 @@ Core every 10 s), `?at=<ISO>` (frozen scene time for the sky), `?iss=0` (no ISS 
 | `/api/nerve-center/inventory/live` | `agentx.host-inventory/v1` — **not served yet** | District pods, one per stack. Spec: [station-host-inventory.md](station-host-inventory.md) |
 | `/api/station/clouds/meta`, `/api/station/clouds` | dated cloud map | Earth's clouds (fixed 4K map otherwise) |
 | `/api/data-toolbox/live-data/satellites/latest` | ISS TLE | The real ISS on its real orbit |
+| `/owner/work/data/dock` | work-cockpit `dock` block (AgentX V3D-A1) | The dock and the table's ribbon; `{ state: "unavailable" }` is silence |
 
 Every reading is refused whole when it does not fit its contract; nothing absent is shown healthy.
 
@@ -62,6 +63,32 @@ Every reading is refused whole when it does not fit its contract; nothing absent
   listed a due run; a pale dashed ring = passes skipped since the last run; real local time and
   date over the noon hand.
 
+## The dock and the table (vues 3D, lots V3D-C1 to C5)
+
+Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: `dock-data.ts`
+(contract, live state, sentence, ribbon, cards), `dock-demo.ts`, `dock-model.ts`, `dock-twin.ts`
+(DOM twin and keys), `station-table.ts`; tests in `test/dock.test.mjs`.
+
+- **The dock** is moored beyond UGAlien, outside the great clock, drawn 1.6 times the stations'
+  scale. Queued piles by epic (count written, log height, one instanced mesh each); one arm per
+  executor slot; **the sas**, the only place where containers stand alone, holding exactly the
+  tasks whose Core `nextAction` has `attention` and `actor: "human"` (review: amber, magnifier;
+  blocked: red, hatched, hand); the archive shelf; the deliveries as stars; heavy-work tankers
+  toward UGAlien's reactors, "×N" per convoy, amber when the operator must act. Silent source: grey,
+  wireframe, "Données de 14 h 05". Beyond 15 m only its sign reads ("4 t'attendent").
+- **The table** stands at the seat: the dock and the station as maquettes, the house and the city
+  announced « à venir », the ribbon of action on its front edge (the sas's first seven, verb,
+  object, age). Pinch a maquette to lift it, pull it toward you to dive; on a screen `1`–`4`
+  lift, `Entrée` dives. On a screen the table is the default view and the ribbon is an HTML list.
+- **On a screen** the DOM twin (top right) lists every object as a button: `Tab`, `Entrée` (the
+  fiche as text, « Ouvrir dans Core »), `Échap`, arrows, `+`/`−`, `R` (ribbon), `?`. The summary
+  sentence is a polite live region, at most once a minute. `?motion=reduced` or the system
+  preference stops pulses and rotations.
+- API: `setDockState()`, `focusDock()`, `openDockItem(id)`, `focusDockItem(id)`, `focusRibbon()`,
+  `setReducedMotion()`, `dockTargets()`, `pinch(origin, direction)`, `liftModel()`,
+  `diveModel()`, `tableTargets()`; `state().dock` and `state().table`.
+- Never from the headset: merge, deploy, protected changes. The fiche shows Core's path only.
+
 ## Interaction (hands; controllers and keyboard also work)
 
 | Gesture | Effect |
@@ -84,7 +111,7 @@ API for tests and desktop: `window.graphysxStation` (`state()`, `dive()`, `surfa
 
 ## Verification
 
-- `npx tsc --noEmit` · `npx eslint src/station` · `node --test test/station.test.mjs` (50 tests).
+- `npx tsc --noEmit` · `npx eslint src/station` · `node --test test/station.test.mjs test/dock.test.mjs`.
 - `npm run build`, `npx vite preview --port 4173`, then
   `node scripts/with-verify-lock.mjs -- node scripts/smoke-station.mjs` (screenshots in
   `output/smoke/`; look at them). Never weaken an assertion; change one only for a deliberate
