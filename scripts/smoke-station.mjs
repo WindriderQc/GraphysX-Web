@@ -134,6 +134,10 @@ try {
   assert.equal(grey.pollCore, false);
   assert.ok(grey.modules >= 7, `modules: ${grey.modules}`);
   assert.equal(grey.reactors.length, 4, "one reactor per GPU of the map");
+  // 24 Dec headset test: links stopped beside their boxes. Every end touches the box it plugs into.
+  assert.deepEqual(new Set(grey.links.map((link) => link.kind)), new Set(["internet", "cable", "wifi"]), "three kinds of link");
+  assert.ok(grey.links.length >= 13, `links: ${grey.links.length}`);
+  for (const link of grey.links) for (const gap of link.gaps) assert.ok(gap < 0.004, `${link.kind} ${link.from} to ${link.to} stops ${gap} from its box`);
   assert.ok(grey.reactors.every((reactor) => reactor.label === "Sans télémétrie"), "no telemetry shown without Core");
   await page.screenshot({ path: path.join(ART, "station-grey.png") });
   const sample = { hosts: [

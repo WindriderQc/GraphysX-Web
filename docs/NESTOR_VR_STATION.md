@@ -30,7 +30,7 @@ Core every 10 s), `?at=<ISO>` (frozen scene time for the sky), `?iss=0` (no ISS 
 | Route | Contract | Feeds |
 |---|---|---|
 | `/api/nerve-center/ecosystem/live` | `agentx.ecosystem-live/v2` (41 nodes) | Halos of stations, pods and network kit |
-| `/api/nerve-center/inference/gpu-status` | GPU telemetry | Reactors (speed = load, colour = heat, gauge = VRAM) |
+| `/api/nerve-center/inference/gpu-status` | GPU telemetry | Reactors (speed = load, colour = heat, band = VRAM) |
 | `/api/nerve-center/orbits/live` | `agentx.orbit-live/v1` | Satellites (one per job) on the fleet clock |
 | `/api/nerve-center/inventory/live` | `agentx.host-inventory/v1` — **not served yet** | District pods, one per stack. Spec: [station-host-inventory.md](station-host-inventory.md) |
 | `/api/station/clouds/meta`, `/api/station/clouds` | dated cloud map | Earth's clouds (fixed 4K map otherwise) |
@@ -47,17 +47,21 @@ Every reading is refused whole when it does not fit its contract; nothing absent
   (recovered SBQC maps as fallback), clouds, home marker, real sun; 100 m from the seat (#333). **Moon** 4K NASA (`moon-4k.jpg`).
   **ISS** (`iss.ts`): orbit, ground track with 10-minute marks when selected.
 - **Fleet** (`station-model.ts`): one station per machine — UGFrank (cube crown, centre), UGAlien
-  (diamond, observer's right), UGBrutal (collar, observer's left); one reactor per GPU, solar
-  wings leaning to the sun, names on the hulls. The fleet faces open sky (`clearFacing` in
+  (diamond, observer's right), UGBrutal (collar, observer's left). They stand in depth: UGFrank
+  forward, UGAlien at the back, the great clock behind them all. One reactor per GPU, in a nacelle
+  that comes out of the hull: propeller = load, coil = heat; its VRAM is a band of 16 cells round the
+  hull under the coloured crown (pink above 90 %). Names and GPU models are plates wrapped on the
+  hull; the solar wings turn about their arm only. The fleet faces open sky (`clearFacing` in
   `station-nav.ts`, up to 58 degrees off the seat): the Earth and the Moon stay to the sides.
   « Station » looks down on it from about 22 degrees, 1.05 spans away, aiming 70 cm above its
   centre, so the top of the clock reads and its foot stays out of the way (#333).
-- **Network = the fleet's wiring** (PR #323), inside the great clock, under the stations: dish
+- **Network = the fleet's wiring** (PR #323, `station-links.ts`), inside the great clock, under the stations: dish
   (Internet) → Fizz router → Pi-hole → Deco borne 1, whose switch cables UGBrutal's foot, the
-  PS5 and the Sony TV; borne 1 ↔ borne 2 (mesh, dotted arc); borne 2's switch cables UGFrank,
+  PS5 and the Sony TV; borne 1 ↔ borne 2 (mesh, dots); borne 2's switch cables UGFrank,
   UGAlien, OctoPi and UGSmall. Wi-Fi swells as rings from each borne; the Wi-Fi Pis stand in a row
-  from borne 2, along its rings (#332); spares are wireframes by the dish. Topology given by Yanik on 22 Dec.
-- **Districts**: near a machine, its pods open round it — the map's services, or Core's inventory
+  from borne 2, along its rings (#332); spares are wireframes by the dish. Thin curves of light: Internet gold and thicker, cable blue, Wi-Fi green dots; the
+  smoke measures that every end touches its box (`state().station.links`). Topology given by Yanik on 22 Dec.
+- **Districts**: near a machine, its pods open on its two sides, its front left clear — the map's services, or Core's inventory
   stacks when served (VMs as tetrahedra; devX is a pod of UGBrutal). Fiche per pod.
 - **Fleet clock** (`satellites.ts`, `station-data.ts`): every job is a satellite on one ring per
   cadence band (only used rings drawn, pale steel; each satellite sits exactly on its ring, #332),
@@ -140,10 +144,7 @@ The relay of the Milky Way and of the 8K/4K Earth maps is served since 24 Dec (A
 
 - To confirm in the headset: one role per hand (gains, tipping over the poles), the pinch that holds,
   the hand that stays whole.
-- Network links as fine lit curves that touch their boxes, telling Internet, cable and Wi-Fi apart.
-- The fleet as a wall: spread it in depth; the clock should frame, not smother.
-- Stations: reactors half inside the hull, floating VRAM gauge and GPU labels, wings off axis,
-  UGBrutal's collar out of line.
+- To confirm in the headset: the fleet in depth, the remodelled stations, the links of light.
 - Richer ISS card, an Earth-Moon view at true proportion, a current service map, a link to the
   station from the GraphysX home page.
 - Table and dock: overlapping labels, unclear words, « Envoyer à mon écran » does not exist; the
