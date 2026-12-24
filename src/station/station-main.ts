@@ -64,7 +64,7 @@ import { ease, gazeHitsBall, handRole, handPrecision, pairMotion, palmFacesHead,
 import { createEcosystemLiveState } from "../ecosystem-live-state";
 import { parseHostInventory, sampleInventory, stackCard, type HostInventory } from "./inventory";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
-import { armLoads, containerCard, convoyCard, dockCard, dockRibbon, createDockLiveState } from "./dock-data";
+import { armCard, armLoads, containerCard, convoyCard, dockCard, dockRibbon, createDockLiveState } from "./dock-data";
 import { demoDock } from "./dock-demo";
 import { createDockModel } from "./dock-model";
 import { createDockTwin } from "./dock-twin";
@@ -353,6 +353,10 @@ function dockItemCard(id: string): { card: ScreenCard; reference: string | null 
   if (id.startsWith("dock:convoy:")) {
     const convoy = data.heavyWork?.convoys.find((row) => row.id === id.slice(12));
     return convoy ? { card: convoyCard(convoy, data), reference: null } : null;
+  }
+  if (id.startsWith("dock:arm:")) {
+    const card = armCard(id, data, view.status, Date.now());
+    return card && { card, reference: null };
   }
   const target = dock.targets().find((entry) => entry.id === id);
   if (!target) return null;

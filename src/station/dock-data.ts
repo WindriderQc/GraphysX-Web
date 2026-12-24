@@ -222,9 +222,42 @@ export function armLoads(dock: Dock): { executor: DockExecutor; task: DockTask |
   return arms;
 }
 
+/** "d'UGAlien", "de devX". */
+function of(label: string): string { return /^[aeiouyh]/i.test(label) ? `d'${label}` : `de ${label}`; }
+
 /**
- * The one sentence a screen reader hears (at most once a minute): "4 décisions t'attendent. Le
- * bras d'UGAlien est au repos. 235 tâches en file."
+ * An arm's fiche. 24 December, live test: "an arm, it says it is at rest, but I understand nothing more;
+ * I don't even know what the arm is". Its card repeated the dock's counts. It now says what it stands
+ * for (AgentX docs/CODING_AUTONOMY.md: a queued task runs only once authorized, one at a time per
+ * executor, and the loop ends at the human review), then what it is doing.
+ */
+export function armCard(id: string, dock: Dock, status: DockStatus, nowMs: number): ScreenCard | null {
+  const load = armLoads(dock).find(({ executor }, index) => armId(executor, index) === id);
+  if (!load) return null;
+  const { executor, task } = load;
+  const state = task ? `Au travail sur la tâche ${task.pipelineId}` : !executor.enabled ? "Désactivé"
+    : !executor.acceptNewWork ? "Au repos · ne prend plus de tâches" : "Au repos · rien à faire pour l'instant";
+  const { queued } = dock.counts;
+  return {
+    title: `L'agent de code ${of(executor.label)}`,
+    status: `${dock.demo ? "Démo · " : ""}${status === "stale" ? `À ${clockTime(dock.observedAt)} : ` : ""}${state}`,
+    colour: status === "stale" ? DOCK_LOOK.stale.colour : task ? DOCK_LOOK.running.colour : "#9fb0cc",
+    lines: [
+      `Ce bras, c'est une IA locale qui programme sur ${executor.label}`,
+      ...(task
+        ? [...cardLines(`Il tient : ${task.title ?? "(sans titre)"}`, 50, 1), task.startedAt ? `Commencée il y a ${ageWords(task.startedAt, nowMs)}` : ""]
+        : ["Quand il travaille, il se lève et tient sa tâche"]),
+      queued ? `${queued} en file : il en prend une si tu l'autorises` : "Aucune tâche en file",
+      "Son travail fini va au sas, pour ta révision",
+      "Il ne fusionne et ne déploie jamais rien",
+    ].filter(Boolean).slice(0, 6),
+  };
+}
+export function armId(executor: DockExecutor, index: number): string { return `dock:arm:${executor.id}:${index}`; }
+
+/**
+ * The one sentence a screen reader hears (at most once a minute): "4 décisions t'attendent. L'agent
+ * de code d'UGAlien est au repos. 235 tâches en file."
  */
 export function dockSummary(dock: Dock | null, status: DockStatus): string {
   if (!dock) return status === "none" ? "Le quai n'a pas de données : ouvre la station depuis Core ou en démo." : "Le quai n'a reçu aucune donnée de Core.";
@@ -237,7 +270,7 @@ export function dockSummary(dock: Dock | null, status: DockStatus): string {
   for (const label of [...new Set(arms.map((arm) => arm.executor.label))]) {
     const mine = arms.filter((arm) => arm.executor.label === label);
     const busy = mine.filter((arm) => arm.task).length;
-    parts.push(busy ? `Le bras d'${label} travaille sur ${mine.map((arm) => arm.task?.pipelineId).filter(Boolean).join(", ")}.` : `Le bras d'${label} est au repos.`);
+    parts.push(busy ? `L'agent de code ${of(label)} travaille sur ${mine.map((arm) => arm.task?.pipelineId).filter(Boolean).join(", ")}.` : `L'agent de code ${of(label)} est au repos.`);
   }
   if (!dock.executors) parts.push("Exécuteurs non lus.");
   parts.push(`${dock.counts.queued} tâche${dock.counts.queued > 1 ? "s" : ""} en file.`);
