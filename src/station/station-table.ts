@@ -29,11 +29,14 @@ export const TABLE_HEIGHT = -0.42;
 // 24 Dec, at the seat: "to touch the console I'm at arm's length; it could be at half the
 // distance". The maquettes come from 64 to 40 cm and the arc wraps round the seat instead, so
 // the four stay 25 cm apart (at 64 cm they were 15 cm apart on 20 cm pedestals: plates overlapped).
-const RADIUS_IN = 0.28;
-const RADIUS_OUT = 0.54;
+// 24 Dec, in the headset: "the console at the seat is a little too close": 12 cm further.
+const RADIUS_IN = 0.4;
+const RADIUS_OUT = 0.69;
 const HALF_ANGLE = 1.2; // The arc wraps about 140 degrees round the seat.
 const MODEL_ANGLES: Record<TableModelId, number> = { dock: -0.93, station: -0.31, house: 0.31, city: 0.93 };
-const MODEL_RADIUS = 0.4;
+const MODEL_RADIUS = 0.55;
+/** Further away, the maquettes and the ribbon grow so their words stay as large in the eye. */
+const MODEL_SCALE = 1.25;
 
 function canvasPlane(width: number, height: number, pixels = 512) {
   const canvas = document.createElement("canvas");
@@ -166,10 +169,10 @@ export function createStationTable(): StationTable {
   // ---- the ribbon along the front edge
   // It hangs on the front edge, turned up toward the eyes, clear of the maquettes' name plates.
   // 24 Dec: straight, its two ends ran under the dock's and the city's plates. It follows the arc.
-  const RIBBON_WIDTH = 0.5; // As wide in the eye as before, now nearer.
+  const RIBBON_WIDTH = 0.66;
   const RIBBON_RADIUS = RADIUS_IN - 0.03;
   const RIBBON_HALF_ANGLE = RIBBON_WIDTH / 2 / RIBBON_RADIUS;
-  const ribbon = canvasPlane(RIBBON_WIDTH, 0.061, 1024);
+  const ribbon = canvasPlane(RIBBON_WIDTH, 0.08, 1024);
   ribbon.mesh.geometry.dispose();
   const RIBBON_STEPS = 28;
   const ribbonPoints: number[] = [];
@@ -179,7 +182,7 @@ export function createStationTable(): StationTable {
     const share = step / RIBBON_STEPS;
     const angle = (share * 2 - 1) * RIBBON_HALF_ANGLE;
     // The far edge is higher and further out than the near one: a strip of a cone facing the eyes.
-    ribbonPoints.push(...place(angle, RIBBON_RADIUS + 0.021, -0.013).toArray(), ...place(angle, RIBBON_RADIUS - 0.021, -0.057).toArray());
+    ribbonPoints.push(...place(angle, RIBBON_RADIUS + 0.0275, -0.013).toArray(), ...place(angle, RIBBON_RADIUS - 0.0275, -0.071).toArray());
     ribbonUvs.push(share, 1, share, 0);
     if (step < RIBBON_STEPS) { const a = step * 2; ribbonFaces.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
   }
@@ -290,7 +293,7 @@ export function createStationTable(): StationTable {
         const home = place(MODEL_ANGLES[id], MODEL_RADIUS);
         const toward = group.worldToLocal(viewer.clone()).sub(home).setY(0).normalize().multiplyScalar(0.12 * model.liftAmount);
         model.root.position.copy(home).add(toward).setY(TABLE_HEIGHT + 0.2 * model.liftAmount);
-        model.root.scale.setScalar(Math.max(0.01, model.reveal) * (1 + model.liftAmount));
+        model.root.scale.setScalar(Math.max(0.01, model.reveal) * MODEL_SCALE * (1 + model.liftAmount));
       }
       ribbon.mesh.visible = reveal > 0.6;
     },
@@ -300,14 +303,14 @@ export function createStationTable(): StationTable {
       for (const model of models.values()) {
         if (!model.root.visible) continue;
         list.push({ id: `table:${model.id}`, kind: "model", name: `${model.name}${model.id === "house" || model.id === "city" ? " · pas encore construite" : ""}`,
-          position: model.root.localToWorld(new Vector3(0, 0.08, 0)), size: 0.12 * (1 + model.liftAmount) });
+          position: model.root.localToWorld(new Vector3(0, 0.08, 0)), size: 0.12 * MODEL_SCALE * (1 + model.liftAmount) });
       }
       if (ribbon.mesh.visible) {
         // 24 Dec: the ribbon went from 90 to 50 cm and its targets did not follow: a pinch on one
         // decision opened a neighbour, and the ends could not be reached.
         const cell = (RIBBON_HALF_ANGLE * 2) / RIBBON_ROWS;
         ribbonEntries.forEach((entry, index) => {
-          list.push({ id: entry.id, kind: "ribbon", name: entry.text, position: ribbon.mesh.localToWorld(place(cell * (index + 0.5) - RIBBON_HALF_ANGLE, RIBBON_RADIUS, -0.035)), size: 0.05 });
+          list.push({ id: entry.id, kind: "ribbon", name: entry.text, position: ribbon.mesh.localToWorld(place(cell * (index + 0.5) - RIBBON_HALF_ANGLE, RIBBON_RADIUS, -0.042)), size: 0.065 });
         });
       }
       return list;

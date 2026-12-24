@@ -30,7 +30,7 @@ Core every 10 s), `?at=<ISO>` (frozen scene time for the sky), `?iss=0` (no ISS 
 | Route | Contract | Feeds |
 |---|---|---|
 | `/api/nerve-center/ecosystem/live` | `agentx.ecosystem-live/v2` (41 nodes) | Halos of stations, pods and network kit |
-| `/api/nerve-center/inference/gpu-status` | GPU telemetry | Reactors (speed = load, colour = heat, band = VRAM) |
+| `/api/nerve-center/inference/gpu-status` | GPU telemetry | Reactors (speed = load, colour = heat, thermometer = VRAM) |
 | `/api/nerve-center/orbits/live` | `agentx.orbit-live/v1` | Satellites (one per job) on the fleet clock |
 | `/api/nerve-center/inventory/live` | `agentx.host-inventory/v1` — **not served yet** | District pods, one per stack. Spec: [station-host-inventory.md](station-host-inventory.md) |
 | `/api/station/clouds/meta`, `/api/station/clouds` | dated cloud map | Earth's clouds (fixed 4K map otherwise) |
@@ -55,12 +55,12 @@ Every reading is refused whole when it does not fit its contract; nothing absent
 - **Fleet** (`station-model.ts`): one station per machine — UGFrank (cube crown, centre), UGAlien
   (diamond, observer's right), UGBrutal (collar, observer's left). They stand in depth: UGFrank
   forward, UGAlien at the back, the great clock behind them all. One reactor per GPU, in a nacelle
-  that comes out of the hull: propeller = load, coil = heat; its VRAM is a band of 16 cells round the
-  hull under the coloured crown (pink above 90 %). Names and GPU models are plates wrapped on the
+  that comes out of the hull: propeller = load, coil = heat; its VRAM is a thermometer beside it,
+  0 to 100 % within the hull's front quarter (pink above 90 %). Names and GPU models are plates wrapped on the
   hull; the solar wings turn about their arm only. The fleet faces open sky (`clearFacing` in
-  `station-nav.ts`, up to 58 degrees off the seat): the Earth and the Moon stay to the sides.
-  « Station » looks down on it from about 22 degrees, 1.05 spans away, aiming 70 cm above its
-  centre, so the top of the clock reads and its foot stays out of the way (#333).
+  `station-nav.ts`, up to 58 degrees off the seat, leaning 5 degrees at most): the Earth and the
+  Moon stay to the sides. « Station » arrives 0.7 span away and about 13 degrees above level (it was
+  50, the fleet itself leaning 28), aiming 70 cm above the centre.
 - **Network = the fleet's wiring** (PR #323, `station-links.ts`), inside the great clock, under the stations: dish
   (Internet) → Fizz router → Pi-hole → Deco borne 1, whose switch cables UGBrutal's foot, the
   PS5 and the Sony TV; borne 1 ↔ borne 2 (mesh, dots); borne 2's switch cables UGFrank,
@@ -107,9 +107,12 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
 | Gesture | Effect |
 |---|---|
 | Pinch without moving, on an object | Its fiche (card facing the eye) |
-| Left hand, pinch and slide | Moves the view on every axis, around any subject: sideways, up-down, pull/push = forward/back; scales with distance. Around the fleet, at most 3 fleet spans; around the Earth, the ISS or home, pull/push changes the distance |
+| Left hand, pinch and slide | Moves the view on every axis, around any subject: sideways, up-down, pull/push = forward/back; scales with distance (10 cm slide the subject about 7 degrees). Around the fleet, at most 3 fleet spans; around the Earth, the ISS or home, pull/push changes the distance |
 | Right hand, pinch and slide | Turns around what is looked at, sideways and up-down at once, nearly over the poles; past 43 degrees of height the rig tips (never rolls) so the subject stays ahead |
-| Two hands, spread or close (or pull both) | Zoom, and nothing else |
+| Two hands, spread or close (or pull both) | Zoom |
+| Two hands, turned like a wheel lying flat | Turns around the subject |
+| Two hands, both up or down | Tips over or under the subject |
+| Two hands, both sideways | Slides the view |
 | Push past the limit of the ISS or home | Steps back to the whole Earth |
 | Grab an object and pull | Brings it closer (reframes on it); 20 cm of pull bring it 3.3 times closer (#332) |
 | Palm toward the eyes, still, 0.25 s | Meta system gesture (not a pinch) |
@@ -149,8 +152,10 @@ The relay of the Milky Way and of the 8K/4K Earth maps is served since 24 Dec (A
 
 ## Open after the 24 Dec headset feedback
 
-- To confirm in the headset: one role per hand (gains, tipping over the poles), the pinch that holds,
-  the hand that stays whole.
+- To confirm in the headset: both hands (zoom, turn, tip, slide; each part starts past its own
+  threshold), the wider sideways move, the default view, the VRAM thermometers, the table 12 cm
+  further.
+- To confirm in the headset: tipping over the poles, the pinch that holds, the hand that stays whole.
 - To confirm in the headset: the fleet in depth, the remodelled stations, the links of light.
 - To confirm in the headset: the ISS card (legible lines), the Earth-Moon view and its button.
 - To confirm in the headset: the table's heading, its curved ribbon and its pinches.

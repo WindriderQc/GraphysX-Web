@@ -5,7 +5,7 @@ import { Vector3 } from "three";
  * can check every rule without a headset.
  *
  * - One role per hand (24 Dec headset test): the left hand moves the view, the right hand turns it
- *   around what is looked at, both hands together zoom.
+ *   around what is looked at; both hands together do everything: zoom, turn, tip and slide.
  * - Aim and pinch: the candidate closest to the ray within a generous cone wins (large targets,
  *   a magnet toward the nearest), so a slightly off pinch still lands.
  */
@@ -26,6 +26,57 @@ export function yawDelta(previous: Vector3, next: Vector3, centre: Vector3 = new
 export function pinchScale(startDistance: number, distance: number): number {
   if (!(startDistance > 0.02) || !(distance > 0)) return 1;
   return distance / startDistance;
+}
+
+/**
+ * What both hands do together along one axis: the smaller of their two steps when they go the same
+ * way, else nothing. Spreading with one hand only, or turning the pair, moves its midpoint too; that
+ * must not slide or tip the view.
+ */
+export function sharedStep(a: number, b: number): number {
+  if (a * b <= 0) return 0;
+  return Math.sign(a) * Math.min(Math.abs(a), Math.abs(b));
+}
+
+/** How much the pair of hands turned about the vertical (radians), like a wheel lying flat. */
+export function pairTwist(previousA: Vector3, previousB: Vector3, a: Vector3, b: Vector3): number {
+  // Hands almost one above the other have no heading to speak of.
+  if (Math.hypot(previousB.x - previousA.x, previousB.z - previousA.z) < 0.08 || Math.hypot(b.x - a.x, b.z - a.z) < 0.08) return 0;
+  const turn = Math.atan2(b.x - a.x, b.z - a.z) - Math.atan2(previousB.x - previousA.x, previousB.z - previousA.z);
+  return Math.atan2(Math.sin(turn), Math.cos(turn));
+}
+
+export type PairMotion = {
+  /** Logarithm of how much the hands spread. */
+  spread: number;
+  /** Metres both came toward the head, rose, and went to the right. */
+  pull: number; rise: number; side: number;
+  /** Radians the pair turned about the vertical. */
+  twist: number;
+  /** The way « to the right » points, level. */
+  right: Vector3;
+};
+
+/**
+ * Everything two pinching hands did since the previous frame, in the frame of the pair itself: ahead
+ * is from the head to the middle of the hands. Spreading them also takes each one further from the
+ * head, so toward and away is measured along that one direction, never hand by hand.
+ */
+export function pairMotion(previousA: Vector3, previousB: Vector3, a: Vector3, b: Vector3, head: Vector3): PairMotion {
+  const ahead = previousA.clone().add(previousB).multiplyScalar(0.5).sub(head).setY(0);
+  if (ahead.length() < 0.05) ahead.set(0, 0, -1);
+  ahead.normalize();
+  const right = new Vector3(-ahead.z, 0, ahead.x);
+  const stepA = a.clone().sub(previousA);
+  const stepB = b.clone().sub(previousB);
+  return {
+    spread: Math.log(pinchScale(previousA.distanceTo(previousB), a.distanceTo(b))),
+    pull: sharedStep(-stepA.dot(ahead), -stepB.dot(ahead)),
+    rise: sharedStep(stepA.y, stepB.y),
+    side: sharedStep(stepA.dot(right), stepB.dot(right)),
+    twist: pairTwist(previousA, previousB, a, b),
+    right,
+  };
 }
 
 export type AimCandidate = { position: Vector3; maxAngle: number };
@@ -81,11 +132,12 @@ export function cadenceWords(seconds: number | null): string {
 }
 
 /**
- * What a held pinch does. 24 Dec headset test: "one role per hand". Two hands used to turn, climb
- * and zoom at once, in one plane only, and one hand did different things near the fleet and away.
+ * What a held pinch does. 24 Dec headset test: "one role per hand". That lot also cut both hands down
+ * to the zoom, and the next test asked for the rest back: "we lost far too much navigation with both
+ * hands; zoom and rotation at least, translation if possible".
  */
-export function holdRole(handedness: XRHandedness, bothHands: boolean): "move" | "turn" | "zoom" {
-  if (bothHands) return "zoom";
+export function holdRole(handedness: XRHandedness, bothHands: boolean): "move" | "turn" | "everything" {
+  if (bothHands) return "everything";
   return handedness === "left" ? "move" : "turn";
 }
 

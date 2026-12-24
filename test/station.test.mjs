@@ -203,8 +203,8 @@ test("Core endpoint labels cannot invalidate the other hosts' GPU readings", () 
 });
 
 // ---------------------------------------------------------------- NVR-C6/C7: gestures and navigation
-const { yawDelta, pinchScale, pickByAngle, ease, relativeWords, cadenceWords, holdRole, palmFacesHead } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
-const { createNavigator, DIVE_SECONDS, STATION_DISTANCE, STATION_VIEW, PITCH_MAX, ORBIT_PITCH_LIMIT, TILT_FROM } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
+const { yawDelta, pinchScale, pickByAngle, ease, relativeWords, cadenceWords, holdRole, pairMotion, pairTwist, palmFacesHead, sharedStep } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
+const { createNavigator, DIVE_SECONDS, ISS_START, STATION_DISTANCE, STATION_VIEW, PITCH_MAX, ORBIT_PITCH_LIMIT, TILT_FROM } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
 
 test("a hand sweeping around the head gives a signed yaw, and none too close to the axis", () => {
   const front = new Vector3(0, 0, -0.4);
@@ -254,7 +254,8 @@ test("satellite screen words are French and relative", () => {
 
 test("the dive takes two eased seconds, darkens the edges, and arrives facing the station at eye level", () => {
   const nav = createNavigator({ earthCentre: new Vector3(0, 2.6, -10), earthRadius: 3.2, stationYaw: 0 });
-  const inputs = { stationCentre: new Vector3(3, 4, -9) };
+  // Clear of the ground: the arrival is 0.7 m from the station, and the eye stays out of the Earth.
+  const inputs = { stationCentre: new Vector3(3, 5, -8) };
   let pose = nav.update(0.016, inputs);
   assert.equal(pose.focus, "earth");
   assert.equal(pose.home, true);
@@ -278,6 +279,34 @@ test("the dive takes two eased seconds, darkens the edges, and arrives facing th
   assert.ok(forward.dot(toStation) > 0.9999);
 });
 
+test("both hands: a turn, a spread and a slide do not leak into one another", () => {
+  // What the hands do together counts at the slower hand's pace; one hand alone, or two going
+  // opposite ways, slides nothing.
+  assert.equal(sharedStep(0.03, 0.02), 0.02);
+  assert.equal(sharedStep(-0.02, -0.05), -0.02);
+  assert.equal(sharedStep(0.03, 0), 0);
+  assert.equal(sharedStep(0.03, -0.03), 0);
+  // Turned like a wheel lying flat, by a quarter turn, whatever the pair's height or place.
+  const left = new Vector3(-0.2, 1, -0.4);
+  const right = new Vector3(0.2, 1, -0.4);
+  assert.ok(Math.abs(Math.abs(pairTwist(left, right, new Vector3(0, 1.1, -0.2), new Vector3(0, 1.1, -0.6))) - Math.PI / 2) < 1e-9);
+  assert.equal(Math.sign(pairTwist(left, right, new Vector3(-0.2, 1, -0.3), new Vector3(0.2, 1, -0.5))), -Math.sign(pairTwist(left, right, new Vector3(-0.2, 1, -0.5), new Vector3(0.2, 1, -0.3))));
+  // Spread at arm's length: each hand is further from the head, and that is not a push.
+  const head = new Vector3(0, 1.2, 0);
+  const spread = pairMotion(left, right, new Vector3(-0.4, 1, -0.4), new Vector3(0.4, 1, -0.4), head);
+  assert.ok(Math.abs(spread.spread - Math.log(2)) < 1e-9);
+  assert.deepEqual([spread.pull, spread.rise, spread.side, spread.twist], [0, 0, 0, 0]);
+  // The same slide to the right and pull, whether the head looks ahead or to the left.
+  const ahead = pairMotion(left, right, new Vector3(-0.1, 1, -0.35), new Vector3(0.3, 1, -0.35), head);
+  assert.ok(Math.abs(ahead.side - 0.1) < 1e-9 && Math.abs(ahead.pull - 0.05) < 1e-9 && ahead.spread === 0 && Math.abs(ahead.twist) < 1e-9);
+  const turned = (point) => new Vector3(point.z, point.y, -point.x);
+  const aside = pairMotion(turned(left), turned(right), turned(new Vector3(-0.1, 1, -0.35)), turned(new Vector3(0.3, 1, -0.35)), head);
+  assert.ok(Math.abs(aside.side - 0.1) < 1e-9 && Math.abs(aside.pull - 0.05) < 1e-9);
+  // Spread, slid or raised together: no turn. One hand above the other: no heading, no turn.
+  assert.equal(pairTwist(left, right, new Vector3(-0.4, 1.2, -0.3), new Vector3(0.3, 1.2, -0.3)), 0);
+  assert.equal(pairTwist(new Vector3(0, 1, -0.4), new Vector3(0.01, 1.3, -0.4), new Vector3(0, 1, -0.4), new Vector3(0, 1.3, -0.41)), 0);
+});
+
 test("orbiting turns around the focus at a constant distance, with pitch capped and never inside the Moon", () => {
   const nav = createNavigator({ earthCentre: new Vector3(0, 2.6, -10), earthRadius: 3.2, stationYaw: 0 });
   const inputs = { stationCentre: new Vector3(3, 4, -9) };
@@ -286,8 +315,7 @@ test("orbiting turns around the focus at a constant distance, with pitch capped 
   nav.orbit(Math.PI / 2, 0);
   let pose = nav.update(0.016, inputs);
   assert.ok(Math.abs(pose.position.distanceTo(inputs.stationCentre) - STATION_DISTANCE.start) < 1e-9);
-  // 24 Dec: the arrival is closer (1.05 spans) and looks down (lift 0.38): the side offset is ~0.9.
-  assert.ok(pose.position.x > inputs.stationCentre.x + 0.8, "a quarter turn moves the eye to the side");
+  assert.ok(pose.position.x > inputs.stationCentre.x + STATION_DISTANCE.start * 0.9, "a quarter turn moves the eye to the side");
   // 24 Dec: every axis, around every subject: the eye goes nearly over the poles.
   nav.orbit(0, 10);
   assert.equal(nav.snapshot().pitch, ORBIT_PITCH_LIMIT);
@@ -408,8 +436,8 @@ test("one role per hand: left moves, right turns, both zoom", () => {
   assert.equal(holdRole("left", false), "move");
   assert.equal(holdRole("right", false), "turn");
   assert.equal(holdRole("none", false), "turn");
-  assert.equal(holdRole("left", true), "zoom");
-  assert.equal(holdRole("right", true), "zoom");
+  assert.equal(holdRole("left", true), "everything");
+  assert.equal(holdRole("right", true), "everything");
 });
 
 test("over a pole the rig tips to keep the subject ahead, and stays level otherwise", () => {
@@ -486,7 +514,7 @@ test("the ISS and home can be the focus; a vanished ISS falls back to orbiting t
   nav.settle();
   let pose = nav.update(0.016, inputs);
   assert.equal(pose.focus, "iss");
-  assert.ok(Math.abs(pose.position.distanceTo(issAt) - STATION_DISTANCE.start * 1.3) < 1e-9);
+  assert.ok(Math.abs(pose.position.distanceTo(issAt) - ISS_START * 1.3) < 1e-9);
   pose = nav.update(0.016, { ...inputs, issCentre: null });
   assert.equal(pose.focus, "earth", "no elements, no ISS to follow");
   assert.equal(nav.focusHome(inputs.homeCentre), true);
@@ -592,7 +620,7 @@ test("Retour walks the views back; approaches keep the Earth behind the subject;
   const toStation = stationAt.clone().sub(pose.position).normalize();
   const toEarth = earthCentre.clone().sub(pose.position).normalize();
   const apart = Math.acos(toStation.dot(toEarth));
-  // 24 Dec: the view looks down on the fleet (lift 0.38), so the Earth sits that much above the line.
+  // 24 Dec: the view looks down on the fleet, so the Earth sits that much above the line.
   assert.ok(apart < STATION_VIEW.lift + 0.05, `without a facing, the Earth behind the station (${apart.toFixed(2)} rad apart)`);
   assert.equal(nav.canGoBack(), true);
   assert.equal(nav.back(), true);
@@ -844,15 +872,15 @@ test("the fleet clock writes the local time over its hand, midnight as 00", asyn
 });
 
 test("the fleet faces open sky: seen face on, neither the Earth nor the Moon is behind it", async () => {
-  const { clearFacing, createNavigator } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
+  const { clearFacing, createNavigator, STATION_VIEW } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
   const { Vector3 } = await import("three");
   // The scene of 23 Dec: seat at the origin, fleet ahead, the Earth far up ahead, the Moon low left.
   const station = new Vector3(-1.5, -1, -11);
   const earth = new Vector3(0, 2.6, -10).normalize().multiplyScalar(100);
   const moon = new Vector3(-9, -5, -20);
   const bodies = [{ centre: earth, radius: 24 }, { centre: moon, radius: 24 * 0.273 }];
-  const { face, clearance } = clearFacing({ station, seat: new Vector3(), bodies, maxOffSeat: (40 * Math.PI) / 180 });
-  assert.ok(face.angleTo(new Vector3().sub(station)) <= (40 * Math.PI) / 180 + 1e-9, "the seat still sees the face");
+  const { face, clearance } = clearFacing({ station, seat: new Vector3(), bodies, maxOffSeat: (58 * Math.PI) / 180, maxPitch: (5 * Math.PI) / 180 });
+  assert.ok(face.angleTo(new Vector3().sub(station)) <= (58 * Math.PI) / 180 + 1e-9, "the seat still sees the face");
   assert.ok(clearance > (30 * Math.PI) / 180, `more than 30 degrees of empty sky round the view's centre (got ${(clearance * 180 / Math.PI).toFixed(1)})`);
   // Facing away from the Earth (the old way) put the Earth right behind the fleet.
   const away = station.clone().sub(earth).normalize();
@@ -863,7 +891,9 @@ test("the fleet faces open sky: seen face on, neither the Earth nor the Moon is 
   nav.dive(station);
   nav.settle();
   const eyeDirection = nav.update(0.016, { stationCentre: station }).position.clone().sub(station).normalize();
-  assert.ok(Math.abs(eyeDirection.angleTo(face) - 0.38) < 0.08, "the eye stands on the face's side, looking down on it by the view's lift");
+  assert.ok(Math.abs(eyeDirection.angleTo(face) - STATION_VIEW.lift) < 0.02, "the eye stands on the face's side, looking down on it by the view's lift");
+  // 24 Dec, in the headset: "the view plunges too much": the head stays almost level on arrival.
+  assert.ok(Math.asin(eyeDirection.y) > 0 && Math.asin(eyeDirection.y) < (15 * Math.PI) / 180, `the eye arrives ${(Math.asin(eyeDirection.y) * 180 / Math.PI).toFixed(1)} degrees above the fleet`);
 });
 
 test("ISS passes over home: the same times as AgentX's iss_passes tool, from the same elements", async () => {
@@ -943,11 +973,13 @@ test("the seat table: each decision is pinched where it is written, and the tabl
     const head = new Vector3();
     table.tick(0.1, 1, head);
     const ribbon = () => table.targets().filter((target) => target.kind === "ribbon").map((target) => target.position);
-    // Seven cells over the drawn strip: 50 cm along an arc 25 cm from the seat (two radians).
-    const angles = ribbon().map((position) => Math.atan2(position.x, -position.z));
-    angles.forEach((angle, index) => assert.ok(Math.abs(angle - ((index + 0.5) * 2 / 7 - 1)) < 1e-6, `decision ${index} at ${angle}`));
+    // Seven cells over the drawn strip, from its first corner to its last.
     const strip = table.group.children.find((child) => child.geometry?.index?.count === 28 * 6).geometry.attributes.position;
-    assert.ok(Math.abs(Math.atan2(strip.getX(0), -strip.getZ(0)) + 1) < 1e-6, "the strip starts where the first cell does");
+    const from = Math.atan2(strip.getX(0), -strip.getZ(0));
+    const to = Math.atan2(strip.getX(strip.count - 1), -strip.getZ(strip.count - 1));
+    assert.ok(from < -0.8 && Math.abs(from + to) < 1e-6, `the strip spans ${from} to ${to}`);
+    const angles = ribbon().map((position) => Math.atan2(position.x, -position.z));
+    angles.forEach((angle, index) => assert.ok(Math.abs(angle - (from + (index + 0.5) * (to - from) / 7)) < 1e-6, `decision ${index} at ${angle}`));
     // Facing left (a quarter turn), the table is where the head looks, at the same distance.
     const before = ribbon()[3].clone();
     head.set(0.2, 0.1, -0.1);
