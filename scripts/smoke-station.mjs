@@ -376,6 +376,31 @@ try {
   await page.screenshot({ path: path.join(ART, "station-demo.png") });
   out.demo = demoState.satellites;
 
+  // V3D-C1/C2: the dock on made-up data (300 tasks), walked with the keyboard alone.
+  const dockDemo = demoState.dock;
+  assert.equal(dockDemo.demo, true);
+  assert.equal(dockDemo.status, "available");
+  assert.ok(dockDemo.waitingCount > 0 && dockDemo.sas.length === Math.min(24, dockDemo.waitingCount), `sas ${JSON.stringify(dockDemo.sas)}`);
+  assert.ok(dockDemo.sasTones.every((tone) => tone === "blocked" || tone === "review"));
+  assert.ok(dockDemo.piles.length > 0 && dockDemo.arms.length === 1 && dockDemo.tankers >= 2);
+  assert.ok(dockDemo.drawCalls <= 80, `dock draw calls ${dockDemo.drawCalls}`);
+  await page.keyboard.press("r");
+  const ribbonFirst = await page.evaluate(() => document.activeElement?.dataset?.id);
+  assert.equal(ribbonFirst, `dock:task:${dockDemo.sas[0]}`, "R goes to the ribbon, Core's first decision");
+  await page.keyboard.press("Enter");
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), ribbonFirst);
+  const dockCard = await page.evaluate(() => ({ hidden: document.getElementById("dock-card").hidden, link: document.querySelector("#dock-card a")?.getAttribute("href") }));
+  assert.deepEqual(dockCard, { hidden: false, link: `/pipeline?task=${dockDemo.sas[0]}` });
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), null);
+  await page.keyboard.press("Tab");
+  assert.ok((await page.evaluate(() => window.graphysxStation.state().dock.focus))?.startsWith("dock:"), "the focus ring follows Tab");
+  assert.match(await page.evaluate(() => document.getElementById("dock-summary").textContent), /^Démo, données fictives\. \d+ décisions? t'attend/);
+  assert.equal(await page.evaluate(() => window.graphysxStation.focusDock()), true);
+  await page.waitForFunction(() => { const state = window.graphysxStation.state(); return !state.nav.moving && state.dock.level !== "glance"; }, null, { timeout: SMOKE_TIMEOUT });
+  await page.screenshot({ path: path.join(ART, "station-dock.png") });
+  out.dock = await page.evaluate(() => window.graphysxStation.state().dock);
+
   // NVR-B2: the Core page gets its ISS from the local feed, with no public TLE request.
   const [, tle1, tle2] = ISS_TLE.split("\n");
   const feed = "/api/data-toolbox/live-data/satellites/latest?limit=100";

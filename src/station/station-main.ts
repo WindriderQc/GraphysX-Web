@@ -59,9 +59,10 @@ import { ease, oneHandLock, palmFacesHead, pickByAngle, twoHandStep, yawDelta, t
 import { createEcosystemLiveState } from "../ecosystem-live-state";
 import { parseHostInventory, sampleInventory, stackCard, type HostInventory } from "./inventory";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
-import { createDockLiveState } from "./dock-data";
+import { containerCard, convoyCard, dockCard, createDockLiveState } from "./dock-data";
 import { demoDock } from "./dock-demo";
 import { createDockModel } from "./dock-model";
+import { createDockTwin } from "./dock-twin";
 
 const PROFILE = "quality" as const;
 const params = new URLSearchParams(window.location.search);
@@ -284,8 +285,8 @@ function applyDock(): void {
   if (key === dockSeen) return;
   dockSeen = key;
   dock.update(view.dock, view.status, Date.now());
+  renderTwin();
 }
-applyDock();
 /** Bring the dock in front of the eye: dive to the fleet if needed, then frame the dock about 3.6 m away. */
 const DOCK_VIEW_METRES = 3.6;
 let dockFramePending = false;
@@ -307,6 +308,66 @@ function focusDock(): boolean {
   dockFramePending = true;
   return true;
 }
+// The dock's twin (V3D-C2): the same objects as buttons, the keys, the sentence, reduced motion.
+const motionQuery = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+let reducedMotion = params.get("motion") === "reduced" || !!motionQuery?.matches;
+dock.setReducedMotion(reducedMotion);
+function setReducedMotion(on: boolean): boolean {
+  reducedMotion = on;
+  dock.setReducedMotion(on);
+  return true;
+}
+motionQuery?.addEventListener("change", (event) => setReducedMotion(event.matches));
+/** A dock object's fiche, from Core's words; on a screen, also as text with its link into Core. */
+function dockItemCard(id: string): { card: ScreenCard; reference: string | null } | null {
+  const view = dockLive.view();
+  const data = view.dock;
+  if (id === "dock") return { card: dockCard(data, view.status), reference: null };
+  if (!data) return null;
+  if (id.startsWith("dock:task:")) {
+    const task = data.waiting.find((row) => row.pipelineId === id.slice(10));
+    return task ? { card: containerCard(task, data, Date.now()), reference: task.nextAction.reference } : null;
+  }
+  if (id.startsWith("dock:convoy:")) {
+    const convoy = data.heavyWork?.convoys.find((row) => row.id === id.slice(12));
+    return convoy ? { card: convoyCard(convoy, data), reference: null } : null;
+  }
+  const target = dock.targets().find((entry) => entry.id === id);
+  if (!target) return null;
+  const summary = dockCard(data, view.status);
+  return { card: { ...summary, title: target.name }, reference: null };
+}
+function openDockItem(id: string, by: XRHandedness | "api" = "api"): boolean {
+  const found = dockItemCard(id);
+  if (!found || (id !== "dock" && !dock.positionOf(id))) return false;
+  screen.openCard(id, found.card);
+  screenHeldBy = by;
+  twin.showCard(found.card, found.reference);
+  dock.setFocus(id === "dock" ? null : id);
+  return true;
+}
+function focusDockItem(id: string | null): boolean {
+  dock.setFocus(id);
+  // The keyboard walks the dock: the view comes to it the first time.
+  if (id && nav.focus() !== "station") focusDock();
+  return true;
+}
+const twin = createDockTwin({
+  openDockItem: (id) => openDockItem(id, "api"),
+  focusDockItem,
+  closeSatellite: () => closeSatellite(),
+  back: () => nav.back(),
+  orbit: (yaw, pitch) => nav.orbit(yaw, pitch),
+  zoom: (factor) => nav.zoom(factor),
+  help: () => pressNavButton("help"),
+  focusRibbon: () => twin.focusRibbon(),
+  setReducedMotion,
+}, { reducedMotion });
+function renderTwin(): void {
+  const view = dockLive.view();
+  twin.render(view.dock, view.status, dock.targets(), Date.now());
+}
+applyDock();
 function setDockState(value: unknown): boolean {
   const accepted = dockLive.set(value);
   if (accepted) applyDock();
@@ -1017,6 +1078,7 @@ function screenSubject(id: string): Vector3 | null {
   if (id.startsWith("module:")) return station.anchorOf(id.slice(7))?.getWorldPosition(new Vector3()) ?? null;
   if (id === "iss") { const at = iss.worldPosition(); return at ? new Vector3().fromArray(at) : null; }
   if (id === "station") return station.group.getWorldPosition(new Vector3());
+  if (id.startsWith("dock")) return dock.positionOf(id);
   if (id === "legend" || id === "help") return nav.focus() === "station" ? station.group.getWorldPosition(new Vector3()) : earthCentre.clone();
   return satellites.targets().find((target) => target.id === id)?.position ?? null;
 }
@@ -1029,6 +1091,7 @@ function openSatellite(id: string, by: XRHandedness | "api"): boolean {
   return true;
 }
 function closeSatellite(): void {
+  if (screen.shown()?.startsWith("dock")) { twin.showCard(null); dock.setFocus(null); }
   screen.close();
   screenHeldBy = null;
 }
@@ -1623,7 +1686,8 @@ function frame(time: number, xrFrame?: XRFrame): void {
     const subject = screenSubject(shown);
     // Sixth test: around the station, every card shows in one fixed place above it.
     let pinAt: Vector3 | null = null;
-    if (nav.focus() === "station") {
+    // A dock fiche stands beside the dock (it is a fleet span away from the fleet's centre).
+    if (nav.focus() === "station" && !shown.startsWith("dock")) {
       cardRight.set(1, 0, 0).applyQuaternion(camera.getWorldQuaternion(cardQuaternion));
       cardRight.y = 0;
       if (cardRight.lengthSq() < 1e-6) cardRight.set(1, 0, 0);
@@ -1651,6 +1715,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
     applyGpu();
     applyOrbits();
     applyDock();
+    renderTwin(); // The sentence waits its minute; the ribbon follows the data.
     // Ninth headset test: selected, the ISS shows its way ahead and its track over the ground.
     iss.setSelected(nav.focus() === "iss" || screen.shown() === "iss");
     iss.update(now().getTime(), orientation);
@@ -1686,6 +1751,14 @@ declare global {
       setDockState(value: unknown): boolean;
       /** Go to the dock: dive to the fleet if needed, then frame the dock. */
       focusDock(): boolean;
+      /** Open a dock object's fiche (`dock`, `dock:task:<id>`, `dock:convoy:<id>`, `dock:pile:<epic>`, …). */
+      openDockItem(id: string): boolean;
+      /** The keyboard's focus ring on a dock object (null clears it). */
+      focusDockItem(id: string | null): boolean;
+      /** Keyboard focus to the ribbon of action (key R). */
+      focusRibbon(): boolean;
+      /** Stop pulses and rotations (also follows the system's reduced-motion preference). */
+      setReducedMotion(on: boolean): boolean;
       /** Gestures as calls: dive into the station, come back to the Moon, turn, zoom. */
       dive(): boolean;
       /** Back to the previous view (the Retour button). */
@@ -1741,7 +1814,7 @@ window.graphysxStation = {
     subsolar: { latDeg: Number(subsolar.latDeg.toFixed(3)), lonDeg: Number(subsolar.lonDeg.toFixed(3)) },
     station: { modules: station.moduleIds.length, reactors: station.reactors(), districts: station.districts(), live: live.view()?.status ?? "none", pollCore },
     satellites: satellites.summary(),
-    dock: dock.summary(),
+    dock: { ...dock.summary(), twin: twin.summary() },
     nav: nav.snapshot(),
     eye: rig.position.toArray().map((value) => Number(value.toFixed(3))),
     pivot: pivotOffset.toArray().map((value) => Number(value.toFixed(3))),
@@ -1780,4 +1853,8 @@ window.graphysxStation = {
   setHostInventory,
   setDockState,
   focusDock,
+  openDockItem: (id) => openDockItem(id, "api"),
+  focusDockItem,
+  focusRibbon: () => twin.focusRibbon(),
+  setReducedMotion,
 };
