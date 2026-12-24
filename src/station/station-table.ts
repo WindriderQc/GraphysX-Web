@@ -4,7 +4,7 @@
  *
  * - The dock: a number, the decisions waiting for you, and its arm at work or at rest.
  * - The station: the three machines, their halos, how many reactors are lit, failed jobs.
- * - The house and the city: their places, announced « à venir », with no made-up data.
+ * - The house and the city: their places, « pas encore construite », with no made-up data.
  * - The ribbon along the front edge: at most seven decisions, verb, object, age, in Core's order
  *   (it is the sas: the same list).
  * Simplified models, not the scenes; a handful of draw calls. It lights up, model by model, with
@@ -63,6 +63,8 @@ export interface StationTable {
   tick(seconds: number, reveal: number, viewer: Vector3): void;
   targets(): TableTarget[];
   lift(id: TableModelId | null): boolean;
+  /** Turn the table to a heading (radians, 0 = −z) around a head, given in the parent's frame. */
+  face(yaw: number, head: Vector3): void;
   lifted(): TableModelId | null;
   summary(): Record<string, unknown>;
   dispose(): void;
@@ -163,9 +165,30 @@ export function createStationTable(): StationTable {
 
   // ---- the ribbon along the front edge
   // It hangs on the front edge, turned up toward the eyes, clear of the maquettes' name plates.
-  const ribbon = canvasPlane(0.5, 0.061, 1024); // As wide in the eye as before, now nearer.
-  ribbon.mesh.position.copy(place(0, RADIUS_IN - 0.03, -0.035));
-  ribbon.mesh.rotation.x = -Math.PI / 2 + 0.8;
+  // 24 Dec: straight, its two ends ran under the dock's and the city's plates. It follows the arc.
+  const RIBBON_WIDTH = 0.5; // As wide in the eye as before, now nearer.
+  const RIBBON_RADIUS = RADIUS_IN - 0.03;
+  const RIBBON_HALF_ANGLE = RIBBON_WIDTH / 2 / RIBBON_RADIUS;
+  const ribbon = canvasPlane(RIBBON_WIDTH, 0.061, 1024);
+  ribbon.mesh.geometry.dispose();
+  const RIBBON_STEPS = 28;
+  const ribbonPoints: number[] = [];
+  const ribbonUvs: number[] = [];
+  const ribbonFaces: number[] = [];
+  for (let step = 0; step <= RIBBON_STEPS; step += 1) {
+    const share = step / RIBBON_STEPS;
+    const angle = (share * 2 - 1) * RIBBON_HALF_ANGLE;
+    // The far edge is higher and further out than the near one: a strip of a cone facing the eyes.
+    ribbonPoints.push(...place(angle, RIBBON_RADIUS + 0.021, -0.013).toArray(), ...place(angle, RIBBON_RADIUS - 0.021, -0.057).toArray());
+    ribbonUvs.push(share, 1, share, 0);
+    if (step < RIBBON_STEPS) { const a = step * 2; ribbonFaces.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
+  }
+  ribbon.mesh.geometry = new PlaneGeometry();
+  ribbon.mesh.geometry.setAttribute("position", new Float32BufferAttribute(ribbonPoints, 3));
+  ribbon.mesh.geometry.setAttribute("uv", new Float32BufferAttribute(ribbonUvs, 2));
+  ribbon.mesh.geometry.deleteAttribute("normal");
+  ribbon.mesh.geometry.setIndex(ribbonFaces);
+  ribbon.mesh.geometry.computeBoundingSphere();
   group.add(ribbon.mesh);
   let ribbonEntries: RibbonEntry[] = [];
   const RIBBON_ROWS = 7;
@@ -214,15 +237,16 @@ export function createStationTable(): StationTable {
       const { dock, station } = next;
       const waitingWords = dock.waiting === null ? "–" : String(dock.waiting);
       const dockColour = dock.waiting === null || dock.stale ? grey : dock.waiting > 0 ? DOCK_LOOK.review.colour : "#7fe0c4";
-      bigNumber(dockNumber, waitingWords, dock.waiting === null ? "sans données" : dock.waiting === 1 ? "t'attend" : "t'attendent", dockColour);
+      bigNumber(dockNumber, waitingWords, dock.waiting === null ? "Core non lu" : dock.waiting === 1 ? "décision t'attend" : "décisions t'attendent", dockColour);
       sasMaterial.color.set(dockColour);
       arm.rotation.z = dock.armBusy ? 0 : 1.2;
-      plateText(dockModel, dock.waiting === null ? "sans données" : `${dock.demo ? "Démo · " : ""}${dock.armBusy ? "bras au travail" : "bras au repos"}${dock.stale ? " · périmé" : ""}`, dockColour);
+      plateText(dockModel, dock.waiting === null ? "Core non lu" : `${dock.demo ? "Démo · " : ""}${dock.armBusy ? "bras au travail" : "bras au repos"}${dock.stale ? " · périmé" : ""}`, dockColour);
       station.halos.forEach((colour, index) => { if (haloMaterials[index]) haloMaterials[index].color.set(colour ?? grey); });
-      bigNumber(stationNumber, `${station.reactorsLit}/${station.reactors}`, station.failed === null ? "réacteurs · satellites non lus" : `réacteurs · ${station.failed} en échec`, station.failed ? "#ff667a" : "#7fe0c4");
-      plateText(stationModel, station.demo ? "Démo · non observé" : "machines, réacteurs, satellites", "#9fb0cc");
-      plateText(models.get("house") as Model, "à venir", grey);
-      plateText(models.get("city") as Model, "à venir", grey);
+      bigNumber(stationNumber, `${station.reactorsLit}/${station.reactors}`, "GPU mesurés", station.reactorsLit === 0 ? grey : station.reactorsLit < station.reactors ? DOCK_LOOK.review.colour : "#7fe0c4");
+      const jobs = station.failed === null ? "tâches non lues" : station.failed === 0 ? "aucune tâche en échec" : `${station.failed} tâche${station.failed > 1 ? "s" : ""} en échec`;
+      plateText(stationModel, `${station.demo ? "Démo · " : ""}${jobs}`, station.failed ? "#ff9aa8" : "#9fb0cc");
+      plateText(models.get("house") as Model, "pas encore construite", grey);
+      plateText(models.get("city") as Model, "pas encore construite", grey);
       ribbonEntries = next.ribbon.slice(0, RIBBON_ROWS);
       paintPlane(ribbon, (context, width, height) => {
         context.fillStyle = "rgba(4, 9, 20, 0.86)";
@@ -234,7 +258,7 @@ export function createStationTable(): StationTable {
           context.fillStyle = "#9fb0cc";
           context.font = "600 34px Inter, system-ui, sans-serif";
           context.textAlign = "center";
-          context.fillText(dock.waiting === null ? "Ruban d'action · sans données" : "Ruban d'action · rien ne t'attend", width / 2, height / 2);
+          context.fillText(dock.waiting === null ? "Décisions : Core non lu" : "Aucune décision ne t'attend", width / 2, height / 2);
           return;
         }
         const cell = (width - 16) / RIBBON_ROWS;
@@ -245,10 +269,10 @@ export function createStationTable(): StationTable {
           context.fillStyle = "#ffffff";
           context.textAlign = "left";
           context.font = "700 26px Inter, system-ui, sans-serif";
-          context.fillText(`${entry.verb} ${entry.object}`, x + 24, height * 0.38, cell - 30);
+          context.fillText(entry.verb, x + 24, height * 0.32, cell - 30);
           context.fillStyle = "#b9c4de";
-          context.font = "500 22px Inter, system-ui, sans-serif";
-          context.fillText(entry.age, x + 24, height * 0.7, cell - 30);
+          context.font = "500 24px Inter, system-ui, sans-serif";
+          context.fillText(`${entry.object} · ${entry.age}`, x + 24, height * 0.7, cell - 30);
         });
       }, ribbonEntries.map((entry) => entry.text).join("|") + `|${dock.waiting}`);
     },
@@ -264,7 +288,7 @@ export function createStationTable(): StationTable {
         model.liftAmount += (goal - model.liftAmount) * Math.min(1, seconds * 6);
         // Lifted: up and toward the eye, twice the size (the overview).
         const home = place(MODEL_ANGLES[id], MODEL_RADIUS);
-        const toward = viewer.clone().sub(home).setY(0).normalize().multiplyScalar(0.12 * model.liftAmount);
+        const toward = group.worldToLocal(viewer.clone()).sub(home).setY(0).normalize().multiplyScalar(0.12 * model.liftAmount);
         model.root.position.copy(home).add(toward).setY(TABLE_HEIGHT + 0.2 * model.liftAmount);
         model.root.scale.setScalar(Math.max(0.01, model.reveal) * (1 + model.liftAmount));
       }
@@ -275,13 +299,15 @@ export function createStationTable(): StationTable {
       const list: TableTarget[] = [];
       for (const model of models.values()) {
         if (!model.root.visible) continue;
-        list.push({ id: `table:${model.id}`, kind: "model", name: `${model.name}${model.id === "house" || model.id === "city" ? " · à venir" : ""}`,
+        list.push({ id: `table:${model.id}`, kind: "model", name: `${model.name}${model.id === "house" || model.id === "city" ? " · pas encore construite" : ""}`,
           position: model.root.localToWorld(new Vector3(0, 0.08, 0)), size: 0.12 * (1 + model.liftAmount) });
       }
       if (ribbon.mesh.visible) {
-        const cell = 0.9 / RIBBON_ROWS;
+        // 24 Dec: the ribbon went from 90 to 50 cm and its targets did not follow: a pinch on one
+        // decision opened a neighbour, and the ends could not be reached.
+        const cell = (RIBBON_HALF_ANGLE * 2) / RIBBON_ROWS;
         ribbonEntries.forEach((entry, index) => {
-          list.push({ id: entry.id, kind: "ribbon", name: entry.text, position: ribbon.mesh.localToWorld(new Vector3(-0.45 + cell * (index + 0.5), 0, 0)), size: 0.05 });
+          list.push({ id: entry.id, kind: "ribbon", name: entry.text, position: ribbon.mesh.localToWorld(place(cell * (index + 0.5) - RIBBON_HALF_ANGLE, RIBBON_RADIUS, -0.035)), size: 0.05 });
         });
       }
       return list;
@@ -292,6 +318,10 @@ export function createStationTable(): StationTable {
       return true;
     },
     lifted: () => liftedId,
+    face(yaw, head) {
+      group.rotation.y = yaw;
+      group.position.set(head.x, 0, head.z);
+    },
     summary: () => ({
       visible: group.visible, lifted: liftedId, ribbon: ribbonEntries.map((entry) => entry.text),
       models: [...models.values()].map((model) => ({ id: model.id, shown: model.root.visible })),

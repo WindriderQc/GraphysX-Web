@@ -387,6 +387,10 @@ function renderTwin(): void {
 // The table at the lunar seat (V3D-C5): the dock and the station as maquettes, the house and the
 // city announced, and the ribbon of action. It stands at the seat, in front of the eyes.
 const table = createStationTable();
+const TABLE_SETTLE = 0.6; // Seconds at the seat before the table takes the head's heading.
+const seatOrigin = new Vector3();
+const seatGaze = new Vector3();
+let seatedFor = 0;
 scene.add(table.group);
 function refreshTable(): void {
   const view = dockLive.view();
@@ -1932,6 +1936,19 @@ function frame(time: number, xrFrame?: XRFrame): void {
   station.tick(elapsed, viewerPoint);
   satellites.tick(seconds, Date.now());
   dock.tick(elapsed, seconds, viewerPoint);
+  // 24 Dec: the table looked skewed when the chair did not face the scene's front. In the headset
+  // it turns once to where the head looks, just after sitting down or coming back; then it stays.
+  if (!renderer.xr.isPresenting) { seatedFor = 0; table.face(0, seatOrigin); }
+  else if (!pose.home || pose.moving) seatedFor = 0;
+  else if (seatedFor < TABLE_SETTLE) {
+    seatedFor += seconds;
+    if (seatedFor >= TABLE_SETTLE) {
+      camera.getWorldDirection(seatGaze);
+      // Looking straight up or down gives no heading: wait for the next frame.
+      if (Math.hypot(seatGaze.x, seatGaze.z) < 0.35) seatedFor = TABLE_SETTLE - 0.001;
+      else table.face(Math.atan2(-seatGaze.x, -seatGaze.z), viewerPoint);
+    }
+  }
   // The table belongs to the seat: shown there and during the jumps to and from it.
   table.group.visible = pose.home || pose.moving;
   if (table.group.visible) table.tick(seconds, introWanted ? ease((introElapsed - 4.5) / 3) : 1, viewerPoint);
