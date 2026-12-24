@@ -1,12 +1,13 @@
 import {
-  AdditiveBlending, BoxGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, EdgesGeometry, Group,
+  AdditiveBlending, BackSide, Box3, BoxGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DoubleSide, EdgesGeometry, Group,
   LineBasicMaterial, LineSegments, Matrix4, Mesh, Quaternion, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RingGeometry,
-  SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3, ConeGeometry, OctahedronGeometry, BufferGeometry, Float32BufferAttribute, type Material,
+  ShaderMaterial, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3, ConeGeometry, OctahedronGeometry, BufferGeometry, type Material,
   type Object3D,
 } from "three";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
 import { reactorLook, RING_COLOURS, type ReactorLook } from "./station-data";
 import { stackColour, type HostInventory } from "./inventory";
+import { drawLinks, linkCurve, type LinkEnd, type LinkKind, type NetworkLink } from "./station-links";
 
 /**
  * The fleet (eighth headset test, 21 Dec: "one station for three hosts hides which host runs a
@@ -16,15 +17,20 @@ import { stackColour, type HostInventory } from "./inventory";
  * collar for UGBrutal) instead of a floating logo. devX, a VM on UGBrutal, is a pod of its district.
  * The network is the fleet's own wiring, inside the great clock and under the stations: the
  * Internet's dish, the Fizz router, the Pi-hole gate, two Deco X90 units each with a switch and its
- * Wi-Fi, cables plugged into the stations' feet and the rest of the wired kit, Wi-Fi devices
- * drifting round borne 2; spare hardware stays as dim wireframe pods. Halos carry the live state Core provides
+ * Wi-Fi, links of light plugged into the stations' feet and the rest of the kit (station-links.ts); spare hardware stays as dim wireframe pods. Halos carry the live state Core provides
  * (contract agentx.ecosystem-live); without it they stay a neutral grey — nothing is shown healthy
  * that was not observed.
  *
  * Model frame: x across, +y toward the observer, +z up (the page stands the model up). Every
- * station keeps a clear circle of FLEET_CLOCK_ROOM around its centre for its own clock.
+ * station keeps a clear circle around its centre for its district.
+ *
+ * 24 Dec headset test: "everything stands on one vertical wall". The fleet has depth now: UGFrank,
+ * the hub, comes forward, UGAlien stands back, UGBrutal between; the network runs from the dish far
+ * behind to the bornes in front; the great clock hangs behind them all and only frames them.
  */
 const UNKNOWN = "#9aa8be";
+/** Cells of a VRAM band across a hull's front (and again across its back). */
+const VRAM_CELLS = 16;
 
 /** GPUs per host, from the map's specs. The map, not telemetry, says how many cards there are. */
 export const STATION_GPUS: Readonly<Record<string, readonly string[]>> = {
@@ -33,11 +39,11 @@ export const STATION_GPUS: Readonly<Record<string, readonly string[]>> = {
   ugbrutal: ["RTX 5070 Ti"],
 };
 
-/** Where each station sits (model frame) and how big it is. Clocks are built around these centres. */
+/** Where each station sits (model frame) and how big it is. */
 export const FLEET_LAYOUT: Readonly<Record<string, { at: [number, number, number]; radius: number; length: number }>> = {
-  ugfrank: { at: [0, 0, 0.3], radius: 0.1, length: 0.42 },
-  ugalien: { at: [-1.0, 0, 0.3], radius: 0.095, length: 0.4 },
-  ugbrutal: { at: [1.0, 0, 0.3], radius: 0.09, length: 0.36 },
+  ugfrank: { at: [0, 0.45, 0.2], radius: 0.1, length: 0.42 },
+  ugalien: { at: [-1.0, -0.5, 0.32], radius: 0.095, length: 0.4 },
+  ugbrutal: { at: [1.0, -0.05, 0.3], radius: 0.09, length: 0.36 },
 };
 /** The shape built into each machine's hull; jobs on that machine wear the same shape. */
 export const MACHINE_GLYPHS: Readonly<Record<string, string>> = { ugfrank: "■", ugalien: "◆", ugbrutal: "○", devx: "▲", fleet: "●" };
@@ -45,12 +51,14 @@ export const MACHINE_GLYPHS: Readonly<Record<string, string>> = { ugfrank: "■"
 type Module = { id: string; halo: MeshBasicMaterial; anchor: Object3D };
 /**
  * A GPU as a power generator (second headset test: "a reactor that does not move is not what we
- * want"): a rotor that spins with the load, a coil that glows in the temperature's colour, and a
- * glass gauge filled to the VRAM in use. Without telemetry the rotor stands still, grey.
+ * want"): a turbine in its own nacelle on the hull's front, its rotor spinning with the load, a coil
+ * at its mouth glowing in the temperature's colour. Its VRAM is a band of cells round the hull, right
+ * under the machine's coloured crown, lit from left to right. Without telemetry the rotor stands
+ * still and the band is dark.
  */
 type Reactor = {
   hostId: string; index: number; rotor: Group; spin: number;
-  coil: MeshBasicMaterial; glow: MeshBasicMaterial; fill: Mesh; fillMaterial: MeshBasicMaterial; look: ReactorLook;
+  coil: MeshBasicMaterial; glow: MeshBasicMaterial; vram: ShaderMaterial; look: ReactorLook;
 };
 
 export interface StationModel {
@@ -69,6 +77,11 @@ export interface StationModel {
   anchorOf(id: string): Object3D | null;
   setReactor(hostId: string, index: number, look: ReactorLook): void;
   reactors(): Array<{ hostId: string; index: number; label: string }>;
+  /**
+   * The network's links and, for each end, how far it stops from the box it plugs into (model units):
+   * a link that floats beside its machine shows here.
+   */
+  links(): { kind: LinkKind; from: string; to: string; gaps: [number, number] }[];
   /** Turns the reactors' rotors and pulses their glow. */
   tick(elapsedSeconds: number, viewer: Vector3): void;
   /** Where the Sun is (world direction): the solar wings turn to face it. */
@@ -76,24 +89,54 @@ export interface StationModel {
   dispose(): void;
 }
 
-/** A small painted text texture: the lettering on a hull, the name under a reactor. */
-function paintedText(lines: { text: string; font: string; colour: string }[], width: number, height: number, stripe?: string): CanvasTexture {
+/** A small painted text texture: the plates on a hull, a label beside a box. */
+function paintedText(lines: { text: string; font: string; colour: string }[], width: number, height: number, look: { plate?: string; edge?: string; centre?: boolean } = {}): CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d");
   if (context) {
-    const left = stripe ? height * 0.28 : height * 0.12;
-    if (stripe) {
-      context.fillStyle = stripe;
-      context.fillRect(height * 0.08, height * 0.14, height * 0.09, height * 0.72);
+    if (look.plate) {
+      context.fillStyle = look.plate;
+      context.beginPath();
+      context.roundRect(1, 1, width - 2, height - 2, height * 0.16);
+      context.fill();
     }
+    if (look.edge) {
+      context.fillStyle = look.edge;
+      context.fillRect(height * 0.16, height - 9, width - height * 0.32, 5);
+    }
+    const left = look.centre ? width / 2 : height * 0.12;
+    context.textAlign = look.centre ? "center" : "left";
     context.textBaseline = "middle";
     lines.forEach((line, index) => {
       context.fillStyle = line.colour;
       context.font = line.font;
-      context.fillText(line.text, left, height * (lines.length === 1 ? 0.52 : 0.34 + index * 0.4), width - left - 8);
+      context.fillText(line.text, left, height * (lines.length === 1 ? 0.54 : 0.36 + index * 0.38), width - height * 0.24);
     });
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/** A solar panel's face: rows of blue cells with their fine silver lines. */
+function solarCells(): CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 144;
+  const context = canvas.getContext("2d");
+  if (context) {
+    context.fillStyle = "#8fa0c8";
+    context.fillRect(0, 0, 128, 144);
+    for (let row = 0; row < 6; row += 1) for (let column = 0; column < 4; column += 1) {
+      const shade = context.createLinearGradient(0, row * 24, 0, row * 24 + 24);
+      shade.addColorStop(0, "#2c43a0");
+      shade.addColorStop(1, "#1a2966");
+      context.fillStyle = shade;
+      context.fillRect(column * 32 + 1.5, row * 24 + 1.5, 29, 21);
+    }
   }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
@@ -111,36 +154,45 @@ export function createStationModel(): StationModel {
 
   const hull = mat(new MeshStandardMaterial({ color: "#dfe3ea", roughness: 0.45, metalness: 0.35 }));
   const dark = mat(new MeshStandardMaterial({ color: "#3a404c", roughness: 0.6, metalness: 0.5 }));
-  const panelMaterial = mat(new MeshStandardMaterial({ color: "#1c2a6b", emissive: "#0b1640", emissiveIntensity: 0.35, roughness: 0.3, metalness: 0.7, side: DoubleSide }));
   const frameMaterial = mat(new MeshStandardMaterial({ color: "#c9a24a", roughness: 0.4, metalness: 0.8 }));
 
-  // Solar wings, one pair per station. Ninth headset test: wings set square to the observer looked
-  // odd; each wing now leans toward the real Sun (see tick).
+  // Solar wings, one pair per station. 24 Dec: "the panels are off axis": each wing tipped freely
+  // toward the Sun and left its arm. Like a real array it now only turns about its arm.
   const wings: Group[] = [];
   const sunWorld = new Vector3(-1, 0.2, 0.06).normalize();
   const sunLocal = new Vector3();
   const wingQuaternion = new Quaternion();
-  const wingFacing = new Vector3();
-  const WING_NORMAL = new Vector3(0, 1, 0);
-  const wingPanel = keep(new PlaneGeometry(0.15, 0.09));
-  const wingFrame = keep(new BoxGeometry(0.155, 0.004, 0.004));
-  const wingArm = keep(new BoxGeometry(0.06, 0.012, 0.012));
-  function addWings(anchor: Group, radius: number, scale = 1): void {
+  const WING_TURN = 0.7; // Radians: never edge-on to the observer.
+  const wingTexture = solarCells();
+  const panelMaterial = mat(new MeshStandardMaterial({ map: wingTexture, emissive: "#16245c", emissiveIntensity: 0.4, roughness: 0.35, metalness: 0.6, side: DoubleSide }));
+  const wingPanel = keep(new PlaneGeometry(0.1, 0.11));
+  wingPanel.rotateX(-Math.PI / 2);
+  const wingFrame = keep(new BoxGeometry(0.104, 0.005, 0.004));
+  const wingArm = keep(new CylinderGeometry(0.0055, 0.0055, 1, 10));
+  wingArm.rotateZ(Math.PI / 2);
+  const wingHub = keep(new CylinderGeometry(0.014, 0.014, 0.024, 16));
+  wingHub.rotateZ(Math.PI / 2);
+  function addWings(anchor: Group, radius: number): void {
     for (const side of [-1, 1]) {
       const wing = new Group();
-      wing.position.set(side * (radius + 0.03 + 0.075 * scale), 0, 0);
-      wing.scale.setScalar(scale);
-      const panel = new Mesh(wingPanel, panelMaterial);
-      panel.rotation.x = -Math.PI / 2;
-      wing.add(panel);
-      for (const z of [-0.047, 0.047]) {
-        const bar = new Mesh(wingFrame, frameMaterial);
-        bar.position.z = z;
-        wing.add(bar);
-      }
+      const reach = 0.262; // Two panels and the gap between them, from the hull out.
+      wing.position.set(side * radius, 0, 0);
       const arm = new Mesh(wingArm, dark);
-      arm.position.x = -side * 0.09;
-      wing.add(arm);
+      arm.scale.x = reach;
+      arm.position.x = (side * reach) / 2;
+      const hub = new Mesh(wingHub, dark);
+      hub.position.x = side * 0.01;
+      wing.add(arm, hub);
+      for (const at of [0.092, 0.2]) {
+        const panel = new Mesh(wingPanel, panelMaterial);
+        panel.position.set(side * at, 0.0062, 0);
+        wing.add(panel);
+        for (const z of [-0.057, 0.057]) {
+          const bar = new Mesh(wingFrame, frameMaterial);
+          bar.position.set(side * at, 0.0045, z);
+          wing.add(bar);
+        }
+      }
       anchor.add(wing);
       wings.push(wing);
     }
@@ -148,20 +200,47 @@ export function createStationModel(): StationModel {
 
   const modules = new Map<string, Module>();
   const reactors: Reactor[] = [];
-  const textures: CanvasTexture[] = [];
-  const housingGeometry = keep(new CylinderGeometry(0.042, 0.042, 0.022, 32, 1, true));
-  const hubGeometry = keep(new CylinderGeometry(0.01, 0.01, 0.026, 16));
-  const bladeGeometry = keep(new BoxGeometry(0.006, 0.034, 0.003));
-  const coilGeometry = keep(new TorusGeometry(0.042, 0.004, 8, 48));
-  const glowGeometry = keep(new RingGeometry(0.0, 0.05, 40));
-  const gaugeGeometry = keep(new CylinderGeometry(0.008, 0.008, 0.07, 16, 1, true));
-  const fillGeometry = keep(new CylinderGeometry(0.0062, 0.0062, 0.07, 16));
-  fillGeometry.translate(0, 0.035, 0); // Grows up from its base.
-  const haloGeometry = keep(new TorusGeometry(0.115, 0.006, 8, 48));
-  const reactorTagGeometry = keep(new PlaneGeometry(0.106, 0.035));
-  const reactorPlateGeometry = keep(new PlaneGeometry(0.112, 0.04));
-  const reactorPlate = mat(new MeshBasicMaterial({ color: "#0a1224", transparent: true, opacity: 0.88, depthWrite: false }));
-  const vramTagGeometry = keep(new PlaneGeometry(0.04, 0.016));
+  const textures: CanvasTexture[] = [wingTexture];
+  // The nacelle: a cowling that comes out of the hull, dark inside, open toward the observer.
+  const NACELLE = { back: -0.035, mouth: 0.042, radius: 0.045 };
+  const cowlGeometry = keep(new CylinderGeometry(NACELLE.radius, NACELLE.radius * 1.16, NACELLE.mouth - NACELLE.back, 36, 1, true));
+  cowlGeometry.translate(0, (NACELLE.mouth + NACELLE.back) / 2, 0);
+  const throatGeometry = keep(new CylinderGeometry(NACELLE.radius * 0.96, NACELLE.radius * 0.96, 0.05, 36, 1, true));
+  throatGeometry.translate(0, NACELLE.mouth - 0.025, 0);
+  const backGeometry = keep(new CircleGeometry(NACELLE.radius * 0.96, 36));
+  backGeometry.rotateX(-Math.PI / 2);
+  const spinnerGeometry = keep(new ConeGeometry(0.011, 0.024, 20));
+  const bladeGeometry = keep(new BoxGeometry(0.0085, 0.0025, 0.031));
+  const coilGeometry = keep(new TorusGeometry(NACELLE.radius, 0.0038, 10, 56));
+  coilGeometry.rotateX(Math.PI / 2);
+  const haloGeometry = keep(new TorusGeometry(0.108, 0.005, 8, 64));
+  const throat = mat(new MeshStandardMaterial({ color: "#1a2130", roughness: 0.7, metalness: 0.5, side: BackSide }));
+  const nacelleBack = mat(new MeshStandardMaterial({ color: "#0c111b", roughness: 0.9, metalness: 0.2 }));
+  // A cylinder's own frame is y up, z toward its seam's opposite: turned so that y is the hull's
+  // length (+z) and the text faces the observer (+y), left to right (the observer's right is −x).
+  const WRAPPED = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3(-1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, 1, 0)));
+  /**
+   * A painted plate that follows the hull's curve, on the front and on the back (24 Dec: the names and
+   * labels floated beside the hull). Lit text on a dark plate reads on the hull's sunlit side and in
+   * its shadow alike.
+   */
+  function wrap(anchor: Group, texture: CanvasTexture, radius: number, z: number, height: number, width: number): void {
+    const angle = width / radius;
+    const geometry = keep(new CylinderGeometry(radius * 1.015, radius * 1.015, height, 24, 1, true, -angle / 2, angle));
+    const paint = mat(new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }));
+    for (const back of [false, true]) {
+      const plate = new Mesh(geometry, paint);
+      plate.quaternion.copy(WRAPPED);
+      if (back) plate.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI));
+      plate.position.z = z;
+      plate.renderOrder = 2;
+      anchor.add(plate);
+    }
+  }
+
+  /** From the top of a hull down: its VRAM bands, its name, its reactors. */
+  const NAME_BELOW_TOP = 0.098;
+  const REACTOR_BELOW_TOP = 0.206;
 
   function addModule(id: string, radius: number, length: number, position: Vector3, axis: "x" | "z", crown?: BufferGeometry): Group {
     const node = ecoNode(id);
@@ -180,16 +259,17 @@ export function createStationModel(): StationModel {
       else cap.position.x = (end * length) / 2;
       anchor.add(cap);
     }
+    const ringTint = RING_COLOURS[id] ?? UNKNOWN;
     if (crown) {
       // The machine's shape, built into the top of its hull: hull metal with a band of its colour.
-      const accent = mat(new MeshStandardMaterial({ color: "#dfe3ea", emissive: RING_COLOURS[id] ?? UNKNOWN, emissiveIntensity: 0.55, roughness: 0.4, metalness: 0.4 }));
+      const accent = mat(new MeshStandardMaterial({ color: "#dfe3ea", emissive: ringTint, emissiveIntensity: 0.55, roughness: 0.4, metalness: 0.4 }));
       const top = new Mesh(crown, accent);
       top.position.z = length / 2 + 0.006;
       anchor.add(top);
-      const collar = new Mesh(keep(new CylinderGeometry(radius * 1.06, radius * 1.06, 0.014, 32)), accent);
-      collar.rotation.x = Math.PI / 2;
-      collar.position.z = length / 2 - 0.01;
-      anchor.add(collar);
+      const lid = new Mesh(keep(new CylinderGeometry(radius * 0.98, radius * 1.04, 0.012, 48)), dark);
+      lid.rotation.x = Math.PI / 2;
+      lid.position.z = length / 2 + 0.002;
+      anchor.add(lid);
     }
     const halo = mat(new MeshBasicMaterial({ color: UNKNOWN, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false }));
     const ring = new Mesh(haloGeometry, halo);
@@ -200,131 +280,110 @@ export function createStationModel(): StationModel {
     if (axis === "z") ring.position.z = -length / 2 - 0.012;
     ring.renderOrder = 1;
     anchor.add(ring);
-    // Fifth headset test: floating name cards moved and hid the view. The machine's name is now
-    // painted on its hull, along its length, on the top, the bottom and the outer face, like the
-    // lettering on a real station, with a stripe in the colour of its rings.
+    // The machine's name, across the front of its hull under the VRAM band, big enough to read from
+    // the resting view; its role under it.
     const texture = paintedText([
-      { text: `${MACHINE_GLYPHS[id] ? `${MACHINE_GLYPHS[id]} ` : ""}${node?.name ?? id}`, font: "700 60px Inter, system-ui, sans-serif", colour: "#16203a" },
-      { text: (node?.subtitle ?? "").slice(0, 34), font: "500 30px Inter, system-ui, sans-serif", colour: "#33405e" },
-    ], 512, 128, RING_COLOURS[id] ?? "#9aa8be");
+      { text: `${MACHINE_GLYPHS[id] ? `${MACHINE_GLYPHS[id]} ` : ""}${node?.name ?? id}`, font: "700 78px Inter, system-ui, sans-serif", colour: "#f4f7ff" },
+      { text: (node?.subtitle ?? "").slice(0, 34), font: "500 32px Inter, system-ui, sans-serif", colour: ringTint },
+    ], 512, 160, { plate: "#0d1628", edge: ringTint, centre: true });
     textures.push(texture);
-    // Unlit (ninth headset test: the lettering vanished on the shadowed side of a hull).
-    const paint = mat(new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-    const along = axis === "z" ? new Vector3(0, 0, 1) : new Vector3(1, 0, 0);
-    const outward = new Vector3(position.x < 0 ? -1 : 1, 0, 0);
-    const faces = axis === "z" ? [new Vector3(0, 1, 0), new Vector3(0, -1, 0), outward] : [new Vector3(0, 0, 1), new Vector3(0, 0, -1), new Vector3(0, -1, 0)];
-    // The lettering runs along the upper half; the reactors sit on the lower half of the front.
-    const plateLength = length * 0.5;
-    const plateGeometry = keep(new PlaneGeometry(plateLength, plateLength / 4));
-    for (const normal of faces) {
-      const x = along.clone();
-      let y = new Vector3().crossVectors(normal, x);
-      if (y.y < -0.1) { x.negate(); y = y.negate(); }
-      const plate = new Mesh(plateGeometry, paint);
-      plate.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(x, y, normal));
-      plate.position.copy(normal).multiplyScalar(radius * 1.02).addScaledVector(along, length * 0.2);
-      plate.scale.y = Math.min(1, (radius * 0.85) / (plateLength / 4));
-      plate.renderOrder = 2;
-      anchor.add(plate);
-    }
+    const nameWidth = Math.min(0.2, radius * 2.05);
+    wrap(anchor, texture, radius, length / 2 - NAME_BELOW_TOP, nameWidth * (160 / 512), nameWidth);
     group.add(anchor);
     modules.set(id, { id, halo, anchor });
     return anchor;
   }
 
-  function addReactors(hostId: string, anchor: Group, at: Vector3, spread: Vector3, hullRadius = 0.1): void {
+  const reactorHolders: Group[] = [];
+  function addReactors(hostId: string, anchor: Group): void {
     const cards = STATION_GPUS[hostId] ?? [];
-    if (cards.length > 0) {
-      // Ninth headset test: the reactors looked set down on the cylinder. They sit in a bay now: a
-      // dark recessed band of the hull's front, framed in gold, the reactors flush inside it.
-      const tall = Math.abs(spread.z) * (cards.length - 1) + 0.105;
-      const bay = new Mesh(keep(new CylinderGeometry(hullRadius * 1.012, hullRadius * 1.012, tall, 32, 1, true, -Math.PI * 0.32, Math.PI * 0.64)), mat(new MeshStandardMaterial({ color: "#10151f", roughness: 0.8, metalness: 0.3, side: DoubleSide })));
-      bay.rotation.x = Math.PI / 2;
-      bay.position.set(0, 0, at.z);
-      anchor.add(bay);
-      for (const edge of [-1, 1]) {
-        const rim = new Mesh(keep(new TorusGeometry(hullRadius * 1.018, 0.003, 6, 32, Math.PI * 0.64)), frameMaterial);
-        rim.rotation.z = Math.PI / 2 - Math.PI * 0.32;
-        rim.position.z = at.z + (edge * tall) / 2;
-        anchor.add(rim);
-      }
-    }
-    cards.forEach((_, index) => {
-      const offset = spread.clone().multiplyScalar(index - (cards.length - 1) / 2);
+    const { radius, length } = FLEET_LAYOUT[hostId];
+    const bandHeight = cards.length > 1 ? 0.017 : 0.026;
+    cards.forEach((name, index) => {
+      // 24 Dec: "the reactors are half hidden in the cylinder; keep the propeller". Each sits in its own
+      // nacelle now, out of the hull, one above the other when there are two.
       const holder = new Group();
       holder.name = `gpu:${hostId}:${index}`;
-      holder.position.copy(at).add(offset);
-      holder.position.y = hullRadius - 0.004; // Flush with the hull, in its bay.
-      // Facing the observer, upright: the card's lettering reads left to right (the observer's right
-      // is the model's −x) and its top is up (+z).
-      holder.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(new Vector3(-1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, 1, 0)));
-      const housing = new Mesh(housingGeometry, dark);
-      housing.rotation.x = Math.PI / 2;
-      const glow = mat(new MeshBasicMaterial({ color: UNKNOWN, transparent: true, opacity: 0.1, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
-      const glowDisc = new Mesh(glowGeometry, glow);
-      glowDisc.position.z = -0.004;
+      holder.position.set(0, radius, length / 2 - REACTOR_BELOW_TOP - index * 0.128);
+      const glow = mat(new MeshBasicMaterial({ color: UNKNOWN, transparent: true, opacity: 0.1, blending: AdditiveBlending, depthWrite: false }));
+      const back = new Mesh(backGeometry, nacelleBack);
+      back.position.y = NACELLE.mouth - 0.048;
+      const glowDisc = new Mesh(backGeometry, glow);
+      glowDisc.position.y = NACELLE.mouth - 0.044;
       const rotor = new Group();
-      const hub = new Mesh(hubGeometry, hull);
-      hub.rotation.x = Math.PI / 2;
-      rotor.add(hub);
-      for (let blade = 0; blade < 7; blade += 1) {
-        const arm = new Mesh(bladeGeometry, hull);
-        const angle = (blade / 7) * Math.PI * 2;
-        arm.position.set(Math.sin(angle) * 0.02, Math.cos(angle) * 0.02, 0);
-        arm.rotation.set(0, 0.5, -angle); // Pitched like fan blades.
+      rotor.position.y = NACELLE.mouth - 0.018;
+      const spinner = new Mesh(spinnerGeometry, frameMaterial);
+      spinner.position.y = 0.008;
+      rotor.add(spinner);
+      for (let blade = 0; blade < 9; blade += 1) {
+        const arm = new Group();
+        arm.rotation.y = (blade / 9) * Math.PI * 2;
+        const vane = new Mesh(bladeGeometry, hull);
+        vane.position.z = 0.0235;
+        vane.rotation.z = 0.6; // Pitched like fan blades.
+        arm.add(vane);
         rotor.add(arm);
       }
-      const coil = mat(new MeshBasicMaterial({ color: UNKNOWN, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false }));
+      const coil = mat(new MeshBasicMaterial({ color: UNKNOWN }));
       const coilRing = new Mesh(coilGeometry, coil);
-      coilRing.position.z = 0.012;
-      const glass = mat(new MeshBasicMaterial({ color: "#b9d4ff", transparent: true, opacity: 0.18, depthWrite: false, side: DoubleSide }));
-      const gauge = new Mesh(gaugeGeometry, glass);
-      gauge.position.set(0.058, 0, 0.004);
-      const fillMaterial = mat(new MeshBasicMaterial({ color: "#8f7bff", transparent: true, opacity: 0.85 }));
-      const fill = new Mesh(fillGeometry, fillMaterial);
-      fill.position.set(0.058, -0.035, 0);
-      fill.scale.y = 0.0001;
-      // Fifth headset test: what is this? Each reactor names its card, and its gauge says VRAM.
-      const nameTexture = paintedText([
-        { text: cards[index], font: "700 44px Inter, system-ui, sans-serif", colour: "#e8eeff" },
-        { text: cards.length > 1 ? `GPU ${index + 1} · charge` : "GPU · charge", font: "500 30px Inter, system-ui, sans-serif", colour: "#9fb0d4" },
-      ], 384, 128);
-      const vramTexture = paintedText([{ text: "VRAM", font: "700 40px Inter, system-ui, sans-serif", colour: "#b9a8ff" }], 160, 64);
-      textures.push(nameTexture, vramTexture);
-      const nameTag = new Mesh(reactorTagGeometry, mat(new MeshBasicMaterial({ map: nameTexture, transparent: true, depthWrite: false })));
-      // On the hull beside its fan, inside the bay: the name no longer hangs past the hull's edge.
-      nameTag.position.set(-0.07, 0.012, 0.012);
-      nameTag.scale.setScalar(0.6);
-      nameTag.renderOrder = 3;
-      // Ninth headset test: the card's name floated in the air, barely visible. It sits on a dark
-      // plate now, a little larger, drawn over the hull and the halo.
-      const plate = new Mesh(reactorPlateGeometry, reactorPlate);
-      plate.position.set(-0.07, 0.012, 0.01);
-      plate.scale.setScalar(0.6);
-      plate.renderOrder = 2;
-      const vramTag = new Mesh(vramTagGeometry, mat(new MeshBasicMaterial({ map: vramTexture, transparent: true, depthWrite: false })));
-      vramTag.position.set(0.058, -0.047, 0.004);
-      holder.add(housing, glowDisc, rotor, coilRing, gauge, fill, plate, nameTag, vramTag);
+      coilRing.position.y = NACELLE.mouth;
+      holder.add(new Mesh(cowlGeometry, hull), new Mesh(throatGeometry, throat), back, glowDisc, rotor, coilRing);
       anchor.add(holder);
-      reactors.push({ hostId, index, rotor, spin: 0, coil, glow, fill, fillMaterial, look: reactorLook(null) });
-    });
-  }
+      reactorHolders.push(holder);
 
+      // Its name, on the hull right above it: the view looks down a little, so a nacelle hides what is
+      // under it.
+      const nameTexture = paintedText([
+        { text: cards.length > 1 ? `GPU ${index + 1} · ${name}` : name, font: "700 46px Inter, system-ui, sans-serif", colour: "#e8eeff" },
+      ], 448, 72, { plate: "#0d1628", centre: true });
+      textures.push(nameTexture);
+      wrap(anchor, nameTexture, radius, holder.position.z + 0.0635, 0.0185, 0.115);
+
+      // Its VRAM: a band of cells right under the crown, one band per card.
+      const vram = mat(new ShaderMaterial({
+        uniforms: { fraction: { value: 0 }, lit: { value: new Color("#9c86ff") }, dim: { value: new Color("#1b2236") } },
+        vertexShader: "varying float vTurn; varying float vRise; void main(){ vTurn = uv.x; vRise = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+        // The front half fills from left to right, and so does the back half, seen from behind.
+        fragmentShader: `uniform float fraction; uniform vec3 lit; uniform vec3 dim; varying float vTurn; varying float vRise;
+          void main() {
+            float along = fract(vTurn * 2.0 + 0.5) * ${VRAM_CELLS}.0;
+            float cell = floor(along);
+            float inside = step(0.12, fract(along)) * step(fract(along), 0.88) * step(0.14, vRise) * step(vRise, 0.86);
+            float on = step(cell + 0.5, fraction * ${VRAM_CELLS}.0);
+            gl_FragColor = vec4(mix(vec3(0.004, 0.006, 0.012), mix(dim, lit, on), inside), 1.0);
+            #include <colorspace_fragment>
+          }`,
+      }));
+      const band = new Mesh(keep(new CylinderGeometry(radius * 1.035, radius * 1.035, bandHeight, 64, 1, true)), vram);
+      band.name = `vram:${hostId}:${index}`;
+      band.quaternion.copy(WRAPPED);
+      band.position.z = length / 2 - 0.008 - bandHeight / 2 - index * (bandHeight + 0.003);
+      anchor.add(band);
+      reactors.push({ hostId, index, rotor, spin: 0, coil, glow, vram, look: reactorLook(null) });
+    });
+    if (cards.length > 0) {
+      const text = cards.length > 1 ? "VRAM · GPU 1 en haut, GPU 2 en bas" : "VRAM";
+      const texture = paintedText([{ text, font: "600 40px Inter, system-ui, sans-serif", colour: "#c3b5ff" }], cards.length > 1 ? 720 : 240, 56, { plate: "#0d1628", centre: true });
+      textures.push(texture);
+      wrap(anchor, texture, radius, length / 2 - 0.0535, 0.0125, 0.0125 * (cards.length > 1 ? 720 / 56 : 240 / 56));
+    }
+  }
 
   const crowns: Record<string, BufferGeometry> = {
     ugfrank: keep(new BoxGeometry(0.12, 0.12, 0.08)),
     ugalien: keep(new OctahedronGeometry(0.1)),
-    ugbrutal: keep(new TorusGeometry(0.085, 0.024, 12, 36)),
+    // 24 Dec: "UGBrutal's orange crown is out of line": it overhung the hull. Flush with it now.
+    ugbrutal: keep(new TorusGeometry(0.068, 0.022, 16, 56)),
   };
   crowns.ugalien.scale(1, 1, 1.25);
-  crowns.ugfrank.translate(0, 0, 0.03);
-  crowns.ugalien.translate(0, 0, 0.1);
-  const front = (radius: number, z: number) => new Vector3(0, radius + 0.004, z);
+  crowns.ugfrank.translate(0, 0, 0.04);
+  crowns.ugalien.translate(0, 0, 0.112);
+  crowns.ugbrutal.translate(0, 0, 0.018);
   const at = (id: string) => new Vector3(...FLEET_LAYOUT[id].at);
   const station = (id: string, axis: "z" = "z") => {
     const { radius, length } = FLEET_LAYOUT[id];
     const anchor = addModule(id, radius, length, at(id), axis, crowns[id]);
-    addWings(anchor, radius, 1);
+    addWings(anchor, radius);
     return anchor;
   };
 
@@ -332,17 +391,16 @@ export function createStationModel(): StationModel {
   // UGBrutal to its right. devX, its VM, is a pod of UGBrutal's district (no station of its own,
   // no orbit round it: "je ne mettrai pas d'orbite autour").
   const frank = station("ugfrank");
-  addReactors("ugfrank", frank, front(0.1, -0.09), new Vector3(0, 0, 0), 0.1);
+  addReactors("ugfrank", frank);
   const nas = new Mesh(keep(new CylinderGeometry(0.05, 0.05, 0.1, 24)), hull);
   nas.name = "eco-node:nas";
   nas.rotation.x = Math.PI / 2;
   nas.position.set(0, 0, -0.29);
   frank.add(nas);
   const alien = station("ugalien");
-  // Two cards stacked one above the other.
-  addReactors("ugalien", alien, front(0.095, -0.06), new Vector3(0, 0, -0.1), 0.095);
+  addReactors("ugalien", alien);
   const brutal = station("ugbrutal");
-  addReactors("ugbrutal", brutal, front(0.09, -0.08), new Vector3(0, 0, 0), 0.09);
+  addReactors("ugbrutal", brutal);
 
   // Districts (the "city" level, 22 Dec): each machine's services as small pods around its
   // station, shown only when the eye comes close ("not from afar": the fleet view stays clean).
@@ -374,10 +432,14 @@ export function createStationModel(): StationModel {
     const own = <T extends { dispose(): void }>(item: T): T => { district.owned.push(item); return item; };
     const { host } = district;
     const ring = RING_COLOURS[host] ?? "#9aa8be";
-    const radius = Math.max(0.24, pods.length * 0.018);
+    // Two arcs, one on each side, clockwise from the observer's upper right: the hull keeps its front
+    // clear, so a service never hides the machine's name, its VRAM or its reactors. The arcs sit a
+    // little high, above the network that runs under the machines.
+    const right = Math.ceil(pods.length / 2);
+    const radius = Math.max(0.29, right * 0.044);
     pods.forEach((spec, index) => {
-      // Round the station, starting at the top, clockwise as the observer sees it.
-      const angle = (index / pods.length) * Math.PI * 2;
+      const [place, count, middle] = index < right ? [index, right, 1.4] : [index - right, pods.length - right, Math.PI * 2 - 1.4];
+      const angle = middle + (place - (count - 1) / 2) * Math.min(0.55, (Math.PI * 0.54) / Math.max(1, count - 1));
       const pod = new Group();
       pod.name = `eco-node:${spec.id}`;
       pod.position.set(-Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
@@ -397,7 +459,8 @@ export function createStationModel(): StationModel {
       pod.add(name);
       const halo = own(new MeshBasicMaterial({ color: spec.colour ?? UNKNOWN, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false }));
       const light = new Mesh(lightGeometry, halo);
-      light.position.set(0, 0.03, 0.018);
+      if (spec.kind === "vm") light.position.set(0, 0, 0.03); // On its tip.
+      else light.position.set(0, 0.03, 0.018);
       pod.add(light);
       district.group.add(pod);
       modules.set(spec.id, { id: spec.id, halo, anchor: pod });
@@ -427,17 +490,12 @@ export function createStationModel(): StationModel {
   // Internet arrives at a dish; the Pi-hole is the gate every request passes; the main Deco X90 and
   // its switch feed the wired machines by cable; the second Deco and its switch feed the rest. What
   // is on Wi-Fi floats free around its Deco. Which switch serves which machine is a single table.
-  const cable = mat(new MeshStandardMaterial({ color: "#8d96a8", roughness: 0.5, metalness: 0.6 }));
   const lit = mat(new MeshBasicMaterial({ color: "#7fd8ff", transparent: true, opacity: 0.85 }));
-  function bridge(from: Vector3, to: Vector3, width = 0.012, material: Material = cable): Mesh {
-    const length = from.distanceTo(to);
-    const tube = new Mesh(keep(new CylinderGeometry(width, width, length, 10)), material);
-    tube.position.copy(from).add(to).multiplyScalar(0.5);
-    tube.position.y -= 0.03; // Just behind the clock's lanes.
-    tube.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), to.clone().sub(from).normalize());
-    group.add(tube);
-    return tube;
-  }
+  const links: NetworkLink[] = [];
+  /** The box each end of a link plugs into, by the id its end carries. */
+  const linkBoxes = new Map<string, Object3D>();
+  const DOWN = new Vector3(0, 0, -1), UP = new Vector3(0, 0, 1);
+  const end = (id: string, at: Vector3, out: Vector3): LinkEnd => ({ id, at, out: out.clone().normalize() });
   const label = (text: string, at: Vector3, width = 0.26) => {
     const texture = paintedText([{ text, font: "700 58px Inter, system-ui, sans-serif", colour: "#f2f6ff" }], 512, 96);
     textures.push(texture);
@@ -462,25 +520,34 @@ export function createStationModel(): StationModel {
   // UGBrutal (with the PlayStation 5 and the Sony TV); borne 1 reaches borne 2 over its mesh, and
   // borne 2's switch cables UGFrank and UGAlien (with OctoPi and UGSmall). What is on Wi-Fi drifts
   // around borne 2. The cables plug into the stations' feet. Orbits stay on the rings outside.
-  const foot = (id: string) => at(id).add(new Vector3(0, 0, -FLEET_LAYOUT[id].length / 2 - 0.02));
-  const BORNE_MAIN = new Vector3(1.0, 0, -0.45); // Under UGBrutal (the observer's left).
-  const BORNE_SECOND = new Vector3(-0.5, 0, -0.45); // Between UGFrank and UGAlien.
-  const GATE = new Vector3(0.3, 0, -0.95);
-  const ROUTER = new Vector3(0.3, 0, -1.17);
-  const DISH = new Vector3(0.3, 0, -1.4);
+  // 24 Dec: spread in depth: the Internet comes from far behind, the bornes stand in front.
+  const foot = (id: string): LinkEnd => {
+    // UGFrank's storage drum hangs under its hull: its cable plugs in under the drum.
+    const below = id === "ugfrank" ? 0.34 : FLEET_LAYOUT[id].length / 2 + 0.006;
+    linkBoxes.set(id, modules.get(id)!.anchor);
+    return end(id, at(id).add(new Vector3(0, 0, -below)), DOWN);
+  };
+  const BORNE_MAIN = new Vector3(0.92, 0.2, -0.42); // Under UGBrutal (the observer's left), a little forward.
+  const BORNE_SECOND = new Vector3(-0.45, 0.12, -0.42); // Between UGFrank and UGAlien.
+  const GATE = new Vector3(0.3, -0.1, -0.86);
+  const ROUTER = new Vector3(0.24, -0.45, -1.02);
+  const DISH = new Vector3(0.16, -0.95, -1.16);
   const dish = new Group();
   dish.position.copy(DISH);
-  const bowl = new Mesh(keep(new SphereGeometry(0.1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 3.2)), mat(new MeshStandardMaterial({ color: "#e6eaf2", roughness: 0.35, metalness: 0.3, side: DoubleSide })));
-  bowl.rotation.x = Math.PI * 0.62; // Opened toward the sky behind.
+  // The bowl's own origin is the back of its shell, where the line leaves; it opens along −y.
+  const bowlGeometry = keep(new SphereGeometry(0.1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 3.2));
+  bowlGeometry.translate(0, -0.1, 0);
+  const bowl = new Mesh(bowlGeometry, mat(new MeshStandardMaterial({ color: "#e6eaf2", roughness: 0.35, metalness: 0.3, side: DoubleSide })));
+  dish.rotation.x = -0.93; // Opened up, toward the sky behind.
   dish.add(bowl);
   const feed = new Mesh(keep(new CylinderGeometry(0.004, 0.004, 0.07, 8)), dark);
-  feed.rotation.x = Math.PI * 0.62;
-  feed.position.set(0, 0.02, 0.03);
+  feed.position.set(0, -0.035, 0);
   dish.add(feed);
   group.add(dish);
   label("Internet", DISH.clone().add(new Vector3(-0.22, 0.02, 0.0)));
   // The Fizz router: a dark flat box with a row of lights.
   const router = new Mesh(keep(new BoxGeometry(0.1, 0.03, 0.035)), dark);
+  router.name = "Station.Router";
   router.position.copy(ROUTER);
   group.add(router);
   for (let index = 0; index < 4; index += 1) {
@@ -489,7 +556,9 @@ export function createStationModel(): StationModel {
     group.add(led);
   }
   label("Routeur Fizz", ROUTER.clone().add(new Vector3(-0.24, 0.02, 0)));
-  bridge(DISH.clone().add(new Vector3(0, 0, 0.04)), ROUTER.clone().add(new Vector3(0, 0, -0.018)), 0.008, lit);
+  linkBoxes.set("internet", dish);
+  linkBoxes.set("router", router);
+  links.push({ kind: "internet", from: end("internet", DISH.clone(), new Vector3(0, 0.6, -0.8)), to: end("router", ROUTER.clone().add(new Vector3(0, -0.015, 0)), new Vector3(0, -1, 0)) });
   // The Pi-hole: a ring the line passes through, the network's door.
   const gate = new Mesh(keep(new TorusGeometry(0.045, 0.01, 10, 32)), mat(new MeshStandardMaterial({ color: "#ff5c7a", emissive: "#ff5c7a", emissiveIntensity: 0.5, roughness: 0.4 })));
   gate.position.copy(GATE);
@@ -498,7 +567,8 @@ export function createStationModel(): StationModel {
   group.add(gate);
   haloOn("piusb", gate, 0.01, 0.05);
   label("Pi-hole", GATE.clone().add(new Vector3(-0.2, 0.02, 0)));
-  bridge(ROUTER.clone().add(new Vector3(0, 0, 0.018)), GATE, 0.008, lit);
+  linkBoxes.set("piusb", gate);
+  links.push({ kind: "internet", from: end("router", ROUTER.clone().add(new Vector3(0, 0.015, 0)), new Vector3(0, 1, 0)), to: end("piusb", GATE.clone().add(new Vector3(0, 0, -0.045)), DOWN) });
   // A Deco X90 unit: the white drum, its switch (a flat box) under it, and its Wi-Fi: two faint
   // rings that slowly swell from it.
   const waves: { ring: Mesh; material: MeshBasicMaterial; phase: number }[] = [];
@@ -522,47 +592,51 @@ export function createStationModel(): StationModel {
       waves.push({ ring: wave, material, phase: index / 2 });
     }
     group.add(unit);
+    linkBoxes.set(id ?? "borne2", unit);
     if (id) { unit.name = `eco-node:${id}`; haloOn(id, unit, 0.01, 0.055); }
     label(name, where.clone().add(new Vector3(-0.24, 0.02, 0.02)));
-    return where.clone().add(new Vector3(0, 0, -0.065));
   };
-  const switchMain = decoUnit(BORNE_MAIN, "deco", "Deco · borne 1");
-  const switchSecond = decoUnit(BORNE_SECOND, null, "Deco · borne 2");
-  bridge(GATE.clone().add(new Vector3(0.03, 0, 0.03)), BORNE_MAIN.clone().add(new Vector3(-0.03, 0, -0.04)), 0.008, lit);
-  // The two Deco units talk over their mesh: a faint dotted arc under UGFrank.
-  {
-    const points: number[] = [];
-    for (let t = 0; t <= 1.0001; t += 0.04) {
-      points.push(BORNE_MAIN.x + (BORNE_SECOND.x - BORNE_MAIN.x) * t, -0.02, BORNE_MAIN.z + 0.05 + Math.sin(Math.PI * t) * 0.12);
-    }
-    const geometry = keep(new BufferGeometry());
-    geometry.setAttribute("position", new Float32BufferAttribute(points, 3));
-    group.add(new LineSegments(geometry, mat(new LineBasicMaterial({ color: "#7fd8ff", transparent: true, opacity: 0.4 }))));
-  }
+  decoUnit(BORNE_MAIN, "deco", "Deco · borne 1");
+  decoUnit(BORNE_SECOND, null, "Deco · borne 2");
+  links.push({ kind: "internet", from: end("piusb", GATE.clone().add(new Vector3(0, 0, 0.045)), UP), to: end("deco", BORNE_MAIN.clone().add(new Vector3(0, -0.0175, -0.065)), new Vector3(0, -1, -0.4)) });
+  // The two Deco units talk over their mesh, without a cable.
+  links.push({ kind: "wifi", from: end("deco", BORNE_MAIN.clone().add(new Vector3(-0.047, 0, 0.01)), new Vector3(-1, 0.3, 0.5)), to: end("borne2", BORNE_SECOND.clone().add(new Vector3(0.047, 0, 0.01)), new Vector3(1, 0.3, 0.5)) });
 
   // Which switch serves which machine (wired), as Yanik gave it on 22 Dec. The fleet's stations are
   // cabled at their feet; the rest of the kit hangs under its switch, with its halo.
   const WIRED: Readonly<Record<string, "main" | "second">> = { ugbrutal: "main", ps5: "main", tv: "main", ugfrank: "second", ugalien: "second", pit: "second", ugsmall: "second" };
-  const port = (which: "main" | "second") => (which === "main" ? switchMain : switchSecond);
-  for (const id of Object.keys(WIRED).filter((key) => FLEET_LAYOUT[key])) bridge(port(WIRED[id]), foot(id), 0.007);
+  /** A socket of a switch: on the side its cable goes to, or underneath for the kit that hangs below. */
+  const socket = (which: "main" | "second", side: -1 | 0 | 1, slot = 0): LinkEnd => {
+    const box = (which === "main" ? BORNE_MAIN : BORNE_SECOND).clone().add(new Vector3(0, 0, -0.065));
+    const id = which === "main" ? "deco" : "borne2";
+    return side === 0 ? end(id, box.add(new Vector3(slot, 0, -0.011)), DOWN) : end(id, box.add(new Vector3(side * 0.055, 0, 0)), new Vector3(side, 0, 0));
+  };
+  // UGFrank's cable leaves borne 2 toward it (+x), UGAlien's away from it, UGBrutal's outward.
+  const SIDES: Readonly<Record<string, -1 | 1>> = { ugbrutal: 1, ugfrank: 1, ugalien: -1 };
+  for (const id of Object.keys(WIRED).filter((key) => FLEET_LAYOUT[key])) links.push({ kind: "cable", from: socket(WIRED[id], SIDES[id]), to: foot(id) });
   const wiredKit: Record<string, { name: string; build: () => Mesh }> = {
     ps5: { name: "PlayStation 5", build: () => new Mesh(keep(new BoxGeometry(0.03, 0.06, 0.09)), mat(new MeshStandardMaterial({ color: "#f4f6fa", roughness: 0.4 }))) },
     tv: { name: "TV Sony", build: () => new Mesh(keep(new BoxGeometry(0.13, 0.012, 0.075)), dark) },
     pit: { name: "OctoPi · PI-T", build: () => new Mesh(keep(new BoxGeometry(0.05, 0.034, 0.05)), hull) },
     ugsmall: { name: "UGSmall · cuisine", build: () => new Mesh(keep(new BoxGeometry(0.06, 0.05, 0.06)), hull) },
   };
+  /** Half the height of each box (its light sits in front, not on top). */
+  const KIT_TOP: Readonly<Record<string, number>> = { ps5: 0.045, tv: 0.0375, pit: 0.025, ugsmall: 0.03 };
   for (const which of ["main", "second"] as const) {
     const borne = which === "main" ? BORNE_MAIN : BORNE_SECOND;
     Object.keys(wiredKit).filter((id) => WIRED[id] === which).forEach((id, index, list) => {
       const kit = wiredKit[id];
-      const spot = new Vector3(borne.x + (index - (list.length - 1) / 2) * 0.32, 0, borne.z - 0.3);
+      // One a little in front of its switch, the other behind.
+      const spot = new Vector3(borne.x + (index - (list.length - 1) / 2) * 0.32, borne.y + (index % 2 === 0 ? 0.2 : -0.16), borne.z - 0.3);
       const mesh = kit.build();
       mesh.position.copy(spot);
       mesh.name = `eco-node:${id}`;
       group.add(mesh);
       if (ECOSYSTEM_NODES.some((node) => node.id === id)) haloOn(id, mesh);
       label(kit.name, spot.clone().add(new Vector3(0, 0.02, -0.07)), 0.24);
-      bridge(port(which), spot.clone().add(new Vector3(0, 0, 0.03)), 0.005);
+      const height = new Box3().setFromObject(mesh).getSize(new Vector3()).z / 2;
+      linkBoxes.set(id, mesh);
+      links.push({ kind: "cable", from: socket(which, 0, (index - (list.length - 1) / 2) * 0.05), to: end(id, spot.clone().add(new Vector3(0, 0, Math.min(height, KIT_TOP[id]))), UP) });
     });
   }
 
@@ -577,11 +651,11 @@ export function createStationModel(): StationModel {
     haloOn(node.id, pod);
     drifters.push({ pod, phase: index * 1.7, radius: 0.24 + index * 0.13 });
   });
-  const stream = new Vector3(-0.85, 0, -0.52).normalize(); // From borne 2, out toward the observer's right and down.
+  const stream = new Vector3(-0.8, 0.5, -0.16).normalize(); // From borne 2, out toward the observer and their right.
   const placeDrifters = (elapsed: number) => {
     for (const drifter of drifters) {
       drifter.pod.position.copy(BORNE_SECOND).addScaledVector(stream, drifter.radius);
-      drifter.pod.position.y = 0.02 + Math.sin(elapsed * 0.8 + drifter.phase) * 0.008;
+      drifter.pod.position.z += Math.sin(elapsed * 0.8 + drifter.phase) * 0.004;
     }
     // Wi-Fi: each wave swells from the drum to 0.4 and fades, the two half a cycle apart.
     for (const wave of waves) {
@@ -591,6 +665,18 @@ export function createStationModel(): StationModel {
     }
   };
   placeDrifters(0);
+  // The stream itself: dots from the borne to the first device, then on to the next.
+  drifters.forEach((drifter, index) => {
+    const at = (radius: number) => BORNE_SECOND.clone().addScaledVector(stream, radius);
+    const previous = index === 0 ? null : drifters[index - 1];
+    linkBoxes.set(drifter.pod.name.slice(9), drifter.pod);
+    links.push({
+      kind: "wifi",
+      from: previous ? end(previous.pod.name.slice(9), at(previous.radius + 0.026), stream) : end("borne2", at(0.05), stream),
+      to: end(drifter.pod.name.slice(9), at(drifter.radius - 0.026), stream.clone().negate()),
+    });
+  });
+  drawLinks(group, links, keep, mat);
 
   // Spare hardware, no role yet: dim wireframe pods beside the dish.
   const spares = ECOSYSTEM_NODES.filter((node) => node.kind === "spare" && !WIRED[node.id]);
@@ -621,10 +707,28 @@ export function createStationModel(): StationModel {
       reactor.coil.color.copy(colour).multiplyScalar(0.4 + look.intensity * 0.8);
       reactor.glow.color.copy(colour);
       reactor.glow.opacity = 0.04 + look.intensity * 0.4;
-      reactor.fill.scale.y = Math.max(0.0001, look.vramFraction);
-      reactor.fillMaterial.color.set(look.vramFraction > 0.9 ? "#ff8aa0" : "#8f7bff");
+      reactor.vram.uniforms.fraction.value = look.vramFraction;
+      (reactor.vram.uniforms.lit.value as Color).set(look.vramFraction > 0.9 ? "#ff8aa0" : "#9c86ff");
     },
     reactors: () => reactors.map((reactor) => ({ hostId: reactor.hostId, index: reactor.index, label: reactor.look.label })),
+    links: () => links.map((link) => {
+      group.updateWorldMatrix(true, true);
+      const toModel = group.matrixWorld.clone().invert();
+      const curve = linkCurve(link);
+      const gap = (link_: LinkEnd, point: Vector3) => {
+        // Measured on the meshes themselves, in the model's frame.
+        let nearest = Number.POSITIVE_INFINITY;
+        linkBoxes.get(link_.id)?.traverse((object) => {
+          const mesh = object as Mesh;
+          if (!mesh.isMesh || (mesh.material as Material).depthWrite === false) return; // Halos, waves and lettering are not the box.
+          mesh.geometry.computeBoundingBox();
+          const local = new Matrix4().multiplyMatrices(toModel, mesh.matrixWorld);
+          nearest = Math.min(nearest, mesh.geometry.boundingBox!.distanceToPoint(point.clone().applyMatrix4(local.clone().invert())));
+        });
+        return nearest;
+      };
+      return { kind: link.kind, from: link.from.id, to: link.to.id, gaps: [gap(link.from, curve.getPoint(0)), gap(link.to, curve.getPoint(1))] as [number, number] };
+    }),
     districts: () => districts.filter((district) => district.group.visible).map((district) => district.host),
     setInventory(inventory) {
       // Rebuilt only when what is shown changes (stacks, names, kinds or lights), not every poll.
@@ -655,15 +759,14 @@ export function createStationModel(): StationModel {
         district.group.visible = district.shown > 0.02;
         district.group.scale.setScalar(Math.max(0.001, district.shown));
       }
-      // Each wing leans toward the Sun, about halfway from facing the observer: wings turned fully to
-      // a Sun at the side are seen edge-on and the stations looked wingless.
       for (const wing of wings) {
         const parent = wing.parent;
         if (!parent) continue;
         parent.getWorldQuaternion(wingQuaternion).invert();
         sunLocal.copy(sunWorld).applyQuaternion(wingQuaternion);
-        wingFacing.set(0, 1, 0).addScaledVector(sunLocal, 0.6).normalize();
-        wing.quaternion.setFromUnitVectors(WING_NORMAL, wingFacing);
+        // About its arm (x) only: the turn that brings its face, or its back, nearest the Sun.
+        const turn = Math.atan(sunLocal.z / (Math.abs(sunLocal.y) < 1e-3 ? 1e-3 : sunLocal.y));
+        wing.rotation.x = Math.max(-WING_TURN, Math.min(WING_TURN, turn));
       }
       for (const reactor of reactors) {
         // The rotor eases toward its speed: up to about four turns a second at full load.
@@ -671,7 +774,7 @@ export function createStationModel(): StationModel {
         const dt = Math.min(0.1, Math.max(0, elapsed - (reactor.rotor.userData.t ?? elapsed)));
         reactor.rotor.userData.t = elapsed;
         reactor.spin += (target - reactor.spin) * Math.min(1, dt * 1.5);
-        reactor.rotor.rotation.z -= reactor.spin * dt;
+        reactor.rotor.rotation.y += reactor.spin * dt;
         const pulse = 1 + Math.sin(elapsed * (1.5 + reactor.look.intensity * 4) + reactor.index) * 0.1 * reactor.look.intensity;
         reactor.glow.opacity = (0.04 + reactor.look.intensity * 0.4) * pulse;
       }

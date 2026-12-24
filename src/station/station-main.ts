@@ -1081,9 +1081,9 @@ function legendCard(): ScreenCard {
       "Un anneau par fréquence : 1 min au centre, 1 sem. au bord",
       "Midi : le passage. Chaque satellite y revient à l'heure due",
       "Vert-bleu : réussi · rouge : échec · ambre : en retard, raté ou bloqué",
-      "Couleur du panneau : la machine · fil de fer : jamais vu",
-      "Réacteur : vitesse = charge, couleur = chaleur, jauge = VRAM",
-      "Anneau pointillé : des passages sans exécution",
+      "Panneau : la machine · fil de fer : jamais vu · pointillé : sauté",
+      "Réacteur : vitesse = charge, couleur = chaleur · bande = VRAM",
+      "Lignes : or = Internet, bleu = câble, points verts = Wi-Fi",
     ],
   };
 }
@@ -2008,7 +2008,7 @@ window.graphysxStation = {
     inventory: inventory ? inventory.hosts.map((host) => ({ id: host.id, stale: host.stale, stacks: host.stacks.length })) : null,
     frozenAt: frozenAt === null ? null : new Date(frozenAt).toISOString(),
     subsolar: { latDeg: Number(subsolar.latDeg.toFixed(3)), lonDeg: Number(subsolar.lonDeg.toFixed(3)) },
-    station: { modules: station.moduleIds.length, reactors: station.reactors(), districts: station.districts(), live: live.view()?.status ?? "none", pollCore },
+    station: { modules: station.moduleIds.length, reactors: station.reactors(), districts: station.districts(), links: station.links(), live: live.view()?.status ?? "none", pollCore },
     satellites: satellites.summary(),
     dock: { ...dock.summary(), twin: twin.summary() },
     table: table.summary(),

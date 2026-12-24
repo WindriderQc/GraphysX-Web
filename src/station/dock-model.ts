@@ -20,18 +20,20 @@ import {
   InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, BufferGeometry,
   Object3D, Points, PointsMaterial, Quaternion, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type Material,
 } from "three";
+import { FLEET_LAYOUT } from "./station-model";
 import { armLoads, clockTime, DOCK_LOOK, dockTone, type Dock, type DockStatus, type DockTone } from "./dock-data";
 
 export type DockTargetKind = "dock" | "task" | "pile" | "arm" | "archives" | "convoy" | "delivered";
 export type DockTarget = { id: string; kind: DockTargetKind; name: string; position: Vector3; size: number };
 export type DockLevel = "glance" | "overview" | "close";
 
-/** Where the dock is moored, in the station model's frame: beyond UGAlien (x = -1), outside the great clock. */
-export const DOCK_AT = new Vector3(-3.1, 0, 0.2);
+const ALIEN = new Vector3(...FLEET_LAYOUT.ugalien.at);
+/** Where the dock is moored, in the station model's frame: beyond UGAlien, on its plane, outside the great clock. */
+export const DOCK_AT = new Vector3(-3.1, ALIEN.y, ALIEN.z + 0.1);
 /** The dock is drawn larger than the stations: its numbers must read from three metres. */
 export const DOCK_SCALE = 1.6;
-/** UGAlien's reactors (model x = -1), seen from the dock: the tankers' lane ends there. */
-const REACTOR_LOCAL = new Vector3((DOCK_AT.x - -1.0) / -DOCK_SCALE - 0.12, 0.1, 0);
+/** UGAlien's reactors, seen from the dock: the tankers' lane ends there. */
+const REACTOR_LOCAL = ALIEN.clone().sub(DOCK_AT).divideScalar(DOCK_SCALE).add(new Vector3(-0.12, 0.1, 0));
 const BOX = { x: 0.05, y: 0.032, z: 0.034 };
 const MAX_PILES = 8;
 const PILE_BOXES = 9;

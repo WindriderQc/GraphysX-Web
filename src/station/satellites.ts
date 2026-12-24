@@ -39,8 +39,11 @@ const COLOURS: Record<SatelliteLook, string> = {
 
 /** Machines whose jobs the clocks leave out. */
 const HIDDEN_HOSTS = new Set(["devx"]);
-/** The fleet's clock centre (model frame): the middle of the flotilla. */
-const FLEET_CENTRE = new Vector3(0, 0, -0.1);
+/**
+ * The fleet's clock centre (model frame). 24 Dec: "the clock should frame, not smother": it hangs
+ * behind the whole flotilla, so no ring passes in front of a station.
+ */
+const FLEET_CENTRE = new Vector3(0, -0.7, -0.1);
 
 type Clock = {
   key: string;
