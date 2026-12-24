@@ -638,8 +638,9 @@ panel.name = "Station.Panel";
 // at chest height, a forearm away, so a fingertip presses its buttons; facing the eyes.
 // 23 Dec: "a little too close and a little too low": 8 cm higher and 4 cm further, tilted less.
 // 24 Dec: "the place is good; a little higher still, not much": 4 cm more.
-// 24 Dec, live test: "it overlaps the console; 15 cm higher and a little more to the right".
-const PANEL_AT = new Vector3(0.52, -0.07, -0.26);
+// 24 Dec, live test: "it overlaps the console; 15 cm higher", and "easily 20 to 30 degrees more to
+// the right": 81 degrees off the table's middle (it was 56), at the same reach.
+const PANEL_AT = new Vector3(0.574, -0.07, -0.091);
 panel.scale.setScalar(0.8);
 /** Beside the table wherever the chair faces: the heading and the head the table turned to (rig frame). */
 function placePanel(heading: number, head: Vector3): void {
