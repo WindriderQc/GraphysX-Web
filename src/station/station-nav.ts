@@ -28,6 +28,8 @@ export const PITCH_MAX = 0.75;
  * PITCH_MIN and PITCH_MAX, which now only bound where a jump arrives).
  */
 export const ORBIT_PITCH_LIMIT = 1.45;
+/** Radians beside the Moon, seen from the fleet, over which the way round comes closer. */
+const MOON_BERTH = 0.7;
 /** Above this elevation (radians) the rig tips instead of asking the head to look further down. */
 export const TILT_FROM = 0.75;
 /** The eye never comes closer to the Earth's centre than this many radii: never inside it. */
@@ -194,7 +196,9 @@ export function createNavigator(options: {
    * and could control my complete direction". No level horizon and no pole here: the subject stays
    * where it is seen while the eye goes round it, over the top and on. A jump levels the view again.
    */
-  let free: { out: Vector3; turn: Quaternion } | null = null;
+  let free: { out: Vector3; turn: Quaternion; reach: number } | null = null;
+  /** Where the view turned about on the last update. */
+  const lastPoint = new Vector3();
   const level = new Euler(0, 0, 0, "YXZ");
   const upAxis = new Vector3();
   const sideAxis = new Vector3();
@@ -248,8 +252,28 @@ export function createNavigator(options: {
     return true;
   }
 
+  /**
+   * How far the eye may stand from this point of the fleet, on this side of it. The Moon is right
+   * behind the fleet: going round from further away ran into it, and being pushed out of it threw the
+   * fleet off the middle of the view. The way round now passes between the two instead: closer, the
+   * fleet still where it was. `edge` is where the Moon's ball starts on that side, Infinity elsewhere.
+   */
+  function roomAround(point: Vector3, out: Vector3): { reach: number; edge: number } {
+    if (focus !== "station" || !keepOut) return { reach: distance, edge: Infinity };
+    const toBall = keepOut.centre.clone().sub(point);
+    const gap = toBall.length();
+    const near = gap - keepOut.distance;
+    if (near < 0.3) return { reach: distance, edge: Infinity };
+    const angle = out.angleTo(toBall);
+    const rim = Math.asin(keepOut.distance / gap);
+    const edge = angle < rim ? gap * Math.cos(angle) - Math.sqrt(Math.max(0, keepOut.distance ** 2 - (gap * Math.sin(angle)) ** 2)) : Infinity;
+    const reach = distance <= near ? distance : near + (distance - near) * ease(clamp((angle - rim) / MOON_BERTH, 0, 1));
+    return { reach, edge };
+  }
+
   function place(focusPoint: Vector3): void {
-    if (free) { eye.copy(free.out).multiplyScalar(distance).add(focusPoint); return; }
+    lastPoint.copy(focusPoint);
+    if (free) { eye.copy(free.out).multiplyScalar(Math.min(free.reach, roomAround(focusPoint, free.out).edge)).add(focusPoint); return; }
     eye.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(distance).add(focusPoint);
   }
 
@@ -391,7 +415,8 @@ export function createNavigator(options: {
       focus = kind;
       atHome = false;
       ({ yaw, pitch, distance } = angles);
-      free = { out: pose.position.clone().sub(point).normalize(), turn: pose.turn.clone() };
+      free = { out: pose.position.clone().sub(point).normalize(), turn: pose.turn.clone(), reach: distance };
+      lastPoint.copy(point);
       return true;
     },
     /** Turning freely about a point, rather than framing the subject itself, level. */
@@ -408,6 +433,8 @@ export function createNavigator(options: {
         step.setFromAxisAngle(upAxis, deltaYaw).multiply(over.setFromAxisAngle(sideAxis.normalize(), -deltaPitch));
         free.out.applyQuaternion(step).normalize();
         free.turn.premultiply(step).normalize();
+        // Follows the turn itself, so that a hand that only grabs moves nothing.
+        free.reach += (roomAround(lastPoint, free.out).reach - free.reach) * (1 - Math.exp(-Math.hypot(deltaYaw, deltaPitch) / 0.12));
         yaw = Math.atan2(free.out.x, free.out.z);
         pitch = Math.asin(clamp(free.out.y, -1, 1));
         return;
@@ -426,7 +453,9 @@ export function createNavigator(options: {
         // A gaze chose this centre from anywhere: never jump to a subject's own limits, only stop at the
         // closest one; backing off goes on, out past the whole Earth, then on to it and the Moon.
         if (factor < 1 && focus === "earth" && distance >= earthDistance.max * 0.999 && wholeSystem()) return;
+        const from = distance;
         distance = clamp(distance / factor, Math.min(limits.min, distance), Math.max(earthDistance.max, distance));
+        free.reach *= distance / from;
         return;
       }
       // 24 Dec: stuck against the Earth. The ISS and home only let the eye back off a few metres,

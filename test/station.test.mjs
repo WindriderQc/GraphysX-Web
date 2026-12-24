@@ -697,6 +697,35 @@ test("one hand goes round the Earth like a station in orbit: over the pole and o
   assert.equal(nav.looking(), false);
 });
 
+test("one hand goes round the whole fleet from any distance, the Moon behind it, and never loses it", () => {
+  const moon = new Vector3(-9, -5, -20), clear = 24 * 0.273 + 1.2, fleet = new Vector3(-1.5, -0.3, -11);
+  for (const distance of [5, 7, 11, 20]) {
+    for (const [round, over] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1]]) {
+      const nav = createNavigator({ earthCentre: new Vector3(0, 25.16, -96.78), earthRadius: 24, stationSpan: 7.2, keepOut: { centre: moon, distance: clear } });
+      const inputs = { stationCentre: fleet };
+      nav.dive(fleet);
+      nav.settle();
+      nav.zoom(nav.snapshot().distance / distance);
+      const start = nav.update(0.016, inputs).position.clone();
+      assert.equal(nav.turnAbout("station", fleet), true);
+      assert.ok(nav.update(0.016, inputs).position.distanceTo(start) < 1e-9, "a grab moves nothing");
+      const seen = (pose) => fleet.clone().sub(pose.position).applyQuaternion(pose.turn.clone().invert()).normalize();
+      const before = seen(nav.update(0.016, inputs));
+      let last = start.clone();
+      for (let degree = 0; degree < 720; degree += 1) {
+        nav.orbit((round * Math.PI) / 360, (over * Math.PI) / 360);
+        const pose = nav.update(0.016, inputs);
+        const where = `${distance} m, ${[round, over]}, ${degree}`;
+        assert.ok(seen(pose).angleTo(before) < 1e-6, `the fleet stays where it was seen: ${where}`);
+        assert.ok(pose.position.distanceTo(moon) >= clear - 1e-6, `out of the Moon: ${where}`);
+        assert.ok(pose.position.distanceTo(fleet) > 4.5, `never on top of it: ${where}`);
+        assert.ok(pose.position.distanceTo(last) < distance * (Math.PI / 360) * 5, `no jump: ${where} ${pose.position.distanceTo(last)}`);
+        last = pose.position.clone();
+      }
+    }
+  }
+});
+
 test("over a pole the rig tips to keep the subject ahead, and stays level otherwise", () => {
   const nav = createNavigator({ earthCentre: new Vector3(0, 0, -100), earthRadius: 24 });
   const inputs = { stationCentre: new Vector3(3, 4, -9) };
