@@ -616,6 +616,31 @@ try {
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(ART, "station-dock-arm.png") });
   await page.evaluate(() => window.graphysxStation.closeSatellite());
+  // 24 Dec, live test: "MCP Inbox, when I press it, takes me to the Earth". From the side where the
+  // Earth is right behind the dock: words and boxes both answer, and a miss on the dock stays there.
+  {
+    const probe = await page.evaluate(() => {
+      const station = window.graphysxStation;
+      const earthAt = [0, 25.16, -96.78]; // The scene's Earth: 100 m away, a little above the horizon.
+      const eyeFor = (point) => { const away = point.map((value, axis) => value - earthAt[axis]); return point.map((value, axis) => value + away[axis] * 3.5 / Math.hypot(...away)); };
+      const aimed = (point) => station.aim(eyeFor(point), point.map((value, axis) => value - eyeFor(point)[axis]));
+      const all = station.dockTargets().filter((target) => target.kind !== "dock");
+      const inbox = all.find((target) => target.id === "dock:pile:MCP Inbox");
+      const sign = station.dockTargets().find((target) => target.kind === "dock").position;
+      const above = eyeFor(sign).map((value, axis) => value + (axis === 1 ? 2.5 : 0));
+      return {
+        missed: all.filter((target) => target.grips.some((grip) => aimed(grip).mode !== "dock")).map((target) => target.id),
+        inbox: inbox.grips.map((grip) => aimed(grip).target), deck: aimed(sign).mode, beside: station.aim(above, earthAt.map((value, axis) => value - above[axis])).mode,
+      };
+    });
+    assert.deepEqual(probe, { missed: [], inbox: ["dock:pile:MCP Inbox", "dock:pile:MCP Inbox"], deck: probe.deck, beside: "earth" });
+    assert.notEqual(probe.deck, "earth", "the dock is not a window onto the Earth");
+    assert.equal(await page.evaluate(() => window.graphysxStation.openDockItem("dock:pile:MCP Inbox")), true);
+    assert.match(await page.evaluate(() => document.getElementById("dock-card").textContent), /tâches déposées sans projet précisé/);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(ART, "station-dock-pile.png") });
+    await page.evaluate(() => window.graphysxStation.closeSatellite());
+  }
   // V3D-C4: each container of the sas opens its fiche by a pinch along a ray, five times in a row
   // (open, then the same pinch closes it), and its words are Core's.
   {

@@ -153,6 +153,20 @@ test("dock: an arm says what it stands for, then what it does", () => {
   assert.equal(data.armCard("dock:arm:other:0", idle, "available", NOW), null);
 });
 
+test("dock: a pile, the archives and the deliveries say what they are", () => {
+  const dock = data.parseDock(demoDock(NOW));
+  const inbox = dock.piles.find((pile) => pile.epic === "MCP Inbox");
+  const card = data.pileCard("MCP Inbox", inbox.count, dock, "available");
+  assert.equal(card.title, "MCP Inbox");
+  assert.equal(card.status, `Démo · ${inbox.count} tâche${inbox.count > 1 ? "s" : ""} en file`);
+  assert.ok(card.lines.includes("Celle-ci : tâches déposées sans projet précisé"));
+  assert.ok(!data.pileCard("Voix", 3, dock, "available").lines.some((line) => line.startsWith("Celle-ci")));
+  assert.ok(data.pileCard("Autres", 3, dock, "available").lines.includes("Celle-ci : les plus petits projets, réunis"));
+  const delivered = data.deliveredCard(dock, "available", NOW);
+  assert.ok(delivered.lines[1].startsWith(dock.delivered.recent[0].pipelineId));
+  for (const each of [card, delivered, data.archivesCard(dock, "stale")]) assert.ok(each.lines.length <= 6 && each.lines.every((line) => line.length <= 56), JSON.stringify(each.lines));
+});
+
 test("dock: card lines wrap on words and never exceed their budget", () => {
   const lines = data.cardLines("one two three four five six seven eight nine ten eleven twelve", 12, 2);
   assert.equal(lines.length, 2);
