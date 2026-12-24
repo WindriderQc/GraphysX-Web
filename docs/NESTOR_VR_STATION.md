@@ -64,8 +64,8 @@ the Sun in December, on the other side of the sky in June.
   at the Earth, steps back far enough to see both; zooming out past the Earth's limit leads there
   too. Everywhere else the Moon is drawn closer. There is only ever one Moon: the change happens during the
   jump to or from that view (the near one out, then the true one in), never by backing off.
-- **Fleet** (`station-model.ts`): one station per machine — UGFrank (cube crown, centre), UGAlien
-  (diamond, observer's right), UGBrutal (collar, observer's left). They stand in depth: UGFrank
+- **Fleet** (`station-model.ts`): one station per machine — UGFrank (cube, centre), UGAlien
+  (diamond, observer's right), UGBrutal (standing ring, observer's left), the three shapes centred on one level (`CROWN_LEVEL`). They stand in depth: UGFrank
   forward, UGAlien at the back, the great clock behind them all. One reactor per GPU, in a nacelle
   that comes out of the hull: propeller = load, coil = heat; its VRAM is a thermometer beside it,
   0 to 100 % within the hull's front quarter (pink above 90 %). Names and GPU models are plates wrapped on the
