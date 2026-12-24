@@ -153,13 +153,12 @@ export function cadenceWords(seconds: number | null): string {
 }
 
 /**
- * What a held pinch does. 24 Dec headset test: "one role per hand". That lot also cut both hands down
- * to the zoom, and the next test asked for the rest back: "we lost far too much navigation with both
- * hands; zoom and rotation at least, translation if possible".
+ * What held pinches do. 24 Dec, live test: "navigation with both hands should be me, my position, as if
+ * it were the vehicle I travel in, while one hand should let you handle the object that is selected; if
+ * nothing is selected, it can move us". Either hand, the same: it was left moves, right turns.
  */
-export function holdRole(handedness: XRHandedness, bothHands: boolean): "move" | "turn" | "everything" {
-  if (bothHands) return "everything";
-  return handedness === "left" ? "move" : "turn";
+export function handRole(bothHands: boolean, selected: boolean): "travel" | "turn" {
+  return !bothHands && selected ? "turn" : "travel";
 }
 
 /**

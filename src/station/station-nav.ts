@@ -1,4 +1,4 @@
-import { Vector3 } from "three";
+import { Euler, Quaternion, Vector3 } from "three";
 import { ease } from "./station-gestures";
 
 /**
@@ -93,6 +93,8 @@ export interface NavPose {
   yaw: number;
   /** Rotation about the rig's own left-right axis, applied after the yaw; 0 = level horizon. */
   tilt: number;
+  /** The rig's whole orientation: yaw and tilt, or any, roll included, once a hand turns freely. */
+  turn: Quaternion;
   /** 0 = clear, 1 = black: the edge darkening of a transition. */
   fade: number;
   focus: NavFocus;
@@ -180,14 +182,24 @@ export function createNavigator(options: {
   let yaw = home.yaw;
   let pitch = home.pitch;
   let distance = home.distance;
-  let transition: { from: Vector3; fromYaw: number; fromTilt: number; elapsed: number; entry?: EntryFlight } | null = null;
-  const pose: NavPose = { position: homeEye.clone(), yaw: 0, tilt: 0, fade: 0, focus, home: true, moving: false, entry: null };
+  let transition: { from: Vector3; fromYaw: number; fromTilt: number; fromTurn: Quaternion; elapsed: number; entry?: EntryFlight } | null = null;
+  const pose: NavPose = { position: homeEye.clone(), yaw: 0, tilt: 0, turn: new Quaternion(), fade: 0, focus, home: true, moving: false, entry: null };
   const eye = new Vector3();
   /**
-   * After turnAbout: how far the rig's heading and tilt stand from the ones that would face the
-   * subject. The head was already looking at it; turning the rig too would swing the world round.
+   * After turnAbout: the eye's side of the subject (`out`, from it to the eye) and the rig's whole
+   * orientation, turned together from then on. The rig's heading stays what it was: the head was
+   * already looking at the subject, turning the rig too would swing the world round.
+   *
+   * 24 December, live test: "with one hand I should navigate the Earth as if I were a station in orbit
+   * and could control my complete direction". No level horizon and no pole here: the subject stays
+   * where it is seen while the eye goes round it, over the top and on. A jump levels the view again.
    */
-  let held: { yaw: number; tilt: number } | null = null;
+  let free: { out: Vector3; turn: Quaternion } | null = null;
+  const level = new Euler(0, 0, 0, "YXZ");
+  const upAxis = new Vector3();
+  const sideAxis = new Vector3();
+  const step = new Quaternion();
+  const over = new Quaternion();
   const tiltFor = (elevation: number) => elevation > TILT_FROM ? TILT_FROM - elevation : elevation < -TILT_FROM ? -TILT_FROM - elevation : 0;
 
   function limitsNow(): { min: number; max: number } {
@@ -203,8 +215,8 @@ export function createNavigator(options: {
       history.push({ focus, atHome, yaw, pitch, distance });
       if (history.length > 20) history.shift();
     }
-    transition = { from: pose.position.clone(), fromYaw: pose.yaw, fromTilt: pose.tilt, elapsed: 0 };
-    held = null;
+    transition = { from: pose.position.clone(), fromYaw: pose.yaw, fromTilt: pose.tilt, fromTurn: pose.turn.clone(), elapsed: 0 };
+    free = null;
   }
   /** Seen from beyond the subject, away from the Earth: the Earth stays in the frame behind it. */
   function framedWithEarth(subject: Vector3): { yaw: number; pitch: number } {
@@ -237,6 +249,7 @@ export function createNavigator(options: {
   }
 
   function place(focusPoint: Vector3): void {
+    if (free) { eye.copy(free.out).multiplyScalar(distance).add(focusPoint); return; }
     eye.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(distance).add(focusPoint);
   }
 
@@ -261,7 +274,7 @@ export function createNavigator(options: {
     moving: () => transition !== null,
     /** Make the station the focus, with the Earth behind it (or from its sunlit side). */
     dive(stationCentre?: Vector3): boolean {
-      if (focus === "station" && !held) return false;
+      if (focus === "station" && !free) return false;
       begin();
       focus = "station";
       atHome = false;
@@ -281,8 +294,8 @@ export function createNavigator(options: {
       pitch = home.pitch;
       distance = home.distance;
       history.length = 0;
-      held = null;
-      transition = { from: entry.position(0, new Vector3()), fromYaw: 0, fromTilt: 0, elapsed: 0, entry };
+      free = null;
+      transition = { from: entry.position(0, new Vector3()), fromYaw: 0, fromTilt: 0, fromTurn: new Quaternion(), elapsed: 0, entry };
     },
     entering: () => !!transition?.entry,
     /** Cut the arrival short: straight to the seat, in a jump's two seconds. */
@@ -300,7 +313,7 @@ export function createNavigator(options: {
     },
     /** Make the real ISS the focus, seen from where the eye is now, level with it. */
     focusIss(currentEye: Vector3, issCentre: Vector3): boolean {
-      if (focus === "iss" && !held) return false;
+      if (focus === "iss" && !free) return false;
       begin();
       void currentEye;
       const framed = framedWithEarth(issCentre);
@@ -313,7 +326,7 @@ export function createNavigator(options: {
     },
     /** Fly down to home: above it, along the ground's upward direction as far as pitch allows. */
     focusHome(homeCentre: Vector3): boolean {
-      if (focus === "home" && !held) return false;
+      if (focus === "home" && !free) return false;
       begin();
       const angles = anglesOf(homeCentre.clone().multiplyScalar(2).sub(earthCentre), homeCentre);
       focus = "home";
@@ -337,7 +350,7 @@ export function createNavigator(options: {
     focusEarth(currentEye: Vector3): boolean {
       // Fifth headset test: from the seat the Earth is already the focus, and « Terre » did nothing.
       // There it now leaves the seat and comes about halfway closer.
-      if (focus === "earth" && !atHome && !held) return false;
+      if (focus === "earth" && !atHome && !free) return false;
       begin();
       const angles = anglesOf(currentEye, earthCentre);
       focus = "earth";
@@ -359,7 +372,7 @@ export function createNavigator(options: {
       yaw = angles.yaw;
       pitch = clamp(angles.pitch, -ORBIT_PITCH_LIMIT, ORBIT_PITCH_LIMIT);
       distance = clamp(angles.distance, stationDistance.min, stationDistance.max);
-      held = null;
+      free = null;
       return true;
     },
     /**
@@ -370,7 +383,7 @@ export function createNavigator(options: {
     turnAbout(kind: Exclude<NavFocus, "system">, point: Vector3): boolean {
       if (transition) return false;
       const angles = anglesOf(pose.position, point);
-      if (angles.distance < 0.05 || Math.abs(angles.pitch) > ORBIT_PITCH_LIMIT) return false;
+      if (angles.distance < 0.05) return false;
       if (atHome || focus !== kind) {
         history.push({ focus, atHome, yaw, pitch, distance });
         if (history.length > 20) history.shift();
@@ -378,16 +391,27 @@ export function createNavigator(options: {
       focus = kind;
       atHome = false;
       ({ yaw, pitch, distance } = angles);
-      held = { yaw: pose.yaw - yaw, tilt: pose.tilt - tiltFor(pitch) };
+      free = { out: pose.position.clone().sub(point).normalize(), turn: pose.turn.clone() };
       return true;
     },
-    /** Turning about a point the gaze chose, rather than framing the subject itself. */
-    looking: () => held !== null,
-    /** Orbit the focus (radians). */
+    /** Turning freely about a point, rather than framing the subject itself, level. */
+    looking: () => free !== null,
+    /** Orbit the focus (radians): round it and up over it. Free, both follow the observer's own up. */
     orbit(deltaYaw: number, deltaPitch = 0) {
       if (transition || !Number.isFinite(deltaYaw) || !Number.isFinite(deltaPitch)) return;
       if (deltaYaw === 0 && deltaPitch === 0) return;
       atHome = false;
+      if (free) {
+        upAxis.set(0, 1, 0).applyQuaternion(free.turn);
+        sideAxis.crossVectors(upAxis, free.out);
+        if (sideAxis.lengthSq() < 1e-6) sideAxis.set(1, 0, 0).applyQuaternion(free.turn);
+        step.setFromAxisAngle(upAxis, deltaYaw).multiply(over.setFromAxisAngle(sideAxis.normalize(), -deltaPitch));
+        free.out.applyQuaternion(step).normalize();
+        free.turn.premultiply(step).normalize();
+        yaw = Math.atan2(free.out.x, free.out.z);
+        pitch = Math.asin(clamp(free.out.y, -1, 1));
+        return;
+      }
       yaw += deltaYaw;
       pitch = clamp(pitch + deltaPitch, -ORBIT_PITCH_LIMIT, ORBIT_PITCH_LIMIT);
     },
@@ -398,7 +422,7 @@ export function createNavigator(options: {
       if (transition || !(factor > 0) || !Number.isFinite(factor) || factor === 1) return;
       atHome = false;
       const limits = limitsNow();
-      if (held) {
+      if (free) {
         // A gaze chose this centre from anywhere: never jump to a subject's own limits, only stop at the
         // closest one; backing off goes on, out past the whole Earth, then on to it and the Moon.
         if (factor < 1 && focus === "earth" && distance >= earthDistance.max * 0.999 && wholeSystem()) return;
@@ -459,6 +483,7 @@ export function createNavigator(options: {
         entry.position(t, pose.position);
         pose.yaw = entry.yaw(t);
         pose.tilt = 0;
+        pose.turn.setFromEuler(level.set(0, pose.yaw, 0));
         pose.fade = t >= 1 ? 0 : Math.sin(Math.PI * t) * 0.6;
         pose.entry = t;
         if (t >= 1) transition = null;
@@ -473,12 +498,29 @@ export function createNavigator(options: {
         if (fromEarth.length() < clearance) pose.position.copy(earthCentre).addScaledVector(fromEarth.normalize(), clearance);
         pose.yaw = lerpAngle(transition.fromYaw, targetYaw, p);
         pose.tilt = transition.fromTilt + (targetTilt - transition.fromTilt) * p;
+        pose.turn.setFromEuler(level.set(pose.tilt, pose.yaw, 0));
+        // Left upside down or leaning: straight from that orientation to the level one.
+        level.setFromQuaternion(transition.fromTurn);
+        if (Math.abs(level.z) > 1e-3) {
+          pose.turn.setFromEuler(level.set(targetTilt, targetYaw, 0));
+          pose.turn.copy(step.copy(transition.fromTurn).slerp(pose.turn, p));
+          level.setFromQuaternion(pose.turn);
+          pose.yaw = level.y;
+          pose.tilt = level.x;
+        }
         pose.fade = t >= 1 ? 0 : Math.sin(Math.PI * t) * 0.6;
         if (t >= 1) transition = null;
       } else {
         pose.position.copy(target);
-        pose.yaw = targetYaw + (held?.yaw ?? 0);
-        pose.tilt = targetTilt + (held?.tilt ?? 0);
+        pose.yaw = targetYaw;
+        pose.tilt = targetTilt;
+        pose.turn.setFromEuler(level.set(targetTilt, targetYaw, 0));
+        if (free) {
+          pose.turn.copy(free.turn);
+          level.setFromQuaternion(free.turn);
+          pose.yaw = level.y;
+          pose.tilt = level.x;
+        }
         pose.fade = 0;
       }
       pose.focus = focus;

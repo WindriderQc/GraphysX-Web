@@ -203,7 +203,7 @@ test("Core endpoint labels cannot invalidate the other hosts' GPU readings", () 
 });
 
 // ---------------------------------------------------------------- NVR-C6/C7: gestures and navigation
-const { yawDelta, pinchScale, pickByAngle, ease, relativeWords, cadenceWords, holdRole, pairMotion, pairTwist, palmFacesHead, sharedStep } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
+const { yawDelta, pinchScale, pickByAngle, ease, relativeWords, cadenceWords, handRole, pairMotion, pairTwist, palmFacesHead, sharedStep } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
 const { createNavigator, DIVE_SECONDS, ISS_START, STATION_DISTANCE, STATION_VIEW, PITCH_MAX, ORBIT_PITCH_LIMIT, TILT_FROM } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
 
 test("a hand sweeping around the head gives a signed yaw, and none too close to the axis", () => {
@@ -648,12 +648,53 @@ test("the ISS's TLE: epoch read from line 1, malformed bodies refused, altitude 
   assert.equal(drawnRadius(6000, 3.2), 3.2, "never below the surface");
 });
 
-test("one role per hand: left moves, right turns, both zoom", () => {
-  assert.equal(holdRole("left", false), "move");
-  assert.equal(holdRole("right", false), "turn");
-  assert.equal(holdRole("none", false), "turn");
-  assert.equal(holdRole("left", true), "everything");
-  assert.equal(holdRole("right", true), "everything");
+test("one hand turns round what is chosen, or travels when nothing is; both hands always travel", () => {
+  assert.equal(handRole(false, true), "turn");
+  assert.equal(handRole(false, false), "travel");
+  assert.equal(handRole(true, true), "travel");
+  assert.equal(handRole(true, false), "travel");
+});
+
+test("one hand goes round the Earth like a station in orbit: over the pole and on, the Earth never moving in the view", () => {
+  const earthCentre = new Vector3(0, 0, -100);
+  const nav = createNavigator({ earthCentre, earthRadius: 24 });
+  const inputs = { stationCentre: new Vector3(3, 4, -9) };
+  nav.focusEarth(new Vector3());
+  nav.settle();
+  const start = nav.update(0.016, inputs);
+  const from = start.position.clone();
+  const away = from.distanceTo(earthCentre);
+  /** Where the Earth stands in the rig's own frame. */
+  const seen = (pose) => earthCentre.clone().sub(pose.position).applyQuaternion(pose.turn.clone().invert());
+  const before = seen(start);
+  assert.equal(nav.turnAbout("earth", earthCentre), true);
+  let last = from.clone();
+  let highest = 0;
+  for (let degree = 1; degree <= 360; degree += 1) {
+    nav.orbit(0, Math.PI / 180);
+    const pose = nav.update(0.016, inputs);
+    assert.ok(pose.position.distanceTo(last) < away * Math.PI / 180 + 1e-6, `no jump at ${degree}`);
+    assert.ok(seen(pose).distanceTo(before) < 1e-6, `the Earth stays put in the view at ${degree}`);
+    highest = Math.max(highest, pose.position.y);
+    if (degree === 180) assert.ok(pose.position.distanceTo(earthCentre.clone().multiplyScalar(2).sub(from)) < 1e-6, "half a turn over the top: behind it");
+    last = pose.position.clone();
+  }
+  assert.ok(Math.abs(highest - away) < 0.05, "right over the pole");
+  assert.ok(last.distanceTo(from) < 1e-6, "a whole turn comes back");
+  // Every direction from there, mixed: always as far, always in the same place of the view.
+  for (let step = 0; step < 200; step += 1) {
+    nav.orbit(0.07, 0.05);
+    const pose = nav.update(0.016, inputs);
+    assert.ok(Math.abs(pose.position.distanceTo(earthCentre) - away) < 1e-6 && seen(pose).distanceTo(before) < 1e-5);
+  }
+  // A jump levels the view again, without a leap on its first frame.
+  const leaning = nav.update(0.016, inputs).turn.clone();
+  assert.equal(nav.focusEarth(last), true, "the Earth again, straight");
+  assert.ok(nav.update(0.001, inputs).turn.angleTo(leaning) < 0.02);
+  for (let step = 0; step < 40; step += 1) nav.update(0.1, inputs);
+  const settled = nav.update(0.016, inputs);
+  assert.ok(new Vector3(1, 0, 0).applyQuaternion(settled.turn).y < 1e-9, "level");
+  assert.equal(nav.looking(), false);
 });
 
 test("over a pole the rig tips to keep the subject ahead, and stays level otherwise", () => {
