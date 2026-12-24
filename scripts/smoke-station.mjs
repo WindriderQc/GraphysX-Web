@@ -367,7 +367,7 @@ try {
   assert.ok(Math.hypot(...(await page.evaluate(() => window.graphysxStation.state().pivot))) <= 7.2 * 3 + 1e-3, "never further than three spans");
   // 24 Dec: one role per hand, checked with made-up pinching hands. Left moves without turning.
   const settled = () => page.waitForFunction(() => window.graphysxStation.state().holds === 0 && !window.graphysxStation.state().nav.moving, null, { timeout: SMOKE_TIMEOUT });
-  const navAnd = () => page.evaluate(() => { const { nav, eye, pivot } = window.graphysxStation.state(); return { nav, eye, pivot }; });
+  const navAnd = () => page.evaluate(() => { const { nav, eye, pivot, facing } = window.graphysxStation.state(); return { nav, eye, pivot, facing }; });
   await page.evaluate(() => window.graphysxStation.back());
   await settled();
   assert.equal(await page.evaluate(() => window.graphysxStation.dive()), true);
@@ -391,7 +391,8 @@ try {
   assert.ok(turned.nav.distance / spread.nav.distance > 2, `both hands zoom ${turned.nav.distance} to ${spread.nav.distance}`);
   assert.ok(Math.abs(spread.nav.yaw - turned.nav.yaw) < 1e-9 && Math.abs(spread.nav.pitch - turned.nav.pitch) < 1e-9, "and only zoom");
   // 24 Dec, in the headset: "we lost too much navigation with both hands". They also turn (like a wheel
-  // lying flat), tip (both up or down) and slide (both sideways), each without the others.
+  // lying flat), rise (both up or down) and slide (both sideways), each without the others. Live test of
+  // the same day: "as if we controlled our own position, not an object": up and down moves the eye.
   const withBoth = async (left, right) => {
     assert.equal(await page.evaluate(([l, r]) => window.graphysxStation.dragHand("left", ...l) && window.graphysxStation.dragHand("right", ...r), [left, right]), true);
     await settled();
@@ -400,13 +401,19 @@ try {
   const twisted = await withBoth([[-0.2, -0.2, -0.4], [-0.2, -0.2, -0.3]], [[0.2, -0.2, -0.4], [0.2, -0.2, -0.5]]);
   assert.ok(Math.abs(twisted.nav.yaw - spread.nav.yaw) > 0.25 && Math.abs(twisted.nav.pitch - spread.nav.pitch) < 1e-9, `turning the pair turns the view ${JSON.stringify([spread.nav, twisted.nav])}`);
   assert.deepEqual(twisted.pivot, spread.pivot, "a turn does not slide");
-  const tipped = await withBoth([[-0.2, -0.2, -0.4], [-0.2, -0.05, -0.4]], [[0.2, -0.2, -0.4], [0.2, -0.05, -0.4]]);
-  assert.ok(Math.abs(tipped.nav.pitch - twisted.nav.pitch) > 0.15 && Math.abs(tipped.nav.yaw - twisted.nav.yaw) < 1e-9, `raising both tips the view ${JSON.stringify(tipped.nav)}`);
-  assert.deepEqual([tipped.nav.distance, tipped.pivot], [twisted.nav.distance, twisted.pivot], "a tip neither zooms nor slides");
+  const raised = await withBoth([[-0.2, -0.2, -0.4], [-0.2, -0.05, -0.4]], [[0.2, -0.2, -0.4], [0.2, -0.05, -0.4]]);
+  assert.ok(twisted.eye[1] - raised.eye[1] > 0.1, `the hands raise the universe, the eye goes down ${JSON.stringify([twisted.eye, raised.eye])}`);
+  // Straight down for the observer: along their own upright, which the view's tilt leans here.
+  const { yaw: heading, tilt } = twisted.facing;
+  const upright = [Math.sin(heading) * Math.sin(tilt), Math.cos(tilt), Math.cos(heading) * Math.sin(tilt)];
+  const step = raised.eye.map((value, index) => value - twisted.eye[index]);
+  const down = -step.reduce((sum, value, index) => sum + value * upright[index], 0);
+  assert.ok(Math.abs(down - Math.hypot(...step)) < 0.002, `straight down ${JSON.stringify([step, upright, tilt])}`);
+  assert.ok(["yaw", "pitch", "distance"].every((part) => Math.abs(raised.nav[part] - twisted.nav[part]) < 1e-9), "without turning or zooming");
   const together = await withBoth([[-0.25, -0.2, -0.4], [-0.1, -0.2, -0.4]], [[0.1, -0.2, -0.4], [0.25, -0.2, -0.4]]);
-  assert.ok(Math.hypot(...together.pivot.map((value, index) => value - tipped.pivot[index])) > 0.1, "both sideways slides the view");
-  assert.ok(Math.abs(together.nav.yaw - tipped.nav.yaw) < 1e-9 && Math.abs(together.nav.pitch - tipped.nav.pitch) < 1e-9, "a slide does not turn");
-  // Over the pole: the subject stays in the middle of the picture, the horizon tipped, not rolled.
+  assert.ok(Math.hypot(...together.pivot.map((value, index) => value - raised.pivot[index])) > 0.1, "both sideways slides the view");
+  assert.ok(Math.abs(together.nav.yaw - raised.nav.yaw) < 1e-9 && Math.abs(together.nav.pitch - raised.nav.pitch) < 1e-9, "a slide does not turn");
+  // Over the pole: the subject stays in the middle of the picture, the horizon raised, not rolled.
   await page.evaluate(() => window.graphysxStation.orbit(0, 3));
   await page.evaluate(() => window.graphysxStation.zoom(0.2));
   await page.waitForTimeout(300);
@@ -547,6 +554,13 @@ try {
   const round = await page.evaluate(() => window.graphysxStation.state());
   assert.ok(Math.hypot(...round.eye) > 2, `the eye went round it (${round.eye})`); // The pair turned 30 degrees, its spread unchanged.
   assert.ok(Math.abs(span(round) - span(looking)) < 0.01, "at the same distance");
+  // Pulling both hands in flies ahead, and past the machine rather than up to it.
+  assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.2, -0.2, -0.7], [-0.2, -0.2, -0.1]) && window.graphysxStation.dragHand("right", [0.2, -0.2, -0.7], [0.2, -0.2, -0.1])), true);
+  await page.waitForFunction(() => window.graphysxStation.state().holds === 0, null, { timeout: SMOKE_TIMEOUT });
+  const past = await page.evaluate(() => window.graphysxStation.state());
+  const side = (state) => state.eye.reduce((sum, value, index) => sum + (value - machine[index]) * (round.eye[index] - machine[index]), 0);
+  assert.ok(side(round) > 0 && side(past) < 0, `the eye flew past the machine ${JSON.stringify([round.eye, machine, past.eye])}`);
+  assert.equal(past.facing.yaw, round.facing.yaw, "without turning");
   assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
   await page.waitForFunction(() => window.graphysxStation.state().nav.home && !window.graphysxStation.state().nav.moving, null, { timeout: SMOKE_TIMEOUT });
   await page.screenshot({ path: path.join(ART, "station-table.png") });

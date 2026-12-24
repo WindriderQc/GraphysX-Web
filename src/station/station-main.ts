@@ -1758,17 +1758,17 @@ const GESTURE_HELP = [
   "Pincer sans bouger : la fiche de l'objet",
   "Main gauche : déplacer ; tirer = avancer",
   "Main droite : tourner autour, dans tous les sens",
-  "Deux mains : écarter ou tirer = approcher",
-  "Deux mains : tourner la paire = pivoter",
-  "Deux mains : monter = basculer, de côté = glisser",
+  "Deux mains : tu voles ; tirer = avancer",
+  "Deux mains : monter, descendre, aller de côté",
+  "Deux mains : tourner = pivoter, écarter = approcher",
 ];
 /** Slide the point the view turns about, and the eye with it, within its subject's limit. */
-function slidePivot(delta: Vector3, gain: number): void {
+function slidePivot(delta: Vector3, gain: number, reachLimit = 0): void {
   const before = pivotOffset.length();
   pivotOffset.addScaledVector(delta, gain);
   const focus = nav.focus();
   // A gaze may have chosen a point beyond the limit: it can only come back from there.
-  const limit = Math.max(before, focus === "station" ? STATION_SPAN * MOVE_LIMIT_SPANS : MOVE_LIMIT_METRES[focus]);
+  const limit = Math.max(before, reachLimit, focus === "station" ? STATION_SPAN * MOVE_LIMIT_SPANS : MOVE_LIMIT_METRES[focus]);
   if (pivotOffset.length() > limit) pivotOffset.setLength(limit);
 }
 /** Move the view around the fleet (metres, along the view: right, up, forward), as a hand would. */
@@ -1861,30 +1861,66 @@ const gazeFrom = new Vector3();
 const gazeAlong = new Vector3();
 
 /**
- * Both hands: spread them or pull them in to come closer, turn the pair like a wheel lying flat to
- * turn around, raise or lower both to tip over or under, move both sideways to slide.
+ * Both hands move the observer through the universe (24 Dec, live test: "as if we controlled our own
+ * position, not an object"). The hands hold the universe and pull themselves along it: toward you
+ * flies ahead, where the eyes look, past things rather than up to them; up, down and sideways the
+ * same way. Turning the pair turns round what the eyes are on; spreading it comes closer to that.
  */
+const FLY_GAIN = 2.2; // 20 cm pulled in covers 44 % of the way to what is looked at.
+const FLY_GAIN_MIN = 2;
+const FLY_LIMIT_METRES = 200;
+/**
+ * How far what the eyes were on was as the grab chose its centre: it sets the pace of the whole grab.
+ * Following the distance as it shrinks braked before every object, and never went past one.
+ */
+let flightAway = 0;
+const lookedAt = new Vector3();
+let flying = false;
+function chooseFlightCentre(): void {
+  if (renderer.xr.isPresenting) {
+    flying = turnAboutGaze(camera.getWorldPosition(gazeFrom), camera.getWorldDirection(gazeAlong));
+  } else {
+    // On a screen the camera always faces the subject: that is what the eyes are on.
+    const focus = nav.focus();
+    flying = (focus === "station" || focus === "earth")
+      && nav.turnAbout(focus, lookedAt.copy(focus === "station" ? fleetAim() : earthCentre).add(pivotOffset));
+    pivotFocus = nav.focus();
+  }
+  if (!flying) return;
+  const onEarth = nav.focus() === "earth";
+  lookedAt.copy(onEarth ? earthCentre : fleetAim()).add(pivotOffset);
+  flightAway = Math.max(0, rig.position.distanceTo(lookedAt) - (onEarth ? EARTH_RADIUS : 0));
+}
 function navigateWithBoth(left: Hold, right: Hold, precision: number): void {
   const now = pairMotion(left.last, right.last, left.smooth, right.smooth, headPoint);
   twoHands ??= { spread: { travel: 0, on: false }, pull: { travel: 0, on: false }, twist: { travel: 0, on: false }, rise: { travel: 0, on: false }, side: { travel: 0, on: false } };
-  const started = Object.values(twoHands).some((state) => state.on);
+  let begins = false;
   for (const part of Object.keys(TWO_HAND_START) as TwoHandPart[]) {
     const state = twoHands[part];
     state.travel += now[part];
-    if (Math.abs(state.travel) >= TWO_HAND_START[part]) state.on = true;
+    if (!state.on && Math.abs(state.travel) >= TWO_HAND_START[part]) { state.on = true; begins = true; }
     if (!state.on) now[part] = 0;
   }
-  // The gesture's centre is what the eyes are on as it starts, until the hands let go. On a screen
-  // the camera always faces the subject already.
-  if (!started && renderer.xr.isPresenting && Object.values(twoHands).some((state) => state.on)) {
-    turnAboutGaze(camera.getWorldPosition(gazeFrom), camera.getWorldDirection(gazeAlong));
+  // Each part of the gesture takes what the eyes are on as it begins, and keeps it until the hands let go.
+  if (begins) chooseFlightCentre();
+  nav.zoom(Math.exp(now.spread * SPREAD_GAIN * precision));
+  nav.orbit(-now.twist * ORBIT_GAIN * precision, 0);
+  if (!flying) {
+    // By the ISS, home, or the Earth and Moon pair: they stay the subject.
+    nav.zoom(Math.exp(now.pull * PULL_GAIN * precision));
+    nav.orbit(0, -now.rise * ORBIT_GAIN_VERTICAL * precision);
+    if (now.side !== 0) {
+      nav.leaveSeat();
+      slidePivot(moveDelta.copy(now.right).multiplyScalar(now.side * precision).applyQuaternion(rig.quaternion), -sideGain());
+    }
+    return;
   }
-  nav.zoom(Math.exp((now.spread * SPREAD_GAIN + now.pull * PULL_GAIN) * precision));
-  nav.orbit(-now.twist * ORBIT_GAIN * precision, -now.rise * ORBIT_GAIN_VERTICAL * precision);
-  if (now.side !== 0) {
-    nav.leaveSeat();
-    slidePivot(moveDelta.copy(now.right).multiplyScalar(now.side * precision).applyQuaternion(rig.quaternion), -sideGain());
-  }
+  if (now.pull === 0 && now.rise === 0 && now.side === 0) return;
+  // The pace follows how far what is looked at is: fast across the void, slow beside a pod.
+  const across = Math.max(MOVE_GAIN_MIN, flightAway * MOVE_GAIN_PER_METRE);
+  moveDelta.copy(now.right).multiplyScalar(now.side).setY(now.rise).applyQuaternion(rig.quaternion).multiplyScalar(-across);
+  moveDelta.addScaledVector(camera.getWorldDirection(gazeAlong), now.pull * Math.max(FLY_GAIN_MIN, flightAway * FLY_GAIN));
+  slidePivot(moveDelta, precision, FLY_LIMIT_METRES);
 }
 /** Hands made up by the page's API (smokes, desktop): each slides from one point to another. */
 type MadeUpHand = { anchor: Group; from: Vector3; to: Vector3; elapsed: number; seconds: number };
