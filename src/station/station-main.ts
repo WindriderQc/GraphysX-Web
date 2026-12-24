@@ -59,6 +59,9 @@ import { ease, oneHandLock, palmFacesHead, pickByAngle, twoHandStep, yawDelta, t
 import { createEcosystemLiveState } from "../ecosystem-live-state";
 import { parseHostInventory, sampleInventory, stackCard, type HostInventory } from "./inventory";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
+import { createDockLiveState } from "./dock-data";
+import { demoDock } from "./dock-demo";
+import { createDockModel } from "./dock-model";
 
 const PROFILE = "quality" as const;
 const params = new URLSearchParams(window.location.search);
@@ -269,8 +272,48 @@ async function pollOnce(): Promise<void> {
   try { setOrbitState(await read("/api/nerve-center/orbits/live")); } catch { setOrbitState(null); }
   try { setHostInventory(await read("/api/nerve-center/inventory/live")); } catch { setHostInventory(null); }
 }
+// The dock (vues 3D, V3D-C1): Core's Pipeline and Coding Team, moored on UGAlien's side.
+const dockLive = createDockLiveState();
+const dock = createDockModel();
+station.group.add(dock.group);
+let dockSeen = "";
+function applyDock(): void {
+  const view = dockLive.view();
+  // Rebuilt only when the reading or its freshness changes: the frame loop never allocates for it.
+  const key = `${view.status}|${view.dock?.observedAt ?? ""}`;
+  if (key === dockSeen) return;
+  dockSeen = key;
+  dock.update(view.dock, view.status, Date.now());
+}
+applyDock();
+/** Bring the dock in front of the eye: dive to the fleet if needed, then frame the dock about 3.6 m away. */
+const DOCK_VIEW_METRES = 3.6;
+let dockFramePending = false;
+function frameDock(): boolean {
+  if (nav.moving() || nav.focus() !== "station") { dockFramePending = true; return true; }
+  dockFramePending = false;
+  const at = dock.positionOf("dock");
+  if (!at) return false;
+  station.group.getWorldPosition(stationCentre);
+  pivotOffset.copy(at).sub(stationCentre);
+  if (nav.reframe(rig.position, at)) nav.zoom(rig.position.distanceTo(at) / DOCK_VIEW_METRES);
+  return true;
+}
+function focusDock(): boolean {
+  if (nav.focus() !== "station") {
+    station.group.getWorldPosition(stationCentre);
+    if (!nav.dive(stationCentre)) return false;
+  }
+  dockFramePending = true;
+  return true;
+}
+function setDockState(value: unknown): boolean {
+  const accepted = dockLive.set(value);
+  if (accepted) applyDock();
+  return accepted;
+}
 if (demo) {
-  const feed = () => { setOrbitState(demoOrbits(Date.now())); setGpuStatus(demoGpus(Date.now())); setHostInventory(sampleInventory(Date.now())); };
+  const feed = () => { setOrbitState(demoOrbits(Date.now())); setGpuStatus(demoGpus(Date.now())); setHostInventory(sampleInventory(Date.now())); setDockState(demoDock(Date.now())); };
   feed();
   window.setInterval(feed, 10_000);
 }
@@ -1539,10 +1582,12 @@ function frame(time: number, xrFrame?: XRFrame): void {
   applyHolds(seconds);
   orbit.updateMatrixWorld(true);
   station.group.getWorldPosition(stationCentre);
-  stationPoint.copy(stationCentre);
   // The pivot a grab chose stays until the view leaves the station or jumps.
   if (nav.focus() !== "station" || nav.moving()) pivotOffset.set(0, 0, 0);
+  if (dockFramePending && nav.focus() === "station" && !nav.moving()) frameDock();
   navCentre.copy(stationCentre).add(pivotOffset);
+  // On a screen the camera looks at what the view turns about (the dock, a machine), not always the fleet's centre.
+  stationPoint.copy(navCentre);
   refreshNavTargets();
   refreshNavButtons();
   const pose = nav.update(seconds, navInputs);
@@ -1572,6 +1617,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
   station.setSun(sunNow);
   station.tick(elapsed, viewerPoint);
   satellites.tick(seconds, Date.now());
+  dock.tick(elapsed, seconds, viewerPoint);
   const shown = screen.shown();
   if (shown) {
     const subject = screenSubject(shown);
@@ -1604,6 +1650,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
     applyLive(); // Freshness changes with the clock, even without a new read.
     applyGpu();
     applyOrbits();
+    applyDock();
     // Ninth headset test: selected, the ISS shows its way ahead and its track over the ground.
     iss.setSelected(nav.focus() === "iss" || screen.shown() === "iss");
     iss.update(now().getTime(), orientation);
@@ -1635,6 +1682,10 @@ declare global {
       /** Core's agentx.orbit-live/v1 payload, or null when unavailable. */
       setOrbitState(value: unknown): boolean;
       setHostInventory(value: unknown): boolean;
+      /** Core's dock projection (AgentX V3D-A1, `/owner/work/data/dock`), or null when Core is silent. */
+      setDockState(value: unknown): boolean;
+      /** Go to the dock: dive to the fleet if needed, then frame the dock. */
+      focusDock(): boolean;
       /** Gestures as calls: dive into the station, come back to the Moon, turn, zoom. */
       dive(): boolean;
       /** Back to the previous view (the Retour button). */
@@ -1690,6 +1741,7 @@ window.graphysxStation = {
     subsolar: { latDeg: Number(subsolar.latDeg.toFixed(3)), lonDeg: Number(subsolar.lonDeg.toFixed(3)) },
     station: { modules: station.moduleIds.length, reactors: station.reactors(), districts: station.districts(), live: live.view()?.status ?? "none", pollCore },
     satellites: satellites.summary(),
+    dock: dock.summary(),
     nav: nav.snapshot(),
     eye: rig.position.toArray().map((value) => Number(value.toFixed(3))),
     pivot: pivotOffset.toArray().map((value) => Number(value.toFixed(3))),
@@ -1726,4 +1778,6 @@ window.graphysxStation = {
   setGpuStatus,
   setOrbitState,
   setHostInventory,
+  setDockState,
+  focusDock,
 };

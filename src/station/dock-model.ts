@@ -1,0 +1,634 @@
+/**
+ * The dock, in three.js (V3D-C1): a truss moored to the fleet on UGAlien's side, the executor's
+ * host. Built in the station model's frame (x across, y toward the observer, z up; one unit = the
+ * fleet's metres / STATION_WORLD_SCALE).
+ *
+ * - The queue: one pile per epic, its count written on it, its height on a log scale. One pile is
+ *   one instanced mesh: one draw call.
+ * - One arm per executor slot, folded at rest, holding a turning container when a task runs.
+ * - The sas: the only place where containers stand alone, and only what waits for a human (Core's
+ *   `nextAction`). Review: amber, magnifier. Blocked: red, hatched, hand. Never colour alone.
+ * - The archive shelf: reviews and blocks that need nobody, one grey counted pile, apart.
+ * - The deliveries: a constellation above the dock; the latest shines for ten minutes.
+ * - The tankers: heavy-work convoys on a lane toward UGAlien's reactors, "×N" per convoy; one that
+ *   waits for the operator is amber; one that runs is plugged in at the lane's end.
+ * - A silent source: everything grey and wireframe, with the time of the last data.
+ * No bloom, one light (the Sun, from the station), drawn halos; labels are canvas sprites.
+ */
+import {
+  AdditiveBlending, BoxGeometry, CanvasTexture, CapsuleGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group,
+  InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, BufferGeometry,
+  Object3D, Points, PointsMaterial, Quaternion, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type Material,
+} from "three";
+import { armLoads, clockTime, DOCK_LOOK, dockTone, type Dock, type DockStatus, type DockTone } from "./dock-data";
+
+export type DockTargetKind = "dock" | "task" | "pile" | "arm" | "archives" | "convoy" | "delivered";
+export type DockTarget = { id: string; kind: DockTargetKind; name: string; position: Vector3; size: number };
+export type DockLevel = "glance" | "overview" | "close";
+
+/** Where the dock is moored, in the station model's frame: beyond UGAlien (x = -1), outside the great clock. */
+export const DOCK_AT = new Vector3(-3.1, 0, 0.2);
+/** The dock is drawn larger than the stations: its numbers must read from three metres. */
+export const DOCK_SCALE = 1.6;
+/** UGAlien's reactors (model x = -1), seen from the dock: the tankers' lane ends there. */
+const REACTOR_LOCAL = new Vector3((DOCK_AT.x - -1.0) / -DOCK_SCALE - 0.12, 0.1, 0);
+const BOX = { x: 0.05, y: 0.032, z: 0.034 };
+const MAX_PILES = 8;
+const PILE_BOXES = 9;
+const SAS_COLUMNS = 4;
+const SAS_SLOTS = 24;
+const MAX_ARMS = 4;
+const MAX_STARS = 400;
+const MAX_TANKERS = 16;
+const TANKER_LABELS = 6;
+/** Distances (metres, world) that change what is read: beyond 15 m a glance, under it the overview. */
+export const DOCK_GLANCE_METRES = 15;
+
+/** Boxes in a pile of `count`: 1 for one task, about 4 for ten, 6 for a hundred, 9 for a thousand. */
+export function pileHeight(count: number): number {
+  if (count <= 0) return 0;
+  return Math.min(PILE_BOXES, Math.max(1, Math.round(1 + 2.5 * Math.log10(count))));
+}
+
+type Label = { sprite: Sprite; canvas: HTMLCanvasElement; texture: CanvasTexture; text: string };
+function label(height: number, aspect = 4): Label {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = Math.round(512 / aspect);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  const sprite = new Sprite(new SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
+  sprite.scale.set(height * aspect, height, 1);
+  sprite.center.set(0.5, 0);
+  sprite.renderOrder = 12;
+  return { sprite, canvas, texture, text: "" };
+}
+function paint(tag: Label, lines: string[], colour: string, background = "rgba(5, 10, 22, 0.86)"): void {
+  const text = `${colour}|${lines.join("\n")}`;
+  if (tag.text === text) return;
+  tag.text = text;
+  const context = tag.canvas.getContext("2d");
+  if (!context) return;
+  const { width, height } = tag.canvas;
+  context.clearRect(0, 0, width, height);
+  context.fillStyle = background;
+  context.beginPath();
+  context.roundRect(4, 4, width - 8, height - 8, Math.min(28, height / 3));
+  context.fill();
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  const size = lines.length > 1 ? Math.floor(height * 0.34) : Math.floor(height * 0.56);
+  lines.slice(0, 2).forEach((line, index) => {
+    context.font = `${index === 0 ? 700 : 500} ${index === 0 ? size : Math.floor(size * 0.8)}px Inter, system-ui, sans-serif`;
+    context.fillStyle = index === 0 ? colour : "#c9d3ee";
+    const y = lines.length > 1 ? height * (index === 0 ? 0.36 : 0.72) : height / 2;
+    context.fillText(line, width / 2, y, width - 28);
+  });
+  tag.texture.needsUpdate = true;
+}
+
+/** A container's skin: colour plus glyph or pattern, so grey still tells review from blocked. */
+function skin(tone: DockTone | "running" | "queued" | "archived"): CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 128;
+  const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+  context.fillStyle = DOCK_LOOK[tone].colour;
+  context.fillRect(0, 0, 128, 128);
+  context.strokeStyle = "rgba(0, 0, 0, 0.55)";
+  context.lineWidth = 6;
+  context.strokeRect(5, 5, 118, 118);
+  context.fillStyle = context.strokeStyle = "#140c02";
+  if (tone === "review") {
+    // The magnifier: a ring and its handle.
+    context.lineWidth = 11;
+    context.beginPath();
+    context.arc(54, 54, 26, 0, Math.PI * 2);
+    context.stroke();
+    context.lineWidth = 15;
+    context.beginPath();
+    context.moveTo(74, 74);
+    context.lineTo(102, 102);
+    context.stroke();
+  } else if (tone === "blocked") {
+    // Hatches, then a raised hand: a palm and four fingers.
+    context.lineWidth = 9;
+    context.strokeStyle = "rgba(20, 0, 4, 0.55)";
+    for (let offset = -128; offset < 128; offset += 26) {
+      context.beginPath();
+      context.moveTo(offset, 128);
+      context.lineTo(offset + 128, 0);
+      context.stroke();
+    }
+    context.fillStyle = "#fff1f2";
+    context.beginPath();
+    context.roundRect(42, 62, 46, 40, 10);
+    context.fill();
+    for (let finger = 0; finger < 4; finger += 1) {
+      context.beginPath();
+      context.roundRect(42 + finger * 12, 28 + (finger === 0 || finger === 3 ? 8 : 0), 10, 40, 5);
+      context.fill();
+    }
+    context.beginPath();
+    context.roundRect(84, 58, 10, 26, 5);
+    context.fill();
+  } else if (tone === "attention") {
+    context.fillRect(56, 26, 16, 52);
+    context.fillRect(56, 88, 16, 16);
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
+
+export interface DockModel {
+  group: Group;
+  update(dock: Dock | null, status: DockStatus, nowMs: number): void;
+  tick(elapsed: number, seconds: number, viewer: Vector3): void;
+  targets(): DockTarget[];
+  level(): DockLevel;
+  setReducedMotion(on: boolean): void;
+  /** The keyboard's focus: a thick ring and the object's name (null clears it). */
+  setFocus(id: string | null): void;
+  /** Where a target is now, in world coordinates (for cards and the focus ring). */
+  positionOf(id: string): Vector3 | null;
+  /** Draw calls the dock adds (one per visible mesh, sprite or point cloud). */
+  drawCalls(): number;
+  summary(): Record<string, unknown>;
+  dispose(): void;
+}
+
+export function createDockModel(): DockModel {
+  const group = new Group();
+  group.name = "Station.Dock";
+  group.position.copy(DOCK_AT);
+  group.scale.setScalar(DOCK_SCALE);
+  const geometries: BufferGeometry[] = [];
+  const materials: Material[] = [];
+  const keep = <T extends BufferGeometry>(geometry: T): T => { geometries.push(geometry); return geometry; };
+  const own = <T extends Material>(material: T): T => { materials.push(material); return material; };
+  const box = keep(new BoxGeometry(BOX.x, BOX.y, BOX.z));
+  const matrix = new Matrix4();
+  const quaternion = new Quaternion();
+  const scale = new Vector3(1, 1, 1);
+  const point = new Vector3();
+
+  // ---- the truss: a deck, its lattice, and the beam that moors it to UGAlien (one draw call each)
+  const metal = own(new MeshLambertMaterial({ color: "#3a4559", emissive: "#0b1220" }));
+  const deck = new Mesh(keep(new BoxGeometry(1.3, 0.16, 0.02)), metal);
+  deck.position.set(0.02, 0, -0.12);
+  group.add(deck);
+  const latticePoints: number[] = [];
+  const segment = (a: [number, number, number], b: [number, number, number]) => latticePoints.push(...a, ...b);
+  for (let x = -0.63; x <= 0.671; x += 0.1) {
+    segment([x, -0.08, -0.13], [x, -0.08, -0.2]);
+    segment([x, -0.08, -0.2], [x + 0.1 <= 0.671 ? x + 0.1 : x, -0.08, -0.13]);
+  }
+  segment([-0.63, -0.08, -0.2], [0.67, -0.08, -0.2]);
+  // The mooring beam, behind the great clock's rings, to UGAlien's hull.
+  for (let x = 0.67; x < REACTOR_LOCAL.x - 0.05; x += 0.12) {
+    segment([x, -0.06, -0.1], [x + 0.12, -0.06, -0.1]);
+    segment([x, -0.06, -0.14], [x + 0.12, -0.06, -0.14]);
+    segment([x, -0.06, -0.1], [x + 0.12, -0.06, -0.14]);
+  }
+  const latticeGeometry = keep(new BufferGeometry());
+  latticeGeometry.setAttribute("position", new Float32BufferAttribute(latticePoints, 3));
+  const latticeMaterial = own(new LineBasicMaterial({ color: "#7d8fb4", transparent: true, opacity: 0.75 }));
+  const lattice = new LineSegments(latticeGeometry, latticeMaterial);
+  group.add(lattice);
+
+  // ---- the queue: piles by epic
+  const queuedSkin = skin("queued");
+  const queuedMaterial = own(new MeshLambertMaterial({ color: "#ffffff", map: queuedSkin, emissive: "#101a2a" }));
+  const piles = Array.from({ length: MAX_PILES }, (_, index) => {
+    const mesh = new InstancedMesh(box, queuedMaterial, PILE_BOXES);
+    mesh.count = 0;
+    mesh.frustumCulled = false;
+    const at = new Vector3(-0.46 + index * 0.085, 0, -0.11 + BOX.z / 2);
+    const tag = label(0.045, 2);
+    group.add(mesh, tag.sprite);
+    return { mesh, at, tag, epic: "", count: 0 };
+  });
+
+  // ---- the arms, one per executor slot
+  const armMaterial = own(new MeshLambertMaterial({ color: "#c8d2e4", emissive: "#151c2a" }));
+  const armWire = own(new MeshBasicMaterial({ color: "#8e98ad", wireframe: true }));
+  const runningMaterial = own(new MeshLambertMaterial({ color: DOCK_LOOK.running.colour, emissive: "#30445e" }));
+  const baseGeometry = keep(new CylinderGeometry(0.022, 0.028, 0.03, 16));
+  baseGeometry.rotateX(Math.PI / 2);
+  const limbGeometry = keep(new BoxGeometry(0.014, 0.014, 0.12));
+  limbGeometry.translate(0, 0, 0.06);
+  const arms = Array.from({ length: MAX_ARMS }, (_, index) => {
+    const root = new Group();
+    root.position.set(0.25 + index * 0.06, 0, -0.11);
+    const base: Mesh<BufferGeometry, Material> = new Mesh(baseGeometry, armMaterial);
+    base.position.z = 0.015;
+    const shoulder = new Group();
+    shoulder.position.z = 0.03;
+    const upper: Mesh<BufferGeometry, Material> = new Mesh(limbGeometry, armMaterial);
+    const elbow = new Group();
+    elbow.position.z = 0.12;
+    const fore: Mesh<BufferGeometry, Material> = new Mesh(limbGeometry, armMaterial);
+    const held = new Mesh(box, runningMaterial);
+    held.position.z = 0.14;
+    held.visible = false;
+    elbow.add(fore, held);
+    shoulder.add(upper, elbow);
+    root.add(base, shoulder);
+    const tag = label(0.04, 4);
+    tag.sprite.position.set(0, 0.03, 0.03);
+    root.add(tag.sprite);
+    root.visible = false;
+    group.add(root);
+    return { root, base, upper, fore, shoulder, elbow, held, tag, reach: 0, holding: false, id: "", wire: false };
+  });
+
+  // ---- the sas: alone, and only what waits for a human
+  const sasFrame = new LineSegments(keep(new BufferGeometry()), own(new LineBasicMaterial({ color: "#ffd27a", transparent: true, opacity: 0.8 })));
+  {
+    const x0 = 0.36, x1 = 0.62, z0 = -0.11, z1 = 0.3;
+    sasFrame.geometry.setAttribute("position", new Float32BufferAttribute([
+      x0, 0.06, z0, x1, 0.06, z0, x1, 0.06, z0, x1, 0.06, z1, x1, 0.06, z1, x0, 0.06, z1, x0, 0.06, z1, x0, 0.06, z0,
+    ], 3));
+  }
+  group.add(sasFrame);
+  const sasMaterials: Record<DockTone, MeshLambertMaterial> = {
+    review: own(new MeshLambertMaterial({ color: "#ffffff", map: skin("review"), emissive: "#2a1a00" })),
+    blocked: own(new MeshLambertMaterial({ color: "#ffffff", map: skin("blocked"), emissive: "#2a0006" })),
+    attention: own(new MeshLambertMaterial({ color: "#ffffff", map: skin("attention"), emissive: "#221a00" })),
+  };
+  const sasMesh = (tone: DockTone): InstancedMesh => {
+    const mesh = new InstancedMesh(box, sasMaterials[tone], SAS_SLOTS);
+    mesh.count = 0;
+    mesh.frustumCulled = false;
+    group.add(mesh);
+    return mesh;
+  };
+  const sas: Record<DockTone, InstancedMesh> = { review: sasMesh("review"), blocked: sasMesh("blocked"), attention: sasMesh("attention") };
+  const sasSlot = (slot: number) => new Vector3(0.402 + (slot % SAS_COLUMNS) * 0.058, 0.06, -0.11 + BOX.z / 2 + Math.floor(slot / SAS_COLUMNS) * 0.066);
+  const sasTags = Array.from({ length: SAS_SLOTS }, () => {
+    const tag = label(0.026, 2.2);
+    tag.sprite.visible = false;
+    group.add(tag.sprite);
+    return tag;
+  });
+  const sasTitle = label(0.065, 5);
+  sasTitle.sprite.position.set(0.49, 0.06, 0.32);
+  group.add(sasTitle.sprite);
+  let sasShown: { id: string; tone: DockTone; slot: number; arrivedAt: number }[] = [];
+  const seenBlocked = new Set<string>();
+
+  // ---- the archive shelf, apart and quiet
+  const archivedMaterial = own(new MeshLambertMaterial({ color: "#ffffff", map: skin("archived"), emissive: "#0e1118" }));
+  const archive = new InstancedMesh(box, archivedMaterial, 6);
+  archive.count = 0;
+  archive.frustumCulled = false;
+  group.add(archive);
+  const archiveAt = new Vector3(-0.575, -0.03, -0.11 + BOX.z / 2);
+  const archiveTag = label(0.04, 2.6);
+  group.add(archiveTag.sprite);
+
+  // ---- the deliveries: a constellation above the dock
+  const starPositions = new Float32Array(MAX_STARS * 3);
+  {
+    let seed = 732;
+    const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
+    for (let index = 0; index < MAX_STARS; index += 1) {
+      const angle = random() * Math.PI * 2;
+      const radius = Math.sqrt(random()) * 0.5;
+      starPositions.set([Math.cos(angle) * radius, -0.05 + Math.sin(angle) * radius * 0.3, 0.42 + random() * 0.22 + (0.5 - radius) * 0.2], index * 3);
+    }
+  }
+  const starGeometry = keep(new BufferGeometry());
+  starGeometry.setAttribute("position", new Float32BufferAttribute(starPositions, 3));
+  starGeometry.setDrawRange(0, 0);
+  const starMaterial = own(new PointsMaterial({ color: "#dfe8ff", size: 0.012, sizeAttenuation: true, transparent: true, opacity: 0.85, depthWrite: false }));
+  const stars = new Points(starGeometry, starMaterial);
+  group.add(stars);
+  const brightCanvas = document.createElement("canvas");
+  brightCanvas.width = brightCanvas.height = 64;
+  {
+    const context = brightCanvas.getContext("2d") as CanvasRenderingContext2D;
+    const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gradient.addColorStop(0, "rgba(255,255,255,1)");
+    gradient.addColorStop(0.25, "rgba(200,225,255,0.7)");
+    gradient.addColorStop(1, "rgba(120,160,255,0)");
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 64, 64);
+  }
+  const brightTexture = new CanvasTexture(brightCanvas);
+  const bright = new Sprite(own(new SpriteMaterial({ map: brightTexture, transparent: true, blending: AdditiveBlending, depthWrite: false })));
+  bright.scale.setScalar(0.07);
+  bright.visible = false;
+  group.add(bright);
+  let brightUntil = 0;
+  const starTag = label(0.04, 5);
+  starTag.sprite.position.set(0, -0.05, 0.7);
+  group.add(starTag.sprite);
+
+  // ---- the tankers, on a lane toward UGAlien's reactors
+  const tankerGeometry = keep(new CapsuleGeometry(0.016, 0.05, 4, 10));
+  tankerGeometry.rotateZ(Math.PI / 2);
+  const tankerMaterial = own(new MeshLambertMaterial({ color: "#ffffff", emissive: "#0c1220" }));
+  const tankers = new InstancedMesh(tankerGeometry, tankerMaterial, MAX_TANKERS);
+  tankers.count = 0;
+  tankers.frustumCulled = false;
+  group.add(tankers);
+  const laneStart = new Vector3(0.66, 0.17, -0.15);
+  const tankerSlot = (index: number, plugged: boolean) => (plugged
+    ? laneStart.clone().lerp(REACTOR_LOCAL, 0.95).setZ(-0.15 + index * 0.03)
+    : laneStart.clone().lerp(REACTOR_LOCAL, 0.05 + index * 0.075));
+  const tankerTags = Array.from({ length: TANKER_LABELS }, () => {
+    const tag = label(0.03, 2.4);
+    tag.sprite.visible = false;
+    group.add(tag.sprite);
+    return tag;
+  });
+  const laneGeometry = keep(new BufferGeometry());
+  laneGeometry.setAttribute("position", new Float32BufferAttribute([...laneStart.toArray(), ...REACTOR_LOCAL.toArray()], 3));
+  const lane = new LineSegments(laneGeometry, own(new LineBasicMaterial({ color: "#5b78b0", transparent: true, opacity: 0.5 })));
+  group.add(lane);
+
+  // ---- the sign: what a glance reads
+  const sign = label(0.12, 5);
+  sign.sprite.position.set(-0.12, 0, 0.3);
+  group.add(sign.sprite);
+
+  // ---- the keyboard's focus ring
+  const ringCanvas = document.createElement("canvas");
+  ringCanvas.width = ringCanvas.height = 128;
+  {
+    const context = ringCanvas.getContext("2d") as CanvasRenderingContext2D;
+    context.strokeStyle = "#ffffff";
+    context.lineWidth = 14;
+    context.beginPath();
+    context.arc(64, 64, 52, 0, Math.PI * 2);
+    context.stroke();
+    context.strokeStyle = "#1b6cff";
+    context.lineWidth = 6;
+    context.stroke();
+  }
+  const ringTexture = new CanvasTexture(ringCanvas);
+  const focusRing = new Sprite(own(new SpriteMaterial({ map: ringTexture, transparent: true, depthTest: false, depthWrite: false })));
+  focusRing.renderOrder = 40;
+  focusRing.visible = false;
+  const focusTag = label(0.03, 5);
+  focusTag.sprite.renderOrder = 41;
+  focusTag.sprite.visible = false;
+  (focusTag.sprite.material as SpriteMaterial).depthTest = false;
+  group.add(focusRing, focusTag.sprite);
+  let focusId: string | null = null;
+
+  // ---- state
+  let current: Dock | null = null;
+  let status: DockStatus = "none";
+  let reduced = false;
+  let level: DockLevel = "glance";
+  const targets = new Map<string, { kind: DockTargetKind; name: string; local: Vector3; size: number }>();
+  const tint = new Color();
+
+  function setTone(material: MeshLambertMaterial | MeshBasicMaterial | LineBasicMaterial | PointsMaterial, grey: boolean, colour: string) {
+    material.color.set(grey ? DOCK_LOOK.stale.colour : colour);
+    if ("wireframe" in material) material.wireframe = grey;
+  }
+
+  function update(dock: Dock | null, nextStatus: DockStatus, nowMs: number): void {
+    current = dock;
+    status = nextStatus;
+    targets.clear();
+    const grey = !dock || nextStatus !== "available";
+    for (const material of [queuedMaterial, archivedMaterial, runningMaterial, tankerMaterial, ...Object.values(sasMaterials)]) setTone(material, grey, "#ffffff");
+    setTone(armMaterial, grey, "#c8d2e4");
+    setTone(latticeMaterial, grey, "#7d8fb4");
+    targets.set("dock", { kind: "dock", name: "Le quai · Coding Team", local: new Vector3(0, 0, 0.05), size: 0.6 });
+
+    const waiting = dock?.waitingCount ?? 0;
+    const signWords = !dock ? "Le quai · sans données"
+      : `${waiting} t'attend${waiting > 1 ? "ent" : ""}`;
+    const signSub = !dock ? (nextStatus === "none" ? "Ouvre depuis Core ou en démo" : "Core muet")
+      : dock.demo ? "DÉMO · données fictives" : nextStatus === "stale" ? `Données de ${clockTime(dock.observedAt)}` : `Coding Team · ${clockTime(dock.observedAt)}`;
+    paint(sign, [signWords, signSub], !dock || grey ? DOCK_LOOK.stale.colour : waiting ? DOCK_LOOK.review.colour : "#7fe0c4");
+
+    // Piles: the largest epics, the rest gathered as « Autres ».
+    const pileRows = [...(dock?.piles ?? [])];
+    if (pileRows.length > MAX_PILES) {
+      const rest = pileRows.splice(MAX_PILES - 1);
+      pileRows.push({ epic: "Autres", count: rest.reduce((sum, row) => sum + row.count, 0) });
+    }
+    piles.forEach((pile, index) => {
+      const row = pileRows[index];
+      pile.epic = row?.epic ?? "";
+      pile.count = row?.count ?? 0;
+      const height = row ? pileHeight(row.count) : 0;
+      pile.mesh.count = height;
+      for (let level = 0; level < height; level += 1) {
+        point.copy(pile.at).setZ(pile.at.z + level * (BOX.z + 0.002));
+        matrix.compose(point, quaternion.identity(), scale.set(1, 1, 1));
+        pile.mesh.setMatrixAt(level, matrix);
+      }
+      pile.mesh.instanceMatrix.needsUpdate = true;
+      pile.mesh.visible = height > 0;
+      pile.tag.sprite.visible = height > 0;
+      // Neighbouring labels are staggered so that none hides the next.
+      pile.tag.sprite.position.copy(pile.at).setZ(pile.at.z + height * (BOX.z + 0.002) + 0.004 + (index % 2) * 0.05);
+      if (row) {
+        paint(pile.tag, [String(row.count), row.epic || "Sans épopée"], grey ? DOCK_LOOK.stale.colour : "#cfe0ff");
+        targets.set(`dock:pile:${row.epic}`, { kind: "pile", name: `${row.count} en file · ${row.epic || "sans épopée"}`, local: pile.tag.sprite.position.clone().setZ(pile.at.z + height * BOX.z * 0.5), size: 0.04 });
+      }
+    });
+
+    // Arms: one per executor slot; holding the task that runs, in order.
+    const loads = dock ? armLoads(dock) : [];
+    arms.forEach((arm, index) => {
+      const load = loads[index];
+      arm.root.visible = !!load;
+      if (!load) return;
+      arm.id = `dock:arm:${load.executor.id}:${index}`;
+      arm.holding = !!load.task;
+      arm.wire = !load.executor.enabled || grey;
+      for (const mesh of [arm.base, arm.upper, arm.fore]) mesh.material = arm.wire ? armWire : armMaterial;
+      arm.held.visible = arm.holding;
+      paint(arm.tag, [load.executor.label, load.task ? `En cours · ${load.task.pipelineId}` : load.executor.enabled ? "Au repos" : "Désactivé"], grey ? DOCK_LOOK.stale.colour : load.task ? DOCK_LOOK.running.colour : "#9fb0cc");
+      targets.set(arm.id, { kind: "arm", name: `Bras ${load.executor.label} · ${load.task ? `en cours, ${load.task.pipelineId}` : "au repos"}`, local: arm.root.position.clone().setZ(-0.02), size: 0.06 });
+    });
+
+    // The sas.
+    const shown = (dock?.waiting ?? []).slice(0, SAS_SLOTS);
+    const byTone: Record<DockTone, number> = { review: 0, blocked: 0, attention: 0 };
+    const previous = new Map(sasShown.map((entry) => [entry.id, entry.arrivedAt]));
+    sasShown = shown.map((task, slot) => ({ id: task.pipelineId, tone: dockTone(task), slot, arrivedAt: previous.get(task.pipelineId) ?? nowMs }));
+    for (const entry of sasShown) {
+      const mesh = sas[entry.tone];
+      matrix.compose(sasSlot(entry.slot), quaternion.identity(), scale.set(1, 1, 1));
+      mesh.setMatrixAt(byTone[entry.tone], matrix);
+      byTone[entry.tone] += 1;
+      if (entry.tone === "blocked" && !seenBlocked.has(entry.id)) seenBlocked.add(entry.id);
+    }
+    for (const tone of Object.keys(sas) as DockTone[]) {
+      sas[tone].count = byTone[tone];
+      sas[tone].instanceMatrix.needsUpdate = true;
+      sas[tone].visible = byTone[tone] > 0;
+    }
+    sasTags.forEach((tag, slot) => {
+      const task = shown[slot];
+      tag.sprite.visible = false;
+      if (!task) return;
+      const tone = dockTone(task);
+      paint(tag, [task.pipelineId, DOCK_LOOK[tone].word], grey ? DOCK_LOOK.stale.colour : DOCK_LOOK[tone].colour);
+      tag.sprite.position.copy(sasSlot(slot)).setZ(sasSlot(slot).z + BOX.z / 2 + 0.002);
+      targets.set(`dock:task:${task.pipelineId}`, { kind: "task", name: `${DOCK_LOOK[tone].word} ${task.pipelineId} · ${task.title ?? ""}`.trim(), local: sasSlot(slot), size: 0.03 });
+    });
+    const extra = waiting - shown.length;
+    paint(sasTitle, [`Sas · ${waiting}`, extra > 0 ? `+${extra} hors du sas : voir la liste` : waiting ? "ce qui attend ton geste" : "rien ne t'attend"], grey ? DOCK_LOOK.stale.colour : waiting ? DOCK_LOOK.review.colour : "#7fe0c4");
+
+    // The archive shelf.
+    const archived = dock?.archived ?? 0;
+    const archiveHeight = Math.min(6, pileHeight(archived));
+    archive.count = archiveHeight;
+    for (let level = 0; level < archiveHeight; level += 1) {
+      matrix.compose(point.copy(archiveAt).setZ(archiveAt.z + level * (BOX.z + 0.002)), quaternion.identity(), scale.set(1, 1, 1));
+      archive.setMatrixAt(level, matrix);
+    }
+    archive.instanceMatrix.needsUpdate = true;
+    archive.visible = archiveHeight > 0;
+    archiveTag.sprite.visible = !!dock;
+    archiveTag.sprite.position.copy(archiveAt).setZ(archiveAt.z + archiveHeight * (BOX.z + 0.002) + 0.06);
+    paint(archiveTag, [String(archived), "Archivées"], DOCK_LOOK.archived.colour);
+    if (dock) targets.set("dock:archives", { kind: "archives", name: `Archivées · ${archived} sans geste attendu`, local: archiveAt.clone(), size: 0.04 });
+
+    // The deliveries.
+    const delivered = dock?.delivered.count ?? 0;
+    starGeometry.setDrawRange(0, Math.min(MAX_STARS, delivered));
+    setTone(starMaterial, grey, "#dfe8ff");
+    stars.visible = delivered > 0;
+    const latest = dock?.delivered.recent[0];
+    const latestAt = latest?.at ? Date.parse(latest.at) : 0;
+    brightUntil = latestAt ? latestAt + 10 * 60_000 : 0;
+    if (delivered > 0) bright.position.fromArray(starPositions, (Math.min(MAX_STARS, delivered) - 1) * 3);
+    starTag.sprite.visible = !!dock;
+    paint(starTag, [`${delivered} livrées`, latest ? `dernière : ${latest.pipelineId}` : ""].filter(Boolean), grey ? DOCK_LOOK.stale.colour : "#dfe8ff");
+    if (dock) targets.set("dock:delivered", { kind: "delivered", name: `${delivered} livraisons · dernière ${latest?.pipelineId ?? "–"}`, local: new Vector3(0, -0.05, 0.55), size: 0.2 });
+
+    // The tankers: one per convoy, then the ones plugged in at the reactors.
+    const convoys = dock?.heavyWork?.convoys ?? [];
+    const plugged = dock?.heavyWork?.live ?? [];
+    let instance = 0;
+    convoys.slice(0, MAX_TANKERS).forEach((convoy, index) => {
+      const operator = convoy.actor === "human" || convoy.actor === "operator" || convoy.phase === "action_required";
+      const length = 1 + Math.min(2, Math.log10(convoy.requestCount));
+      matrix.compose(tankerSlot(index, false), quaternion.identity(), scale.set(length, 1, 1));
+      tankers.setMatrixAt(instance, matrix);
+      tankers.setColorAt(instance, tint.set(grey ? DOCK_LOOK.stale.colour : operator ? DOCK_LOOK.review.colour : "#7f9cd6"));
+      instance += 1;
+      targets.set(`dock:convoy:${convoy.id}`, { kind: "convoy", name: `${convoy.title ?? convoy.id} · ×${convoy.requestCount}`, local: tankerSlot(index, false), size: 0.03 });
+    });
+    plugged.slice(0, MAX_TANKERS - instance).forEach((job, index) => {
+      matrix.compose(tankerSlot(index, true), quaternion.identity(), scale.set(1, 1, 1));
+      tankers.setMatrixAt(instance, matrix);
+      tankers.setColorAt(instance, tint.set(grey ? DOCK_LOOK.stale.colour : "#ffe9b8"));
+      instance += 1;
+      void job;
+    });
+    tankers.count = instance;
+    tankers.instanceMatrix.needsUpdate = true;
+    if (tankers.instanceColor) tankers.instanceColor.needsUpdate = true;
+    tankers.visible = instance > 0;
+    lane.visible = instance > 0;
+    tankerTags.forEach((tag, index) => {
+      const convoy = convoys[index];
+      tag.sprite.visible = false;
+      if (!convoy) return;
+      paint(tag, [`×${convoy.requestCount}`], grey ? DOCK_LOOK.stale.colour : "#dbe6ff");
+      tag.sprite.position.copy(tankerSlot(index, false)).setZ(-0.13);
+    });
+    if (focusId && !targets.has(focusId)) setFocus(null);
+  }
+
+  function setFocus(id: string | null): void {
+    focusId = id && targets.has(id) ? id : null;
+    const target = focusId ? targets.get(focusId) : null;
+    focusRing.visible = !!target;
+    focusTag.sprite.visible = !!target;
+    if (!target) return;
+    focusRing.position.copy(target.local);
+    focusRing.scale.setScalar(Math.max(0.05, target.size * 2.4));
+    focusTag.sprite.position.copy(target.local).setZ(target.local.z + Math.max(0.03, target.size * 1.3));
+    paint(focusTag, [target.name], "#ffffff", "rgba(10, 40, 110, 0.92)");
+  }
+
+  const dockWorld = new Vector3();
+  const worldScale = new Vector3();
+  let blockedFlicker = 0;
+  return {
+    group,
+    update,
+    tick(elapsed, seconds, viewer) {
+      group.getWorldPosition(dockWorld);
+      group.getWorldScale(worldScale);
+      const metres = viewer.distanceTo(dockWorld);
+      level = focusId || metres < 1.5 ? "close" : metres < DOCK_GLANCE_METRES ? "overview" : "glance";
+      const near = level !== "glance";
+      // Up close the numbers; from afar only the sign (three distances, three readings).
+      for (const pile of piles) pile.tag.sprite.visible = near && pile.mesh.visible;
+      sasTags.forEach((tag, slot) => { tag.sprite.visible = near && slot < sasShown.length; });
+      tankerTags.forEach((tag, index) => { tag.sprite.visible = near && index < (current?.heavyWork?.convoys.length ?? 0); });
+      archiveTag.sprite.visible = near && !!current;
+      starTag.sprite.visible = near && !!current;
+      for (const arm of arms) arm.tag.sprite.visible = near && arm.root.visible;
+      const live = status === "available" && !!current;
+      // Arms reach up to their container, or fold down to rest.
+      for (const arm of arms) {
+        const goal = arm.holding ? 1 : 0;
+        arm.reach += (goal - arm.reach) * Math.min(1, seconds * (reduced ? 20 : 2.5));
+        arm.shoulder.rotation.x = -0.9 + 0.75 * arm.reach;
+        arm.elbow.rotation.x = 1.9 - 1.6 * arm.reach;
+        if (arm.holding && live && !reduced) arm.held.rotation.z += seconds * 0.5;
+      }
+      // Review: a slow pulse. Blocked: a short crackle on arrival, then still.
+      const pulse = live && !reduced ? 0.82 + 0.18 * Math.sin(elapsed * 1.7) : 1;
+      sasMaterials.review.color.setScalar(pulse);
+      if (!live) sasMaterials.review.color.set(DOCK_LOOK.stale.colour);
+      const nowMs = Date.now();
+      const fresh = sasShown.some((entry) => entry.tone === "blocked" && nowMs - entry.arrivedAt < 700);
+      blockedFlicker = fresh && live && !reduced ? (blockedFlicker + 1) % 4 : 0;
+      sas.blocked.visible = sas.blocked.count > 0 && blockedFlicker !== 1;
+      bright.visible = live && nowMs < brightUntil && stars.visible;
+      if (bright.visible && !reduced) bright.scale.setScalar(0.06 + 0.02 * Math.sin(elapsed * 3));
+      void worldScale;
+    },
+    targets() {
+      group.updateWorldMatrix(true, false);
+      return [...targets].map(([id, entry]) => ({ id, kind: entry.kind, name: entry.name, position: group.localToWorld(entry.local.clone()), size: entry.size * group.getWorldScale(worldScale).x }));
+    },
+    level: () => level,
+    setReducedMotion(on) { reduced = on; },
+    setFocus,
+    positionOf(id) {
+      const entry = targets.get(id);
+      if (!entry) return null;
+      group.updateWorldMatrix(true, false);
+      return group.localToWorld(entry.local.clone());
+    },
+    drawCalls() {
+      let calls = 0;
+      group.traverseVisible((node: Object3D) => { if ((node as Mesh).isMesh || (node as Sprite).isSprite || (node as Points).isPoints || (node as LineSegments).isLine) calls += 1; });
+      return calls;
+    },
+    summary() {
+      return {
+        status, level, demo: current?.demo ?? false, observedAt: current?.observedAt ?? null, waitingCount: current?.waitingCount ?? 0,
+        sas: sasShown.map((entry) => entry.id), sasTones: sasShown.map((entry) => entry.tone),
+        piles: piles.filter((pile) => pile.count > 0).map((pile) => ({ epic: pile.epic, count: pile.count, boxes: pile.mesh.count })),
+        arms: arms.filter((arm) => arm.root.visible).map((arm) => ({ id: arm.id, holding: arm.holding, wire: arm.wire })),
+        archived: current?.archived ?? 0, delivered: current?.delivered.count ?? 0,
+        tankers: tankers.count, convoys: current?.heavyWork?.convoys.map((convoy) => ({ id: convoy.id, requestCount: convoy.requestCount })) ?? [],
+        reducedMotion: reduced, focus: focusId, drawCalls: this.drawCalls(),
+      };
+    },
+    dispose() {
+      for (const geometry of geometries) geometry.dispose();
+      for (const material of materials) material.dispose();
+      group.removeFromParent();
+    },
+  };
+}
