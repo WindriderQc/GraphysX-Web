@@ -716,7 +716,7 @@ rig.add(xrInput.group);
 
 // A held pinch: what it grabbed, and where the hand was (in the tracking space of the rig).
 type Hold = {
-  mode: "turn" | "satellite" | "module" | "station" | "beacon" | "earth" | "iss" | "home" | "button";
+  mode: "turn" | "satellite" | "module" | "station" | "beacon" | "earth" | "iss" | "home" | "button" | "dock";
   /** `smooth` follows the hand through a short low-pass filter: tracked fingers jitter by millimetres. */
   anchor: Object3D; start: Vector3; last: Vector3; smooth: Vector3; at: number; target?: string;
   /** What started it: a pinch (or a controller's trigger), or a controller's grip grabbing the world. */
@@ -777,6 +777,13 @@ function aimAt(origin: Vector3, direction: Vector3): AimResult {
       const position = anchor.getWorldPosition(new Vector3());
       const host = STATION_GPUS[id] !== undefined;
       small.push({ mode: "module", target: id, position, size: (host ? 0.2 : 0.06) * stationScale, name: ecoNode(id)?.name ?? id, candidate: { position, maxAngle: host ? 0.12 : 0.07 } });
+    }
+    // The dock (V3D-C4): from afar it is one target, its sign; from the overview on, each object.
+    const glance = dock.level() === "glance";
+    for (const target of dock.targets()) {
+      if (glance !== (target.kind === "dock")) continue;
+      const maxAngle = target.kind === "dock" ? 0.12 : target.kind === "task" ? 0.045 : 0.06;
+      small.push({ mode: "dock", target: target.id, position: target.position, size: target.size, name: target.name, candidate: { position: target.position, maxAngle } });
     }
   } else {
     small.push({ mode: "station", position: stationCentre.clone(), size: STATION_SPAN * 0.6, name: "La station", candidate: { position: stationCentre, maxAngle: 0.14 } });
@@ -916,7 +923,7 @@ function updateHighlights(): void {
     // Fifth headset test: the ring around a big target hid the Earth behind it, and stayed on a
     // subject whose card was already open. A card's subject now shows neither ring nor name, the
     // Earth only its name, and a ring never spans more than about 11 degrees of view.
-    const cardId = aim.mode === "satellite" ? aim.target : aim.mode === "module" && aim.target ? `module:${aim.target}` : aim.mode === "iss" ? "iss" : null;
+    const cardId = aim.mode === "satellite" || aim.mode === "dock" ? aim.target : aim.mode === "module" && aim.target ? `module:${aim.target}` : aim.mode === "iss" ? "iss" : null;
     const opened = !!cardId && screen.shown() === cardId;
     const shown = aim.mode !== "turn" && aim.position && aim.size && !opened;
     highlight.ring.visible = !!shown;
@@ -1168,7 +1175,7 @@ function onXrAction(event: VrInputAction): void {
     aim = { mode: "turn" };
     const [otherHand, otherHold] = other;
     if (otherHold.mode !== "turn") {
-      const openedByIt = (otherHold.mode === "satellite" || otherHold.mode === "module") && screenHeldBy === otherHand;
+      const openedByIt = (otherHold.mode === "satellite" || otherHold.mode === "module" || otherHold.mode === "dock") && screenHeldBy === otherHand;
       if (openedByIt && performance.now() - otherHold.at < 1500) closeSatellite();
       otherHold.mode = "turn";
       otherHold.target = undefined;
@@ -1194,8 +1201,10 @@ function onXrAction(event: VrInputAction): void {
 
 /** What a pinch does the moment it lands: a satellite or a module opens its card (or closes it). */
 function pressOn(aim: AimResult, by: XRHandedness | "api"): void {
-  const cardId = aim.mode === "satellite" ? aim.target : aim.mode === "module" && aim.target ? `module:${aim.target}` : null;
+  const cardId = aim.mode === "satellite" || aim.mode === "dock" ? aim.target : aim.mode === "module" && aim.target ? `module:${aim.target}` : null;
   if (cardId && screen.shown() === cardId) closeSatellite();
+  else if (aim.mode === "dock" && aim.target === "dock") focusDock(); // From afar: go to the dock.
+  else if (aim.mode === "dock" && aim.target) openDockItem(aim.target, by);
   else if (aim.mode === "satellite" && aim.target) openSatellite(aim.target, by);
   else if (aim.mode === "module" && aim.target) openModule(aim.target, by);
 }
@@ -1297,7 +1306,7 @@ renderer.domElement.addEventListener("pointerup", (event) => {
   setMouse(event);
   mouseRay(rayOrigin, rayDirection);
   const aim = aimAt(rayOrigin, rayDirection);
-  if (aim.mode === "satellite" || aim.mode === "module") pressOn(aim, "api");
+  if (aim.mode === "satellite" || aim.mode === "module" || aim.mode === "dock") pressOn(aim, "api");
   else tapOn(aim);
 });
 renderer.domElement.addEventListener("pointerleave", () => { mouseInside = false; });
@@ -1495,7 +1504,7 @@ const RAMP_METRES = 0.05;
 // Ninth headset test: a pinch that started on a satellite or a module could not move the view,
 // so navigating through a crowded clock meant avoiding every object. Any pinch that moves turns
 // the view now; only a tap picks.
-const DRAG_TURNS: ReadonlySet<Hold["mode"]> = new Set(["earth", "station", "iss", "home", "beacon", "satellite", "module"]);
+const DRAG_TURNS: ReadonlySet<Hold["mode"]> = new Set(["earth", "station", "iss", "home", "beacon", "satellite", "module", "dock"]);
 const PULL_GAIN = 2.5; // 20 cm pulled in: about 1.6 times closer.
 /**
  * 23 Dec: "no way to move sideways; every axis must be possible, and explained". Around the fleet,
@@ -1557,7 +1566,7 @@ function applyHolds(seconds: number): void {
       // Grabbed on a satellite or a module, around the station: that thing becomes the point the
       // view turns about and the pull brings closer (ninth headset test: "grab objects, bring them
       // closer"). The eye does not move when it is grabbed.
-      if ((hold.mode === "satellite" || hold.mode === "module") && hold.point && nav.focus() === "station" && !nav.moving()) {
+      if ((hold.mode === "satellite" || hold.mode === "module" || hold.mode === "dock") && hold.point && nav.focus() === "station" && !nav.moving()) {
         station.group.getWorldPosition(stationCentre);
         pivotOffset.copy(hold.point).sub(stationCentre);
         nav.reframe(rig.position, hold.point);
@@ -1766,6 +1775,10 @@ declare global {
       focusRibbon(): boolean;
       /** Stop pulses and rotations (also follows the system's reduced-motion preference). */
       setReducedMotion(on: boolean): boolean;
+      /** The dock's objects where they are now (world), as a ray would aim at them. */
+      dockTargets(): { id: string; kind: string; position: [number, number, number] }[];
+      /** A quick pinch along a ray (world origin, direction): what a hand or a trigger does on release. */
+      pinch(origin: [number, number, number], direction: [number, number, number]): { mode: string; target?: string };
       /** Gestures as calls: dive into the station, come back to the Moon, turn, zoom. */
       dive(): boolean;
       /** Back to the previous view (the Retour button). */
@@ -1864,4 +1877,11 @@ window.graphysxStation = {
   focusDockItem,
   focusRibbon: () => twin.focusRibbon(),
   setReducedMotion,
+  dockTargets: () => dock.targets().map((target) => ({ id: target.id, kind: target.kind, position: target.position.toArray().map((value) => Number(value.toFixed(4))) as [number, number, number] })),
+  pinch: (origin, direction) => {
+    const aim = aimAt(new Vector3(...origin), new Vector3(...direction).normalize());
+    if (aim.mode === "satellite" || aim.mode === "module" || aim.mode === "dock") pressOn(aim, "api");
+    else tapOn(aim);
+    return { mode: aim.mode, target: aim.target };
+  },
 };
