@@ -9,6 +9,8 @@ of rules that exist because breaking them has already cost real sessions real ho
 - Before editing, inspect `git status`, `git worktree list` and known active tasks. A clean
   branch is not an ownership release. Work in a separate `codex/` branch/worktree when
   another task owns the checkout; never reset, stash or absorb its changes.
+- Reuse the task's checkout on resume. When isolation is needed, put the new checkout
+  under a dedicated worktrees directory and record its path in the task.
 - **One full gate at a time, machine-wide.** `npm run verify` software-rasterises WebGL on
   ~70% of the cores. The lock is machine-global (`verify-guard.mjs`), so it now covers
   worktrees too. Queue politely with `npm run verify -- --wait`; never `--force-lock` unless
@@ -76,3 +78,11 @@ of rules that exist because breaking them has already cost real sessions real ho
   or `git branch -d`, prove the work is saved/integrated and no session uses it; inspect tracked,
   untracked and ignored files. Preserve `.graphysx-store/` and useful `output/` receipts. If
   ownership or data preservation is uncertain, retain the path and explain why at closeout.
+- From a surviving checkout, run `git fetch origin main` and `npm run worktrees:audit -- --prs`.
+  The report checks ancestry and the exact head of recently merged PRs against `origin/main`.
+  A clean, integrated checkout can still serve a running process or supply another checkout's
+  dependency junction. Check both before retiring it.
+- Move durable local data outside the checkout and record its new path. Remove the finished
+  checkout with `git worktree remove -- <path>` and verify it disappeared from
+  `git worktree list`. Close the task with either the archive location (if any) or the
+  retained path, its owner and the outstanding step. Finishing a PR alone leaves its folder on disk.
