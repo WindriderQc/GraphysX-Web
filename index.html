@@ -9,6 +9,14 @@
     />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='27' fill='%2378f0d0'/><circle cx='32' cy='32' r='15' fill='%2306111c'/><path d='M32 11 40 28 32 24 24 28Z' fill='%23f95f4c'/></svg>" />
     <title>GraphysX Web</title>
+    <script>
+      // 24 Dec: on the Quest, "graphysx.specialblend.ca/station.html" kept landing here. Any other
+      // spelling (Station.html, /station, a trailing slash) is not a file, so the server falls
+      // back to this page. Send every spelling of the station to the station.
+      if (/^\/station(\.html)?\/?$/i.test(location.pathname) && location.pathname !== "/station.html") {
+        location.replace("/station.html" + location.search + location.hash);
+      }
+    </script>
   </head>
   <body>
     <div id="app"></div>
