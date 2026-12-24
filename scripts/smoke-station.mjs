@@ -527,6 +527,27 @@ try {
   assert.equal(await page.evaluate(() => window.graphysxStation.dive()), true);
   await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "station" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
   assert.deepEqual(await page.evaluate(() => window.graphysxStation.state().pivot), [0, 0, 0], "a new visit starts centred");
+  // 24 Dec, live test: "the same for my station: go round it easily, to see it from every angle". One hand,
+  // from a little further away, where the Moon behind it used to push the view aside.
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().selected), "station");
+  await page.evaluate(() => window.graphysxStation.zoom(0.6));
+  await page.waitForTimeout(200);
+  const fleetAt = async () => page.evaluate(() => window.graphysxStation.fleetInView());
+  const tourFrom = await fleetAt();
+  const tour = async (name, from, to, grabs) => {
+    for (let grab = 0; grab < grabs; grab += 1) {
+      assert.equal(await page.evaluate(([a, b]) => window.graphysxStation.dragHand("right", a, b), [from, to]), true);
+      await settled();
+      const seen = await fleetAt();
+      assert.ok(Math.hypot(seen[0] - tourFrom[0], seen[1] - tourFrom[1]) < 0.01, `the station stays where it was seen, ${name}: ${tourFrom} then ${seen}`);
+    }
+    await page.screenshot({ path: path.join(ART, `station-tour-${name}.png`) });
+  };
+  await tour("behind", [0.3, -0.1, -0.35], [-0.3, -0.1, -0.35], 2);
+  await tour("above", [0.15, 0.15, -0.4], [0.15, -0.15, -0.4], 2);
+  await tour("below", [0.15, -0.15, -0.4], [0.15, 0.15, -0.4], 4);
+  assert.equal(await page.evaluate(() => window.graphysxStation.dive()), true, "« Station » straightens the view");
+  await settled();
 
   // Real clouds (NVR-B3, scene side): a same-origin image with Core's meta replaces the fixed map
   // and is shown dated and attributed; a malformed meta or another origin is refused.

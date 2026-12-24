@@ -2306,6 +2306,8 @@ declare global {
       focusHome(): boolean;
       /** Nothing chosen any more, as a tap on empty space; or this subject, as a tap on it, without the jump. */
       letGo(): void;
+      /** Where the fleet's centre stands on the picture, from -1 to 1 both ways. */
+      fleetInView(): [number, number];
       choose(kind: "earth" | "station" | "iss" | "home"): void;
       closeSatellite(): void;
       /** Flash a satellite, its beam and its machine's moon, as if its job had just run. */
@@ -2379,6 +2381,10 @@ window.graphysxStation = {
   focusIss: () => { refreshNavTargets(); return !!navInputs.issCentre && nav.focusIss(rig.position, navInputs.issCentre) && openIssCard("api"); },
   focusEarthMoon,
   letGo: () => { selected = null; },
+  fleetInView: () => {
+    const { x, y } = fleetAim().clone().project(camera);
+    return [Number(x.toFixed(4)), Number(y.toFixed(4))];
+  },
   choose: (kind) => { selected = { kind }; },
   focusHome: () => { refreshNavTargets(); return !!navInputs.homeCentre && nav.focusHome(navInputs.homeCentre); },
   closeSatellite,

@@ -119,7 +119,7 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
 | Gesture | Effect |
 |---|---|
 | Pinch without moving, on an object | Its fiche (card facing the eye) |
-| One hand (either), something chosen | Goes round it every way, over its poles and on, like a station in orbit: the thing stays where it is seen, no level horizon. A jump levels the view. Chosen = the subject of the last jump, or the thing last picked or grabbed; a flight leaves it chosen |
+| One hand (either), something chosen | Goes round it every way, over its poles and on, like a station in orbit: the thing stays where it is seen, no level horizon. A jump levels the view. Chosen = the subject of the last jump, or the thing last picked or grabbed; a flight leaves it chosen. Round the fleet, the way passes between it and the Moon: closer there, the fleet still in the middle |
 | One hand, nothing chosen (the seat, or after a pinch on empty space with no card open) | Moves the observer, as both hands do |
 | Two hands, pull both in or push both out | Flies ahead or back, where the eyes look, past things |
 | Two hands, both up, down or sideways | Moves the observer: the hands hold the universe and pull themselves along it |
