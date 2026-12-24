@@ -106,7 +106,10 @@ test("the tour parses, refuses, and every stop has a picture and a narration", (
   assert.equal(tour.tourPicture({ kind: "services" }).flow.length, 8, "each service arcs to UGFrank");
   const voice = tour.tourPicture({ kind: "voice" });
   assert.deepEqual(voice.flow.map((arc) => arc.from), ["browser", "core", "ugfrank", "nestor", "core", "ugfrank"]);
-  assert.match(voice.narration, /OpenClaw ou de Hermes Nestor/);
+  assert.match(voice.narration, /la réponse vient de Nestor, sur Hermes/);
+  // Reviewed on 24 December 2026: what is stopped or retired is no longer told as running.
+  for (const step of every) assert.doesNotMatch(tour.tourPicture(step).narration, /OpenClaw|DSH|OpenCode/);
+  assert.ok(data.ecoNode("immich") && data.ecoNode("plex") && !data.ecoNode("media") && !data.ecoNode("dsh"), "Immich and Plex are two services");
   assert.match(tour.tourPicture({ kind: "memory" }).narration, /Google Calendar/);
   assert.match(tour.tourPicture({ kind: "overview" }).narration, /Rien ici ne prétend que tout va bien/);
   assert.match(tour.tourPicture({ kind: "node", id: "devx" }).narration, /hébergée par UGBrutal/);

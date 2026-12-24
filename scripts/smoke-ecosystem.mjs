@@ -59,7 +59,7 @@ try {
   const before = await page.evaluate(() => JSON.stringify(window.__GRAPHYSX__.exportDocument()));
   const expectations = {
     frank: { focus: ["ugfrank", "nas"], arcs: 1, says: /HP Z440/ },
-    services: { focus: ["core", "nestor", "dsh", "imagex", "rag", "media", "homeassistant", "monitoring"], arcs: 8, says: /Huit groupes/ },
+    services: { focus: ["core", "nestor", "imagex", "rag", "immich", "plex", "homeassistant", "monitoring"], arcs: 8, says: /Huit groupes/ },
     brutal: { focus: ["ugbrutal", "devx"], arcs: 0, says: /VM Hyper-V/ },
     voice: { focus: ["browser", "core", "ugfrank", "nestor"], arcs: 6, says: /Whisper/ },
     garage: { focus: ["babypi", "nas", "phone"], arcs: 2, says: /trente jours/ },

@@ -212,3 +212,11 @@ test("v2 covers up to 64 private components without turning cached network prese
   input.nodes.push({...node("extra"),source:"native_process"});
   assert.equal(parseEcosystemLivePayload(input,catalog),null);
 });
+
+test("a node reported under its former name keeps the reading: Immich and Plex share it, DSH is dropped", () => {
+  const read = (nodes) => parseEcosystemLivePayload(payload(nodes))?.nodes.map(({ id, state }) => [id, state]);
+  assert.deepEqual(read([node(), node("media", "degraded"), node("dsh")]), [["ugalien", "online"], ["immich", "degraded"], ["plex", "degraded"]]);
+  // Once Core tells them apart, its own reading wins over the former group's.
+  assert.deepEqual(read([node("media", "offline"), node("immich", "online")]), [["plex", "offline"], ["immich", "online"]]);
+  assert.equal(read([node("media"), node("media")]), undefined, "a duplicate is still refused");
+});

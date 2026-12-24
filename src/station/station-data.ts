@@ -1,4 +1,5 @@
 import { DEFAULT_ECOSYSTEM_CATALOG, type EcosystemCatalog } from "../ecosystem-catalog";
+import { RENAMED_NODES } from "../ecosystem-live-state";
 import type { EcoNode } from "../ecosystem-data";
 /**
  * Data the station shows, parsed defensively. Pure: no DOM, no three.js.
@@ -344,7 +345,7 @@ export function idHash(id: string): number {
 export const stationLiveCatalog: EcosystemCatalog = {
   ...DEFAULT_ECOSYSTEM_CATALOG,
   ecoNode: (id: string) => DEFAULT_ECOSYSTEM_CATALOG.ecoNode(id)
-    ?? (/^[a-z0-9][a-z0-9._:-]{0,63}$/.test(id) ? ({ id, name: id, subtitle: "", kind: "service", status: "installed" } as EcoNode) : null),
+    ?? (!Object.hasOwn(RENAMED_NODES, id) && /^[a-z0-9][a-z0-9._:-]{0,63}$/.test(id) ? ({ id, name: id, subtitle: "", kind: "service", status: "installed" } as EcoNode) : null),
 };
 
 /**

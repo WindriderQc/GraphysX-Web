@@ -56,7 +56,7 @@ test("star field is deterministic, on its sphere, and two draw calls", () => {
 });
 
 const { subsolarPoint, earthFixedVector, earthOrientation, normalizeLongitude } = await importBrowserModule(new URL("../src/station/sun-position.ts", import.meta.url));
-const { Vector3 } = await import("three");
+const { Euler, Vector3 } = await import("three");
 
 test("subsolar point follows the seasons and the clock", () => {
   const solstice = subsolarPoint(new Date("2026-12-21T12:00:00Z"));
@@ -864,4 +864,70 @@ test("the fleet faces open sky: seen face on, neither the Earth nor the Moon is 
   nav.settle();
   const eyeDirection = nav.update(0.016, { stationCentre: station }).position.clone().sub(station).normalize();
   assert.ok(Math.abs(eyeDirection.angleTo(face) - 0.38) < 0.08, "the eye stands on the face's side, looking down on it by the view's lift");
+});
+
+test("ISS passes over home: the same times as AgentX's iss_passes tool, from the same elements", async () => {
+  const { searchPasses, passLines, directionWords, groundDistanceKm } = await importBrowserModule(new URL("../src/station/iss-passes.ts", import.meta.url));
+  const sat = await import("satellite.js");
+  const record = sat.twoline2satrec(
+    "1 25544U 98067A   26357.63940718  .00004349  00000+0  84233-4 0  9994",
+    "2 25544  51.6328  82.4039 0006743 159.3593 200.7669 15.49966089601125");
+  const from = Date.parse("2026-12-24T06:21:26.882Z");
+  const steps = searchPasses(record, { latDeg: 46.81, lonDeg: -71.21 }, from);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  const { next, nextVisible } = step.value;
+  // What the tool answered at that instant (its receipt of 24 Dec 2026, 01:21 Toronto).
+  const near = (atMs, iso, seconds) => assert.ok(Math.abs(atMs - Date.parse(iso)) <= seconds * 1000, `${new Date(atMs).toISOString()} against ${iso}`);
+  near(next.rise.atMs, "2026-12-24T07:00:05.007Z", 2);
+  near(next.top.atMs, "2026-12-24T07:05:28.156Z", 5);
+  near(next.set.atMs, "2026-12-24T07:10:51.882Z", 2);
+  assert.ok(Math.abs(next.top.elDeg - 52.9) < 0.2 && directionWords(next.top.azDeg) === "sud-sud-est");
+  assert.equal(next.visible, null, "in the Earth's shadow: not visible");
+  near(nextVisible.visible.start.atMs, "2026-12-24T10:20:00.632Z", 11);
+  near(nextVisible.visible.end.atMs, "2026-12-24T10:22:30.632Z", 11);
+  assert.ok(Math.abs(nextVisible.visible.top.elDeg - 33.6) < 1);
+  const lines = passLines(step.value, from).join(" | ");
+  assert.match(lines, /2 h 00/);
+  assert.match(lines, /5 h 20/);
+  assert.match(lines, /du nord-nord-est vers l'est-nord-est, à 34°/);
+  const brief = structuredClone(step.value);
+  brief.nextVisible.visible.end = brief.nextVisible.visible.start;
+  assert.match(passLines(brief, from).join(" | "), /5 h 20 \| au nord-nord-est, à 34°/);
+  assert.match(passLines(null, from).join(" "), /calcul en cours/);
+  assert.ok(Math.abs(groundDistanceKm({ latDeg: 0, lonDeg: 0 }, { latDeg: 0, lonDeg: 90 }) - 10007.5) < 1);
+});
+
+test("the Moon stands where the almanac puts it, at its true distance", async () => {
+  const { sublunarPoint } = await importBrowserModule(new URL("../src/station/moon-position.ts", import.meta.url));
+  // Meeus, Astronomical Algorithms, example 47.a: 12 April 1992, 0 h TD: declination 13.768 degrees, 368 409.7 km.
+  const known = sublunarPoint(new Date("1992-04-12T00:00:00Z"));
+  assert.ok(Math.abs(known.latDeg - 13.768) < 0.4, `declination ${known.latDeg}`);
+  assert.ok(Math.abs(known.distanceKm - 368_410) < 1500, `distance ${known.distanceKm}`);
+  // A full Moon stands opposite the Sun: 24 December 2026, 01:28 UTC.
+  const full = new Date("2026-12-24T01:28:00Z");
+  const moon = sublunarPoint(full), sun = subsolarPoint(full);
+  const apart = Math.abs(((moon.lonDeg - sun.lonDeg + 540) % 360) - 180);
+  assert.ok(apart > 172, `Sun and Moon ${apart} degrees apart in longitude`);
+});
+
+test("past the Earth's limit the view goes on to the Earth and the Moon, and comes back the same way", () => {
+  const earthCentre = new Vector3(0, 32, -122);
+  const nav = createNavigator({ earthCentre, earthRadius: 24 });
+  const system = { centre: earthCentre.clone().add(new Vector3(720, 0, 0)), side: new Vector3(0, 0, 1), gap: 1440 };
+  const inputs = { stationCentre: new Vector3(20, 30, -110), system };
+  nav.update(0.016, inputs);
+  nav.zoom(1e-9);
+  assert.equal(nav.focus(), "earth", "first to the Earth's own limit");
+  nav.zoom(0.99);
+  assert.equal(nav.focus(), "system");
+  nav.settle();
+  const pose = nav.update(0.016, inputs);
+  const forward = new Vector3(0, 0, -1).applyEuler(new Euler(pose.tilt, pose.yaw, 0, "YXZ"));
+  for (const body of [earthCentre, earthCentre.clone().add(new Vector3(1440, 0, 0))]) {
+    assert.ok(forward.angleTo(body.clone().sub(pose.position)) < (42 * Math.PI) / 180, "both within a headset's view");
+  }
+  nav.zoom(1e9);
+  nav.zoom(1.01);
+  assert.equal(nav.focus(), "earth", "pulling closer returns to the Earth");
 });

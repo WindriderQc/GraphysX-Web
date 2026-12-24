@@ -44,8 +44,10 @@ import { VrSessionController, type VrSessionPhase } from "../xr/vr-session";
 import { QUEST_PROFILES, negotiateQuestRate } from "../xr/quest-profile";
 import { createMoonBall, createSun } from "./celestial";
 import { createRealSky } from "./sky";
-import { STATION_TEXTURES } from "./station-assets";
+import { HOME, STATION_TEXTURES } from "./station-assets";
 import { createRealIss } from "./iss";
+import { groundDistanceKm, passLines, searchPasses, type NextPasses } from "./iss-passes";
+import { createEarthMoon } from "./earth-moon";
 import { createEarth } from "./earth";
 import { FrameMeter } from "./frame-meter";
 import { earthOrientation, subsolarPoint, type SubsolarPoint } from "./sun-position";
@@ -153,6 +155,9 @@ moonBall.mesh.position.copy(MOON_CENTRE);
 moonBall.mesh.rotation.y = Math.atan2(MOON_CENTRE.z, -MOON_CENTRE.x);
 moonBall.setOpacity(1);
 scene.add(moonBall.mesh);
+// The other Moon, at its true distance, seen only from far enough back (earth-moon.ts).
+const earthMoon = createEarthMoon({ earthCentre: earth.group.position, earthRadius: EARTH_RADIUS, moonMap: STATION_TEXTURES.moon, moonFallback: STATION_TEXTURES.moonFallback });
+scene.add(earthMoon.group);
 // Never contact the public TLE proxy from Core, including on the six-hour refresh.
 const iss = createRealIss(3.2, 0.17, STATION_TEXTURES.iss);
 earth.group.add(iss.group);
@@ -170,6 +175,7 @@ function orientEarth(): void {
   subsolar = subsolarPoint(now());
   earth.setOrientation(earthOrientation(subsolar, SUN_DIRECTION, undefined, orientation));
   realSky.update(now(), orientation);
+  earthMoon.update(now(), orientation);
 }
 orientEarth();
 earth.ready.catch(() => { /* status() reports the failure; the sky stays usable. */ });
@@ -524,7 +530,8 @@ function fleetAim(): Vector3 {
 }
 /** What pivotOffset belongs to: it is dropped when the view changes subject. */
 let pivotFocus = nav.focus();
-const navInputs: { stationCentre: Vector3; issCentre: Vector3 | null; homeCentre: Vector3 | null; offset: Vector3 } = {
+const navInputs: { stationCentre: Vector3; issCentre: Vector3 | null; homeCentre: Vector3 | null; offset: Vector3; system: ReturnType<typeof earthMoon.view> } = {
+  system: earthMoon.view(SUN_DIRECTION),
   stationCentre: navCentre,
   offset: pivotOffset,
   issCentre: null,
@@ -534,6 +541,7 @@ function refreshNavTargets(): void {
   const issAt = iss.worldPosition();
   navInputs.issCentre = issAt ? issCentre.fromArray(issAt) : null;
   navInputs.homeCentre = homeLight ? homeLight.getWorldPosition(homeCentre) : null;
+  navInputs.system = earthMoon.view(SUN_DIRECTION);
 }
 if (viewStation) { station.group.updateWorldMatrix(true, false); nav.dive(station.group.getWorldPosition(stationCentre)); nav.settle(); }
 
@@ -636,7 +644,7 @@ rig.add(panel);
 // pinched like anything else: back to the previous view, the Moon seat, the station, the Earth.
 // 23 Dec: « Poste » and « Station » felt like the same thing: one « Station » button (the seat
 // stays the starting view, and « Retour » walks back to it); its place goes to « Aide », the gestures.
-type NavButton = { id: "back" | "station" | "earth" | "legend" | "help"; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean; glow: MeshBasicMaterial; pressedUntil: number; near: number };
+type NavButton = { id: "back" | "station" | "earth" | "legend" | "help"; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean; glow: MeshBasicMaterial; pressedUntil: number; near: number; paint(label: string): void };
 // 24 Dec: "no feedback at all when we touch or come near" (the halo behind the buttons did not show).
 // Now a lit frame drawn over the button (never hidden by the panel), the button swelling toward
 // the finger, and a ring under the fingertip on the panel that tightens as the finger comes in.
@@ -653,7 +661,13 @@ const navButtons: NavButton[] = ([
   canvas.width = 256;
   canvas.height = 104;
   const context = canvas.getContext("2d");
-  if (context) {
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  let painted = "";
+  const paint = (words: string) => {
+    if (!context || words === painted) return;
+    painted = words;
+    context.clearRect(0, 0, 256, 104);
     context.fillStyle = "rgba(14, 26, 54, 0.92)";
     context.beginPath();
     context.roundRect(4, 4, 248, 96, 40);
@@ -665,10 +679,10 @@ const navButtons: NavButton[] = ([
     context.font = "600 40px system-ui, sans-serif";
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.fillText(label, 128, 54);
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
+    context.fillText(words, 128, 54, 226);
+    texture.needsUpdate = true;
+  };
+  paint(label);
   const material = new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
   const mesh = new Mesh(new PlaneGeometry(0.088, 0.036), material);
   mesh.name = `Station.NavButton:${id}`;
@@ -682,7 +696,7 @@ const navButtons: NavButton[] = ([
   halo.position.set(mesh.position.x, mesh.position.y, 0.004);
   halo.renderOrder = 20;
   panel.add(halo);
-  return { id, label, mesh, material, enabled: true, glow, pressedUntil: 0, near: 0 };
+  return { id, label, mesh, material, enabled: true, glow, pressedUntil: 0, near: 0, paint };
 });
 // The fingertip's ring on the panel: shown within 10 cm of the panel's face, over it.
 const fingerRingMaterial = new MeshBasicMaterial({ color: "#7fe3ff", transparent: true, opacity: 0, depthWrite: false, depthTest: false, side: DoubleSide });
@@ -769,7 +783,9 @@ function pokeNavButtons(): void {
 function refreshNavButtons(): void {
   for (const button of navButtons) {
     button.enabled = button.id === "legend" || button.id === "help" ? true : button.id === "back" ? nav.canGoBack()
-      : button.id === "station" ? nav.focus() !== "station" : nav.focus() !== "earth" || nav.home();
+      : button.id === "station" ? nav.focus() !== "station" : true;
+    // Already at the Earth, its button goes on to the Earth and the Moon together.
+    if (button.id === "earth") button.paint(nav.focus() === "earth" && !nav.home() ? "Terre–Lune" : "Terre");
     button.material.opacity = button.enabled ? 1 : 0.3;
   }
 }
@@ -786,7 +802,12 @@ function pressNavButton(id: NavButton["id"] | "home"): boolean {
     if (screen.shown() === "legend") closeSatellite(); else openLegend("api");
     return true;
   }
-  return nav.focusEarth(rig.position);
+  return nav.focus() === "earth" && !nav.home() ? focusEarthMoon() : nav.focusEarth(rig.position);
+}
+/** Back off until the Earth and the Moon are both in view, at their true distance. */
+function focusEarthMoon(): boolean {
+  refreshNavTargets();
+  return nav.focusSystem();
 }
 
 // ---------------------------------------------------------------- state
@@ -1168,8 +1189,54 @@ function openModule(id: string, by: XRHandedness | "api"): boolean {
 }
 
 /** The ISS's card: where it is now, and how old its elements are. */
+/** The ISS's next passes over home, searched a few positions per frame (iss-passes.ts). */
+let issPasses: NextPasses | null = null;
+let issPassSearch: { record: ReturnType<typeof iss.record>; steps: ReturnType<typeof searchPasses> } | null = null;
+let issPassRecord: ReturnType<typeof iss.record> = null;
+function searchIssPasses(): void {
+  const record = iss.record();
+  if (!record) { issPasses = null; issPassSearch = issPassRecord = null; return; }
+  if (!issPassSearch || issPassSearch.record !== record) {
+    const nowMs = now().getTime();
+    const over = [issPasses?.next?.set.atMs, issPasses?.nextVisible?.visible?.end.atMs].some((end) => end !== undefined && end < nowMs);
+    if (record === issPassRecord && issPasses && !over && nowMs - issPasses.fromMs < 6 * 3_600_000 && nowMs >= issPasses.fromMs) return;
+    if (record !== issPassRecord) issPasses = null;
+    issPassSearch = { record, steps: searchPasses(record, HOME, nowMs) };
+  }
+  // At most a millisecond of each frame: the headset has eleven for everything.
+  const until = performance.now() + 1;
+  do {
+    const step = issPassSearch.steps.next();
+    if (!step.done) continue;
+    issPasses = step.value;
+    issPassRecord = record;
+    issPassSearch = null;
+    if (screen.shown() === "iss") screen.openCard("iss", issCard());
+    return;
+  } while (performance.now() < until);
+}
+
+function openEarthMoonCard(): void {
+  const { distanceKm, earths } = earthMoon.reading();
+  screen.openCard("earth-moon", {
+    title: "La Terre et la Lune",
+    status: "À l'échelle : tailles et distance vraies",
+    colour: "#8fb4ff",
+    lines: [
+      `Entre elles, en ce moment : ${distanceKm.toLocaleString("fr-CA")} km`,
+      `${earths} Terres tiendraient entre les deux : un point chacune`,
+      "La Lune fait un peu plus du quart de la Terre",
+      `Sa lumière met ${(distanceKm / 299_792).toLocaleString("fr-CA", { maximumFractionDigits: 1 })} s à nous arriver`,
+      "Partout ailleurs, la Lune est rapprochée",
+    ],
+  });
+  screenHeldBy = "api";
+}
+
 function issCard(): ScreenCard {
   const reading = iss.reading();
+  const away = reading.latDeg === null || reading.lonDeg === null ? "–"
+    : `${(Math.round(groundDistanceKm({ latDeg: reading.latDeg, lonDeg: reading.lonDeg }, HOME) / 10) * 10).toLocaleString("fr-CA")} km`;
   const lat = reading.latDeg === null ? "–" : `${Math.abs(reading.latDeg).toFixed(1)}° ${reading.latDeg >= 0 ? "N" : "S"}`;
   const lon = reading.lonDeg === null ? "–" : `${Math.abs(reading.lonDeg).toFixed(1)}° ${reading.lonDeg >= 0 ? "E" : "O"}`;
   return {
@@ -1177,10 +1244,10 @@ function issCard(): ScreenCard {
     status: reading.status === "fresh" ? "Position calculée (SGP4)" : reading.status === "stale" ? "Éléments périmés" : "Sans éléments",
     colour: reading.status === "fresh" ? "#ffd27a" : "#8e98ad",
     lines: [
-      `Au-dessus de ${lat}, ${lon}`,
-      `Altitude : ${reading.altKm ?? "–"} km (dessinée ×3)`,
-      `Éléments du ${reading.epoch ? reading.epoch.slice(0, 16).replace("T", " ") : "–"} UTC (${reading.ageHours ?? "–"} h)`,
-      "Source : Celestrak via specialblend.ca",
+      `Au-dessus de ${lat}, ${lon} · à ${away} d'ici`,
+      `Altitude ${reading.altKm ?? "–"} km (dessinée ×3) · ${reading.speedKmh?.toLocaleString("fr-CA") ?? "–"} km/h`,
+      ...(reading.latDeg === null ? [] : passLines(issPasses, now().getTime())),
+      `Si le ciel est clair · éléments d'il y a ${reading.ageHours?.toLocaleString("fr-CA") ?? "–"} h`,
     ],
   };
 }
@@ -1198,6 +1265,7 @@ function screenSubject(id: string): Vector3 | null {
   if (id === "station") return station.group.getWorldPosition(new Vector3());
   if (id.startsWith("dock")) return dock.positionOf(id);
   if (id.startsWith("ribbon:")) return table.targets().find((target) => target.id === id.slice(7))?.position ?? null;
+  if (id === "earth-moon") return navInputs.system.centre.clone();
   if (id === "legend" || id === "help") return nav.focus() === "station" ? station.group.getWorldPosition(new Vector3()) : earthCentre.clone();
   return satellites.targets().find((target) => target.id === id)?.position ?? null;
 }
@@ -1650,7 +1718,7 @@ const MOVE_GAIN_PER_METRE = 0.35;
 const MOVE_GAIN_MIN = 1;
 const MOVE_LIMIT_SPANS = 3; // The view never wanders further than this from the fleet's centre.
 /** The same limit around the other subjects, in metres. */
-const MOVE_LIMIT_METRES = { earth: EARTH_RADIUS * 2, iss: 12, home: 12 } as const;
+const MOVE_LIMIT_METRES = { earth: EARTH_RADIUS * 2, iss: 12, home: 12, system: EARTH_RADIUS * 12 } as const;
 const MOVE_DEPTH_BOOST = 3; // Toward and away goes three times further than sideways (24 Dec).
 const GESTURE_HELP = [
   "Pincer sans bouger : la fiche de l'objet",
@@ -1791,6 +1859,7 @@ function applyHolds(seconds: number): void {
   for (const hold of holds.values()) hold.last.copy(hold.smooth);
 }
 
+let lastFocus = nav.focus();
 function frame(time: number, xrFrame?: XRFrame): void {
   const nowMs = performance.now();
   const seconds = Math.min(0.1, (nowMs - previous) / 1000);
@@ -1839,14 +1908,21 @@ function frame(time: number, xrFrame?: XRFrame): void {
     } else {
       camera.position.set(0, 0, 0);
       const focusPoint = pose.focus === "station" ? stationPoint : pose.focus === "iss" && navInputs.issCentre ? navInputs.issCentre
-        : pose.focus === "home" && navInputs.homeCentre ? navInputs.homeCentre : pose.home ? DESK_MOON_TARGET : earthCentre;
+        : pose.focus === "home" && navInputs.homeCentre ? navInputs.homeCentre : pose.focus === "system" ? navInputs.system.centre : pose.home ? DESK_MOON_TARGET : earthCentre;
       camera.lookAt(pose.focus === "station" || pose.home ? focusPoint : lookPoint.copy(focusPoint).add(pivotOffset));
     }
   }
   veilMaterial.uniforms.amount.value = Math.max(black, pose.fade);
   veilMaterial.uniforms.centre.value = black > pose.fade ? 1 : 0.12;
   veil.visible = veilMaterial.uniforms.amount.value > 0.002;
-  beacon.visible = !pose.home || pose.moving;
+  // Backing off from the Earth, the true Moon takes over from the near one and the fleet goes.
+  const farShare = earthMoon.share(pose.position);
+  earthMoon.setShare(farShare);
+  moonBall.setOpacity(1 - farShare);
+  orbit.visible = farShare < 0.5;
+  // The Sun's disc stays in its direction, never a lamp standing between the eye and the Earth.
+  sun.group.position.copy(sunNow).multiplyScalar(700).addScaledVector(pose.position, farShare);
+  beacon.visible = (!pose.home || pose.moving) && farShare < 0.5;
   // The beacon keeps a readable size from afar: about two degrees of view wherever the eye is.
   beacon.scale.setScalar(Math.min(60, Math.max(1, pose.position.distanceTo(beacon.position) / 6)));
   camera.getWorldPosition(viewerPoint);
@@ -1879,6 +1955,13 @@ function frame(time: number, xrFrame?: XRFrame): void {
     if (subject) screen.place(subject, camera, pinAt, nav.moving()); else closeSatellite();
   }
   updateHighlights();
+  if (iss.reading().latDeg !== null) searchIssPasses();
+  // The pair's card comes with the view, and leaves with it.
+  if (pose.focus !== lastFocus) {
+    if (pose.focus === "system") openEarthMoonCard();
+    else if (screen.shown() === "earth-moon") closeSatellite();
+    lastFocus = pose.focus;
+  }
 
   for (const pulse of pulses) {
     if (pulse.age >= 1) continue;
@@ -1902,6 +1985,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
     iss.setSelected(nav.focus() === "iss" || screen.shown() === "iss");
     iss.update(now().getTime(), orientation);
     iss.setTagVisible(nav.focus() !== "iss"); // Up close, its card says it all.
+    if (screen.shown() === "iss") screen.openCard("iss", issCard()); // It moves 7.7 km each second.
   }
 
   panelTimer -= seconds;
@@ -1961,6 +2045,8 @@ declare global {
       orbit(yaw: number, pitch: number): void;
       /** Make the Earth the focus. */
       focusEarth(): boolean;
+      /** Back off until the Earth and the Moon are both in view, at their true distance. */
+      focusEarthMoon(): boolean;
       zoom(factor: number): void;
       move(right: number, up: number, forward: number): boolean;
       /** A made-up pinching hand sliding from one point to another (metres, from the head), as the gestures read it. */
@@ -2021,7 +2107,8 @@ window.graphysxStation = {
     holds: holds.size,
     clouds: { ...cloudState },
     sky: realSky.summary(),
-    iss: { ...iss.reading(), world: iss.worldPosition() },
+    iss: { ...iss.reading(), world: iss.worldPosition(), passes: issPasses },
+    earthMoon: earthMoon.reading(),
     scale: { earthRadius: EARTH_RADIUS, earthDistance: EARTH_DISTANCE, moonRadius: Number(MOON_RADIUS.toFixed(3)), stationSpan: STATION_SPAN },
     demo,
   }),
@@ -2043,6 +2130,7 @@ window.graphysxStation = {
   legend: () => pressNavButton("legend"),
   help: () => pressNavButton("help"),
   focusIss: () => { refreshNavTargets(); return !!navInputs.issCentre && nav.focusIss(rig.position, navInputs.issCentre) && openIssCard("api"); },
+  focusEarthMoon,
   focusHome: () => { refreshNavTargets(); return !!navInputs.homeCentre && nav.focusHome(navInputs.homeCentre); },
   closeSatellite,
   pulseSatellite: (id) => satellites.pulse(id),

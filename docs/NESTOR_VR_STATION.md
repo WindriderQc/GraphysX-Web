@@ -45,7 +45,13 @@ Every reading is refused whole when it does not fit its contract; nothing absent
   planets (Mercury included, #332), the NASA SVS 2020 Milky Way (4K) turned with the stars and centred on the eye.
 - **Earth** (`earth.ts`): NASA Blue Marble December 8K day, Black Marble 2016 4K night lights
   (recovered SBQC maps as fallback), clouds, home marker, real sun; 100 m from the seat (#333). **Moon** 4K NASA (`moon-4k.jpg`).
-  **ISS** (`iss.ts`): orbit, ground track with 10-minute marks when selected.
+  **ISS** (`iss.ts`): orbit, ground track with 10-minute marks when selected. Its card gives the
+  altitude, the speed, the distance from home, the next pass over home and the next one visible to
+  the naked eye. `iss-passes.ts` ports the rules of AgentX's `iss_passes`, searched over 72 h in
+  slices of 1 ms per frame.
+- **Earth and Moon at true proportion** (`earth-moon.ts`, `moon-position.ts`): « Terre », pressed again
+  at the Earth, steps back far enough to see both, with one dot per Earth in between; zooming out past the Earth's limit leads there
+  too. Everywhere else the Moon is drawn closer.
 - **Fleet** (`station-model.ts`): one station per machine — UGFrank (cube crown, centre), UGAlien
   (diamond, observer's right), UGBrutal (collar, observer's left). They stand in depth: UGFrank
   forward, UGAlien at the back, the great clock behind them all. One reactor per GPU, in a nacelle
@@ -145,8 +151,7 @@ The relay of the Milky Way and of the 8K/4K Earth maps is served since 24 Dec (A
 - To confirm in the headset: one role per hand (gains, tipping over the poles), the pinch that holds,
   the hand that stays whole.
 - To confirm in the headset: the fleet in depth, the remodelled stations, the links of light.
-- Richer ISS card, an Earth-Moon view at true proportion, a current service map, a link to the
-  station from the GraphysX home page.
+- To confirm in the headset: the ISS card (legible lines), the Earth-Moon view and its button.
 - Table and dock: overlapping labels, unclear words, « Envoyer à mon écran » does not exist; the
   headset reception (V3D-D1) is still to be done, 90 frames per second included.
 - To confirm: going from one pod to the next (#332), 8K Earth memory on the Quest.

@@ -67,6 +67,7 @@ export function createSatelliteScreen(): SatelliteScreen {
   // it opens, with a leader line to its subject.
   let pinnedFor: string | null = null;
   const pinnedDirection = new Vector3();
+  let wasTravelling = false;
   const lineGeometry = new BufferGeometry();
   lineGeometry.setAttribute("position", new Float32BufferAttribute(new Float32Array(6), 3));
   const lineMaterial = new LineBasicMaterial({ color: "#9fc2ff", transparent: true, opacity: 0.7, depthTest: false });
@@ -160,7 +161,11 @@ export function createSatelliteScreen(): SatelliteScreen {
       // Placed once per card, and again only when its subject has drifted far from where it was.
       // D1 check, 22 December: "ISS" opens its card as the jump starts; pinned there, the card
       // stayed behind at the seat while the eye flew to the ISS.
-      if (travelling || pinnedFor !== current || toCamera.dot(pinnedDirection) < Math.cos(0.7)) {
+      // 24 December: the frame of arrival pins once more. With slow frames, the last pin of the jump
+      // was a step behind the eye, and the card ended at the edge of the view.
+      const arrived = wasTravelling && !travelling;
+      wasTravelling = travelling;
+      if (travelling || arrived || pinnedFor !== current || toCamera.dot(pinnedDirection) < Math.cos(0.7)) {
         pinnedFor = current;
         pinnedDirection.copy(toCamera);
         if (pinAt) {
