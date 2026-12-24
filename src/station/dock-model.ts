@@ -244,7 +244,8 @@ export function createDockModel(): DockModel {
   });
 
   // ---- the sas: alone, and only what waits for a human
-  const sasFrame = new LineSegments(keep(new BufferGeometry()), own(new LineBasicMaterial({ color: "#ffd27a", transparent: true, opacity: 0.8 })));
+  const sasFrameMaterial = own(new LineBasicMaterial({ color: "#ffd27a", transparent: true, opacity: 0.8 }));
+  const sasFrame = new LineSegments(keep(new BufferGeometry()), sasFrameMaterial);
   {
     const x0 = 0.36, x1 = 0.62, z0 = -0.11, z1 = 0.3;
     sasFrame.geometry.setAttribute("position", new Float32BufferAttribute([
@@ -346,7 +347,8 @@ export function createDockModel(): DockModel {
   });
   const laneGeometry = keep(new BufferGeometry());
   laneGeometry.setAttribute("position", new Float32BufferAttribute([...laneStart.toArray(), ...REACTOR_LOCAL.toArray()], 3));
-  const lane = new LineSegments(laneGeometry, own(new LineBasicMaterial({ color: "#5b78b0", transparent: true, opacity: 0.5 })));
+  const laneMaterial = own(new LineBasicMaterial({ color: "#5b78b0", transparent: true, opacity: 0.5 }));
+  const lane = new LineSegments(laneGeometry, laneMaterial);
   group.add(lane);
 
   // ---- the sign: what a glance reads
@@ -400,6 +402,8 @@ export function createDockModel(): DockModel {
     for (const material of [queuedMaterial, archivedMaterial, runningMaterial, tankerMaterial, ...Object.values(sasMaterials)]) setTone(material, grey, "#ffffff");
     setTone(armMaterial, grey, "#c8d2e4");
     setTone(latticeMaterial, grey, "#7d8fb4");
+    setTone(sasFrameMaterial, grey, "#ffd27a");
+    setTone(laneMaterial, grey, "#5b78b0");
     targets.set("dock", { kind: "dock", name: "Le quai · Coding Team", local: new Vector3(0, 0, 0.05), size: 0.6 });
 
     const waiting = dock?.waitingCount ?? 0;

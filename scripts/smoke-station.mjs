@@ -409,8 +409,30 @@ try {
     const data = url.pathname + url.search === feed ? [{ payload: { noradId: "25544", tle1, tle2 } }] : [];
     return route.fulfill({ json: { status: "success", data } });
   });
+  // V3D-C3: with ?live=core the dock reads the work cockpit's projection on the same origin.
+  const dockAnswer = {
+    state: "read", checkedAt: "2026-12-20T23:29:59.000Z", observedAt: new Date().toISOString(),
+    counts: { queued: 5, in_progress: 0, review: 13, blocked: 17, done: 154 },
+    piles: [{ epic: "Station", count: 3 }, { epic: "", count: 2 }], waitingCount: 1,
+    waiting: [{ pipelineId: "1056", title: "Identifier la cible de test manquante", status: "review", epic: "Station", priority: 1, attempts: 1, startedAt: null,
+      nextAction: { code: "human_review", actor: "human", attention: true, rank: 1, tone: "review", label: "Human review required · Coding Team receipt present", detail: "Receipt present.", action: "Read the dossier.", reference: "/pipeline?task=1056", lastEvidenceAt: "2026-12-10T12:00:00.000Z" } }],
+    archived: 29, running: [], delivered: { count: 154, recent: [] }, heavyWork: null,
+    executors: { checkedAt: "2026-12-20T23:29:59.000Z", executors: [{ id: "ugalien-opencode", label: "UGAlien", capacity: 1, enabled: true, acceptNewWork: true }] },
+  };
+  await page.route(`${origin}/owner/work/data/dock`, (route) => route.fulfill({ json: dockAnswer }));
   await page.goto(`${BASE}station.html?live=core&at=2026-12-20T23:30:00Z`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => !!window.graphysxStation?.state().iss.world);
+  await page.waitForFunction(() => window.graphysxStation.state().dock.status === "available", null, { timeout: SMOKE_TIMEOUT });
+  const liveDock = await page.evaluate(() => window.graphysxStation.state().dock);
+  assert.deepEqual(liveDock.sas, ["1056"], "the sas equals Core's");
+  assert.equal(liveDock.waitingCount, 1);
+  assert.equal(liveDock.demo, false);
+  assert.equal(liveDock.archived, 29);
+  // Core saying it could not read is silence: the last reading stays, then turns grey.
+  assert.equal(await page.evaluate(() => window.graphysxStation.setDockState({ state: "unavailable", reason: "timeout" })), false);
+  assert.equal(await page.evaluate(() => window.graphysxStation.setDockState(null)), true);
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().dock.status), "available", "silence keeps the last reading until it expires");
+  out.liveDock = liveDock;
   out.coreIss = await page.evaluate(() => window.graphysxStation.state().iss);
   assert.equal(out.coreIss.epoch, issNow.epoch);
   assert.equal(out.coreIss.status, "fresh");
