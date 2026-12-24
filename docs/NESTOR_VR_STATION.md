@@ -39,6 +39,17 @@ Core every 10 s), `?at=<ISO>` (frozen scene time for the sky), `?iss=0` (no ISS 
 
 Every reading is refused whole when it does not fit its contract; nothing absent is shown healthy.
 
+## The arrival (`station-entry.ts`)
+
+Out of black, the whole scene from beyond the Earth, on its night side: city lights, the Sun coming
+out from behind the limb, the real Milky Way past it, and on the left the Moon with the fleet
+beside it. After 5 s the eye flies round to the seat in 9 s; the satellites, then the table, light up
+as it sits down. The view turns about 130 degrees in all, never faster than 27 a second (tested), with the edges
+darkened. It plays when the page opens and again on entering the headset. Any gesture after the
+first second, or a jump, cuts it short. No flight with `?intro=0`, `?motion=reduced` or the system's
+reduced motion. How bright the Milky Way is there depends on the season: its centre stands behind
+the Sun in December, on the other side of the sky in June.
+
 ## The scene
 
 - **Sky** (`sky.ts`, `celestial.ts`, `sun-position.ts`): 63 real named stars, constellations,
