@@ -118,6 +118,14 @@ export function pickByAngle(origin: Vector3, direction: Vector3, candidates: rea
   return best;
 }
 
+/** How far the surface of a ball the gaze falls on is, or null when the gaze passes beside it. */
+export function gazeHitsBall(origin: Vector3, direction: Vector3, ball: { centre: Vector3; radius: number }): number | null {
+  const to = ball.centre.clone().sub(origin);
+  const distance = to.length();
+  if (distance <= ball.radius) return null;
+  return to.angleTo(direction) <= Math.asin(ball.radius / distance) ? distance - ball.radius : null;
+}
+
 /** Ease in and out (smoothstep), for the dive and the entry. */
 export function ease(t: number): number {
   const x = Math.min(1, Math.max(0, t));

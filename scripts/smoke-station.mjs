@@ -531,6 +531,24 @@ try {
   assert.equal(seat.table.dock.waiting, seat.dock.waitingCount);
   const htmlRibbon = await page.evaluate(() => [...document.querySelectorAll("#dock-ribbon button span:last-child")].map((words) => words.textContent));
   assert.deepEqual(htmlRibbon, seat.table.ribbon, "on a screen the ribbon is an HTML list with the same entries");
+  // 24 Dec, live test: from the seat both hands turned about the Earth, 100 m away, whatever the eyes
+  // were on. They turn about what is looked at, and choosing it moves nothing.
+  const machine = await page.evaluate(() => window.graphysxStation.modulePosition("ugfrank"));
+  assert.equal(await page.evaluate((to) => window.graphysxStation.lookToward(to), machine), true);
+  await page.waitForFunction(() => window.graphysxStation.state().nav.focus === "station", null, { timeout: SMOKE_TIMEOUT });
+  await page.waitForTimeout(300);
+  const looking = await page.evaluate(() => window.graphysxStation.state());
+  assert.deepEqual([looking.eye, looking.nav.moving, looking.facing.tilt], [[0, 0, 0], false, 0]);
+  assert.ok(Math.abs(looking.facing.yaw) < 1e-9, "the view did not turn");
+  const span = (state) => Math.hypot(...state.eye.map((value, index) => value - machine[index]));
+  assert.ok(Math.abs(looking.nav.distance - span(looking)) < 0.01, `turning about the machine ${JSON.stringify(looking.nav)}`);
+  assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.2, -0.2, -0.4], [-0.173, -0.2, -0.3]) && window.graphysxStation.dragHand("right", [0.2, -0.2, -0.4], [0.173, -0.2, -0.5])), true);
+  await page.waitForFunction(() => window.graphysxStation.state().holds === 0, null, { timeout: SMOKE_TIMEOUT });
+  const round = await page.evaluate(() => window.graphysxStation.state());
+  assert.ok(Math.hypot(...round.eye) > 2, `the eye went round it (${round.eye})`); // The pair turned 30 degrees, its spread unchanged.
+  assert.ok(Math.abs(span(round) - span(looking)) < 0.01, "at the same distance");
+  assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
+  await page.waitForFunction(() => window.graphysxStation.state().nav.home && !window.graphysxStation.state().nav.moving, null, { timeout: SMOKE_TIMEOUT });
   await page.screenshot({ path: path.join(ART, "station-table.png") });
   // A pinch on the station maquette lifts it; a pinch on a ribbon entry opens that decision's fiche.
   const tableTargets = await page.evaluate(() => window.graphysxStation.tableTargets());

@@ -120,13 +120,17 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
 | Pinch without moving, on an object | Its fiche (card facing the eye) |
 | Left hand, pinch and slide | Moves the view on every axis, around any subject: sideways, up-down, pull/push = forward/back; scales with distance (10 cm slide the subject about 4 degrees). Around the fleet, at most 3 fleet spans; around the Earth, the ISS or home, pull/push changes the distance |
 | Right hand, pinch and slide | Turns around what is looked at, sideways and up-down at once, nearly over the poles; past 43 degrees of height the rig tips (never rolls) so the subject stays ahead |
-| Two hands, spread or close (or pull both) | Zoom |
-| Two hands, turned like a wheel lying flat | Turns around the subject |
+| Two hands, spread or close (or pull both) | Zoom, toward what the eyes are on |
+| Two hands, turned like a wheel lying flat | Turns around what the eyes are on |
 | Two hands, both up or down | Tips over or under the subject |
 | Two hands, both sideways | Slides the view |
 | Push past the limit of the ISS or home | Steps back to the whole Earth |
 | Grab an object and pull | Brings it closer (reframes on it); 20 cm of pull bring it about twice closer |
 | Palm toward the eyes, still, 0.25 s | Meta system gesture (not a pinch) |
+
+With both hands the centre is what the eyes are on as the gesture starts, until the hands let go
+(`turnAboutGaze`): a part of the fleet, the globe or the Moon the gaze falls on, the fleet at large,
+else a point straight ahead as far away as the fleet. Choosing it moves neither the eye nor its heading.
 
 A slow hand (under 5 cm a second) moves the view a little under half as much as a frank one (30 cm a second
 and up), for every gesture above (`handPrecision`).

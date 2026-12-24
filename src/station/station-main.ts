@@ -60,7 +60,7 @@ import { demoGpus, demoOrbits } from "./station-demo";
 import { createSatelliteScreen, type ScreenCard } from "./satellite-screen";
 import { clearFacing, createNavigator } from "./station-nav";
 import { behindEarth, createEntry, ENTRY_HOLD_SECONDS, ENTRY_SECONDS } from "./station-entry";
-import { ease, holdRole, handPrecision, pairMotion, palmFacesHead, pickByAngle, yawDelta, type AimCandidate } from "./station-gestures";
+import { ease, gazeHitsBall, holdRole, handPrecision, pairMotion, palmFacesHead, pickByAngle, yawDelta, type AimCandidate } from "./station-gestures";
 import { createEcosystemLiveState } from "../ecosystem-live-state";
 import { parseHostInventory, sampleInventory, stackCard, type HostInventory } from "./inventory";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
@@ -793,12 +793,14 @@ function pokeNavButtons(): void {
   }
   showGlows();
 }
+/** The whole Earth is framed: its button then goes on to the Earth and the Moon together. */
+function atEarth(): boolean { return nav.focus() === "earth" && !nav.home() && !nav.looking(); }
 function refreshNavButtons(): void {
   for (const button of navButtons) {
     button.enabled = button.id === "legend" || button.id === "help" ? true : button.id === "back" ? nav.canGoBack()
-      : button.id === "station" ? nav.focus() !== "station" : true;
+      : button.id === "station" ? nav.focus() !== "station" || nav.looking() : true;
     // Already at the Earth, its button goes on to the Earth and the Moon together.
-    if (button.id === "earth") button.paint(nav.focus() === "earth" && !nav.home() ? "Terre–Lune" : "Terre");
+    if (button.id === "earth") button.paint(atEarth() ? "Terre–Lune" : "Terre");
     button.material.opacity = button.enabled ? 1 : 0.3;
   }
 }
@@ -815,7 +817,7 @@ function pressNavButton(id: NavButton["id"] | "home"): boolean {
     if (screen.shown() === "legend") closeSatellite(); else openLegend("api");
     return true;
   }
-  return nav.focus() === "earth" && !nav.home() ? focusEarthMoon() : nav.focusEarth(rig.position);
+  return atEarth() ? focusEarthMoon() : nav.focusEarth(rig.position);
 }
 /** Back off until the Earth and the Moon are both in view, at their true distance. */
 function focusEarthMoon(): boolean {
@@ -1762,9 +1764,11 @@ const GESTURE_HELP = [
 ];
 /** Slide the point the view turns about, and the eye with it, within its subject's limit. */
 function slidePivot(delta: Vector3, gain: number): void {
+  const before = pivotOffset.length();
   pivotOffset.addScaledVector(delta, gain);
   const focus = nav.focus();
-  const limit = focus === "station" ? STATION_SPAN * MOVE_LIMIT_SPANS : MOVE_LIMIT_METRES[focus];
+  // A gaze may have chosen a point beyond the limit: it can only come back from there.
+  const limit = Math.max(before, focus === "station" ? STATION_SPAN * MOVE_LIMIT_SPANS : MOVE_LIMIT_METRES[focus]);
   if (pivotOffset.length() > limit) pivotOffset.setLength(limit);
 }
 /** Move the view around the fleet (metres, along the view: right, up, forward), as a hand would. */
@@ -1812,6 +1816,50 @@ function turnWithHand(hold: Hold, precision: number): void {
   const ramp = Math.min(1, hold.travel / RAMP_METRES) * precision;
   nav.orbit(sideways * ORBIT_GAIN * ramp, -rise * ORBIT_GAIN_VERTICAL * ramp);
 }
+/** Radians round the gaze where a part of the fleet counts as looked at: before the sky, before a globe. */
+const GAZE_CONE = { sky: 0.2, globe: 0.09 };
+const FLEET_CONE = 0.45;
+/**
+ * Turn about what these eyes look at (24 Dec, live test: "the two-hand rotation is no longer on what
+ * we are looking at right now; its centre is the furthest point": from the seat the subject was the
+ * Earth, 100 m away, whatever the eyes were on). In order: a part of the fleet, the globe or the
+ * Moon the gaze falls on, the fleet at large, else a point straight ahead as far as the fleet is.
+ */
+function turnAboutGaze(origin: Vector3, direction: Vector3): boolean {
+  // Out by the Earth and the Moon at their true distance, the pair is the subject.
+  if (nav.moving() || nav.focus() === "system" || earthMoon.share(rig.position) > 0.01) return false;
+  const fleet = fleetAim().clone();
+  const ground = gazeHitsBall(origin, direction, { centre: earthCentre, radius: EARTH_RADIUS });
+  const moon = gazeHitsBall(origin, direction, { centre: MOON_CENTRE, radius: MOON_RADIUS });
+  const wall = Math.min(ground ?? Infinity, moon ?? Infinity);
+  // The real ISS and home are subjects of their own, right by the globe: looked at, they stay so.
+  const own = nav.focus() === "iss" ? navInputs.issCentre : nav.focus() === "home" ? navInputs.homeCentre : null;
+  if (own && own.clone().add(pivotOffset).sub(origin).angleTo(direction) < FLEET_CONE) return false;
+  const maxAngle = wall < Infinity ? GAZE_CONE.globe : GAZE_CONE.sky;
+  const parts: AimCandidate[] = [];
+  const add = (position: Vector3) => { if (origin.distanceTo(position) < wall) parts.push({ position, maxAngle }); };
+  for (const id of station.moduleIds) {
+    const anchor = station.anchorOf(id);
+    if (anchor && shownInWorld(anchor)) add(anchor.getWorldPosition(new Vector3()));
+  }
+  const pier = dock.positionOf("dock");
+  if (pier) add(pier);
+  const part = pickByAngle(origin, direction, parts);
+  let kind: "station" | "earth" = "station";
+  let point: Vector3;
+  if (part >= 0) point = parts[part].position.clone();
+  else if (ground !== null && ground === wall) { kind = "earth"; point = earthCentre.clone(); }
+  else if (moon !== null) point = MOON_CENTRE.clone();
+  else if (fleet.clone().sub(origin).angleTo(direction) < FLEET_CONE) point = fleet;
+  else point = origin.clone().addScaledVector(direction, Math.min(30, Math.max(1.5, origin.distanceTo(fleet))));
+  if (!nav.turnAbout(kind, point)) return false;
+  pivotOffset.copy(point).sub(kind === "earth" ? earthCentre : fleet);
+  pivotFocus = kind; // The frame loop drops an offset whose subject has just changed.
+  return true;
+}
+const gazeFrom = new Vector3();
+const gazeAlong = new Vector3();
+
 /**
  * Both hands: spread them or pull them in to come closer, turn the pair like a wheel lying flat to
  * turn around, raise or lower both to tip over or under, move both sideways to slide.
@@ -1819,11 +1867,17 @@ function turnWithHand(hold: Hold, precision: number): void {
 function navigateWithBoth(left: Hold, right: Hold, precision: number): void {
   const now = pairMotion(left.last, right.last, left.smooth, right.smooth, headPoint);
   twoHands ??= { spread: { travel: 0, on: false }, pull: { travel: 0, on: false }, twist: { travel: 0, on: false }, rise: { travel: 0, on: false }, side: { travel: 0, on: false } };
+  const started = Object.values(twoHands).some((state) => state.on);
   for (const part of Object.keys(TWO_HAND_START) as TwoHandPart[]) {
     const state = twoHands[part];
     state.travel += now[part];
     if (Math.abs(state.travel) >= TWO_HAND_START[part]) state.on = true;
     if (!state.on) now[part] = 0;
+  }
+  // The gesture's centre is what the eyes are on as it starts, until the hands let go. On a screen
+  // the camera always faces the subject already.
+  if (!started && renderer.xr.isPresenting && Object.values(twoHands).some((state) => state.on)) {
+    turnAboutGaze(camera.getWorldPosition(gazeFrom), camera.getWorldDirection(gazeAlong));
   }
   nav.zoom(Math.exp((now.spread * SPREAD_GAIN + now.pull * PULL_GAIN) * precision));
   nav.orbit(-now.twist * ORBIT_GAIN * precision, -now.rise * ORBIT_GAIN_VERTICAL * precision);
@@ -2130,6 +2184,8 @@ declare global {
       zoom(factor: number): void;
       move(right: number, up: number, forward: number): boolean;
       /** A made-up pinching hand sliding from one point to another (metres, from the head), as the gestures read it. */
+      /** What both hands do in the headset as they start: turn about what is seen in this direction (world). */
+      lookToward(direction: [number, number, number]): boolean;
       dragHand(handedness: "left" | "right", from: [number, number, number], to: [number, number, number], seconds?: number): boolean;
       /** Open a satellite's screen (as a held pinch would), or close it. */
       openSatellite(id: string): boolean;
@@ -2180,6 +2236,7 @@ window.graphysxStation = {
     table: table.summary(),
     nav: nav.snapshot(),
     eye: rig.position.toArray().map((value) => Number(value.toFixed(3))),
+    facing: { yaw: rig.rotation.y, tilt: rig.rotation.x },
     pivot: pivotOffset.toArray().map((value) => Number(value.toFixed(3))),
     intro: Number((introElapsed / INTRO_SECONDS).toFixed(3)),
     screen: screen.shown(),
@@ -2203,6 +2260,7 @@ window.graphysxStation = {
   zoom: (factor) => nav.zoom(factor),
   move: moveView,
   dragHand,
+  lookToward: (direction) => turnAboutGaze(rig.position.clone(), new Vector3(...direction).normalize()),
   openSatellite: (id) => openSatellite(id, "api"),
   openModule: (id) => openModule(id, "api"),
   modulePosition: (id) => station.anchorOf(id)?.getWorldPosition(new Vector3()).toArray() ?? null,
