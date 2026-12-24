@@ -123,7 +123,8 @@ scene.add(sun.group);
 // 3.4 m model, made to be looked at and reached.
 const SKY_SCALE = 7.5;
 const EARTH_RADIUS = 3.2 * SKY_SCALE;
-const EARTH_DISTANCE = 126;
+// 24 Dec: "the Moon-Earth-station view from the seat is superb; it could be closer to the Earth".
+const EARTH_DISTANCE = 100;
 /** The closest the eye comes to the Moon's surface (metres). */
 const MOON_CLEARANCE = 1.2;
 const MOON_RADIUS = EARTH_RADIUS * 0.273;
@@ -184,7 +185,7 @@ const STATION_FACE = clearFacing({
   station: STATION_PARKING,
   seat: new Vector3(),
   bodies: [{ centre: earth.group.position, radius: EARTH_RADIUS }, { centre: MOON_CENTRE, radius: MOON_RADIUS }],
-  maxOffSeat: (40 * Math.PI) / 180,
+  maxOffSeat: (58 * Math.PI) / 180, // 24 Dec: the Moon in a corner of the station view, not half of it.
 }).face;
 const orbit = new Group();
 orbit.name = "Station.Parking";
@@ -304,7 +305,7 @@ function frameDock(): boolean {
   const at = dock.positionOf("dock");
   if (!at) return false;
   station.group.getWorldPosition(stationCentre);
-  pivotOffset.copy(at).sub(stationCentre);
+  pivotOffset.copy(at).sub(fleetAim());
   if (nav.reframe(rig.position, at)) nav.zoom(rig.position.distanceTo(at) / DOCK_VIEW_METRES);
   return true;
 }
@@ -511,6 +512,15 @@ const homeLight = earth.globe.getObjectByName("Station.HomeLight");
 /** Where the view orbits around the station: its centre, or a point a grab chose (pivotOffset). */
 const pivotOffset = new Vector3();
 const navCentre = new Vector3();
+const fleetUp = new Vector3();
+const STATION_AIM_LIFT = 0.7; // Metres above the fleet's centre, toward the clock's top.
+const fleetAimPoint = new Vector3();
+/** Where the resting view aims: above the fleet's centre. Grab and pick pivots are offsets from it. */
+function fleetAim(): Vector3 {
+  station.group.getWorldPosition(fleetAimPoint);
+  fleetUp.set(0, 0, 1).transformDirection(station.group.matrixWorld);
+  return fleetAimPoint.addScaledVector(fleetUp, STATION_AIM_LIFT);
+}
 const navInputs: { stationCentre: Vector3; issCentre: Vector3 | null; homeCentre: Vector3 | null } = {
   stationCentre: navCentre,
   issCentre: null,
@@ -1140,7 +1150,7 @@ function openModule(id: string, by: XRHandedness | "api"): boolean {
   if (STATION_GPUS[id] !== undefined && nav.focus() === "station" && !nav.moving()) {
     const at = anchor.getWorldPosition(new Vector3());
     station.group.getWorldPosition(stationCentre);
-    pivotOffset.copy(at).sub(stationCentre);
+    pivotOffset.copy(at).sub(fleetAim());
     if (nav.reframe(rig.position, at)) {
       const unit = anchor.getWorldScale(new Vector3()).x;
       nav.zoom(rig.position.distanceTo(at) / (0.8 * unit));
@@ -1683,7 +1693,7 @@ function applyHolds(seconds: number): void {
       // closer"). The eye does not move when it is grabbed.
       if ((hold.mode === "satellite" || hold.mode === "module" || hold.mode === "dock") && hold.point && nav.focus() === "station" && !nav.moving()) {
         station.group.getWorldPosition(stationCentre);
-        pivotOffset.copy(hold.point).sub(stationCentre);
+        pivotOffset.copy(hold.point).sub(fleetAim());
         nav.reframe(rig.position, hold.point);
       }
       hold.mode = "turn";
@@ -1781,7 +1791,10 @@ function frame(time: number, xrFrame?: XRFrame): void {
   // The pivot a grab chose stays until the view leaves the station or jumps.
   if (nav.focus() !== "station" || nav.moving()) pivotOffset.set(0, 0, 0);
   if (dockFramePending && nav.focus() === "station" && !nav.moving()) frameDock();
-  navCentre.copy(stationCentre).add(pivotOffset);
+  // 24 Dec: "a slightly plunging view, raised, so that I don't see all the bottom of the clock but
+  // very well its top trigger point and the 3D beauty of the station". The view aims above the
+  // fleet's centre, toward the hand at noon, and looks down on it (STATION_VIEW.lift).
+  navCentre.copy(fleetAim()).add(pivotOffset);
   // On a screen the camera looks at what the view turns about (the dock, a machine), not always the fleet's centre.
   stationPoint.copy(navCentre);
   refreshNavTargets();

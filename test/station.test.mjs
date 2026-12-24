@@ -286,7 +286,8 @@ test("orbiting turns around the focus at a constant distance, with pitch capped 
   nav.orbit(Math.PI / 2, 0);
   let pose = nav.update(0.016, inputs);
   assert.ok(Math.abs(pose.position.distanceTo(inputs.stationCentre) - STATION_DISTANCE.start) < 1e-9);
-  assert.ok(pose.position.x > inputs.stationCentre.x + 1, "a quarter turn moves the eye to the side");
+  // 24 Dec: the arrival is closer (1.05 spans) and looks down (lift 0.38): the side offset is ~0.9.
+  assert.ok(pose.position.x > inputs.stationCentre.x + 0.8, "a quarter turn moves the eye to the side");
   // Around the station the eye climbs and drops much further than around the Earth.
   nav.orbit(0, 10);
   assert.equal(nav.snapshot().pitch, STATION_PITCH_MAX);
@@ -540,7 +541,8 @@ test("Retour walks the views back; approaches keep the Earth behind the subject;
   const toStation = stationAt.clone().sub(pose.position).normalize();
   const toEarth = earthCentre.clone().sub(pose.position).normalize();
   const apart = Math.acos(toStation.dot(toEarth));
-  assert.ok(apart < 0.1, `without a facing, the Earth behind the station (${apart.toFixed(2)} rad apart)`);
+  // 24 Dec: the view looks down on the fleet (lift 0.38), so the Earth sits that much above the line.
+  assert.ok(apart < STATION_VIEW.lift + 0.05, `without a facing, the Earth behind the station (${apart.toFixed(2)} rad apart)`);
   assert.equal(nav.canGoBack(), true);
   assert.equal(nav.back(), true);
   nav.settle();
@@ -804,7 +806,7 @@ test("the fleet faces open sky: seen face on, neither the Earth nor the Moon is 
   const { Vector3 } = await import("three");
   // The scene of 23 Dec: seat at the origin, fleet ahead, the Earth far up ahead, the Moon low left.
   const station = new Vector3(-1.5, -1, -11);
-  const earth = new Vector3(0, 2.6, -10).normalize().multiplyScalar(126);
+  const earth = new Vector3(0, 2.6, -10).normalize().multiplyScalar(100);
   const moon = new Vector3(-9, -5, -20);
   const bodies = [{ centre: earth, radius: 24 }, { centre: moon, radius: 24 * 0.273 }];
   const { face, clearance } = clearFacing({ station, seat: new Vector3(), bodies, maxOffSeat: (40 * Math.PI) / 180 });
@@ -819,5 +821,5 @@ test("the fleet faces open sky: seen face on, neither the Earth nor the Moon is 
   nav.dive(station);
   nav.settle();
   const eyeDirection = nav.update(0.016, { stationCentre: station }).position.clone().sub(station).normalize();
-  assert.ok(eyeDirection.angleTo(face) < 0.08, "the eye stands on the face's side, face on (a touch above)");
+  assert.ok(Math.abs(eyeDirection.angleTo(face) - 0.38) < 0.08, "the eye stands on the face's side, looking down on it by the view's lift");
 });
