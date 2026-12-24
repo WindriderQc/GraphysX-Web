@@ -79,6 +79,19 @@ export function pairMotion(previousA: Vector3, previousB: Vector3, a: Vector3, b
   };
 }
 
+/**
+ * How much of a hand's step the view takes, by the hand's speed (metres per second). Test after test
+ * the same gains were "too short" for a wide move and "far too sensitive" for a small one: a slow
+ * hand now places the view finely, a frank one crosses the scene.
+ */
+export const FINE_SHARE = 0.45;
+const FINE_BELOW = 0.05;
+const FULL_FROM = 0.3;
+export function handPrecision(metresPerSecond: number): number {
+  if (!Number.isFinite(metresPerSecond)) return 1;
+  return FINE_SHARE + (1 - FINE_SHARE) * ease((metresPerSecond - FINE_BELOW) / (FULL_FROM - FINE_BELOW));
+}
+
 export type AimCandidate = { position: Vector3; maxAngle: number };
 
 /**
