@@ -36,7 +36,7 @@
 import {
   AdditiveBlending, CanvasTexture, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, Mesh,
   MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Raycaster, RingGeometry, Scene, ShaderMaterial, SphereGeometry, Vector2,
-  SRGBColorSpace, Sprite, SpriteMaterial, TextureLoader, Vector3, WebGLRenderer, BackSide, type Object3D,
+  Path, Shape, ShapeGeometry, SRGBColorSpace, Sprite, SpriteMaterial, TextureLoader, Vector3, WebGLRenderer, BackSide, type Object3D,
 } from "three";
 import { VrInputRig, type VrInputAction } from "../xr/vr-input";
 import { faceButton, keyAction, stickValue } from "./station-gestures";
@@ -611,7 +611,8 @@ panel.name = "Station.Panel";
 // Ninth test (21 Dec): out of the first view, within reach. Off to the right (about 70 degrees),
 // at chest height, a forearm away, so a fingertip presses its buttons; facing the eyes.
 // 23 Dec: "a little too close and a little too low": 8 cm higher and 4 cm further, tilted less.
-const PANEL_AT = new Vector3(0.44, -0.26, -0.3);
+// 24 Dec: "the place is good; a little higher still, not much": 4 cm more.
+const PANEL_AT = new Vector3(0.44, -0.22, -0.3);
 panel.position.copy(PANEL_AT);
 panel.scale.setScalar(0.8);
 panel.rotation.set(-0.4, Math.atan2(-PANEL_AT.x, -PANEL_AT.z), 0, "YXZ");
@@ -621,8 +622,16 @@ rig.add(panel);
 // pinched like anything else: back to the previous view, the Moon seat, the station, the Earth.
 // 23 Dec: « Poste » and « Station » felt like the same thing: one « Station » button (the seat
 // stays the starting view, and « Retour » walks back to it); its place goes to « Aide », the gestures.
-type NavButton = { id: "back" | "station" | "earth" | "legend" | "help"; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean; glow: MeshBasicMaterial; pressedUntil: number };
-const glowGeometry = new PlaneGeometry(0.1, 0.048);
+type NavButton = { id: "back" | "station" | "earth" | "legend" | "help"; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean; glow: MeshBasicMaterial; pressedUntil: number; near: number };
+// 24 Dec: "no feedback at all when we touch or come near" (the halo behind the buttons did not show).
+// Now a lit frame drawn over the button (never hidden by the panel), the button swelling toward
+// the finger, and a ring under the fingertip on the panel that tightens as the finger comes in.
+const frameShape = new Shape();
+frameShape.moveTo(-0.053, -0.026).lineTo(0.053, -0.026).lineTo(0.053, 0.026).lineTo(-0.053, 0.026).lineTo(-0.053, -0.026);
+const frameHole = new Path();
+frameHole.moveTo(-0.046, -0.019).lineTo(-0.046, 0.019).lineTo(0.046, 0.019).lineTo(0.046, -0.019).lineTo(-0.046, -0.019);
+frameShape.holes.push(frameHole);
+const glowGeometry = new ShapeGeometry(frameShape);
 const navButtons: NavButton[] = ([
   ["back", "← Retour"], ["station", "Station"], ["earth", "Terre"], ["legend", "Légende"], ["help", "Aide"],
 ] as const).map(([id, label], index) => {
@@ -653,13 +662,25 @@ const navButtons: NavButton[] = ([
   panel.add(mesh);
   // 23 Dec: "a feedback when the finger reaches the button": a halo behind it that brightens as the
   // fingertip comes near, and turns green when it presses.
-  const glow = new MeshBasicMaterial({ color: "#7fe3ff", transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false });
+  const glow = new MeshBasicMaterial({ color: "#7fe3ff", transparent: true, opacity: 0, depthWrite: false, depthTest: false });
   const halo = new Mesh(glowGeometry, glow);
   halo.name = `Station.NavButtonGlow:${id}`;
-  halo.position.set(mesh.position.x, mesh.position.y, 0.001);
+  halo.position.set(mesh.position.x, mesh.position.y, 0.004);
+  halo.renderOrder = 20;
   panel.add(halo);
-  return { id, label, mesh, material, enabled: true, glow, pressedUntil: 0 };
+  return { id, label, mesh, material, enabled: true, glow, pressedUntil: 0, near: 0 };
 });
+// The fingertip's ring on the panel: shown within 10 cm of the panel's face, over it.
+const fingerRingMaterial = new MeshBasicMaterial({ color: "#7fe3ff", transparent: true, opacity: 0, depthWrite: false, depthTest: false, side: DoubleSide });
+const fingerRings = (["left", "right"] as const).map((side) => {
+  const ring = new Mesh(new RingGeometry(0.008, 0.011, 32), fingerRingMaterial.clone());
+  ring.name = `Station.FingerRing:${side}`;
+  ring.renderOrder = 21;
+  ring.visible = false;
+  panel.add(ring);
+  return { side, ring };
+});
+const panelLocal = new Vector3();
 // A fingertip (or a controller's tip) pressing a button: it must come from in front of the button
 // and cross its face, then lift off before the button can be pressed again.
 const touchTip = new Vector3();
@@ -672,10 +693,16 @@ function pokeNavButtons(): void {
   const showGlows = () => {
     for (const button of navButtons) {
       const pressed = nowMs < button.pressedUntil;
+      const near = button.enabled ? (proximity.get(button) ?? 0) : 0;
+      button.near += (near - button.near) * 0.35;
       button.glow.color.set(pressed ? "#6dffa8" : "#7fe3ff");
-      button.glow.opacity = pressed ? 0.95 : button.enabled ? (proximity.get(button) ?? 0) * 0.8 : 0;
+      button.glow.opacity = pressed ? 1 : button.near;
+      // The button swells toward the finger (up to 12 %), and takes the frame's tint.
+      if (!pressed) button.mesh.scale.setScalar(1 + 0.12 * button.near);
+      button.material.color.setRGB(1 - 0.35 * button.near, 1 - 0.08 * button.near, 1);
     }
   };
+  for (const { ring } of fingerRings) ring.visible = false;
   if (!renderer.xr.isPresenting || dashboardHidden) { showGlows(); return; }
   for (const slot of xrInput.slots) {
     if (!slot.source) continue;
@@ -683,6 +710,20 @@ function pokeNavButtons(): void {
     const tip = slot.source.hand ? (slot.hand as unknown as { joints?: Record<string, Object3D | undefined> }).joints?.["index-finger-tip"] : slot.grip;
     if (!tip || !tip.visible) continue;
     tip.getWorldPosition(touchTip);
+    // The fingertip's ring, on the panel under the finger (panel units: the panel is scaled 0.8).
+    const fingerRing = fingerRings.find((entry) => entry.side === handedness)?.ring;
+    if (fingerRing) {
+      panelLocal.copy(touchTip);
+      panel.worldToLocal(panelLocal);
+      const overPanel = Math.abs(panelLocal.x) < 0.26 && panelLocal.y > -0.18 && panelLocal.y < 0.12;
+      if (overPanel && panelLocal.z < 0.12 && panelLocal.z > -0.03) {
+        const closeness = 1 - Math.min(1, Math.max(0, panelLocal.z) / 0.12);
+        fingerRing.visible = true;
+        fingerRing.position.set(panelLocal.x, panelLocal.y, 0.005);
+        fingerRing.scale.setScalar(1.8 - 1.1 * closeness);
+        (fingerRing.material as MeshBasicMaterial).opacity = 0.35 + 0.6 * closeness;
+      }
+    }
     let touching: NavButton | null = null;
     let near = false;
     for (const button of navButtons) {
@@ -701,9 +742,8 @@ function pokeNavButtons(): void {
     const key = handedness;
     if (touching && touching.enabled && touchArmed.get(key) !== false) {
       touchArmed.set(key, false);
-      touching.mesh.scale.setScalar(0.9);
-      touching.pressedUntil = nowMs + 300;
-      window.setTimeout(() => touching.mesh.scale.setScalar(1), 160);
+      touching.mesh.scale.setScalar(0.88);
+      touching.pressedUntil = nowMs + 350;
       pressNavButton(touching.id);
       refreshNavButtons();
     } else if (!near) {

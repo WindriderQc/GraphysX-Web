@@ -26,11 +26,14 @@ export type TableReadings = {
 
 /** In the seat's frame (the rig at home, facing −z): the table's height, distance and width. */
 export const TABLE_HEIGHT = -0.42;
-const RADIUS_IN = 0.5;
-const RADIUS_OUT = 0.78;
-const HALF_ANGLE = 0.62; // About 1.2 m of arc at its middle.
-const MODEL_ANGLES: Record<TableModelId, number> = { dock: -0.36, station: -0.12, house: 0.12, city: 0.36 };
-const MODEL_RADIUS = 0.64;
+// 24 Dec, at the seat: "to touch the console I'm at arm's length; it could be at half the
+// distance". The maquettes come from 64 to 40 cm and the arc wraps round the seat instead, so
+// the four stay 25 cm apart (at 64 cm they were 15 cm apart on 20 cm pedestals: plates overlapped).
+const RADIUS_IN = 0.28;
+const RADIUS_OUT = 0.54;
+const HALF_ANGLE = 1.2; // The arc wraps about 140 degrees round the seat.
+const MODEL_ANGLES: Record<TableModelId, number> = { dock: -0.93, station: -0.31, house: 0.31, city: 0.93 };
+const MODEL_RADIUS = 0.4;
 
 function canvasPlane(width: number, height: number, pixels = 512) {
   const canvas = document.createElement("canvas");
@@ -160,7 +163,7 @@ export function createStationTable(): StationTable {
 
   // ---- the ribbon along the front edge
   // It hangs on the front edge, turned up toward the eyes, clear of the maquettes' name plates.
-  const ribbon = canvasPlane(0.9, 0.11, 1024);
+  const ribbon = canvasPlane(0.5, 0.061, 1024); // As wide in the eye as before, now nearer.
   ribbon.mesh.position.copy(place(0, RADIUS_IN - 0.03, -0.035));
   ribbon.mesh.rotation.x = -Math.PI / 2 + 0.8;
   group.add(ribbon.mesh);
