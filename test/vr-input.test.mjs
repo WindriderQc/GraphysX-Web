@@ -7,7 +7,7 @@ import { importBrowserModule } from './support/import-browser-module.mjs';
 import { observeGiantXrSelect } from '../src/ballsy-giant-xr.ts';
 const { VrInputRig } = await importBrowserModule(new URL('../src/xr/vr-input.ts',import.meta.url));
 
-function fixture(t) {
+function fixture(t, options) {
   const spaces = Array.from({ length: 2 }, () => {
     const ray = new Group(), grip = new Group(), hand = new Group();
     hand.joints = {};
@@ -28,7 +28,7 @@ function fixture(t) {
     getControllerGrip: i => spaces[i].grip,
     getHand: i => spaces[i].hand,
   } };
-  const rig = new VrInputRig(renderer, event => events.push(event));
+  const rig = new VrInputRig(renderer, event => events.push(event), undefined, options);
   t.after(() => rig.dispose());
   const emit = (index, type, data) => spaces[index].ray.dispatchEvent({ type, data });
   const connect = (index, handedness, hand = false) => {
@@ -145,6 +145,45 @@ for (const loss of ['ray', 'grip', 'hand', 'index-finger-tip', 'thumb-tip']) {
   });
 }
 
+test('a held pinch outlives a false native release and ends when the fingers part', t => {
+  const f = fixture(t, { pinchHold: { openMetres: .015, openSeconds: .1, lostSeconds: .4 } });
+  f.rig.setActive(true); f.connect(0, 'right', true);
+  const { joints } = f.spaces[0].hand;
+  const gap = metres => joints['thumb-tip'].position.set(metres, 0, 0);
+  const step = (seconds, frames = 1) => { for (let i = 0; i < frames; i++) f.rig.update(seconds / frames); };
+  const phases = () => f.events.map(e => `${e.phase}${e.cancelled ? ' cancelled' : ''}`);
+  gap(.012); f.emit(0, 'selectstart'); step(.1, 5);
+  // The system lets go, the fingers do not: the pinch carries on, for as long as they stay closed.
+  f.emit(0, 'selectend'); step(2, 100);
+  assert.deepEqual(phases(), ['start']);
+  f.emit(0, 'selectstart'); step(.05); f.emit(0, 'selectend');
+  assert.deepEqual(phases(), ['start'], 'the system pinch coming back starts nothing new');
+  // One bad reading ends nothing; fingers apart for a tenth of a second do.
+  gap(.04); step(.03); gap(.012); step(.05); assert.deepEqual(phases(), ['start']);
+  gap(.04); step(.12, 6); assert.deepEqual(phases(), ['start', 'end']);
+  // A hand clearly opened lets go at once.
+  gap(.012); f.emit(0, 'selectstart'); step(.02); gap(.08); f.emit(0, 'selectend'); step(.011);
+  assert.deepEqual(phases(), ['start', 'end', 'start', 'end']);
+  // Open fingers while the system still reports the pinch: the system's word stands.
+  gap(.012); f.emit(0, 'selectstart'); step(.02); gap(.05); step(.5, 20);
+  assert.equal(f.events.length, 5); f.emit(0, 'selectend'); step(.12, 6); assert.equal(f.events.length, 6);
+});
+
+test('a held pinch rides out a short loss of tracking, not a long one, and never a closed session', t => {
+  const f = fixture(t, { pinchHold: { openMetres: .015, openSeconds: .1, lostSeconds: .4 } });
+  f.rig.setActive(true); f.connect(0, 'left', true);
+  const { hand } = f.spaces[0]; const tip = hand.joints['index-finger-tip'];
+  hand.joints['thumb-tip'].position.set(.01, 0, 0);
+  f.emit(0, 'selectstart'); tip.visible = false; f.emit(0, 'selectend');
+  f.rig.update(.2); assert.equal(f.events.length, 1);
+  tip.visible = true; f.rig.update(.02); assert.equal(f.events.length, 1);
+  tip.visible = false; f.rig.update(.3); f.rig.update(.2);
+  assert.equal(f.events.length, 2); assert.equal(f.events[1].cancelled, true);
+  tip.visible = true; f.rig.update(.02); assert.equal(f.events.length, 2, 'never revived by itself');
+  f.emit(0, 'selectstart'); f.rig.setActive(false);
+  assert.equal(f.events.length, 4); assert.equal(f.events[3].cancelled, true);
+});
+
 test('visibility/session deactivation cancels and reactivation does not revive holds', t => {
   const f = fixture(t); f.rig.setActive(true); f.connect(0, 'right');
   f.emit(0, 'selectstart'); f.emit(0, 'squeezestart');
@@ -204,7 +243,8 @@ test('partial hand visibility compacts factory instances without stale or omitte
 });
 
 for(const side of ['left','right']){
- test(`${side} hand surface follows all native joints and falls back on incomplete tracking`,async t=>{
+ test(`${side} hand surface follows all native joints, rides out a brief gap and falls back on incomplete tracking`,async t=>{
+  let clock=1000;t.mock.method(performance,'now',()=>clock);
   const loads=[];
   t.mock.method(GLTFLoader.prototype,'load',function(url,onLoad){loads.push({url,path:this.path,onLoad});});
   const f=fixture(t);f.rig.setActive(true);f.connect(1,side,true);
@@ -225,7 +265,19 @@ for(const side of ['left','right']){
   assert.equal(skin.material.transparent,true);assert.ok(skin.material.opacity<1);
   assert.equal(skin.material.depthWrite,false);
   const missing=slot.hand.joints['ring-finger-phalanx-intermediate'];missing.visible=false;
-  f.rig.group.updateMatrixWorld(true);
+  // Dec 2026: one or two joints lost for a moment keep the hand whole, carried along with it.
+  const carried=surface.getObjectByName('ring-finger-phalanx-intermediate');const before=carried.position.x;
+  for(const joint of Object.values(slot.hand.joints))if(joint!==missing)joint.position.x+=.1;
+  clock+=300;f.rig.group.updateMatrixWorld(true);
+  assert.equal(surface.visible,true);assert.equal(fallback.visible,false);
+  assert.ok(Math.abs(carried.position.x-before-.1)<1e-6,'the lost joint follows the hand');
+  // A third one lost, or the same gap lasting: the tracked joints alone are drawn.
+  const others=['thumb-tip','wrist'].map(name=>slot.hand.joints[name]);
+  for(const joint of others)joint.visible=false;
+  f.rig.group.updateMatrixWorld(true);assert.equal(surface.visible,false);
+  assert.equal(fallback.motionController.handMesh.count,22);
+  for(const joint of others)joint.visible=true;
+  clock+=400;f.rig.group.updateMatrixWorld(true);
   assert.equal(surface.visible,false);assert.equal(fallback.visible,true);
   assert.equal(fallback.motionController.handMesh.count,24);
   delete slot.hand.joints['ring-finger-phalanx-intermediate'];

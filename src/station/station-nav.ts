@@ -7,8 +7,9 @@ import { ease } from "./station-gestures";
  * two hands changes the distance, picking an object makes it the focus. The start is the seat on
  * the Moon, an orbit position around the Earth like any other.
  *
- * Comfort rules: the horizon never rolls (the rig only turns about the vertical), the focus is
- * always straight ahead, pitch is limited so the head never has to bend far, transitions last
+ * Comfort rules: the horizon never rolls; it stays level until the eye is well above or below its
+ * subject (TILT_FROM), then the rig tips just enough to keep the subject ahead, so the view can go
+ * over the poles without bending the head; the focus is always straight ahead; transitions last
  * two eased seconds with the edges of the view darkened, and the eye never enters the Moon.
  *
  * Pure state: the page gives it the station's live centre and applies the pose to the rig, so the
@@ -20,9 +21,16 @@ export type NavFocus = "earth" | "station" | "iss" | "home";
 export const DIVE_SECONDS = 2;
 export const PITCH_MIN = -0.6;
 export const PITCH_MAX = 0.75;
-/** Around the station the eye may climb or drop much further (fifth headset test: always edge-on). */
-export const STATION_PITCH_MIN = -1.2;
-export const STATION_PITCH_MAX = 1.25;
+/**
+ * How far a hand may climb or drop around any subject: nearly over the poles. 24 Dec headset test:
+ * "turn on every axis; today it is one plane only" (around the Earth and the ISS the eye stopped at
+ * PITCH_MIN and PITCH_MAX, which now only bound where a jump arrives).
+ */
+export const ORBIT_PITCH_LIMIT = 1.45;
+/** Above this elevation (radians) the rig tips instead of asking the head to look further down. */
+export const TILT_FROM = 0.75;
+/** The eye never comes closer to the Earth's centre than this many radii: never inside it. */
+const EARTH_SURFACE = 1.04;
 /** Viewing distances around the station, in metres, for a station of span 1 m (scaled by `stationSpan`). */
 // Sixth headset test: the clock's rings reach 1.74 model units (3.5 m); the dive stops far enough
 // to see the whole face.
@@ -75,6 +83,8 @@ export function clearFacing(options: {
 export interface NavPose {
   position: Vector3;
   yaw: number;
+  /** Rotation about the rig's own left-right axis, applied after the yaw; 0 = level horizon. */
+  tilt: number;
   /** 0 = clear, 1 = black: the edge darkening of a transition. */
   fade: number;
   focus: NavFocus;
@@ -89,6 +99,8 @@ export interface NavInputs {
   issCentre?: Vector3 | null;
   /** Home (Québec City's light on the globe), in world space. */
   homeCentre?: Vector3 | null;
+  /** How far the left hand has moved the view from the Earth, the ISS or home (the station's centre carries its own). */
+  offset?: Vector3 | null;
 }
 
 export function yawToward(from: Vector3, to: Vector3): number {
@@ -146,8 +158,8 @@ export function createNavigator(options: {
   let yaw = home.yaw;
   let pitch = home.pitch;
   let distance = home.distance;
-  let transition: { from: Vector3; fromYaw: number; elapsed: number } | null = null;
-  const pose: NavPose = { position: homeEye.clone(), yaw: 0, fade: 0, focus, home: true, moving: false };
+  let transition: { from: Vector3; fromYaw: number; fromTilt: number; elapsed: number } | null = null;
+  const pose: NavPose = { position: homeEye.clone(), yaw: 0, tilt: 0, fade: 0, focus, home: true, moving: false };
   const eye = new Vector3();
 
   function limitsNow(): { min: number; max: number } {
@@ -162,13 +174,24 @@ export function createNavigator(options: {
       history.push({ focus, atHome, yaw, pitch, distance });
       if (history.length > 20) history.shift();
     }
-    transition = { from: pose.position.clone(), fromYaw: pose.yaw, elapsed: 0 };
+    transition = { from: pose.position.clone(), fromYaw: pose.yaw, fromTilt: pose.tilt, elapsed: 0 };
   }
   /** Seen from beyond the subject, away from the Earth: the Earth stays in the frame behind it. */
   function framedWithEarth(subject: Vector3): { yaw: number; pitch: number } {
     const outward = subject.clone().sub(earthCentre);
     const angles = anglesOf(subject.clone().add(outward), subject);
     return { yaw: angles.yaw, pitch: clamp(angles.pitch * 0.6, PITCH_MIN, PITCH_MAX) };
+  }
+
+  /** From the ISS or home, out to the whole Earth, from the side the eye is on. */
+  function stepBack(): void {
+    begin();
+    const angles = anglesOf(pose.position, earthCentre);
+    focus = "earth";
+    atHome = false;
+    yaw = angles.yaw;
+    pitch = clamp(angles.pitch, PITCH_MIN, PITCH_MAX);
+    distance = clamp(Math.max(angles.distance, earthView), earthDistance.min, earthDistance.max);
   }
 
   function place(focusPoint: Vector3): void {
@@ -178,6 +201,9 @@ export function createNavigator(options: {
   function settledEye(focusPoint: Vector3): Vector3 {
     if (focus === "earth" && atHome) return eye.copy(homeEye);
     place(focusPoint);
+    const fromEarth = eye.clone().sub(earthCentre);
+    const ground = options.earthRadius * EARTH_SURFACE;
+    if (fromEarth.length() < ground) eye.copy(earthCentre).addScaledVector(fromEarth.lengthSq() > 1e-9 ? fromEarth.normalize() : new Vector3(0, 1, 0), ground);
     if (keepOut) {
       // Never inside the Moon: pushed out to its surface plus a seated head's height.
       const away = eye.clone().sub(keepOut.centre);
@@ -201,7 +227,7 @@ export function createNavigator(options: {
         ? { yaw: Math.atan2(stationFace.x, stationFace.z), pitch: Math.asin(clamp(stationFace.y, -1, 1)) }
         : stationCentre ? framedWithEarth(stationCentre) : { yaw: stationYaw, pitch: 0.12 };
       yaw = framed.yaw + STATION_VIEW.yaw;
-      pitch = clamp(framed.pitch + STATION_VIEW.lift, STATION_PITCH_MIN, STATION_PITCH_MAX);
+      pitch = clamp(framed.pitch + STATION_VIEW.lift, -ORBIT_PITCH_LIMIT, ORBIT_PITCH_LIMIT);
       distance = stationDistance.start;
       return true;
     },
@@ -274,7 +300,7 @@ export function createNavigator(options: {
       if (focus !== "station" || transition) return false;
       const angles = anglesOf(currentEye, focusPoint);
       yaw = angles.yaw;
-      pitch = clamp(angles.pitch, STATION_PITCH_MIN, STATION_PITCH_MAX);
+      pitch = clamp(angles.pitch, -ORBIT_PITCH_LIMIT, ORBIT_PITCH_LIMIT);
       distance = clamp(angles.distance, stationDistance.min, stationDistance.max);
       return true;
     },
@@ -284,15 +310,18 @@ export function createNavigator(options: {
       if (deltaYaw === 0 && deltaPitch === 0) return;
       atHome = false;
       yaw += deltaYaw;
-      pitch = focus === "station"
-        ? clamp(pitch + deltaPitch, STATION_PITCH_MIN, STATION_PITCH_MAX)
-        : clamp(pitch + deltaPitch, PITCH_MIN, PITCH_MAX);
+      pitch = clamp(pitch + deltaPitch, -ORBIT_PITCH_LIMIT, ORBIT_PITCH_LIMIT);
     },
+    /** The seat's view becomes a free one, without moving (the left hand is about to move it). */
+    leaveSeat() { if (!transition) atHome = false; },
     /** Above 1 brings the focus closer, below 1 steps back; capped both ways. */
     zoom(factor: number) {
       if (transition || !(factor > 0) || !Number.isFinite(factor) || factor === 1) return;
       atHome = false;
-      const limits = focus === "earth" ? earthDistance : focus === "iss" ? issDistance : focus === "home" ? homeDistance : stationDistance;
+      const limits = limitsNow();
+      // 24 Dec: stuck against the Earth. The ISS and home only let the eye back off a few metres,
+      // with the globe filling the view: pushing further now steps back to the whole Earth.
+      if (factor < 1 && (focus === "iss" || focus === "home") && distance >= limits.max * 0.999) { stepBack(); return; }
       distance = clamp(distance / factor, limits.min, limits.max);
     },
     snapshot: () => ({
@@ -315,10 +344,14 @@ export function createNavigator(options: {
         pitch = clamp(angles.pitch, PITCH_MIN, PITCH_MAX);
         distance = clamp(angles.distance, earthDistance.min, earthDistance.max);
       }
-      const focusPoint = focus === "earth" ? earthCentre : focus === "iss" && inputs.issCentre ? inputs.issCentre
+      const subject = focus === "earth" ? earthCentre : focus === "iss" && inputs.issCentre ? inputs.issCentre
         : focus === "home" && inputs.homeCentre ? inputs.homeCentre : inputs.stationCentre;
+      const focusPoint = focus !== "station" && inputs.offset ? subject.clone().add(inputs.offset) : subject;
       const target = settledEye(focusPoint);
-      const targetYaw = focus === "earth" && atHome ? 0 : yawToward(target, focusPoint);
+      const seated = focus === "earth" && atHome;
+      const targetYaw = seated ? 0 : yawToward(target, focusPoint);
+      const elevation = seated ? 0 : anglesOf(target, focusPoint).pitch;
+      const targetTilt = elevation > TILT_FROM ? TILT_FROM - elevation : elevation < -TILT_FROM ? -TILT_FROM - elevation : 0;
       if (transition) {
         transition.elapsed += seconds;
         const t = Math.min(1, transition.elapsed / DIVE_SECONDS);
@@ -329,11 +362,13 @@ export function createNavigator(options: {
         const clearance = earthDistance.min * 0.95;
         if (fromEarth.length() < clearance) pose.position.copy(earthCentre).addScaledVector(fromEarth.normalize(), clearance);
         pose.yaw = lerpAngle(transition.fromYaw, targetYaw, p);
+        pose.tilt = transition.fromTilt + (targetTilt - transition.fromTilt) * p;
         pose.fade = t >= 1 ? 0 : Math.sin(Math.PI * t) * 0.6;
         if (t >= 1) transition = null;
       } else {
         pose.position.copy(target);
         pose.yaw = targetYaw;
+        pose.tilt = targetTilt;
         pose.fade = 0;
       }
       pose.focus = focus;

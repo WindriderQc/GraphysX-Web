@@ -1,6 +1,6 @@
 import {
   BoxGeometry, BufferGeometry, Group, Line, LineBasicMaterial, Mesh, MeshStandardMaterial,
-  Matrix4, Vector3, type InstancedMesh, type Material, type Object3D, type SkinnedMesh, type Texture, type WebGLRenderer,
+  Matrix4, Quaternion, Vector3, type InstancedMesh, type Material, type Object3D, type SkinnedMesh, type Texture, type WebGLRenderer,
 } from "three";
 import { XRControllerModelFactory } from "three/examples/jsm/webxr/XRControllerModelFactory.js";
 import { XRHandModelFactory } from "three/examples/jsm/webxr/XRHandModelFactory.js";
@@ -35,6 +35,30 @@ export interface VrInputAction {
   /** Lost tracking/source/visibility/session is a cancel, never a throw. */
   cancelled: boolean;
 }
+/**
+ * A hand's pinch that outlives the headset's own release. The system sometimes reports the pinch
+ * as over while the fingers are still closed (they turn away from the cameras, the light is poor).
+ * With this option the pinch ends when the fingertips have really parted, or when the hand has
+ * been lost for a while. Off by default: a throw wants the system's own, earlier, release.
+ */
+export interface PinchHold {
+  /** How much further apart than at their closest the fingertips must be to count as open (metres). */
+  openMetres: number;
+  /** How long they must stay open (seconds): one bad reading ends nothing. */
+  openSeconds: number;
+  /** How long an untracked hand keeps its pinch, frozen in place (seconds). */
+  lostSeconds: number;
+}
+/** The fingertips count as open somewhere in this range (metres between their centres). */
+const PINCH_OPEN_MIN = 0.022;
+const PINCH_OPEN_MAX = 0.034;
+/** Twice that: a hand clearly opened, no need to wait. */
+const PINCH_WIDE = 0.06;
+
+/** A hand missing at most this many joints, for at most this long, stays drawn as a whole hand. */
+export const HAND_GAP_JOINTS = 2;
+export const HAND_GAP_MS = 600;
+
 export interface VrInputSlot {
   source: XRInputSource | null;
   ray: ReturnType<WebGLRenderer["xr"]["getController"]>;
@@ -48,6 +72,11 @@ export interface VrInputSlot {
   grabbing: boolean;
   modelReady: boolean;
   controllerHand: ControllerHandModel | null;
+  /** Held pinch (PinchHold): the system said it ended, the fingers have not opened yet. */
+  pinchReleased: boolean;
+  pinchClosest: number;
+  pinchOpenFor: number;
+  pinchLostFor: number;
 }
 
 export function disposeVrObject(root: Object3D): void {
@@ -89,9 +118,11 @@ export class VrInputRig {
   private readonly point = new Vector3();
   private readonly onAction: (event: VrInputAction) => void;
   private readonly profilesPath: string;
+  private readonly pinchHold: PinchHold | null;
 
   constructor(renderer: WebGLRenderer, onAction: (event: VrInputAction) => void,
-    profilesPath = `${import.meta.env?.BASE_URL ?? "/"}assets/xr/profiles`) {
+    profilesPath = `${import.meta.env?.BASE_URL ?? "/"}assets/xr/profiles`, options: { pinchHold?: PinchHold } = {}) {
+    this.pinchHold = options.pinchHold ?? null;
     this.onAction = onAction;
     this.profilesPath = profilesPath;
     this.group.name = "GraphysX XR input";
@@ -106,12 +137,13 @@ export class VrInputRig {
       const fallback = new Mesh(new BoxGeometry(.045,.10,.05),new MeshStandardMaterial({color:"#6df3ce",roughness:.5}));
       fallback.position.y = -.025; grip.add(fallback);
       this.group.add(ray,grip,hand,anchor);
-      const slot: VrInputSlot = { source:null,ray,grip,hand,anchor,beam,modelRoot:null,fallback,selecting:false,grabbing:false,modelReady:false,controllerHand:null };
+      const slot: VrInputSlot = { source:null,ray,grip,hand,anchor,beam,modelRoot:null,fallback,selecting:false,grabbing:false,modelReady:false,controllerHand:null,
+        pinchReleased:false,pinchClosest:Infinity,pinchOpenFor:0,pinchLostFor:0 };
       this.slots.push(slot);
       const connect = (event: {data:XRInputSource}) => this.connect(slot,event.data);
       const disconnect = () => this.disconnect(slot);
-      const selectStart = () => { if (slot.source?.hand) this.action(slot,"grab",true); else this.action(slot,"select",true); };
-      const selectEnd = () => { if (slot.source?.hand) this.action(slot,"grab",false); else this.action(slot,"select",false); };
+      const selectStart = () => { if (slot.source?.hand) this.startPinch(slot); else this.action(slot,"select",true); };
+      const selectEnd = () => { if (slot.source?.hand) this.endPinch(slot); else this.action(slot,"select",false); };
       const grabStart = () => { if (!slot.source?.hand) this.action(slot,"grab",true); };
       const grabEnd = () => { if (!slot.source?.hand) this.action(slot,"grab",false); };
       ray.addEventListener("connected",connect); ray.addEventListener("disconnected",disconnect);
@@ -149,6 +181,34 @@ export class VrInputRig {
     const interrupted = !start && (cancelled || !this.active || !this.tracked(slot));
     this.onAction({action,phase:start ? "start" : "end",source:slot.source,handedness:slot.source.handedness,
       anchor:slot.anchor,ray:slot.ray,cancelled:interrupted});
+  }
+
+  private startPinch(slot: VrInputSlot): void {
+    slot.pinchReleased = false; // The system's pinch is back: a held one simply carries on.
+    if (slot.grabbing) return;
+    slot.pinchClosest = Infinity; slot.pinchOpenFor = 0; slot.pinchLostFor = 0;
+    this.action(slot,"grab",true);
+  }
+
+  private endPinch(slot: VrInputSlot): void {
+    if (this.pinchHold && slot.grabbing && this.active) { slot.pinchReleased = true; return; } // updatePinch decides.
+    this.action(slot,"grab",false);
+  }
+
+  /** A held pinch, once a frame: does it end? */
+  private updatePinch(slot: VrInputSlot, tracked: boolean, seconds: number, hold: PinchHold): void {
+    if (!tracked) {
+      slot.pinchLostFor += seconds;
+      if (slot.pinchLostFor > hold.lostSeconds) this.action(slot,"grab",false,true);
+      return;
+    }
+    slot.pinchLostFor = 0;
+    const gap = slot.hand.joints["index-finger-tip"]!.position.distanceTo(slot.hand.joints["thumb-tip"]!.position);
+    slot.pinchClosest = Math.min(slot.pinchClosest,gap);
+    if (!slot.pinchReleased) { slot.pinchOpenFor = 0; return; }
+    const open = Math.min(PINCH_OPEN_MAX,Math.max(PINCH_OPEN_MIN,slot.pinchClosest + hold.openMetres));
+    slot.pinchOpenFor = gap > open ? slot.pinchOpenFor + seconds : 0;
+    if (gap > PINCH_WIDE || slot.pinchOpenFor >= hold.openSeconds) this.action(slot,"grab",false);
   }
 
   private connect(slot: VrInputSlot, source: XRInputSource): void {
@@ -230,12 +290,41 @@ export class VrInputRig {
     proxy.dispatchEvent({type:"connected",data:source});
     const controller = model.motionController;
     const updateMesh = controller.updateMesh.bind(controller);
+    // The last whole hand, to carry a joint lost for a moment along with the rest of the hand.
+    const whole = new Map(joints.map(name => [name,{ position:new Vector3(), quaternion:new Quaternion() }]));
+    let wholeAt = -Infinity;
+    const turn = new Quaternion();
     controller.updateMesh = () => {
-      // Upstream retains invisible bones' last pose. Never draw that stale finger as tracked.
-      const complete = !!surface && slot.hand.visible && joints.every(name => slot.hand.joints[name]?.visible);
-      if (surface) surface.visible = complete;
-      fallback.visible = !complete;
-      if (complete) updateMesh();
+      const missing = joints.filter(name => !slot.hand.joints[name]?.visible);
+      const now = performance.now();
+      if (surface && slot.hand.visible && missing.length === 0) {
+        for (const [name,pose] of whole) {
+          const joint = slot.hand.joints[name]!;
+          pose.position.copy(joint.position); pose.quaternion.copy(joint.quaternion);
+        }
+        wholeAt = now;
+      }
+      // Dec 2026 headset test: one joint lost for an instant turned the whole hand into spheres. One
+      // or two joints may go missing briefly: they follow the hand as they last were. Beyond that,
+      // a stale finger is never drawn as tracked.
+      const drawn = !!surface && slot.hand.visible && (missing.length === 0
+        || (missing.length <= HAND_GAP_JOINTS && now - wholeAt <= HAND_GAP_MS && missing.every(name => slot.hand.joints[name])));
+      if (surface) surface.visible = drawn;
+      fallback.visible = !drawn;
+      if (!drawn || !surface) return;
+      updateMesh();
+      if (missing.length === 0) return;
+      const anchorName = joints.find(name => !missing.includes(name))!;
+      const anchorNow = slot.hand.joints[anchorName]!;
+      const anchorThen = whole.get(anchorName)!;
+      turn.copy(anchorNow.quaternion).multiply(anchorThen.quaternion.clone().invert());
+      for (const name of missing) {
+        const bone = surface.getObjectByName(name);
+        const then = whole.get(name)!;
+        if (!bone) continue;
+        bone.position.copy(then.position).sub(anchorThen.position).applyQuaternion(turn).add(anchorNow.position);
+        bone.quaternion.copy(turn).multiply(then.quaternion);
+      }
     };
   }
 
@@ -271,9 +360,12 @@ export class VrInputRig {
     for (const slot of this.slots) {
       const tracked = !!slot.source && this.active && this.tracked(slot);
       slot.beam.visible = tracked && slot.ray.visible;
-      if (!tracked) {
+      const held = !!this.pinchHold && this.active && !!slot.source?.hand && slot.grabbing;
+      if (tracked) this.updateAnchor(slot);
+      if (held) this.updatePinch(slot,tracked,seconds,this.pinchHold!);
+      else if (!tracked) {
         this.action(slot,"select",false,true); this.action(slot,"grab",false,true);
-      } else this.updateAnchor(slot);
+      }
       if (this.active && slot.source?.gamepad) slot.controllerHand?.update(slot.source.gamepad, seconds);
     }
   }
