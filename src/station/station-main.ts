@@ -60,7 +60,7 @@ import { demoGpus, demoOrbits } from "./station-demo";
 import { createSatelliteScreen, type ScreenCard } from "./satellite-screen";
 import { clearFacing, createNavigator } from "./station-nav";
 import { behindEarth, createEntry, ENTRY_HOLD_SECONDS, ENTRY_SECONDS } from "./station-entry";
-import { ease, gazeHitsBall, holdRole, handPrecision, pairMotion, palmFacesHead, pickByAngle, yawDelta, type AimCandidate } from "./station-gestures";
+import { ease, gazeHitsBall, handRole, handPrecision, pairMotion, palmFacesHead, pickByAngle, yawDelta, type AimCandidate, type PairMotion } from "./station-gestures";
 import { createEcosystemLiveState } from "../ecosystem-live-state";
 import { parseHostInventory, sampleInventory, stackCard, type HostInventory } from "./inventory";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
@@ -316,6 +316,7 @@ function frameDock(): boolean {
   dockFramePending = false;
   const at = dock.positionOf("dock");
   if (!at) return false;
+  selected = { kind: "station", id: "dock" };
   station.group.getWorldPosition(stationCentre);
   pivotOffset.copy(at).sub(fleetAim());
   if (nav.reframe(rig.position, at)) nav.zoom(rig.position.distanceTo(at) / DOCK_VIEW_METRES);
@@ -851,6 +852,8 @@ type Hold = {
   kind?: "pinch" | "grip";
   /** How far a turning hand has travelled (metres): the turn ramps up over the first centimetres. */
   travel?: number;
+  /** Set once a hand alone has taken what it turns round, or where it travels. */
+  begun?: boolean;
   /** How long the palm has faced the eyes without a break, in seconds (see applyHolds). */
   palmFacing?: number;
   /** Set once the hand has travelled: a moving pinch is navigation, never the system menu. */
@@ -1401,6 +1404,7 @@ function onXrAction(event: VrInputAction): void {
 /** What a pinch does the moment it lands: a satellite or a module opens its card (or closes it). */
 function pressOn(aim: AimResult, by: XRHandedness | "api"): void {
   const cardId = aim.mode === "satellite" || aim.mode === "dock" ? aim.target : aim.mode === "module" && aim.target ? `module:${aim.target}` : null;
+  if (cardId) selected = { kind: "station", id: cardId };
   if (cardId && screen.shown() === cardId) closeSatellite();
   else if (aim.mode === "dock" && aim.target === "dock") focusDock(); // From afar: go to the dock.
   else if (aim.mode === "dock" && aim.target) openDockItem(aim.target, by);
@@ -1419,7 +1423,9 @@ function tapOn(hold: Pick<AimResult, "mode" | "target">): void {
   station.group.getWorldPosition(stationCentre);
   // Cards stay open once opened (a moving hand used to lose them): a quick tap on empty space
   // closes the card, as does a tap on its own subject.
-  if (hold.mode === "turn" && screen.shown()) closeSatellite();
+  // With no card open, it lets go of what was chosen: one hand then moves the observer.
+  if (hold.mode === "turn") { if (screen.shown()) closeSatellite(); else selected = null; }
+  if (hold.mode === "earth" || hold.mode === "station" || hold.mode === "iss" || hold.mode === "home") selected = { kind: hold.mode };
   if (hold.mode === "station" && nav.dive(stationCentre)) openStationCard("api");
   if (hold.mode === "button" && hold.target) pressNavButton(hold.target as NavButton["id"]);
   if (hold.mode === "beacon") nav.surface();
@@ -1720,10 +1726,12 @@ const deskGaze = new Vector3();
 // 24 Dec, live test: "everything is far too sensitive; there was not enough before, now a little too
 // much". Every gain comes down, one hand and both, and a slow hand moves the view finely
 // (handPrecision), so a wide gesture still carries.
-const ORBIT_GAIN = 0.85; // It was 1.15.
+// 24 Dec, later: "it is not easy to make the Earth turn": 20 cm of hand now goes about 35 degrees round
+// or over (it was 20). A slow hand still turns finely (handPrecision).
+const ORBIT_GAIN = 1.4;
 // 24 Dec: "one plane only". Climbing took more than a metre of hand; it now answers like turning does
 // for a hand half a metre away.
-const ORBIT_GAIN_VERTICAL = 1.7; // It was 2.2. Radians per metre of hand travel.
+const ORBIT_GAIN_VERTICAL = 3; // It was 1.7. Radians per metre of hand travel.
 const SMOOTH_SECONDS = 0.05;
 const RAMP_METRES = 0.05;
 /** A pinch on one of these that moves past a tap turns the view, as on empty space (fifth test). */
@@ -1737,27 +1745,22 @@ const PULL_GAIN = 4;
 /** Both hands spread: 1 would bring the subject closer exactly as much as the hands part. */
 const SPREAD_GAIN = 0.75;
 /**
- * 23 Dec: "no way to move sideways; every axis must be possible, and explained". 24 Dec: "one role
- * per hand". The left hand grabs the world and moves it with the hand, on every axis (sideways, up
- * and down, toward and away), around any subject; the right hand turns it; both do it all. The move
- * scales with the distance to what is looked at, so the same hand crosses the fleet from afar and
+ * 23 Dec: "no way to move sideways; every axis must be possible, and explained". 24 Dec: both hands
+ * move the observer, one hand turns round what is chosen (handRole). The move scales with the distance to what is looked at, so the same hand crosses the fleet from afar and
  * a module up close.
  */
 // 24 Dec, in the headset: "sideways could be more reactive; next to turning or zooming, the move is
 // short". 10 cm of hand slid what is looked at by 2 degrees, then by 7; now by about 4.
 const MOVE_GAIN_PER_METRE = 0.65;
 const MOVE_GAIN_MIN = 0.8;
-/** Toward and away around the fleet. */
-const DEPTH_GAIN_PER_METRE = 0.7;
-const DEPTH_GAIN_MIN = 2;
 const MOVE_LIMIT_SPANS = 3; // The view never wanders further than this from the fleet's centre.
 /** The same limit around the other subjects, in metres. */
 const MOVE_LIMIT_METRES = { earth: EARTH_RADIUS * 2, iss: 12, home: 12, system: EARTH_RADIUS * 12 } as const;
 /** Six lines: what a card can show. */
 const GESTURE_HELP = [
-  "Pincer sans bouger : la fiche de l'objet",
-  "Main gauche : déplacer ; tirer = avancer",
-  "Main droite : tourner autour, dans tous les sens",
+  "Pincer sans bouger : choisir, voir la fiche",
+  "Une main : tourner autour de l'objet choisi",
+  "Rien de choisi (pincer le vide) : te déplacer",
   "Deux mains : tu voles ; tirer = avancer",
   "Deux mains : monter, descendre, aller de côté",
   "Deux mains : tourner = pivoter, écarter = approcher",
@@ -1792,29 +1795,44 @@ function sideGain(): number {
   const seen = nav.focus() === "earth" ? Math.max(distance - EARTH_RADIUS, distance * 0.35) : distance;
   return Math.max(MOVE_GAIN_MIN, seen * MOVE_GAIN_PER_METRE);
 }
-/** The left hand: the world follows it, on all three axes, wherever the view is. */
-function moveWithHand(hold: Hold, precision: number): void {
-  moveDelta.copy(hold.smooth).sub(hold.last).multiplyScalar(precision);
-  if (moveDelta.lengthSq() === 0) return;
-  const gain = sideGain();
-  // In the rig's frame, z is toward and away.
-  if (nav.focus() === "station") moveDelta.z *= Math.max(DEPTH_GAIN_MIN, nav.snapshot().distance * DEPTH_GAIN_PER_METRE) / gain;
-  else {
-    // Around the Earth, the ISS or home, toward and away changes the distance itself: it slows down
-    // near the ground, and pushing past the limit leaves for the whole Earth.
-    nav.leaveSeat();
-    nav.zoom(Math.exp(moveDelta.z * PULL_GAIN));
-    moveDelta.z = 0;
-  }
-  slidePivot(moveDelta.applyQuaternion(rig.quaternion), -gain);
+/**
+ * What is chosen, for one hand to turn round: the subject of the last jump, or the thing last picked or
+ * grabbed. Flying with both hands leaves it chosen. Null at the seat, or after a tap on empty space.
+ */
+let selected: { kind: FlightSubject; id?: string } | null = null;
+function selectedPoint(): Vector3 | null {
+  if (!selected) return null;
+  refreshNavTargets();
+  return (selected.id ? screenSubject(selected.id) : null) ?? subjectAt(selected.kind);
 }
-/** The right hand: turns around what is looked at, as if grabbing it and spinning it, up to its poles. */
+/** What a hold grabs as it starts to move; a grab on something else than what is chosen changes nothing. */
+function selectGrabbed(hold: Hold): void {
+  if ((hold.mode === "satellite" || hold.mode === "module" || hold.mode === "dock") && hold.target) {
+    if (!selected || nav.focus() === "station") selected = { kind: "station", id: hold.mode === "module" ? `module:${hold.target}` : hold.target };
+  } else if (!selected && (hold.mode === "earth" || hold.mode === "station" || hold.mode === "iss" || hold.mode === "home")) selected = { kind: hold.mode };
+}
+/** One hand, something chosen: the eye goes round it every way, over its poles, as a station in orbit. */
 function turnWithHand(hold: Hold, precision: number): void {
+  if (!hold.begun) {
+    hold.begun = true;
+    const point = selectedPoint();
+    // Its own centre, wherever a flight has taken the eye. The eye itself does not move.
+    if (point && selected && nav.focus() !== "system" && nav.turnAbout(selected.kind, point)) {
+      pivotOffset.copy(point).sub(subjectAt(selected.kind) ?? point);
+      pivotFocus = selected.kind;
+    }
+  }
   const sideways = yawDelta(hold.last, hold.smooth, headPoint);
   const rise = hold.smooth.y - hold.last.y;
   hold.travel = (hold.travel ?? 0) + Math.hypot(sideways * 0.4, rise);
   const ramp = Math.min(1, hold.travel / RAMP_METRES) * precision;
   nav.orbit(sideways * ORBIT_GAIN * ramp, -rise * ORBIT_GAIN_VERTICAL * ramp);
+}
+/** One hand, nothing chosen: it moves the observer, as both hands do. */
+function travelWithHand(hold: Hold, precision: number): void {
+  if (!hold.travelled) return; // A pinch that only trembles is a tap.
+  if (!hold.begun) { hold.begun = true; chooseFlightCentre(); }
+  travel(pairMotion(hold.last, hold.last, hold.smooth, hold.smooth, headPoint), precision);
 }
 /** Radians round the gaze where a part of the fleet counts as looked at: before the sky, before a globe. */
 const GAZE_CONE = { sky: 0.2, globe: 0.09 };
@@ -1942,6 +1960,10 @@ function navigateWithBoth(left: Hold, right: Hold, precision: number): void {
   if (begins) chooseFlightCentre();
   nav.zoom(Math.exp(now.spread * SPREAD_GAIN * precision));
   nav.orbit(-now.twist * TWIST_GAIN * precision, 0);
+  travel(now, precision);
+}
+/** The observer's own movement: ahead where the eyes look, up and down, to the sides. */
+function travel(now: PairMotion, precision: number): void {
   if (!flying) {
     // Out by the Earth and the Moon at their true distance: the pair stays the subject.
     nav.zoom(Math.exp(now.pull * PULL_GAIN * precision));
@@ -2009,14 +2031,9 @@ function applyHolds(seconds: number): void {
       hold.target = undefined;
     }
     if (DRAG_TURNS.has(hold.mode) && hold.smooth.distanceTo(hold.start) >= TAP_METRES) {
-      // Grabbed on a satellite or a module, around the station: that thing becomes the point the
-      // view turns about and the pull brings closer (ninth headset test: "grab objects, bring them
-      // closer"). The eye does not move when it is grabbed.
-      if ((hold.mode === "satellite" || hold.mode === "module" || hold.mode === "dock") && hold.point && nav.focus() === "station" && !nav.moving()) {
-        station.group.getWorldPosition(stationCentre);
-        pivotOffset.copy(hold.point).sub(fleetAim());
-        nav.reframe(rig.position, hold.point);
-      }
+      // Grabbed on something: it is chosen, and the hand turns round it (ninth headset test: "grab
+      // objects"). The eye does not move when it is grabbed.
+      selectGrabbed(hold);
       hold.mode = "turn";
       hold.target = undefined;
     }
@@ -2027,14 +2044,16 @@ function applyHolds(seconds: number): void {
   const right = holds.get("right");
   const both = left?.mode === "turn" && right?.mode === "turn";
   if (!both) twoHands = null;
+  else left.begun = right.begun = false; // The hand that stays takes its own centre again.
+  const role = handRole(both, !!selected);
   if (nav.moving()) {
     // A jump is under way: the hands wait.
   } else if (both) {
     navigateWithBoth(left, right, Math.max(precisionOf(left), precisionOf(right)));
   } else {
-    for (const [handedness, hold] of holds) {
+    for (const hold of holds.values()) {
       if (hold.mode !== "turn") continue;
-      if (holdRole(handedness, false) === "move") moveWithHand(hold, precisionOf(hold)); else turnWithHand(hold, precisionOf(hold));
+      if (role === "travel") travelWithHand(hold, precisionOf(hold)); else turnWithHand(hold, precisionOf(hold));
     }
   }
   for (const hold of holds.values()) hold.last.copy(hold.smooth);
@@ -2070,6 +2089,11 @@ function frame(time: number, xrFrame?: XRFrame): void {
   station.group.getWorldPosition(stationCentre);
   // The pivot a grab or a move chose stays until the view changes subject or jumps.
   if (nav.focus() !== pivotFocus || nav.moving()) pivotOffset.set(0, 0, 0);
+  // A jump chooses its subject; the seat, and the Earth and Moon together, choose nothing.
+  if (nav.moving()) {
+    const kind = nav.focus();
+    selected = nav.home() || kind === "system" ? null : { kind };
+  }
   pivotFocus = nav.focus();
   if (dockFramePending && nav.focus() === "station" && !nav.moving()) frameDock();
   // 24 Dec: "a slightly plunging view, raised, so that I don't see all the bottom of the clock but
@@ -2082,7 +2106,8 @@ function frame(time: number, xrFrame?: XRFrame): void {
   refreshNavButtons();
   const pose = nav.update(seconds, navInputs);
   rig.position.copy(pose.position);
-  rig.rotation.set(pose.tilt, pose.yaw, 0);
+  rig.quaternion.copy(pose.turn);
+  camera.up.set(0, 1, 0).applyQuaternion(rig.quaternion); // On a screen, over a pole too.
   if (!renderer.xr.isPresenting) {
     // On a screen: a step back on the Moon at home, otherwise straight at the focus.
     if (pose.home && !pose.moving) {
@@ -2279,6 +2304,9 @@ declare global {
       focusIss(): boolean;
       /** Fly down to home, Québec City's light on the globe. */
       focusHome(): boolean;
+      /** Nothing chosen any more, as a tap on empty space; or this subject, as a tap on it, without the jump. */
+      letGo(): void;
+      choose(kind: "earth" | "station" | "iss" | "home"): void;
       closeSatellite(): void;
       /** Flash a satellite, its beam and its machine's moon, as if its job had just run. */
       pulseSatellite(id: string): boolean;
@@ -2315,7 +2343,8 @@ window.graphysxStation = {
     table: table.summary(),
     nav: nav.snapshot(),
     eye: rig.position.toArray().map((value) => Number(value.toFixed(3))),
-    facing: { yaw: rig.rotation.y, tilt: rig.rotation.x },
+    facing: { yaw: rig.rotation.y + 0, tilt: rig.rotation.x + 0, roll: rig.rotation.z + 0 }, // No minus zero.
+    selected: selected ? selected.id ?? selected.kind : null,
     pivot: pivotOffset.toArray().map((value) => Number(value.toFixed(3))),
     intro: Number((introElapsed / INTRO_SECONDS).toFixed(3)),
     screen: screen.shown(),
@@ -2349,6 +2378,8 @@ window.graphysxStation = {
   help: () => pressNavButton("help"),
   focusIss: () => { refreshNavTargets(); return !!navInputs.issCentre && nav.focusIss(rig.position, navInputs.issCentre) && openIssCard("api"); },
   focusEarthMoon,
+  letGo: () => { selected = null; },
+  choose: (kind) => { selected = { kind }; },
   focusHome: () => { refreshNavTargets(); return !!navInputs.homeCentre && nav.focusHome(navInputs.homeCentre); },
   closeSatellite,
   pulseSatellite: (id) => satellites.pulse(id),

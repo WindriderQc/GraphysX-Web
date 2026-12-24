@@ -411,31 +411,40 @@ try {
   assert.ok(Math.abs(after.nav.yaw - before.nav.yaw) < 1e-6 && Math.abs(after.nav.distance - before.nav.distance) < 1e-6, "a move does not turn or zoom");
   await page.evaluate(() => window.graphysxStation.move(1000, 0, 0));
   assert.ok(Math.hypot(...(await page.evaluate(() => window.graphysxStation.state().pivot))) <= 7.2 * 3 + 1e-3, "never further than three spans");
-  // 24 Dec: one role per hand, checked with made-up pinching hands. Left moves without turning.
+  // 24 Dec, live test: "both hands: me, my vehicle; one hand: the object I chose; nothing chosen: me".
+  // Checked with made-up pinching hands. Nothing chosen: one hand moves without turning.
   const settled = () => page.waitForFunction(() => window.graphysxStation.state().holds === 0 && !window.graphysxStation.state().nav.moving, null, { timeout: SMOKE_TIMEOUT });
   const navAnd = () => page.evaluate(() => { const { nav, eye, pivot, facing } = window.graphysxStation.state(); return { nav, eye, pivot, facing }; });
   await page.evaluate(() => window.graphysxStation.back());
   await settled();
   assert.equal(await page.evaluate(() => window.graphysxStation.dive()), true);
   await settled();
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().selected), "station", "a jump chooses its subject");
+  await page.evaluate(() => window.graphysxStation.letGo());
   const start = await navAnd();
   assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.2, -0.2, -0.4], [0, -0.1, -0.4])), true);
   await settled();
   const slid = await navAnd();
-  assert.ok(Math.hypot(...slid.eye.map((value, index) => value - start.eye[index])) > 0.2, "the left hand moves the view");
-  assert.ok(Math.abs(slid.nav.yaw - start.nav.yaw) < 1e-9 && Math.abs(slid.nav.pitch - start.nav.pitch) < 1e-9 && slid.nav.distance === start.nav.distance, "and only moves it");
-  // Right turns, sideways and up at once, without moving the point looked at nor the distance.
+  assert.ok(Math.hypot(...slid.eye.map((value, index) => value - start.eye[index])) > 0.2, "with nothing chosen, one hand moves the observer");
+  assert.ok(Math.abs(slid.nav.yaw - start.nav.yaw) < 1e-9 && Math.abs(slid.nav.pitch - start.nav.pitch) < 1e-9 && Math.abs(slid.nav.distance - start.nav.distance) < 1e-9, "and only moves");
+  // The station chosen: one hand turns round its centre, sideways and up at once, and so does the other.
+  await page.evaluate(() => window.graphysxStation.choose("station"));
   assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("right", [0.1, 0, -0.4], [0.3, -0.35, -0.3])), true);
   await settled();
   const turned = await navAnd();
-  assert.ok(Math.abs(turned.nav.yaw - slid.nav.yaw) > 0.2 && turned.nav.pitch - slid.nav.pitch > 0.5, `the right hand turns on both axes ${JSON.stringify(turned.nav)}`);
-  assert.deepEqual([turned.nav.distance, turned.pivot], [slid.nav.distance, slid.pivot], "and only turns");
+  assert.ok(Math.abs(turned.nav.yaw - slid.nav.yaw) > 0.2 && turned.nav.pitch - slid.nav.pitch > 0.5, `one hand turns on both axes ${JSON.stringify(turned.nav)}`);
+  assert.deepEqual(turned.pivot, [0, 0, 0], "round the station's own centre");
+  assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.1, 0, -0.4], [-0.3, 0.05, -0.35])), true);
+  await settled();
+  const turnedLeft = await navAnd();
+  assert.ok(Math.hypot(...turnedLeft.eye.map((value, index) => value - turned.eye[index])) > 0.5, "the left hand too");
+  assert.ok(Math.abs(turnedLeft.nav.distance - turned.nav.distance) < 1e-9 && turnedLeft.pivot.every((value) => value === 0), "and only turns");
   // Both spread: closer, nothing else.
   assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.1, -0.2, -0.4], [-0.3, -0.2, -0.4]) && window.graphysxStation.dragHand("right", [0.1, -0.2, -0.4], [0.3, -0.2, -0.4])), true);
   await settled();
   const spread = await navAnd();
-  assert.ok(turned.nav.distance / spread.nav.distance > 2, `both hands zoom ${turned.nav.distance} to ${spread.nav.distance}`);
-  assert.ok(Math.abs(spread.nav.yaw - turned.nav.yaw) < 1e-9 && Math.abs(spread.nav.pitch - turned.nav.pitch) < 1e-9, "and only zoom");
+  assert.ok(turnedLeft.nav.distance / spread.nav.distance > 2, `both hands zoom ${turnedLeft.nav.distance} to ${spread.nav.distance}`);
+  assert.ok(Math.abs(spread.nav.yaw - turnedLeft.nav.yaw) < 1e-9 && Math.abs(spread.nav.pitch - turnedLeft.nav.pitch) < 1e-9, "and only zoom");
   // 24 Dec, in the headset: "we lost too much navigation with both hands". They also turn (like a wheel
   // lying flat), rise (both up or down) and slide (both sideways), each without the others. Live test of
   // the same day: "as if we controlled our own position, not an object": up and down moves the eye.
@@ -444,39 +453,70 @@ try {
     await settled();
     return navAnd();
   };
-  const twisted = await withBoth([[-0.2, -0.2, -0.4], [-0.2, -0.2, -0.3]], [[0.2, -0.2, -0.4], [0.2, -0.2, -0.5]]);
-  assert.ok(Math.abs(twisted.nav.yaw - spread.nav.yaw) > 0.25 && Math.abs(twisted.nav.pitch - spread.nav.pitch) < 1e-9, `turning the pair turns the view ${JSON.stringify([spread.nav, twisted.nav])}`);
+  /** The observer's own upright, whichever way the view leans. */
+  const uprightOf = ({ facing: { yaw: y, tilt: t, roll: r } }) => {
+    const across = -Math.sin(r), ahead = Math.sin(t) * Math.cos(r);
+    return [across * Math.cos(y) + ahead * Math.sin(y), Math.cos(t) * Math.cos(r), -across * Math.sin(y) + ahead * Math.cos(y)];
+  };
+  const along = (move, axis) => move.reduce((sum, value, index) => sum + value * axis[index], 0);
+  const between = (a, b) => b.eye.map((value, index) => value - a.eye[index]);
+  const twisted = await withBoth([[-0.2, -0.2, -0.4], [-0.173205, -0.2, -0.3]], [[0.2, -0.2, -0.4], [0.173205, -0.2, -0.5]]);
+  // Round the observer's own upright, the station as far.
+  assert.ok(Math.hypot(...between(spread, twisted)) > 0.25 * spread.nav.distance * 0.7 && Math.abs(along(between(spread, twisted), uprightOf(spread))) < 0.002 && Math.abs(twisted.nav.distance - spread.nav.distance) < 1e-4, `turning the pair turns the view ${JSON.stringify([spread.nav, twisted.nav])}`);
   assert.deepEqual(twisted.pivot, spread.pivot, "a turn does not slide");
   const raised = await withBoth([[-0.2, -0.2, -0.4], [-0.2, -0.05, -0.4]], [[0.2, -0.2, -0.4], [0.2, -0.05, -0.4]]);
-  assert.ok(twisted.eye[1] - raised.eye[1] > 0.1, `the hands raise the universe, the eye goes down ${JSON.stringify([twisted.eye, raised.eye])}`);
+  assert.ok(along(between(raised, twisted), uprightOf(twisted)) > 0.1, `the hands raise the universe, the eye goes down ${JSON.stringify([twisted.eye, raised.eye])}`);
   // Straight down for the observer: along their own upright, which the view's tilt leans here.
-  const { yaw: heading, tilt } = twisted.facing;
-  const upright = [Math.sin(heading) * Math.sin(tilt), Math.cos(tilt), Math.cos(heading) * Math.sin(tilt)];
-  const step = raised.eye.map((value, index) => value - twisted.eye[index]);
-  const down = -step.reduce((sum, value, index) => sum + value * upright[index], 0);
-  assert.ok(Math.abs(down - Math.hypot(...step)) < 0.002, `straight down ${JSON.stringify([step, upright, tilt])}`);
+  const upright = uprightOf(twisted);
+  const step = between(twisted, raised);
+  const down = -along(step, upright);
+  assert.ok(Math.abs(down - Math.hypot(...step)) < 0.002, `straight down ${JSON.stringify([step, upright])}`);
   assert.ok(["yaw", "pitch", "distance"].every((part) => Math.abs(raised.nav[part] - twisted.nav[part]) < 1e-9), "without turning or zooming");
   const together = await withBoth([[-0.25, -0.2, -0.4], [-0.1, -0.2, -0.4]], [[0.1, -0.2, -0.4], [0.25, -0.2, -0.4]]);
   assert.ok(Math.hypot(...together.pivot.map((value, index) => value - raised.pivot[index])) > 0.1, "both sideways slides the view");
   assert.ok(Math.abs(together.nav.yaw - raised.nav.yaw) < 1e-9 && Math.abs(together.nav.pitch - raised.nav.pitch) < 1e-9, "a slide does not turn");
-  // Over the pole: the subject stays in the middle of the picture, the horizon raised, not rolled.
-  await page.evaluate(() => window.graphysxStation.orbit(0, 3));
+  // Right over the top: the subject stays in the middle of the picture.
+  await page.evaluate(() => window.graphysxStation.orbit(0, Math.PI / 2));
   await page.evaluate(() => window.graphysxStation.zoom(0.2));
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(ART, "station-over-the-top.png") });
-  // Pressed against home, pushing with the left hand leaves for the whole Earth.
+  // Pressed against home, pushing with both hands backs off to the whole Earth.
   assert.equal(await page.evaluate(() => window.graphysxStation.focusHome()), true);
   await settled();
-  assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.2, -0.2, -0.3], [-0.2, -0.2, -0.65])), true);
-  await page.waitForFunction(() => window.graphysxStation.state().nav.focus === "earth", null, { timeout: SMOKE_TIMEOUT });
-  await settled();
+  const globeAway = async () => Math.hypot(...(await navAnd()).eye.map((value, index) => value - [0, 25.16, -96.78][index]));
+  for (let push = 0; push < 6 && await globeAway() <= 48; push += 1) await withBoth([[-0.2, -0.2, -0.3], [-0.2, -0.2, -0.65]], [[0.2, -0.2, -0.3], [0.2, -0.2, -0.65]]);
   await page.screenshot({ path: path.join(ART, "station-stepped-back.png") });
-  assert.ok((await navAnd()).nav.distance > 48, "the whole globe in view");
+  assert.ok(await globeAway() > 48, "the whole globe in view");
+  // "It is not easy to make the Earth turn": chosen, one hand goes round it like a station in orbit, over
+  // the pole and down the other side, even after a flight has left its centre.
+  assert.equal(await page.evaluate(() => window.graphysxStation.focusEarth()), true);
+  await settled();
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().selected), "earth");
+  await withBoth([[-0.25, -0.2, -0.4], [-0.1, -0.2, -0.4]], [[0.1, -0.2, -0.4], [0.25, -0.2, -0.4]]);
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().selected), "earth", "a flight leaves it chosen");
+  const orbitFrom = await navAnd();
+  const orbitAway = await globeAway();
+  let orbitGrabs = 0;
+  const outward = ({ eye }) => [eye[0], eye[1] - 25.16, eye[2] + 96.78].map((value) => value / orbitAway);
+  let swept = 0, orbitLast = orbitFrom;
+  for (; orbitGrabs < 12 && swept < 2.6; orbitGrabs += 1) {
+    assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("right", [0.15, 0.1, -0.4], [0.15, -0.2, -0.4])), true);
+    await settled();
+    const now = await navAnd();
+    assert.ok(Math.abs(await globeAway() - orbitAway) < 0.01, "always as far from the Earth's centre");
+    swept += Math.acos(Math.min(1, along(outward(orbitLast), outward(now))));
+    orbitLast = now;
+    if (Math.abs(swept - Math.PI / 2) < 0.5) await page.screenshot({ path: path.join(ART, "station-earth-pole.png") });
+  }
+  assert.ok(swept >= 2.6 && along(outward(orbitFrom), outward(orbitLast)) < -0.8, `over the pole to the other side: ${swept} rad in ${orbitGrabs} grabs`);
+  console.log("Earth orbit", orbitGrabs, "grabs for", (swept * 180 / Math.PI).toFixed(0), "degrees");
+  await page.screenshot({ path: path.join(ART, "station-earth-other-side.png") });
+  assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
+  await settled();
   out.hands = { slid: slid.eye, turned: turned.nav, spread: spread.nav.distance };
   assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
   await settled();
-  assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
-  await settled();
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().nav.focus), "station");
   assert.equal(await page.evaluate(() => window.graphysxStation.help()), true);
   assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), "help");
   await page.screenshot({ path: path.join(ART, "station-help.png") });

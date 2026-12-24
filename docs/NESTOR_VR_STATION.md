@@ -119,8 +119,8 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
 | Gesture | Effect |
 |---|---|
 | Pinch without moving, on an object | Its fiche (card facing the eye) |
-| Left hand, pinch and slide | Moves the view on every axis, around any subject: sideways, up-down, pull/push = forward/back; scales with distance (10 cm slide the subject about 4 degrees). Around the fleet, at most 3 fleet spans; around the Earth, the ISS or home, pull/push changes the distance |
-| Right hand, pinch and slide | Turns around what is looked at, sideways and up-down at once, nearly over the poles; past 43 degrees of height the rig tips (never rolls) so the subject stays ahead |
+| One hand (either), something chosen | Goes round it every way, over its poles and on, like a station in orbit: the thing stays where it is seen, no level horizon. A jump levels the view. Chosen = the subject of the last jump, or the thing last picked or grabbed; a flight leaves it chosen |
+| One hand, nothing chosen (the seat, or after a pinch on empty space with no card open) | Moves the observer, as both hands do |
 | Two hands, pull both in or push both out | Flies ahead or back, where the eyes look, past things |
 | Two hands, both up, down or sideways | Moves the observer: the hands hold the universe and pull themselves along it |
 | Two hands, turned like a wheel lying flat | Turns around what the eyes are on |
@@ -134,7 +134,7 @@ the hands grab, by how far what is looked at is (20 cm pulled in cover 44 % of t
 ISS and home included; only the Earth and Moon pair at its true distance keeps being the subject. A chosen thing's card comes along with the observer,
 as large however far one backs off (`satellite-screen.ts`), with its line to the thing. The chosen ISS's ground track goes on, faint, up to its
 next pass over home (`iss.ts`, `setHomePass`): bright from 45 minutes before, white during the pass, with its time
-and a line to home where it is highest. The left hand moves and the right hand turns, alone.
+and a line to home where it is highest. One hand turns round what is chosen.
 
 With both hands the centre is what the eyes are on as each part of the gesture starts, until the hands let go
 (`turnAboutGaze`): a part of the fleet (its small things too within 5 m), the ISS, the globe or the Moon the gaze falls on, the fleet at large,
