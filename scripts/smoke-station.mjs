@@ -608,6 +608,14 @@ try {
   assert.equal(await page.evaluate(() => window.graphysxStation.focusDock()), true);
   await page.waitForFunction(() => { const state = window.graphysxStation.state(); return !state.nav.moving && state.dock.level !== "glance"; }, null, { timeout: SMOKE_TIMEOUT });
   await page.screenshot({ path: path.join(ART, "station-dock.png") });
+  // 24 Dec, live test: "I don't even know what the arm is". Its card says so first.
+  const armShown = dockDemo.arms[0].id;
+  assert.equal(await page.evaluate((id) => window.graphysxStation.openDockItem(id), armShown), true);
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), armShown);
+  assert.match(await page.evaluate(() => document.getElementById("dock-card").textContent), /L'agent de code d'UGAlien.*Ce bras, c'est une IA locale qui programme sur UGAlien/s);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(ART, "station-dock-arm.png") });
+  await page.evaluate(() => window.graphysxStation.closeSatellite());
   // V3D-C4: each container of the sas opens its fiche by a pinch along a ray, five times in a row
   // (open, then the same pinch closes it), and its words are Core's.
   {

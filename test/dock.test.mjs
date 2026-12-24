@@ -119,7 +119,7 @@ test("dock: the ribbon is the sas in Core's order, seven entries at most, verb o
 
 test("dock: the summary sentence and the cards use Core's words", () => {
   const dock = data.parseDock(coreAnswer());
-  assert.match(data.dockSummary(dock, "available"), /^2 décisions t'attendent\. Le bras d'UGAlien travaille sur 9609\. 3 tâches en file\.$/);
+  assert.match(data.dockSummary(dock, "available"), /^2 décisions t'attendent\. L'agent de code d'UGAlien travaille sur 9609\. 3 tâches en file\.$/);
   assert.match(data.dockSummary(dock, "stale"), /^Données de \d+ h \d\d, plus mises à jour\./);
   assert.match(data.dockSummary(null, "none"), /pas de données/);
   const card = data.containerCard(dock.waiting[1], dock, NOW);
@@ -132,6 +132,25 @@ test("dock: the summary sentence and the cards use Core's words", () => {
   assert.match(data.convoyCard(dock.heavyWork.convoys[0], dock).status, /^×2 · automatic_queue$/);
   // Every state has a word and a glyph or pattern, not only a colour.
   for (const look of Object.values(data.DOCK_LOOK)) assert.ok(look.word && look.pattern);
+});
+
+test("dock: an arm says what it stands for, then what it does", () => {
+  const busy = data.parseDock(coreAnswer());
+  const id = "dock:arm:ugalien-opencode:0";
+  const working = data.armCard(id, busy, "available", NOW);
+  assert.equal(working.title, "L'agent de code d'UGAlien");
+  assert.equal(working.status, "Au travail sur la tâche 9609");
+  assert.equal(working.lines[0], "Ce bras, c'est une IA locale qui programme sur UGAlien");
+  assert.ok(working.lines.some((line) => line.startsWith("Il tient : ")));
+  const idle = data.parseDock(coreAnswer({ running: [] }));
+  const resting = data.armCard(id, idle, "available", NOW);
+  assert.match(resting.status, /^Au repos/);
+  assert.ok(resting.lines.includes("3 en file : il en prend une si tu l'autorises"), "why it rests while tasks wait");
+  for (const card of [working, resting]) assert.ok(card.lines.length <= 6 && card.lines.every((line) => line.length <= 56), JSON.stringify(card.lines));
+  assert.match(data.armCard(id, idle, "stale", NOW).status, /^À \d+ h \d\d : Au repos/);
+  const off = data.parseDock(coreAnswer({ running: [], executors: { checkedAt: null, executors: [{ id: "x", label: "devX", capacity: 1, enabled: false, acceptNewWork: false }] } }));
+  assert.deepEqual([data.armCard("dock:arm:x:0", off, "available", NOW).title, data.armCard("dock:arm:x:0", off, "available", NOW).status], ["L'agent de code de devX", "Désactivé"]);
+  assert.equal(data.armCard("dock:arm:other:0", idle, "available", NOW), null);
 });
 
 test("dock: card lines wrap on words and never exceed their budget", () => {

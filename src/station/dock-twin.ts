@@ -96,7 +96,7 @@ export function createDockTwin(api: DockTwinApi, options: { reducedMotion: boole
   const legend = root.querySelector("tbody") as HTMLElement;
   const rows: [string, string, keyof typeof DOCK_LOOK][] = [
     ["Attend ta revue", "Seul dans le sas", "review"], ["Bloquée", "Seul dans le sas", "blocked"], ["À examiner", "Seul dans le sas", "attention"],
-    ["En cours", "Au bras", "running"], ["En file", "Pile", "queued"], ["Sans attention", "Pile à l'écart", "archived"], ["Périmé", "Tout le quai", "stale"],
+    ["En cours", "Tenu par le bras (l'agent de code)", "running"], ["En file", "Pile", "queued"], ["Sans attention", "Pile à l'écart", "archived"], ["Périmé", "Tout le quai", "stale"],
   ];
   for (const [state, place, key] of rows) {
     const row = document.createElement("tr");

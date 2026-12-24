@@ -21,7 +21,7 @@ import {
   Object3D, Points, PointsMaterial, Quaternion, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type Material,
 } from "three";
 import { FLEET_LAYOUT } from "./station-model";
-import { armLoads, clockTime, DOCK_LOOK, dockTone, type Dock, type DockStatus, type DockTone } from "./dock-data";
+import { armId, armLoads, clockTime, DOCK_LOOK, dockTone, type Dock, type DockStatus, type DockTone } from "./dock-data";
 
 export type DockTargetKind = "dock" | "task" | "pile" | "arm" | "archives" | "convoy" | "delivered";
 export type DockTarget = { id: string; kind: DockTargetKind; name: string; position: Vector3; size: number };
@@ -449,13 +449,13 @@ export function createDockModel(): DockModel {
       const load = loads[index];
       arm.root.visible = !!load;
       if (!load) return;
-      arm.id = `dock:arm:${load.executor.id}:${index}`;
+      arm.id = armId(load.executor, index);
       arm.holding = !!load.task;
       arm.wire = !load.executor.enabled || grey;
       for (const mesh of [arm.base, arm.upper, arm.fore]) mesh.material = arm.wire ? armWire : armMaterial;
       arm.held.visible = arm.holding;
-      paint(arm.tag, [load.executor.label, load.task ? `En cours · ${load.task.pipelineId}` : load.executor.enabled ? "Au repos" : "Désactivé"], grey ? DOCK_LOOK.stale.colour : load.task ? DOCK_LOOK.running.colour : "#9fb0cc");
-      targets.set(arm.id, { kind: "arm", name: `Bras ${load.executor.label} · ${load.task ? `en cours, ${load.task.pipelineId}` : "au repos"}`, local: arm.root.position.clone().setZ(-0.02), size: 0.06 });
+      paint(arm.tag, [`Agent de code · ${load.executor.label}`, load.task ? `Programme la tâche ${load.task.pipelineId}` : load.executor.enabled ? "Au repos" : "Désactivé"], grey ? DOCK_LOOK.stale.colour : load.task ? DOCK_LOOK.running.colour : "#9fb0cc");
+      targets.set(arm.id, { kind: "arm", name: `Agent de code · ${load.executor.label} · ${load.task ? `en cours, ${load.task.pipelineId}` : "au repos"}`, local: arm.root.position.clone().setZ(-0.02), size: 0.06 });
     });
 
     // The sas.
