@@ -538,6 +538,21 @@ try {
   assert.equal(seat.table.dock.waiting, seat.dock.waitingCount);
   const htmlRibbon = await page.evaluate(() => [...document.querySelectorAll("#dock-ribbon button span:last-child")].map((words) => words.textContent));
   assert.deepEqual(htmlRibbon, seat.table.ribbon, "on a screen the ribbon is an HTML list with the same entries");
+  // "Behind everything: that is the principle": whatever the eyes are on becomes the centre, and half a
+  // turn puts the eye behind it.
+  const earthAt = [0, 25.16, -96.78], moonAt = [-9, -5, -20];
+  for (const [subject, at] of [["earth", earthAt], ["station", moonAt]]) {
+    assert.equal(await page.evaluate((to) => window.graphysxStation.lookToward(to), subject === "station" ? [-13, -4, -20] : at), true);
+    await page.waitForFunction((focus) => window.graphysxStation.state().nav.focus === focus && !window.graphysxStation.state().nav.home, subject, { timeout: SMOKE_TIMEOUT });
+    const { nav: chosen } = await page.evaluate(() => window.graphysxStation.state());
+    assert.ok(Math.abs(chosen.distance - Math.hypot(...at)) < 0.1, `turning about ${at}: ${chosen.distance}`);
+    await page.evaluate(() => window.graphysxStation.turn(Math.PI));
+    await page.waitForFunction((to) => { const { eye } = window.graphysxStation.state(); return eye[0] * to[0] + eye[2] * to[2] > to[0] ** 2 + to[2] ** 2; }, at, { timeout: SMOKE_TIMEOUT });
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(ART, `station-behind-${subject === "earth" ? "earth" : "moon"}.png`) });
+    assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
+    await page.waitForFunction(() => window.graphysxStation.state().nav.home && !window.graphysxStation.state().nav.moving, null, { timeout: SMOKE_TIMEOUT });
+  }
   // 24 Dec, live test: from the seat both hands turned about the Earth, 100 m away, whatever the eyes
   // were on. They turn about what is looked at, and choosing it moves nothing.
   const machine = await page.evaluate(() => window.graphysxStation.modulePosition("ugfrank"));

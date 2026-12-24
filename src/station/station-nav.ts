@@ -300,7 +300,7 @@ export function createNavigator(options: {
     },
     /** Make the real ISS the focus, seen from where the eye is now, level with it. */
     focusIss(currentEye: Vector3, issCentre: Vector3): boolean {
-      if (focus === "iss") return false;
+      if (focus === "iss" && !held) return false;
       begin();
       void currentEye;
       const framed = framedWithEarth(issCentre);
@@ -313,7 +313,7 @@ export function createNavigator(options: {
     },
     /** Fly down to home: above it, along the ground's upward direction as far as pitch allows. */
     focusHome(homeCentre: Vector3): boolean {
-      if (focus === "home") return false;
+      if (focus === "home" && !held) return false;
       begin();
       const angles = anglesOf(homeCentre.clone().multiplyScalar(2).sub(earthCentre), homeCentre);
       focus = "home";
@@ -367,7 +367,7 @@ export function createNavigator(options: {
      * nor its heading (24 Dec, live test: "the two-hand rotation is not on what we are looking at").
      * From the seat, the first one leaves a way back to it.
      */
-    turnAbout(kind: "station" | "earth", point: Vector3): boolean {
+    turnAbout(kind: Exclude<NavFocus, "system">, point: Vector3): boolean {
       if (transition) return false;
       const angles = anglesOf(pose.position, point);
       if (angles.distance < 0.05 || Math.abs(angles.pitch) > ORBIT_PITCH_LIMIT) return false;
@@ -398,6 +398,13 @@ export function createNavigator(options: {
       if (transition || !(factor > 0) || !Number.isFinite(factor) || factor === 1) return;
       atHome = false;
       const limits = limitsNow();
+      if (held) {
+        // A gaze chose this centre from anywhere: never jump to a subject's own limits, only stop at the
+        // closest one; backing off goes on, out past the whole Earth, then on to it and the Moon.
+        if (factor < 1 && focus === "earth" && distance >= earthDistance.max * 0.999 && wholeSystem()) return;
+        distance = clamp(distance / factor, Math.min(limits.min, distance), Math.max(earthDistance.max, distance));
+        return;
+      }
       // 24 Dec: stuck against the Earth. The ISS and home only let the eye back off a few metres,
       // with the globe filling the view: pushing further now steps back to the whole Earth.
       if (factor < 1 && (focus === "iss" || focus === "home") && distance >= limits.max * 0.999) { stepBack(); return; }
@@ -412,8 +419,7 @@ export function createNavigator(options: {
         distance = earthDistance.max * 0.8;
         return;
       }
-      // A gaze may have chosen a point beyond the limits: never jump back to them, only stop there.
-      distance = clamp(distance / factor, Math.min(limits.min, distance), Math.max(limits.max, distance));
+      distance = clamp(distance / factor, limits.min, limits.max);
     },
     snapshot: () => ({
       focus, home: focus === "earth" && atHome, yaw, pitch, distance, moving: transition !== null, entering: !!transition?.entry,

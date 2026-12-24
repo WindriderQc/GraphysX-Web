@@ -1825,16 +1825,30 @@ const FLEET_CONE = 0.45;
  * Earth, 100 m away, whatever the eyes were on). In order: a part of the fleet, the globe or the
  * Moon the gaze falls on, the fleet at large, else a point straight ahead as far as the fleet is.
  */
+/** Where a subject stands now, without the offset a move or a gaze chose. */
+function subjectAt(kind: FlightSubject): Vector3 | null {
+  return kind === "station" ? fleetAim().clone() : kind === "earth" ? earthCentre : kind === "iss" ? navInputs.issCentre : navInputs.homeCentre;
+}
+type FlightSubject = Parameters<typeof nav.turnAbout>[0];
+/** Up close, the small things count too: a job's satellite, a container on the dock (metres). */
+const SMALL_NEAR = 5;
+const ISS_CONE = 0.06;
 function turnAboutGaze(origin: Vector3, direction: Vector3): boolean {
   // Out by the Earth and the Moon at their true distance, the pair is the subject.
   if (nav.moving() || nav.focus() === "system" || earthMoon.share(rig.position) > 0.01) return false;
+  refreshNavTargets();
   const fleet = fleetAim().clone();
   const ground = gazeHitsBall(origin, direction, { centre: earthCentre, radius: EARTH_RADIUS });
   const moon = gazeHitsBall(origin, direction, { centre: MOON_CENTRE, radius: MOON_RADIUS });
   const wall = Math.min(ground ?? Infinity, moon ?? Infinity);
-  // The real ISS and home are subjects of their own, right by the globe: looked at, they stay so.
-  const own = nav.focus() === "iss" ? navInputs.issCentre : nav.focus() === "home" ? navInputs.homeCentre : null;
-  if (own && own.clone().add(pivotOffset).sub(origin).angleTo(direction) < FLEET_CONE) return false;
+  // The real ISS and home are subjects of their own, right by the globe: looked at, they stay so. The
+  // ISS is one from anywhere it shows; home, from afar, is only a light on the Earth.
+  const focus = nav.focus();
+  const own = focus === "iss" || focus === "home" ? subjectAt(focus) : null;
+  if (own && (focus === "iss" || focus === "home")) {
+    const at = own.clone().add(pivotOffset);
+    if (at.clone().sub(origin).angleTo(direction) < FLEET_CONE) return nav.turnAbout(focus, at);
+  }
   const maxAngle = wall < Infinity ? GAZE_CONE.globe : GAZE_CONE.sky;
   const parts: AimCandidate[] = [];
   const add = (position: Vector3) => { if (origin.distanceTo(position) < wall) parts.push({ position, maxAngle }); };
@@ -1844,16 +1858,22 @@ function turnAboutGaze(origin: Vector3, direction: Vector3): boolean {
   }
   const pier = dock.positionOf("dock");
   if (pier) add(pier);
+  const addNear = (position: Vector3) => { if (origin.distanceTo(position) < SMALL_NEAR) add(position); };
+  for (const target of dock.targets()) addNear(target.position);
+  for (const target of satellites.targets()) addNear(target.position);
   const part = pickByAngle(origin, direction, parts);
-  let kind: "station" | "earth" = "station";
+  let kind: FlightSubject = "station";
   let point: Vector3;
   if (part >= 0) point = parts[part].position.clone();
-  else if (ground !== null && ground === wall) { kind = "earth"; point = earthCentre.clone(); }
+  else if (navInputs.issCentre && origin.distanceTo(navInputs.issCentre) < wall && navInputs.issCentre.clone().sub(origin).angleTo(direction) < ISS_CONE) {
+    kind = "iss";
+    point = navInputs.issCentre.clone();
+  } else if (ground !== null && ground === wall) { kind = "earth"; point = earthCentre.clone(); }
   else if (moon !== null) point = MOON_CENTRE.clone();
   else if (fleet.clone().sub(origin).angleTo(direction) < FLEET_CONE) point = fleet;
   else point = origin.clone().addScaledVector(direction, Math.min(30, Math.max(1.5, origin.distanceTo(fleet))));
   if (!nav.turnAbout(kind, point)) return false;
-  pivotOffset.copy(point).sub(kind === "earth" ? earthCentre : fleet);
+  pivotOffset.copy(point).sub(subjectAt(kind) ?? point);
   pivotFocus = kind; // The frame loop drops an offset whose subject has just changed.
   return true;
 }
@@ -1887,14 +1907,16 @@ function chooseFlightCentre(): void {
   } else {
     // On a screen the camera always faces the subject: that is what the eyes are on.
     const focus = nav.focus();
-    flying = (focus === "station" || focus === "earth")
-      && nav.turnAbout(focus, lookedAt.copy(focus === "station" ? fleetAim() : earthCentre).add(pivotOffset));
+    const at = focus === "system" ? null : subjectAt(focus);
+    flying = focus !== "system" && !!at && nav.turnAbout(focus, at.clone().add(pivotOffset));
     pivotFocus = nav.focus();
   }
-  if (!flying) return;
-  const onEarth = nav.focus() === "earth";
-  lookedAt.copy(onEarth ? earthCentre : fleetAim()).add(pivotOffset);
-  flightAway = Math.max(0, rig.position.distanceTo(lookedAt) - (onEarth ? EARTH_RADIUS : 0));
+  const focus = nav.focus();
+  const at = focus === "system" ? null : subjectAt(focus);
+  flying &&= !!at;
+  if (!flying || !at) return;
+  lookedAt.copy(at).add(pivotOffset);
+  flightAway = Math.max(0, rig.position.distanceTo(lookedAt) - (focus === "earth" ? EARTH_RADIUS : 0));
 }
 function navigateWithBoth(left: Hold, right: Hold, precision: number): void {
   const now = pairMotion(left.last, right.last, left.smooth, right.smooth, headPoint);
@@ -1911,7 +1933,7 @@ function navigateWithBoth(left: Hold, right: Hold, precision: number): void {
   nav.zoom(Math.exp(now.spread * SPREAD_GAIN * precision));
   nav.orbit(-now.twist * TWIST_GAIN * precision, 0);
   if (!flying) {
-    // By the ISS, home, or the Earth and Moon pair: they stay the subject.
+    // Out by the Earth and the Moon at their true distance: the pair stays the subject.
     nav.zoom(Math.exp(now.pull * PULL_GAIN * precision));
     nav.orbit(0, -now.rise * ORBIT_GAIN_VERTICAL * precision);
     if (now.side !== 0) {

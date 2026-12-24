@@ -129,11 +129,11 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
 | Palm toward the eyes, still, 0.25 s | Meta system gesture (not a pinch) |
 
 Both hands control the observer's own position, not an object (24 Dec). The pace is set as
-the hands grab, by how far what is looked at is (20 cm pulled in cover 44 % of the way), and holds until they let go. By the ISS, home or the Earth and Moon pair the
-subject stays the subject: pulling zooms, raising tips. The left hand moves and the right hand turns, alone.
+the hands grab, by how far what is looked at is (20 cm pulled in cover 44 % of the way), and holds until they let go. The same rule holds round everything, the
+ISS and home included; only the Earth and Moon pair at its true distance keeps being the subject. The left hand moves and the right hand turns, alone.
 
 With both hands the centre is what the eyes are on as each part of the gesture starts, until the hands let go
-(`turnAboutGaze`): a part of the fleet, the globe or the Moon the gaze falls on, the fleet at large,
+(`turnAboutGaze`): a part of the fleet (its small things too within 5 m), the ISS, the globe or the Moon the gaze falls on, the fleet at large,
 else a point straight ahead as far away as the fleet. Choosing it moves neither the eye nor its heading.
 
 A slow hand (under 5 cm a second) moves the view a little under half as much as a frank one (30 cm a second
