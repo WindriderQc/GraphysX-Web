@@ -183,6 +183,12 @@ export function createNavigator(options: {
   let transition: { from: Vector3; fromYaw: number; fromTilt: number; elapsed: number; entry?: EntryFlight } | null = null;
   const pose: NavPose = { position: homeEye.clone(), yaw: 0, tilt: 0, fade: 0, focus, home: true, moving: false, entry: null };
   const eye = new Vector3();
+  /**
+   * After turnAbout: how far the rig's heading and tilt stand from the ones that would face the
+   * subject. The head was already looking at it; turning the rig too would swing the world round.
+   */
+  let held: { yaw: number; tilt: number } | null = null;
+  const tiltFor = (elevation: number) => elevation > TILT_FROM ? TILT_FROM - elevation : elevation < -TILT_FROM ? -TILT_FROM - elevation : 0;
 
   function limitsNow(): { min: number; max: number } {
     if (focus === "system") { const gap = system?.gap ?? 1; return { min: gap * 0.45, max: gap * 0.9 }; }
@@ -198,6 +204,7 @@ export function createNavigator(options: {
       if (history.length > 20) history.shift();
     }
     transition = { from: pose.position.clone(), fromYaw: pose.yaw, fromTilt: pose.tilt, elapsed: 0 };
+    held = null;
   }
   /** Seen from beyond the subject, away from the Earth: the Earth stays in the frame behind it. */
   function framedWithEarth(subject: Vector3): { yaw: number; pitch: number } {
@@ -254,7 +261,7 @@ export function createNavigator(options: {
     moving: () => transition !== null,
     /** Make the station the focus, with the Earth behind it (or from its sunlit side). */
     dive(stationCentre?: Vector3): boolean {
-      if (focus === "station") return false;
+      if (focus === "station" && !held) return false;
       begin();
       focus = "station";
       atHome = false;
@@ -274,6 +281,7 @@ export function createNavigator(options: {
       pitch = home.pitch;
       distance = home.distance;
       history.length = 0;
+      held = null;
       transition = { from: entry.position(0, new Vector3()), fromYaw: 0, fromTilt: 0, elapsed: 0, entry };
     },
     entering: () => !!transition?.entry,
@@ -329,7 +337,7 @@ export function createNavigator(options: {
     focusEarth(currentEye: Vector3): boolean {
       // Fifth headset test: from the seat the Earth is already the focus, and « Terre » did nothing.
       // There it now leaves the seat and comes about halfway closer.
-      if (focus === "earth" && !atHome) return false;
+      if (focus === "earth" && !atHome && !held) return false;
       begin();
       const angles = anglesOf(currentEye, earthCentre);
       focus = "earth";
@@ -351,8 +359,30 @@ export function createNavigator(options: {
       yaw = angles.yaw;
       pitch = clamp(angles.pitch, -ORBIT_PITCH_LIMIT, ORBIT_PITCH_LIMIT);
       distance = clamp(angles.distance, stationDistance.min, stationDistance.max);
+      held = null;
       return true;
     },
+    /**
+     * From here on, turn about this point, seen from where the eye is: nothing moves, neither the eye
+     * nor its heading (24 Dec, live test: "the two-hand rotation is not on what we are looking at").
+     * From the seat, the first one leaves a way back to it.
+     */
+    turnAbout(kind: "station" | "earth", point: Vector3): boolean {
+      if (transition) return false;
+      const angles = anglesOf(pose.position, point);
+      if (angles.distance < 0.05 || Math.abs(angles.pitch) > ORBIT_PITCH_LIMIT) return false;
+      if (atHome || focus !== kind) {
+        history.push({ focus, atHome, yaw, pitch, distance });
+        if (history.length > 20) history.shift();
+      }
+      focus = kind;
+      atHome = false;
+      ({ yaw, pitch, distance } = angles);
+      held = { yaw: pose.yaw - yaw, tilt: pose.tilt - tiltFor(pitch) };
+      return true;
+    },
+    /** Turning about a point the gaze chose, rather than framing the subject itself. */
+    looking: () => held !== null,
     /** Orbit the focus (radians). */
     orbit(deltaYaw: number, deltaPitch = 0) {
       if (transition || !Number.isFinite(deltaYaw) || !Number.isFinite(deltaPitch)) return;
@@ -382,7 +412,8 @@ export function createNavigator(options: {
         distance = earthDistance.max * 0.8;
         return;
       }
-      distance = clamp(distance / factor, limits.min, limits.max);
+      // A gaze may have chosen a point beyond the limits: never jump back to them, only stop there.
+      distance = clamp(distance / factor, Math.min(limits.min, distance), Math.max(limits.max, distance));
     },
     snapshot: () => ({
       focus, home: focus === "earth" && atHome, yaw, pitch, distance, moving: transition !== null, entering: !!transition?.entry,
@@ -413,7 +444,7 @@ export function createNavigator(options: {
       const seated = focus === "earth" && atHome;
       const targetYaw = seated ? 0 : yawToward(target, focusPoint);
       const elevation = seated ? 0 : anglesOf(target, focusPoint).pitch;
-      const targetTilt = elevation > TILT_FROM ? TILT_FROM - elevation : elevation < -TILT_FROM ? -TILT_FROM - elevation : 0;
+      const targetTilt = tiltFor(elevation);
       pose.entry = null;
       if (transition?.entry) {
         const { entry } = transition;
@@ -440,8 +471,8 @@ export function createNavigator(options: {
         if (t >= 1) transition = null;
       } else {
         pose.position.copy(target);
-        pose.yaw = targetYaw;
-        pose.tilt = targetTilt;
+        pose.yaw = targetYaw + (held?.yaw ?? 0);
+        pose.tilt = targetTilt + (held?.tilt ?? 0);
         pose.fade = 0;
       }
       pose.focus = focus;

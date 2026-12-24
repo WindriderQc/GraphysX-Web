@@ -333,6 +333,53 @@ test("the arrival: the Earth, the Moon beside it, then a flight to the seat that
   assert.equal(nav.home(), true, "« Retour » leads to the seat");
 });
 
+test("both hands turn about what the eyes are on: choosing it moves nothing, then it keeps its place in the view", () => {
+  const earthCentre = new Vector3(0, 25, -97);
+  const nav = createNavigator({ earthCentre, earthRadius: 24, stationSpan: 7.2 });
+  // From the seat, looking 30 degrees to the left at a machine 9 m away; the subject was the Earth.
+  const machine = new Vector3(-4.5, -1, -7.8);
+  const inputs = { stationCentre: machine };
+  const before = structuredClone({ ...nav.update(0.016, inputs), position: null });
+  /** Where a point stands for the rig: what the head sees of it. */
+  const seen = (pose, point) => point.clone().sub(pose.position).applyAxisAngle(new Vector3(0, 1, 0), -pose.yaw).applyAxisAngle(new Vector3(1, 0, 0), -pose.tilt);
+  assert.equal(nav.turnAbout("station", machine), true);
+  let pose = nav.update(0.016, inputs);
+  assert.ok(pose.position.length() < 1e-9 && Math.abs(pose.yaw - before.yaw) < 1e-9 && Math.abs(pose.tilt - before.tilt) < 1e-9, "neither the eye nor its heading moves");
+  assert.deepEqual([nav.focus(), nav.home(), nav.looking(), nav.canGoBack()], ["station", false, true, true]);
+  const place = seen(pose, machine);
+  for (let turn = 0; turn < 12; turn += 1) {
+    nav.orbit(Math.PI / 6);
+    pose = nav.update(0.016, inputs);
+    assert.ok(seen(pose, machine).distanceTo(place) < 1e-9, "it stays where the eyes had it, all the way round");
+  }
+  nav.orbit(Math.PI);
+  pose = nav.update(0.016, inputs);
+  assert.ok(pose.position.z < machine.z - 5, "the eye is now behind it");
+  // Coming closer goes toward it, and a point beyond the usual limits never makes the eye jump.
+  nav.zoom(2);
+  assert.ok(Math.abs(nav.update(0.016, inputs).position.distanceTo(machine) - place.length() / 2) < 1e-9);
+  const far = new Vector3(0, 0, -80);
+  assert.equal(nav.surface(), true);
+  nav.settle();
+  nav.update(0.016, inputs);
+  assert.equal(nav.looking(), false, "a jump frames its subject again");
+  assert.equal(nav.turnAbout("station", far), true);
+  nav.zoom(1.01);
+  assert.ok(nav.update(0.016, { stationCentre: far }).position.length() < 1);
+  // « Station » still answers, even though the fleet is already what the view turns about.
+  assert.equal(nav.dive(machine), true);
+  assert.equal(nav.looking(), false);
+});
+
+test("a gaze falls on a globe or passes beside it", async () => {
+  const { gazeHitsBall } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
+  const ball = { centre: new Vector3(0, 0, -100), radius: 24 };
+  assert.equal(gazeHitsBall(new Vector3(), new Vector3(0, 0, -1), ball), 76);
+  assert.equal(gazeHitsBall(new Vector3(), new Vector3(0.3, 0, -1).normalize(), ball), null);
+  assert.equal(gazeHitsBall(new Vector3(), new Vector3(0, 0, 1), ball), null);
+  assert.equal(gazeHitsBall(new Vector3(0, 0, -90), new Vector3(0, 0, -1), ball), null, "from inside, nothing");
+});
+
 test("a slow hand places the view finely, a frank one keeps its reach", async () => {
   const { handPrecision, FINE_SHARE } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
   assert.equal(handPrecision(0), FINE_SHARE);
