@@ -22,7 +22,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { FLEET_LAYOUT } from "./station-model";
-import { armId, armLoads, clockTime, DOCK_LOOK, dockTone, type Dock, type DockStatus, type DockTone } from "./dock-data";
+import { armId, armLoads, cardLines, clockTime, convoysInOrder, convoyWaits, convoyWord, DOCK_LOOK, dockTone, type Dock, type DockStatus, type DockTone } from "./dock-data";
 
 export type DockTargetKind = "dock" | "task" | "pile" | "arm" | "archives" | "convoy" | "delivered";
 export type DockTarget = {
@@ -50,7 +50,19 @@ const SAS_SLOTS = 24;
 const MAX_ARMS = 4;
 const MAX_STARS = 400;
 const MAX_TANKERS = 16;
-const TANKER_LABELS = 6;
+/** The tankers' berths, below the lane: three abreast, then the next row under them. */
+const BERTHS = { columns: 3, x: 0.735, pitch: 0.165, row: 0.09, z: -0.17 };
+/** A tanker's length grows with its convoy (log), and never past its berth. */
+export function tankerLength(requestCount: number): number { return 0.082 * (1 + 0.25 * Math.min(2, Math.log10(Math.max(1, requestCount)))); }
+/**
+ * 24 December, live test: "plenty of tankers, x3, x3, x3, some orange, some grey, all a bit on top of
+ * each other; I cannot tell them apart". They were moored every 4 cm of the model and measure 8 to
+ * 25: each has its own berth now, with room for its words.
+ */
+export function tankerBerth(index: number): Vector3 {
+  const column = index % BERTHS.columns;
+  return new Vector3(BERTHS.x + column * BERTHS.pitch, 0.16 - column * 0.015, BERTHS.z - Math.floor(index / BERTHS.columns) * BERTHS.row);
+}
 /** Distances (metres, world) that change what is read: beyond 15 m a glance, under it the overview. */
 export const DOCK_GLANCE_METRES = 15;
 
@@ -355,11 +367,9 @@ export function createDockModel(): DockModel {
   tankers.frustumCulled = false;
   group.add(tankers);
   const laneStart = new Vector3(0.66, 0.17, -0.15);
-  const tankerSlot = (index: number, plugged: boolean) => (plugged
-    ? laneStart.clone().lerp(REACTOR_LOCAL, 0.95).setZ(-0.15 + index * 0.03)
-    : laneStart.clone().lerp(REACTOR_LOCAL, 0.05 + index * 0.075));
-  const tankerTags = Array.from({ length: TANKER_LABELS }, () => {
-    const tag = label(0.03, 2.4);
+  const pluggedSlot = (index: number) => laneStart.clone().lerp(REACTOR_LOCAL, 0.95).setZ(-0.05 + index * 0.045);
+  const tankerTags = Array.from({ length: MAX_TANKERS }, () => {
+    const tag = label(0.04, 3.7);
     tag.sprite.visible = false;
     group.add(tag.sprite);
     return tag;
@@ -538,20 +548,19 @@ export function createDockModel(): DockModel {
     if (dock) targets.set("dock:delivered", { kind: "delivered", name: `${delivered} livraisons · dernière ${latest?.pipelineId ?? "–"}`, local: new Vector3(0, -0.05, 0.55), size: 0.2, label: starTag });
 
     // The tankers: one per convoy, then the ones plugged in at the reactors.
-    const convoys = dock?.heavyWork?.convoys ?? [];
+    const convoys = convoysInOrder(dock?.heavyWork?.convoys ?? []);
     const plugged = dock?.heavyWork?.live ?? [];
     let instance = 0;
     convoys.slice(0, MAX_TANKERS).forEach((convoy, index) => {
-      const operator = convoy.actor === "human" || convoy.actor === "operator" || convoy.phase === "action_required";
-      const length = 1 + Math.min(2, Math.log10(convoy.requestCount));
-      matrix.compose(tankerSlot(index, false), quaternion.identity(), scale.set(length, 1, 1));
+      const operator = convoyWaits(convoy);
+      matrix.compose(tankerBerth(index), quaternion.identity(), scale.set(tankerLength(convoy.requestCount) / 0.082, 1, 1));
       tankers.setMatrixAt(instance, matrix);
       tankers.setColorAt(instance, tint.set(grey ? DOCK_LOOK.stale.colour : operator ? DOCK_LOOK.review.colour : "#7f9cd6"));
       instance += 1;
-      targets.set(`dock:convoy:${convoy.id}`, { kind: "convoy", name: `${convoy.title ?? convoy.id} · ×${convoy.requestCount}`, local: tankerSlot(index, false), size: 0.03, label: tankerTags[index] });
+      targets.set(`dock:convoy:${convoy.id}`, { kind: "convoy", name: `${convoy.title ?? convoy.id} · ×${convoy.requestCount}`, local: tankerBerth(index), size: 0.03, label: tankerTags[index] });
     });
     plugged.slice(0, MAX_TANKERS - instance).forEach((job, index) => {
-      matrix.compose(tankerSlot(index, true), quaternion.identity(), scale.set(1, 1, 1));
+      matrix.compose(pluggedSlot(index), quaternion.identity(), scale.set(1, 1, 1));
       tankers.setMatrixAt(instance, matrix);
       tankers.setColorAt(instance, tint.set(grey ? DOCK_LOOK.stale.colour : "#ffe9b8"));
       instance += 1;
@@ -566,8 +575,10 @@ export function createDockModel(): DockModel {
       const convoy = convoys[index];
       tag.sprite.visible = false;
       if (!convoy) return;
-      paint(tag, [`×${convoy.requestCount}`], grey ? DOCK_LOOK.stale.colour : "#dbe6ff");
-      tag.sprite.position.copy(tankerSlot(index, false)).setZ(-0.13);
+      const colour = grey ? DOCK_LOOK.stale.colour : convoyWaits(convoy) ? DOCK_LOOK.review.colour : "#dbe6ff";
+      paint(tag, [`×${convoy.requestCount} · ${convoyWord(convoy)}`, cardLines(convoy.title, 26, 1)[0] ?? ""], colour);
+      const berth = tankerBerth(index);
+      tag.sprite.position.copy(berth).setZ(berth.z + 0.02);
     });
     if (focusId && !targets.has(focusId)) setFocus(null);
   }

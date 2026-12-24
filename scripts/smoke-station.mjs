@@ -642,6 +642,17 @@ try {
     await page.screenshot({ path: path.join(ART, "station-dock-pile.png") });
     await page.evaluate(() => window.graphysxStation.closeSatellite());
   }
+  // 24 Dec, live test: "x3, x3, x3, some orange, some grey, all on top of each other".
+  {
+    const berths = await page.evaluate(() => window.graphysxStation.dockTargets().filter((target) => target.kind === "convoy").map((target) => target.position));
+    assert.equal(berths.length, 5);
+    for (const [index, a] of berths.entries()) for (const b of berths.slice(index + 1)) assert.ok(Math.hypot(...a.map((value, axis) => value - b[axis])) > 0.2, `tankers apart ${a} ${b}`);
+    assert.equal(await page.evaluate(() => window.graphysxStation.openDockItem("dock:convoy:demo-operator")), true);
+    assert.match(await page.evaluate(() => document.getElementById("dock-card").textContent), /×3 · Créneau expiré.*Orange : il attend ton geste/s);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(ART, "station-dock-tankers.png") });
+    await page.evaluate(() => window.graphysxStation.closeSatellite());
+  }
   // V3D-C4: each container of the sas opens its fiche by a pinch along a ray, five times in a row
   // (open, then the same pinch closes it), and its words are Core's.
   {

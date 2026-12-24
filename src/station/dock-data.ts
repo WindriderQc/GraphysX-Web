@@ -342,16 +342,44 @@ export function containerCard(task: DockTask, dock: Dock, nowMs: number): Screen
     lines: lines.slice(0, 6),
   };
 }
+/** Whether a convoy waits for the operator (amber) or leaves by itself (grey blue). */
+export function convoyWaits(convoy: DockConvoy): boolean {
+  return convoy.actor === "human" || convoy.actor === "operator" || convoy.phase === "action_required";
+}
+/** What waits for the operator first, then Core's order. */
+export function convoysInOrder(convoys: readonly DockConvoy[]): DockConvoy[] {
+  return [...convoys.filter(convoyWaits), ...convoys.filter((convoy) => !convoyWaits(convoy))];
+}
+// Core's next-action codes (heavyWorkQueueReadModel): a word for the label, a sentence for the card.
+const CONVOY_WORDS: Readonly<Record<string, readonly [string, string]>> = {
+  review_window: ["Créneau expiré", "Son heure de départ est passée. Il ne partira pas seul : revois s'il faut encore le faire."],
+  review_schedule: ["Créneau invalide", "Son heure de départ est absente ou invalide : revois-la avant tout départ."],
+  prepare_executor: ["À préparer", "C'est seulement une demande : il reste à préparer ce qui doit l'exécuter."],
+  plan_slot: ["À planifier", "Il lui faut un créneau et un mode de départ."],
+  run_in_slot: ["À lancer", "Il attend que tu le lances pendant son créneau."],
+  use_native_executor: ["À lancer", "Il attend ton accord, puis son propre outil le lance."],
+  await_native_admission: ["Part tout seul", "Core le lance dès que la machine est libre."],
+  wait_not_before: ["Part plus tard", "Core le lance tout seul, à partir de son heure."],
+  wait_slot: ["Part plus tard", "Core le lance tout seul, à son créneau."],
+  observe_dispatch: ["En départ", "Le départ est noté, pas encore confirmé."],
+  observe_result: ["En cours", "Il est noté en cours."],
+  reconcile_original: ["À vérifier", "Son résultat est incertain : à vérifier avant d'en relancer un autre."],
+};
+export function convoyWord(convoy: DockConvoy): string {
+  return CONVOY_WORDS[convoy.code ?? ""]?.[0] ?? (convoyWaits(convoy) ? "Attend ton geste" : "En file");
+}
+/** A tanker's fiche: what it is, what it holds and what happens next, in plain words. */
 export function convoyCard(convoy: DockConvoy, dock: Dock): ScreenCard {
-  const waitsForOperator = convoy.actor === "human" || convoy.actor === "operator" || convoy.phase === "action_required";
+  const waits = convoyWaits(convoy);
   return {
     title: convoy.title ?? convoy.id,
-    status: `${dock.demo ? "Démo · " : ""}×${convoy.requestCount} · ${convoy.phase}`,
-    colour: waitsForOperator ? DOCK_LOOK.review.colour : "#9fc2ff",
+    status: `${dock.demo ? "Démo · " : ""}×${convoy.requestCount} · ${convoyWord(convoy)}`,
+    colour: waits ? DOCK_LOOK.review.colour : "#9fc2ff",
     lines: [
-      `${convoy.requestCount} demande${convoy.requestCount > 1 ? "s" : ""} du même lot (file des travaux lourds)`,
-      ...cardLines(convoy.detail, 50, 3),
-      convoy.actor ? `Prochain geste : ${convoy.actor}${convoy.code ? ` · ${convoy.code}` : ""}` : "",
+      "Un réservoir : du travail lourd pour les GPU",
+      convoy.requestCount > 1 ? `Celui-ci : ${convoy.requestCount} demandes au même point` : "Celui-ci : une seule demande",
+      ...cardLines(CONVOY_WORDS[convoy.code ?? ""]?.[1] ?? convoy.detail, 50, 2),
+      waits ? "Orange : il attend ton geste" : "Gris : rien à faire de ton côté",
       dock.heavyWork?.observedAt ? `Lu à ${clockTime(dock.heavyWork.observedAt)}` : "",
     ].filter(Boolean).slice(0, 6),
   };
