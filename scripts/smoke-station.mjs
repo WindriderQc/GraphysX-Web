@@ -315,6 +315,18 @@ try {
   // The Earth and the Moon at their true proportion: both on screen, with their card, and back.
   await page.evaluate(() => { window.graphysxStation.closeSatellite(); window.graphysxStation.focusEarth(); });
   await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "earth" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
+  // 24 Dec, live test: "I can see both Moons at once". Every frame of the way there and back shows one at most.
+  await page.evaluate(() => {
+    window.moonsSeen = { both: 0, near: 0, far: 0 };
+    const watch = () => {
+      const { near, far } = window.graphysxStation.state().earthMoon.moons;
+      if (near > 0.01 && far > 0.01) window.moonsSeen.both += 1;
+      else if (near > 0.99) window.moonsSeen.near += 1;
+      else if (far > 0.99) window.moonsSeen.far += 1;
+      window.requestAnimationFrame(watch);
+    };
+    watch();
+  });
   assert.equal(await page.evaluate(() => window.graphysxStation.focusEarthMoon()), true);
   await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "system" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
   const pair = await page.evaluate(() => { const { earthMoon, screen, eye, scale } = window.graphysxStation.state(); return { earthMoon, screen, eye, scale }; });
@@ -322,10 +334,13 @@ try {
   assert.ok(pair.earthMoon.distanceKm > 356_000 && pair.earthMoon.distanceKm < 407_000, `Moon at ${pair.earthMoon.distanceKm} km`);
   assert.ok(pair.earthMoon.earths >= 26 && pair.earthMoon.earths <= 31, `${pair.earthMoon.earths} Earths between them`);
   await page.waitForTimeout(400);
+  assert.deepEqual(pair.earthMoon.moons, { near: 0, far: 1 });
   await page.screenshot({ path: path.join(ART, "station-earth-moon.png") });
   assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
   assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
   await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "iss" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
+  const moonsSeen = await page.evaluate(() => window.moonsSeen);
+  assert.ok(moonsSeen.both === 0 && moonsSeen.near > 0 && moonsSeen.far > 0, `one Moon at a time ${JSON.stringify(moonsSeen)}`);
   await page.evaluate(() => window.graphysxStation.closeSatellite());
   // Home: down to Québec City's light.
   assert.equal(await page.evaluate(() => window.graphysxStation.focusHome()), true);

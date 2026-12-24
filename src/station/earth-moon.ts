@@ -1,5 +1,5 @@
 import {
-  CanvasTexture, Group, InstancedMesh, Matrix4, MeshBasicMaterial, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type Quaternion,
+  CanvasTexture, Group, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type Quaternion,
 } from "three";
 import { createMoonBall } from "./celestial";
 import { EARTH_MOON_MEAN_KM, sublunarPoint } from "./moon-position";
@@ -10,12 +10,23 @@ import { earthFixedVector } from "./sun-position";
  *
  * Everywhere else the Moon stands close by, for the composition. Here a second Moon takes the real
  * one's place: its real size next to the station's Earth, its real distance right now, in its real
- * direction (so it shows its real phase). Between them, one dot per Earth: how many Earths fit in
- * the gap. The near Moon and the fleet fade as the eye backs off, and return on the way in.
+ * direction (so it shows its real phase).
+ *
+ * Live test, same day: "I can see both Moons at once; it doesn't work, rethink it" (and the dotted
+ * line between the Earth and the far one read as nonsense). There is one Moon, always: the two never
+ * show together, however far the eye backs off. The near one goes out, then the true one comes in,
+ * during the jump to this view; and the other way round on leaving it. No dots: the card says it.
  */
 const KM_PER_EARTH_RADIUS = 6371;
-/** How far from the Earth (in Earth radii) the crossfade between the two Moons starts and ends. */
+/** How far from the Earth (in Earth radii) the Sun starts to keep its direction from the eye, and does. */
 const FADE = { from: 14, to: 24 };
+/** Seconds the change of Moon takes, within the jump's two. */
+export const MOON_CHANGE_SECONDS = 1.2;
+
+/** How much of each Moon shows, `change` going from 0 (the near one) to 1 (the true one): never both. */
+export function moonShares(change: number): { near: number; far: number } {
+  return { near: Math.max(0, 1 - change * 2), far: Math.max(0, change * 2 - 1) };
+}
 
 export interface EarthMoon {
   group: Group;
@@ -23,8 +34,9 @@ export interface EarthMoon {
   update(date: Date, orientation: Quaternion): void;
   /** The point half way, the way the pair is best seen from, and the gap between them (metres). */
   view(sun: Vector3): { centre: Vector3; side: Vector3; gap: number };
-  /** 0 near the Earth, 1 once far away: how much this view has replaced the near one. */
+  /** 0 near the Earth, 1 once far away. */
   share(eye: Vector3): number;
+  /** How much the true Moon and the names show. */
   setShare(share: number): void;
   reading(): { distanceKm: number; earths: number; moon: [number, number, number] };
   dispose(): void;
@@ -55,17 +67,11 @@ export function createEarthMoon(options: { earthCentre: Vector3; earthRadius: nu
   group.visible = false;
   const moon = createMoonBall(earthRadius * 0.2727, options.moonMap, options.moonFallback);
   moon.mesh.name = "Station.TrueMoon";
-  const dotGeometry = new SphereGeometry(earthRadius * 0.06, 8, 6);
-  const dotMaterial = new MeshBasicMaterial({ color: "#8fb4ff", transparent: true, opacity: 0 });
-  const dots = new InstancedMesh(dotGeometry, dotMaterial, 40);
-  dots.frustumCulled = false;
   const earthName = name("Terre"), moonName = name("Lune");
   for (const label of [earthName, moonName]) label.scale.set(earthRadius * 6, earthRadius * 1.125, 1);
-  group.add(moon.mesh, dots, earthName, moonName);
+  group.add(moon.mesh, earthName, moonName);
   const direction = new Vector3(1, 0, 0);
   let distanceKm = EARTH_MOON_MEAN_KM;
-  const matrix = new Matrix4();
-  const spot = new Vector3();
   const gap = () => (distanceKm / KM_PER_EARTH_RADIUS) * earthRadius;
   /** How many Earths, side by side, fit between the two surfaces. */
   const earths = () => Math.floor((gap() - earthRadius * 1.2727) / (earthRadius * 2));
@@ -77,12 +83,6 @@ export function createEarthMoon(options: { earthCentre: Vector3; earthRadius: nu
       earthFixedVector(under.latDeg, under.lonDeg, direction).applyQuaternion(orientation);
       moon.mesh.position.copy(earthCentre).addScaledVector(direction, gap());
       moon.mesh.rotation.y = Math.atan2(direction.z, -direction.x); // Its near side (the map's centre, +X) toward the Earth.
-      dots.count = Math.min(40, earths());
-      for (let index = 0; index < dots.count; index += 1) {
-        spot.copy(earthCentre).addScaledVector(direction, earthRadius * (2 + index * 2));
-        dots.setMatrixAt(index, matrix.makeTranslation(spot.x, spot.y, spot.z));
-      }
-      dots.instanceMatrix.needsUpdate = true;
       earthName.position.copy(earthCentre).y -= earthRadius * 2;
       moonName.position.copy(moon.mesh.position).y -= earthRadius * 1.3;
     },
@@ -101,14 +101,11 @@ export function createEarthMoon(options: { earthCentre: Vector3; earthRadius: nu
     setShare(share) {
       group.visible = share > 0.01;
       moon.setOpacity(share);
-      dotMaterial.opacity = share * 0.8;
       for (const label of [earthName, moonName]) label.material.opacity = share;
     },
     reading: () => ({ distanceKm: Math.round(distanceKm), earths: earths(), moon: moon.mesh.position.toArray() }),
     dispose() {
       moon.dispose();
-      dotGeometry.dispose();
-      dotMaterial.dispose();
       for (const label of [earthName, moonName]) { label.material.map?.dispose(); label.material.dispose(); }
     },
   };

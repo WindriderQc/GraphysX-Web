@@ -49,7 +49,7 @@ import { createRealSky } from "./sky";
 import { HOME, STATION_TEXTURES } from "./station-assets";
 import { createRealIss } from "./iss";
 import { groundDistanceKm, passLines, searchPasses, type NextPasses } from "./iss-passes";
-import { createEarthMoon } from "./earth-moon";
+import { createEarthMoon, moonShares, MOON_CHANGE_SECONDS } from "./earth-moon";
 import { createEarth } from "./earth";
 import { FrameMeter } from "./frame-meter";
 import { earthOrientation, subsolarPoint, type SubsolarPoint } from "./sun-position";
@@ -1244,7 +1244,7 @@ function openEarthMoonCard(): void {
     colour: "#8fb4ff",
     lines: [
       `Entre elles, en ce moment : ${distanceKm.toLocaleString("fr-CA")} km`,
-      `${earths} Terres tiendraient entre les deux : un point chacune`,
+      `${earths} Terres tiendraient entre les deux`,
       "La Lune fait un peu plus du quart de la Terre",
       `Sa lumière met ${(distanceKm / 299_792).toLocaleString("fr-CA", { maximumFractionDigits: 1 })} s à nous arriver`,
       "Partout ailleurs, la Lune est rapprochée",
@@ -1835,7 +1835,7 @@ const SMALL_NEAR = 5;
 const ISS_CONE = 0.06;
 function turnAboutGaze(origin: Vector3, direction: Vector3): boolean {
   // Out by the Earth and the Moon at their true distance, the pair is the subject.
-  if (nav.moving() || nav.focus() === "system" || earthMoon.share(rig.position) > 0.01) return false;
+  if (nav.moving() || nav.focus() === "system") return false;
   refreshNavTargets();
   const fleet = fleetAim().clone();
   const ground = gazeHitsBall(origin, direction, { centre: earthCentre, radius: EARTH_RADIUS });
@@ -2031,6 +2031,8 @@ function applyHolds(seconds: number): void {
 }
 
 let lastFocus = nav.focus();
+/** 0: the near Moon, beside the fleet. 1: the true one, in the view of the Earth and the Moon. */
+let moonChange = 0;
 function frame(time: number, xrFrame?: XRFrame): void {
   const nowMs = performance.now();
   const seconds = Math.min(0.1, (nowMs - previous) / 1000);
@@ -2095,14 +2097,16 @@ function frame(time: number, xrFrame?: XRFrame): void {
   veilMaterial.uniforms.amount.value = Math.max(black, pose.fade);
   veilMaterial.uniforms.centre.value = black > pose.fade ? 1 : 0.12;
   veil.visible = veilMaterial.uniforms.amount.value > 0.002;
-  // Backing off from the Earth, the true Moon takes over from the near one and the fleet goes.
+  // One Moon at a time: the change belongs to the view of the pair, never to the distance alone.
+  moonChange = Math.min(1, Math.max(0, moonChange + (pose.focus === "system" ? seconds : -seconds) / MOON_CHANGE_SECONDS));
+  const moons = moonShares(moonChange);
+  earthMoon.setShare(moons.far);
+  moonBall.setOpacity(moons.near);
+  orbit.visible = moonChange < 0.5;
   const farShare = earthMoon.share(pose.position);
-  earthMoon.setShare(farShare);
-  moonBall.setOpacity(1 - farShare);
-  orbit.visible = farShare < 0.5;
   // The Sun's disc stays in its direction, never a lamp standing between the eye and the Earth.
   sun.group.position.copy(sunNow).multiplyScalar(SUN_FAR).addScaledVector(pose.position, farShare);
-  beacon.visible = (!pose.home || pose.moving) && pose.entry === null && farShare < 0.5;
+  beacon.visible = (!pose.home || pose.moving) && pose.entry === null && moonChange < 0.5;
   // The beacon keeps a readable size from afar: about two degrees of view wherever the eye is.
   beacon.scale.setScalar(Math.min(60, Math.max(1, pose.position.distanceTo(beacon.position) / 6)));
   camera.getWorldPosition(viewerPoint);
@@ -2308,7 +2312,7 @@ window.graphysxStation = {
     clouds: { ...cloudState },
     sky: realSky.summary(),
     iss: { ...iss.reading(), world: iss.worldPosition(), passes: issPasses },
-    earthMoon: earthMoon.reading(),
+    earthMoon: { ...earthMoon.reading(), moons: moonShares(moonChange) },
     scale: { earthRadius: EARTH_RADIUS, earthDistance: EARTH_DISTANCE, moonRadius: Number(MOON_RADIUS.toFixed(3)), stationSpan: STATION_SPAN },
     demo,
   }),

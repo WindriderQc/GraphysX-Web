@@ -61,8 +61,9 @@ the Sun in December, on the other side of the sky in June.
   the naked eye. `iss-passes.ts` ports the rules of AgentX's `iss_passes`, searched over 72 h in
   slices of 1 ms per frame.
 - **Earth and Moon at true proportion** (`earth-moon.ts`, `moon-position.ts`): « Terre », pressed again
-  at the Earth, steps back far enough to see both, with one dot per Earth in between; zooming out past the Earth's limit leads there
-  too. Everywhere else the Moon is drawn closer.
+  at the Earth, steps back far enough to see both; zooming out past the Earth's limit leads there
+  too. Everywhere else the Moon is drawn closer. There is only ever one Moon: the change happens during the
+  jump to or from that view (the near one out, then the true one in), never by backing off.
 - **Fleet** (`station-model.ts`): one station per machine — UGFrank (cube crown, centre), UGAlien
   (diamond, observer's right), UGBrutal (collar, observer's left). They stand in depth: UGFrank
   forward, UGAlien at the back, the great clock behind them all. One reactor per GPU, in a nacelle
