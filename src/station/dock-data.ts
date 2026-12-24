@@ -171,7 +171,7 @@ export const DOCK_LOOK: Readonly<Record<DockTone | "running" | "queued" | "archi
   running: { colour: "#cfe6ff", word: "En cours", glyph: "", pattern: "au bras" },
   queued: { colour: "#6f86a8", word: "En file", glyph: "nombre", pattern: "pile" },
   archived: { colour: "#8e98ad", word: "Archivées", glyph: "", pattern: "pile à l'écart" },
-  stale: { colour: "#7a8294", word: "Données de", glyph: "", pattern: "fil de fer" },
+  stale: { colour: "#7a8294", word: "Données de", glyph: "", pattern: "tout gris, avec l'heure" },
 };
 /** The ribbon's verb for one decision (three words: verb, object, age). */
 export function dockVerb(task: DockTask): string {

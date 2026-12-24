@@ -592,6 +592,7 @@ try {
   assert.ok(dockDemo.waitingCount > 0 && dockDemo.sas.length === Math.min(24, dockDemo.waitingCount), `sas ${JSON.stringify(dockDemo.sas)}`);
   assert.ok(dockDemo.sasTones.every((tone) => tone === "blocked" || tone === "review"));
   assert.ok(dockDemo.piles.length > 0 && dockDemo.arms.length === 1 && dockDemo.tankers >= 2);
+  assert.equal(dockDemo.bareLines, 1, "24 Dec, live test: no wireframe on the dock, only the tankers' lane is a line");
   assert.ok(dockDemo.drawCalls <= 80, `dock draw calls ${dockDemo.drawCalls}`);
   await page.keyboard.press("r");
   const ribbonFirst = await page.evaluate(() => document.activeElement?.dataset?.id);

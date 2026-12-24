@@ -12,7 +12,7 @@
  * - The deliveries: a constellation above the dock; the latest shines for ten minutes.
  * - The tankers: heavy-work convoys on a lane toward UGAlien's reactors, "×N" per convoy; one that
  *   waits for the operator is amber; one that runs is plugged in at the lane's end.
- * - A silent source: everything grey and wireframe, with the time of the last data.
+ * - A silent source: everything grey, with the time of the last data on the sign.
  * No bloom, one light (the Sun, from the station), drawn halos; labels are canvas sprites.
  */
 import {
@@ -20,6 +20,7 @@ import {
   InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, BufferGeometry,
   Object3D, Points, PointsMaterial, Quaternion, Ray, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type Material,
 } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { FLEET_LAYOUT } from "./station-model";
 import { armId, armLoads, clockTime, DOCK_LOOK, dockTone, type Dock, type DockStatus, type DockTone } from "./dock-data";
 
@@ -44,6 +45,7 @@ const SOLID = new Box3(new Vector3(-0.63, -0.08, -0.16), new Vector3(0.67, 0.08,
 const MAX_PILES = 8;
 const PILE_BOXES = 9;
 const SAS_COLUMNS = 4;
+const SAS_GLOW: Readonly<Record<DockTone, string>> = { review: "#2a1a00", blocked: "#2a0006", attention: "#221a00" };
 const SAS_SLOTS = 24;
 const MAX_ARMS = 4;
 const MAX_STARS = 400;
@@ -188,24 +190,37 @@ export function createDockModel(): DockModel {
   const deck = new Mesh(keep(new BoxGeometry(1.3, 0.16, 0.02)), metal);
   deck.position.set(0.02, 0, -0.12);
   group.add(deck);
-  const latticePoints: number[] = [];
-  const segment = (a: [number, number, number], b: [number, number, number]) => latticePoints.push(...a, ...b);
-  for (let x = -0.63; x <= 0.671; x += 0.1) {
-    segment([x, -0.08, -0.13], [x, -0.08, -0.2]);
-    segment([x, -0.08, -0.2], [x + 0.1 <= 0.671 ? x + 0.1 : x, -0.08, -0.13]);
+  // 24 December, live test: "there is still wireframe, all along the deck and, beside it, upright".
+  // Bare lines read as something unfinished: the keel, the mooring beam and the sas are solid bars.
+  type Bar = [[number, number, number], [number, number, number]];
+  const bars = (list: Bar[], thickness: number): BufferGeometry => {
+    const parts = list.map(([from, to]) => {
+      const a = new Vector3(...from), along = new Vector3(...to).sub(a);
+      const part = new BoxGeometry(along.length() + thickness, thickness, thickness);
+      part.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(1, 0, 0), along.clone().normalize()));
+      part.translate(...a.addScaledVector(along, 0.5).toArray());
+      return part;
+    });
+    const merged = keep(mergeGeometries(parts));
+    for (const part of parts) part.dispose();
+    return merged;
+  };
+  const keel: Bar[] = [];
+  for (const y of [-0.07, 0.07]) {
+    keel.push([[-0.62, y, -0.2], [0.66, y, -0.2]]);
+    for (let bay = 0; bay < 8; bay += 1) {
+      const x = -0.62 + bay * 0.16;
+      keel.push([[x, y, -0.13], [x, y, -0.2]], [[x, y, -0.2], [x + 0.16, y, -0.13]]);
+    }
+    keel.push([[0.66, y, -0.13], [0.66, y, -0.2]]);
   }
-  segment([-0.63, -0.08, -0.2], [0.67, -0.08, -0.2]);
+  for (let bay = 0; bay <= 8; bay += 1) keel.push([[-0.62 + bay * 0.16, -0.07, -0.2], [-0.62 + bay * 0.16, 0.07, -0.2]]);
   // The mooring beam, behind the great clock's rings, to UGAlien's hull.
-  for (let x = 0.67; x < REACTOR_LOCAL.x - 0.05; x += 0.12) {
-    segment([x, -0.06, -0.1], [x + 0.12, -0.06, -0.1]);
-    segment([x, -0.06, -0.14], [x + 0.12, -0.06, -0.14]);
-    segment([x, -0.06, -0.1], [x + 0.12, -0.06, -0.14]);
-  }
-  const latticeGeometry = keep(new BufferGeometry());
-  latticeGeometry.setAttribute("position", new Float32BufferAttribute(latticePoints, 3));
-  const latticeMaterial = own(new LineBasicMaterial({ color: "#7d8fb4", transparent: true, opacity: 0.75 }));
-  const lattice = new LineSegments(latticeGeometry, latticeMaterial);
-  group.add(lattice);
+  const beamEnd = REACTOR_LOCAL.x + 0.07, bays = Math.max(1, Math.round((beamEnd - 0.67) / 0.16)), bay = (beamEnd - 0.67) / bays;
+  for (const y of [-0.07, -0.03]) for (const z of [-0.1, -0.14]) keel.push([[0.67, y, z], [beamEnd, y, z]]);
+  for (let index = 0; index < bays; index += 1) for (const y of [-0.07, -0.03]) keel.push([[0.67 + index * bay, y, -0.1], [0.67 + (index + 1) * bay, y, -0.14]]);
+  const latticeMaterial = own(new MeshLambertMaterial({ color: "#7d8fb4", emissive: "#141c2e" }));
+  group.add(new Mesh(bars(keel, 0.009), latticeMaterial));
 
   // ---- the queue: piles by epic
   const queuedSkin = skin("queued");
@@ -222,7 +237,7 @@ export function createDockModel(): DockModel {
 
   // ---- the arms, one per executor slot
   const armMaterial = own(new MeshLambertMaterial({ color: "#c8d2e4", emissive: "#151c2a" }));
-  const armWire = own(new MeshBasicMaterial({ color: "#8e98ad", wireframe: true }));
+  const armOff = own(new MeshLambertMaterial({ color: "#5b6373", emissive: "#0e1119" }));
   const runningMaterial = own(new MeshLambertMaterial({ color: DOCK_LOOK.running.colour, emissive: "#30445e" }));
   const baseGeometry = keep(new CylinderGeometry(0.022, 0.028, 0.03, 16));
   baseGeometry.rotateX(Math.PI / 2);
@@ -250,24 +265,18 @@ export function createDockModel(): DockModel {
     root.add(tag.sprite);
     root.visible = false;
     group.add(root);
-    return { root, base, upper, fore, shoulder, elbow, held, tag, reach: 0, holding: false, id: "", wire: false };
+    return { root, base, upper, fore, shoulder, elbow, held, tag, reach: 0, holding: false, id: "", off: false };
   });
 
   // ---- the sas: alone, and only what waits for a human
-  const sasFrameMaterial = own(new LineBasicMaterial({ color: "#ffd27a", transparent: true, opacity: 0.8 }));
-  const sasFrame = new LineSegments(keep(new BufferGeometry()), sasFrameMaterial);
+  const sasFrameMaterial = own(new MeshLambertMaterial({ color: "#ffd27a", emissive: "#3a2c10" }));
   {
-    const x0 = 0.36, x1 = 0.62, z0 = -0.11, z1 = 0.3;
-    sasFrame.geometry.setAttribute("position", new Float32BufferAttribute([
-      x0, 0.06, z0, x1, 0.06, z0, x1, 0.06, z0, x1, 0.06, z1, x1, 0.06, z1, x0, 0.06, z1, x0, 0.06, z1, x0, 0.06, z0,
-    ], 3));
+    const x0 = 0.36, x1 = 0.62, z0 = -0.11, z1 = 0.3, y = 0.06;
+    group.add(new Mesh(bars([[[x0, y, z0], [x1, y, z0]], [[x1, y, z0], [x1, y, z1]], [[x1, y, z1], [x0, y, z1]], [[x0, y, z1], [x0, y, z0]]], 0.007), sasFrameMaterial));
   }
-  group.add(sasFrame);
-  const sasMaterials: Record<DockTone, MeshLambertMaterial> = {
-    review: own(new MeshLambertMaterial({ color: "#ffffff", map: skin("review"), emissive: "#2a1a00" })),
-    blocked: own(new MeshLambertMaterial({ color: "#ffffff", map: skin("blocked"), emissive: "#2a0006" })),
-    attention: own(new MeshLambertMaterial({ color: "#ffffff", map: skin("attention"), emissive: "#221a00" })),
-  };
+  const sasSkins: Record<DockTone, CanvasTexture> = { review: skin("review"), blocked: skin("blocked"), attention: skin("attention") };
+  const sasMaterial = (tone: DockTone) => own(new MeshLambertMaterial({ color: "#ffffff", map: sasSkins[tone], emissive: SAS_GLOW[tone] }));
+  const sasMaterials: Record<DockTone, MeshLambertMaterial> = { review: sasMaterial("review"), blocked: sasMaterial("blocked"), attention: sasMaterial("attention") };
   const sasMesh = (tone: DockTone): InstancedMesh => {
     const mesh = new InstancedMesh(box, sasMaterials[tone], SAS_SLOTS);
     mesh.count = 0;
@@ -401,7 +410,6 @@ export function createDockModel(): DockModel {
 
   function setTone(material: MeshLambertMaterial | MeshBasicMaterial | LineBasicMaterial | PointsMaterial, grey: boolean, colour: string) {
     material.color.set(grey ? DOCK_LOOK.stale.colour : colour);
-    if ("wireframe" in material) material.wireframe = grey;
   }
 
   function update(dock: Dock | null, nextStatus: DockStatus, nowMs: number): void {
@@ -410,6 +418,12 @@ export function createDockModel(): DockModel {
     targets.clear();
     const grey = !dock || nextStatus !== "available";
     for (const material of [queuedMaterial, archivedMaterial, runningMaterial, tankerMaterial, ...Object.values(sasMaterials)]) setTone(material, grey, "#ffffff");
+    // An old reading must not pass for a live one: the sas's boxes lose their amber and red skins.
+    for (const [tone, material] of Object.entries(sasMaterials) as [DockTone, MeshLambertMaterial][]) {
+      const map = grey ? null : sasSkins[tone];
+      if (material.map !== map) { material.map = map; material.needsUpdate = true; }
+      material.emissive.set(grey ? "#0e1119" : SAS_GLOW[tone]);
+    }
     setTone(armMaterial, grey, "#c8d2e4");
     setTone(latticeMaterial, grey, "#7d8fb4");
     setTone(sasFrameMaterial, grey, "#ffd27a");
@@ -459,8 +473,8 @@ export function createDockModel(): DockModel {
       if (!load) return;
       arm.id = armId(load.executor, index);
       arm.holding = !!load.task;
-      arm.wire = !load.executor.enabled || grey;
-      for (const mesh of [arm.base, arm.upper, arm.fore]) mesh.material = arm.wire ? armWire : armMaterial;
+      arm.off = !load.executor.enabled || grey;
+      for (const mesh of [arm.base, arm.upper, arm.fore]) mesh.material = arm.off ? armOff : armMaterial;
       arm.held.visible = arm.holding;
       paint(arm.tag, [`Agent de code · ${load.executor.label}`, load.task ? `Programme la tâche ${load.task.pipelineId}` : load.executor.enabled ? "Au repos" : "Désactivé"], grey ? DOCK_LOOK.stale.colour : load.task ? DOCK_LOOK.running.colour : "#9fb0cc");
       targets.set(arm.id, { kind: "arm", name: `Agent de code · ${load.executor.label} · ${load.task ? `en cours, ${load.task.pipelineId}` : "au repos"}`, local: arm.root.position.clone().setZ(-0.02), size: 0.06 });
@@ -572,6 +586,15 @@ export function createDockModel(): DockModel {
 
   const dockWorld = new Vector3();
   const worldScale = new Vector3();
+  /** Visible bare lines and wireframes: only the tankers' lane, a route rather than an object. */
+  function bareLines(): number {
+    let lines = 0;
+    group.traverseVisible((node: Object3D) => {
+      const drawn = (node as Mesh).material as (Material & { wireframe?: boolean }) | undefined;
+      if ((node as LineSegments).isLine || drawn?.wireframe) lines += 1;
+    });
+    return lines;
+  }
   const sight = new Ray();
   let blockedFlicker = 0;
   return {
@@ -645,10 +668,10 @@ export function createDockModel(): DockModel {
         status, level, demo: current?.demo ?? false, observedAt: current?.observedAt ?? null, waitingCount: current?.waitingCount ?? 0,
         sas: sasShown.map((entry) => entry.id), sasTones: sasShown.map((entry) => entry.tone),
         piles: piles.filter((pile) => pile.count > 0).map((pile) => ({ epic: pile.epic, count: pile.count, boxes: pile.mesh.count })),
-        arms: arms.filter((arm) => arm.root.visible).map((arm) => ({ id: arm.id, holding: arm.holding, wire: arm.wire })),
+        arms: arms.filter((arm) => arm.root.visible).map((arm) => ({ id: arm.id, holding: arm.holding, off: arm.off })),
         archived: current?.archived ?? 0, delivered: current?.delivered.count ?? 0,
         tankers: tankers.count, convoys: current?.heavyWork?.convoys.map((convoy) => ({ id: convoy.id, requestCount: convoy.requestCount })) ?? [],
-        reducedMotion: reduced, focus: focusId, drawCalls: this.drawCalls(),
+        reducedMotion: reduced, focus: focusId, drawCalls: this.drawCalls(), bareLines: bareLines(),
       };
     },
     dispose() {
