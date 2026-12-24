@@ -9,6 +9,9 @@ const CARD_SIDE = 0.55;
 const CARD_DOWN = 0.32;
 /** 0.36 m wide at full size: about 15 degrees of view at 0.9 m. */
 const CARD_SCALE = 0.65;
+/** A card fixed in the scene comes along once the eye is this much farther than where it was pinned. */
+const LEAVE_FIXED = 1.25;
+const RETURN_FIXED = 1.1;
 
 /**
  * The screen a satellite opens while it is held (lot NVR-C6): one panel, facing the viewer,
@@ -39,8 +42,14 @@ export interface SatelliteScreen {
    * the subject. `pinAt` fixes the card's place (above the station); otherwise it stands down and
    * to the right of the subject's direction. It is placed again only if the subject drifts far,
    * or every frame while `travelling` (a two-second jump): it rides along and pins on arrival.
+   *
+   * 24 December, live test: "when I back off from the ISS to see its path, its card goes away". The
+   * card is pinned to the observer's place, not to the scene: moving back carries it along at the
+   * same size, while the head still moves freely in front of it.
    */
   place(subjectPosition: Vector3, camera: Camera, pinAt?: Vector3 | null, travelling?: boolean): void;
+  /** How wide the card looks from the eye, in degrees. */
+  apparentDegrees(camera: Camera): number;
   dispose(): void;
 }
 
@@ -68,6 +77,11 @@ export function createSatelliteScreen(): SatelliteScreen {
   let pinnedFor: string | null = null;
   const pinnedDirection = new Vector3();
   let wasTravelling = false;
+  /** The card's place in the rig (it moves with the observer), or null when fixed in the scene. */
+  let carried: Vector3 | null = null;
+  /** How far the eye was from the fixed place when the card was pinned there; 0 before. */
+  let fixedAway = 0;
+  const heading = new Vector3();
   const lineGeometry = new BufferGeometry();
   lineGeometry.setAttribute("position", new Float32BufferAttribute(new Float32Array(6), 3));
   const lineMaterial = new LineBasicMaterial({ color: "#9fc2ff", transparent: true, opacity: 0.7, depthTest: false });
@@ -165,11 +179,22 @@ export function createSatelliteScreen(): SatelliteScreen {
       // was a step behind the eye, and the card ended at the edge of the view.
       const arrived = wasTravelling && !travelling;
       wasTravelling = travelling;
-      if (travelling || arrived || pinnedFor !== current || toCamera.dot(pinnedDirection) < Math.cos(0.7)) {
+      const rig = camera.parent;
+      if (pinnedFor !== current || travelling || arrived) fixedAway = 0;
+      // Backing off from the overview, the card fixed above the fleet comes along too.
+      const away = pinAt ? pinAt.distanceTo(cameraPoint) : 0;
+      const fixed = !!pinAt && (fixedAway === 0 || away < fixedAway * (carried ? RETURN_FIXED : LEAVE_FIXED));
+      // The subject's direction: as the observer's place sees it for a carried card (turning about the
+      // subject leaves it there), in the scene for a fixed one.
+      heading.copy(toCamera);
+      if (!fixed && rig) heading.applyQuaternion(rig.getWorldQuaternion(upright).invert());
+      if (travelling || arrived || pinnedFor !== current || fixed !== !carried || heading.dot(pinnedDirection) < Math.cos(0.7)) {
         pinnedFor = current;
-        pinnedDirection.copy(toCamera);
-        if (pinAt) {
+        pinnedDirection.copy(heading);
+        if (fixed && pinAt) {
           mesh.position.copy(pinAt);
+          carried = null;
+          fixedAway = away;
         } else {
           // Fifth test: a card in front of its subject hid the orbit and the other satellites.
           // It stands 0.9 m from the eye, down and to the right of the subject's direction.
@@ -178,9 +203,15 @@ export function createSatelliteScreen(): SatelliteScreen {
           side.normalize();
           mesh.position.copy(toCamera).addScaledVector(side, CARD_SIDE).addScaledVector(up, -CARD_DOWN).normalize()
             .multiplyScalar(CARD_DISTANCE).add(cameraPoint);
+          carried = mesh.position.clone();
+          rig?.worldToLocal(carried);
         }
         // The same apparent size wherever it is pinned.
         mesh.scale.setScalar(CARD_SCALE * Math.max(1, mesh.position.distanceTo(cameraPoint) / CARD_DISTANCE));
+      }
+      if (carried) {
+        mesh.position.copy(carried);
+        rig?.localToWorld(mesh.position);
       }
       // Ninth headset test: a card kept the angle it opened with and was read askew once the eye
       // moved. It stays where it is pinned but always turns to face the eye, upright.
@@ -193,6 +224,10 @@ export function createSatelliteScreen(): SatelliteScreen {
       const positions = lineGeometry.attributes.position.array as Float32Array;
       positions.set([edge, 0, 0, local.x, local.y, local.z]);
       lineGeometry.attributes.position.needsUpdate = true;
+    },
+    apparentDegrees(camera) {
+      const distance = mesh.position.distanceTo(camera.getWorldPosition(cameraPoint));
+      return 2 * Math.atan((0.18 * mesh.scale.x) / Math.max(distance, 1e-6)) * 180 / Math.PI;
     },
     dispose() {
       texture.dispose();

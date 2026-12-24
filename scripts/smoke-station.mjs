@@ -312,6 +312,20 @@ try {
   await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "iss" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
   await page.waitForTimeout(1200);
   await page.screenshot({ path: path.join(ART, "station-iss-focus.png") });
+  // 24 Dec, live test: "I back off to see its path and lose its card". It comes along, as large.
+  const closeIss = await page.evaluate(() => window.graphysxStation.state());
+  for (let grab = 0; grab < 3; grab += 1) {
+    assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.2, -0.2, -0.3], [-0.2, -0.2, -0.55]) && window.graphysxStation.dragHand("right", [0.2, -0.2, -0.3], [0.2, -0.2, -0.55])), true);
+    await page.waitForFunction(() => window.graphysxStation.state().holds === 0, null, { timeout: SMOKE_TIMEOUT });
+  }
+  const farIss = await page.evaluate(() => window.graphysxStation.state());
+  await page.screenshot({ path: path.join(ART, "station-iss-far.png") });
+  // Flying carries the centre along: the way back is measured on the eye itself.
+  const backedOff = Math.hypot(...farIss.eye.map((value, axis) => value - closeIss.eye[axis]));
+  console.log("ISS card", closeIss.screenDegrees, farIss.screenDegrees, "eye", closeIss.eye, farIss.eye, "back", backedOff);
+  assert.ok(backedOff > closeIss.nav.distance * 2, `backed off from the ISS by ${backedOff}`);
+  assert.equal(farIss.screen, "iss");
+  assert.ok(Math.abs(farIss.screenDegrees - closeIss.screenDegrees) < 1.5, `its card as large: ${closeIss.screenDegrees} then ${farIss.screenDegrees} degrees`);
   // The Earth and the Moon at their true proportion: both on screen, with their card, and back.
   await page.evaluate(() => { window.graphysxStation.closeSatellite(); window.graphysxStation.focusEarth(); });
   await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "earth" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });

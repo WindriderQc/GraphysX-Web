@@ -425,6 +425,57 @@ test("one Moon at a time: the near one is gone before the true one shows", async
   assert.ok(MOON_CHANGE_SECONDS < DIVE_SECONDS, "over before the jump ends");
 });
 
+test("the card of what is chosen comes along when the eye backs off, at the same size", async () => {
+  const hadDocument = "document" in globalThis;
+  if (!hadDocument) globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => null }) };
+  try {
+    const { createSatelliteScreen } = await importBrowserModule(new URL("../src/station/satellite-screen.ts", import.meta.url));
+    const { Group, PerspectiveCamera } = await import("three");
+    const card = { title: "ISS", status: "", colour: "#fff", lines: [] };
+    const rig = new Group(), camera = new PerspectiveCamera();
+    rig.add(camera);
+    const subject = new Vector3(0, 0, -5);
+    const screen = createSatelliteScreen();
+    screen.openCard("iss", card);
+    screen.place(subject, camera);
+    const size = screen.apparentDegrees(camera);
+    const at = screen.mesh.position.clone();
+    // The head leans: the card stays where it is, to be looked at.
+    camera.position.set(0.2, 0, 0);
+    screen.place(subject, camera);
+    assert.ok(screen.mesh.position.distanceTo(at) < 1e-9);
+    camera.position.set(0, 0, 0);
+    // Backing off, then turning about the subject: always as near, as large, on the same side.
+    for (const away of [10, 25, 60]) {
+      rig.position.set(0, 0, away);
+      screen.place(subject, camera);
+      assert.ok(Math.abs(screen.apparentDegrees(camera) - size) < 1e-6, `as large from ${away} m`);
+      assert.ok(rig.worldToLocal(screen.mesh.position.clone()).distanceTo(at) < 1e-6);
+    }
+    rig.position.set(65, 0, -5);
+    rig.rotation.y = Math.PI / 2;
+    screen.place(subject, camera);
+    assert.ok(rig.worldToLocal(screen.mesh.position.clone()).distanceTo(at) < 1e-6, "still beside its subject");
+    // The overview's fixed place is left once the eye backs off from it, and found again on return.
+    rig.rotation.y = 0;
+    rig.position.set(0, 0, 0);
+    const fixed = new Vector3(2, 2, -10);
+    screen.openCard("module:x", card);
+    screen.place(subject, camera, fixed);
+    assert.ok(screen.mesh.position.distanceTo(fixed) < 1e-9);
+    const whole = screen.apparentDegrees(camera);
+    rig.position.set(0, 0, 20);
+    screen.place(subject, camera, fixed);
+    assert.ok(screen.apparentDegrees(camera) > whole * 0.9, "readable from far");
+    rig.position.set(0, 0, 0);
+    screen.place(subject, camera, fixed);
+    assert.ok(screen.mesh.position.distanceTo(fixed) < 1e-9);
+    screen.dispose();
+  } finally {
+    if (!hadDocument) delete globalThis.document;
+  }
+});
+
 test("a gaze falls on a globe or passes beside it", async () => {
   const { gazeHitsBall } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
   const ball = { centre: new Vector3(0, 0, -100), radius: 24 };
