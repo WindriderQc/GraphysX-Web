@@ -1003,6 +1003,12 @@ export function mountWelcome(
     quest3.href = import.meta.env.BASE_URL + "?app=quest3";
     quest3.textContent = "NACRE · Observatoire sur écran ou en VR";
     list.append(quest3);
+    // Nestor VR's station is a page of its own: a plain link, so it opens the same way on the Quest.
+    const station = document.createElement("a");
+    station.className = "gx-go-station";
+    station.href = import.meta.env.BASE_URL + "station.html";
+    station.textContent = "Nestor VR · La station de la maison";
+    list.append(station);
     if (hooks?.onOpenIsland) {
       const island = document.createElement("button");
       island.type = "button";
@@ -1015,7 +1021,7 @@ export function mountWelcome(
     const pick = (selector: string): HTMLElement | null => list.querySelector<HTMLElement>(selector);
     const groups: [string, (HTMLElement | null)[]][] = [
       ["Créer et apprendre", [dna, math, pick(".gx-go-kidx")]],
-      ["Explorer en 3D", [quest3, vr, pick(".gx-go-llmx"), pick(".gx-go-island")]],
+      ["Explorer en 3D", [station, quest3, vr, pick(".gx-go-llmx"), pick(".gx-go-island")]],
       ["Données AgentX", [pick(".gx-go-diskx"), pick(".gx-go-ecosystem"), pick(".gx-go-netx")]],
     ];
     list.replaceChildren();

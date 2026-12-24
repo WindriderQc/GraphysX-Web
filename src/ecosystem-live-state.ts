@@ -35,6 +35,12 @@ const SOURCES = new Set(["inference_endpoints", "product_service", "native_proce
 const FRESHNESS = new Set(["current", "stale", "unknown"]);
 const COLOURS = { online: "#35d6b0", offline: "#ff667a", degraded: "#ffb13b", busy: "#4ff2ff", parked: "#b48cff", unknown: "#9aa8be" };
 const LABELS = { online: "Disponible", offline: "Indisponible", degraded: "Dégradé", busy: "Occupé", parked: "Au repos", unknown: "État inconnu" };
+/**
+ * Nodes the map no longer draws under their old name (reviewed on 24 December 2026). Core still
+ * reports them: Immich and Plex share the state of their former group until Core separates them.
+ * Without this, one old id would void the whole reading.
+ */
+export const RENAMED_NODES: Readonly<Record<string, readonly string[]>> = { media: ["immich", "plex"], dsh: [] };
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 const keys = (value: Record<string, unknown>, allowed: string[]): boolean => Object.keys(value).every(key => allowed.includes(key));
 
@@ -60,7 +66,10 @@ export function parseEcosystemLivePayload(value: unknown, catalog: EcosystemCata
   if (read.observedAt !== value.generatedAt || read.expiresAt !== value.expiresAt) return null;
   const seen = new Set<string>();
   const nodes: EcosystemLiveNode[] = [];
-  for (const item of value.nodes) {
+  const reported = new Set(value.nodes.map((item) => record(item) ? item.id : null));
+  const current = value.nodes.flatMap((item): unknown[] => record(item) && typeof item.id === "string" && !catalog.ecoNode(item.id) && Object.hasOwn(RENAMED_NODES, item.id)
+    ? RENAMED_NODES[item.id].filter((id) => catalog.ecoNode(id) && !reported.has(id)).map((id) => ({ ...item, id })) : [item]);
+  for (const item of current) {
     if (!record(item) || !keys(item, ["id", "state", "source", "observedAt", "expiresAt", "freshness"])) return null;
     if (typeof item.id !== "string" || !catalog.ecoNode(item.id) || seen.has(item.id)) return null;
     if (value.contract === "agentx.ecosystem-live/v1" && !["inference_endpoints", "product_service"].includes(String(item.source))) return null;

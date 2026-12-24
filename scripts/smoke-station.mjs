@@ -78,6 +78,11 @@ try {
   assert.equal(await page.evaluate(() => window.graphysxStation.setIssTle("pas un TLE")), false);
   assert.equal(await page.evaluate((text) => window.graphysxStation.setIssTle(text), ISS_TLE), true);
   out.iss = issNow;
+  assert.ok(issNow.speedKmh > 27_000 && issNow.speedKmh < 28_200, `ISS speed ${issNow.speedKmh}`);
+  // Its passes over home, searched a few positions per frame.
+  await page.waitForFunction(() => window.graphysxStation.state().iss.passes?.next, null, { timeout: SMOKE_TIMEOUT });
+  const passes = await page.evaluate(() => window.graphysxStation.state().iss.passes);
+  assert.ok(passes.next.rise.atMs >= Date.parse("2026-12-20T23:30:00Z") - 1000 && passes.next.rise.atMs < passes.next.set.atMs, "the next pass is ahead");
   // Entry scene (lot NVR-C7): it starts in the dark and ends; a capture mid-way for the eye.
   assert.ok(first.intro < 1, `the entry scene is playing (${first.intro})`);
   await page.waitForFunction(() => window.graphysxStation.state().intro >= 0.45, null, { timeout: SMOKE_TIMEOUT });
@@ -299,6 +304,20 @@ try {
   await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "iss" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
   await page.waitForTimeout(1200);
   await page.screenshot({ path: path.join(ART, "station-iss-focus.png") });
+  // The Earth and the Moon at their true proportion: both on screen, with their card, and back.
+  await page.evaluate(() => { window.graphysxStation.closeSatellite(); window.graphysxStation.focusEarth(); });
+  await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "earth" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
+  assert.equal(await page.evaluate(() => window.graphysxStation.focusEarthMoon()), true);
+  await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "system" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
+  const pair = await page.evaluate(() => { const { earthMoon, screen, eye, scale } = window.graphysxStation.state(); return { earthMoon, screen, eye, scale }; });
+  assert.equal(pair.screen, "earth-moon");
+  assert.ok(pair.earthMoon.distanceKm > 356_000 && pair.earthMoon.distanceKm < 407_000, `Moon at ${pair.earthMoon.distanceKm} km`);
+  assert.ok(pair.earthMoon.earths >= 26 && pair.earthMoon.earths <= 31, `${pair.earthMoon.earths} Earths between them`);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(ART, "station-earth-moon.png") });
+  assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
+  assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
+  await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "iss" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
   await page.evaluate(() => window.graphysxStation.closeSatellite());
   // Home: down to Québec City's light.
   assert.equal(await page.evaluate(() => window.graphysxStation.focusHome()), true);

@@ -49,10 +49,10 @@ export const ECO_PLACEMENTS: Readonly<Record<string, EcoPlacement>> = {
   // service row at the back, in the order of the infographic
   core: { x: -14, z: -13, width: 3.4, height: 1.2, depth: 2.8 },
   nestor: { x: -10, z: -13, width: 3.4, height: 1.2, depth: 2.8 },
-  dsh: { x: -6, z: -13, width: 3.4, height: 1.2, depth: 2.8 },
-  imagex: { x: -2, z: -13, width: 3.4, height: 1.2, depth: 2.8 },
-  rag: { x: 2, z: -13, width: 3.4, height: 1.2, depth: 2.8 },
-  media: { x: 6, z: -13, width: 3.4, height: 1.2, depth: 2.8 },
+  imagex: { x: -6, z: -13, width: 3.4, height: 1.2, depth: 2.8 },
+  rag: { x: -2, z: -13, width: 3.4, height: 1.2, depth: 2.8 },
+  immich: { x: 2, z: -13, width: 3.4, height: 1.2, depth: 2.8 },
+  plex: { x: 6, z: -13, width: 3.4, height: 1.2, depth: 2.8 },
   homeassistant: { x: 10, z: -13, width: 3.4, height: 1.2, depth: 2.8 },
   monitoring: { x: 14, z: -13, width: 3.4, height: 1.2, depth: 2.8 },
   // the middle: UGFrank tower and its NAS
@@ -148,12 +148,11 @@ function serviceParts(node: EcoNode, place: EcoPlacement, k: ReturnType<typeof k
         k.part("ring", "Core (anneau)", "torus", { radius: 0.62, tube: 0.035, radialSegments: 8 }, v3(0, y + 0.5, 0), M.led(ECO_COLOURS.cyan, 1.2), { rotationDegrees: [90, 0, 0], behaviors: SPIN(30) }),
         ...[-1.1, -0.37, 0.37, 1.1].map((x, i) => k.part(`block-${i}`, "Core (fonction)", "box", { width: 0.5, height: 0.3, depth: 0.5 }, v3(x, y + 0.15, 0.95), M.led([ECO_COLOURS.cyan, ECO_COLOURS.teal, ECO_COLOURS.lavender, ECO_COLOURS.amber][i], 0.5))));
       break;
-    case "nestor": // two backends, two heads, side by side
-      parts.push(...[-0.65, 0.65].map((x, i) => k.part(`head-${i}`, i ? "Hermes Nestor" : "OpenClaw", "sphere", { radius: 0.4, radialSegments: 18 }, v3(x, y + 0.5, 0), i ? M.dark : M.white)),
-        ...[-0.65, 0.65].map((x, i) => k.part(`eye-${i}`, "Nestor (visière)", "box", { width: 0.42, height: 0.12, depth: 0.1 }, v3(x, y + 0.55, 0.36), M.led(i ? ECO_COLOURS.amber : ECO_COLOURS.cyan, 1.6))),
-        k.part("ou", "Nestor (au choix)", "box", { width: 0.06, height: 0.7, depth: 0.06 }, v3(0, y + 0.45, 0), M.led(ECO_COLOURS.ivory, 0.6)));
+    case "nestor": // one head: Hermes
+      parts.push(k.part("head", "Nestor · Hermes", "sphere", { radius: 0.48, radialSegments: 20 }, v3(0, y + 0.55, 0), M.dark),
+        k.part("eye", "Nestor (visière)", "box", { width: 0.52, height: 0.14, depth: 0.1 }, v3(0, y + 0.61, 0.43), M.led(ECO_COLOURS.amber, 1.6)));
       break;
-    case "dsh": // a code pane
+    case "dsh": // a code pane; still drawn when Core's own composition names it
       parts.push(k.part("pane", "DSH (écran)", "box", { width: 2.2, height: 1.1, depth: 0.08 }, v3(0, y + 0.6, -0.2), M.screen(ECO_COLOURS.cyan), { rotationDegrees: [-12, 0, 0], surface: SCREEN("grid-pulse", ECO_COLOURS.teal) }),
         ...[0, 1, 2, 3].map((i) => k.part(`line-${i}`, "DSH (ligne)", "box", { width: 0.5 + (i * 7 % 4) * 0.3, height: 0.05, depth: 0.03 }, v3(-0.7 + (i % 2) * 0.2, y + 0.95 - i * 0.2, 0.0), M.led([ECO_COLOURS.cyan, ECO_COLOURS.lavender, ECO_COLOURS.amber, ECO_COLOURS.teal][i], 1.4))));
       break;
@@ -168,7 +167,14 @@ function serviceParts(node: EcoNode, place: EcoPlacement, k: ReturnType<typeof k
         k.part("vec", "RAG (vecteur)", "icosahedron", { radius: 0.3 }, v3(0.7, y + 1.35, 0), M.led(ECO_COLOURS.lavender, 1), { behaviors: SPIN(50) }),
         k.part("leaf", "RAG (feuille)", "sphere", { radius: 0.22, radialSegments: 10 }, v3(-0.7, y + 1.2, 0), M.led("#3dffb0", 0.8)));
       break;
-    case "media": // two framed pictures and a book
+    case "immich": // a framed picture and the Life Atlas
+      parts.push(k.part("frame", "Immich (cadre)", "box", { width: 1.3, height: 0.95, depth: 0.08 }, v3(-0.4, y + 0.58, 0), M.screen(ECO_COLOURS.blue), { rotationDegrees: [-10, 8, 0], surface: SCREEN("plasma", "#9fd0ff") }),
+        k.part("book", "Life Atlas (livre)", "box", { width: 0.5, height: 0.7, depth: 0.16 }, v3(1.0, y + 0.35, -0.2), { color: "#2b3a8f", roughness: 0.6, metalness: 0.1, emissive: ECO_COLOURS.blue, emissiveIntensity: 0.2 }));
+      break;
+    case "plex": // a wide screen
+      parts.push(k.part("screen", "Plex (écran)", "box", { width: 1.8, height: 0.95, depth: 0.08 }, v3(0, y + 0.6, 0), M.screen(ECO_COLOURS.amber), { rotationDegrees: [-8, 0, 0], surface: SCREEN("waveform", "#ffcf78") }));
+      break;
+    case "media": // both in one, when Core's own composition groups them
       parts.push(k.part("frame-a", "Immich (cadre)", "box", { width: 1.1, height: 0.8, depth: 0.08 }, v3(-0.8, y + 0.5, 0), M.screen(ECO_COLOURS.blue), { rotationDegrees: [-10, 8, 0], surface: SCREEN("plasma", "#9fd0ff") }),
         k.part("frame-b", "Plex (cadre)", "box", { width: 0.9, height: 0.7, depth: 0.08 }, v3(0.5, y + 0.45, 0.3), M.screen(ECO_COLOURS.amber), { rotationDegrees: [-10, -8, 0], surface: SCREEN("waveform", "#ffcf78") }),
         k.part("book", "Life Atlas (livre)", "box", { width: 0.5, height: 0.7, depth: 0.16 }, v3(1.3, y + 0.35, -0.4), { color: "#2b3a8f", roughness: 0.6, metalness: 0.1, emissive: ECO_COLOURS.blue, emissiveIntensity: 0.2 }));

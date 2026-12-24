@@ -111,14 +111,14 @@ export function tourPicture(step: TourStep, catalog: EcosystemCatalog = DEFAULT_
     case "frank": return {
       title: "UGFrank · Services & données", wide: false, focus: ["ugfrank", "nas"], amber: [],
       flow: [{ from: "ugfrank", to: "nas", label: "Stockage ZFS" }],
-      narration: `UGFrank est le cœur de la maison : un HP Z440, Xeon E5-1660 v4, 64 Go de RAM, une RTX 3080 Ti de 12 Go, et deux disques de 8 To en miroir ZFS. Il porte Core, OpenClaw, Hermes et DSH, Whisper sur le GPU et Pocket TTS sur le CPU, Home Assistant, Immich, Plex, Prometheus et Grafana. Deux voies d'inférence cohabitent : la voie GPU sur le port 11434, avec le gardien et Gemma résident, et la voie CPU sur le port 11435, zéro VRAM, pour le travail de fond. Le miroir ZFS est du stockage, pas une sauvegarde indépendante.`,
+      narration: `UGFrank est le cœur de la maison : un HP Z440, Xeon E5-1660 v4, 64 Go de RAM, une RTX 3080 Ti de 12 Go, et deux disques de 8 To en miroir ZFS. Il porte Core et Hermes, Whisper sur le GPU et Pocket TTS sur le CPU, Home Assistant, Immich, Plex, Prometheus et Grafana. Deux voies d'inférence cohabitent : la voie GPU sur le port 11434, avec le gardien et Gemma résident, et la voie CPU sur le port 11435, zéro VRAM, pour le travail de fond. Le miroir ZFS est du stockage, pas une sauvegarde indépendante.`,
     };
     case "services": {
       const services = ecoServicesOn("ugfrank").map((node) => node.id);
       return {
         title: "Les services, tous sur UGFrank", wide: false, focus: services, amber: [],
         flow: services.map((id) => ({ from: id, to: "ugfrank" })),
-        narration: `Huit groupes logiques, tous sur UGFrank. AgentX Core tient les conversations, les tâches, la mémoire et la finance. Nestor a deux backends de conversation au choix : OpenClaw, qui passe par Core pour les outils et la mémoire du domaine, et Hermes Nestor, qui garde son historique d'exécution natif. DSH pour le code, Hermes imageX pour l'atelier d'images, distinct de Hermes Nestor. RAG sur Mongo et Qdrant. Immich, Plex et Life Atlas pour les médias. Home Assistant et MQTT pour la maison. Prometheus et Grafana pour regarder l'ensemble.`,
+        narration: `Huit groupes logiques, tous sur UGFrank. AgentX Core tient les conversations, les tâches, la mémoire et la finance. Nestor tourne sur Hermes, passe par Core pour les outils et la mémoire du domaine, et garde son historique d'exécution natif. Hermes imageX, distinct de Nestor, tient l'atelier d'images. RAG sur Mongo et Qdrant. Immich pour les photos et Life Atlas, Plex pour les films et les vidéos. Home Assistant et MQTT pour la maison. Prometheus et Grafana pour regarder l'ensemble.`,
       };
     }
     case "alien": return {
@@ -143,7 +143,7 @@ export function tourPicture(step: TourStep, catalog: EcosystemCatalog = DEFAULT_
       title: "Prévu / sans rôle", wide: false, focus: ecoPlanned().filter((node) => node.status === "planned").map((node) => node.id), amber: [], flow: [],
       narration: `Dans le coin pointillé, le matériel reçu sans rôle : UGSmall, destiné à la cuisine ; UGStation ; l'ancien UGFrank ; et un Pi en .123 dont l'identité reste à confirmer. Rien de tout cela n'est opérationnel, et la liste ne prétend pas être complète.`,
     };
-    case "voice": return workflowPicture("voice", "Parler avec Nestor. Le micro ou le navigateur envoie la voix à Core, qui l'admet ; Whisper transcrit sur le GPU de Frank ; la réponse vient d'OpenClaw ou de Hermes Nestor, au choix ; Core la rend canonique ; Pocket TTS la lit sur le CPU. Aucun nom de modèle n'est gravé ici.");
+    case "voice": return workflowPicture("voice", "Parler avec Nestor. Le micro ou le navigateur envoie la voix à Core, qui l'admet ; Whisper transcrit sur le GPU de Frank ; la réponse vient de Nestor, sur Hermes ; Core la rend canonique ; Pocket TTS la lit sur le CPU. Aucun nom de modèle n'est gravé ici.");
     case "image": return workflowPicture("image", "Créer une image. imageX prépare le brief et les références ; l'utilisateur valide ; la file Core admet le travail sur le GPU ; ComfyUI rend sur UGAlien ; l'archive vérifiée revient au stockage.");
     case "memory": return workflowPicture("memory", "Mémoire et organisation. L'activité et les archives sont collectées, synthétisées et promues dans la mémoire Core, que Nestor restitue dans Life Atlas. À côté, deux fourches distinctes : les tâches à cocher vont dans Core, les événements et rappels dans Google Calendar.");
     case "garage": return workflowPicture("garage", "Le garage. La caméra et le micro de BabyPi envoient des clips vidéo et son au NAS d'UGFrank, gardés trente jours. Le téléphone joue sa musique sur l'enceinte de BabyPi en Bluetooth.");

@@ -16,7 +16,8 @@ import { ease } from "./station-gestures";
  * Node tests can walk every transition without a renderer.
  */
 
-export type NavFocus = "earth" | "station" | "iss" | "home";
+/** `system` is the Earth and the Moon together, at their true distance (earth-moon.ts). */
+export type NavFocus = "earth" | "station" | "iss" | "home" | "system";
 
 export const DIVE_SECONDS = 2;
 export const PITCH_MIN = -0.6;
@@ -99,6 +100,8 @@ export interface NavInputs {
   issCentre?: Vector3 | null;
   /** Home (Québec City's light on the globe), in world space. */
   homeCentre?: Vector3 | null;
+  /** The Earth and Moon pair: the point half way, the way it is best seen from, and its width. */
+  system?: { centre: Vector3; side: Vector3; gap: number } | null;
   /** How far the left hand has moved the view from the Earth, the ISS or home (the station's centre carries its own). */
   offset?: Vector3 | null;
 }
@@ -153,6 +156,7 @@ export function createNavigator(options: {
   const homeDistance = { min: 1.5, max: 14, start: 6 };
   const keepOut = options.keepOut ? { centre: options.keepOut.centre.clone(), distance: options.keepOut.distance } : null;
 
+  let system: NavInputs["system"] = null;
   let focus: NavFocus = "earth";
   let atHome = true;
   let yaw = home.yaw;
@@ -163,6 +167,7 @@ export function createNavigator(options: {
   const eye = new Vector3();
 
   function limitsNow(): { min: number; max: number } {
+    if (focus === "system") { const gap = system?.gap ?? 1; return { min: gap * 0.45, max: gap * 0.9 }; }
     const limits = focus === "earth" ? earthDistance : focus === "iss" ? issDistance : focus === "home" ? homeDistance : stationDistance;
     return { min: limits.min, max: limits.max };
   }
@@ -192,6 +197,18 @@ export function createNavigator(options: {
     yaw = angles.yaw;
     pitch = clamp(angles.pitch, PITCH_MIN, PITCH_MAX);
     distance = clamp(Math.max(angles.distance, earthView), earthDistance.min, earthDistance.max);
+  }
+
+  /** Far enough back to see the Earth and the Moon at their true distance. */
+  function wholeSystem(): boolean {
+    if (!system || focus === "system") return false;
+    begin();
+    focus = "system";
+    atHome = false;
+    yaw = Math.atan2(system.side.x, system.side.z);
+    pitch = 0.18;
+    distance = system.gap * 0.8;
+    return true;
   }
 
   function place(focusPoint: Vector3): void {
@@ -275,6 +292,7 @@ export function createNavigator(options: {
       ({ focus, atHome, yaw, pitch, distance } = previous);
       return true;
     },
+    focusSystem: wholeSystem,
     canGoBack: () => history.length > 0,
     /** Make the Earth the focus, keeping the side it is seen from. */
     focusEarth(currentEye: Vector3): boolean {
@@ -322,6 +340,17 @@ export function createNavigator(options: {
       // 24 Dec: stuck against the Earth. The ISS and home only let the eye back off a few metres,
       // with the globe filling the view: pushing further now steps back to the whole Earth.
       if (factor < 1 && (focus === "iss" || focus === "home") && distance >= limits.max * 0.999) { stepBack(); return; }
+      // Past the Earth's own limit, on to the Earth and the Moon together; and back in the same way.
+      if (factor < 1 && focus === "earth" && distance >= limits.max * 0.999 && wholeSystem()) return;
+      if (factor > 1 && focus === "system" && distance <= limits.min * 1.001) {
+        begin();
+        const angles = anglesOf(pose.position, earthCentre);
+        focus = "earth";
+        yaw = angles.yaw;
+        pitch = clamp(angles.pitch, PITCH_MIN, PITCH_MAX);
+        distance = earthDistance.max * 0.8;
+        return;
+      }
       distance = clamp(distance / factor, limits.min, limits.max);
     },
     snapshot: () => ({
@@ -335,6 +364,7 @@ export function createNavigator(options: {
     forget() { history.length = 0; },
     /** Advance and return the pose to apply this frame. */
     update(seconds: number, inputs: NavInputs): NavPose {
+      system = inputs.system ?? null;
       if (focus === "iss" && !inputs.issCentre) {
         // The ISS is gone (no elements): back to orbiting the Earth from here.
         const angles = anglesOf(pose.position, earthCentre);
@@ -345,7 +375,8 @@ export function createNavigator(options: {
         distance = clamp(angles.distance, earthDistance.min, earthDistance.max);
       }
       const subject = focus === "earth" ? earthCentre : focus === "iss" && inputs.issCentre ? inputs.issCentre
-        : focus === "home" && inputs.homeCentre ? inputs.homeCentre : inputs.stationCentre;
+        : focus === "home" && inputs.homeCentre ? inputs.homeCentre
+          : focus === "system" ? inputs.system?.centre ?? earthCentre : inputs.stationCentre;
       const focusPoint = focus !== "station" && inputs.offset ? subject.clone().add(inputs.offset) : subject;
       const target = settledEye(focusPoint);
       const seated = focus === "earth" && atHome;

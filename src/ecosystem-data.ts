@@ -8,13 +8,15 @@
  * and planned roles are kept apart, open issues are named, and nothing is marked healthy —
  * this is a relationship map, not a monitoring feed. When live alerts, work queues and
  * bottlenecks arrive, they attach to these ids; the picture does not need to change shape.
+ * Services reviewed on 24 December 2026: Nestor runs on Hermes alone (OpenClaw is stopped, DSH and
+ * OpenCode are retired), and Immich and Plex are two services.
  *
  * Pure: no DOM, no three.js. `ecosystem-scene.ts` turns it into a world, `ecosystem-tour.ts`
  * walks it.
  */
 
-export const ECOSYSTEM_SNAPSHOT_DATE = "2026-10-25";
-export const ECOSYSTEM_SOURCE = "agentx-home · docs/ECOSYSTEM.md · infographies du 25 octobre 2026";
+export const ECOSYSTEM_SNAPSHOT_DATE = "2026-12-24";
+export const ECOSYSTEM_SOURCE = "agentx-home · docs/ECOSYSTEM.md · infographies du 25 octobre 2026, services revus le 24 décembre 2026";
 
 export type EcoKind = "host" | "vm" | "service" | "storage" | "edge" | "network" | "spare" | "client" | "external";
 /** `installed` is received and running something; `planned` is drawn dashed; `attention` has an open issue. */
@@ -47,7 +49,7 @@ export const ECOSYSTEM_NODES: readonly EcoNode[] = [
   // ---- the three hosts and the VM ----------------------------------------------------------
   { id: "ugfrank", name: "UGFrank", subtitle: "HP Z440 · Services & données", kind: "host", status: "installed",
     specs: ["Xeon E5-1660 v4", "64 Go RAM", "RTX 3080 Ti · 12 Go", "ZFS · 2 × 8 To en miroir"],
-    roles: ["Core · OpenClaw · Hermes · DSH", "Whisper GPU · Pocket TTS CPU", "Home Assistant · Immich · Plex", "Prometheus · Grafana", "Voie GPU :11434 · LLM local, gardien, Gemma résident", "Voie CPU :11435 · LLM CPU, travail de fond, zéro VRAM"] },
+    roles: ["Core · Hermes", "Whisper GPU · Pocket TTS CPU", "Home Assistant · Immich · Plex", "Prometheus · Grafana", "Voie GPU :11434 · LLM local, gardien, Gemma résident", "Voie CPU :11435 · LLM CPU, travail de fond, zéro VRAM"] },
   { id: "nas", name: "Stockage ZFS", subtitle: "NAS miroir d'UGFrank", kind: "storage", status: "installed", host: "ugfrank",
     specs: ["2 × 8 To en miroir", "Volumes ZFS · Archives et médias"], roles: ["Archives", "Clips du garage · 30 jours", "Médias"] },
   { id: "ugalien", name: "UGAlien", subtitle: "Aurora R12 · IA locale", kind: "host", status: "installed",
@@ -61,13 +63,13 @@ export const ECOSYSTEM_NODES: readonly EcoNode[] = [
   // ---- services on UGFrank -----------------------------------------------------------------
   { id: "core", name: "AgentX Core", subtitle: "Mémoire · Tâches · Finance", kind: "service", status: "installed", host: "ugfrank",
     roles: ["Conversations", "Tâches à cocher", "Mémoire", "Finance", "Admission STT et GPU", "Réponse canonique"] },
-  { id: "nestor", name: "Nestor", subtitle: "OpenClaw / Hermes", kind: "service", status: "installed", host: "ugfrank",
-    roles: ["Deux backends de conversation, au choix", "OpenClaw : outils et mémoire du domaine via Core", "Hermes Nestor : historique d'exécution natif"] },
-  { id: "dsh", name: "DSH", subtitle: "Code", kind: "service", status: "installed", host: "ugfrank", roles: ["Assistant de code"] },
+  { id: "nestor", name: "Nestor", subtitle: "Hermes", kind: "service", status: "installed", host: "ugfrank",
+    roles: ["Conversation : Hermes", "Outils et mémoire du domaine via Core", "Historique d'exécution natif"] },
   { id: "imagex", name: "Hermes imageX", subtitle: "Atelier", kind: "service", status: "installed", host: "ugfrank",
     roles: ["Prépare le brief et les références", "Distinct de Hermes Nestor", "Ne rend rien sans la file Core"] },
   { id: "rag", name: "RAG", subtitle: "Mongo · Qdrant", kind: "service", status: "installed", host: "ugfrank", roles: ["Recherche documentaire", "Vecteurs"] },
-  { id: "media", name: "Immich · Plex", subtitle: "Life Atlas", kind: "service", status: "installed", host: "ugfrank", roles: ["Photos", "Vidéos", "Life Atlas"] },
+  { id: "immich", name: "Immich", subtitle: "Photos · Life Atlas", kind: "service", status: "installed", host: "ugfrank", roles: ["Photos de famille", "Visages", "Life Atlas"] },
+  { id: "plex", name: "Plex", subtitle: "Films et vidéos", kind: "service", status: "installed", host: "ugfrank", roles: ["Films", "Vidéos"] },
   { id: "homeassistant", name: "Home Assistant", subtitle: "MQTT", kind: "service", status: "installed", host: "ugfrank", roles: ["Capteurs", "Prises", "Caméras", "Smartphone"] },
   { id: "monitoring", name: "Prometheus · Grafana", subtitle: "Supervision de l'ensemble", kind: "service", status: "installed", host: "ugfrank",
     roles: ["Exporters → Prometheus → Grafana", "Observation, pas d'exécution"] },
@@ -109,12 +111,12 @@ export const ECOSYSTEM_LINKS: readonly EcoLink[] = [
 ];
 
 export const ECOSYSTEM_WORKFLOWS: readonly EcoWorkflow[] = [
-  { id: "voice", title: "Parler avec Nestor", note: "Capacités partagées via Core. Les deux backends se choisissent, ils ne s'enchaînent pas.",
+  { id: "voice", title: "Parler avec Nestor", note: "Nestor tourne sur Hermes ; ses outils et sa mémoire du domaine passent par Core.",
     stops: [
       { node: "browser", label: "Micro / Navigateur" },
       { node: "core", label: "Core · Admission STT" },
       { node: "ugfrank", label: "Whisper · Frank GPU" },
-      { node: "nestor", label: "OpenClaw ou Hermes Nestor" },
+      { node: "nestor", label: "Nestor · Hermes" },
       { node: "core", label: "Réponse canonique Core" },
       { node: "ugfrank", label: "Pocket TTS · CPU" },
       { node: "browser", label: "La voix revient" },
@@ -128,7 +130,7 @@ export const ECOSYSTEM_WORKFLOWS: readonly EcoWorkflow[] = [
     ] },
   { id: "memory", title: "Mémoire & organisation", note: "Sources, révisions et reçus conservés. Tâches dans Core, événements dans Google : pas de miroir.",
     stops: [
-      { node: "media", label: "Activité & archives" },
+      { node: "immich", label: "Activité & archives" },
       { node: "core", label: "Collecte / synthèse / promotion → Mémoire Core" },
       { node: "nestor", label: "Nestor · Life Atlas" },
     ],

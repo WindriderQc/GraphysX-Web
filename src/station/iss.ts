@@ -33,6 +33,8 @@ export interface IssReading {
   latDeg: number | null;
   lonDeg: number | null;
   altKm: number | null;
+  /** Its speed along its orbit, in km/h. */
+  speedKmh: number | null;
 }
 
 /** Parse a TLE body (optional name line, then lines 1 and 2). */
@@ -115,6 +117,8 @@ export interface RealIss {
   /** Place the ISS for this instant and this Earth orientation. */
   update(nowMs: number, earthRotation: Quaternion): void;
   reading(): IssReading;
+  /** The elements it is drawn with, for whoever computes its passes; null without any. */
+  record(): sat.SatRec | null;
   /** Show or hide its floating name (hidden when its card is open up close). */
   setTagVisible(visible: boolean): void;
   /**
@@ -213,7 +217,7 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17, imageU
   let epochMs: number | null = null;
   let status: IssStatus = "loading";
   let lastTraceAt = -Infinity;
-  const current: IssReading = { status, epoch: null, ageHours: null, latDeg: null, lonDeg: null, altKm: null };
+  const current: IssReading = { status, epoch: null, ageHours: null, latDeg: null, lonDeg: null, altKm: null, speedKmh: null };
   const point = new Vector3();
   const next = new Vector3();
 
@@ -230,6 +234,12 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17, imageU
     const cosG = Math.cos(gmst), sinG = Math.sin(gmst);
     return earthFrame(position.x * cosG + position.y * sinG, -position.x * sinG + position.y * cosG, position.z, out)
       .normalize().multiplyScalar(earthRadiusLocal * 1.016).applyQuaternion(rotation); // Just above the clouds.
+  }
+
+  function speedKmh(nowMs: number): number | null {
+    const result = satrec ? sat.propagate(satrec, new Date(nowMs)) : null;
+    const velocity = result && typeof result.velocity === "object" ? result.velocity : null;
+    return velocity && Number.isFinite(velocity.x) ? Math.round(Math.hypot(velocity.x, velocity.y, velocity.z) * 3600) : null;
   }
 
   function propagate(nowMs: number): { x: number; y: number; z: number } | null {
@@ -264,7 +274,7 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17, imageU
       const position = propagate(nowMs);
       if (!position) {
         group.visible = false;
-        Object.assign(current, { status, latDeg: null, lonDeg: null, altKm: null });
+        Object.assign(current, { status, latDeg: null, lonDeg: null, altKm: null, speedKmh: null });
         return;
       }
       if (epochMs !== null) status = nowMs - epochMs > ISS_STALE_HOURS * 3600000 ? "stale" : "fresh";
@@ -320,9 +330,11 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17, imageU
         latDeg: Math.round(sat.degreesLat(geodetic.latitude) * 100) / 100,
         lonDeg: Math.round(sat.degreesLong(geodetic.longitude) * 100) / 100,
         altKm: Math.round(geodetic.height),
+        speedKmh: speedKmh(nowMs),
       });
     },
     reading: () => ({ ...current, status }),
+    record: () => satrec,
     setTagVisible(visible) { tag.visible = visible; },
     setSelected(value) {
       if (value === selected) return;
