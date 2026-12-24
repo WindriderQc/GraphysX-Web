@@ -98,8 +98,8 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
   executor slot; **the sas**, the only place where containers stand alone, holding exactly the
   tasks whose Core `nextAction` has `attention` and `actor: "human"` (review: amber, magnifier;
   blocked: red, hatched, hand); the archive shelf; the deliveries as stars; heavy-work tankers
-  toward UGAlien's reactors, "×N" per convoy, amber when the operator must act. Silent source: grey,
-  wireframe, "Données de 14 h 05". Beyond 15 m only its sign reads ("4 t'attendent").
+  toward UGAlien's reactors, "×N" per convoy, amber when the operator must act. Silent source: all
+  grey, "Données de 14 h 05". Only the tankers' lane is a bare line. Beyond 15 m only its sign reads ("4 t'attendent").
 - **The table** stands at the seat, 40 cm away, its arc wrapping the seat (#330): the dock and the station as maquettes, the house and the city
   announced « pas encore construite », the ribbon of action along its front edge (the sas's first
   seven, verb, object, age). In the headset it turns once to the head's heading, 0.6 s after
