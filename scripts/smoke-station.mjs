@@ -58,7 +58,7 @@ try {
   assert.deepEqual(second.scale, { earthRadius: 24, earthDistance: 126, moonRadius: 6.552, stationSpan: 7.2 });
   assert.equal(second.sky.figures, 5);
   assert.ok(second.sky.stars >= 60);
-  assert.deepEqual(second.sky.planets.map((planet) => planet.id), ["venus", "mars", "jupiter", "saturn"]);
+  assert.deepEqual(second.sky.planets.map((planet) => planet.id), ["mercury", "venus", "mars", "jupiter", "saturn"]); // Mercury added 24 Dec (seen unlabelled at the seat).
   // The real Milky Way (NASA SVS Deep Star Maps 2020) loads from this origin and shows.
   await page.waitForFunction(() => window.graphysxStation.state().sky.milkyWay === "shown", null, { timeout: SMOKE_TIMEOUT });
   // The real ISS: propagated from the TLE at the frozen clock, fresh (13.5 h old), on its orbit.
