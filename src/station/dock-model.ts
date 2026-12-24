@@ -409,7 +409,7 @@ export function createDockModel(): DockModel {
     targets.set("dock", { kind: "dock", name: "Le quai · Coding Team", local: new Vector3(0, 0, 0.05), size: 0.6 });
 
     const waiting = dock?.waitingCount ?? 0;
-    const signWords = !dock ? "Le quai · sans données"
+    const signWords = !dock ? "Le quai · Core non lu"
       : `${waiting} t'attend${waiting > 1 ? "ent" : ""}`;
     const signSub = !dock ? (nextStatus === "none" ? "Ouvre depuis Core ou en démo" : "Core muet")
       : dock.demo ? "DÉMO · données fictives" : nextStatus === "stale" ? `Données de ${clockTime(dock.observedAt)}` : `Coding Team · ${clockTime(dock.observedAt)}`;

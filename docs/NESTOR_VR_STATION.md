@@ -89,8 +89,9 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
   toward UGAlien's reactors, "×N" per convoy, amber when the operator must act. Silent source: grey,
   wireframe, "Données de 14 h 05". Beyond 15 m only its sign reads ("4 t'attendent").
 - **The table** stands at the seat, 40 cm away, its arc wrapping the seat (#330): the dock and the station as maquettes, the house and the city
-  announced « à venir », the ribbon of action on its front edge (the sas's first seven, verb,
-  object, age). Pinch a maquette to lift it, pull it toward you to dive; on a screen `1`–`4`
+  announced « pas encore construite », the ribbon of action along its front edge (the sas's first
+  seven, verb, object, age). In the headset it turns once to the head's heading, 0.6 s after
+  sitting down or coming back, then stays put. Pinch a maquette to lift it, pull it toward you to dive; on a screen `1`–`4`
   lift, `Entrée` dives. On a screen the table is the default view and the ribbon is an HTML list.
 - **On a screen** the DOM twin (top right) lists every object as a button: `Tab`, `Entrée` (the
   fiche as text, « Ouvrir dans Core »), `Échap`, arrows, `+`/`−`, `R` (ribbon), `?`. The summary
@@ -152,7 +153,8 @@ The relay of the Milky Way and of the 8K/4K Earth maps is served since 24 Dec (A
   the hand that stays whole.
 - To confirm in the headset: the fleet in depth, the remodelled stations, the links of light.
 - To confirm in the headset: the ISS card (legible lines), the Earth-Moon view and its button.
-- Table and dock: overlapping labels, unclear words, « Envoyer à mon écran » does not exist; the
+- To confirm in the headset: the table's heading, its curved ribbon and its pinches.
+- Dock: « Envoyer à mon écran » does not exist; the
   headset reception (V3D-D1) is still to be done, 90 frames per second included.
 - To confirm: going from one pod to the next (#332), 8K Earth memory on the Quest.
 

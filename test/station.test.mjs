@@ -931,3 +931,32 @@ test("past the Earth's limit the view goes on to the Earth and the Moon, and com
   nav.zoom(1.01);
   assert.equal(nav.focus(), "earth", "pulling closer returns to the Earth");
 });
+
+test("the seat table: each decision is pinched where it is written, and the table turns to the head", async () => {
+  const hadDocument = "document" in globalThis;
+  if (!hadDocument) globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => null }) };
+  try {
+    const { createStationTable } = await importBrowserModule(new URL("../src/station/station-table.ts", import.meta.url));
+    const table = createStationTable();
+    const entries = Array.from({ length: 7 }, (_, index) => ({ id: `dock:task:${index}`, verb: "Débloquer", object: String(index), age: "3 j", tone: "blocked", reference: null, text: `Débloquer ${index} · 3 j` }));
+    table.update({ dock: { waiting: 7, armBusy: false, demo: false, stale: false }, station: { halos: [null, null, null], reactorsLit: 0, reactors: 4, failed: 0, demo: false }, ribbon: entries });
+    const head = new Vector3();
+    table.tick(0.1, 1, head);
+    const ribbon = () => table.targets().filter((target) => target.kind === "ribbon").map((target) => target.position);
+    // Seven cells over the drawn strip: 50 cm along an arc 25 cm from the seat (two radians).
+    const angles = ribbon().map((position) => Math.atan2(position.x, -position.z));
+    angles.forEach((angle, index) => assert.ok(Math.abs(angle - ((index + 0.5) * 2 / 7 - 1)) < 1e-6, `decision ${index} at ${angle}`));
+    const strip = table.group.children.find((child) => child.geometry?.index?.count === 28 * 6).geometry.attributes.position;
+    assert.ok(Math.abs(Math.atan2(strip.getX(0), -strip.getZ(0)) + 1) < 1e-6, "the strip starts where the first cell does");
+    // Facing left (a quarter turn), the table is where the head looks, at the same distance.
+    const before = ribbon()[3].clone();
+    head.set(0.2, 0.1, -0.1);
+    table.face(Math.PI / 2, head);
+    table.tick(0.1, 1, head);
+    const after = ribbon()[3];
+    assert.ok(Math.abs(after.x - (head.x + before.z)) < 1e-6 && Math.abs(after.z - head.z) < 1e-6 && Math.abs(after.y - before.y) < 1e-6);
+    table.dispose();
+  } finally {
+    if (!hadDocument) delete globalThis.document;
+  }
+});
