@@ -642,10 +642,18 @@ panel.name = "Station.Panel";
 // at chest height, a forearm away, so a fingertip presses its buttons; facing the eyes.
 // 23 Dec: "a little too close and a little too low": 8 cm higher and 4 cm further, tilted less.
 // 24 Dec: "the place is good; a little higher still, not much": 4 cm more.
-const PANEL_AT = new Vector3(0.44, -0.22, -0.3);
-panel.position.copy(PANEL_AT);
+// 24 Dec, live test: "it overlaps the console; 15 cm higher and a little more to the right".
+const PANEL_AT = new Vector3(0.52, -0.07, -0.26);
 panel.scale.setScalar(0.8);
-panel.rotation.set(-0.4, Math.atan2(-PANEL_AT.x, -PANEL_AT.z), 0, "YXZ");
+/** Beside the table wherever the chair faces: the heading and the head the table turned to (rig frame). */
+function placePanel(heading: number, head: Vector3): void {
+  panel.position.copy(PANEL_AT).applyAxisAngle(panel.up, heading);
+  // Square to the line of sight, whatever its height.
+  panel.rotation.set(Math.atan2(PANEL_AT.y, Math.hypot(PANEL_AT.x, PANEL_AT.z)), Math.atan2(-panel.position.x, -panel.position.z), 0, "YXZ");
+  panel.position.x += head.x;
+  panel.position.z += head.z;
+}
+placePanel(0, new Vector3());
 rig.add(panel);
 
 // Navigation buttons under the dashboard (third headset test: "hard to backtrack"), aimed and
@@ -1981,7 +1989,11 @@ function frame(time: number, xrFrame?: XRFrame): void {
       camera.getWorldDirection(seatGaze);
       // Looking straight up or down gives no heading: wait for the next frame.
       if (Math.hypot(seatGaze.x, seatGaze.z) < 0.35) seatedFor = TABLE_SETTLE - 0.001;
-      else table.face(Math.atan2(-seatGaze.x, -seatGaze.z), viewerPoint);
+      else {
+        const heading = Math.atan2(-seatGaze.x, -seatGaze.z);
+        table.face(heading, viewerPoint);
+        placePanel(heading, viewerPoint); // The rig sits at the origin, unturned: the same frame.
+      }
     }
   }
   // The table belongs to the seat: shown there and during the jumps to and from it.
