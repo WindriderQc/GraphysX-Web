@@ -133,7 +133,7 @@ than at their closest, for 0.1 s), not when the headset first says so, and it su
 tracking. The option is the station's only: the throwing games keep the headset's own release. In
 every VR page, the translucent hand stays whole while one or two joints are lost for up to 0.6 s.
 
-Wrist panel (right hand reach, `PANEL_AT (0.52, -0.07, -0.26)`, above and to the right of the table): ← Retour · Station · Terre ·
+Wrist panel (right hand reach, `PANEL_AT (0.574, -0.07, -0.091)`, above the table and 81 degrees to its right): ← Retour · Station · Terre ·
 Légende · Aide. Fingertip poke; as the finger nears, the button swells and tints inside a lit frame and a ring under
 the fingertip tightens, green on press (#330). Cards open near the eye once the view has moved;
 what is already selected no longer lights when pointed at (#332). « Aide » shows
