@@ -382,6 +382,22 @@ try {
   const spread = await navAnd();
   assert.ok(turned.nav.distance / spread.nav.distance > 2, `both hands zoom ${turned.nav.distance} to ${spread.nav.distance}`);
   assert.ok(Math.abs(spread.nav.yaw - turned.nav.yaw) < 1e-9 && Math.abs(spread.nav.pitch - turned.nav.pitch) < 1e-9, "and only zoom");
+  // 24 Dec, in the headset: "we lost too much navigation with both hands". They also turn (like a wheel
+  // lying flat), tip (both up or down) and slide (both sideways), each without the others.
+  const withBoth = async (left, right) => {
+    assert.equal(await page.evaluate(([l, r]) => window.graphysxStation.dragHand("left", ...l) && window.graphysxStation.dragHand("right", ...r), [left, right]), true);
+    await settled();
+    return navAnd();
+  };
+  const twisted = await withBoth([[-0.2, -0.2, -0.4], [-0.2, -0.2, -0.3]], [[0.2, -0.2, -0.4], [0.2, -0.2, -0.5]]);
+  assert.ok(Math.abs(twisted.nav.yaw - spread.nav.yaw) > 0.25 && Math.abs(twisted.nav.pitch - spread.nav.pitch) < 1e-9, `turning the pair turns the view ${JSON.stringify([spread.nav, twisted.nav])}`);
+  assert.deepEqual(twisted.pivot, spread.pivot, "a turn does not slide");
+  const tipped = await withBoth([[-0.2, -0.2, -0.4], [-0.2, -0.05, -0.4]], [[0.2, -0.2, -0.4], [0.2, -0.05, -0.4]]);
+  assert.ok(Math.abs(tipped.nav.pitch - twisted.nav.pitch) > 0.15 && Math.abs(tipped.nav.yaw - twisted.nav.yaw) < 1e-9, `raising both tips the view ${JSON.stringify(tipped.nav)}`);
+  assert.deepEqual([tipped.nav.distance, tipped.pivot], [twisted.nav.distance, twisted.pivot], "a tip neither zooms nor slides");
+  const together = await withBoth([[-0.25, -0.2, -0.4], [-0.1, -0.2, -0.4]], [[0.1, -0.2, -0.4], [0.25, -0.2, -0.4]]);
+  assert.ok(Math.hypot(...together.pivot.map((value, index) => value - tipped.pivot[index])) > 0.1, "both sideways slides the view");
+  assert.ok(Math.abs(together.nav.yaw - tipped.nav.yaw) < 1e-9 && Math.abs(together.nav.pitch - tipped.nav.pitch) < 1e-9, "a slide does not turn");
   // Over the pole: the subject stays in the middle of the picture, the horizon tipped, not rolled.
   await page.evaluate(() => window.graphysxStation.orbit(0, 3));
   await page.evaluate(() => window.graphysxStation.zoom(0.2));

@@ -38,18 +38,24 @@ const EARTH_SURFACE = 1.04;
 // Ninth headset test: with the fleet the span doubled and the eye could no longer come close.
 // The eye may now come right up to (and through) any part of the fleet; a pick only frames it.
 // Tenth headset test: stepping back stopped at 1.6 times the start distance; now four times.
-export const STATION_DISTANCE = { min: 0.02, max: 6, start: 1.05 }; // Closer on arrival (24 Dec: "much closer, focused on the whole").
+// 24 Dec, in the headset: "the station still takes too little of the view" on arrival: a third closer.
+export const STATION_DISTANCE = { min: 0.02, max: 6, start: 0.7 };
+/** The ISS keeps its own arrival distance, in the same unit (its model's size). */
+export const ISS_START = 1.05;
 /**
  * The resting view of the fleet: face on (23 Dec: "the Earth and the Moon must not be right behind
  * the fleet, they hide its information"). The fleet itself is turned toward open sky (clearFacing),
  * so face on is the clean view; a touch above, so the clock reads from slightly over.
  */
-export const STATION_VIEW = { yaw: 0, lift: 0.38 }; // About 22 degrees above, looking down on it (24 Dec).
+// 24 Dec, in the headset: 22 degrees "plunges too much": 8 degrees. The rest of the plunge was the
+// fleet itself, leaning 28 degrees back toward open sky; it now stands almost upright (FLEET_LEAN).
+export const STATION_VIEW = { yaw: 0, lift: 0.14 };
 
 /**
  * Which way the fleet should face so that, seen face on, the sky right behind it is empty: the
  * direction whose opposite stays furthest from the Earth's and the Moon's discs, among directions
- * at most `maxOffSeat` radians from the seat (so the seat still sees its face, obliquely).
+ * at most `maxOffSeat` radians from the seat (so the seat still sees its face, obliquely) and at most
+ * `maxPitch` from level (so the eye that faces it does not have to look down, or up).
  * Returns the unit direction from the fleet toward the eye, and the clear angle (radians) between
  * the view's centre and the nearest disc's edge.
  */
@@ -58,6 +64,7 @@ export function clearFacing(options: {
   seat: Vector3;
   bodies: { centre: Vector3; radius: number }[];
   maxOffSeat: number;
+  maxPitch: number;
 }): { face: Vector3; clearance: number } {
   const toSeat = options.seat.clone().sub(options.station).normalize();
   const bodies = options.bodies.map((body) => {
@@ -69,7 +76,7 @@ export function clearFacing(options: {
   for (let yawStep = 0; yawStep < 180; yawStep += 1) {
     const yaw = (yawStep / 180) * Math.PI * 2 - Math.PI;
     for (let pitchStep = -30; pitchStep <= 30; pitchStep += 1) {
-      const pitch = (pitchStep / 30) * (Math.PI / 3);
+      const pitch = (pitchStep / 30) * options.maxPitch;
       candidate.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
       if (candidate.angleTo(toSeat) > options.maxOffSeat) continue;
       // The sky behind the fleet, seen face on, is the opposite of where the eye stands.
@@ -152,7 +159,7 @@ export function createNavigator(options: {
   const stationDistance = { min: STATION_DISTANCE.min * span, max: STATION_DISTANCE.max * span, start: STATION_DISTANCE.start * span };
   const stationFace = options.stationFace ? options.stationFace.clone().normalize() : null;
   const issSpan = options.issSpan ?? 1.3;
-  const issDistance = { min: STATION_DISTANCE.min * issSpan, max: STATION_DISTANCE.max * issSpan * 1.5, start: STATION_DISTANCE.start * issSpan };
+  const issDistance = { min: STATION_DISTANCE.min * issSpan, max: STATION_DISTANCE.max * issSpan * 1.5, start: ISS_START * issSpan };
   const homeDistance = { min: 1.5, max: 14, start: 6 };
   const keepOut = options.keepOut ? { centre: options.keepOut.centre.clone(), distance: options.keepOut.distance } : null;
 

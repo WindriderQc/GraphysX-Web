@@ -1,7 +1,7 @@
 import {
   AdditiveBlending, BackSide, Box3, BoxGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DoubleSide, EdgesGeometry, Group,
   LineBasicMaterial, LineSegments, Matrix4, Mesh, Quaternion, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RingGeometry,
-  ShaderMaterial, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3, ConeGeometry, OctahedronGeometry, BufferGeometry, type Material,
+  SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3, ConeGeometry, OctahedronGeometry, BufferGeometry, type Material,
   type Object3D,
 } from "three";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
@@ -29,8 +29,13 @@ import { drawLinks, linkCurve, type LinkEnd, type LinkKind, type NetworkLink } f
  * behind to the bornes in front; the great clock hangs behind them all and only frames them.
  */
 const UNKNOWN = "#9aa8be";
-/** Cells of a VRAM band across a hull's front (and again across its back). */
-const VRAM_CELLS = 16;
+/**
+ * A reactor's VRAM thermometer, in model units: how far to the side it stands, the height of its
+ * tube, where 0 % is and where the tube stands on its face. 24 Dec, in the headset: a band round the
+ * hull never showed its 100 %, "the old display was better, I like the thermometer".
+ */
+const GAUGE = { aside: 0.075, width: 0.038, height: 0.122, length: 0.082, zero: -0.041, tube: 0.008 };
+const GAUGE_DARK = "#2a3350";
 
 /** GPUs per host, from the map's specs. The map, not telemetry, says how many cards there are. */
 export const STATION_GPUS: Readonly<Record<string, readonly string[]>> = {
@@ -52,13 +57,13 @@ type Module = { id: string; halo: MeshBasicMaterial; anchor: Object3D };
 /**
  * A GPU as a power generator (second headset test: "a reactor that does not move is not what we
  * want"): a turbine in its own nacelle on the hull's front, its rotor spinning with the load, a coil
- * at its mouth glowing in the temperature's colour. Its VRAM is a band of cells round the hull, right
- * under the machine's coloured crown, lit from left to right. Without telemetry the rotor stands
- * still and the band is dark.
+ * at its mouth glowing in the temperature's colour. Its VRAM is a
+ * thermometer beside it, filled from the bottom. Without telemetry the rotor stands still and the
+ * thermometer is empty and dark.
  */
 type Reactor = {
   hostId: string; index: number; rotor: Group; spin: number;
-  coil: MeshBasicMaterial; glow: MeshBasicMaterial; vram: ShaderMaterial; look: ReactorLook;
+  coil: MeshBasicMaterial; glow: MeshBasicMaterial; vram: MeshBasicMaterial; fill: Mesh; look: ReactorLook;
 };
 
 export interface StationModel {
@@ -118,6 +123,40 @@ function paintedText(lines: { text: string; font: string; colour: string }[], wi
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;
+  return texture;
+}
+
+/** The face of a VRAM thermometer: its name, the tube's groove and a mark at each quarter. */
+function gaugeScale(): CanvasTexture {
+  const perUnit = 4000;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(GAUGE.width * perUnit);
+  canvas.height = Math.round(GAUGE.height * perUnit);
+  const context = canvas.getContext("2d");
+  if (context) {
+    const tube = (GAUGE.width / 2 - GAUGE.tube) * perUnit;
+    const at = (fraction: number) => (GAUGE.height / 2 - GAUGE.zero - fraction * GAUGE.length) * perUnit;
+    context.fillStyle = "#0d1628";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillStyle = "#c3b5ff";
+    context.font = "700 38px Inter, system-ui, sans-serif";
+    context.fillText("VRAM", canvas.width / 2, 32, canvas.width - 16);
+    context.fillStyle = "#05080f";
+    context.fillRect(tube - 24, at(1), 48, at(0) - at(1));
+    context.fillStyle = "#e8eeff";
+    context.textAlign = "left";
+    context.font = "600 32px Inter, system-ui, sans-serif";
+    for (const mark of [0, 0.25, 0.5, 0.75, 1]) {
+      const whole = mark % 0.5 === 0;
+      context.fillRect(tube + 28, at(mark) - 2, whole ? 18 : 10, 4);
+      if (whole) context.fillText(String(mark * 100), tube + 50, at(mark) + 1, canvas.width - tube - 52);
+    }
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.anisotropy = 8;
   return texture;
 }
 
@@ -238,9 +277,9 @@ export function createStationModel(): StationModel {
     }
   }
 
-  /** From the top of a hull down: its VRAM bands, its name, its reactors. */
-  const NAME_BELOW_TOP = 0.098;
-  const REACTOR_BELOW_TOP = 0.206;
+  /** From the top of a hull down: its name, its reactors. */
+  const NAME_BELOW_TOP = 0.064;
+  const REACTOR_BELOW_TOP = 0.176;
 
   function addModule(id: string, radius: number, length: number, position: Vector3, axis: "x" | "z", crown?: BufferGeometry): Group {
     const node = ecoNode(id);
@@ -280,7 +319,7 @@ export function createStationModel(): StationModel {
     if (axis === "z") ring.position.z = -length / 2 - 0.012;
     ring.renderOrder = 1;
     anchor.add(ring);
-    // The machine's name, across the front of its hull under the VRAM band, big enough to read from
+    // The machine's name, across the front of its hull under its crown, big enough to read from
     // the resting view; its role under it.
     const texture = paintedText([
       { text: `${MACHINE_GLYPHS[id] ? `${MACHINE_GLYPHS[id]} ` : ""}${node?.name ?? id}`, font: "700 78px Inter, system-ui, sans-serif", colour: "#f4f7ff" },
@@ -294,11 +333,25 @@ export function createStationModel(): StationModel {
     return anchor;
   }
 
+  // One set of parts for every thermometer. Its face: the tube's groove, marks at each quarter.
+  const gaugeBodyGeometry = keep(new BoxGeometry(GAUGE.width, 0.006, GAUGE.height));
+  const gaugeFaceGeometry = keep(new PlaneGeometry(GAUGE.width, GAUGE.height));
+  const gaugeFillGeometry = keep(new CylinderGeometry(0.0046, 0.0046, 1, 16));
+  gaugeFillGeometry.rotateX(Math.PI / 2).translate(0, 0, 0.5);
+  const gaugeBulbGeometry = keep(new SphereGeometry(0.0078, 18, 12));
+  const gaugeGlassGeometry = keep(new CylinderGeometry(0.0062, 0.0062, GAUGE.length, 16, 1, true));
+  gaugeGlassGeometry.rotateX(Math.PI / 2);
+  const gaugeGlass = mat(new MeshBasicMaterial({ color: "#b8c8ff", transparent: true, opacity: 0.22, depthWrite: false }));
+  /** A plane's face toward the hull's front (+y), its top toward the crown (+z). */
+  const FACING_OUT = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3(-1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, 1, 0)));
+  const gaugeFaceTexture = gaugeScale();
+  textures.push(gaugeFaceTexture);
+  const gaugeFace = mat(new MeshBasicMaterial({ map: gaugeFaceTexture }));
+
   const reactorHolders: Group[] = [];
   function addReactors(hostId: string, anchor: Group): void {
     const cards = STATION_GPUS[hostId] ?? [];
     const { radius, length } = FLEET_LAYOUT[hostId];
-    const bandHeight = cards.length > 1 ? 0.017 : 0.026;
     cards.forEach((name, index) => {
       // 24 Dec: "the reactors are half hidden in the cylinder; keep the propeller". Each sits in its own
       // nacelle now, out of the hull, one above the other when there are two.
@@ -339,34 +392,26 @@ export function createStationModel(): StationModel {
       textures.push(nameTexture);
       wrap(anchor, nameTexture, radius, holder.position.z + 0.0635, 0.0185, 0.115);
 
-      // Its VRAM: a band of cells right under the crown, one band per card.
-      const vram = mat(new ShaderMaterial({
-        uniforms: { fraction: { value: 0 }, lit: { value: new Color("#9c86ff") }, dim: { value: new Color("#1b2236") } },
-        vertexShader: "varying float vTurn; varying float vRise; void main(){ vTurn = uv.x; vRise = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-        // The front half fills from left to right, and so does the back half, seen from behind.
-        fragmentShader: `uniform float fraction; uniform vec3 lit; uniform vec3 dim; varying float vTurn; varying float vRise;
-          void main() {
-            float along = fract(vTurn * 2.0 + 0.5) * ${VRAM_CELLS}.0;
-            float cell = floor(along);
-            float inside = step(0.12, fract(along)) * step(fract(along), 0.88) * step(0.14, vRise) * step(vRise, 0.86);
-            float on = step(cell + 0.5, fraction * ${VRAM_CELLS}.0);
-            gl_FragColor = vec4(mix(vec3(0.004, 0.006, 0.012), mix(dim, lit, on), inside), 1.0);
-            #include <colorspace_fragment>
-          }`,
-      }));
-      const band = new Mesh(keep(new CylinderGeometry(radius * 1.035, radius * 1.035, bandHeight, 64, 1, true)), vram);
-      band.name = `vram:${hostId}:${index}`;
-      band.quaternion.copy(WRAPPED);
-      band.position.z = length / 2 - 0.008 - bandHeight / 2 - index * (bandHeight + 0.003);
-      anchor.add(band);
-      reactors.push({ hostId, index, rotor, spin: 0, coil, glow, vram, look: reactorLook(null) });
+      // Its VRAM: a thermometer standing beside the nacelle, at the depth of its mouth so the nacelle
+      // never hides it. The whole scale, 0 to 100 %, stays within the hull's front quarter.
+      const vram = mat(new MeshBasicMaterial({ color: GAUGE_DARK }));
+      const gauge = new Group();
+      gauge.name = `vram:${hostId}:${index}`;
+      gauge.position.set(-GAUGE.aside, radius + 0.026, holder.position.z);
+      const face = new Mesh(gaugeFaceGeometry, gaugeFace);
+      face.position.y = 0.0032;
+      face.quaternion.copy(FACING_OUT);
+      const fill = new Mesh(gaugeFillGeometry, vram);
+      fill.position.set(GAUGE.tube, 0.007, GAUGE.zero);
+      fill.scale.z = 0.0001;
+      const bulb = new Mesh(gaugeBulbGeometry, vram);
+      bulb.position.set(GAUGE.tube, 0.007, GAUGE.zero - 0.006);
+      const glass = new Mesh(gaugeGlassGeometry, gaugeGlass);
+      glass.position.set(GAUGE.tube, 0.007, GAUGE.zero + GAUGE.length / 2);
+      gauge.add(new Mesh(gaugeBodyGeometry, dark), face, fill, bulb, glass);
+      anchor.add(gauge);
+      reactors.push({ hostId, index, rotor, spin: 0, coil, glow, vram, fill, look: reactorLook(null) });
     });
-    if (cards.length > 0) {
-      const text = cards.length > 1 ? "VRAM · GPU 1 en haut, GPU 2 en bas" : "VRAM";
-      const texture = paintedText([{ text, font: "600 40px Inter, system-ui, sans-serif", colour: "#c3b5ff" }], cards.length > 1 ? 720 : 240, 56, { plate: "#0d1628", centre: true });
-      textures.push(texture);
-      wrap(anchor, texture, radius, length / 2 - 0.0535, 0.0125, 0.0125 * (cards.length > 1 ? 720 / 56 : 240 / 56));
-    }
   }
 
   const crowns: Record<string, BufferGeometry> = {
@@ -707,8 +752,8 @@ export function createStationModel(): StationModel {
       reactor.coil.color.copy(colour).multiplyScalar(0.4 + look.intensity * 0.8);
       reactor.glow.color.copy(colour);
       reactor.glow.opacity = 0.04 + look.intensity * 0.4;
-      reactor.vram.uniforms.fraction.value = look.vramFraction;
-      (reactor.vram.uniforms.lit.value as Color).set(look.vramFraction > 0.9 ? "#ff8aa0" : "#9c86ff");
+      reactor.fill.scale.z = Math.max(0.0001, look.vramFraction * GAUGE.length);
+      reactor.vram.color.set(look.vramFraction <= 0 ? GAUGE_DARK : look.vramFraction > 0.9 ? "#ff8aa0" : "#a48fff");
     },
     reactors: () => reactors.map((reactor) => ({ hostId: reactor.hostId, index: reactor.index, label: reactor.look.label })),
     links: () => links.map((link) => {

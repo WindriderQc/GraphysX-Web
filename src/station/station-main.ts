@@ -57,7 +57,7 @@ import { createSatellites } from "./satellites";
 import { demoGpus, demoOrbits } from "./station-demo";
 import { createSatelliteScreen, type ScreenCard } from "./satellite-screen";
 import { clearFacing, createNavigator } from "./station-nav";
-import { ease, holdRole, palmFacesHead, pickByAngle, pinchScale, yawDelta, type AimCandidate } from "./station-gestures";
+import { ease, holdRole, pairMotion, palmFacesHead, pickByAngle, yawDelta, type AimCandidate } from "./station-gestures";
 import { createEcosystemLiveState } from "../ecosystem-live-state";
 import { parseHostInventory, sampleInventory, stackCard, type HostInventory } from "./inventory";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
@@ -188,10 +188,14 @@ earth.ready.catch(() => { /* status() reports the failure; the sky stays usable.
 // 23 Dec: seen face on, the Earth and the Moon stood right behind the fleet and hid it. The fleet
 // now faces open sky: of the directions the seat still sees its face from (within 40 degrees),
 // the one whose background is furthest from both discs (about 33 degrees clear of their edges).
+// 24 Dec, in the headset: "the view plunges too much". The clearest sky was 28 degrees up, so the eye
+// arrived 50 degrees above its subject. Almost upright, the Earth is still 37 degrees off the centre.
+const FLEET_LEAN = (5 * Math.PI) / 180;
 const STATION_FACE = clearFacing({
   station: STATION_PARKING,
   seat: new Vector3(),
   bodies: [{ centre: earth.group.position, radius: EARTH_RADIUS }, { centre: MOON_CENTRE, radius: MOON_RADIUS }],
+  maxPitch: FLEET_LEAN,
   maxOffSeat: (58 * Math.PI) / 180, // 24 Dec: the Moon in a corner of the station view, not half of it.
 }).face;
 const orbit = new Group();
@@ -849,8 +853,13 @@ type Hold = {
   /** Where the thing it started on was (world), if any: a drag from it orbits and pulls toward it. */
   point?: Vector3;
 };
-/** Both hands: the zoom starts once clearly meant, so holding still with both hands moves nothing. */
-let twoHandZoom: { on: boolean; spread: number; pull: number } | null = null;
+/**
+ * Both hands: each part of the gesture starts once clearly meant (its travel passes the threshold),
+ * so holding still moves nothing and a zoom does not also turn; then the parts combine.
+ */
+const TWO_HAND_START = { spread: 0.06, pull: 0.02, twist: 0.08, rise: 0.02, side: 0.025 };
+type TwoHandPart = keyof typeof TWO_HAND_START;
+let twoHands: Record<TwoHandPart, { travel: number; on: boolean }> | null = null;
 const holds = new Map<XRHandedness, Hold>();
 const rayOrigin = new Vector3();
 const rayDirection = new Vector3();
@@ -1107,7 +1116,7 @@ function legendCard(): ScreenCard {
       "Midi : le passage. Chaque satellite y revient à l'heure due",
       "Vert-bleu : réussi · rouge : échec · ambre : en retard, raté ou bloqué",
       "Panneau : la machine · fil de fer : jamais vu · pointillé : sauté",
-      "Réacteur : vitesse = charge, couleur = chaleur · bande = VRAM",
+      "Réacteur : vitesse = charge, couleur = chaleur · thermomètre = VRAM",
       "Lignes : or = Internet, bleu = câble, points verts = Wi-Fi",
     ],
   };
@@ -1714,23 +1723,28 @@ const PULL_GAIN = 6;
 /**
  * 23 Dec: "no way to move sideways; every axis must be possible, and explained". 24 Dec: "one role
  * per hand". The left hand grabs the world and moves it with the hand, on every axis (sideways, up
- * and down, toward and away), around any subject; the right hand turns it; both zoom. The move
- * scales with the distance to what is looked at, so 30 cm of hand crosses the fleet from afar and
+ * and down, toward and away), around any subject; the right hand turns it; both do it all. The move
+ * scales with the distance to what is looked at, so the same hand crosses the fleet from afar and
  * a module up close.
  */
-const MOVE_GAIN_PER_METRE = 0.35;
+// 24 Dec, in the headset: "sideways could be more reactive; next to turning or zooming, the move is
+// short". 10 cm of hand now slides what is looked at by about 7 degrees (it was 2).
+const MOVE_GAIN_PER_METRE = 1.2;
 const MOVE_GAIN_MIN = 1;
+/** Toward and away around the fleet: 24 Dec's setting, kept. */
+const DEPTH_GAIN_PER_METRE = 1.05;
+const DEPTH_GAIN_MIN = 3;
 const MOVE_LIMIT_SPANS = 3; // The view never wanders further than this from the fleet's centre.
 /** The same limit around the other subjects, in metres. */
 const MOVE_LIMIT_METRES = { earth: EARTH_RADIUS * 2, iss: 12, home: 12, system: EARTH_RADIUS * 12 } as const;
-const MOVE_DEPTH_BOOST = 3; // Toward and away goes three times further than sideways (24 Dec).
+/** Six lines: what a card can show. */
 const GESTURE_HELP = [
   "Pincer sans bouger : la fiche de l'objet",
-  "Main gauche : déplacer, de côté, en haut, en bas",
-  "Main gauche : tirer = avancer, pousser = reculer",
+  "Main gauche : déplacer ; tirer = avancer",
   "Main droite : tourner autour, dans tous les sens",
-  "Deux mains : écarter, rapprocher = zoomer",
-  "Collé sur la Terre : pousser de la main gauche",
+  "Deux mains : écarter ou tirer = approcher",
+  "Deux mains : tourner la paire = pivoter",
+  "Deux mains : monter = basculer, de côté = glisser",
 ];
 /** Slide the point the view turns about, and the eye with it, within its subject's limit. */
 function slidePivot(delta: Vector3, gain: number): void {
@@ -1753,12 +1767,20 @@ function reach(point: Vector3): number {
   return Math.hypot(point.x - headPoint.x, point.z - headPoint.z);
 }
 let systemPinches = 0;
+/** Metres the view slides per metre of hand, sideways and up. */
+function sideGain(): number {
+  const { distance } = nav.snapshot();
+  // Near the ground, what is looked at is the ground, not the Earth's centre a radius below it.
+  const seen = nav.focus() === "earth" ? Math.max(distance - EARTH_RADIUS, distance * 0.35) : distance;
+  return Math.max(MOVE_GAIN_MIN, seen * MOVE_GAIN_PER_METRE);
+}
 /** The left hand: the world follows it, on all three axes, wherever the view is. */
 function moveWithHand(hold: Hold): void {
   moveDelta.copy(hold.smooth).sub(hold.last);
   if (moveDelta.lengthSq() === 0) return;
-  const gain = Math.max(MOVE_GAIN_MIN, nav.snapshot().distance * MOVE_GAIN_PER_METRE);
-  if (nav.focus() === "station") moveDelta.z *= MOVE_DEPTH_BOOST; // In the rig's frame, z is toward and away.
+  const gain = sideGain();
+  // In the rig's frame, z is toward and away.
+  if (nav.focus() === "station") moveDelta.z *= Math.max(DEPTH_GAIN_MIN, nav.snapshot().distance * DEPTH_GAIN_PER_METRE) / gain;
   else {
     // Around the Earth, the ISS or home, toward and away changes the distance itself: it slows down
     // near the ground, and pushing past the limit leaves for the whole Earth.
@@ -1775,6 +1797,26 @@ function turnWithHand(hold: Hold): void {
   hold.travel = (hold.travel ?? 0) + Math.hypot(sideways * 0.4, rise);
   const ramp = Math.min(1, hold.travel / RAMP_METRES);
   nav.orbit(sideways * ORBIT_GAIN * ramp, -rise * ORBIT_GAIN_VERTICAL * ramp);
+}
+/**
+ * Both hands: spread them or pull them in to come closer, turn the pair like a wheel lying flat to
+ * turn around, raise or lower both to tip over or under, move both sideways to slide.
+ */
+function navigateWithBoth(left: Hold, right: Hold): void {
+  const now = pairMotion(left.last, right.last, left.smooth, right.smooth, headPoint);
+  twoHands ??= { spread: { travel: 0, on: false }, pull: { travel: 0, on: false }, twist: { travel: 0, on: false }, rise: { travel: 0, on: false }, side: { travel: 0, on: false } };
+  for (const part of Object.keys(TWO_HAND_START) as TwoHandPart[]) {
+    const state = twoHands[part];
+    state.travel += now[part];
+    if (Math.abs(state.travel) >= TWO_HAND_START[part]) state.on = true;
+    if (!state.on) now[part] = 0;
+  }
+  nav.zoom(Math.exp(now.spread + now.pull * PULL_GAIN));
+  nav.orbit(-now.twist * ORBIT_GAIN, -now.rise * ORBIT_GAIN_VERTICAL);
+  if (now.side !== 0) {
+    nav.leaveSeat();
+    slidePivot(moveDelta.copy(now.right).multiplyScalar(now.side).applyQuaternion(rig.quaternion), -sideGain());
+  }
 }
 /** Hands made up by the page's API (smokes, desktop): each slides from one point to another. */
 type MadeUpHand = { anchor: Group; from: Vector3; to: Vector3; elapsed: number; seconds: number };
@@ -1842,18 +1884,11 @@ function applyHolds(seconds: number): void {
   const left = holds.get("left");
   const right = holds.get("right");
   const both = left?.mode === "turn" && right?.mode === "turn";
-  if (!both) twoHandZoom = null;
+  if (!both) twoHands = null;
   if (nav.moving()) {
     // A jump is under way: the hands wait.
   } else if (both) {
-    // Both hands: zoom, and nothing else (24 Dec). Spreading them, or pulling both, comes closer.
-    const step = pinchScale(left.last.distanceTo(right.last), left.smooth.distanceTo(right.smooth));
-    const pull = reach(left.last.clone().add(right.last).multiplyScalar(0.5)) - reach(left.smooth.clone().add(right.smooth).multiplyScalar(0.5));
-    twoHandZoom ??= { on: false, spread: 0, pull: 0 };
-    twoHandZoom.spread += Math.log(step);
-    twoHandZoom.pull += pull;
-    if (Math.abs(twoHandZoom.spread) >= 0.06 || Math.abs(twoHandZoom.pull) >= 0.02) twoHandZoom.on = true;
-    if (twoHandZoom.on) nav.zoom(step * Math.exp(pull * PULL_GAIN));
+    navigateWithBoth(left, right);
   } else {
     for (const [handedness, hold] of holds) {
       if (hold.mode !== "turn") continue;
