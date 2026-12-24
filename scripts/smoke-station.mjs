@@ -554,13 +554,24 @@ try {
   const round = await page.evaluate(() => window.graphysxStation.state());
   assert.ok(Math.hypot(...round.eye) > 2, `the eye went round it (${round.eye})`); // The pair turned 30 degrees, its spread unchanged.
   assert.ok(Math.abs(span(round) - span(looking)) < 0.01, "at the same distance");
+  // "I can't turn it all to end up behind my station": from the seat, grab after grab, the eye gets there.
+  let behind = round;
+  const bearing = (state) => Math.atan2(state.eye[0] - machine[0], state.eye[2] - machine[2]);
+  const gone = () => Math.abs(Math.atan2(Math.sin(bearing(behind) - bearing(looking)), Math.cos(bearing(behind) - bearing(looking))));
+  for (let grab = 0; grab < 6 && gone() < 2.7; grab += 1) {
+    assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.2, -0.2, -0.4], [-0.173, -0.2, -0.3]) && window.graphysxStation.dragHand("right", [0.2, -0.2, -0.4], [0.173, -0.2, -0.5])), true);
+    await page.waitForFunction(() => window.graphysxStation.state().holds === 0, null, { timeout: SMOKE_TIMEOUT });
+    behind = await page.evaluate(() => window.graphysxStation.state());
+  }
+  assert.ok(gone() >= 2.7, `behind the station, ${(gone() * 180 / Math.PI).toFixed(0)} degrees round (${behind.eye})`);
+  await page.screenshot({ path: path.join(ART, "station-behind.png") });
   // Pulling both hands in flies ahead, and past the machine rather than up to it.
   assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.2, -0.2, -0.7], [-0.2, -0.2, -0.1]) && window.graphysxStation.dragHand("right", [0.2, -0.2, -0.7], [0.2, -0.2, -0.1])), true);
   await page.waitForFunction(() => window.graphysxStation.state().holds === 0, null, { timeout: SMOKE_TIMEOUT });
   const past = await page.evaluate(() => window.graphysxStation.state());
-  const side = (state) => state.eye.reduce((sum, value, index) => sum + (value - machine[index]) * (round.eye[index] - machine[index]), 0);
-  assert.ok(side(round) > 0 && side(past) < 0, `the eye flew past the machine ${JSON.stringify([round.eye, machine, past.eye])}`);
-  assert.equal(past.facing.yaw, round.facing.yaw, "without turning");
+  const side = (state) => state.eye.reduce((sum, value, index) => sum + (value - machine[index]) * (behind.eye[index] - machine[index]), 0);
+  assert.ok(side(behind) > 0 && side(past) < 0, `the eye flew past the machine ${JSON.stringify([behind.eye, machine, past.eye])}`);
+  assert.equal(past.facing.yaw, behind.facing.yaw, "without turning");
   assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
   await page.waitForFunction(() => window.graphysxStation.state().nav.home && !window.graphysxStation.state().nav.moving, null, { timeout: SMOKE_TIMEOUT });
   await page.screenshot({ path: path.join(ART, "station-table.png") });
