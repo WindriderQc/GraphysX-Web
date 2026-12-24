@@ -1,7 +1,7 @@
 # Nestor VR — the station (`station.html`)
 
 The AgentX homelab, live, in WebXR on the Meta Quest with bare hands. This file describes the
-station **as it is on 2026-12-24** (production `d286dd8`, PR #323). History is in `progress.md`
+station **as it is on 2026-12-24** (production `673310f`, PR #333; Core `5b1eaa83`). History is in `progress.md`
 (search "Nestor VR") and in each PR; the execution record with every headset test lives in the
 Claude Doc « Nestor VR — dossier d'exécution ».
 
@@ -9,7 +9,7 @@ Claude Doc « Nestor VR — dossier d'exécution ».
 
 | Address | What it is |
 |---|---|
-| https://graphysx.specialblend.ca/station.html | Production (a push to `main` deploys). No Core data: halos grey, no satellites, unless `?demo=1`. |
+| https://graphysx.specialblend.ca/station.html | Production (a push to `main` deploys). Any spelling of the address (`/station`, `/Station.html`, trailing slash) leads here (#331). No Core data: halos grey, no satellites, unless `?demo=1`. |
 | https://192.168.2.99/station | Core relays the same bundle and redirects to `?live=core`: live data from Core's routes on the same origin. |
 | `npx vite preview --port 4173` then `/station.html` | Local build, for smokes and captures. |
 
@@ -21,7 +21,7 @@ Core every 10 s), `?at=<ISO>` (frozen scene time for the sky), `?iss=0` (no ISS 
 
 - **GraphysX-Web (Claude):** everything under `src/station/`, `station.html`,
   `scripts/smoke-station.mjs`, `test/station.test.mjs`, `public/assets/station/`.
-- **AgentX / Core (Codex):** the routes below, the relay of `station.html` and of its assets
+- **AgentX / Core:** the routes below, the relay of `station.html` and of its assets
   (static allow-list in `core/surfaces/diskx/station.js`), the jobs and their schedules.
 - Another Claude session also works on the station; check open PRs and `git log` before editing.
 
@@ -35,31 +35,33 @@ Core every 10 s), `?at=<ISO>` (frozen scene time for the sky), `?iss=0` (no ISS 
 | `/api/nerve-center/inventory/live` | `agentx.host-inventory/v1` — **not served yet** | District pods, one per stack. Spec: [station-host-inventory.md](station-host-inventory.md) |
 | `/api/station/clouds/meta`, `/api/station/clouds` | dated cloud map | Earth's clouds (fixed 4K map otherwise) |
 | `/api/data-toolbox/live-data/satellites/latest` | ISS TLE | The real ISS on its real orbit |
-| `/owner/work/data/dock` | work-cockpit `dock` block (AgentX V3D-A1) | The dock and the table's ribbon; `{ state: "unavailable" }` is silence |
+| `/owner/work/data/dock` | work-cockpit `dock` block (AgentX V3D-A1, AgentX #1983, served since 24 Dec) | The dock and the table's ribbon; `{ state: "unavailable" }` is silence |
 
 Every reading is refused whole when it does not fit its contract; nothing absent is shown healthy.
 
 ## The scene
 
 - **Sky** (`sky.ts`, `celestial.ts`, `sun-position.ts`): 63 real named stars, constellations,
-  planets, the NASA SVS 2020 Milky Way (4K) turned with the stars and centred on the eye.
+  planets (Mercury included, #332), the NASA SVS 2020 Milky Way (4K) turned with the stars and centred on the eye.
 - **Earth** (`earth.ts`): NASA Blue Marble December 8K day, Black Marble 2016 4K night lights
-  (recovered SBQC maps as fallback), clouds, home marker, real sun. **Moon** 4K NASA (`moon-4k.jpg`).
+  (recovered SBQC maps as fallback), clouds, home marker, real sun; 100 m from the seat (#333). **Moon** 4K NASA (`moon-4k.jpg`).
   **ISS** (`iss.ts`): orbit, ground track with 10-minute marks when selected.
 - **Fleet** (`station-model.ts`): one station per machine — UGFrank (cube crown, centre), UGAlien
   (diamond, observer's right), UGBrutal (collar, observer's left); one reactor per GPU, solar
   wings leaning to the sun, names on the hulls. The fleet faces open sky (`clearFacing` in
-  `station-nav.ts`): seen face on, Earth and Moon stay to the sides.
+  `station-nav.ts`, up to 58 degrees off the seat): the Earth and the Moon stay to the sides.
+  « Station » looks down on it from about 22 degrees, 1.05 spans away, aiming 70 cm above its
+  centre, so the top of the clock reads and its foot stays out of the way (#333).
 - **Network = the fleet's wiring** (PR #323), inside the great clock, under the stations: dish
   (Internet) → Fizz router → Pi-hole → Deco borne 1, whose switch cables UGBrutal's foot, the
   PS5 and the Sony TV; borne 1 ↔ borne 2 (mesh, dotted arc); borne 2's switch cables UGFrank,
-  UGAlien, OctoPi and UGSmall. Wi-Fi swells as rings from each borne; Wi-Fi Pis drift round
-  borne 2; spares are wireframes by the dish. Topology given by Yanik on 22 Dec.
+  UGAlien, OctoPi and UGSmall. Wi-Fi swells as rings from each borne; the Wi-Fi Pis stand in a row
+  from borne 2, along its rings (#332); spares are wireframes by the dish. Topology given by Yanik on 22 Dec.
 - **Districts**: near a machine, its pods open round it — the map's services, or Core's inventory
   stacks when served (VMs as tetrahedra; devX is a pod of UGBrutal). Fiche per pod.
 - **Fleet clock** (`satellites.ts`, `station-data.ts`): every job is a satellite on one ring per
-  cadence band (only used rings drawn), lanes slightly tilted, moving forward only toward its next
-  run; a run lights it (glow) and flashes; « En attente de confirmation » while Core has not yet
+  cadence band (only used rings drawn, pale steel; each satellite sits exactly on its ring, #332),
+  moving forward only toward its next run; a run lights it (glow) and flashes; « En attente de confirmation » while Core has not yet
   listed a due run; a pale dashed ring = passes skipped since the last run; real local time and
   date over the noon hand.
 
@@ -76,7 +78,7 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
   blocked: red, hatched, hand); the archive shelf; the deliveries as stars; heavy-work tankers
   toward UGAlien's reactors, "×N" per convoy, amber when the operator must act. Silent source: grey,
   wireframe, "Données de 14 h 05". Beyond 15 m only its sign reads ("4 t'attendent").
-- **The table** stands at the seat: the dock and the station as maquettes, the house and the city
+- **The table** stands at the seat, 40 cm away, its arc wrapping the seat (#330): the dock and the station as maquettes, the house and the city
   announced « à venir », the ribbon of action on its front edge (the sas's first seven, verb,
   object, age). Pinch a maquette to lift it, pull it toward you to dive; on a screen `1`–`4`
   lift, `Entrée` dives. On a screen the table is the default view and the ribbon is an HTML list.
@@ -94,15 +96,17 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
 | Gesture | Effect |
 |---|---|
 | Pinch without moving, on an object | Its fiche (card facing the eye) |
-| One hand, pinch and slide (near the fleet) | Move the world on every axis: sideways, up-down, pull/push = forward/back; scales with distance, max 3 fleet spans |
+| One hand, pinch and slide (near the fleet) | Move the world on every axis: sideways, up-down, pull/push = forward/back; scales with distance, max 3 fleet spans; near the fleet, forward/back goes 3 times further than sideways (#332) |
 | Two hands, twist or slide | Turn around the subject |
 | Two hands, spread or close | Zoom |
 | One hand, away from the fleet | Turn around what is looked at (Earth, ISS) |
-| Grab an object and pull | Brings it closer (reframes on it) |
+| Grab an object and pull | Brings it closer (reframes on it); 20 cm of pull bring it 3.3 times closer (#332) |
 | Palm toward the eyes, still, 0.25 s | Meta system gesture (not a pinch) |
 
 Wrist panel (right hand reach, `PANEL_AT (0.44, -0.26, -0.3)`): ← Retour · Station · Terre ·
-Légende · Aide. Fingertip poke; a halo grows as the finger nears, green on press. « Aide » shows
+Légende · Aide. Fingertip poke; as the finger nears, the button swells and tints inside a lit frame and a ring under
+the fingertip tightens, green on press (#330). Cards open near the eye once the view has moved;
+what is already selected no longer lights when pointed at (#332). « Aide » shows
 the gestures above. The seat on the Moon is the starting view; « Retour » walks back to it.
 
 API for tests and desktop: `window.graphysxStation` (`state()`, `dive()`, `surface()`, `back()`,
@@ -118,22 +122,30 @@ API for tests and desktop: `window.graphysxStation` (`state()`, `dive()`, `surfa
   design change and say so in the PR.
 - GitHub runs typecheck/build/Node checks only. The headset is the acceptance.
 
-## Waiting on Codex (Core)
+## Open on the Core side
 
 1. Serve `agentx.host-inventory/v1` at `/api/nerve-center/inventory/live` (spec in this folder).
-2. Relay the new assets in `core/surfaces/diskx/station.js`: `milky-way-4k.jpg`,
-   `earth-day-8k.jpg`, `earth-night-4k.jpg`, `moon-4k.jpg` (until then Core's page falls back).
-3. Core lists a run about 1 min after moving `nextRunAt` (the satellite shows « en attente »).
-4. devX's host collector reported offline while the machine answers; Activité Codex dead since 8 Dec.
-5. Traffic data between machines (for shuttles) and timers (for an AgentX timer) do not exist yet.
+2. Core lists a run about 1 min after moving `nextRunAt` (the satellite shows « en attente »).
+3. devX's host collector reported offline while the machine answers; Activité Codex silent since 8 Dec.
+4. Traffic data between machines (for shuttles) and timers (for an AgentX timer) do not exist yet.
 
-## Open after the 23 Dec headset feedback (to confirm at the next test)
+The relay of the Milky Way and of the 8K/4K Earth maps is served since 24 Dec (AgentX #1984).
 
-- One-hand move vs two-hand slide for strafing (one hand chosen; Yanik "open to recommendations").
-- Network as structure, small devices hung on their switch: chosen without Yanik's answer.
-- 8K Earth memory on the Quest (drop to 6K if loading or frame rate suffers).
-- Wrist panel height and distance, halo feedback.
-- Roadmap left: traffic shuttles, AgentX timer (both need Core data).
+## Open after the 24 Dec headset feedback
+
+- Two hands turn in one plane only: one role per hand (left moves, right turns, both zoom), and an
+  easy way out when pressed against the Earth.
+- The pinch still lets go while the fingers stay closed; the translucent hand falls back to
+  spheres when one joint is lost for a moment.
+- Network links as fine lit curves that touch their boxes, telling Internet, cable and Wi-Fi apart.
+- The fleet as a wall: spread it in depth; the clock should frame, not smother.
+- Stations: reactors half inside the hull, floating VRAM gauge and GPU labels, wings off axis,
+  UGBrutal's collar out of line.
+- Richer ISS card, an Earth-Moon view at true proportion, a current service map, a link to the
+  station from the GraphysX home page.
+- Table and dock: overlapping labels, unclear words, « Envoyer à mon écran » does not exist; the
+  headset reception (V3D-D1) is still to be done, 90 frames per second included.
+- To confirm: going from one pod to the next (#332), 8K Earth memory on the Quest.
 
 `src/station/star-field.ts`: its fake star field is no longer drawn since PR #292 (the real sky
 replaced it); only its `seededRandom` is still used, by `celestial.ts`.
