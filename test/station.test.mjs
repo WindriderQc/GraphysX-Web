@@ -371,6 +371,49 @@ test("both hands turn about what the eyes are on: choosing it moves nothing, the
   assert.equal(nav.looking(), false);
 });
 
+test("the same rule round everything: the eye gets behind the Earth, the Moon, the fleet and the ISS", () => {
+  const earthCentre = new Vector3(0, 2.6, -10).normalize().multiplyScalar(100);
+  const moon = new Vector3(-9, -5, -20), moonClear = 24 * 0.273 + 1.2;
+  const iss = earthCentre.clone().add(new Vector3(-12, 8, 24));
+  const subjects = [["earth", earthCentre], ["station", new Vector3(-1.5, -0.3, -11)], ["station", moon], ["iss", iss]];
+  for (const [kind, at] of subjects) {
+    for (const way of [1, -1]) {
+      const nav = createNavigator({ earthCentre, earthRadius: 24, stationSpan: 7.2, issSpan: 2.4, keepOut: { centre: moon, distance: moonClear } });
+      const inputs = { stationCentre: at, issCentre: iss };
+      const start = nav.update(0.016, inputs).position.clone();
+      assert.equal(nav.turnAbout(kind, at), true, kind);
+      let last = start.clone();
+      const step = Math.PI / 180;
+      for (let degree = 0; degree < 180; degree += 1) {
+        nav.orbit(way * step);
+        const { position } = nav.update(0.016, inputs);
+        assert.ok(position.distanceTo(last) < at.distanceTo(start) * step * 2, `${kind}: no jump at ${degree} degrees`);
+        assert.ok(position.distanceTo(earthCentre) >= 24 && position.distanceTo(moon) >= moonClear - 1e-9, `${kind}: never inside a globe`);
+        last = position.clone();
+      }
+      const from = start.clone().sub(at).setY(0), to = last.clone().sub(at).setY(0);
+      assert.ok(from.angleTo(to) > 2.6, `${kind}: behind it`);
+    }
+  }
+  // By the ISS, backing off goes on: no jump to another subject.
+  const nav = createNavigator({ earthCentre, earthRadius: 24, issSpan: 2.4 });
+  const inputs = { stationCentre: new Vector3(), issCentre: iss };
+  nav.focusIss(new Vector3(), iss);
+  nav.settle();
+  nav.update(0.016, inputs);
+  assert.equal(nav.turnAbout("iss", iss), true);
+  for (let step = 0; step < 6; step += 1) nav.zoom(0.6);
+  assert.deepEqual([nav.focus(), nav.moving()], ["iss", false]);
+  assert.ok(nav.update(0.016, inputs).position.distanceTo(iss) > 30);
+  // From the Earth, backing off to the end still leads to the Earth and the Moon together.
+  const wide = createNavigator({ earthCentre, earthRadius: 24 });
+  const pair = { ...inputs, system: { centre: new Vector3(700, 0, 0), side: new Vector3(0, 0, 1), gap: 1400 } };
+  wide.update(0.016, pair);
+  assert.equal(wide.turnAbout("earth", earthCentre), true);
+  for (let step = 0; step < 6 && wide.focus() === "earth"; step += 1) wide.zoom(0.5);
+  assert.equal(wide.focus(), "system");
+});
+
 test("a gaze falls on a globe or passes beside it", async () => {
   const { gazeHitsBall } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
   const ball = { centre: new Vector3(0, 0, -100), radius: 24 };
