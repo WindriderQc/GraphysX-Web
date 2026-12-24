@@ -414,6 +414,17 @@ test("the same rule round everything: the eye gets behind the Earth, the Moon, t
   assert.equal(wide.focus(), "system");
 });
 
+test("one Moon at a time: the near one is gone before the true one shows", async () => {
+  const { moonShares, MOON_CHANGE_SECONDS } = await importBrowserModule(new URL("../src/station/earth-moon.ts", import.meta.url));
+  assert.deepEqual(moonShares(0), { near: 1, far: 0 });
+  assert.deepEqual(moonShares(1), { near: 0, far: 1 });
+  for (let change = 0; change <= 1; change += 0.01) {
+    const { near, far } = moonShares(change);
+    assert.ok(near === 0 || far === 0, `both at ${change}`);
+  }
+  assert.ok(MOON_CHANGE_SECONDS < DIVE_SECONDS, "over before the jump ends");
+});
+
 test("a gaze falls on a globe or passes beside it", async () => {
   const { gazeHitsBall } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
   const ball = { centre: new Vector3(0, 0, -100), radius: 24 };
