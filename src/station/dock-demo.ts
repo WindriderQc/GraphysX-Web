@@ -82,8 +82,12 @@ export function projectDemo(rows: DockTask[], nowMs: number): DockWire {
       observedAt, summary: { total: 249, active: 235, counts: { automatic_queue: 223, action_required: 11, running: 1 } },
       live: [{ id: "demo-render", title: "Rendu ArtX · démo", phase: "running" }],
       convoys: [
-        { id: "demo-lot", title: "Profiler · lot de mesures", phase: "automatic_queue", requestCount: 223, actor: "core", code: "wait_admission", detail: "Admitted in order; one request at a time per GPU." },
-        { id: "demo-operator", title: "Chargement de modèle", phase: "action_required", requestCount: 11, actor: "operator", code: "approve_window", detail: "Waits for the operator's window." },
+        // The shape of the real queue on 24 December: one long convoy that leaves by itself, small ones that wait.
+        { id: "demo-lot", title: "Profiler · lot de mesures", phase: "automatic_queue", requestCount: 223, actor: "core", code: "await_native_admission", detail: "Admitted in order; one request at a time per GPU." },
+        { id: "demo-operator", title: "Chargement de modèle", phase: "action_required", requestCount: 3, actor: "operator", code: "review_window", detail: "Waits for the operator's window." },
+        { id: "demo-compare", title: "Comparaison de voix", phase: "action_required", requestCount: 3, actor: "operator", code: "plan_slot", detail: "Plan a slot." },
+        { id: "demo-judge", title: "Essai de juge local", phase: "action_required", requestCount: 4, actor: "operator", code: "review_window", detail: "Waits for the operator's window." },
+        { id: "demo-photos", title: "Tri des photos", phase: "action_required", requestCount: 1, actor: "operator", code: "run_in_slot", detail: "Waits for you." },
       ],
     },
     executors: { checkedAt: observedAt, executors: [{ id: "ugalien-opencode", label: "UGAlien", capacity: 1, enabled: true, acceptNewWork: true }] },

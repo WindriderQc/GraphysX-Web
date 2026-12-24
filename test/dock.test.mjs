@@ -4,7 +4,7 @@ import { importBrowserModule } from "./support/import-browser-module.mjs";
 
 const data = await importBrowserModule(new URL("../src/station/dock-data.ts", import.meta.url));
 const { demoTasks, projectDemo, demoDock } = await importBrowserModule(new URL("../src/station/dock-demo.ts", import.meta.url));
-const { pileHeight } = await importBrowserModule(new URL("../src/station/dock-model.ts", import.meta.url));
+const { pileHeight, tankerBerth, tankerLength } = await importBrowserModule(new URL("../src/station/dock-model.ts", import.meta.url));
 
 const NOW = Date.parse("2026-12-24T15:00:00Z");
 const human = (code, tone, rank) => ({ code, actor: "human", attention: true, rank, tone, label: `Label ${code}`, detail: "Core's own detail.", action: "Core's own action.", reference: "/pipeline?task=9601", lastEvidenceAt: "2026-12-13T15:00:00.000Z" });
@@ -129,7 +129,8 @@ test("dock: the summary sentence and the cards use Core's words", () => {
   assert.ok(card.lines.includes("À faire : Core's own action."));
   assert.ok(card.lines.includes("Core : /pipeline?task=9601"));
   assert.ok(card.lines.length <= 6);
-  assert.match(data.convoyCard(dock.heavyWork.convoys[0], dock).status, /^×2 · automatic_queue$/);
+  assert.match(data.convoyCard(dock.heavyWork.convoys[0], dock).status, /^×2 · En file$/, "a code this page does not know yet keeps a plain word");
+  assert.ok(data.convoyCard(dock.heavyWork.convoys[0], dock).lines.includes("In order."), "and Core's own detail");
   // Every state has a word and a glyph or pattern, not only a colour.
   for (const look of Object.values(data.DOCK_LOOK)) assert.ok(look.word && look.pattern);
 });
@@ -165,6 +166,26 @@ test("dock: a pile, the archives and the deliveries say what they are", () => {
   const delivered = data.deliveredCard(dock, "available", NOW);
   assert.ok(delivered.lines[1].startsWith(dock.delivered.recent[0].pipelineId));
   for (const each of [card, delivered, data.archivesCard(dock, "stale")]) assert.ok(each.lines.length <= 6 && each.lines.every((line) => line.length <= 56), JSON.stringify(each.lines));
+});
+
+test("dock: every tanker has its own berth, and says what it waits for", () => {
+  // The longest tanker everywhere: bodies and labels (0.148 wide, 0.04 high, over the body) stay apart.
+  const half = tankerLength(1000) / 2;
+  assert.ok(tankerLength(1) < tankerLength(10) && tankerLength(10) < tankerLength(100) && tankerLength(100000) === tankerLength(100));
+  const berths = Array.from({ length: 16 }, (_, index) => tankerBerth(index));
+  for (const [i, a] of berths.entries()) for (const b of berths.slice(i + 1)) {
+    const apart = Math.abs(a.x - b.x) >= Math.max(half * 2, 0.148) + 0.01 || Math.abs(a.z - b.z) >= 0.016 + 0.02 + 0.04;
+    assert.ok(apart, `berths ${a.toArray()} and ${b.toArray()}`);
+  }
+  const dock = data.parseDock(demoDock(NOW));
+  const ordered = data.convoysInOrder(dock.heavyWork.convoys);
+  assert.deepEqual(ordered.map(data.convoyWaits), [true, true, true, true, false], "what waits for you comes first");
+  assert.equal(data.convoyWord(ordered[0]), "Créneau expiré");
+  for (const convoy of ordered) {
+    const card = data.convoyCard(convoy, dock);
+    assert.ok(card.lines.length <= 6 && card.lines.every((line) => line.length <= 56), JSON.stringify(card.lines));
+    assert.doesNotMatch(JSON.stringify(card), /action_required|automatic_queue|review_window/);
+  }
 });
 
 test("dock: card lines wrap on words and never exceed their budget", () => {
