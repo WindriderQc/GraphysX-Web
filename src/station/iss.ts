@@ -63,9 +63,9 @@ export function drawnRadius(distanceKm: number, earthRadiusLocal: number): numbe
   return earthRadiusLocal * (1 + (ISS_ALTITUDE_EXAGGERATION * altitude) / EARTH_RADIUS_KM);
 }
 
-function label(text: string): Sprite {
+function label(text: string, width = 256): Sprite {
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
+  canvas.width = width;
   canvas.height = 64;
   const context = canvas.getContext("2d");
   if (context) {
@@ -82,6 +82,15 @@ function label(text: string): Sprite {
   sprite.center.set(0, 0.5);
   return sprite;
 }
+
+/** A coming pass over home, to lead the ground track to. */
+export interface HomePass { riseMs: number; topMs: number; setMs: number; latDeg: number; lonDeg: number; label: string }
+/** Minutes of ground track before the pass that stand out as "it arrives". */
+const ARRIVAL_MINUTES = 45;
+/** The longest way to a pass that is drawn: a day of minutes (gaps between passes are about half that). */
+const WAY_MINUTES = 24 * 60;
+/** Positions computed per update, once per pass: a headset frame is short. */
+const WAY_PER_UPDATE = 240;
 
 type IssSource = "core" | "sbqc";
 
@@ -126,6 +135,14 @@ export interface RealIss {
    * its track over the ground is drawn with a mark every ten minutes, like the ISS tracker's map.
    */
   setSelected(selected: boolean): void;
+  /**
+   * 24 December, live test: "we don't see the path up to my house, when it will pass over". Selected,
+   * the ground track goes on, faint, as many turns as it takes, then stands out from 45 minutes before
+   * the pass to its end, with its time where the ISS is highest and a line from there to home.
+   */
+  setHomePass(pass: HomePass | null): void;
+  /** What of that way is drawn: minutes of it, and whether it is complete. Null without a pass. */
+  homeWay(): { minutes: number; complete: boolean; shown: boolean; end: [number, number, number]; top: [number, number, number]; home: [number, number, number] } | null;
   /** Where the ISS is drawn, in world space, or null. */
   worldPosition(): [number, number, number] | null;
   dispose(): void;
@@ -210,6 +227,103 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17, imageU
   marks.renderOrder = 4;
   marks.visible = false;
   group.add(marks);
+  // The way on to the next pass over home. It is fixed to the ground, so it is computed once per pass
+  // and turned with the Earth, unlike the traces above, which are computed again every 30 s.
+  const wayGroup = new Group();
+  wayGroup.visible = false;
+  group.add(wayGroup);
+  const wayAttribute = new Float32BufferAttribute(new Float32Array((WAY_MINUTES + 1) * 3), 3);
+  const wayPart = (colour: string, opacity: number) => {
+    const material = new LineBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false });
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", wayAttribute);
+    geometry.setDrawRange(0, 0);
+    const line = new Line(geometry, material);
+    line.frustumCulled = false;
+    line.renderOrder = 4;
+    wayGroup.add(line);
+    return { material, geometry };
+  };
+  const wayBetween = wayPart("#ffb347", 0.28);
+  const wayArrival = wayPart("#ffb347", 0.95);
+  const wayPass = wayPart("#ffffff", 1);
+  const LINK_STEPS = 12;
+  const linkGeometry = new BufferGeometry();
+  linkGeometry.setAttribute("position", new Float32BufferAttribute(new Float32Array((LINK_STEPS + 1) * 3), 3));
+  const linkMaterial = new LineBasicMaterial({ color: "#7dffb0", transparent: true, opacity: 0.8, depthWrite: false });
+  const link = new Line(linkGeometry, linkMaterial);
+  link.frustumCulled = false;
+  link.renderOrder = 4;
+  wayGroup.add(link);
+  let homePass: HomePass | null = null;
+  let wayFromMs = 0;
+  let wayCount = 0;
+  let wayTotal = 0;
+  let wayLabel: Sprite | null = null;
+  const NO_TURN = new Quaternion();
+  const homeSpot = new Vector3();
+  const topSpot = new Vector3();
+  const worldScale = new Vector3();
+  function dropWayLabel(): void {
+    if (!wayLabel) return;
+    wayGroup.remove(wayLabel);
+    wayLabel.material.map?.dispose();
+    wayLabel.material.dispose();
+    wayLabel = null;
+  }
+  function startWay(nowMs: number): void {
+    dropWayLabel();
+    wayCount = wayTotal = 0;
+    if (!homePass) return;
+    const top = propagate(homePass.topMs);
+    const minutes = Math.ceil((homePass.setMs - nowMs) / 60000);
+    if (!top || minutes < 1 || minutes > WAY_MINUTES) return;
+    wayFromMs = nowMs;
+    wayTotal = minutes + 1;
+    eciToGround(top, sat.gstime(new Date(homePass.topMs)), NO_TURN, topSpot);
+    const lat = homePass.latDeg * Math.PI / 180, lon = homePass.lonDeg * Math.PI / 180;
+    earthFrame(Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat), homeSpot).multiplyScalar(topSpot.length());
+    // Over the ground, not through it.
+    const linkAt = linkGeometry.attributes.position.array as Float32Array;
+    for (let step = 0; step <= LINK_STEPS; step += 1) {
+      surfacePoint.copy(topSpot).lerp(homeSpot, step / LINK_STEPS).setLength(topSpot.length()).toArray(linkAt, step * 3);
+    }
+    linkGeometry.attributes.position.needsUpdate = true;
+    wayLabel = label(homePass.label, 512);
+    // The same apparent size from the ISS or from far away.
+    wayLabel.material.sizeAttenuation = false;
+    wayLabel.renderOrder = 5;
+    wayLabel.position.copy(topSpot).multiplyScalar(1.015);
+    wayGroup.add(wayLabel);
+  }
+  function updateWay(nowMs: number, earthRotation: Quaternion): void {
+    wayGroup.visible = selected && !!homePass && nowMs <= homePass.setMs;
+    if (!wayGroup.visible || !homePass) return;
+    if (wayTotal === 0 || nowMs < wayFromMs) startWay(nowMs);
+    if (wayTotal === 0) { wayGroup.visible = false; return; }
+    wayGroup.quaternion.copy(earthRotation);
+    if (wayCount < wayTotal) {
+      const until = Math.min(wayTotal, wayCount + WAY_PER_UPDATE);
+      for (; wayCount < until; wayCount += 1) {
+        // The last point is the very end of the pass, not the minute after it.
+        const at = Math.min(homePass.setMs, wayFromMs + wayCount * 60000);
+        const sample = propagate(at);
+        if (!sample) { wayTotal = 0; wayGroup.visible = false; return; }
+        eciToGround(sample, sat.gstime(new Date(at)), NO_TURN, surfacePoint).toArray(wayAttribute.array as Float32Array, wayCount * 3);
+      }
+      wayAttribute.needsUpdate = true;
+    }
+    const indexOf = (atMs: number) => Math.min(wayCount - 1, Math.max(0, Math.round((atMs - wayFromMs) / 60000)));
+    const range = (part: { geometry: BufferGeometry }, from: number, to: number) => part.geometry.setDrawRange(from, Math.max(0, to - from + 1));
+    const rise = indexOf(homePass.riseMs), arrival = indexOf(Math.max(nowMs, homePass.riseMs - ARRIVAL_MINUTES * 60000));
+    range(wayBetween, indexOf(nowMs + HALF * 60000), arrival);
+    range(wayArrival, arrival, wayCount === wayTotal ? rise : arrival);
+    range(wayPass, Math.max(rise, indexOf(nowMs)), wayCount === wayTotal ? wayCount - 1 : -1);
+    if (wayLabel) {
+      const scale = wayGroup.getWorldScale(worldScale).x || 1;
+      wayLabel.scale.set(0.34 / scale, 0.0425 / scale, 1);
+    }
+  }
   let selected = false;
   const surfacePoint = new Vector3();
 
@@ -258,6 +372,7 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17, imageU
       if (!record || record.error) return false;
       satrec = record;
       lastTraceAt = -Infinity;
+      wayTotal = 0;
       epochMs = parsed.epochMs;
       status = nowMs - parsed.epochMs > ISS_STALE_HOURS * 3600000 ? "stale" : "fresh";
       return true;
@@ -321,6 +436,7 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17, imageU
       aheadPath.material.opacity = selected ? Math.min(1, base * 2.6) : base;
       aheadPath.material.color.set(selected ? "#ffcf5a" : "#ffd27a");
       groundBehind.line.visible = groundAhead.line.visible = marks.visible = selected;
+      updateWay(nowMs, earthRotation);
       group.visible = true;
       const geodetic = sat.eciToGeodetic(position, gmst);
       Object.assign(current, {
@@ -341,9 +457,23 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17, imageU
       selected = value;
       lastTraceAt = -Infinity; // Redraw at once on the next update.
     },
+    setHomePass(pass) {
+      if (pass?.topMs === homePass?.topMs && pass?.label === homePass?.label) return;
+      homePass = pass;
+      wayTotal = 0;
+    },
+    homeWay() {
+      if (!homePass || wayTotal === 0) return null;
+      const end = new Vector3().fromBufferAttribute(wayAttribute, Math.max(0, wayCount - 1));
+      return { minutes: wayCount - 1, complete: wayCount === wayTotal, shown: wayGroup.visible, end: end.toArray(), top: topSpot.toArray(), home: homeSpot.toArray() };
+    },
     worldPosition: () => (group.visible ? body.getWorldPosition(new Vector3()).toArray() as [number, number, number] : null),
     dispose() {
       for (const item of [behind, aheadPath, groundBehind, groundAhead]) { item.material.dispose(); item.geometry.dispose(); }
+      dropWayLabel();
+      for (const item of [wayBetween, wayArrival, wayPass]) { item.material.dispose(); item.geometry.dispose(); }
+      linkGeometry.dispose();
+      linkMaterial.dispose();
       markGeometry.dispose();
       markMaterial.dispose();
       for (const item of [hull, panel, wingGeometry, truss.geometry, core.geometry, tag.material, tag.material.map!, ...disposables]) item.dispose();

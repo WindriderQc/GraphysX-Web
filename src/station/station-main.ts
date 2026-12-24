@@ -48,7 +48,7 @@ import { createMoonBall, createSun } from "./celestial";
 import { createRealSky } from "./sky";
 import { HOME, STATION_TEXTURES } from "./station-assets";
 import { createRealIss } from "./iss";
-import { groundDistanceKm, passLines, searchPasses, type NextPasses } from "./iss-passes";
+import { groundDistanceKm, passLabel, passLines, searchPasses, type NextPasses } from "./iss-passes";
 import { createEarthMoon, moonShares, MOON_CHANGE_SECONDS } from "./earth-moon";
 import { createEarth } from "./earth";
 import { FrameMeter } from "./frame-meter";
@@ -2194,6 +2194,8 @@ function frame(time: number, xrFrame?: XRFrame): void {
     renderTwin(); // The sentence waits its minute; the ribbon follows the data.
     // Ninth headset test: selected, the ISS shows its way ahead and its track over the ground.
     iss.setSelected(nav.focus() === "iss" || screen.shown() === "iss");
+    const pass = issPasses?.next ?? null;
+    iss.setHomePass(pass && { riseMs: pass.rise.atMs, topMs: pass.top.atMs, setMs: pass.set.atMs, ...HOME, label: passLabel(pass) });
     iss.update(now().getTime(), orientation);
     iss.setTagVisible(nav.focus() !== "iss"); // Up close, its card says it all.
     if (screen.shown() === "iss") screen.openCard("iss", issCard()); // It moves 7.7 km each second.
@@ -2322,7 +2324,7 @@ window.graphysxStation = {
     holds: holds.size,
     clouds: { ...cloudState },
     sky: realSky.summary(),
-    iss: { ...iss.reading(), world: iss.worldPosition(), passes: issPasses },
+    iss: { ...iss.reading(), world: iss.worldPosition(), passes: issPasses, homeWay: iss.homeWay() },
     earthMoon: { ...earthMoon.reading(), moons: moonShares(moonChange) },
     scale: { earthRadius: EARTH_RADIUS, earthDistance: EARTH_DISTANCE, moonRadius: Number(MOON_RADIUS.toFixed(3)), stationSpan: STATION_SPAN },
     demo,
