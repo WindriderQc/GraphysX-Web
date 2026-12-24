@@ -1868,6 +1868,11 @@ const gazeAlong = new Vector3();
  */
 const FLY_GAIN = 2.2; // 20 cm pulled in covers 44 % of the way to what is looked at.
 const FLY_GAIN_MIN = 2;
+/**
+ * How much further the view turns than the pair of hands. "I can't turn it all to end up behind my
+ * station" (24 Dec): at the one-hand gain that took four or five grabs from the seat; now three.
+ */
+const TWIST_GAIN = 1.5;
 const FLY_LIMIT_METRES = 200;
 /**
  * How far what the eyes were on was as the grab chose its centre: it sets the pace of the whole grab.
@@ -1904,7 +1909,7 @@ function navigateWithBoth(left: Hold, right: Hold, precision: number): void {
   // Each part of the gesture takes what the eyes are on as it begins, and keeps it until the hands let go.
   if (begins) chooseFlightCentre();
   nav.zoom(Math.exp(now.spread * SPREAD_GAIN * precision));
-  nav.orbit(-now.twist * ORBIT_GAIN * precision, 0);
+  nav.orbit(-now.twist * TWIST_GAIN * precision, 0);
   if (!flying) {
     // By the ISS, home, or the Earth and Moon pair: they stay the subject.
     nav.zoom(Math.exp(now.pull * PULL_GAIN * precision));
