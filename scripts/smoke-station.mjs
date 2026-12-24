@@ -55,7 +55,7 @@ try {
   // Scale and real sky (after the first headset test): the Earth far and planet-sized, the Moon
   // in true proportion, the fleet a model (one station per machine since the eighth headset
   // test, so a wider span); ArtX's stars, figures and four planets placed.
-  assert.deepEqual(second.scale, { earthRadius: 24, earthDistance: 126, moonRadius: 6.552, stationSpan: 7.2 });
+  assert.deepEqual(second.scale, { earthRadius: 24, earthDistance: 100, moonRadius: 6.552, stationSpan: 7.2 });
   assert.equal(second.sky.figures, 5);
   assert.ok(second.sky.stars >= 60);
   assert.deepEqual(second.sky.planets.map((planet) => planet.id), ["mercury", "venus", "mars", "jupiter", "saturn"]); // Mercury added 24 Dec (seen unlabelled at the seat).
@@ -277,7 +277,7 @@ try {
   await page.evaluate(() => {
     const state = window.graphysxStation.state();
     const [x, y, z] = state.iss.world;
-    const centre = [0, 2.6, -10].map((value) => (value / Math.hypot(2.6, 10)) * 126);
+    const centre = [0, 2.6, -10].map((value) => (value / Math.hypot(2.6, 10)) * 100);
     const d = [x - centre[0], y - centre[1], z - centre[2]];
     const length = Math.hypot(...d);
     window.graphysxStation.orbit(Math.atan2(d[0], d[2]) - state.nav.yaw, Math.asin(d[1] / length) - state.nav.pitch);

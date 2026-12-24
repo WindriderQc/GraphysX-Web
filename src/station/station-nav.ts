@@ -29,13 +29,13 @@ export const STATION_PITCH_MAX = 1.25;
 // Ninth headset test: with the fleet the span doubled and the eye could no longer come close.
 // The eye may now come right up to (and through) any part of the fleet; a pick only frames it.
 // Tenth headset test: stepping back stopped at 1.6 times the start distance; now four times.
-export const STATION_DISTANCE = { min: 0.02, max: 6, start: 1.5 };
+export const STATION_DISTANCE = { min: 0.02, max: 6, start: 1.05 }; // Closer on arrival (24 Dec: "much closer, focused on the whole").
 /**
  * The resting view of the fleet: face on (23 Dec: "the Earth and the Moon must not be right behind
  * the fleet, they hide its information"). The fleet itself is turned toward open sky (clearFacing),
  * so face on is the clean view; a touch above, so the clock reads from slightly over.
  */
-export const STATION_VIEW = { yaw: 0, lift: 0.06 };
+export const STATION_VIEW = { yaw: 0, lift: 0.38 }; // About 22 degrees above, looking down on it (24 Dec).
 
 /**
  * Which way the fleet should face so that, seen face on, the sky right behind it is empty: the
