@@ -1010,6 +1010,46 @@ test("station: the selected ISS shows its way ahead and its track over the groun
   if (!hadDocument) delete globalThis.document;
 });
 
+test("station: the selected ISS shows its way up to the next pass over home", async () => {
+  const hadDocument = "document" in globalThis;
+  if (!hadDocument) globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => null }) };
+  try {
+    const { createRealIss } = await importBrowserModule(new URL("../src/station/iss.ts", import.meta.url));
+    const { searchPasses, passLabel } = await importBrowserModule(new URL("../src/station/iss-passes.ts", import.meta.url));
+    const { Quaternion, Vector3 } = await import("three");
+    const tle = "ISS (ZARYA)\n1 25544U 98067A   26354.41562872  .00003729  00000+0  73459-4 0  9997\n2 25544  51.6318  98.3758 0006892 148.4938 211.6465 15.49931469600628\n";
+    const now = Date.parse("2026-12-20T12:00:00Z");
+    const home = { latDeg: 46.81, lonDeg: -71.21 };
+    const iss = createRealIss(3.2);
+    assert.equal(await iss.setTle(tle, now), true);
+    const search = searchPasses(iss.record(), home, now);
+    let step = search.next();
+    while (!step.done) step = search.next();
+    const pass = step.value.next;
+    const label = passLabel(pass);
+    assert.match(label, /^Chez toi : .+ h .+/);
+    iss.setHomePass({ riseMs: pass.rise.atMs, topMs: pass.top.atMs, setMs: pass.set.atMs, ...home, label });
+    iss.update(now, new Quaternion());
+    assert.equal(iss.homeWay(), null, "not selected: nothing more to draw");
+    iss.setSelected(true);
+    for (let update = 0; update < 8 && !iss.homeWay()?.complete; update += 1) iss.update(now + update * 1000, new Quaternion());
+    const way = iss.homeWay();
+    assert.ok(way.complete && way.shown);
+    assert.equal(way.minutes, Math.ceil((pass.set.atMs - now) / 60000), "all the way to the end of the pass");
+    // Where it is highest, home is as far on the ground as its height in the sky says.
+    const apart = new Vector3().fromArray(way.top).angleTo(new Vector3().fromArray(way.home));
+    const elevation = Math.atan2(Math.cos(apart) - 6371 / (6371 + 420), Math.sin(apart)) * 180 / Math.PI;
+    assert.ok(Math.abs(elevation - pass.top.elDeg) < 1.5, `${elevation} for ${pass.top.elDeg} degrees`);
+    assert.ok(new Vector3().fromArray(way.end).angleTo(new Vector3().fromArray(way.home)) < 0.37, "it ends at home's horizon");
+    // Once the pass is over, it goes.
+    iss.update(pass.set.atMs + 1000, new Quaternion());
+    assert.equal(iss.homeWay().shown, false);
+    iss.dispose();
+  } finally {
+    if (!hadDocument) delete globalThis.document;
+  }
+});
+
 test("the Milky Way turns with the stars and its map puts the galactic centre where NASA does", async () => {
   const { celestialPoint, celestialTurn, milkyWayUv, skyDirection } = await importBrowserModule(new URL("../src/station/sky.ts", import.meta.url));
   const { Quaternion, Vector3 } = await import("three");

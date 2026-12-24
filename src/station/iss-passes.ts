@@ -130,6 +130,11 @@ export function groundDistanceKm(a: { latDeg: number; lonDeg: number }, b: { lat
 const clock = (atMs: number) => new Intl.DateTimeFormat("fr-CA", { timeZone: "America/Toronto", hour: "numeric", minute: "2-digit", hourCycle: "h23" }).format(new Date(atMs));
 const day = (atMs: number) => new Intl.DateTimeFormat("fr-CA", { timeZone: "America/Toronto", weekday: "short", day: "numeric" }).format(new Date(atMs));
 
+/** The name of a pass where the station draws it: when the ISS is highest over home. */
+export function passLabel(pass: IssPass): string {
+  return `Chez toi : ${day(pass.top.atMs)}, ${clock(pass.top.atMs)}`;
+}
+
 /** The card's two lines about the passes, short enough for its width. */
 export function passLines(passes: NextPasses | null, nowMs: number): string[] {
   if (!passes) return ["Au-dessus de la maison : calcul en cours"];

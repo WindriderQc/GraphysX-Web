@@ -326,6 +326,23 @@ try {
   assert.ok(backedOff > closeIss.nav.distance * 2, `backed off from the ISS by ${backedOff}`);
   assert.equal(farIss.screen, "iss");
   assert.ok(Math.abs(farIss.screenDegrees - closeIss.screenDegrees) < 1.5, `its card as large: ${closeIss.screenDegrees} then ${farIss.screenDegrees} degrees`);
+  // 24 Dec, live test: "we don't see its path up to my house". It is drawn to the end of the next pass.
+  await page.waitForFunction(() => window.graphysxStation.state().iss.homeWay?.complete, null, { timeout: SMOKE_TIMEOUT });
+  const { homeWay, passes: comingPasses } = await page.evaluate(() => window.graphysxStation.state().iss);
+  assert.equal(homeWay.shown, true);
+  assert.ok(homeWay.minutes > 46 && homeWay.minutes < 24 * 60, `way to the next pass: ${homeWay.minutes} minutes`);
+  console.log("ISS way home", homeWay.minutes, "min, highest", comingPasses.next.top.elDeg);
+  // Seen from above home, its card still open.
+  assert.equal(await page.evaluate(() => window.graphysxStation.focusHome()), true);
+  await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "home" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
+  for (let grab = 0; grab < 6; grab += 1) {
+    assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.2, -0.2, -0.3], [-0.2, -0.2, -0.55]) && window.graphysxStation.dragHand("right", [0.2, -0.2, -0.3], [0.2, -0.2, -0.55])), true);
+    await page.waitForFunction(() => window.graphysxStation.state().holds === 0, null, { timeout: SMOKE_TIMEOUT });
+  }
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().iss.homeWay.shown), true);
+  await page.screenshot({ path: path.join(ART, "station-iss-way-home.png") });
+  assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
+  await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "iss" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
   // The Earth and the Moon at their true proportion: both on screen, with their card, and back.
   await page.evaluate(() => { window.graphysxStation.closeSatellite(); window.graphysxStation.focusEarth(); });
   await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "earth" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
