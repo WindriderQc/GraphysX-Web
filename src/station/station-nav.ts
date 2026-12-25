@@ -34,6 +34,11 @@ const MOON_BERTH = 0.7;
 export const TILT_FROM = 0.75;
 /** The eye never comes closer to the Earth's centre than this many radii: never inside it. */
 const EARTH_SURFACE = 1.04;
+/** How far to the side of a machine's name the eye may arrive, and how far above or below it. */
+const FACE_ASIDE = 0.35;
+/** Its GPUs and its lit side are in front: it is seen from behind only by an eye well behind it. */
+const FACE_BEHIND = 2.1;
+const APPROACH_PITCH = 0.9;
 /** Viewing distances around the station, in metres, for a station of span 1 m (scaled by `stationSpan`). */
 // Sixth headset test: the clock's rings reach 1.74 model units (3.5 m); the dive stops far enough
 // to see the whole face.
@@ -126,6 +131,8 @@ export interface NavInputs {
   system?: { centre: Vector3; side: Vector3; gap: number } | null;
   /** How far the left hand has moved the view from the Earth, the ISS or home (the station's centre carries its own). */
   offset?: Vector3 | null;
+  /** Which way the observer sits in the rig (radians, level): a jump brings its subject there. */
+  chairYaw?: number;
 }
 
 export function yawToward(from: Vector3, to: Vector3): number {
@@ -184,7 +191,14 @@ export function createNavigator(options: {
   let yaw = home.yaw;
   let pitch = home.pitch;
   let distance = home.distance;
-  let transition: { from: Vector3; fromYaw: number; fromTilt: number; fromTurn: Quaternion; elapsed: number; entry?: EntryFlight } | null = null;
+  let transition: { from: Vector3; fromTurn: Quaternion; elapsed: number; entry?: EntryFlight; approach?: boolean; started?: boolean } | null = null;
+  /** Up close to one thing of the fleet (approach), not at the overview. */
+  let approached = false;
+  /**
+   * The rig's heading leaves room for the chair's: turned 60 degrees from the headset's front, « Station »
+   * used to bring the fleet 60 degrees off the eyes (24 Dec, review). Zero at the seat, which never turns.
+   */
+  let facing = 0;
   const pose: NavPose = { position: homeEye.clone(), yaw: 0, tilt: 0, turn: new Quaternion(), fade: 0, focus, home: true, moving: false, entry: null };
   const eye = new Vector3();
   /**
@@ -196,7 +210,7 @@ export function createNavigator(options: {
    * and could control my complete direction". No level horizon and no pole here: the subject stays
    * where it is seen while the eye goes round it, over the top and on. A jump levels the view again.
    */
-  let free: { out: Vector3; turn: Quaternion; reach: number } | null = null;
+  let free: { out: Vector3; turn: Quaternion; reach: number; outside: boolean } | null = null;
   /** Where the view turned about on the last update. */
   const lastPoint = new Vector3();
   const level = new Euler(0, 0, 0, "YXZ");
@@ -205,6 +219,17 @@ export function createNavigator(options: {
   const step = new Quaternion();
   const over = new Quaternion();
   const tiltFor = (elevation: number) => elevation > TILT_FROM ? TILT_FROM - elevation : elevation < -TILT_FROM ? -TILT_FROM - elevation : 0;
+
+  const chairTurn = new Quaternion();
+  const chairEuler = new Euler(0, 0, 0, "YXZ");
+  const framedTurn = new Quaternion();
+  /** The rig as the chair wants it: what the observer faces is turned back by this much. */
+  const chair = (heading: number) => chairTurn.setFromEuler(chairEuler.set(0, -heading, 0));
+  /** The rig's orientation for eyes that face the chair's way: heading and tilt are theirs. */
+  function framed(tilt: number, heading: number): Quaternion {
+    framedTurn.setFromEuler(chairEuler.set(tilt, heading, 0));
+    return framedTurn.multiply(chair(facing));
+  }
 
   function limitsNow(): { min: number; max: number } {
     if (focus === "system") { const gap = system?.gap ?? 1; return { min: gap * 0.45, max: gap * 0.9 }; }
@@ -219,14 +244,23 @@ export function createNavigator(options: {
       history.push({ focus, atHome, yaw, pitch, distance });
       if (history.length > 20) history.shift();
     }
-    transition = { from: pose.position.clone(), fromYaw: pose.yaw, fromTilt: pose.tilt, fromTurn: pose.turn.clone(), elapsed: 0 };
+    transition = { from: pose.position.clone(), fromTurn: pose.turn.clone(), elapsed: 0 };
     free = null;
+    approached = false;
   }
   /** Seen from beyond the subject, away from the Earth: the Earth stays in the frame behind it. */
   function framedWithEarth(subject: Vector3): { yaw: number; pitch: number } {
     const outward = subject.clone().sub(earthCentre);
     const angles = anglesOf(subject.clone().add(outward), subject);
     return { yaw: angles.yaw, pitch: clamp(angles.pitch * 0.6, PITCH_MIN, PITCH_MAX) };
+  }
+
+  /** The side « Station » shows the fleet from. */
+  function overviewAngles(stationCentre?: Vector3): { yaw: number; pitch: number } {
+    const facingFleet = stationFace
+      ? { yaw: Math.atan2(stationFace.x, stationFace.z), pitch: Math.asin(clamp(stationFace.y, -1, 1)) }
+      : stationCentre ? framedWithEarth(stationCentre) : { yaw: stationYaw, pitch: 0.12 };
+    return { yaw: facingFleet.yaw + STATION_VIEW.yaw, pitch: clamp(facingFleet.pitch + STATION_VIEW.lift, -ORBIT_PITCH_LIMIT, ORBIT_PITCH_LIMIT) };
   }
 
   /** From the ISS or home, out to the whole Earth, from the side the eye is on. */
@@ -273,23 +307,25 @@ export function createNavigator(options: {
 
   function place(focusPoint: Vector3): void {
     lastPoint.copy(focusPoint);
-    if (free) { eye.copy(free.out).multiplyScalar(Math.min(free.reach, roomAround(focusPoint, free.out).edge)).add(focusPoint); return; }
+    if (free) { eye.copy(free.out).multiplyScalar(free.reach).add(focusPoint); return; }
     eye.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(distance).add(focusPoint);
   }
 
   function settledEye(focusPoint: Vector3): Vector3 {
     if (focus === "earth" && atHome) return eye.copy(homeEye);
     place(focusPoint);
-    const fromEarth = eye.clone().sub(earthCentre);
-    const ground = options.earthRadius * EARTH_SURFACE;
-    if (fromEarth.length() < ground) eye.copy(earthCentre).addScaledVector(fromEarth.lengthSq() > 1e-9 ? fromEarth.normalize() : new Vector3(0, 1, 0), ground);
-    if (keepOut) {
-      // Never inside the Moon: pushed out to its surface plus a seated head's height.
-      const away = eye.clone().sub(keepOut.centre);
+    return clearOf(eye);
+  }
+  const ground = options.earthRadius * EARTH_SURFACE;
+  /** Never inside the Earth nor the Moon: pushed out to the surface, plus a seated head's height. */
+  function clearOf(point: Vector3): Vector3 {
+    const balls = [{ centre: earthCentre, distance: ground }, ...(keepOut ? [keepOut] : [])];
+    for (const ball of balls) {
+      const away = point.clone().sub(ball.centre);
       const length = away.length();
-      if (length < keepOut.distance) eye.copy(keepOut.centre).addScaledVector(length > 1e-6 ? away.divideScalar(length) : new Vector3(0, 1, 0), keepOut.distance);
+      if (length < ball.distance) point.copy(ball.centre).addScaledVector(length > 1e-6 ? away.divideScalar(length) : new Vector3(0, 1, 0), ball.distance);
     }
-    return eye;
+    return point;
   }
 
   return {
@@ -298,15 +334,11 @@ export function createNavigator(options: {
     moving: () => transition !== null,
     /** Make the station the focus, with the Earth behind it (or from its sunlit side). */
     dive(stationCentre?: Vector3): boolean {
-      if (focus === "station" && !free) return false;
+      if (focus === "station" && !free && !approached) return false;
       begin();
       focus = "station";
       atHome = false;
-      const framed = stationFace
-        ? { yaw: Math.atan2(stationFace.x, stationFace.z), pitch: Math.asin(clamp(stationFace.y, -1, 1)) }
-        : stationCentre ? framedWithEarth(stationCentre) : { yaw: stationYaw, pitch: 0.12 };
-      yaw = framed.yaw + STATION_VIEW.yaw;
-      pitch = clamp(framed.pitch + STATION_VIEW.lift, -ORBIT_PITCH_LIMIT, ORBIT_PITCH_LIMIT);
+      ({ yaw, pitch } = overviewAngles(stationCentre));
       distance = stationDistance.start;
       return true;
     },
@@ -319,7 +351,9 @@ export function createNavigator(options: {
       distance = home.distance;
       history.length = 0;
       free = null;
-      transition = { from: entry.position(0, new Vector3()), fromYaw: 0, fromTilt: 0, fromTurn: new Quaternion(), elapsed: 0, entry };
+      approached = false;
+      facing = 0;
+      transition = { from: entry.position(0, new Vector3()), fromTurn: new Quaternion(), elapsed: 0, entry };
     },
     entering: () => !!transition?.entry,
     /** Cut the arrival short: straight to the seat, in a jump's two seconds. */
@@ -382,23 +416,49 @@ export function createNavigator(options: {
       yaw = angles.yaw;
       pitch = clamp(angles.pitch, PITCH_MIN, PITCH_MAX);
       // Sixth test: from the station, « Terre » turned toward the Earth without coming closer.
-      // It now always comes to the Earth's viewing distance, about half the seat's.
-      distance = clamp(Math.min(angles.distance, earthView), earthDistance.min, earthDistance.max);
+      // It now always comes to the Earth's viewing distance, about half the seat's. 24 Dec, review:
+      // from home or the ISS too, where it stayed against the globe and nothing seemed to happen.
+      distance = clamp(earthView, earthDistance.min, earthDistance.max);
       return true;
     },
     /**
-     * Around the station, orbit a new point without moving the eye (ninth headset test: "grab an
-     * object and bring it closer"): the eye stays put and the next turn or pull is about that point.
+     * Fly up to one thing of the fleet, from the side the eye is on, or turned toward its face when it
+     * has one. A move of its own, like a jump: the eye used to be there in one frame, as the pinch
+     * landed (24 Dec, review). From the overview, or another subject, it leaves a way back.
      */
-    reframe(currentEye: Vector3, focusPoint: Vector3): boolean {
-      if (focus !== "station" || transition) return false;
-      const angles = anglesOf(currentEye, focusPoint);
-      yaw = angles.yaw;
-      pitch = clamp(angles.pitch, -ORBIT_PITCH_LIMIT, ORBIT_PITCH_LIMIT);
-      distance = clamp(angles.distance, stationDistance.min, stationDistance.max);
-      free = null;
+    approach(currentEye: Vector3, point: Vector3, metres: number, face?: Vector3 | null): boolean {
+      if (transition?.entry) return false;
+      const angles = anglesOf(currentEye, point);
+      let from = angles.yaw;
+      if (face && Math.hypot(face.x, face.z) > 1e-3) {
+        // Its name is written in front and behind: from its side there is nothing to read.
+        const front = Math.atan2(face.x, face.z);
+        const turned = lerpAngle(front, from, 1) - front;
+        const back = Math.abs(turned) > FACE_BEHIND;
+        const aside = back ? turned - Math.sign(turned) * Math.PI : turned;
+        from = front + (back ? Math.PI : 0) + clamp(aside, -FACE_ASIDE, FACE_ASIDE);
+      }
+      begin(focus !== "station" || !(free || approached));
+      focus = "station";
+      atHome = false;
+      yaw = from;
+      pitch = clamp(angles.pitch, -APPROACH_PITCH, APPROACH_PITCH);
+      distance = clamp(metres, stationDistance.min, stationDistance.max);
+      approached = true;
+      if (transition) transition.approach = true;
       return true;
     },
+    /** Where « Station » puts the eye for a fleet centred here. */
+    overviewEye(centre: Vector3): Vector3 {
+      const side = overviewAngles(centre);
+      return new Vector3(Math.sin(side.yaw) * Math.cos(side.pitch), Math.sin(side.pitch), Math.cos(side.yaw) * Math.cos(side.pitch)).multiplyScalar(stationDistance.start).add(centre);
+    },
+    /** On its way to one thing of the fleet: the view already turns about it, not about the fleet. */
+    approaching: () => !!transition?.approach,
+    /** The whole fleet, as « Station » shows it. */
+    overview: () => focus === "station" && !free && !approached,
+    /** The nearest place an eye can stand: outside the Earth and the Moon. */
+    keepClear: (point: Vector3) => clearOf(point),
     /**
      * From here on, turn about this point, seen from where the eye is: nothing moves, neither the eye
      * nor its heading (24 Dec, live test: "the two-hand rotation is not on what we are looking at").
@@ -415,7 +475,10 @@ export function createNavigator(options: {
       focus = kind;
       atHome = false;
       ({ yaw, pitch, distance } = angles);
-      free = { out: pose.position.clone().sub(point).normalize(), turn: pose.turn.clone(), reach: distance };
+      free = { out: pose.position.clone().sub(point).normalize(), turn: pose.turn.clone(), reach: distance, outside: false };
+      const { edge } = roomAround(point, free.out);
+      const gap = keepOut ? keepOut.centre.distanceTo(point) + keepOut.distance : Infinity;
+      free.outside = distance > edge + 0.01 || distance >= gap;
       lastPoint.copy(point);
       return true;
     },
@@ -433,8 +496,14 @@ export function createNavigator(options: {
         step.setFromAxisAngle(upAxis, deltaYaw).multiply(over.setFromAxisAngle(sideAxis.normalize(), -deltaPitch));
         free.out.applyQuaternion(step).normalize();
         free.turn.premultiply(step).normalize();
-        // Follows the turn itself, so that a hand that only grabs moves nothing.
-        free.reach += (roomAround(lastPoint, free.out).reach - free.reach) * (1 - Math.exp(-Math.hypot(deltaYaw, deltaPitch) / 0.12));
+        const room = roomAround(lastPoint, free.out);
+        // Between the subject and the Moon, it stays there; from beyond the Moon it goes round on that
+        // side. (Held to the near side wherever it was, a pull past the Moon threw the eye 22 m back.)
+        if (!free.outside) {
+          // Follows the turn itself, so that a hand that only grabs moves nothing.
+          free.reach += (room.reach - free.reach) * (1 - Math.exp(-Math.hypot(deltaYaw, deltaPitch) / 0.12));
+          free.reach = Math.min(free.reach, room.edge);
+        }
         yaw = Math.atan2(free.out.x, free.out.z);
         pitch = Math.asin(clamp(free.out.y, -1, 1));
         return;
@@ -517,39 +586,34 @@ export function createNavigator(options: {
         pose.entry = t;
         if (t >= 1) transition = null;
       } else if (transition) {
+        if (!transition.started) { transition.started = true; facing = seated ? 0 : inputs.chairYaw ?? 0; }
         transition.elapsed += seconds;
         const t = Math.min(1, transition.elapsed / DIVE_SECONDS);
         const p = ease(t);
         pose.position.copy(transition.from).lerp(target, p);
         // A straight path may cross the Earth: slide over it instead.
         const fromEarth = pose.position.clone().sub(earthCentre);
-        const clearance = earthDistance.min * 0.95;
+        // Leaving from the ground, or landing near it, it goes from there: no jump of three metres.
+        const clearance = Math.max(ground, Math.min(earthDistance.min * 0.95, transition.from.distanceTo(earthCentre), target.distanceTo(earthCentre)));
         if (fromEarth.length() < clearance) pose.position.copy(earthCentre).addScaledVector(fromEarth.normalize(), clearance);
-        pose.yaw = lerpAngle(transition.fromYaw, targetYaw, p);
-        pose.tilt = transition.fromTilt + (targetTilt - transition.fromTilt) * p;
-        pose.turn.setFromEuler(level.set(pose.tilt, pose.yaw, 0));
-        // Left upside down or leaning: straight from that orientation to the level one.
-        level.setFromQuaternion(transition.fromTurn);
+        // The way the chair faces, at the start and on the way, not the rig's own front.
+        level.setFromQuaternion(over.copy(transition.fromTurn).multiply(chair(facing).invert()));
         if (Math.abs(level.z) > 1e-3) {
-          pose.turn.setFromEuler(level.set(targetTilt, targetYaw, 0));
-          pose.turn.copy(step.copy(transition.fromTurn).slerp(pose.turn, p));
-          level.setFromQuaternion(pose.turn);
-          pose.yaw = level.y;
-          pose.tilt = level.x;
-        }
+          // Left upside down or leaning: straight from that orientation to the level one.
+          pose.turn.copy(step.copy(transition.fromTurn).slerp(framed(targetTilt, targetYaw), p));
+        } else pose.turn.copy(framed(level.x + (targetTilt - level.x) * p, lerpAngle(level.y, targetYaw, p)));
+        level.setFromQuaternion(pose.turn);
+        pose.yaw = level.y + 0; // Never -0.
+        pose.tilt = level.x + 0;
         pose.fade = t >= 1 ? 0 : Math.sin(Math.PI * t) * 0.6;
         if (t >= 1) transition = null;
       } else {
         pose.position.copy(target);
-        pose.yaw = targetYaw;
-        pose.tilt = targetTilt;
-        pose.turn.setFromEuler(level.set(targetTilt, targetYaw, 0));
-        if (free) {
-          pose.turn.copy(free.turn);
-          level.setFromQuaternion(free.turn);
-          pose.yaw = level.y;
-          pose.tilt = level.x;
-        }
+        if (seated) facing = 0;
+        pose.turn.copy(free ? free.turn : framed(targetTilt, targetYaw));
+        level.setFromQuaternion(pose.turn);
+        pose.yaw = level.y + 0; // Never -0.
+        pose.tilt = level.x + 0;
         pose.fade = 0;
       }
       pose.focus = focus;

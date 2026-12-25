@@ -77,14 +77,29 @@ export function stackColour(stack: InventoryStack, host: InventoryHost): string 
 const STATE_WORDS: Record<StackState, string> = { online: "En marche", degraded: "Dégradé", offline: "Arrêté", unknown: "État inconnu" };
 const KIND_WORDS: Record<StackKind, string> = { compose: "Pile Docker", container: "Conteneur", native: "Service natif", vm: "Machine virtuelle" };
 
-/** A stack's fiche: its state, its kind and its members (the first eight). */
+/**
+ * The same inventory a moment later: a host nobody has read for two minutes turns stale by itself,
+ * whether or not a new answer came. Returns the inventory itself when nothing changed.
+ */
+export function agedInventory(inventory: HostInventory, now: number): HostInventory {
+  const old = (host: InventoryHost) => !host.stale && (!host.observedAt || now - Date.parse(host.observedAt) > 120_000);
+  if (!inventory.hosts.some(old)) return inventory;
+  return { ...inventory, hosts: inventory.hosts.map((host) => (old(host) ? { ...host, stale: true } : host)) };
+}
+
+const CARD_MEMBERS = 4; // The card has six lines: the kind, the count, then these.
+const ailing = (member: InventoryMember): number => (member.state !== "running" ? 0 : member.health === "unhealthy" ? 1 : member.health === "starting" ? 2 : 3);
+
+/** A stack's fiche: its state, its kind and its members, what ails first, and how many are not named. */
 export function stackCard(stack: InventoryStack, host: InventoryHost): { title: string; status: string; colour: string; lines: string[] } {
   const running = stack.members.filter((member) => member.state === "running").length;
+  const members = [...stack.members].sort((a, b) => ailing(a) - ailing(b));
+  const named = members.length > CARD_MEMBERS ? CARD_MEMBERS - 1 : members.length;
   const lines = [
     `${KIND_WORDS[stack.kind]} · ${host.id === "ugfrank" ? "UGFrank" : host.id === "ugalien" ? "UGAlien" : "UGBrutal"}`,
     stack.members.length ? `${running}/${stack.members.length} en marche` : "",
-    ...stack.members.slice(0, 8).map((member) => `${member.state === "running" ? (member.health === "unhealthy" ? "▲" : "●") : "○"} ${member.name}${member.health && member.health !== "healthy" ? ` · ${member.health === "unhealthy" ? "malade" : "démarre"}` : ""}`),
-    stack.members.length > 8 ? `… et ${stack.members.length - 8} autres` : "",
+    ...members.slice(0, named).map((member) => `${member.state === "running" ? (member.health === "unhealthy" ? "▲" : "●") : "○"} ${member.name}${member.health && member.health !== "healthy" ? ` · ${member.health === "unhealthy" ? "malade" : "démarre"}` : ""}`),
+    members.length > named ? `… et ${members.length - named} autres${members.slice(named).every((member) => ailing(member) === 3) ? ", en marche" : ""}` : "",
   ].filter(Boolean);
   return {
     title: stack.name,

@@ -56,7 +56,7 @@ test("star field is deterministic, on its sphere, and two draw calls", () => {
 });
 
 const { subsolarPoint, earthFixedVector, earthOrientation, normalizeLongitude } = await importBrowserModule(new URL("../src/station/sun-position.ts", import.meta.url));
-const { Euler, Vector3 } = await import("three");
+const { Euler, Quaternion, Vector3 } = await import("three");
 
 test("subsolar point follows the seasons and the clock", () => {
   const solstice = subsolarPoint(new Date("2026-12-21T12:00:00Z"));
@@ -589,20 +589,83 @@ test("zoom is capped around the Earth and the station, and ignores nonsense", ()
   assert.equal(nav.snapshot().distance, STATION_DISTANCE.max);
 });
 
-test("a grab re-centres the station view on what was grabbed without moving the eye", () => {
+test("the view flies up to one thing of the fleet, facing its name, and « Retour » and « Station » both leave it", () => {
   const nav = createNavigator({ earthCentre: new Vector3(0, 2.6, -10), earthRadius: 3.2 });
   const inputs = { stationCentre: new Vector3(0, 0, -3), issCentre: null, homeCentre: null };
-  assert.equal(nav.reframe(new Vector3(), new Vector3(1, 0, -3)), false, "only around the station");
   nav.dive(inputs.stationCentre);
   nav.settle();
   const eye = nav.update(0.016, inputs).position.clone();
-  const grabbed = inputs.stationCentre.clone().add(new Vector3(0.4, 0.1, 0));
-  assert.equal(nav.reframe(eye, grabbed), true);
-  const after = nav.update(0.016, { ...inputs, stationCentre: grabbed }).position;
-  assert.ok(after.distanceTo(eye) < 1e-6, `the eye stays put (moved ${after.distanceTo(eye)})`);
-  nav.zoom(2);
-  const closer = nav.update(0.016, { ...inputs, stationCentre: grabbed }).position;
-  assert.ok(closer.distanceTo(grabbed) < eye.distanceTo(grabbed) * 0.6, "a pull now brings the grabbed thing closer");
+  assert.equal(nav.overview(), true);
+  const thing = inputs.stationCentre.clone().add(new Vector3(0.4, 0.1, 0));
+  // Its face looks 80 degrees away from the eye: arriving straight, its name could not be read.
+  const toEye = Math.atan2(eye.x - thing.x, eye.z - thing.z);
+  const face = new Vector3(Math.sin(toEye + 1.4), 0, Math.cos(toEye + 1.4));
+  assert.equal(nav.approach(eye, thing, 0.8, face), true);
+  const near = { ...inputs, stationCentre: thing };
+  let last = eye;
+  let step = 0;
+  assert.equal(nav.approaching(), true);
+  for (let frame = 0; frame < 160; frame += 1) {
+    const at = nav.update(1 / 72, near).position.clone();
+    step = Math.max(step, at.distanceTo(last));
+    last = at;
+  }
+  assert.equal(nav.moving(), false);
+  assert.ok(step < eye.distanceTo(thing) * 0.05, `no jump on the way (${step})`);
+  assert.ok(Math.abs(last.distanceTo(thing) - 0.8) < 1e-6);
+  const side = last.clone().sub(thing);
+  assert.ok(Math.abs(Math.atan2(side.x, side.z) - Math.atan2(face.x, face.z)) < 0.36 || Math.abs(side.setY(0).angleTo(face)) < 0.36, "in front of its name");
+  assert.equal(nav.overview(), false);
+  // A second one from there adds no step to the way back.
+  nav.approach(last, inputs.stationCentre.clone().add(new Vector3(-0.4, 0, 0)), 0.8);
+  nav.settle();
+  assert.equal(nav.back(), true);
+  nav.settle();
+  assert.ok(nav.update(0.016, inputs).position.distanceTo(eye) < 1e-9, "back to the whole fleet");
+  assert.equal(nav.dive(inputs.stationCentre), false, "already there");
+  nav.approach(eye, thing, 0.8);
+  nav.settle();
+  assert.equal(nav.dive(inputs.stationCentre), true, "« Station » leaves a machine too");
+});
+
+test("a jump brings its subject where the chair faces, not where the headset started", () => {
+  const nav = createNavigator({ earthCentre: new Vector3(0, 30, -90), earthRadius: 24, stationSpan: 7.2 });
+  const inputs = { stationCentre: new Vector3(-3, -1, -9), issCentre: null, homeCentre: null, chairYaw: 1.1 };
+  nav.update(0.016, inputs);
+  nav.dive(inputs.stationCentre);
+  const before = nav.update(0.0001, inputs).turn.clone();
+  assert.ok(before.angleTo(new Quaternion()) < 0.01, "it starts from the heading it had");
+  let pose = null;
+  for (let frame = 0; frame < 160; frame += 1) pose = nav.update(1 / 72, inputs);
+  const gaze = new Vector3(0, 0, -1).applyAxisAngle(new Vector3(0, 1, 0), 1.1).applyQuaternion(pose.turn);
+  const toFleet = inputs.stationCentre.clone().sub(pose.position).setY(0);
+  assert.ok(gaze.setY(0).angleTo(toFleet) < 1e-6, "the fleet is straight ahead of the chair");
+  nav.surface();
+  for (let frame = 0; frame < 160; frame += 1) pose = nav.update(1 / 72, inputs);
+  assert.ok(pose.turn.angleTo(new Quaternion()) < 1e-6, "the seat itself never turns");
+});
+
+test("past the Moon, the eye stays on the side it is on", () => {
+  const moon = new Vector3(-10, -6, -22);
+  const nav = createNavigator({ earthCentre: new Vector3(0, 25, -97), earthRadius: 24, stationSpan: 7.2, keepOut: { centre: moon, distance: 7 } });
+  const fleet = new Vector3(-3, -1, -9);
+  nav.dive(fleet);
+  nav.settle();
+  // Straight beyond the Moon, seen from the fleet.
+  const beyond = moon.clone().sub(fleet).normalize().multiplyScalar(14).add(moon);
+  const first = nav.update(0.016, { stationCentre: fleet }).position.clone();
+  const shifted = { stationCentre: fleet.clone().add(beyond).sub(first) };
+  assert.ok(nav.update(0.016, shifted).position.distanceTo(beyond) < 1e-6);
+  assert.equal(nav.turnAbout("station", fleet), true);
+  let last = nav.update(0.016, { stationCentre: fleet }).position.clone();
+  assert.ok(last.distanceTo(beyond) < 1e-6, "taking the fleet as centre moves nothing");
+  for (let index = 0; index < 60; index += 1) {
+    nav.orbit(0.01, 0);
+    const at = nav.update(0.016, { stationCentre: fleet }).position.clone();
+    assert.ok(at.distanceTo(last) < 1, `no jump to the near side (${at.distanceTo(last)})`);
+    last = at;
+  }
+  assert.ok(nav.keepClear(moon.clone().add(new Vector3(1, 0, 0))).distanceTo(moon) >= 7 - 1e-9);
 });
 
 test("Core's cloud meta is read through its envelope, dated and attributed", async () => {
@@ -1173,10 +1236,36 @@ test("the host inventory is read strictly: one pod per stack, stale hosts unlit,
   assert.equal(card.status, "Dégradé");
   assert.ok(card.lines.includes("1/2 en marche"));
   assert.ok(card.lines.some((line) => line.startsWith("▲ a-1") && line.includes("malade")));
+  // The card holds six lines: what ails comes first, and it says how many it does not name.
+  const many = { ...host.stacks[0], members: Array.from({ length: 9 }, (_, index) => ({ name: `m-${index}`, state: index === 8 ? "exited" : "running" })) };
+  const crowded = stackCard(many, { ...host, stale: false }).lines;
+  assert.ok(crowded.length <= 6);
+  assert.ok(crowded[2].startsWith("○ m-8"), "the stopped one is named first");
+  assert.equal(crowded.at(-1), "… et 6 autres, en marche");
+});
+
+test("an inventory nobody renews turns stale by itself", async () => {
+  const { agedInventory, sampleInventory } = await importBrowserModule(new URL("../src/station/inventory.ts", import.meta.url));
+  const now = Date.parse("2026-12-24T12:00:00Z");
+  const fresh = sampleInventory(now);
+  assert.equal(agedInventory(fresh, now + 30_000), fresh, "nothing to redraw");
+  assert.ok(agedInventory(fresh, now + 180_000).hosts.every((host) => host.stale));
+});
+
+test("a text too long goes to a second line, then ends with an ellipsis, never squeezed", async () => {
+  const { fitLines } = await importBrowserModule(new URL("../src/station/text-fit.ts", import.meta.url));
+  const measure = (text) => text.length;
+  assert.deepEqual(fitLines(measure, "court", 10), ["court"]);
+  assert.deepEqual(fitLines(measure, "deux petites lignes", 12), ["deux petites", "lignes"]);
+  const long = fitLines(measure, "un titre vraiment beaucoup trop long pour la carte", 14);
+  assert.equal(long.length, 2);
+  assert.ok(long[1].endsWith("…") && long.every((line) => line.length <= 14));
 });
 
 test("skipped passes are the slots between the last run and the next one, a late run keeping its slot", async () => {
-  const { skippedPasses } = await importBrowserModule(new URL("../src/station/station-data.ts", import.meta.url));
+  const { skippedPasses: skippedAt } = await importBrowserModule(new URL("../src/station/station-data.ts", import.meta.url));
+  const now = Date.parse("2026-12-23T19:44:00Z");
+  const skippedPasses = (satellite, at = now) => skippedAt(satellite, at);
   const job = (cadenceSeconds, lastRunAt, nextRunAt, observed = true) => ({ observed, cadenceSeconds, lastRunAt, nextRunAt });
   // archive-mirror on 23 Dec: every 15 min, last ran 06:45, next 19:45.
   assert.equal(skippedPasses(job(900, "2026-12-23T06:45:40.234Z", "2026-12-23T19:45:00.000Z")), 51);
@@ -1188,6 +1277,8 @@ test("skipped passes are the slots between the last run and the next one, a late
   assert.equal(skippedPasses(job(60, "2026-12-23T19:37:14Z", null)), null, "no next run: cannot be told");
   assert.equal(skippedPasses(job(null, "2026-12-23T19:37:14Z", "2026-12-23T19:45:00Z")), null);
   assert.equal(skippedPasses(job(900, null, "2026-12-23T19:45:00Z", false)), null);
+  // A job that rests at night: planned four hours on, two minutes after a run, it has missed nothing.
+  assert.equal(skippedPasses(job(1800, "2026-12-24T04:58:00Z", "2026-12-24T09:00:00Z"), Date.parse("2026-12-24T05:00:00Z")), 0);
 });
 
 test("the fleet clock writes the local time over its hand, midnight as 00", async () => {

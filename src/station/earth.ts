@@ -208,7 +208,7 @@ export function createEarth(options: { radius?: number; sunDirection: Vector3 })
       const previous = cloudMaterial.uniforms.cloudMap.value as Texture | null;
       cloudMaterial.uniforms.cloudMap.value = texture;
       textures.push(texture);
-      if (previous && previous !== texture && liveClouds) previous.dispose();
+      if (previous && previous !== texture) previous.dispose();
       liveClouds = true;
       clouds.visible = surface.visible;
     },

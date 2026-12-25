@@ -123,7 +123,9 @@ export interface RealIss {
   group: Group;
   setTle(text: string, nowMs: number): Promise<boolean>;
   load(nowMs: number, source: IssSource): Promise<boolean>;
-  /** Place the ISS for this instant and this Earth orientation. */
+  /** Place the ISS alone, every frame: the eye may be following it. */
+  move(nowMs: number, earthRotation: Quaternion): void;
+  /** Its place, its paths and its reading for this instant and this Earth orientation. */
   update(nowMs: number, earthRotation: Quaternion): void;
   reading(): IssReading;
   /** The elements it is drawn with, for whoever computes its passes; null without any. */
@@ -385,16 +387,10 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17, imageU
       if (!satrec) status = "unavailable";
       return false;
     },
-    update(nowMs, earthRotation) {
+    move(nowMs, earthRotation) {
       const position = propagate(nowMs);
-      if (!position) {
-        group.visible = false;
-        Object.assign(current, { status, latDeg: null, lonDeg: null, altKm: null, speedKmh: null });
-        return;
-      }
-      if (epochMs !== null) status = nowMs - epochMs > ISS_STALE_HOURS * 3600000 ? "stale" : "fresh";
-      const date = new Date(nowMs);
-      const gmst = sat.gstime(date);
+      if (!position) return;
+      const gmst = sat.gstime(new Date(nowMs));
       eciToLocal(position, gmst, earthRotation, point);
       body.position.copy(point);
       // Facing along its track, wings across.
@@ -410,6 +406,17 @@ export function createRealIss(earthRadiusLocal: number, modelSize = 0.17, imageU
       } else if (ahead) {
         body.lookAt(group.localToWorld(eciToLocal(ahead, gmst, earthRotation, next)));
       }
+    },
+    update(nowMs, earthRotation) {
+      const position = propagate(nowMs);
+      if (!position) {
+        group.visible = false;
+        Object.assign(current, { status, latDeg: null, lonDeg: null, altKm: null, speedKmh: null });
+        return;
+      }
+      if (epochMs !== null) status = nowMs - epochMs > ISS_STALE_HOURS * 3600000 ? "stale" : "fresh";
+      const gmst = sat.gstime(new Date(nowMs));
+      this.move(nowMs, earthRotation);
       // The orbit trace changes slowly: once every 30 s keeps the frame budget for the headset.
       const retrace = nowMs - lastTraceAt > 30000 || nowMs < lastTraceAt;
       if (retrace) lastTraceAt = nowMs;

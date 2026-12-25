@@ -280,14 +280,21 @@ export function clockTarget(satellite: Pick<OrbitSatellite, "cadenceSeconds" | "
  * thirteen hours ago): the slots strictly between its last run and its next one. A run a little
  * late still counts as its slot's. Null when Core gives no last run, no next run or no cadence (it
  * cannot be told), 0 when it ran at every slot.
+ *
+ * Only slots already past are counted, and none when Core plans the next run further than the cadence:
+ * « Empreintes des médias » rests from midnight to 4 a.m., and its card said « 8 passages sans
+ * exécution » two minutes after a run.
  */
-export function skippedPasses(satellite: Pick<OrbitSatellite, "observed" | "cadenceSeconds" | "lastRunAt" | "nextRunAt">): number | null {
+export function skippedPasses(satellite: Pick<OrbitSatellite, "observed" | "cadenceSeconds" | "lastRunAt" | "nextRunAt">, nowMs: number): number | null {
   const cadence = satellite.cadenceSeconds;
   if (!satellite.observed || !cadence || cadence <= 0 || !satellite.lastRunAt || !satellite.nextRunAt) return null;
   const last = Date.parse(satellite.lastRunAt);
   const next = Date.parse(satellite.nextRunAt);
   if (!Number.isFinite(last) || !Number.isFinite(next) || next <= last) return null;
-  return Math.max(0, Math.round((next - last) / (cadence * 1000)) - 1);
+  const period = cadence * 1000;
+  if (next - nowMs > period * 1.5) return 0;
+  const ahead = Math.max(0, Math.ceil((next - nowMs) / period) - 1);
+  return Math.max(0, Math.round((next - last) / period) - 1 - ahead);
 }
 /** How long a run stays lit: a minute, or half its cadence for jobs that run more often. */
 export function runGlowMs(cadenceSeconds: number | null): number {

@@ -22,7 +22,7 @@ function coreAnswer(overrides = {}) {
     ],
     archived: 0,
     running: [{ pipelineId: "9609", title: "Running", status: "in_progress", epic: "Station", priority: 1, attempts: 1, startedAt: "2026-12-24T14:30:00.000Z",
-      nextAction: { code: "wait_worker", actor: "agent", attention: false, rank: 5, tone: "running", label: "Worker running", detail: null, action: null, reference: "/pipeline?task=9609", lastEvidenceAt: null } }],
+      nextAction: { code: "observe_progress", actor: "worker", attention: false, rank: 5, tone: "running", label: "Worker running", detail: null, action: null, reference: "/pipeline?task=9609", lastEvidenceAt: null } }],
     delivered: { count: 1, recent: [{ pipelineId: "9606", title: "Done", at: "2026-12-24T14:55:00.000Z" }] },
     heavyWork: { observedAt: "2026-12-24T15:00:00.000Z", summary: { schema: "agentx.heavy-work-summary/v1", total: 3, active: 3, counts: { action_required: 0 } },
       live: [{ id: "h3", title: "Running", phase: "dispatching", kind: "benchmark" }],
@@ -153,6 +153,30 @@ test("dock: an arm says what it stands for, then what it does", () => {
   const off = data.parseDock(coreAnswer({ running: [], executors: { checkedAt: null, executors: [{ id: "x", label: "devX", capacity: 1, enabled: false, acceptNewWork: false }] } }));
   assert.deepEqual([data.armCard("dock:arm:x:0", off, "available", NOW).title, data.armCard("dock:arm:x:0", off, "available", NOW).status], ["L'agent de code de devX", "Désactivé"]);
   assert.equal(data.armCard("dock:arm:other:0", idle, "available", NOW), null);
+});
+
+test("dock: an arm never claims a task nobody has been heard on", () => {
+  const silent = coreAnswer();
+  silent.running[0].nextAction = { ...silent.running[0].nextAction, code: "wait_worker", actor: "agent" };
+  const dock = data.parseDock(silent);
+  assert.deepEqual(data.armLoads(dock).map((load) => load.task), [null]);
+  assert.deepEqual(data.unattributed(dock).map((task) => task.pipelineId), ["9609"]);
+  assert.match(data.dockSummary(dock, "available"), /est au repos\. 1 tâche en cours, sans nouvelles de qui la fait\./);
+});
+
+test("dock: uncertain heavy work asks for a gesture, and old readings say so on every card", () => {
+  const answer = coreAnswer();
+  answer.heavyWork.summary.counts = { action_required: 1, uncertain: 2 };
+  answer.heavyWork.live = [{ id: "h9", title: "Image", phase: "uncertain", kind: "image" }];
+  const dock = data.parseDock(answer);
+  assert.ok(data.dockCard(dock, "available").lines.some((line) => line.includes("3 attendent ton geste")));
+  const [job] = dock.heavyWork.live;
+  const fresh = data.liveCard(job, dock, "available");
+  assert.equal(fresh.status, "À vérifier");
+  assert.ok(fresh.lines.includes("Orange : il attend ton geste"));
+  const old = [data.liveCard(job, dock, "stale"), data.convoyCard(dock.heavyWork.convoys[0], dock, "stale"), data.containerCard(dock.waiting[0], dock, NOW, "stale")];
+  for (const card of old) assert.equal(card.colour, data.DOCK_LOOK.stale.colour, `${card.title} is grey`);
+  assert.match(old[2].status, /^À \d/, "the container's state is dated");
 });
 
 test("dock: a pile, the archives and the deliveries say what they are", () => {

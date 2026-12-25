@@ -22,7 +22,8 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { FLEET_LAYOUT } from "./station-model";
-import { armId, armLoads, cardLines, clockTime, convoysInOrder, convoyWaits, convoyWord, DOCK_LOOK, dockTone, type Dock, type DockStatus, type DockTone } from "./dock-data";
+import { fitLines } from "./text-fit";
+import { armId, armLoads, cardLines, liveWord, clockTime, convoysInOrder, convoyWaits, convoyWord, DOCK_LOOK, dockTone, type Dock, type DockStatus, type DockTone } from "./dock-data";
 
 export type DockTargetKind = "dock" | "task" | "pile" | "arm" | "archives" | "convoy" | "delivered";
 export type DockTarget = {
@@ -99,7 +100,16 @@ function paint(tag: Label, lines: string[], colour: string, background = "rgba(5
   context.fill();
   context.textAlign = "center";
   context.textBaseline = "middle";
-  const size = lines.length > 1 ? Math.floor(height * 0.34) : Math.floor(height * 0.56);
+  let size = lines.length > 1 ? Math.floor(height * 0.34) : Math.floor(height * 0.56);
+  if (lines.length === 1) {
+    // One name too long for a line at this size: two smaller lines, never squeezed letters.
+    context.font = `700 ${size}px Inter, system-ui, sans-serif`;
+    if (context.measureText(lines[0]).width > width - 28) {
+      size = Math.floor(height * 0.34);
+      context.font = `700 ${size}px Inter, system-ui, sans-serif`;
+      lines = fitLines((words) => context.measureText(words).width, lines[0], width - 28, 2);
+    }
+  }
   lines.slice(0, 2).forEach((line, index) => {
     context.font = `${index === 0 ? 700 : 500} ${index === 0 ? size : Math.floor(size * 0.8)}px Inter, system-ui, sans-serif`;
     context.fillStyle = index === 0 ? colour : "#c9d3ee";
@@ -564,7 +574,9 @@ export function createDockModel(): DockModel {
       tankers.setMatrixAt(instance, matrix);
       tankers.setColorAt(instance, tint.set(grey ? DOCK_LOOK.stale.colour : "#ffe9b8"));
       instance += 1;
-      void job;
+      const uncertain = job.phase === "uncertain";
+      if (uncertain) tankers.setColorAt(instance - 1, tint.set(grey ? DOCK_LOOK.stale.colour : DOCK_LOOK.review.colour));
+      targets.set(`dock:live:${job.id}`, { kind: "convoy", name: `${job.title ?? job.id} · ${liveWord(job)}`, local: pluggedSlot(index), size: 0.03 });
     });
     tankers.count = instance;
     tankers.instanceMatrix.needsUpdate = true;
@@ -580,7 +592,8 @@ export function createDockModel(): DockModel {
       const berth = tankerBerth(index);
       tag.sprite.position.copy(berth).setZ(berth.z + 0.02);
     });
-    if (focusId && !targets.has(focusId)) setFocus(null);
+    // The ring follows its object to its new place, or goes with it.
+    if (focusId) setFocus(focusId);
   }
 
   function setFocus(id: string | null): void {

@@ -55,16 +55,16 @@ import { FrameMeter } from "./frame-meter";
 import { earthOrientation, subsolarPoint, type SubsolarPoint } from "./sun-position";
 import { createStationModel, STATION_GPUS } from "./station-model";
 import { cadenceShort, createOrbitLiveState, gpuFor, stationLiveCatalog, parseCloudMeta, parseGpuStatus, reactorLook, unwrapCoreEnvelope, type GpuStatus } from "./station-data";
-import { createSatellites } from "./satellites";
+import { createSatellites, shownOnClock } from "./satellites";
 import { demoGpus, demoOrbits } from "./station-demo";
 import { createSatelliteScreen, type ScreenCard } from "./satellite-screen";
 import { clearFacing, createNavigator } from "./station-nav";
 import { behindEarth, createEntry, ENTRY_HOLD_SECONDS, ENTRY_SECONDS } from "./station-entry";
 import { ease, gazeHitsBall, handRole, handPrecision, pairMotion, palmFacesHead, pickByAngle, yawDelta, type AimCandidate, type PairMotion } from "./station-gestures";
 import { createEcosystemLiveState } from "../ecosystem-live-state";
-import { parseHostInventory, sampleInventory, stackCard, type HostInventory } from "./inventory";
+import { agedInventory, parseHostInventory, sampleInventory, stackCard, type HostInventory } from "./inventory";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
-import { archivesCard, armCard, armLoads, containerCard, convoyCard, deliveredCard, dockCard, dockRibbon, createDockLiveState, pileCard } from "./dock-data";
+import { clockTime, archivesCard, armCard, armLoads, containerCard, convoyCard, deliveredCard, dockCard, dockRibbon, createDockLiveState, liveCard, pileCard } from "./dock-data";
 import { demoDock } from "./dock-demo";
 import { createDockModel } from "./dock-model";
 import { createDockTwin } from "./dock-twin";
@@ -163,9 +163,13 @@ scene.add(earthMoon.group);
 const iss = createRealIss(3.2, 0.17, STATION_TEXTURES.iss);
 earth.group.add(iss.group);
 if (params.get("iss") !== "0") {
-  const refreshIss = () => { void iss.load(now().getTime(), pollCore ? "core" : "sbqc"); };
-  refreshIss();
-  window.setInterval(refreshIss, 6 * 3600_000);
+  // Every six hours, but every minute until the first answer: a page opened while Core restarted had
+  // no ISS and no pass until the next refresh.
+  const refreshIss = async (): Promise<void> => {
+    const loaded = await iss.load(now().getTime(), pollCore ? "core" : "sbqc");
+    window.setTimeout(() => { void refreshIss(); }, loaded || iss.record() ? 6 * 3600_000 : 60_000);
+  };
+  void refreshIss();
 }
 // The real sky, turned with the Earth (stars, figures, planets; adapted from ArtX).
 const realSky = createRealSky(1500, STATION_TEXTURES.milkyWay);
@@ -274,25 +278,48 @@ function setHostInventory(value: unknown): boolean {
   applyLive(); // The map's service pods that came back take their live light again.
   return true;
 }
+/** With no new answer, the last inventory greys by itself; its pods stay where they are. */
+function ageInventory(): void {
+  if (!inventory) return;
+  const aged = agedInventory(inventory, Date.now());
+  if (aged === inventory) return;
+  inventory = aged;
+  station.setInventory(aged);
+  applyLive();
+}
 // When Core serves this page (lot NVR-B2), read its routes on the same origin every ten seconds.
 const demo = !pollCore && params.get("demo") === "1";
+const POLL_TIMEOUT_MS = 8_000;
+let polling = false;
 async function pollOnce(): Promise<void> {
+  // One round at a time: after a network cut, old requests failing late greyed the new readings.
+  if (polling) return;
+  polling = true;
+  try { await Promise.all(pollRoutes()); } finally { polling = false; }
+}
+function pollRoutes(): Promise<void>[] {
   const read = async (url: string): Promise<unknown> => {
-    const response = await fetch(url, { credentials: "same-origin", headers: { accept: "application/json" } });
+    const response = await fetch(url, { credentials: "same-origin", headers: { accept: "application/json" }, signal: AbortSignal.timeout(POLL_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`${url}: ${response.status}`);
     return response.json();
   };
-  try { setLiveState(await read("/api/nerve-center/ecosystem/live")); } catch { setLiveState(null); }
-  try { setGpuStatus(await read("/api/nerve-center/inference/gpu-status")); } catch { setGpuStatus(null); }
-  try { setOrbitState(await read("/api/nerve-center/orbits/live")); } catch { setOrbitState(null); }
-  try { setHostInventory(await read("/api/nerve-center/inventory/live")); } catch { setHostInventory(null); }
-  // V3D-C3: the dock, from the work cockpit's projection (AgentX V3D-A1). Core answers
-  // { state: "unavailable" } when it could not read its own sources: that is silence, not data.
-  try {
-    const answer = await read("/owner/work/data/dock");
-    const silent = !!answer && typeof answer === "object" && (answer as { state?: unknown }).state !== "read";
-    setDockState(silent ? null : answer);
-  } catch { setDockState(null); }
+  const route = async (url: string, take: (value: unknown) => unknown, silent: () => void): Promise<void> => {
+    let value: unknown;
+    try { value = await read(url); } catch { silent(); return; }
+    take(value);
+  };
+  return [
+    route("/api/nerve-center/ecosystem/live", setLiveState, () => setLiveState(null)),
+    route("/api/nerve-center/inference/gpu-status", setGpuStatus, () => setGpuStatus(null)),
+    route("/api/nerve-center/orbits/live", setOrbitState, () => setOrbitState(null)),
+    route("/api/nerve-center/inventory/live", setHostInventory, ageInventory),
+    // V3D-C3: the dock, from the work cockpit's projection (AgentX V3D-A1). Core answers
+    // { state: "unavailable" } when it could not read its own sources: that is silence, not data.
+    route("/owner/work/data/dock", (answer) => {
+      const silent = !!answer && typeof answer === "object" && (answer as { state?: unknown }).state !== "read";
+      setDockState(silent ? null : answer);
+    }, () => setDockState(null)),
+  ];
 }
 // The dock (vues 3D, V3D-C1): Core's Pipeline and Coding Team, moored on UGAlien's side.
 const dockLive = createDockLiveState();
@@ -308,26 +335,19 @@ function applyDock(): void {
   dock.update(view.dock, view.status, Date.now());
   renderTwin();
 }
-/** Bring the dock in front of the eye: dive to the fleet if needed, then frame the dock about 3.6 m away. */
+/** Bring the dock in front of the eye, about 3.6 m away, seen from the fleet's side. */
 const DOCK_VIEW_METRES = 3.6;
-let dockFramePending = false;
-function frameDock(): boolean {
-  if (nav.moving() || nav.focus() !== "station") { dockFramePending = true; return true; }
-  dockFramePending = false;
-  const at = dock.positionOf("dock");
-  if (!at) return false;
-  selected = { kind: "station", id: "dock" };
-  station.group.getWorldPosition(stationCentre);
-  pivotOffset.copy(at).sub(fleetAim());
-  if (nav.reframe(rig.position, at)) nav.zoom(rig.position.distanceTo(at) / DOCK_VIEW_METRES);
-  return true;
-}
 function focusDock(): boolean {
-  if (nav.focus() !== "station") {
-    station.group.getWorldPosition(stationCentre);
-    if (!nav.dive(stationCentre)) return false;
-  }
-  dockFramePending = true;
+  const at = dock.positionOf("dock");
+  return !!at && approach(at, DOCK_VIEW_METRES, "dock");
+}
+/** Fly up to one thing of the fleet; from then on the view, and one hand, turn about it. */
+function approach(at: Vector3, metres: number, id: string, face?: Vector3): boolean {
+  const from = nav.focus() === "station" ? rig.position : nav.overviewEye(fleetAim().clone());
+  if (!nav.approach(from, at, metres, face)) return false;
+  selected = { kind: "station", id };
+  pivotOffset.copy(at).sub(fleetAim());
+  pivotFocus = "station";
   return true;
 }
 // The dock's twin (V3D-C2): the same objects as buttons, the keys, the sentence, reduced motion.
@@ -348,11 +368,15 @@ function dockItemCard(id: string): { card: ScreenCard; reference: string | null 
   if (!data) return null;
   if (id.startsWith("dock:task:")) {
     const task = data.waiting.find((row) => row.pipelineId === id.slice(10));
-    return task ? { card: containerCard(task, data, Date.now()), reference: task.nextAction.reference } : null;
+    return task ? { card: containerCard(task, data, Date.now(), view.status), reference: task.nextAction.reference } : null;
   }
   if (id.startsWith("dock:convoy:")) {
     const convoy = data.heavyWork?.convoys.find((row) => row.id === id.slice(12));
-    return convoy ? { card: convoyCard(convoy, data), reference: null } : null;
+    return convoy ? { card: convoyCard(convoy, data, view.status), reference: null } : null;
+  }
+  if (id.startsWith("dock:live:")) {
+    const job = data.heavyWork?.live.find((row) => row.id === id.slice(10));
+    return job ? { card: liveCard(job, data, view.status), reference: null } : null;
   }
   if (id.startsWith("dock:arm:")) {
     const card = armCard(id, data, view.status, Date.now());
@@ -369,6 +393,7 @@ function dockItemCard(id: string): { card: ScreenCard; reference: string | null 
 function openDockItem(id: string, by: XRHandedness | "api" = "api", cardId = id): boolean {
   const found = dockItemCard(id);
   if (!found || (id !== "dock" && !dock.positionOf(id))) return false;
+  leaveDockCard();
   screen.openCard(cardId, found.card);
   screenHeldBy = by;
   twin.showCard(found.card, found.reference);
@@ -412,12 +437,12 @@ function refreshTable(): void {
   const fresh = gpuReceivedAt !== null && Date.now() - gpuReceivedAt < 60_000 ? gpuStatus : null;
   const orbitView = orbits.view();
   table.update({
-    dock: { waiting: data ? data.waitingCount : null, armBusy: data ? armLoads(data).some((load) => load.task) : null, demo: !!data?.demo, stale: view.status === "stale" },
+    dock: { waiting: data ? data.waitingCount : null, armBusy: data?.executors ? armLoads(data).some((load) => load.task) : null, demo: !!data?.demo, stale: view.status === "stale" },
     station: {
       halos: ["ugbrutal", "ugfrank", "ugalien"].map((id) => liveNodes.find((node) => node.id === id)?.colour ?? null),
       reactorsLit: station.reactors().filter((reactor) => gpuFor(fresh, reactor.hostId, reactor.index)).length,
       reactors: station.reactors().length,
-      failed: orbitView.status === "available" || orbitView.status === "stale" ? orbitView.satellites.filter((entry) => entry.observed && entry.lastResult === "failure").length : null,
+      failed: orbitView.status === "available" || orbitView.status === "stale" ? orbitView.satellites.filter((entry) => shownOnClock(entry) && entry.observed && entry.lastResult === "failure").length : null,
       demo,
     },
     ribbon: dockRibbon(data, Date.now()),
@@ -496,8 +521,9 @@ if (pollCore) {
 }
 function cloudWords(): string {
   if (cloudState.source !== "core" || !cloudState.acquiredAt) return "image fixe";
+  // The same clock as the rest of the panel: home's, not UTC's.
   const at = new Date(cloudState.acquiredAt);
-  const words = `${at.getUTCDate()} ${["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][at.getUTCMonth()]} ${String(at.getUTCHours()).padStart(2, "0")} h ${String(at.getUTCMinutes()).padStart(2, "0")} UTC`;
+  const words = `${at.getDate()} ${["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][at.getMonth()]} ${clockTime(cloudState.acquiredAt)}`;
   return cloudState.stale ? `${words} (périmés)` : words;
 }
 if (pollCore) {
@@ -547,12 +573,13 @@ function fleetAim(): Vector3 {
 }
 /** What pivotOffset belongs to: it is dropped when the view changes subject. */
 let pivotFocus = nav.focus();
-const navInputs: { stationCentre: Vector3; issCentre: Vector3 | null; homeCentre: Vector3 | null; offset: Vector3; system: ReturnType<typeof earthMoon.view> } = {
+const navInputs: { stationCentre: Vector3; issCentre: Vector3 | null; homeCentre: Vector3 | null; offset: Vector3; chairYaw: number; system: ReturnType<typeof earthMoon.view> } = {
   system: earthMoon.view(SUN_DIRECTION),
   stationCentre: navCentre,
   offset: pivotOffset,
   issCentre: null,
   homeCentre: null,
+  chairYaw: 0,
 };
 function refreshNavTargets(): void {
   const issAt = iss.worldPosition();
@@ -650,8 +677,10 @@ panel.name = "Station.Panel";
 // the right": 81 degrees off the table's middle (it was 56), at the same reach.
 const PANEL_AT = new Vector3(0.574, -0.07, -0.091);
 panel.scale.setScalar(0.8);
+let panelYaw = 0;
 /** Beside the table wherever the chair faces: the heading and the head the table turned to (rig frame). */
 function placePanel(heading: number, head: Vector3): void {
+  panelYaw = heading;
   panel.position.copy(PANEL_AT).applyAxisAngle(panel.up, heading);
   // Square to the line of sight, whatever its height.
   panel.rotation.set(Math.atan2(PANEL_AT.y, Math.hypot(PANEL_AT.x, PANEL_AT.z)), Math.atan2(-panel.position.x, -panel.position.z), 0, "YXZ");
@@ -660,6 +689,31 @@ function placePanel(heading: number, head: Vector3): void {
 }
 placePanel(0, new Vector3());
 rig.add(panel);
+/**
+ * Which way the chair faces, in the rig: where the head has mostly been looking these last seconds. A
+ * glance at the panel, to press it, does not count, or every jump would arrive over there.
+ */
+let chairYaw = 0;
+const CHAIR_SECONDS = 3;
+const chairGaze = new Vector3();
+const panelWay = new Vector3();
+function chairHeading(seconds: number): number {
+  if (!renderer.xr.isPresenting) return 0;
+  chairGaze.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  // Straight up or down gives no heading; a jump under way keeps the one it left with.
+  if (nav.moving() || Math.hypot(chairGaze.x, chairGaze.z) < 0.35) return chairYaw;
+  panelWay.copy(panel.position).sub(camera.position);
+  if (panelShown() && chairGaze.angleTo(panelWay) < 0.6) return chairYaw;
+  const turn = Math.atan2(-chairGaze.x, -chairGaze.z) - chairYaw;
+  chairYaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-seconds / CHAIR_SECONDS));
+  return chairYaw;
+}
+/** The chair has turned since the panel was placed: it comes along during a jump, under the veil. */
+function bringPanel(): void {
+  if (!renderer.xr.isPresenting || Math.abs(Math.atan2(Math.sin(chairYaw - panelYaw), Math.cos(chairYaw - panelYaw))) < 0.5) return;
+  placePanel(chairYaw, panelHead.set(camera.position.x, 0, camera.position.z));
+}
+const panelHead = new Vector3();
 
 // Navigation buttons under the dashboard (third headset test: "hard to backtrack"), aimed and
 // pinched like anything else: back to the previous view, the Moon seat, the station, the Earth.
@@ -789,6 +843,8 @@ function pokeNavButtons(): void {
       if (inside && touchLocal.z < 0.004 && touchLocal.z > -0.03) touching = button;
     }
     const key = handedness;
+    // A hand that holds the universe may sweep over the panel: it presses nothing, and must move clear first.
+    if (holds.has(handedness)) { touchArmed.set(key, false); continue; }
     if (touching && touching.enabled && touchArmed.get(key) !== false) {
       touchArmed.set(key, false);
       touching.mesh.scale.setScalar(0.88);
@@ -806,7 +862,7 @@ function atEarth(): boolean { return nav.focus() === "earth" && !nav.home() && !
 function refreshNavButtons(): void {
   for (const button of navButtons) {
     button.enabled = button.id === "legend" || button.id === "help" ? true : button.id === "back" ? nav.canGoBack()
-      : button.id === "station" ? nav.focus() !== "station" || nav.looking() : true;
+      : button.id === "station" ? !nav.overview() : true;
     // Already at the Earth, its button goes on to the Earth and the Moon together.
     if (button.id === "earth") button.paint(atEarth() ? "Terre–Lune" : "Terre");
     button.material.opacity = button.enabled ? 1 : 0.3;
@@ -851,6 +907,7 @@ const xrInput = new VrInputRig(renderer, onXrAction, undefined, { pinchHold: { o
 rig.add(xrInput.group);
 
 // A held pinch: what it grabbed, and where the hand was (in the tracking space of the rig).
+type Chosen = { kind: FlightSubject; id?: string } | null;
 type Hold = {
   mode: "turn" | "satellite" | "module" | "station" | "beacon" | "earth" | "iss" | "home" | "button" | "dock" | "table";
   /** `smooth` follows the hand through a short low-pass filter: tracked fingers jitter by millimetres. */
@@ -867,6 +924,12 @@ type Hold = {
   travelled?: boolean;
   /** When a hand's pinch was released (performance.now()); the hold lingers RELEASE_GRACE_MS. */
   releasedAt?: number;
+  /** It was part of a two-hand gesture: its release is never a tap. */
+  paired?: boolean;
+  /** What was chosen before this pinch landed on something: given back if it becomes a two-hand gesture. */
+  before?: Chosen;
+  /** Where the hand was on the last frame, and how far the filter was behind it. */
+  seen?: Vector3;
   /** Where the thing it started on was (world), if any: a drag from it orbits and pulls toward it. */
   point?: Vector3;
 };
@@ -887,6 +950,9 @@ const SYSTEM_GESTURE_SECONDS = 0.25;
 /** How long a dragging hand's released pinch waits for the pinch to come back. */
 const RELEASE_GRACE_MS = 150;
 const TAP_METRES = 0.05;
+const EMPTY_TAP_METRES = 0.02;
+/** Faster than a hand goes (metres a second): the headset lost it and found it again elsewhere. */
+const HAND_LEAP = 4;
 
 type AimResult = { mode: Hold["mode"]; target?: string; position?: Vector3; size?: number; name?: string };
 
@@ -1110,7 +1176,10 @@ function updateHighlights(): void {
 /** The station's own card, opened by the dive (fifth headset test: "what am I looking at?"). */
 function stationCard(): ScreenCard {
   const view = live.view();
-  const jobs = orbits.view().satellites;
+  // What the eye can find: devX's jobs have no satellite.
+  const { satellites: all, status: jobStatus } = orbits.view();
+  const jobs = all.filter(shownOnClock);
+  const old = jobStatus === "available" ? "" : jobStatus === "stale" ? "Lecture ancienne : " : "Non lus : ";
   const count = (test: (satellite: (typeof jobs)[number]) => boolean) => jobs.filter(test).length;
   const fresh = gpuReceivedAt !== null && Date.now() - gpuReceivedAt < 60_000 ? gpuStatus : null;
   const lit = station.reactors().filter((reactor) => gpuFor(fresh, reactor.hostId, reactor.index)).length;
@@ -1119,11 +1188,12 @@ function stationCard(): ScreenCard {
     status: view ? (view.status === "available" ? "États observés" : "États périmés") : demo ? "Démo · non observé" : "États non observés",
     colour: view?.status === "available" ? "#7fe0c4" : "#8e98ad",
     lines: [
-      `${station.moduleIds.length} modules : une machine chacun`,
+      "Trois machines : UGBrutal, UGFrank, UGAlien",
+      inventory ? `${inventory.hosts.reduce((sum, host) => sum + host.stacks.length, 0)} services et machines virtuelles autour${inventory.hosts.some((host) => host.stale) ? " (relevé périmé)" : ""}` : "Services : non lus, le plan seulement",
       `${lit} réacteur${lit > 1 ? "s" : ""} sur ${station.reactors().length} avec mesure : les GPU`,
-      `${jobs.length} automatismes en orbite${demo ? " (démo)" : ""}`,
-      `${count((s) => s.observed && s.lastResult === "success")} réussis · ${count((s) => s.observed && s.lastResult === "failure")} en échec · ${count((s) => !s.observed)} jamais observés`,
-      "Une horloge : un anneau par fréquence, midi = le passage.",
+      `${old}${jobs.length} automatismes en orbite${demo ? " (démo)" : ""}`,
+      `${count((s) => s.observed && s.lastResult === "success")} réussis · ${count((s) => s.observed && s.lastResult === "failure")} en échec · ${count((s) => s.lastResult === "missed" || s.lastResult === "fenced")} ratés ou bloqués`,
+      `${count((s) => !s.observed && s.lastResult !== "missed" && s.lastResult !== "fenced")} jamais observés · midi = l'heure du passage`,
     ],
   };
 }
@@ -1144,6 +1214,8 @@ function legendCard(): ScreenCard {
   };
 }
 function openLegend(by: XRHandedness | "api"): boolean {
+  leaveDockCard();
+  setGazePoint();
   screen.openCard("legend", legendCard());
   screenHeldBy = by;
   return true;
@@ -1158,11 +1230,14 @@ function helpCard(): ScreenCard {
   };
 }
 function openHelp(by: XRHandedness | "api"): boolean {
+  leaveDockCard();
+  setGazePoint();
   screen.openCard("help", helpCard());
   screenHeldBy = by;
   return true;
 }
 function openStationCard(by: XRHandedness | "api"): boolean {
+  leaveDockCard();
   screen.openCard("station", stationCard());
   screenHeldBy = by;
   return true;
@@ -1207,20 +1282,24 @@ function moduleCard(id: string): ScreenCard {
 function openModule(id: string, by: XRHandedness | "api"): boolean {
   const anchor = station.anchorOf(id);
   if (!anchor) return false;
+  leaveDockCard();
   screen.openCard(`module:${id}`, moduleCard(id));
   screenHeldBy = by;
-  // A machine picked from the fleet: the view comes to it (22 Dec: "selecting an element just puts
-  // the camera at a nice distance; then full control"), close enough that its district opens.
-  if (STATION_GPUS[id] !== undefined && nav.focus() === "station" && !nav.moving()) {
-    const at = anchor.getWorldPosition(new Vector3());
-    station.group.getWorldPosition(stationCentre);
-    pivotOffset.copy(at).sub(fleetAim());
-    if (nav.reframe(rig.position, at)) {
-      const unit = anchor.getWorldScale(new Vector3()).x;
-      nav.zoom(rig.position.distanceTo(at) / (0.8 * unit));
-    }
-  }
+  // A hand that pinches it may be starting a drag or a flight: the view only comes once it lets go
+  // (tapOn). A click or a key means it at once.
+  if (by === "api") approachMachine(id);
   return true;
+}
+/**
+ * A machine picked from the fleet: the view comes to it (22 Dec: "selecting an element just puts
+ * the camera at a nice distance; then full control"), close enough that its district opens.
+ */
+function approachMachine(id: string): boolean {
+  const anchor = station.anchorOf(id);
+  if (!anchor || STATION_GPUS[id] === undefined || nav.focus() !== "station" || (nav.moving() && !nav.approaching())) return false;
+  // Its name is on the front and on the back of its hull: the anchor's +y looks at the observer.
+  const face = new Vector3(0, 1, 0).transformDirection(anchor.matrixWorld);
+  return approach(anchor.getWorldPosition(new Vector3()), 0.8 * anchor.getWorldScale(new Vector3()).x, `module:${id}`, face);
 }
 
 /** The ISS's card: where it is now, and how old its elements are. */
@@ -1253,6 +1332,7 @@ function searchIssPasses(): void {
 
 function openEarthMoonCard(): void {
   const { distanceKm, earths } = earthMoon.reading();
+  leaveDockCard();
   screen.openCard("earth-moon", {
     title: "La Terre et la Lune",
     status: "À l'échelle : tailles et distance vraies",
@@ -1288,6 +1368,7 @@ function issCard(): ScreenCard {
 }
 function openIssCard(by: XRHandedness | "api"): boolean {
   if (!iss.worldPosition()) return false;
+  leaveDockCard();
   screen.openCard("iss", issCard());
   screenHeldBy = by;
   return true;
@@ -1301,19 +1382,51 @@ function screenSubject(id: string): Vector3 | null {
   if (id.startsWith("dock")) return dock.positionOf(id);
   if (id.startsWith("ribbon:")) return table.targets().find((target) => target.id === id.slice(7))?.position ?? null;
   if (id === "earth-moon") return navInputs.system.centre.clone();
-  if (id === "legend" || id === "help") return nav.focus() === "station" ? station.group.getWorldPosition(new Vector3()) : earthCentre.clone();
+  if (id === "legend" || id === "help") return rig.localToWorld(gazePoint.clone());
   return satellites.targets().find((target) => target.id === id)?.position ?? null;
 }
 
 function openSatellite(id: string, by: XRHandedness | "api"): boolean {
   const entry = satellites.targets().find((target) => target.id === id) ?? null;
   if (!entry) return false;
-  screen.open(entry.satellite, Date.now());
+  leaveDockCard();
+  screen.open(entry.satellite, Date.now(), orbits.view().status);
   screenHeldBy = by;
   return true;
 }
-function closeSatellite(): void {
+/** The legend and the gestures are about no object: their card opens where the eyes are. */
+const gazePoint = new Vector3(0, 0, -3);
+function setGazePoint(): void {
+  rig.updateMatrixWorld(true);
+  camera.getWorldDirection(gazePoint).multiplyScalar(3).add(camera.getWorldPosition(new Vector3()));
+  rig.worldToLocal(gazePoint);
+}
+/** Another card takes over, or none: the dock's ring, name and page text do not stay behind. */
+function leaveDockCard(): void {
   if (screen.shown()?.startsWith("dock") || screen.shown()?.startsWith("ribbon:")) { twin.showCard(null); dock.setFocus(null); }
+}
+/**
+ * The open card, told again from the latest reading: a card opened green stayed green after its
+ * machine dropped or Core went silent (24 Dec, review). Drawn only when a word changed.
+ */
+function refreshCard(): void {
+  const id = screen.shown();
+  if (!id) return;
+  if (id === "iss") screen.openCard(id, issCard()); // It moves 7.7 km each second.
+  else if (id === "station") screen.openCard(id, stationCard());
+  else if (id.startsWith("module:")) screen.openCard(id, moduleCard(id.slice(7)));
+  else if (id.startsWith("dock") || id.startsWith("ribbon:")) {
+    const found = dockItemCard(id.startsWith("ribbon:") ? id.slice(7) : id);
+    if (!found) return;
+    screen.openCard(id, found.card);
+    twin.showCard(found.card, found.reference);
+  } else {
+    const entry = satellites.targets().find((target) => target.id === id);
+    if (entry) screen.open(entry.satellite, Date.now(), orbits.view().status);
+  }
+}
+function closeSatellite(): void {
+  leaveDockCard();
   screen.close();
   screenHeldBy = null;
 }
@@ -1355,18 +1468,18 @@ function onXrAction(event: VrInputAction): void {
     }
     holds.delete(event.handedness);
     if (event.cancelled) return;
-    if (tap && kind === "pinch") tapOn(hold);
+    // On empty space, a short stroke is a turn, not a tap: it used to close the card, then let go of
+    // what was chosen, and the next one moved the observer instead (24 Dec, review).
+    const stroke = hold.mode === "turn" && (hold.paired || hold.start.distanceTo(event.anchor.position) > EMPTY_TAP_METRES);
+    if (tap && kind === "pinch" && !stroke) tapOn(hold);
     return;
   }
   if (event.cancelled) return;
   const lingering = holds.get(event.handedness);
   if (lingering?.releasedAt !== undefined && (lingering.kind ?? "pinch") === kind) {
     lingering.releasedAt = undefined; // The same pinch, back: carry on, from where the hand is now.
-    if (lingering.anchor !== event.anchor) {
-      lingering.anchor = event.anchor; // The hand came back as a new source.
-      lingering.last.copy(event.anchor.position);
-      lingering.smooth.copy(event.anchor.position);
-    }
+    lingering.anchor = event.anchor; // The hand may have come back as a new source.
+    resumeHold(lingering);
     return;
   }
   if (holds.has(event.handedness)) return; // Trigger and grip of one controller: the first wins.
@@ -1390,7 +1503,7 @@ function onXrAction(event: VrInputAction): void {
     const [otherHand, otherHold] = other;
     if (otherHold.mode !== "turn") {
       const openedByIt = (otherHold.mode === "satellite" || otherHold.mode === "module" || otherHold.mode === "dock") && screenHeldBy === otherHand;
-      if (openedByIt && performance.now() - otherHold.at < 1500) closeSatellite();
+      if (openedByIt && performance.now() - otherHold.at < 1500) { closeSatellite(); selected = otherHold.before ?? null; }
       otherHold.mode = "turn";
       otherHold.target = undefined;
       otherHold.last.copy(otherHold.anchor.position);
@@ -1399,8 +1512,9 @@ function onXrAction(event: VrInputAction): void {
   }
   holds.set(event.handedness, {
     ...aim, anchor: event.anchor, start: event.anchor.position.clone(), last: event.anchor.position.clone(),
-    smooth: event.anchor.position.clone(), at: performance.now(), kind, point: aim.position?.clone(),
+    smooth: event.anchor.position.clone(), at: performance.now(), kind, point: aim.position?.clone(), before: selected, paired: !!other,
   });
+  if (other) other[1].paired = true;
   pressOn(aim, event.handedness);
   pinches += 1;
   lastPinchHand = event.handedness;
@@ -1418,7 +1532,7 @@ function pressOn(aim: AimResult, by: XRHandedness | "api"): void {
   const cardId = aim.mode === "satellite" || aim.mode === "dock" ? aim.target : aim.mode === "module" && aim.target ? `module:${aim.target}` : null;
   if (cardId) selected = { kind: "station", id: cardId };
   if (cardId && screen.shown() === cardId) closeSatellite();
-  else if (aim.mode === "dock" && aim.target === "dock") focusDock(); // From afar: go to the dock.
+  else if (aim.mode === "dock" && aim.target === "dock") { if (by === "api") focusDock(); } // From afar: go to the dock (a hand, once it lets go: tapOn).
   else if (aim.mode === "dock" && aim.target) openDockItem(aim.target, by);
   else if (aim.mode === "table" && aim.target?.startsWith("table:")) {
     const id = aim.target.slice(6) as TableModelId;
@@ -1437,6 +1551,8 @@ function tapOn(hold: Pick<AimResult, "mode" | "target">): void {
   // closes the card, as does a tap on its own subject.
   // With no card open, it lets go of what was chosen: one hand then moves the observer.
   if (hold.mode === "turn") { if (screen.shown()) closeSatellite(); else selected = null; }
+  if (hold.mode === "module" && hold.target && screen.shown() === `module:${hold.target}`) approachMachine(hold.target);
+  if (hold.mode === "dock" && hold.target === "dock") focusDock();
   if (hold.mode === "earth" || hold.mode === "station" || hold.mode === "iss" || hold.mode === "home") selected = { kind: hold.mode };
   if (hold.mode === "station" && nav.dive(stationCentre)) openStationCard("api");
   if (hold.mode === "button" && hold.target) pressNavButton(hold.target as NavButton["id"]);
@@ -1597,6 +1713,11 @@ const xrSession = new VrSessionController({
   },
   onStarted: (session) => {
     meter.reset();
+    holds.clear();
+    closeSatellite(); // A card left open last time covered the arrival.
+    chairYaw = 0;
+    // The headset's own recentring: the table and the panel turn to the new front, like on sitting down.
+    renderer.xr.getReferenceSpace()?.addEventListener("reset", () => { holds.clear(); seatedFor = 0; });
     restartIntro();
     xrInput.setActive(session.visibilityState === "visible");
   },
@@ -1606,7 +1727,9 @@ const xrSession = new VrSessionController({
     meter.reset();
     hands = 0;
     controllers = 0;
-    resize();
+    holds.clear();
+    // Once three has let go of the session too: until then the page kept the headset's projection.
+    window.setTimeout(resize, 0);
   },
 });
 
@@ -1811,7 +1934,7 @@ function sideGain(): number {
  * What is chosen, for one hand to turn round: the subject of the last jump, or the thing last picked or
  * grabbed. Flying with both hands leaves it chosen. Null at the seat, or after a tap on empty space.
  */
-let selected: { kind: FlightSubject; id?: string } | null = null;
+let selected: Chosen = null;
 function selectedPoint(): Vector3 | null {
   if (!selected) return null;
   refreshNavTargets();
@@ -1956,7 +2079,7 @@ function chooseFlightCentre(): void {
   flying &&= !!at;
   if (!flying || !at) return;
   lookedAt.copy(at).add(pivotOffset);
-  flightAway = Math.max(0, rig.position.distanceTo(lookedAt) - (focus === "earth" ? EARTH_RADIUS : 0));
+  flightAway = Math.max(0, rig.position.distanceTo(lookedAt) - (focus === "earth" ? EARTH_RADIUS : lookedAt.distanceTo(MOON_CENTRE) < 0.01 ? MOON_RADIUS : 0));
 }
 function navigateWithBoth(left: Hold, right: Hold, precision: number): void {
   const now = pairMotion(left.last, right.last, left.smooth, right.smooth, headPoint);
@@ -1991,8 +2114,15 @@ function travel(now: PairMotion, precision: number): void {
   const across = Math.max(MOVE_GAIN_MIN, flightAway * MOVE_GAIN_PER_METRE);
   moveDelta.copy(now.right).multiplyScalar(now.side).setY(now.rise).applyQuaternion(rig.quaternion).multiplyScalar(-across);
   moveDelta.addScaledVector(camera.getWorldDirection(gazeAlong), now.pull * Math.max(FLY_GAIN_MIN, flightAway * FLY_GAIN));
-  slidePivot(moveDelta, precision, FLY_LIMIT_METRES);
+  // Into a globe, the eye stops at its surface and slides along it. What it turns about used to go on
+  // through, and threw the eye out on the far side.
+  const steps = 8;
+  moveDelta.multiplyScalar(precision / steps);
+  flightEye.copy(rig.position);
+  for (let step = 0; step < steps; step += 1) nav.keepClear(flightEye.add(moveDelta));
+  slidePivot(flightEye.sub(rig.position), 1, FLY_LIMIT_METRES);
 }
+const flightEye = new Vector3();
 /** Hands made up by the page's API (smokes, desktop): each slides from one point to another. */
 type MadeUpHand = { anchor: Group; from: Vector3; to: Vector3; elapsed: number; seconds: number };
 const madeUpHands = new Map<XRHandedness, MadeUpHand>();
@@ -2012,6 +2142,12 @@ function moveMadeUpHands(seconds: number): void {
     madeUpHands.delete(handedness);
     holds.delete(handedness);
   }
+}
+/** The hand is back: its gesture goes on from here, as if it had not moved meanwhile. */
+function resumeHold(hold: Hold): void {
+  hold.smooth.copy(hold.anchor.position);
+  hold.last.copy(hold.smooth);
+  hold.seen = hold.anchor.position.clone();
 }
 function applyHolds(seconds: number): void {
   // A hand that turns its palm to the eyes mid-pinch is going for the system menu: let go.
@@ -2034,7 +2170,14 @@ function applyHolds(seconds: number): void {
     }
   }
   const follow = 1 - Math.exp(-seconds / SMOOTH_SECONDS);
-  for (const hold of holds.values()) {
+  let waiting = false;
+  for (const [handedness, hold] of holds) {
+    // Let go, or out of the headset's sight: a hand that drops or comes back elsewhere moves nothing.
+    const lost = (xrInput.slots.find((entry) => entry.source?.handedness === handedness)?.pinchLostFor ?? 0) > 0;
+    if (hold.releasedAt !== undefined || lost) { waiting = true; continue; }
+    hold.seen ??= hold.anchor.position.clone();
+    if (hold.seen.distanceTo(hold.anchor.position) > Math.max(0.05, HAND_LEAP * seconds)) resumeHold(hold);
+    hold.seen.copy(hold.anchor.position);
     hold.smooth.lerp(hold.anchor.position, follow);
     // A maquette held and pulled toward oneself (8 cm): dive into it (V3D-C5).
     if (hold.mode === "table" && hold.target?.startsWith("table:") && reach(hold.start) - reach(hold.smooth) > 0.08) {
@@ -2058,8 +2201,8 @@ function applyHolds(seconds: number): void {
   if (!both) twoHands = null;
   else left.begun = right.begun = false; // The hand that stays takes its own centre again.
   const role = handRole(both, !!selected);
-  if (nav.moving()) {
-    // A jump is under way: the hands wait.
+  if (nav.moving() || (both && waiting)) {
+    // A jump is under way, or one of the two hands is away: the hands wait.
   } else if (both) {
     navigateWithBoth(left, right, Math.max(precisionOf(left), precisionOf(right)));
   } else {
@@ -2100,25 +2243,28 @@ function frame(time: number, xrFrame?: XRFrame): void {
   orbit.updateMatrixWorld(true);
   station.group.getWorldPosition(stationCentre);
   // The pivot a grab or a move chose stays until the view changes subject or jumps.
-  if (nav.focus() !== pivotFocus || nav.moving()) pivotOffset.set(0, 0, 0);
+  if (nav.focus() !== pivotFocus || (nav.moving() && !nav.approaching())) pivotOffset.set(0, 0, 0);
   // A jump chooses its subject; the seat, and the Earth and Moon together, choose nothing.
-  if (nav.moving()) {
+  if (nav.moving() && !nav.approaching()) {
     const kind = nav.focus();
     selected = nav.home() || kind === "system" ? null : { kind };
   }
   pivotFocus = nav.focus();
-  if (dockFramePending && nav.focus() === "station" && !nav.moving()) frameDock();
   // 24 Dec: "a slightly plunging view, raised, so that I don't see all the bottom of the clock but
   // very well its top trigger point and the 3D beauty of the station". The view aims above the
   // fleet's centre, toward the hand at noon, and looks down on it (STATION_VIEW.lift).
   navCentre.copy(fleetAim()).add(pivotOffset);
   // On a screen the camera looks at what the view turns about (the dock, a machine), not always the fleet's centre.
   stationPoint.copy(navCentre);
+  // Every frame: once a second, the eye that follows it hopped along with everything else in view.
+  iss.move(now().getTime(), orientation);
   refreshNavTargets();
   refreshNavButtons();
+  navInputs.chairYaw = chairHeading(seconds);
   const pose = nav.update(seconds, navInputs);
   rig.position.copy(pose.position);
   rig.quaternion.copy(pose.turn);
+  if (pose.moving && pose.entry === null && pose.fade > 0.55) bringPanel();
   camera.up.set(0, 1, 0).applyQuaternion(rig.quaternion); // On a screen, over a pole too.
   if (!renderer.xr.isPresenting) {
     // On a screen: a step back on the Moon at home, otherwise straight at the focus.
@@ -2176,6 +2322,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
       else {
         const heading = Math.atan2(-seatGaze.x, -seatGaze.z);
         table.face(heading, viewerPoint);
+        chairYaw = heading;
         placePanel(heading, viewerPoint); // The rig sits at the origin, unturned: the same frame.
       }
     }
@@ -2193,12 +2340,12 @@ function frame(time: number, xrFrame?: XRFrame): void {
     // "I have to turn my head very far to see it" (and picking another pod seemed to do nothing).
     // The fixed place is for the overview only; once the view has moved in, the fiche opens near
     // the eye, beside its subject, like everywhere else.
-    if (nav.focus() === "station" && !shown.startsWith("dock") && pivotOffset.lengthSq() < 0.01) {
+    if (nav.focus() === "station" && !shown.startsWith("dock") && shown !== "help" && shown !== "legend" && pivotOffset.lengthSq() < 0.01) {
       cardRight.set(1, 0, 0).applyQuaternion(camera.getWorldQuaternion(cardQuaternion));
-      cardRight.y = 0;
-      if (cardRight.lengthSq() < 1e-6) cardRight.set(1, 0, 0);
-      pinAt = stationCentre.clone().addScaledVector(cardRight.normalize(), CARD_RIGHT);
-      pinAt.y += CARD_ABOVE;
+      // The observer's own up, not the scene's: over the pole, the card slid off to the edge.
+      cardRight.addScaledVector(camera.up, -cardRight.dot(camera.up));
+      if (cardRight.lengthSq() < 1e-6) cardRight.set(1, 0, 0).applyQuaternion(rig.quaternion);
+      pinAt = stationCentre.clone().addScaledVector(cardRight.normalize(), CARD_RIGHT).addScaledVector(camera.up, CARD_ABOVE);
     }
     if (subject) screen.place(subject, camera, pinAt, nav.moving()); else closeSatellite();
   }
@@ -2227,6 +2374,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
     applyLive(); // Freshness changes with the clock, even without a new read.
     applyGpu();
     applyOrbits();
+    ageInventory();
     applyDock();
     renderTwin(); // The sentence waits its minute; the ribbon follows the data.
     // Ninth headset test: selected, the ISS shows its way ahead and its track over the ground.
@@ -2235,7 +2383,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
     iss.setHomePass(pass && { riseMs: pass.rise.atMs, topMs: pass.top.atMs, setMs: pass.set.atMs, ...HOME, label: passLabel(pass) });
     iss.update(now().getTime(), orientation);
     iss.setTagVisible(nav.focus() !== "iss"); // Up close, its card says it all.
-    if (screen.shown() === "iss") screen.openCard("iss", issCard()); // It moves 7.7 km each second.
+    refreshCard();
   }
 
   panelTimer -= seconds;
