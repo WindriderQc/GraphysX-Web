@@ -23,10 +23,26 @@
 // in the next run fails at once, which reads exactly like a catastrophic regression and is
 // not one. Registering the browser here means it closes on the way out no matter which exit
 // the script takes.
+//
+// ## The launch arguments
+//
+// There is no GPU in a smoke: WebGL is SwiftShader. A freshly launched headless Chromium still
+// starts its first renderer in GPU compositing and falls back to software compositing a few
+// milliseconds later. That switch drops the renderer's GPU channel, and a WebGL context created
+// just before it is lost, then restored about one second later. Whatever the page built in
+// that window (compiled programs, uploaded textures) has to be built again.
+//
+// Measured through `launchSmokeBrowser`, 2026-12-24: the first context of a new browser was
+// lost in 8 launches of 8, 8 to 14 ms after it was created. `--disable-gpu-compositing` starts
+// the browser in the mode it ends up in anyway: 0 of 8. It does not change frame cost.
+//
+// A smoke that passes its own `args` replaces these and owns its launch.
 
 import { chromium } from "playwright";
 
 export const SMOKE_TIMEOUT = Number(process.env.SMOKE_TIMEOUT || 45000);
+
+const SMOKE_BROWSER_ARGS = ["--no-sandbox", "--disable-gpu-compositing"];
 
 /**
  * Applies the shared deadline to a page, covering the explicit waits in the smokes and any
@@ -101,7 +117,7 @@ export async function launchSmokeBrowser(options = {}) {
   const browser = await chromium.launch({
     executablePath: process.env.SMOKE_CHROMIUM || undefined,
     headless: true,
-    args: ["--no-sandbox"],
+    args: [...SMOKE_BROWSER_ARGS],
     ...options,
   });
   open.add(browser);
@@ -120,7 +136,7 @@ export async function launchPersistentSmokeContext(userDataDir, options = {}) {
   const context = await chromium.launchPersistentContext(userDataDir, {
     executablePath: process.env.SMOKE_CHROMIUM || undefined,
     headless: true,
-    args: ["--no-sandbox"],
+    args: [...SMOKE_BROWSER_ARGS],
     ...options,
   });
   open.add(context);
