@@ -4,7 +4,8 @@
  *
  * - The dock: a number, the decisions waiting for you, and its arm at work or at rest.
  * - The station: the three machines, their halos, how many reactors are lit, failed jobs.
- * - The house and the city: their places, « pas encore construite », with no made-up data.
+ * - The house: its walls and most pressing lanterns once it is read. The city, and the house until then:
+ *   their places, « pas encore construite », with nothing invented.
  * - The ribbon along the front edge: at most seven decisions, verb, object, age, in Core's order
  *   (it is the sas: the same list).
  * Simplified models, not the scenes; a handful of draw calls. It lights up, model by model, with
@@ -12,7 +13,7 @@
  */
 import {
   AdditiveBlending, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, Line, LineBasicMaterial,
-  Mesh, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, BoxGeometry, PlaneGeometry, RingGeometry, SRGBColorSpace, TorusGeometry, Vector3, type Material,
+  Mesh, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, BoxGeometry, PlaneGeometry, RingGeometry, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3, type Material,
 } from "three";
 import { DOCK_LOOK, type RibbonEntry } from "./dock-data";
 
@@ -21,6 +22,8 @@ export type TableTarget = { id: string; kind: "model" | "ribbon"; name: string; 
 export type TableReadings = {
   dock: { waiting: number | null; armBusy: boolean | null; demo: boolean; stale: boolean };
   station: { halos: (string | null)[]; reactorsLit: number; reactors: number; failed: number | null; demo: boolean };
+  /** The house on the Earth: null while nothing was read. The lanterns' colours, the most pressing first. */
+  house: { words: string; stale: boolean; lanterns: string[] } | null;
   ribbon: RibbonEntry[];
 };
 
@@ -160,12 +163,34 @@ export function createStationTable(): StationTable {
   stationModel.body.add(stationNumber.mesh);
 
   // The house and the city: their places, announced, nothing invented.
+  let sketch: Mesh | null = null;
   for (const id of ["house", "city"] as const) {
     const model = models.get(id) as Model;
     const shape = new Mesh(id === "house" ? keep(new OctahedronGeometry(0.045, 0)) : keep(new BoxGeometry(0.09, 0.07, 0.09)), futureMaterial);
     shape.position.y = 0.06;
     model.body.add(shape);
+    if (id === "house") sketch = shape;
   }
+  // The house once it is read: roof off, as over home, with its three most pressing lanterns.
+  const houseModel = models.get("house") as Model;
+  const houseBody = new Group();
+  houseBody.visible = false;
+  const houseWall = own(new MeshBasicMaterial({ color: "#8d99b0" }));
+  const houseFloor = new Mesh(keep(new BoxGeometry(0.13, 0.008, 0.1)), own(new MeshBasicMaterial({ color: "#6b5644" })));
+  houseFloor.position.y = 0.02;
+  houseBody.add(houseFloor);
+  for (const [x, z, w, d] of [[0, -0.05, 0.134, 0.005], [-0.065, 0, 0.005, 0.1], [0.065, 0, 0.005, 0.1], [-0.042, 0.05, 0.05, 0.005], [0.042, 0.05, 0.05, 0.005], [0, -0.015, 0.004, 0.07]] as const) {
+    const wall = new Mesh(keep(new BoxGeometry(w, 0.032, d)), houseWall);
+    wall.position.set(x, 0.036, z);
+    houseBody.add(wall);
+  }
+  const houseLanterns = [-0.035, 0, 0.035].map((x) => {
+    const lantern = new Mesh(keep(new SphereGeometry(0.008, 12, 8)), own(new MeshBasicMaterial({ color: "#48505f" })));
+    lantern.position.set(x, 0.045, 0.078);
+    houseBody.add(lantern);
+    return lantern;
+  });
+  houseModel.body.add(houseBody);
 
   // ---- the ribbon along the front edge
   // It hangs on the front edge, turned up toward the eyes, clear of the maquettes' name plates.
@@ -249,7 +274,15 @@ export function createStationTable(): StationTable {
       bigNumber(stationNumber, `${station.reactorsLit}/${station.reactors}`, "GPU mesurés", station.reactorsLit === 0 ? grey : station.reactorsLit < station.reactors ? DOCK_LOOK.review.colour : "#7fe0c4");
       const jobs = station.failed === null ? "tâches non lues" : station.failed === 0 ? "aucune tâche en échec" : `${station.failed} tâche${station.failed > 1 ? "s" : ""} en échec`;
       plateText(stationModel, `${station.demo ? "Démo · " : ""}${jobs}`, station.failed ? "#ff9aa8" : "#9fb0cc");
-      plateText(models.get("house") as Model, "pas encore construite", grey);
+      const { house } = next;
+      houseBody.visible = !!house;
+      if (sketch) sketch.visible = !house;
+      houseLanterns.forEach((lantern, index) => {
+        const colour = house?.lanterns[index];
+        lantern.visible = !!colour;
+        if (colour) (lantern.material as MeshBasicMaterial).color.set(colour);
+      });
+      plateText(houseModel, house ? house.words : "pas encore construite", house && !house.stale ? "#9fb0cc" : grey);
       plateText(models.get("city") as Model, "pas encore construite", grey);
       ribbonEntries = next.ribbon.slice(0, RIBBON_ROWS);
       paintPlane(ribbon, (context, width, height) => {
@@ -303,7 +336,7 @@ export function createStationTable(): StationTable {
       const list: TableTarget[] = [];
       for (const model of models.values()) {
         if (!model.root.visible) continue;
-        list.push({ id: `table:${model.id}`, kind: "model", name: `${model.name}${model.id === "house" || model.id === "city" ? " · pas encore construite" : ""}`,
+        list.push({ id: `table:${model.id}`, kind: "model", name: `${model.name}${model.id === "city" || (model.id === "house" && !readings?.house) ? " · pas encore construite" : ""}`,
           position: model.root.localToWorld(new Vector3(0, 0.08, 0)), size: 0.12 * MODEL_SCALE * (1 + model.liftAmount) });
       }
       if (ribbon.mesh.visible) {
@@ -317,7 +350,7 @@ export function createStationTable(): StationTable {
       return list;
     },
     lift(id) {
-      if (id === "house" || id === "city") return false; // Nothing to lift yet.
+      if (id === "city" || (id === "house" && !readings?.house)) return false; // Nothing to lift yet.
       liftedId = id;
       return true;
     },
@@ -330,6 +363,7 @@ export function createStationTable(): StationTable {
       visible: group.visible, lifted: liftedId, ribbon: ribbonEntries.map((entry) => entry.text),
       models: [...models.values()].map((model) => ({ id: model.id, shown: model.root.visible })),
       dock: readings?.dock ?? null,
+      house: readings?.house ?? null,
     }),
     dispose() {
       for (const geometry of geometries) geometry.dispose();

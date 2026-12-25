@@ -770,6 +770,31 @@ try {
   out.table = await page.evaluate(() => window.graphysxStation.state().table);
   out.dock = await page.evaluate(() => window.graphysxStation.state().dock);
 
+  // V3D-F1: the house on the Earth, made up. Announced on the table, opened close by, a title only on
+  // the card of what was pinched, and every object reached by a ray from where the view arrives.
+  assert.match(seat.table.house.words, /^Démo · 1 en retard$/);
+  assert.equal(seat.house.visible, false, "from the seat, home is only a light");
+  await page.keyboard.press("3");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => { const state = window.graphysxStation.state(); return state.nav.focus === "home" && !state.nav.moving && state.house.open === 1; }, null, { timeout: SMOKE_TIMEOUT });
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), "house");
+  await page.evaluate(() => window.graphysxStation.closeSatellite());
+  const houseMissed = await page.evaluate(() => {
+    const station = window.graphysxStation, { eye } = station.state();
+    return station.houseTargets().filter((target) => station.aim(eye, target.position.map((value, axis) => value - eye[axis])).target !== target.id).map((target) => target.id);
+  });
+  assert.deepEqual(houseMissed, []);
+  assert.doesNotMatch(await page.evaluate(() => document.getElementById("dock-twin").textContent), /Renouveler le permis/, "no title before its card opens");
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(ART, "station-house.png") });
+  await page.evaluate(() => document.querySelector('#house-objects button[data-id="house:action:demo-2"]').click());
+  assert.match(await page.evaluate(() => document.getElementById("dock-card").textContent), /Renouveler le permis.*Bientôt · Papiers/s);
+  await page.screenshot({ path: path.join(ART, "station-house-card.png") });
+  assert.equal(await page.evaluate(() => window.graphysxStation.setHouseState(null)), true, "silence keeps the last reading");
+  assert.equal(await page.evaluate(() => window.graphysxStation.setHouseState({ observedAt: "hier" })), false, "a broken reading is refused");
+  await page.evaluate(() => window.graphysxStation.surface());
+  await page.waitForFunction(() => { const state = window.graphysxStation.state(); return state.nav.home && !state.nav.moving && !state.house.visible; }, null, { timeout: SMOKE_TIMEOUT });
+
   // NVR-B2: the Core page gets its ISS from the local feed, with no public TLE request.
   const [, tle1, tle2] = ISS_TLE.split("\n");
   const feed = "/api/data-toolbox/live-data/satellites/latest?limit=100";
@@ -789,6 +814,15 @@ try {
     executors: { checkedAt: "2026-12-20T23:29:59.000Z", executors: [{ id: "ugalien-opencode", label: "UGAlien", capacity: 1, enabled: true, acceptNewWork: true }] },
   };
   await page.route(`${origin}/owner/work/data/dock`, (route) => route.fulfill({ json: dockAnswer }));
+  // V3D-F1: the house, from the same cockpit; a plan wider than the demo's, one source Core could not read.
+  const houseAnswer = {
+    state: "read", observedAt: new Date().toISOString(), approximate: true,
+    boxes: [{ position: [0, 0, 0], size: [14, 0.1, 6], color: "#445566" }], rooms: [{ id: "piece", label: "Pièce", position: [0, 2, 0] }],
+    devices: [{ id: "prise", label: "Prise", kind: "switch", state: "on", reading: "41,3 W", reportedAt: new Date().toISOString(), roomId: "piece", position: [-4, 1, -2] }],
+    actions: [{ id: "0001", title: "Titre privé", category: "Courriel", dueAt: "2026-10-01T04:00:00.000Z", recheck: true, source: null }],
+    moreActions: false, mailbox: 12, day: null,
+  };
+  await page.route(`${origin}/owner/work/data/house`, (route) => route.fulfill({ json: houseAnswer }));
   await page.goto(`${BASE}station.html?live=core&at=2026-12-20T23:30:00Z`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => !!window.graphysxStation?.state().iss.world);
   await page.waitForFunction(() => window.graphysxStation.state().dock.status === "available", null, { timeout: SMOKE_TIMEOUT });
@@ -801,6 +835,12 @@ try {
   assert.equal(await page.evaluate(() => window.graphysxStation.setDockState({ state: "unavailable", reason: "timeout" })), false);
   assert.equal(await page.evaluate(() => window.graphysxStation.setDockState(null)), true);
   assert.equal(await page.evaluate(() => window.graphysxStation.state().dock.status), "available", "silence keeps the last reading until it expires");
+  await page.waitForFunction(() => window.graphysxStation.state().house.status === "available", null, { timeout: SMOKE_TIMEOUT });
+  const liveHouse = await page.evaluate(() => ({ house: window.graphysxStation.state().house, table: window.graphysxStation.state().table.house, text: document.getElementById("house-twin").textContent }));
+  assert.deepEqual([liveHouse.house.demo, liveHouse.house.mailbox, liveHouse.house.lanterns], [false, 12, ["recheck"]]);
+  assert.equal(liveHouse.table.words, "1 action", "an old date is not late");
+  assert.match(liveHouse.text, /1 action · 12 à trier · 1 appareil allumé/);
+  assert.doesNotMatch(liveHouse.text, /Titre privé/);
   out.liveDock = liveDock;
   out.coreIss = await page.evaluate(() => window.graphysxStation.state().iss);
   assert.equal(out.coreIss.epoch, issNow.epoch);
