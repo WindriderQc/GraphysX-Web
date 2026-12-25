@@ -114,6 +114,21 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
   `diveModel()`, `tableTargets()`; `state().dock` and `state().table`.
 - Never from the headset: merge, deploy, protected changes. The fiche shows Core's path only.
 
+## The house on the Earth (lot V3D-F1, demo data only)
+
+`house-data.ts` (reading and words, pure), `house-model.ts` (the doll's house), `house-demo.ts` (made up, `?demo=1`).
+
+- It floats over home's light, roof off, its north to the north, and opens as the eye comes within 16 m. Without data
+  nothing changes: home stays a light and the table says « pas encore construite ».
+- Lanterns at the door are the accepted personal actions, the most pressing first: late (red, falters), within a day
+  (amber), later or undated (unlit). The mailbox is one number. The ring is home's day: midnight to the north,
+  events as arcs, the needle is now. Devices: lit, dark, or a grey ring when silent for a day.
+- « Maison » lands upright on home's ground, from the south (`stance` in `station-nav.ts`): the globe leans home by
+  another angle at every hour. Any other jump levels the view again.
+- Privacy: categories and counts at a glance; a title only on the card of what was opened, on the page as in the
+  headset. The owner's real plan and data never enter this public repository.
+- Still to come: Core's projection (one same-origin route answering what `parseHouse` reads), then the station's poll.
+
 ## Interaction (hands; controllers and keyboard also work)
 
 | Gesture | Effect |

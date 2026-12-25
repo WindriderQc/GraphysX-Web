@@ -770,6 +770,31 @@ try {
   out.table = await page.evaluate(() => window.graphysxStation.state().table);
   out.dock = await page.evaluate(() => window.graphysxStation.state().dock);
 
+  // V3D-F1: the house on the Earth, made up. Announced on the table, opened close by, a title only on
+  // the card of what was pinched, and every object reached by a ray from where the view arrives.
+  assert.match(seat.table.house.words, /^Démo · 1 en retard$/);
+  assert.equal(seat.house.visible, false, "from the seat, home is only a light");
+  await page.keyboard.press("3");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => { const state = window.graphysxStation.state(); return state.nav.focus === "home" && !state.nav.moving && state.house.open === 1; }, null, { timeout: SMOKE_TIMEOUT });
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), "house");
+  await page.evaluate(() => window.graphysxStation.closeSatellite());
+  const houseMissed = await page.evaluate(() => {
+    const station = window.graphysxStation, { eye } = station.state();
+    return station.houseTargets().filter((target) => station.aim(eye, target.position.map((value, axis) => value - eye[axis])).target !== target.id).map((target) => target.id);
+  });
+  assert.deepEqual(houseMissed, []);
+  assert.doesNotMatch(await page.evaluate(() => document.getElementById("dock-twin").textContent), /Renouveler le permis/, "no title before its card opens");
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(ART, "station-house.png") });
+  await page.evaluate(() => document.querySelector('#house-objects button[data-id="house:action:demo-2"]').click());
+  assert.match(await page.evaluate(() => document.getElementById("dock-card").textContent), /Renouveler le permis.*Bientôt · Papiers/s);
+  await page.screenshot({ path: path.join(ART, "station-house-card.png") });
+  assert.equal(await page.evaluate(() => window.graphysxStation.setHouseState(null)), true, "silence keeps the last reading");
+  assert.equal(await page.evaluate(() => window.graphysxStation.setHouseState({ observedAt: "hier" })), false, "a broken reading is refused");
+  await page.evaluate(() => window.graphysxStation.surface());
+  await page.waitForFunction(() => { const state = window.graphysxStation.state(); return state.nav.home && !state.nav.moving && !state.house.visible; }, null, { timeout: SMOKE_TIMEOUT });
+
   // NVR-B2: the Core page gets its ISS from the local feed, with no public TLE request.
   const [, tle1, tle2] = ISS_TLE.split("\n");
   const feed = "/api/data-toolbox/live-data/satellites/latest?limit=100";
