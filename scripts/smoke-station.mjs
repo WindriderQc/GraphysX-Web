@@ -198,7 +198,7 @@ try {
     { id: "operations:gmail-triage", name: "Tri des courriels", scope: "host", hostId: "ugfrank", cadenceSeconds: 3600, observed: true, lastRunAt: generatedAt, lastResult: "success", nextRunAt: expiresAt },
     { id: "ugalien:probe", name: "Sonde", scope: "host", hostId: "ugalien", cadenceSeconds: 60, observed: true, lastRunAt: generatedAt, lastResult: "failure", nextRunAt: null },
     { id: "ugbrutal:copies", name: "Copies", scope: "host", hostId: "ugbrutal", cadenceSeconds: 86400, observed: false, lastRunAt: null, lastResult: "missed", nextRunAt: null },
-    { id: "operations:backup", name: "Sauvegarde", scope: "fleet", hostId: null, cadenceSeconds: 86400, observed: true, lastRunAt: generatedAt, lastResult: "success", nextRunAt: new Date(Date.parse(generatedAt) + 3 * 86_400_000).toISOString() },
+    { id: "operations:backup", name: "Sauvegarde", scope: "fleet", hostId: null, cadenceSeconds: 86400, observed: true, lastRunAt: new Date(Date.parse(generatedAt) - 2.5 * 86_400_000).toISOString(), lastResult: "success", nextRunAt: new Date(Date.parse(generatedAt) + 0.5 * 86_400_000).toISOString() },
     { id: "operations:weekly", name: "Revue", scope: "fleet", hostId: null, cadenceSeconds: 604800, observed: false, lastRunAt: null, lastResult: "unknown", nextRunAt: null },
     { id: "core:unknown", name: "Inconnu", scope: "fleet", hostId: null, cadenceSeconds: null, observed: false, lastRunAt: null, lastResult: "unknown", nextRunAt: null } ] } };
   assert.equal(await page.evaluate((value) => window.graphysxStation.setOrbitState(value), orbit), true);
@@ -209,7 +209,7 @@ try {
   assert.equal(sats.status, "available");
   assert.deepEqual(sats.byResult, { success: 2, failure: 1, missed: 1, unobserved: 2 }, "a missed run is not a job never seen (D1)");
   assert.equal(sats.flashing, 0, "a satellite seen for the first time does not flash");
-  assert.equal(sats.skipping, 1, "the daily backup next due in three days let two passes go by: its dashed ring shows");
+  assert.equal(sats.skipping, 1, "the daily backup, last run two and a half days ago, let two passes go by: its dashed ring shows");
   // D1: a newer run of a known job lights its satellite (Core lists a run once it has finished).
   const later = new Date(Date.parse(generatedAt) + 30_000).toISOString();
   const rerun = structuredClone(orbit);
@@ -239,14 +239,14 @@ try {
   assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), "module:ugfrank");
   assert.equal(await page.evaluate(() => window.graphysxStation.openModule("nope")), false);
   // Picking a machine brings the view to it, close enough that its district (its services) opens.
-  await page.waitForFunction(() => window.graphysxStation.state().station.districts.includes("ugfrank"), null, { timeout: SMOKE_TIMEOUT });
+  await page.waitForFunction(() => window.graphysxStation.state().station.districts.includes("ugfrank") && !window.graphysxStation.state().nav.moving, null, { timeout: SMOKE_TIMEOUT });
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(ART, "station-fiche.png") });
   await page.evaluate(() => window.graphysxStation.closeSatellite());
   assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), null);
   // devX is a pod of UGBrutal's district now, not a station: opening UGBrutal shows it.
   assert.equal(await page.evaluate(() => window.graphysxStation.openModule("ugbrutal")), true);
-  await page.waitForFunction(() => window.graphysxStation.state().station.districts.includes("ugbrutal"), null, { timeout: SMOKE_TIMEOUT });
+  await page.waitForFunction(() => window.graphysxStation.state().station.districts.includes("ugbrutal") && !window.graphysxStation.state().nav.moving, null, { timeout: SMOKE_TIMEOUT });
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(ART, "station-district-ugbrutal.png") });
   await page.evaluate(() => window.graphysxStation.closeSatellite());
@@ -268,7 +268,7 @@ try {
   assert.equal(await page.evaluate(() => window.graphysxStation.state().screen), "module:stack:ugbrutal/devx");
   await page.evaluate(() => window.graphysxStation.closeSatellite());
   assert.equal(await page.evaluate(() => window.graphysxStation.openModule("ugalien")), true);
-  await page.waitForFunction(() => window.graphysxStation.state().station.districts.includes("ugalien"), null, { timeout: SMOKE_TIMEOUT });
+  await page.waitForFunction(() => window.graphysxStation.state().station.districts.includes("ugalien") && !window.graphysxStation.state().nav.moving, null, { timeout: SMOKE_TIMEOUT });
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(ART, "station-district-inventory.png") });
   await page.evaluate(() => window.graphysxStation.closeSatellite());
@@ -645,7 +645,9 @@ try {
   // 24 Dec, live test: "x3, x3, x3, some orange, some grey, all on top of each other".
   {
     const berths = await page.evaluate(() => window.graphysxStation.dockTargets().filter((target) => target.kind === "convoy").map((target) => target.position));
-    assert.equal(berths.length, 5);
+    assert.equal(berths.length, 6, "five that wait, and the one plugged in");
+    assert.equal(await page.evaluate(() => window.graphysxStation.openDockItem("dock:live:demo-render")), true);
+    assert.match(await page.evaluate(() => document.getElementById("dock-card").textContent), /Rendu ArtX.*En cours/s);
     for (const [index, a] of berths.entries()) for (const b of berths.slice(index + 1)) assert.ok(Math.hypot(...a.map((value, axis) => value - b[axis])) > 0.2, `tankers apart ${a} ${b}`);
     assert.equal(await page.evaluate(() => window.graphysxStation.openDockItem("dock:convoy:demo-operator")), true);
     assert.match(await page.evaluate(() => document.getElementById("dock-card").textContent), /×3 · Créneau expiré.*Orange : il attend ton geste/s);

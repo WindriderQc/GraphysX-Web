@@ -244,7 +244,7 @@ export function createStationTable(): StationTable {
       bigNumber(dockNumber, waitingWords, dock.waiting === null ? "Core non lu" : dock.waiting === 1 ? "décision t'attend" : "décisions t'attendent", dockColour);
       sasMaterial.color.set(dockColour);
       arm.rotation.z = dock.armBusy ? 0 : 1.2;
-      plateText(dockModel, dock.waiting === null ? "Core non lu" : `${dock.demo ? "Démo · " : ""}${dock.armBusy ? "bras au travail" : "bras au repos"}${dock.stale ? " · périmé" : ""}`, dockColour);
+      plateText(dockModel, dock.waiting === null ? "Core non lu" : `${dock.demo ? "Démo · " : ""}${dock.armBusy === null ? "bras non lu" : dock.armBusy ? "bras au travail" : "bras au repos"}${dock.stale ? " · périmé" : ""}`, dockColour);
       station.halos.forEach((colour, index) => { if (haloMaterials[index]) haloMaterials[index].color.set(colour ?? grey); });
       bigNumber(stationNumber, `${station.reactorsLit}/${station.reactors}`, "GPU mesurés", station.reactorsLit === 0 ? grey : station.reactorsLit < station.reactors ? DOCK_LOOK.review.colour : "#7fe0c4");
       const jobs = station.failed === null ? "tâches non lues" : station.failed === 0 ? "aucune tâche en échec" : `${station.failed} tâche${station.failed > 1 ? "s" : ""} en échec`;
@@ -268,9 +268,9 @@ export function createStationTable(): StationTable {
         const cell = (width - 16) / RIBBON_ROWS;
         ribbonEntries.forEach((entry, index) => {
           const x = 8 + index * cell;
-          context.fillStyle = DOCK_LOOK[entry.tone].colour;
+          context.fillStyle = dock.stale ? DOCK_LOOK.stale.colour : DOCK_LOOK[entry.tone].colour;
           context.fillRect(x + 8, 18, 8, height - 36);
-          context.fillStyle = "#ffffff";
+          context.fillStyle = dock.stale ? "#aab3c5" : "#ffffff";
           context.textAlign = "left";
           context.font = "700 26px Inter, system-ui, sans-serif";
           context.fillText(entry.verb, x + 24, height * 0.32, cell - 30);
@@ -278,7 +278,7 @@ export function createStationTable(): StationTable {
           context.font = "500 24px Inter, system-ui, sans-serif";
           context.fillText(`${entry.object} · ${entry.age}`, x + 24, height * 0.7, cell - 30);
         });
-      }, ribbonEntries.map((entry) => entry.text).join("|") + `|${dock.waiting}`);
+      }, ribbonEntries.map((entry) => entry.text).join("|") + `|${dock.waiting}|${dock.stale}`);
     },
     tick(seconds, reveal, viewer) {
       const order: TableModelId[] = ["dock", "station", "house", "city"];

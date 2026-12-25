@@ -174,6 +174,7 @@ export function createDockTwin(api: DockTwinApi, options: { reducedMotion: boole
     return true;
   }
 
+  let shownCard = "";
   return {
     root,
     render(dock, status, targets, nowMs) {
@@ -220,6 +221,10 @@ export function createDockTwin(api: DockTwinApi, options: { reducedMotion: boole
       if (inside && focused) (objectsNode.querySelector(`button[data-id="${CSS.escape(focused)}"]`) as HTMLButtonElement | null)?.focus();
     },
     showCard(card, reference) {
+      // The same words again: nothing to redraw, and the keyboard's place on its link is kept.
+      const key = JSON.stringify([card, reference ?? null]);
+      if (key === shownCard) return;
+      shownCard = key;
       cardNode.replaceChildren();
       cardNode.hidden = !card;
       if (!card) return;

@@ -1,5 +1,6 @@
 import { BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, Vector3, type Camera } from "three";
 import { cadenceWords, relativeWords } from "./station-gestures";
+import { fitLines } from "./text-fit";
 import { clockTarget, machineShape, skippedPasses, type OrbitSatellite } from "./station-data";
 
 const UP = new Vector3(0, 1, 0);
@@ -33,7 +34,7 @@ export interface SatelliteScreen {
   mesh: Mesh;
   /** The satellite shown, or null when closed. */
   shown(): string | null;
-  open(satellite: OrbitSatellite, nowMs: number): void;
+  open(satellite: OrbitSatellite, nowMs: number, status: string): void;
   /** Any other card (a module's fiche), under its own id. */
   openCard(id: string, card: ScreenCard): void;
   close(): void;
@@ -66,6 +67,7 @@ export function createSatelliteScreen(): SatelliteScreen {
   mesh.renderOrder = 20;
   mesh.visible = false;
   let current: string | null = null;
+  let painted = "";
   const toCamera = new Vector3();
   const cameraPoint = new Vector3();
   const side = new Vector3();
@@ -93,16 +95,18 @@ export function createSatelliteScreen(): SatelliteScreen {
 
   const MACHINE_GLYPHS: Record<string, string> = { ugfrank: "■", ugalien: "◆", ugbrutal: "○", devx: "▲", fleet: "●" };
   // Passes let go by (the dashed ring round the satellite), said plainly: not a failure, a gap.
-  function skippedLine(satellite: OrbitSatellite): string[] {
-    const skipped = skippedPasses(satellite);
+  function skippedLine(satellite: OrbitSatellite, nowMs: number): string[] {
+    const skipped = skippedPasses(satellite, nowMs);
     return skipped ? [`${skipped} passage${skipped > 1 ? "s" : ""} sans exécution depuis le dernier`] : [];
   }
-  function satelliteCard(satellite: OrbitSatellite, nowMs: number): ScreenCard {
+  function satelliteCard(satellite: OrbitSatellite, nowMs: number, source: string): ScreenCard {
     // A missed run and a fenced job have no execution, but they are not "never seen" (D1).
     const named = satellite.observed || satellite.lastResult === "missed" || satellite.lastResult === "fenced";
     let [status, colour] = named ? RESULT_WORDS[satellite.lastResult] ?? RESULT_WORDS.unknown : ["Non observé", "#8e98ad"];
     // Ninth headset test: past its due time, a job keeps circling while Core confirms the run.
     if (satellite.observed && clockTarget(satellite, nowMs)?.pending) [status, colour] = ["En attente de confirmation", "#ffd27a"];
+    // Core went silent: what it last said stays, dated as old, never in the colour of a fresh success.
+    if (source !== "available") [status, colour] = [`Lecture ancienne · ${status}`, "#8e98ad"];
     // The machine's shape leads, the same shape the satellite, its moon and the machine's emblem wear.
     const where = `${MACHINE_GLYPHS[machineShape(satellite)]} ${satellite.scope === "fleet" ? "Toute la flotte" : satellite.hostId ?? "Machine inconnue"}`;
     return {
@@ -113,13 +117,16 @@ export function createSatelliteScreen(): SatelliteScreen {
         `${where} · ${cadenceWords(satellite.cadenceSeconds)}`,
         `Dernier passage : ${relativeWords(satellite.lastRunAt, nowMs)}`,
         `Prochain : ${relativeWords(satellite.nextRunAt, nowMs)}`,
-        ...skippedLine(satellite),
+        ...skippedLine(satellite, nowMs),
       ],
     };
   }
 
   function paint(card: ScreenCard): void {
-    if (!context) return;
+    // Rebuilt every second from the latest reading, drawn only when a word or a colour changed.
+    const key = JSON.stringify(card);
+    if (!context || key === painted) return;
+    painted = key;
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.fillStyle = "rgba(6, 12, 24, 0.88)";
     context.beginPath();
@@ -132,34 +139,42 @@ export function createSatelliteScreen(): SatelliteScreen {
     // Whole titles (seventh headset test): the type shrinks to fit the card instead of cutting.
     const room = canvas.width - 68;
     let size = 38;
+    const width = (text: string) => context.measureText(text).width;
     context.font = `600 ${size}px Inter, system-ui, sans-serif`;
-    while (size > 24 && context.measureText(card.title).width > room) {
+    while (size > 30 && width(card.title) > room) {
       size -= 2;
       context.font = `600 ${size}px Inter, system-ui, sans-serif`;
     }
-    context.fillText(card.title, 34, 70, room);
+    // Longer than a line at a readable size: two lines, then « … », never squeezed letters.
+    const title = fitLines(width, card.title, room, 2);
+    const top = title.length > 1 ? 54 : 70;
+    title.forEach((line, index) => context.fillText(line, 34, top + index * 36));
+    const below = title.length > 1 ? 12 : 0;
     context.fillStyle = card.colour;
     context.font = "600 30px Inter, system-ui, sans-serif";
-    context.fillText(card.status, 34, 120, room);
+    context.fillText(card.status, 34, 120 + below, room);
     context.fillStyle = "#b8c3da";
     context.font = "25px Inter, system-ui, sans-serif";
     // The last characters of a GPU reading carry the memory total and unit.
-    card.lines.slice(0, 6).forEach((line, index) => context.fillText(line, 34, 172 + index * 40, canvas.width - 68));
+    const pitch = below ? 37 : 40;
+    card.lines.slice(0, 6).forEach((line, index) => context.fillText(line, 34, 172 + below + index * pitch, room));
     texture.needsUpdate = true;
   }
 
   return {
     mesh,
     shown: () => current,
-    open(satellite, nowMs) {
+    open(satellite, nowMs, status) {
       current = satellite.id;
-      paint(satelliteCard(satellite, nowMs));
+      paint(satelliteCard(satellite, nowMs, status));
       mesh.visible = true;
+      leader.visible = true;
     },
     openCard(id, card) {
       current = id;
       paint(card);
       mesh.visible = true;
+      leader.visible = id !== "help" && id !== "legend"; // They speak of no object: no line to one.
     },
     close() {
       current = null;

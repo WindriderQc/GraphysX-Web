@@ -39,6 +39,55 @@ const COLOURS: Record<SatelliteLook, string> = {
 
 /** Machines whose jobs the clocks leave out. */
 const HIDDEN_HOSTS = new Set(["devx"]);
+/** Whether a job has its satellite: what the cards and the table count is what the eye can find. */
+export function shownOnClock(satellite: Pick<OrbitSatellite, "scope" | "hostId">): boolean {
+  return !(satellite.scope === "host" && !!satellite.hostId && HIDDEN_HOSTS.has(satellite.hostId));
+}
+
+/** Two satellites closer than this on their ring (radians) stand side by side instead of one in the other. */
+export const SIDE_BY_SIDE = 0.05;
+/**
+ * How far each of these places on one ring steps aside so that none hides another. 24 December, review:
+ * jobs of the same cadence and hour stood exactly on top of one another, 30 jobs in 25 places, the
+ * hidden ones out of reach. The order is the angle's, then the id's, so nobody changes sides.
+ */
+export function sideBySide(places: { id: string; angle: number }[], gap = SIDE_BY_SIDE): Map<string, number> {
+  const steps = new Map<string, number>();
+  const turn = Math.PI * 2;
+  const wrap = (angle: number) => ((angle % turn) + turn) % turn;
+  const row = places.map((place) => ({ id: place.id, angle: wrap(place.angle) }))
+    .sort((a, b) => Math.round(a.angle / 0.01) - Math.round(b.angle / 0.01) || a.id.localeCompare(b.id));
+  if (row.length < 2) { for (const place of row) steps.set(place.id, 0); return steps; }
+  // Start after the widest gap, so a group astride noon stays one group.
+  let start = 0;
+  let widest = -1;
+  row.forEach((place, index) => {
+    const before = row[(index + row.length - 1) % row.length];
+    const empty = wrap(place.angle - before.angle + 1e-9);
+    if (empty > widest) { widest = empty; start = index; }
+  });
+  const line = row.map((_, index) => {
+    const place = row[(start + index) % row.length];
+    return { id: place.id, angle: row[start].angle + wrap(place.angle - row[start].angle + 0.02) - 0.02 };
+  });
+  // Groups that touch once spread out become one, centred on their members' mean place.
+  let groups = line.map((place) => ({ members: [place], centre: place.angle }));
+  for (let merged = true; merged;) {
+    merged = false;
+    for (let index = 1; index < groups.length; index += 1) {
+      const [left, right] = [groups[index - 1], groups[index]];
+      if (right.centre - left.centre >= ((left.members.length + right.members.length) / 2) * gap - 1e-9) continue;
+      const members = [...left.members, ...right.members];
+      groups = [...groups.slice(0, index - 1), { members, centre: members.reduce((sum, place) => sum + place.angle, 0) / members.length }, ...groups.slice(index + 1)];
+      merged = true;
+      break;
+    }
+  }
+  for (const { members, centre } of groups) {
+    members.forEach((place, index) => steps.set(place.id, members.length === 1 ? 0 : centre + (index - (members.length - 1) / 2) * gap - place.angle));
+  }
+  return steps;
+}
 /**
  * The fleet's clock centre (model frame). 24 Dec: "the clock should frame, not smother": it hangs
  * behind the whole flotilla, so no ring passes in front of a station.
@@ -76,6 +125,8 @@ type Live = {
   /** When the scene first saw this job's latest run: its minute of light counts from here. */
   litAtMs: number | null;
   /** Where the satellite is drawn, in turns (never decreases; it eases toward its target). */
+  /** How far it stands aside of its exact place, so as not to hide another (radians). */
+  aside: number | null;
   shownTurns: number | null;
   /** The dashed ring shown while the job has let passes go by without running. */
   skipRing: Group;
@@ -297,7 +348,7 @@ export function createSatellites(stationRoot: Object3D): StationSatellites {
     return {
       satellite, clock: clock.key, pivot, orbit, body, material, panelMaterial,
       lastRunMs: satellite.lastRunAt ? Date.parse(satellite.lastRunAt) : null,
-      flash: 0, late: false, observedSeenMs: null, litAtMs: null, shownTurns: null, skipRing,
+      flash: 0, late: false, observedSeenMs: null, litAtMs: null, shownTurns: null, aside: null, skipRing,
     };
   }
 
@@ -314,7 +365,7 @@ export function createSatellites(stationRoot: Object3D): StationSatellites {
     colour.set(COLOURS[key]);
     entry.material.emissive.copy(colour);
     entry.material.wireframe = key === "unobserved" || key === "stale";
-    entry.skipRing.visible = viewStatus === "available" && (skippedPasses(satellite) ?? 0) > 0;
+    entry.skipRing.visible = viewStatus === "available" && (skippedPasses(satellite, clockNow) ?? 0) > 0;
   }
 
   return {
@@ -323,7 +374,7 @@ export function createSatellites(stationRoot: Object3D): StationSatellites {
       viewStatus = status;
       // Ninth headset test: devX is the development VM; its jobs rehearse what then runs on the
       // production hosts, so they are not shown (devX itself stays, docked to UGBrutal, no clock).
-      const satellites = incoming.filter((satellite) => !(satellite.scope === "host" && satellite.hostId && HIDDEN_HOSTS.has(satellite.hostId)));
+      const satellites = incoming.filter(shownOnClock);
       const ids = new Set(satellites.map((satellite) => satellite.id));
       for (const [id, entry] of live) if (!ids.has(id)) { remove(entry); live.delete(id); }
       for (const satellite of satellites) {
@@ -351,7 +402,8 @@ export function createSatellites(stationRoot: Object3D): StationSatellites {
         } else if (!existing && runMs !== null && clockNow - runMs < RUN_GLOW_MS) {
           entry.litAtMs = runMs;
         }
-        entry.lastRunMs = runMs;
+        // A source that comes back tells the same old run again: it is not a new one, and must not flash.
+        if (runMs !== null) entry.lastRunMs = runMs;
         entry.satellite = reading;
         paint(entry);
       }
@@ -402,6 +454,22 @@ export function createSatellites(stationRoot: Object3D): StationSatellites {
         row.sort((a, b) => a.entry.satellite.id.localeCompare(b.entry.satellite.id));
         const spread = row[0].clock.key === "fleet" ? 0.045 : 0.12;
         row.forEach((place, index) => { place.angle = Math.PI + (index - (row.length - 1) / 2) * spread; });
+      }
+      // Those due at the same minute stand side by side, easing aside so that nobody jumps.
+      const rows = new Map<string, Place[]>();
+      for (const place of places) {
+        if (place.docked || !place.entry.pivot.visible) continue;
+        const key = `${place.clock.key}|${place.ring}`;
+        rows.set(key, [...(rows.get(key) ?? []), place]);
+      }
+      for (const row of rows.values()) {
+        const steps = sideBySide(row.map((place) => ({ id: place.entry.satellite.id, angle: place.angle })));
+        for (const place of row) {
+          const goal = steps.get(place.entry.satellite.id) ?? 0;
+          const { entry } = place;
+          entry.aside = entry.aside === null ? goal : entry.aside + (goal - entry.aside) * Math.min(1, seconds * 1.5);
+          place.angle += entry.aside;
+        }
       }
       for (const place of places) {
         const { entry, clock } = place;

@@ -118,7 +118,7 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
 
 | Gesture | Effect |
 |---|---|
-| Pinch without moving, on an object | Its fiche (card facing the eye) |
+| Pinch without moving, on an object | Its fiche (card facing the eye) as the pinch lands; for a machine or the dock, the view flies up to it (two seconds) once the hand lets go, in front of its name. « Retour » and « Station » both leave it |
 | One hand (either), something chosen | Goes round it every way, over its poles and on, like a station in orbit: the thing stays where it is seen, no level horizon. A jump levels the view. Chosen = the subject of the last jump, or the thing last picked or grabbed; a flight leaves it chosen. Round the fleet, the way passes between it and the Moon: closer there, the fleet still in the middle |
 | One hand, nothing chosen (the seat, or after a pinch on empty space with no card open) | Moves the observer, as both hands do |
 | Two hands, pull both in or push both out | Flies ahead or back, where the eyes look, past things |
@@ -147,6 +147,19 @@ A pinch ends when the fingertips have really parted (`PinchHold` in `src/xr/vr-i
 than at their closest, for 0.1 s), not when the headset first says so, and it survives 0.4 s without
 tracking. The option is the station's only: the throwing games keep the headset's own release. In
 every VR page, the translucent hand stays whole while one or two joints are lost for up to 0.6 s.
+
+A hand moves nothing once it lets go, nor while the headset has lost it; it takes over again from where it
+comes back (`resumeHold`). A short stroke on empty space (over 2 cm) and any part of a two-hand gesture are never
+a tap: they neither close the card nor let go of what is chosen. A hand that holds the universe presses no
+button of the panel. A flight into the Earth or the Moon stops at the surface (`keepClear`).
+
+A jump brings its subject where the chair faces, not where the headset started (`chairHeading`: the head's
+heading over the last seconds, glances at the panel left out); the panel comes along when the chair has turned
+over 28 degrees. The headset's own recentring turns the table and the panel again.
+
+Open cards are told again every second from the latest reading, and turn grey when Core goes silent. The poll
+runs one round at a time, eight seconds at most a request; an inventory that stops coming keeps its pods and greys
+after two minutes.
 
 Wrist panel (right hand reach, `PANEL_AT (0.574, -0.07, -0.091)`, above the table and 81 degrees to its right): ← Retour · Station · Terre ·
 Légende · Aide. Fingertip poke; as the finger nears, the button swells and tints inside a lit frame and a ring under

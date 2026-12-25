@@ -37,7 +37,7 @@ function action(status: string, roll: number, at: string, id: string): DockActio
   if (status === "review" || status === "blocked") {
     return { code: "qualification_archived", actor: "none", attention: false, rank: 9, tone: "attention", label: "Qualification archived", detail: null, action: null, reference, lastEvidenceAt: at };
   }
-  if (status === "in_progress") return { code: "wait_worker", actor: "agent", attention: false, rank: 5, tone: "running", label: "Worker running", detail: null, action: null, reference, lastEvidenceAt: at };
+  if (status === "in_progress") return { code: "observe_progress", actor: "worker", attention: false, rank: 5, tone: "running", label: "Recent heartbeat observed", detail: null, action: null, reference, lastEvidenceAt: at };
   return { code: "wait_queue", actor: "agent", attention: false, rank: 7, tone: "queued", label: "Queued for the Coding Team", detail: null, action: null, reference, lastEvidenceAt: at };
 }
 

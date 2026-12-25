@@ -29,7 +29,7 @@ export type Dock = {
   archived: number;
   running: DockTask[];
   delivered: { count: number; recent: { pipelineId: string; title: string | null; at: string | null }[] };
-  heavyWork: { observedAt: string | null; total: number; active: number; actionRequired: number; live: { id: string; title: string | null; phase: string }[]; convoys: DockConvoy[] } | null;
+  heavyWork: { observedAt: string | null; total: number; active: number; actionRequired: number; uncertain: number; live: { id: string; title: string | null; phase: string }[]; convoys: DockConvoy[] } | null;
   executors: { checkedAt: string | null; executors: DockExecutor[] } | null;
   /** Made up (`?demo=1`): every view of it says DÉMO. */
   demo: boolean;
@@ -87,7 +87,7 @@ function parseHeavy(value: unknown): Dock["heavyWork"] | undefined {
   if (!convoys || !live) return undefined;
   return {
     observedAt: instant(value.observedAt), total: count(summary.total) ? summary.total : 0, active: count(summary.active) ? summary.active : 0,
-    actionRequired: count(counts.action_required) ? counts.action_required : 0, live, convoys,
+    actionRequired: count(counts.action_required) ? counts.action_required : 0, uncertain: count(counts.uncertain) ? counts.uncertain : 0, live, convoys,
   };
 }
 function parseExecutors(value: unknown): Dock["executors"] | undefined {
@@ -211,10 +211,19 @@ export function dockRibbon(dock: Dock | null, nowMs: number, limit = 7): RibbonE
   });
 }
 
-/** Who is at work: the executor arms, each holding what runs (in order) or folded. */
+/**
+ * Who is at work: the executor arms, each holding what runs (in order) or folded. Core's `running` is
+ * every task in progress, whoever has it: an arm only takes one whose worker was heard recently
+ * (`observe_progress`). The others are said to run, never by whom (`unattributed`).
+ */
+const heard = (task: DockTask): boolean => task.nextAction.code === "observe_progress";
+export function unattributed(dock: Dock): DockTask[] {
+  const held = new Set(armLoads(dock).map((load) => load.task?.pipelineId));
+  return dock.running.filter((task) => !held.has(task.pipelineId));
+}
 export function armLoads(dock: Dock): { executor: DockExecutor; task: DockTask | null }[] {
   const executors = dock.executors?.executors ?? [];
-  const running = [...dock.running];
+  const running = dock.running.filter(heard);
   const arms: { executor: DockExecutor; task: DockTask | null }[] = [];
   for (const executor of executors) {
     for (let slot = 0; slot < Math.max(1, executor.capacity); slot += 1) arms.push({ executor, task: running.shift() ?? null });
@@ -304,6 +313,8 @@ export function dockSummary(dock: Dock | null, status: DockStatus): string {
     parts.push(busy ? `L'agent de code ${of(label)} travaille sur ${mine.map((arm) => arm.task?.pipelineId).filter(Boolean).join(", ")}.` : `L'agent de code ${of(label)} est au repos.`);
   }
   if (!dock.executors) parts.push("Exécuteurs non lus.");
+  const loose = unattributed(dock).length;
+  if (loose) parts.push(loose > 1 ? `${loose} tâches en cours, sans nouvelles de qui les fait.` : "1 tâche en cours, sans nouvelles de qui la fait.");
   parts.push(`${dock.counts.queued} tâche${dock.counts.queued > 1 ? "s" : ""} en file.`);
   return parts.join(" ");
 }
@@ -326,7 +337,7 @@ export function cardLines(text: string | null, width = 46, max = 3): string[] {
 }
 
 /** A container's fiche: Core's own words (label, detail, action, reference), never rewritten. */
-export function containerCard(task: DockTask, dock: Dock, nowMs: number): ScreenCard {
+export function containerCard(task: DockTask, dock: Dock, nowMs: number, status: DockStatus = "available"): ScreenCard {
   const tone = dockTone(task);
   const evidence = task.nextAction.lastEvidenceAt;
   const lines = [
@@ -337,8 +348,8 @@ export function containerCard(task: DockTask, dock: Dock, nowMs: number): Screen
   ];
   return {
     title: `${task.pipelineId} · ${task.title ?? "(sans titre)"}`,
-    status: `${dock.demo ? "Démo · " : ""}${task.nextAction.label ?? task.nextAction.code}`,
-    colour: DOCK_LOOK[tone].colour,
+    status: `${dock.demo ? "Démo · " : ""}${status === "stale" ? `À ${clockTime(dock.observedAt)} : ` : ""}${task.nextAction.label ?? task.nextAction.code}`,
+    colour: status === "stale" ? DOCK_LOOK.stale.colour : DOCK_LOOK[tone].colour,
     lines: lines.slice(0, 6),
   };
 }
@@ -369,19 +380,38 @@ export function convoyWord(convoy: DockConvoy): string {
   return CONVOY_WORDS[convoy.code ?? ""]?.[0] ?? (convoyWaits(convoy) ? "Attend ton geste" : "En file");
 }
 /** A tanker's fiche: what it is, what it holds and what happens next, in plain words. */
-export function convoyCard(convoy: DockConvoy, dock: Dock): ScreenCard {
+export function convoyCard(convoy: DockConvoy, dock: Dock, status: DockStatus = "available"): ScreenCard {
   const waits = convoyWaits(convoy);
   return {
     title: convoy.title ?? convoy.id,
     status: `${dock.demo ? "Démo · " : ""}×${convoy.requestCount} · ${convoyWord(convoy)}`,
-    colour: waits ? DOCK_LOOK.review.colour : "#9fc2ff",
+    colour: status === "stale" ? DOCK_LOOK.stale.colour : waits ? DOCK_LOOK.review.colour : "#9fc2ff",
     lines: [
       "Un réservoir : du travail lourd pour les GPU",
       convoy.requestCount > 1 ? `Celui-ci : ${convoy.requestCount} demandes au même point` : "Celui-ci : une seule demande",
       ...cardLines(CONVOY_WORDS[convoy.code ?? ""]?.[1] ?? convoy.detail, 50, 2),
-      waits ? "Orange : il attend ton geste" : "Gris : rien à faire de ton côté",
+      status === "stale" ? "Lecture ancienne : Core ne répond plus" : waits ? "Orange : il attend ton geste" : "Gris : rien à faire de ton côté",
       dock.heavyWork?.observedAt ? `Lu à ${clockTime(dock.heavyWork.observedAt)}` : "",
     ].filter(Boolean).slice(0, 6),
+  };
+}
+/** Work already sent to the GPUs: Core keeps an uncertain one here, for the operator to settle. */
+export type DockLive = NonNullable<Dock["heavyWork"]>["live"][number];
+export function liveWord(job: DockLive): string {
+  return job.phase === "uncertain" ? "À vérifier" : job.phase === "dispatching" ? "En départ" : job.phase === "running" ? "En cours" : "État inconnu";
+}
+export function liveCard(job: DockLive, dock: Dock, status: DockStatus): ScreenCard {
+  const uncertain = job.phase === "uncertain";
+  return {
+    title: job.title ?? job.id,
+    status: `${dock.demo ? "Démo · " : ""}${liveWord(job)}`,
+    colour: status === "stale" ? DOCK_LOOK.stale.colour : uncertain ? DOCK_LOOK.review.colour : "#ffe9b8",
+    lines: [
+      "Un réservoir branché : du travail lourd envoyé aux GPU",
+      ...cardLines(uncertain ? "Son résultat est incertain : à vérifier avant d'en relancer un autre." : job.phase === "dispatching" ? "Le départ est noté, pas encore confirmé." : "Il est noté en cours.", 50, 2),
+      status === "stale" ? "Lecture ancienne : Core ne répond plus" : uncertain ? "Orange : il attend ton geste" : "Rien à faire de ton côté",
+      dock.heavyWork?.observedAt ? `Lu à ${clockTime(dock.heavyWork.observedAt)}` : "",
+    ].filter(Boolean),
   };
 }
 export function dockCard(dock: Dock | null, status: DockStatus): ScreenCard {
@@ -394,7 +424,7 @@ export function dockCard(dock: Dock | null, status: DockStatus): ScreenCard {
       `${dock.waitingCount} au sas : elles attendent ton geste`,
       `${dock.counts.queued} en file · ${dock.counts.in_progress} en cours · ${dock.archived} archivées`,
       `${dock.delivered.count} livrées : les étoiles au-dessus`,
-      dock.heavyWork ? `Travaux lourds : ${dock.heavyWork.active} actifs, ${dock.heavyWork.actionRequired} attendent l'opérateur` : "Travaux lourds : non lus",
+      dock.heavyWork ? `Travaux lourds : ${dock.heavyWork.active} actifs, ${dock.heavyWork.actionRequired + dock.heavyWork.uncertain} attendent ton geste` : "Travaux lourds : non lus",
       "Fusion, déploiement : jamais d'ici",
     ],
   };
