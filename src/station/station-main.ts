@@ -322,6 +322,11 @@ function pollRoutes(): Promise<void>[] {
       const silent = !!answer && typeof answer === "object" && (answer as { state?: unknown }).state !== "read";
       setDockState(silent ? null : answer);
     }, () => setDockState(null)),
+    // V3D-F1: the house, from the same cockpit. A Core that lacks the route leaves home as a light.
+    route("/owner/work/data/house", (answer) => {
+      const silent = !!answer && typeof answer === "object" && (answer as { state?: unknown }).state !== "read";
+      setHouseState(silent ? null : answer);
+    }, () => setHouseState(null)),
   ];
 }
 // The dock (vues 3D, V3D-C1): Core's Pipeline and Coding Team, moored on UGAlien's side.

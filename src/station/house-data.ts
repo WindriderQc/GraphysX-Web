@@ -3,15 +3,17 @@
  *
  * Privacy, from the design: at a glance only numbers and lanterns. A title is spoken on an opened
  * card and nowhere else (not on a label, not in the page's text). No mail content, ever.
- * `parseHouse` reads the projection Core will serve; until then only `?demo=1` fills it.
+ * `parseHouse` reads Core's projection (`GET /owner/work/data/house`, same origin as `/station`).
  */
 import type { ScreenCard } from "./satellite-screen";
 
 export type HouseBox = { position: [number, number, number]; size: [number, number, number]; color: string };
 export type HouseRoom = { id: string; label: string; position: [number, number, number] };
 export type HouseDevice = { id: string; label: string; roomId: string | null; kind: "light" | "switch" | "sensor"; state: "on" | "off" | "unknown"; reading: string | null; reportedAt: string | null; position: [number, number, number] };
-export type HouseAction = { id: string; category: string; title: string; dueAt: string | null; source: string | null };
-export type HouseEvent = { startAt: string; endAt: string; title: string };
+export type HouseAction = { id: string; category: string; title: string; dueAt: string | null; source: string | null;
+  /** Core's own judgement: the date is old or passed, ask again whether it still matters. Never an emergency. */
+  recheck?: boolean };
+export type HouseEvent = { startAt: string; endAt: string; title: string; allDay?: boolean };
 export type House = {
   observedAt: string;
   /** The plan is a sketch, not a survey. */
@@ -21,6 +23,8 @@ export type House = {
   devices: HouseDevice[];
   /** Accepted personal actions; null when Core could not read them. */
   actions: HouseAction[] | null;
+  /** Core had more actions than it sent. */
+  moreActions?: boolean;
   /** What waits to be sorted, as a single number; null when not read. */
   mailbox: number | null;
   /** Today's events; null when the calendar could not be read. */
@@ -81,16 +85,16 @@ export function parseHouse(value: unknown): House | null {
   const actions = rows(source.actions, 60, (row): HouseAction | null => {
     const id = text(row.id, 80);
     const title = text(row.title);
-    return id && title ? { id, title, category: text(row.category, 40) ?? "Action", dueAt: date(row.dueAt), source: text(row.source, 60) } : null;
+    return id && title ? { id, title, category: text(row.category, 40) ?? "Action", dueAt: date(row.dueAt), source: text(row.source, 60), recheck: row.recheck === true } : null;
   });
   const day = rows(source.day, 40, (row): HouseEvent | null => {
     const startAt = date(row.startAt);
     const endAt = date(row.endAt);
     const title = text(row.title);
-    return startAt && endAt && title && Date.parse(endAt) >= Date.parse(startAt) ? { startAt, endAt, title } : null;
+    return startAt && endAt && title && Date.parse(endAt) >= Date.parse(startAt) ? { startAt, endAt, title, allDay: row.allDay === true } : null;
   });
   const mailbox = typeof source.mailbox === "number" && Number.isInteger(source.mailbox) && source.mailbox >= 0 ? source.mailbox : null;
-  return { observedAt, approximate: source.approximate === true, boxes, rooms, devices, actions, mailbox, day, demo: source.demo === true };
+  return { observedAt, approximate: source.approximate === true, boxes, rooms, devices, actions, moreActions: source.moreActions === true, mailbox, day, demo: source.demo === true };
 }
 
 export function createHouseLiveState(clock: () => number = Date.now) {
@@ -113,14 +117,15 @@ export function createHouseLiveState(clock: () => number = Date.now) {
 }
 
 // ---------------------------------------------------------------- what is shown, and in what words
-export type Lantern = "late" | "soon" | "calm" | "undated";
+export type Lantern = "late" | "soon" | "recheck" | "calm" | "undated";
 /** Lit when the due time nears; late once past; calm before; no due time, no urgency invented. */
 export function lanternOf(action: HouseAction, nowMs: number): Lantern {
+  if (action.recheck) return "recheck";
   if (!action.dueAt) return "undated";
   const left = Date.parse(action.dueAt) - nowMs;
   return left < 0 ? "late" : left <= LANTERN_SOON_MS ? "soon" : "calm";
 }
-const LANTERN_RANK: Record<Lantern, number> = { late: 0, soon: 1, calm: 2, undated: 3 };
+const LANTERN_RANK: Record<Lantern, number> = { late: 0, soon: 1, recheck: 2, calm: 3, undated: 4 };
 export function lanternsInOrder(actions: HouseAction[], nowMs: number): { action: HouseAction; lantern: Lantern }[] {
   return actions.map((action) => ({ action, lantern: lanternOf(action, nowMs) }))
     .sort((a, b) => LANTERN_RANK[a.lantern] - LANTERN_RANK[b.lantern] || (Date.parse(a.action.dueAt ?? "") || Infinity) - (Date.parse(b.action.dueAt ?? "") || Infinity) || a.action.id.localeCompare(b.action.id));
@@ -148,6 +153,7 @@ export function dayTurn(ms: number): number {
 }
 /** An event's arc on today's ring, cut at midnight on both sides; null when it is not today. */
 export function eventArc(event: HouseEvent, nowMs: number): { from: number; to: number } | null {
+  if (event.allDay) return null; // It has no hour: the day's card says it.
   const today = isoDay.format(nowMs);
   const start = Date.parse(event.startAt);
   const end = Date.parse(event.endAt);
@@ -159,12 +165,13 @@ export function eventArc(event: HouseEvent, nowMs: number): { from: number; to: 
   return { from, to: Math.max(from, to) };
 }
 export function nextEvent(house: House, nowMs: number): HouseEvent | null {
-  return (house.day ?? []).filter((event) => Date.parse(event.endAt) > nowMs).sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt))[0] ?? null;
+  return (house.day ?? []).filter((event) => !event.allDay && Date.parse(event.endAt) > nowMs).sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt))[0] ?? null;
 }
-function dueWords(dueAt: string | null, nowMs: number): string {
-  if (!dueAt) return "Sans échéance";
+function dueWords({ dueAt, recheck }: HouseAction, nowMs: number): string {
+  if (!dueAt) return recheck ? "La date de l'activité est passée : encore utile ?" : "Sans échéance";
   const at = Date.parse(dueAt);
   const when = isoDay.format(at) === isoDay.format(nowMs) ? `aujourd'hui, ${hourWords(at)}` : `${dayAt.format(at)}, ${hourWords(at)}`;
+  if (recheck) return `C'était ${when} : encore utile ?`;
   return at < nowMs ? `En retard : c'était ${when}` : `Pour ${when}`;
 }
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count > 1 ? many : one}`;
@@ -175,17 +182,17 @@ export function houseSummary(house: House | null, status: HouseStatus, nowMs: nu
   const said: string[] = [];
   if (house.actions) {
     const late = house.actions.filter((action) => lanternOf(action, nowMs) === "late").length;
-    said.push(house.actions.length ? `${plural(house.actions.length, "action")}${late ? `, dont ${late} en retard` : ""}` : "aucune action");
+    said.push(house.actions.length ? `${house.moreActions ? "plus de " : ""}${plural(house.actions.length, "action")}${late ? `, dont ${late} en retard` : ""}` : "aucune action");
   } else said.push("actions non lues");
   said.push(house.mailbox === null ? "boîte aux lettres non lue" : `${house.mailbox} à trier`);
-  const lit = house.devices.filter((device) => device.kind === "light" && deviceState(device, nowMs) === "on").length;
-  said.push(plural(lit, "lumière allumée", "lumières allumées"));
+  const lit = house.devices.filter((device) => device.kind !== "sensor" && deviceState(device, nowMs) === "on").length;
+  said.push(plural(lit, "appareil allumé", "appareils allumés"));
   return `${status === "stale" ? "Lecture ancienne : " : ""}${said.join(" · ")}`;
 }
 
 const GREY = "#8e98ad";
 const LANTERN_WORDS: Record<Lantern, [string, string]> = {
-  late: ["En retard", "#ff6b6b"], soon: ["Bientôt", "#ffb545"], calm: ["À venir", "#7fd6c2"], undated: ["Sans échéance", GREY],
+  late: ["En retard", "#ff6b6b"], soon: ["Bientôt", "#ffb545"], recheck: ["À revoir", "#b9a5e8"], calm: ["À venir", "#7fd6c2"], undated: ["Sans échéance", GREY],
 };
 /** The card of what was pinched: `house`, `house:action:<id>`, `house:device:<id>`, `house:mailbox`, `house:day`. */
 export function houseItemCard(id: string, house: House | null, status: HouseStatus, nowMs: number): ScreenCard | null {
@@ -196,7 +203,7 @@ export function houseItemCard(id: string, house: House | null, status: HouseStat
     return {
       title: "La maison", status: status === "stale" ? "Lecture ancienne" : "En direct", colour: status === "stale" ? GREY : "#7fd6c2",
       lines: [
-        house.actions ? plural(house.actions.length, "action acceptée", "actions acceptées") : "Actions : non lues",
+        house.actions ? `${house.moreActions ? "Plus de " : ""}${plural(house.actions.length, "action acceptée", "actions acceptées")}` : "Actions : non lues",
         house.mailbox === null ? "Boîte aux lettres : non lue" : `Boîte aux lettres : ${house.mailbox} à trier`,
         house.day === null ? "Agenda : non lu" : next ? `Prochain événement : ${hourWords(Date.parse(next.startAt))}` : "Plus rien à l'agenda aujourd'hui",
         ...(house.approximate ? ["Plan approximatif"] : []), read,
@@ -208,7 +215,7 @@ export function houseItemCard(id: string, house: House | null, status: HouseStat
     const action = house.actions?.find((row) => row.id === id.slice(13));
     if (!action) return null;
     const [word, colour] = LANTERN_WORDS[lanternOf(action, nowMs)];
-    return { title: action.title, status: `${word} · ${action.category}`, colour: status === "stale" ? GREY : colour, lines: [dueWords(action.dueAt, nowMs), ...(action.source ? [`Source : ${action.source}`] : []), read] };
+    return { title: action.title, status: `${word} · ${action.category}`, colour: status === "stale" ? GREY : colour, lines: [dueWords(action, nowMs), ...(action.source ? [`Source : ${action.source}`] : []), read] };
   }
   if (id.startsWith("house:device:")) {
     const device = house.devices.find((row) => row.id === id.slice(13));
@@ -216,7 +223,7 @@ export function houseItemCard(id: string, house: House | null, status: HouseStat
     const state = deviceState(device, nowMs);
     const room = house.rooms.find((row) => row.id === device.roomId)?.label;
     const words = state === "unknown" ? "État inconnu" : device.kind === "sensor" ? device.reading ?? "Aucune valeur" : state === "on" ? "Allumé" : "Éteint";
-    return { title: device.label, status: words, colour: state === "on" ? "#ffd27a" : GREY, lines: [...(room ? [room] : []), device.reportedAt ? `Dernier signe : ${dayAt.format(Date.parse(device.reportedAt))}, ${hourWords(Date.parse(device.reportedAt))}` : "Jamais observé", read] };
+    return { title: device.label, status: words, colour: state === "on" ? "#ffd27a" : GREY, lines: [...(room ? [room] : []), ...(device.kind !== "sensor" && device.reading && state !== "unknown" ? [device.reading] : []), device.reportedAt ? `Dernier signe : ${dayAt.format(Date.parse(device.reportedAt))}, ${hourWords(Date.parse(device.reportedAt))}` : "Jamais observé", read] };
   }
   if (id === "house:mailbox") {
     return { title: "La boîte aux lettres", status: house.mailbox === null ? "Non lue" : `${house.mailbox} à trier`, colour: house.mailbox ? "#ffb545" : GREY, lines: ["Ce que Nestor a relevé et que tu n'as pas trié.", "Un seul nombre : aucun courriel ne s'ouvre ici.", read] };
@@ -225,7 +232,7 @@ export function houseItemCard(id: string, house: House | null, status: HouseStat
     if (!house.day) return { title: "La journée", status: "Agenda non lu", colour: GREY, lines: [read] };
     const left = house.day.filter((event) => Date.parse(event.endAt) > nowMs).sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt));
     return { title: "La journée", status: left.length ? plural(left.length, "événement à venir", "événements à venir") : "Plus rien aujourd'hui", colour: "#8fb8ff",
-      lines: [...left.slice(0, 4).map((event) => `${hourWords(Date.parse(event.startAt))} · ${event.title}`), ...(left.length > 4 ? [`et ${left.length - 4} de plus`] : []), read] };
+      lines: [...left.slice(0, 4).map((event) => `${event.allDay ? "Toute la journée" : hourWords(Date.parse(event.startAt))} · ${event.title}`), ...(left.length > 4 ? [`et ${left.length - 4} de plus`] : []), read] };
   }
   return null;
 }

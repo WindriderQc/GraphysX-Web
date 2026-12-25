@@ -18,7 +18,7 @@ test("house: a reading is taken whole or refused, and says what it could not rea
   bad.devices[0] = { ...bad.devices[0], position: [0, 0, 900] };
   assert.equal(data.parseHouse(bad), null, "one broken device is not one device less");
   const partial = data.parseHouse({ ...demoHouse(NOW), actions: null, mailbox: null, day: null });
-  assert.equal(data.houseSummary(partial, "available", NOW), "actions non lues · boîte aux lettres non lue · 2 lumières allumées");
+  assert.equal(data.houseSummary(partial, "available", NOW), "actions non lues · boîte aux lettres non lue · 2 appareils allumés");
 });
 
 test("house: silence ages the last reading, it never empties it", () => {
@@ -40,6 +40,21 @@ test("house: lanterns follow the due time, and invent no urgency", () => {
   const action = (id, dueAt) => ({ id, category: "Maison", title: id, dueAt, source: null });
   const rows = data.lanternsInOrder([action("sans", null), action("loin", iso(NOW + 90 * hour)), action("tantôt", iso(NOW + 2 * hour)), action("passée", iso(NOW - hour))], NOW);
   assert.deepEqual(rows.map((row) => [row.action.id, row.lantern]), [["passée", "late"], ["tantôt", "soon"], ["loin", "calm"], ["sans", "undated"]]);
+});
+
+test("house: an old date is a question, and a whole day has no hour on the ring", () => {
+  const source = demoHouse(NOW);
+  const house = data.parseHouse({ ...source, moreActions: true,
+    actions: [{ id: "a", category: "Courriel", title: "Vieux formulaire", dueAt: iso(NOW - 900 * hour), source: null, recheck: true }],
+    day: [{ startAt: iso(NOW - 12 * hour), endAt: iso(NOW + 12 * hour), title: "Noël", allDay: true }] });
+  assert.equal(data.lanternOf(house.actions[0], NOW), "recheck");
+  assert.match(data.houseSummary(house, "available", NOW), /^plus de 1 action · /, "not late");
+  const card = data.houseItemCard("house:action:a", house, "available", NOW);
+  assert.equal(card.status, "À revoir · Courriel");
+  assert.match(card.lines[0], /encore utile \?$/);
+  assert.equal(data.eventArc(house.day[0], NOW), null);
+  assert.equal(data.nextEvent(house, NOW), null);
+  assert.equal(data.houseItemCard("house:day", house, "available", NOW).lines[0], "Toute la journée · Noël");
 });
 
 test("house: a device silent for a day is unknown, not lit", () => {
