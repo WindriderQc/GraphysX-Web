@@ -9,6 +9,7 @@ const read = file => readFile(path.join(archive, file));
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const sources = {
   "Area.cpp": "f28950e4c191ab9f1524e535c4a7721151cad9ab46e4144664d12ceb203d34ff",
+  "Animation.cpp": "82d3ee7d8f699df8037ceb3a090eed3a0c758a559506b40a9b7c3819d076ca88",
   "CubXScene.cpp": "25626834a79e4d8a86f78598ec10f0f6a6c7e81aa94f445d9eae1ded45047ff0",
   "Effect.cpp": "a9840e2ba81bc58a468dd194d6bc3a240a9fd13cb51f3c4b20c2f42e2ed6eb2b",
   "BlocNote.cpp": "b7458a54fc1c65b7800e66c2c500fd8ee767862fac9b13a8c50dd102638a6a14",
@@ -23,6 +24,13 @@ for (const [name, expected] of Object.entries(sources)) {
   files[name] = bytes.toString("latin1");
 }
 const area = files["Area.cpp"];
+const pins = JSON.parse(await readFile(new URL("../src/content/cubx-atmel-sources.json", import.meta.url)));
+const cubx = pins.records.find(item => item.source.endsWith("/CubX.cpp"));
+const controller = await read(cubx.source);
+assert.equal(hash(controller), cubx.sha256);
+assert.match(controller.toString("latin1"), /RotForce\.x = 20; RotForce\.y = 20; RotForce\.z = 20;/);
+assert.match(controller.toString("latin1"), /case SLEEPING:[\s\S]*?RotForce,[\s\S]*?ElapsedTime\/1000/);
+for (const axis of ["x", "y", "z"]) assert.ok(files["Animation.cpp"].includes(`VecRotation.${axis} + (Force.${axis} * SpeedFactor)`));
 assert.match(area, /case CUBX_MODE:[\s\S]*?clCubXScene->Render\(\);\s*clNotesManager->Render\(\);/);
 assert.match(area, /clCubeSys->GetMesh\(\)->iMeshIndex[\s\S]*?clEffect->Start\(\);/);
 assert.match(area, /GetAddNoteBtnMesh\(\)->iMeshIndex[\s\S]*?SelectGUI\(NOTEMGR_GUIMODE\);\s*clNotesManager->AddNote\(\);/);
@@ -41,4 +49,4 @@ assert.equal(hash(compiled), preset.source.sha256);
 assert.deepEqual(await read("Archive/bckup/BallZ2015.bckup/Media/explosion1.TVP"), compiled);
 assert.deepEqual(preset.emitters.map(emitter => emitter.maxParticles), [10, 64, 8]);
 assert.ok(preset.emitters.every(emitter => !emitter.looping));
-console.log("Atmel welcome: seven source pins, two native click paths, 50 plates and three one-shot emitters.");
+console.log("Atmel welcome: nine source pins, two native click paths, 50 plates, three one-shot emitters and 20 degrees/s per axis.");

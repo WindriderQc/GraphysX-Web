@@ -7,10 +7,42 @@ later CubXActor family, not a replacement or another renderer.
 Choose any of eight cubes, watch the native rotation and opening, close it and return.
 The first cube already occupies the opening corner. Waiting rotates the whole connected
 machine. Selecting during waiting first aligns from the actual current pose.
-Three views expose the menu, complete welcome and original Atmel panel. The panel edits
+Four views expose the menu, complete welcome, original Atmel panel and spatial notebook. The panel edits
 four source-font time displays, with undo/redo through ordinary world commands. Its two
 indicators are local previews. **Emporter cette scène dans le Studio** freezes the visible
 pose, keeping hidden source actors and user edits for normal save, reopen and JSON export.
+
+## SYSTEM et bloc-notes
+
+Dans **L’accueil complet**, clique sur le cube SYSTEM ou sur **Déclencher
+l’explosion**. L’effet part du soleil. Un nouveau clic relance les trois
+émetteurs ensemble. Le bouton **Bloc-notes** cadre les plaques et le cube
+en marbre. Un clic sur le cube ou sur **Ajouter une plaque** révèle le
+prochain emplacement. Le Studio conserve l’ordre, la visibilité des
+plaques et les réglages des émetteurs. Une scène enregistrée avec l’effet
+activé rejoue son émission à la reprise de la simulation.
+
+- `Area.cpp` appelle `clEffect->Start()` sur SYSTEM. `CubXScene.cpp` place
+  `Explosion1.tvp` en (0, 500, 0). `Effect.cpp` appelle `ResetAll()` à
+  chaque départ. Les deux copies de la ressource compilée sont identiques.
+  Les trois émetteurs de la bibliothèque TV3D produisent 10, 64 et 8
+  particules avec Glow2 et smokey. Le Web applique le facteur 0,03 à la
+  scène entière et change la graine pour réinitialiser les réserves.
+- `Area.cpp` dessine `clNotesManager` en mode CUBX et appelle `AddNote()`
+  sur le bouton. `NotesManager.cpp` et `BlocNote.cpp` placent 50 plaques de
+  50 × 50 × 10 en cinq colonnes espacées de 75, avec dix rangs espacés
+  de 20. Le bouton de côté 30 est à (0, −250, 0). La vue Web isole le
+  bloc pour dégager le bouton sous le terrain. Les interactions v2
+  conservent la progression dans le document.
+- `NoteMgrGUI.cpp` référence `NoteMgrGUIRoot/NoteWnd` et `QuitBtn`.
+  Le callback retourne vrai. Le fichier de disposition et les opérations
+  de texte restent à établir.
+
+```powershell
+node scripts/audit-atmel-welcome.mjs --archive=C:/Users/Yanik/codes/GraphysX
+node --test test/cubx-atmel.test.mjs test/native-particles.test.mjs
+node scripts/verify.mjs --wait --checks=cubx-atmel,archive-worlds,cubx-workshop
+```
 
 ## CubX actor and lettering workshop
 
@@ -151,8 +183,14 @@ applied to counted geometry. The vehicle wrapper still accepts only its establis
 - Closing reverses the same tracks; the old host leaves closing/return states unfinished.
   Initial visibility and held reverse/alignment poses remain coherent even when paused
   before the next simulation frame. Skip lands one fixed step beyond the terminal key.
-- Waiting uses one rigid common rotation. Its axis/timing is an explicit current adapter,
-  rather than a claim of identical native Euler integration or a disconnected Rot study.
+- Waiting follows `CubX.cpp` and `Animation.cpp` at 20 degrees per second
+  on each axis. The common assembly uses a sampled 18-second track with
+  two-degree intervals and quaternion interpolation. The degree-mode
+  `TVQuaternionRotationYawPitchRoll` measurements from `common/TV3D65.dll`
+  are checked after reflecting Z. Compile `scripts/probe-flightx-tv3d.cs`
+  as x86 beside a scratch copy of the DLL and pass `atmel` to reproduce them.
+  Direct3D9 failed to initialize the camera probe. The idle camera retains
+  its Web speed of 5 degrees per second.
 - Camera, responsive framing, lighting, panel readability lift and materials are adapters.
   Source origins and source geometry remain unchanged. The heightmap's SDK default vertical
   scale, terrain interpolation and solver parity are not certified.

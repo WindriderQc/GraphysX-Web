@@ -30,7 +30,7 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
     <div class="gx-cubz-caption" aria-hidden="true"><span>UN ACCUEIL RETROUVÉ</span><b>Les pièces. Les gestes. Le monde autour.</b></div>
     <section class="gx-cubz-card" aria-labelledby="gx-atmel-title">
       <div class="gx-cubz-kicker">CUBX ATMEL <span>LA SCÈNE COMPOSÉE</span></div><h1 id="gx-atmel-title">L’accueil<br>reprend vie.</h1>
-      <p class="gx-cubz-intro">Le menu animé, sa Terre et ses afficheurs d’origine. Ouvre un des huit cubes ou explore la scène autour.</p>
+      <p class="gx-cubz-intro">Ouvre un cube, déclenche l’explosion de SYSTEM dans l’accueil complet ou ajoute une plaque au bloc-notes.</p>
       <a class="gx-cubz-atmel-link" data-atmel-destination href="${route("cubx","atelier")}">Atelier · 16 animations et texte 3D →</a>
       <nav class="gx-atmel-views" aria-label="Explorer l’accueil Atmel">
         <button type="button" data-atmel-view="menu" aria-pressed="true">Les huit cubes</button>
@@ -58,7 +58,7 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
       <button type="button" class="gx-cubz-studio" data-atmel-studio>Emporter cette scène dans le Studio ↗</button>
       <p class="gx-cubz-note" data-atmel-note role="status"></p>
       <details class="gx-cubz-source"><summary>Les sources et les adaptations</summary><p><b>Retrouvé :</b> l’assemblage fermé, les huit volumes de sélection, les sept rotations Get, l’ouverture, le terrain et les modèles de l’accueil, le panneau Atmel et les chiffres 3D. Les autres études Rot et l’ouverture isolée restent conservées dans les données sources.</p><p><b>Corrigé :</b> le premier cube est déjà devant ; les autres utilisent Get2 à Get8. Les quaternions passifs sont convertis au même endroit que ceux de CubZ. Fermer inverse les mêmes pistes. La rotation d’attente déplace l’ensemble solidaire. L’économiseur fait tourner la caméra après le délai choisi. Son allure de 5° par seconde est adaptée.</p><p><b>Adapté :</b> éclairage, matériaux PBR, caméra et navigation. L’horloge suit l’heure locale. Les horaires agissent sur les voyants de cet aperçu. Le Studio conserve l’heure et les voyants au moment du transfert. Le terrain est rééchantillonné et l’envoi matériel des anciens contrôles n’est pas raccordé.</p><p>Les huit volumes de sélection de cette famille sont distincts des 32 boutons internes CubZ encore non retrouvés. Les destinations affichées ici sont actuelles.</p><a href="${route("cubx")}" data-atmel-destination>Revoir le menu mécanique CubZ →</a></details>
-      <p class="gx-cubz-help">Les cubes se choisissent aussi dans la vue 3D.<br>Glisse pour explorer · molette pour zoomer.</p>
+      <p class="gx-cubz-help">Glisse pour explorer · molette pour zoomer.</p>
     </section>`;
   const find = <T extends HTMLElement = HTMLElement>(selector: string): T => surface.querySelector<T>(selector)!;
   const observe = (clock = api.state()) => { const next = clock?.revision; if (next !== revision) { const current = api.exportDocument(); if (current) snapshot = current; revision = next; } };
@@ -68,7 +68,7 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
   const frame = (arrival = false, orbit: ReturnType<typeof atmelIdleOrbit> = null) => {
     observe(); if (disposed || state().phase === "unavailable") return;
     const camera = orbit ?? (view === "notes"
-      ? { position: [18, 7, compact.matches ? 38 : 23] as [number, number, number], target: [4.5, -2.8, -2.7] as [number, number, number] }
+      ? { position: [14, 5, compact.matches ? 38 : 16] as [number, number, number], target: [4.5, -2.8, -2.7] as [number, number, number] }
       : view === "panel" ? { position: [-24, 14, compact.matches ? 145 : 85] as [number, number, number], target: [-24, 12, 0] as [number, number, number] } : view === "overview"
       ? { position: [-42, compact.matches ? 70 : 55, compact.matches ? 180 : 100] as [number, number, number], target: [0, 15, 0] as [number, number, number] }
       : { position: [-6, 20, 9] as [number, number, number], target: [-12, 15, 0] as [number, number, number] });
@@ -104,8 +104,11 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
     const caption = total === notes.length ? "Bloc complet · 50 plaques" : `${total} / ${notes.length} plaques`;
     if (count.textContent !== caption) count.textContent = caption;
     find<HTMLButtonElement>("[data-atmel-add-note]").disabled = !snapshot.entities.some(entity => entity.tags?.includes("note-add") && entity.visible && entity.interactions?.length);
-    find("[data-atmel-system]").hidden = view !== "overview" || unavailable;
-    find<HTMLButtonElement>("[data-atmel-system]").disabled = current.phase !== "idle";
+    const system = find<HTMLButtonElement>("[data-atmel-system]");
+    system.hidden = view !== "overview" || unavailable;
+    system.disabled = current.phase !== "idle";
+    const action = playingEffect ? "Rejouer l’explosion · SYSTEM" : "Déclencher l’explosion · SYSTEM";
+    if (system.textContent !== action) system.textContent = action;
     find("[data-atmel-inside]").hidden = current.phase !== "opened" || view === "panel" || view === "notes";
     find("[data-atmel-clock-panel]").hidden = view !== "panel" || unavailable;
     find<HTMLButtonElement>("[data-atmel-frame]").disabled = unavailable;
@@ -167,7 +170,7 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
     if (!commands.length || !apply(commands)) return;
     playingEffect = true;
     const target = center.add(new Vector3(0, 1, 0));
-    frame(false, { position: target.clone().add(new Vector3(2, 2, compact.matches ? 12 : 7)).toArray(), target: target.toArray() });
+    frame(false, { position: target.clone().add(new Vector3(1, 1, compact.matches ? 10 : 4.5)).toArray(), target: target.toArray() });
     api.pause(false);
   };
   const play = (mode: "open" | "return" | "saver", choice: number) => {
@@ -304,7 +307,15 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
     if (orbit) { orbiting = true; frame(false, orbit); }
   }); frame(true); refresh();
   return {
-    state: () => { const clock = api.state(); observe(clock); const models = clock?.entities.filter(e => e.type === "model") ?? []; return { application: "cubx-atmel", ready: models.length > 0 && models.every(e => e.asset?.status === "ready"), ...state(clock), view, orbiting, paused: clock?.paused, clocks: Object.fromEntries(ATMEL_CLOCKS.map(key => [key, atmelClock(snapshot, key)])), sourceChoices: 8, notice }; },
+    state: () => {
+      const clock = api.state(); observe(clock);
+      const models = clock?.entities.filter(e => e.type === "model") ?? [];
+      const plates = snapshot.entities.filter(e => e.tags?.includes("note-plate"));
+      return { application: "cubx-atmel", ready: models.length > 0 && models.every(e => e.asset?.status === "ready"),
+        ...state(clock), view, orbiting, paused: clock?.paused,
+        notes: { active: plates.filter(e => e.visible).length, capacity: plates.length },
+        playingEffect, clocks: Object.fromEntries(ATMEL_CLOCKS.map(key => [key, atmelClock(snapshot, key)])), sourceChoices: 8, notice };
+    },
     advanceTime(milliseconds: number) { if (!Number.isFinite(milliseconds) || milliseconds < 0 || milliseconds > 60_000 || api.state()?.paused) return; let remaining = milliseconds / 1000; while (remaining > 1e-8 && !api.state()?.paused) { const step = Math.min(1 / 60, remaining); api.step(step); remaining -= step; } refresh(); },
     dispose() { disposed = true; window.clearInterval(timer); for (const event of wakeEvents) window.removeEventListener(event, wake, true); unsubscribeWorld(); unsubscribe(); host.cancelCameraMove(); compact.removeEventListener("change", reframe); reduced.removeEventListener("change", reframe); window.removeEventListener("resize", reframe); canvas.removeEventListener("pointerdown", pointerDown); canvas.removeEventListener("pointerup", pointerUp); canvas.removeEventListener("pointercancel", pointerCancel); window.removeEventListener("blur", pointerCancel); surface.remove(); document.title = previousTitle; document.documentElement.lang = previousLanguage; },
   };

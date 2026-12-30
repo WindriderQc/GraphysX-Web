@@ -162,16 +162,23 @@ export function atmelSequence(data: CubxAtmelSource, document: AgentWorldDefinit
   // pose is held until the shared simulation samples the newly attached tracks.
   const commands = resetAtmel(document).filter(command => command.op !== "update" || !command.patch.transform || (command.id === ATMEL_MACHINE ? !align : mode !== "return"));
   const motion = choice === 1 ? 0 : 100 / 30, opening = 100 / 30;
-  const duration = mode === "saver" ? 360 / Math.sqrt(3 * 20 ** 2) : opening + motion + align;
+  const duration = mode === "saver" ? 360 / 20 : opening + motion + align;
   const visibility = (id: string, keys: [number, boolean][], marker = false) => {
     if (id !== ATMEL_MACHINE) commands.push({ op: "update", id, patch: { visible: keys[0][1] } });
     commands.push({ op: "attach-behavior", id, behavior: { id: marker ? `atmel-program-${mode}-${choice}-${align ? 1 : 0}` : "atmel-visibility", type: "keyframes", startSeconds: now, durationSeconds: duration, loop: mode === "saver", visibility: keys } });
   };
   visibility(ATMEL_MACHINE, [[0, true]], true);
   if (mode === "saver") {
-    const axis = new Vector3(1, 1, -1).normalize();
+    // CLAnimation adds 20 degrees per second to each Euler component.
+    // Sample the TV3D yaw/pitch/roll convention with the reflected Z basis.
+    const rotations: NonNullable<KeyframeTrackBehavior["rotations"]> = [];
+    for (let angle = 0; angle <= 360; angle += 2) {
+      const radians = angle / degrees;
+      const turn = new Quaternion().setFromEuler(new Euler(-radians, -radians, radians, "YXZ"));
+      rotations.push([angle / 20, ...base.clone().multiply(turn).toArray()]);
+    }
     commands.push({ op: "attach-behavior", id: ATMEL_MACHINE, behavior: { id: "atmel-source", type: "keyframes", startSeconds: now, durationSeconds: duration, loop: true,
-      rotations: Array.from({ length: 5 }, (_, i) => [duration * i / 4, ...base.clone().multiply(new Quaternion().setFromAxisAngle(axis, i * Math.PI / 2)).toArray()] as [number, number, number, number, number]) } });
+      rotations } });
     return commands;
   }
   if (align) commands.push({ op: "attach-behavior", id: ATMEL_MACHINE, behavior: { id: "atmel-source", type: "keyframes", startSeconds: now, durationSeconds: duration, rotations: [[0, ...from.toArray()], [align, ...base.toArray()]] } });

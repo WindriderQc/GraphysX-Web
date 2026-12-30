@@ -12,7 +12,7 @@
   "backlog": [
     {
       "title": "1. CubZ et lignée CubX",
-      "work": "Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. CubZ est resté une maquette avec des touches sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Les seize animations CubX et les 36 caractères sont disponibles dans l’atelier. Rechercher un hôte pour les sept études Rot et l’ouverture isolée. L’horloge locale fonctionne et les horaires agissent sur les voyants simulés. La liaison matérielle reste à établir.",
+      "work": "Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. CubZ est resté une maquette avec des touches sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Les seize animations CubX et les 36 caractères sont disponibles dans l’atelier. Rechercher un hôte pour les sept études Rot et l’ouverture isolée. L’horloge locale fonctionne et les horaires agissent sur les voyants simulés. La liaison matérielle reste à établir. Le clic SYSTEM déclenche les trois émetteurs et le bloc-notes rejoint l’accueil Atmel. Les trois axes de la rotation d’attente suivent le code C++. La cadence de la caméra reste à mesurer.",
       "references": [
         "CUBZ_BUTTONS.md",
         "CUBX_ATMEL.md"
@@ -697,13 +697,15 @@
         "datedFinding": "CubX/Earth/clock/domotic composition has a browser preview; the older 16-TVA CubXActor family now has a separate exact-geometry/timing inspector with all eight click meshes and the broken eighth actor slot preserved"
       },
       "disposition": "mapped-current",
-      "current": "L’accueil Atmel reprend l’horloge, les horaires et les voyants simulés. Un transfert Web prépare les deux horaires pour la carte RTC virtuelle. L’atelier permet de parcourir les 16 animations et de composer du texte avec les 36 caractères. Le Studio reçoit une animation, une pose ou le texte seul.",
+      "current": "L’accueil Atmel reprend l’horloge, les horaires et les voyants simulés. Un transfert Web prépare les deux horaires pour la carte RTC virtuelle. L’atelier permet de parcourir les 16 animations et de composer du texte avec les 36 caractères. Le Studio reçoit une animation, une pose ou le texte seul. SYSTEM lance Explosion1.TVP au soleil et le bouton en marbre ajoute les plaques dans l’accueil. La rotation d’attente suit les trois axes du constructeur.",
       "remaining": "Retrouver les appels des huit études et de WriteString dans un hôte. Confirmer le transport des programmes et la réception sur carte.",
       "implementation": [
         "src/cubx-atmel-scene.ts",
         "src/cubx-workshop-scene.ts",
         "src/cubx-workshop-app.ts",
-        "src/content/cubx-font.json"
+        "src/content/cubx-font.json",
+        "src/cubx-atmel-app.ts",
+        "src/notes-block.ts"
       ],
       "destinations": [
         {
@@ -718,7 +720,9 @@
         "scripts/smoke-cubx-atmel.mjs",
         "scripts/smoke-device-replay.mjs",
         "scripts/smoke-cubx-workshop.mjs",
-        "test/cubx-workshop.test.mjs"
+        "test/cubx-workshop.test.mjs",
+        "scripts/audit-atmel-welcome.mjs",
+        "test/cubx-atmel.test.mjs"
       ]
     },
     {
@@ -806,10 +810,13 @@
         "datedFinding": "Dedicated CubX-system visit preserves the exact 50-slot marble note block, zero-note start, 30-unit add cube, source layout, sequential activation and reset; the GUI layout and any text/edit/delete/save/load model are absent from the archive"
       },
       "disposition": "mapped-current",
-      "current": "Le bloc spatial de cinquante plaques et l’ajout séquentiel fonctionnent en v2.",
-      "remaining": "NoteMgrGUI.layout demeure introuvable dans les racines inspectées. Aucun modèle natif de texte, édition, suppression ou persistance n’a été établi.",
+      "current": "Le bloc spatial de cinquante plaques et l’ajout séquentiel fonctionnent en v2. Le bouton en marbre et les plaques sont aussi accessibles depuis l’accueil Atmel. Le Studio conserve leur état.",
+      "remaining": "NoteMgrGUI.cpp référence NoteWnd et QuitBtn. Retrouver la disposition CEGUI et les éventuelles opérations de texte, édition, suppression ou persistance.",
       "implementation": [
-        "src/archive-worlds.ts"
+        "src/archive-worlds.ts",
+        "src/notes-block.ts",
+        "src/cubx-atmel-scene.ts",
+        "src/cubx-atmel-app.ts"
       ],
       "destinations": [
         {
@@ -818,10 +825,20 @@
           "entry": "Accueil → Archives",
           "file": "src/main.ts",
           "token": "\"archive-notes\""
+        },
+        {
+          "kind": "route",
+          "id": "?app=cubx",
+          "entry": "Accueil → Archives → CubZ → accueil Atmel → Bloc-notes",
+          "file": "src/main.ts",
+          "token": "id === \"cubx\""
         }
       ],
       "verification": [
-        "scripts/smoke-archive-worlds.mjs"
+        "scripts/smoke-archive-worlds.mjs",
+        "scripts/smoke-cubx-atmel.mjs",
+        "scripts/audit-atmel-welcome.mjs",
+        "test/cubx-atmel.test.mjs"
       ]
     },
     {
@@ -837,8 +854,8 @@
         "datedFinding": "Browser QA verified the 10-second idle orbit and 5°/s behavior; original TVA animation, aim target, and settings UI remain"
       },
       "disposition": "mapped-current",
-      "current": "L’accueil Atmel reprend les six délais, l’orbite caméra autour de la machine et le réveil sur mouvement. La rotation des cubes reste indépendante.",
-      "remaining": "Confirmer la cadence de RotateAroundMesh sur TV3D et rechercher un appel reliant CubXScreensaver.tva à cette version.",
+      "current": "L’accueil Atmel reprend les six délais, l’orbite caméra autour de la machine et le réveil sur mouvement. La rotation des cubes reste indépendante. La rotation d’attente reprend les 20°/s par axe et les poses du calcul yaw/pitch/roll TV3D. La caméra conserve sa vitesse Web de 5°/s.",
+      "remaining": "La sonde Direct3D9 échoue à l’initialisation. Mesurer RotateAroundMesh et rechercher une liaison de CubXScreensaver.tva à ce constructeur.",
       "implementation": [
         "src/cubx-atmel-scene.ts",
         "src/cubx-atmel-app.ts"
@@ -853,7 +870,10 @@
         }
       ],
       "verification": [
-        "scripts/smoke-cubx-atmel.mjs"
+        "scripts/smoke-cubx-atmel.mjs",
+        "scripts/audit-atmel-welcome.mjs",
+        "test/cubx-atmel.test.mjs",
+        "scripts/probe-flightx-tv3d.cs"
       ]
     },
     {

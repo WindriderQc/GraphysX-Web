@@ -129,6 +129,22 @@ test("eight complete cycles keep exactly one visible rig at switches, including 
 
 test("waiting rotates the complete closed machine and aligns from its actual pose before selecting", () => {
   const document = buildCubxAtmel(data), waiting = commandsOn(document, atmelSequence(data, document, "saver", 1, 0));
+  // TV3D65.dll, degree mode, probe-flightx-tv3d.exe atmel. Reflect the basis once.
+  for (const [angle, x, y, z, w] of [
+    [20, .1981076, .138716429, .138716429, .960348248],
+    [45, .461939752, .1913417, .1913417, .844623148],
+    [90, .70710665, -2.98023224e-8, -2.98023224e-8, .70710665],
+    [120, .5915063, -.1584937, -.1584937, .7745191],
+    [180, -4.37113847e-8, 4.37113847e-8, 4.37113847e-8, 1],
+    [240, -.1584936, .591506362, .591506362, .524518847],
+    [270, 0, .7071067, .7071067, 5.96046448e-8],
+    [360, -8.74227837e-8, -8.74227837e-8, -8.74227837e-8, -1],
+  ]) {
+    const expected = new Quaternion(-x, -y, z, w).normalize();
+    const actual = new Quaternion();
+    poses(waiting, angle / 20).get(ATMEL_MACHINE).matrix.decompose(new Vector3(), actual, new Vector3());
+    assert.ok(actual.angleTo(expected) < .0005, `rotation at ${angle}° per axis`);
+  }
   const begin = poses(waiting, 0), later = poses(waiting, 1.7);
   const native = data.clicks.map(m => new Vector3(...m.bounds.min.map((v, i) => (v + m.bounds.max[i]) / 2 * (i === 2 ? -1 : 1))));
   const a = native.map(v => v.clone().applyMatrix4(begin.get(ATMEL_MACHINE).matrix)), b = native.map(v => v.clone().applyMatrix4(later.get(ATMEL_MACHINE).matrix));

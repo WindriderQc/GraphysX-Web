@@ -705,7 +705,7 @@
       "id": "cubx-actor-lineage",
       "disposition": "modern-counterpart",
       "implementation": "src/cubx-workshop-scene.ts",
-      "note": "All 16 CubXActor files are playable with native ranges. Eight menu actors and eight standalone studies remain distinct. The composer reuses all 36 glyph meshes."
+      "note": "All 16 CubXActor files are playable with native ranges. Eight menu actors and eight standalone studies remain distinct. The composer reuses all 36 glyph meshes. The Atmel welcome links SYSTEM to all three Explosion1.TVP emitters and the sun anchor. The closed machine rotates at 20 degrees per second on each axis with sampled TV3D yaw, pitch and roll. The idle camera cadence remains adapted."
     },
     {
       "id": "cubz-tva-animation",
@@ -726,7 +726,7 @@
       "id": "notes-manager",
       "disposition": "partial-counterpart",
       "implementation": "src/archive-worlds.ts",
-      "note": "Source plates/addition are available. An original text editor/persistence implementation remains unestablished."
+      "note": "The standalone note block and Atmel welcome share the 50 marble plates, sequential click and Studio persistence. NoteMgrGUI.cpp names the window and quit control. The original layout and text operations remain open."
     },
     {
       "id": "object-library-catalog",

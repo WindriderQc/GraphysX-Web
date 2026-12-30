@@ -87,9 +87,11 @@ async function exerciseWelcome(page) {
   await step(page, .75);
   const burst = await effects();
   assert.deepEqual(burst.map(e => e.liveParticles), [10, 64, 8]);
+  assert.equal((await state(page)).playingEffect, true);
   await capture(page, "native-system-burst");
   await step(page, 4);
   assert.ok((await effects()).every(e => e.completed && e.liveParticles === 0));
+  assert.equal((await state(page)).playingEffect, false);
   await clickPaused(page, "[data-atmel-system]");
   await step(page, .2);
   const replay = await effects();
@@ -110,6 +112,12 @@ async function exerciseWelcome(page) {
   await draw(page);
   assert.equal(await count(), "2 / 50 plaques");
   await capture(page, "native-notes");
+  assert.deepEqual((await state(page)).notes, { active: 2, capacity: 50 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await draw(page);
+  assertUnobscured(await frameBounds(page, ["atmel-notes"]), "mobile notes");
+  await capture(page, "native-notes-390");
+  await page.setViewportSize({ width: 1440, height: 960 });
   receipts.push({ systemBurst: burst.map(e => e.liveParticles), replay: true, notes: 2 });
 }
 try {
@@ -279,6 +287,6 @@ try {
   await page.locator("[data-atmel-studio]").last().click(); await page.locator(".gx-studio-simple:not([hidden])").waitFor();
   assert.deepEqual(canonicalScene(await sceneDocument(page)), canonicalScene(kept)); assert.deepEqual(errors, []);
   await writeFile(path.join(artifacts, "cubx-atmel-result.json"), JSON.stringify({ nativeActors: Object.keys(source.actors), sourceChoices: 8, cycles: 8, savedEntities: saved.entities.length, sourcePins: source.sourcePins.length, receipts, errors }, null, 2));
-  console.log("CubX Atmel: eight native cycles, original picking, waiting alignment, four protected layouts, editable glyphs/undo, Studio save/reload and foreign-world document/camera fences passed.");
+  console.log("CubX Atmel: SYSTEM one-shot and replay, marble notes, eight native cycles, original picking, waiting alignment, protected layouts, editable glyphs/undo, Studio save/reload and foreign-world fences passed.");
   await context.close();
 } finally { await browser.close(); }
