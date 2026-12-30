@@ -200,12 +200,13 @@ export function mountBallzPlay(
   actions.className = "gx-bz-hud-actions";
   const controlSelect = document.createElement("select");
   controlSelect.className = "gx-bz-control-mode";
-  controlSelect.setAttribute("aria-label", "Preferred play controls");
-  controlSelect.title = "Preferred play controls (all connected inputs remain available)";
+  controlSelect.setAttribute("aria-label", earlyBench ? "Commandes préférées" : "Preferred play controls");
+  controlSelect.title = earlyBench ? "Commandes préférées" : "Preferred play controls (all connected inputs remain available)";
+  const benchControls = { auto: "Auto", keyboard: "Clavier et souris", touch: "Tactile", gamepad: "Manette" };
   for (const [value, label] of [["auto", "Controls: Auto"], ["keyboard", "Keyboard + mouse"], ["touch", "Touch controls"], ["gamepad", "Gamepad"]] as const) {
     const option = document.createElement("option");
     option.value = value;
-    option.textContent = label;
+    option.textContent = earlyBench ? benchControls[value] : label;
     controlSelect.append(option);
   }
   controlSelect.value = controlMode;
@@ -258,11 +259,15 @@ export function mountBallzPlay(
   const fullscreenButton = document.createElement("button");
   fullscreenButton.type = "button";
   fullscreenButton.className = "gx-bz-action gx-bz-fullscreen";
-  fullscreenButton.textContent = "⛶ Fullscreen";
-  const syncFullscreen = (): void => { fullscreenButton.textContent = document.fullscreenElement ? "⛶ Window" : "⛶ Fullscreen"; };
+  const syncFullscreen = (): void => {
+    fullscreenButton.textContent = document.fullscreenElement
+      ? (earlyBench ? "Fenêtre" : "⛶ Window")
+      : (earlyBench ? "Plein écran" : "⛶ Fullscreen");
+  };
+  syncFullscreen();
   fullscreenButton.addEventListener("click", () => {
     if (document.fullscreenElement) void document.exitFullscreen();
-    else void container.requestFullscreen().catch(() => { hint.textContent = "Fullscreen is unavailable in this browser"; });
+    else void container.requestFullscreen().catch(() => { hint.textContent = earlyBench ? "Plein écran indisponible" : "Fullscreen is unavailable in this browser"; });
   });
   document.addEventListener("fullscreenchange", syncFullscreen);
   actions.append(controlSelect, pauseButton, fullscreenButton);
@@ -309,7 +314,10 @@ export function mountBallzPlay(
         test.dataset.gxBenchStage = target;
         test.textContent = label;
         test.onclick = () => {
-          const id = target === "ring" ? api.query({ tag: "early-collectible" }).find(ring => ring.visible)?.id : target;
+          const id = target === "ring"
+            ? api.query({ tag: "early-collectible" }).filter(ring => ring.visible)
+              .sort((a, b) => a.id.localeCompare(b.id, "fr", { numeric: true }))[0]?.id
+            : target;
           if (!id) { hint.textContent = "Tous les anneaux sont ramassés. Relance la partie pour les retrouver."; return; }
           resetMouseDrive();
           options.stageBench?.(id);
@@ -365,7 +373,7 @@ export function mountBallzPlay(
   } else if (ringTokens) hud.insertBefore(ringTokens, hint);
   // Play is a place you can leave. Without this the only way out of a game is a page reload,
   // which is the sort of dead end that makes a mode feel like a trap rather than a surface.
-  if (onExit) {
+  if (onExit && !(earlyBench && options.onStudio)) {
     const exit = document.createElement("button");
     exit.type = "button";
     exit.className = "gx-bz-exit";
@@ -459,7 +467,7 @@ export function mountBallzPlay(
     const playChrome = [hud, ...container.querySelectorAll<HTMLElement>(".gx-bz-touch")];
     for (const element of playChrome) element.inert = paused;
     pauseOverlay.hidden = !paused;
-    pauseButton.textContent = paused ? "▶ Resume" : "Ⅱ Pause";
+    pauseButton.textContent = paused ? (earlyBench ? "▶ Reprendre" : "▶ Resume") : "Ⅱ Pause";
     if (paused) {
       queueMicrotask(() => pauseOverlay.querySelector<HTMLButtonElement>('[data-gx-pause-action="resume"]')?.focus());
     } else {
@@ -481,21 +489,21 @@ export function mountBallzPlay(
     overlay.hidden = true;
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-label", "Game paused");
+    overlay.setAttribute("aria-label", earlyBench ? "Partie en pause" : "Game paused");
     const panel = document.createElement("div");
     panel.className = "gx-bz-pause-panel";
     const title = document.createElement("strong");
-    title.textContent = "Paused";
+    title.textContent = earlyBench ? "Pause" : "Paused";
     const subtitle = document.createElement("span");
-    subtitle.textContent = "The simulation and race clock are stopped.";
+    subtitle.textContent = earlyBench ? "La simulation et le chrono sont arrêtés." : "The simulation and race clock are stopped.";
     const resume = document.createElement("button");
     resume.type = "button";
-    resume.textContent = "▶ Resume";
+    resume.textContent = earlyBench ? "▶ Reprendre" : "▶ Resume";
     resume.dataset.gxPauseAction = "resume";
     resume.addEventListener("click", () => setMenuPaused(false));
     const again = document.createElement("button");
     again.type = "button";
-    again.textContent = "↻ Restart course";
+    again.textContent = earlyBench ? "↻ Rejouer" : "↻ Restart course";
     again.dataset.gxPauseAction = "restart";
     // The menu is constructed before `restart` is initialised; defer the lookup to the click.
     again.addEventListener("click", () => restart());
@@ -503,9 +511,9 @@ export function mountBallzPlay(
     if (onExit) {
       const exit = document.createElement("button");
       exit.type = "button";
-      exit.textContent = exitLabel;
+      exit.textContent = earlyBench ? "← Studio" : exitLabel;
       exit.dataset.gxPauseAction = "exit";
-      exit.addEventListener("click", onExit);
+      exit.addEventListener("click", earlyBench && options.onStudio ? () => { keepPresentationPoses(api); options.onStudio?.(); } : onExit);
       panel.append(exit);
     }
     overlay.append(panel);
@@ -526,6 +534,11 @@ export function mountBallzPlay(
   }
   pauseButton.addEventListener("click", () => setMenuPaused(!menuPaused));
   const onPauseKey = (event: KeyboardEvent): void => {
+    if (earlyBench && event.code === "KeyF" && !event.repeat && !isFormField(event.target)) {
+      fullscreenButton.click();
+      return;
+    }
+    if (earlyBench && event.key === "Escape" && document.fullscreenElement) return;
     if (event.key !== "Escape" || isFormField(event.target)) return;
     event.preventDefault();
     setMenuPaused(!menuPaused);
@@ -618,7 +631,7 @@ export function mountBallzPlay(
     window.removeEventListener("keydown", onCameraKey);
     window.removeEventListener("keydown", onShootKey);
     document.removeEventListener("fullscreenchange", syncFullscreen);
-    if (menuPaused) api.pause(false);
+    if (menuPaused && !earlyBench) api.pause(false);
     ghostSession?.dispose();
     hud.remove();
     ringDisplay?.remove();

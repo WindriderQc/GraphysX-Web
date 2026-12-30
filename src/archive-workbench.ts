@@ -97,7 +97,7 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
     }));
   }
   if (id === "ballz2015-early") {
-    button("Marquer un anneau", () => {
+    const capture = button("Marquer un anneau · R", () => {
       const ball = host.world.getEntityObject(BALLZ2015_LIFT_TEST_DRIVER);
       if (!ball) return;
       const index = Math.max(-1, ...host.api.query().map(entity => earlyRingIndex(entity.id) ?? -1)) + 1;
@@ -110,6 +110,14 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
         : host.api.spawn({ ...entity, physics: undefined });
       if (!result.ok) note.textContent = result.error ?? "Impossible d’enregistrer l’anneau.";
     }, "early-capture");
+    const recordKey = (event: KeyboardEvent): void => {
+      if (event.code !== "KeyR" || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+      if (host.mode !== "editor" || panel.hidden || capture.disabled || event.target instanceof HTMLElement && event.target.closest("input,textarea,select,[contenteditable=true]")) return;
+      event.preventDefault();
+      capture.click();
+    };
+    window.addEventListener("keydown", recordKey);
+    cleanups.push(() => window.removeEventListener("keydown", recordKey));
     button("Exporter Anneaux.xml", () => {
       const ordered = host.api.query({ type: "sphere" }).flatMap(entity => {
         const index = earlyRingIndex(entity.id), object = host.world.getEntityObject(entity.id);

@@ -93,7 +93,7 @@ lors d'un appui sur R. `TV3DMoteur.cpp::XmlSplineAddNode` ajoute un
 `Spline`. Le brouillon source épinglé contient 60 points.
 
 Dans le Studio, le panneau du banc propose **Suivre la bille**,
-**Marquer un anneau** et **Exporter Anneaux.xml**. Le suivi utilise le
+**Marquer un anneau** (touche R) et **Exporter Anneaux.xml**. Le suivi utilise le
 repère de translation de CameraAim et le décalage source (0, 0,3, -0,15)
 avec l'interpolation temporelle Web. Le relevé lit la pose physique visible
 de la bille. Chaque point devient une sphère éditable de rayon 0,05 avec
