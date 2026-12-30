@@ -29,7 +29,7 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
     <header class="gx-cubz-header"><button type="button" data-atmel-exit>← Accueil</button><span>GraphysX <i>/</i> Archives <i>/</i> CubX Atmel</span><button type="button" data-atmel-frame>Recentrer</button></header>
     <div class="gx-cubz-caption" aria-hidden="true"><span>UN ACCUEIL RETROUVÉ</span><b>Les pièces. Les gestes. Le monde autour.</b></div>
     <section class="gx-cubz-card" aria-labelledby="gx-atmel-title">
-      <div class="gx-cubz-kicker">CUBX ATMEL <span>LA SCÈNE COMPOSÉE</span></div><h1 id="gx-atmel-title">L’accueil<br>reprend vie.</h1>
+      <h1 id="gx-atmel-title">Accueil CubX Atmel</h1>
       <p class="gx-cubz-intro">Ouvre un cube, déclenche l’explosion de SYSTEM dans l’accueil complet ou ajoute une plaque au bloc-notes.</p>
       <a class="gx-cubz-atmel-link" data-atmel-destination href="${route("cubx","atelier")}">Atelier · 16 animations et texte 3D →</a>
       <nav class="gx-atmel-views" aria-label="Explorer l’accueil Atmel">
@@ -101,7 +101,7 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
     const total = notes.filter(entity => entity.visible).length;
     find("[data-atmel-notes]").hidden = view !== "notes" || unavailable;
     const count = find("[data-atmel-note-count]");
-    const caption = total === notes.length ? "Bloc complet · 50 plaques" : `${total} / ${notes.length} plaques`;
+    const caption = total === notes.length ? `Bloc complet · ${total} plaques` : `${total} / ${notes.length} plaques`;
     if (count.textContent !== caption) count.textContent = caption;
     find<HTMLButtonElement>("[data-atmel-add-note]").disabled = !snapshot.entities.some(entity => entity.tags?.includes("note-add") && entity.visible && entity.interactions?.length);
     const system = find<HTMLButtonElement>("[data-atmel-system]");
@@ -153,6 +153,7 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
       if (playingEffect) { playingEffect = false; api.pause(true); }
       view = next; refresh(); frame();
       if (next === "panel") find("[data-atmel-clock-panel]").scrollIntoView({ block: "nearest" });
+      if (next === "notes") find("[data-atmel-add-note]").scrollIntoView({ block: "nearest" });
     }
   };
   const addNote = () => {

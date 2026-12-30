@@ -1,4 +1,6 @@
 .gx-atmel .gx-cubz-caption b { max-width: 430px; }
+.gx-atmel .gx-cubz-card h1 { margin-top: 0; font-size: clamp(25px, 2.2vw, 32px); }
+.gx-atmel .gx-cubz-card .gx-atmel-views button { font-size: 13px; }
 .gx-atmel[data-view="notes"] :is(.gx-cubz-choices, .gx-cubz-status, .gx-cubz-controls, .gx-cubz-secondary) { display: none; }
 .gx-atmel-notes { margin-bottom: 18px; }
 .gx-atmel-notes p { font-size: 13px; line-height: 1.55; color: var(--cubz-muted); }
