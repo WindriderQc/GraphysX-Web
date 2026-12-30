@@ -234,7 +234,12 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
       const viewport = host.renderer.domElement;
       const previousTabIndex = viewport.getAttribute("tabindex");
       viewport.tabIndex = -1;
-      viewport.focus({ preventScroll: true });
+      // Studio queues its toolbar focus when it selects the editor experience.
+      queueMicrotask(() => {
+        if (panel.isConnected && host.mode === "editor" && host.world.getClock().worldId === worldId) {
+          viewport.focus({ preventScroll: true });
+        }
+      });
       cleanups.push(() => {
         if (previousTabIndex === null) viewport.removeAttribute("tabindex");
         else viewport.setAttribute("tabindex", previousTabIndex);
