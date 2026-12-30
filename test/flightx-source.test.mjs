@@ -55,7 +55,8 @@ test("FlightX rejects corrupt texture tables, out-of-range bindings, invalid fla
 test("full native FlightX meshes, all 51 surface groups and six original BMPs remain discoverable, byte-identified and published", async () => {
   const source = JSON.parse(readFileSync(new URL("../src/content/flightx-source.json", import.meta.url)));
   const catalog = await buildAssetCatalog(), release = await productAssetManifest();
-  assert.equal(source.originals.length, 28);
+  assert.equal(source.originals.length, 30);
+  assert.deepEqual(source.sourceCamera, { offset: [0, 250, -800], target: [0, 0, 0] });
   assert.equal(source.sourceControls.signature, "MoveRelative(fForward, fUp, fRight)");
   assert.equal(source.originals.filter(file => /FlightXScene\.(cpp|h)$/.test(file.source)).length, 12);
   assert.deepEqual(source.sourceVariants.map(variant => [variant.id, variant.planeScale, variant.pipeScale]), [["atmel", 1, 5], ["racinx", 1, 5], ["ballz2011", .1, 5]]);
@@ -90,7 +91,8 @@ test("full native FlightX meshes, all 51 surface groups and six original BMPs re
 
 test("TV3D combined pitch and bank use both pre-turn axes and the source degree conversion", async () => {
   const { stepFlight } = await importBrowserModule(new URL("../src/agent-world-motion.ts", import.meta.url));
-  const { buildRecoveredFlightX } = await importBrowserModule(new URL("../src/flightx-revival.ts", import.meta.url));
+  const { buildRecoveredFlightX, FLIGHTX_CHASE } = await importBrowserModule(new URL("../src/flightx-revival.ts", import.meta.url));
+  assert.deepEqual(FLIGHTX_CHASE, [0, 2.5, 8]);
   const plane = buildRecoveredFlightX().entities.find(entity => entity.id === "flight-plane");
   const pose = () => ({ position: new Vector3(), rotation: new Quaternion(), input: { pitch: 1, roll: 1, thrust: 0 } });
   // probe-flightx-tv3d.cs XYZW, reflected across Z.

@@ -64,11 +64,19 @@ for (const [folder, pin] of [
 await source("Yanik C++ BCKUP/BallZ 2011/Release/Media/Airplane/Airplane.tvm", models.airplane.sha256);
 await source("Yanik C++ BCKUP/BallZ 2011/Release/Media/pipe1.tvm", models.pipe.sha256);
 const meshSdk = await source("Archive/GNet/Deps/Include/TV3D65/CTVMesh.h");
+const area = await source("AtmelCubx/AtmelCubx/Area.cpp", "f28950e4c191ab9f1524e535c4a7721151cad9ab46e4144664d12ceb203d34ff");
+const cameraSdk = await source("Archive/GNet/Deps/Include/TV3D65/CTVCamera.h", "7c06d3a4a2906faecc4457c9e8dd347bb4b29f92378df6e603468a28904e4106");
+assert.match(area.toString(), /if\(iMeshClickedIndex == clCubXScene->pSoleil->iMeshIndex\)\s*\{\s*\/\*[\s\S]*?\*\/\s*iSelectedArea = FLIGHTX_MODE;/);
+assert.match(cameraSdk.toString(), /ChaseCamera\(CTVMesh\* pMesh ,cTV_3DVECTOR\* vRelativeEndPosition, cTV_3DVECTOR\* vLookAtInMesh/);
+const chase = area.toString().match(/ChaseCamera\(clFlightXScene->GetPlaneMesh\(\),new cTV_3DVECTOR\(([^)]+)\),new cTV_3DVECTOR\(([^)]+)\),1000,true,-1\);/);
+assert.ok(chase, "FlightX must follow the plane mesh");
+const sourceCamera = { offset: chase[1].split(",").map(Number), target: chase[2].split(",").map(Number) };
+assert.deepEqual(sourceCamera, { offset: [0, 250, -800], target: [0, 0, 0] });
 assert.ok(meshSdk.toString().includes("void MoveRelative(float fForward, float fUp, float fRight);"), "FlightX motion must follow the SDK signature, not inferred argument coordinates");
 const object2011 = await source("Yanik C++ BCKUP/BallZ 2011/3DObject.cpp");
 assert.ok(object2011.toString().includes("Mesh->SetScale(Scale.x, Scale.y, Scale.z)"), "The 2011 vector must be a scale, not an inferred rotation or position");
 await output("src/content/flightx-source.json", {
-  schema: "graphysx.flightx-source/v1", generator: "scripts/vendor-flightx.mjs", originals, models, sourceVariants,
+  schema: "graphysx.flightx-source/v1", generator: "scripts/vendor-flightx.mjs", originals, models, sourceVariants, sourceCamera,
   sourceComposition: { plane: { position: [0, 0, 0], scale: 1 }, pipe: { position: [0, -500, 0], scale: 5 } },
   sourceControls: { translationAxis: "native forward (+Z), reflected to Web -Z", signature: "MoveRelative(fForward, fUp, fRight)", sdkSource: "Archive/GNet/Deps/Include/TV3D65/CTVMesh.h",
     axisEvidence: "SDK argument names plus source TVM nose/tail orientation; native engine execution remains uncertified",

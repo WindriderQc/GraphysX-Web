@@ -278,7 +278,7 @@ if (appParam === "quest3") {
         host.api.pause(true); host.editor?.showStudio();
       });
     };
-    const enterBrowsedEditor = (): void => {
+    const enterBrowsedEditor = (onReady?: () => void): void => {
       if (nestorBlockedByLiveSession()) {
         // A composed Browse row may have crossed the async join boundary. Restore the
         // server snapshot instead of leaving that late local composition on screen.
@@ -294,6 +294,7 @@ if (appParam === "quest3") {
         const destination = new URLSearchParams(window.location.search);
         if (destination.get("view") === "source" && !destination.has("studio")) host.editor?.setExperience("complete");
         else host.editor?.showStudio();
+        onReady?.();
       });
     };
     const frameLoadedStudio = (): void => {
@@ -937,13 +938,13 @@ if (appParam === "quest3") {
           if (!result.ok) throw new Error(result.error ?? "Could not open FlightX");
           applicationOpen = false;
           returnFromApplicationStudio = true;
-          host.applyEnvironment(); enterBrowsedEditor();
-          mountArchiveWorkbench(root, host, "flightx");
-          void host.editorReady().then(editor => {
-            if (host.mode === "editor" && host.api.query({ ids: ["flight-plane-model"] }).length) {
-              if (matchMedia("(max-width: 700px)").matches) editor?.showViewport();
-              else editor?.selectEntity("flight-plane-model");
-            }
+          host.applyEnvironment();
+          enterBrowsedEditor(() => {
+            if (host.world.getClock().worldId !== "archive-flightx") return;
+            const pilot = new URLSearchParams(location.search).get("pilot");
+            mountArchiveWorkbench(root, host, "flightx", pilot === "atmel" ? "atmel" : "visit");
+            if (pilot === "atmel" || matchMedia("(max-width: 700px)").matches) host.editor?.showViewport();
+            else host.editor?.selectEntity("flight-plane-model");
           });
         }).catch((error: unknown) => showStartupError(root, error));
         return true;
@@ -1919,7 +1920,7 @@ if (appParam === "quest3") {
           void import("./archive-workbench").then(({ mountArchiveWorkbench }) => {
             if (!disposeBallWorkbench && generation === ballWorkbenchGeneration &&
               host.world.getClock().worldId === id) {
-              disposeBallWorkbench = mountArchiveWorkbench(root, host, workbenchId, false);
+              disposeBallWorkbench = mountArchiveWorkbench(root, host, workbenchId, "keep");
             }
           }).catch((error: unknown) => showStartupError(root, error));
         }

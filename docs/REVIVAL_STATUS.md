@@ -5,6 +5,14 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## FlightX · départ depuis CubX du 30 décembre 2026
+
+Le soleil de l’accueil Atmel ouvre directement le vol du biplan dans le
+Studio. La [poursuite Atmel](FLIGHTX_REVIVAL.md) reprend la position et la
+cible relatives à l’avion. Le suivi est instantané sur le Web et le recul
+augmente en portrait. Les tracés de course C++ et la temporisation native
+de la caméra restent à confirmer.
+
 ## CubX · accueil Atmel du 30 décembre 2026
 
 **L’accueil complet** relie le cube SYSTEM aux trois émetteurs
