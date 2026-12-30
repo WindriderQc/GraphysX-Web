@@ -286,19 +286,19 @@ try {
   assert.deepEqual(canonicalScene(await sceneDocument(page)), canonicalScene(kept));
   await page.locator("[data-atmel-studio]").last().click(); await page.locator(".gx-studio-simple:not([hidden])").waitFor();
   assert.deepEqual(canonicalScene(await sceneDocument(page)), canonicalScene(kept)); assert.deepEqual(errors, []);
-  await writeFile(path.join(artifacts, "cubx-atmel-result.json"), JSON.stringify({ nativeActors: Object.keys(source.actors), sourceChoices: 8, cycles: 8, savedEntities: saved.entities.length, sourcePins: source.sourcePins.length, receipts, errors }, null, 2));
-  console.log("CubX Atmel: SYSTEM one-shot and replay, marble notes, eight native cycles, original picking, waiting alignment, protected layouts, editable glyphs/undo, Studio save/reload and foreign-world fences passed.");
   // The source sun launches the Atmel flight directly, with its own camera and no visit markers.
   await open(page);
   await page.click('[data-atmel-view="overview"]');
   await draw(page);
+  await page.locator("[data-atmel-flight]").waitFor();
   const sun = await frameBounds(page, ["atmel-sun"]);
   await page.mouse.click((sun.minX + sun.maxX) / 2, (sun.minY + sun.maxY) / 2);
   await page.waitForSelector('[data-archive-action="atmel-chase"][aria-pressed="true"]');
   await page.waitForFunction(() => window.__GRAPHYSX_HOST__.world.getEntityObject("flight-plane-model")?.children.length > 0);
   assert.equal(await page.evaluate(() => window.__GRAPHYSX__.state().world.id), "archive-flightx");
-  assert.ok(await page.evaluate(() => !window.__GRAPHYSX__.state().paused &&
-    window.__GRAPHYSX__.query({ tag: "adapted-inspection-marker" }).every(marker => !marker.visible)));
+  assert.equal(await page.evaluate(() => window.__GRAPHYSX__.state().paused), false, "Atmel starts in live flight");
+  assert.equal(await page.evaluate(() => window.__GRAPHYSX__.query({ tag: "adapted-inspection-marker" })
+    .filter(marker => marker.visible).length), 0, "The source flight hides the Web visit markers");
   await page.evaluate(() => window.__GRAPHYSX__.pause(true));
   await draw(page);
   await capture(page, "atmel-flight");
@@ -324,6 +324,18 @@ try {
   await draw(page);
   assert.equal(await page.getAttribute('[data-archive-action="atmel-chase"]', "aria-pressed"), "false");
   assert.ok((await chaseCamera()).targetError > 1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await page.click('[data-atmel-view="overview"]');
+  await page.click("[data-atmel-flight]");
+  await page.waitForSelector('[data-archive-action="atmel-chase"][aria-pressed="true"]', { state: "attached" });
+  await page.waitForFunction(() => window.__GRAPHYSX_HOST__.world.getEntityObject("flight-plane-model")?.children.length > 0);
+  await draw(page);
+  await capture(page, "atmel-flight-mobile");
+  const mobile = await chaseCamera();
+  assert.ok(mobile.targetError < 1e-5 && mobile.offset[2] > 8 && Math.abs(mobile.offset[1] / mobile.offset[2] - 2.5 / 8) < 1e-5);
   assert.deepEqual(errors, []);
+  await writeFile(path.join(artifacts, "cubx-atmel-result.json"), JSON.stringify({ nativeActors: Object.keys(source.actors), sourceChoices: 8, cycles: 8, savedEntities: saved.entities.length, sourcePins: source.sourcePins.length, receipts, flight: { initial, flying, mobile }, errors }, null, 2));
+  console.log("CubX Atmel: SYSTEM, notes, eight cycles, layout, glyphs, Studio save/reload, foreign-world fences and FlightX sun launch and chase passed.");
   await context.close();
 } finally { await browser.close(); }

@@ -43,7 +43,10 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
         <button type="button" data-atmel-add-note>Ajouter une plaque</button>
         <p>Clique sur le cube en marbre ou utilise le bouton. Les plaques se rangent par colonnes de dix.</p>
       </section>
-      <button type="button" data-atmel-system hidden>Déclencher l’explosion · SYSTEM</button>
+      <div class="gx-atmel-actions">
+        <button type="button" data-atmel-system hidden>Déclencher l’explosion · SYSTEM</button>
+        <button type="button" data-atmel-flight hidden>Soleil · FlightX ↗</button>
+      </div>
       <fieldset class="gx-cubz-choices"><legend>Quel cube veux-tu ouvrir ?</legend><div>${Array.from({ length: 8 }, (_, i) => `<button type="button" data-atmel-choice="${i + 1}" aria-label="Ouvrir le cube ${i + 1}" aria-pressed="false"><small>CUBE</small><b>0${i + 1}</b></button>`).join("")}</div></fieldset>
       <div class="gx-cubz-status"><span data-atmel-status role="status"></span><div class="gx-cubz-progress" aria-hidden="true"><i></i></div></div>
       <section class="gx-cubz-inside" data-atmel-inside hidden aria-labelledby="gx-atmel-open"><h2 id="gx-atmel-open">Le menu est ouvert.</h2><p>Ces destinations actuelles prolongent la reprise.</p><div><button type="button" data-atmel-panel>Régler les afficheurs</button><a data-atmel-destination href="${route("impreza")}">Retrouver l’Impreza ↗</a><a data-atmel-destination href="${route("flightx")}">Voler dans FlightX ↗</a><button type="button" data-atmel-studio>Modifier dans le Studio ↗</button></div></section>
@@ -107,6 +110,7 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
     const system = find<HTMLButtonElement>("[data-atmel-system]");
     system.hidden = view !== "overview" || unavailable;
     system.disabled = current.phase !== "idle";
+    find("[data-atmel-flight]").hidden = system.hidden;
     const action = playingEffect ? "Rejouer l’explosion · SYSTEM" : "Déclencher l’explosion · SYSTEM";
     if (system.textContent !== action) system.textContent = action;
     find("[data-atmel-inside]").hidden = current.phase !== "opened" || view === "panel" || view === "notes";
@@ -208,6 +212,11 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
   surface.querySelectorAll<HTMLInputElement>("[data-atmel-time]").forEach(input => input.addEventListener("change", () => { observe(); if (input.validity.valid && input.value && state().phase !== "unavailable") apply(atmelPanelCommands(data, snapshot, { clock: input.dataset.atmelTime as AtmelClockId, value: input.value })); }));
   find("[data-atmel-panel]").addEventListener("click", () => setView("panel"));
   find("[data-atmel-system]").addEventListener("click", explode);
+  const fly = (): void => {
+    observe();
+    if (state().phase !== "unavailable") location.assign(route("flightx", "source") + "&pilot=atmel");
+  };
+  find("[data-atmel-flight]").addEventListener("click", fly);
   find("[data-atmel-add-note]").addEventListener("click", addNote);
   find("[data-atmel-clock-refresh]").addEventListener("click", () => {
     live = !live;
@@ -260,7 +269,7 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
     else if (id === "atmel-earth") { api.select([id]); notice = "La Terre et sa grille utilisent les modèles et textures d’origine."; refresh(); }
     else if (id === "atmel-system") explode();
     else if (id === "atmel-tools") location.assign(route("impreza"));
-    else if (id === "atmel-sun") location.assign(route("flightx", "source") + "&pilot=atmel");
+    else if (id === "atmel-sun") fly();
     else if (id === "atmel-light-indicator") toggleIndicator("light");
     else if (id === "atmel-fan-indicator") toggleIndicator("fan");
   };

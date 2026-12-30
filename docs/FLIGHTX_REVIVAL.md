@@ -7,7 +7,7 @@ ordinary Studio, with keyboard/touch controls, Save, Export, undo and the shared
 
 ## Atmel flight
 
-Click the sun in the complete CubX welcome or open
+Click the sun or **Soleil · FlightX** in the complete CubX welcome or open
 `?app=flightx&view=source&pilot=atmel`. This starts the original plane and pipe
 in Studio with the inspection rings hidden. **Poursuite Atmel** toggles the
 chase camera. **Vue de visite** frees the camera for editing. W/S, arrows,

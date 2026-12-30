@@ -14,7 +14,7 @@ pose, keeping hidden source actors and user edits for normal save, reopen and JS
 
 ## Du soleil à FlightX
 
-Dans **L’accueil complet**, clique sur le soleil pour piloter le biplan
+Dans **L’accueil complet**, clique sur le soleil ou sur **Soleil · FlightX** pour piloter le biplan
 dans le Studio. Le branchement `pSoleil → FLIGHTX_MODE` vient d’`Area.cpp`.
 Le vol démarre avec la [caméra de poursuite Atmel](FLIGHTX_REVIVAL.md)
 et les repères de visite masqués. Les entraînements restent accessibles
