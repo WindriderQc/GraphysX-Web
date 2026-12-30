@@ -109,10 +109,11 @@ async function playBench() {
     };
   }, { seconds, start: initial.start });
   await stage("ring");
-  const pickup = await sample(.12);
+  // Allow the ball to reach the ring and the source emitter to run its first 100 ms interval.
+  const pickup = await sample(.22);
   assert.equal(pickup.score, initial.score + 1, JSON.stringify(pickup));
   assert.deepEqual(pickup.sounds, ["coin"]);
-  assert.ok(pickup.burst.liveParticles > 0 && pickup.burst.liveParticles <= 16);
+  assert.ok(pickup.burst.liveParticles > 0 && pickup.burst.liveParticles <= 16, JSON.stringify(pickup));
   assert.equal(pickup.burst.enabled, false);
   assert.equal(pickup.collected.at(-1), "early-ring-0");
   await page.waitForFunction(score => document.querySelector(".gx-bz-status")?.textContent.includes("Score : " + score), pickup.score);
@@ -142,7 +143,22 @@ async function playBench() {
   assert.equal(jump.sounds.at(-1), "jump");
   await page.keyboard.press("Space");
   assert.deepEqual((await sample(1 / 60)).sounds, jump.sounds);
+  // The original draft includes several coincident points. One update must count every hit.
+  const stacked = await page.evaluate(() => {
+    const { world, api } = window.__GRAPHYSX_HOST__;
+    const position = api.query({ ids: ["early-ring-21"] })[0].position;
+    const before = api.rules.status().collected.length;
+    const expected = api.query({ tag: "early-collectible" }).filter(ring => ring.visible &&
+      Math.hypot(...ring.position.map((axis, i) => axis - position[i])) < .07).length;
+    world.stageRunSubject(position);
+    api.step(1 / 60);
+    const observed = api.rules.status().collected.length - before;
+    return { expected, observed };
+  });
+  assert.ok(stacked.expected > 1);
+  assert.equal(stacked.observed, stacked.expected);
   await page.getByRole("button", { name: "Rejouer", exact: true }).click();
+  assert.equal(await page.evaluate(() => window.__GRAPHYSX_HOST__.mode), "play");
   await page.waitForFunction(() => {
     const api = window.__GRAPHYSX__;
     return api.rules.status()?.lap === 0 && api.query({ ids: ["early-ring-0"] })[0]?.visible &&
@@ -150,7 +166,7 @@ async function playBench() {
   });
   await page.click("[data-gx-source-studio]");
   await page.locator(".gx-studio-simple:not([hidden])").waitFor();
-  return { initial, pickup, arrival, drive, jump };
+  return { initial, pickup, arrival, drive, jump, stacked };
 }
 
 try {

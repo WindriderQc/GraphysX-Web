@@ -492,7 +492,9 @@ export class PlatformHost {
       // A world that contains something to play IS a game, however it arrived — the human Play
       // button, an agent's levels.play(), or a stored scene. Keying on content rather than on
       // the caller is what keeps those three identical.
-      if (this.api.query({ tag: "player" }).length > 0) {
+      // A bench stays in Studio during authoring. Its explicit replay keeps the play layer.
+      const replayingBench = this.currentMode === "play" && this.api.query({ tag: "early-bench-player" }).length > 0;
+      if (replayingBench || this.api.query({ tag: "player" }).length > 0) {
         this.setMode("play");
         // A newly loaded world needs a FRESH play layer. setMode early-returns when the mode
         // has not changed, so replaying a level kept the previous HUD alive and its ring count
