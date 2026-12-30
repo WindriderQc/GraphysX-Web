@@ -25,7 +25,7 @@ import {
 import arduinoMedia from "./content/arduino-native.json";
 import { arduinoProfile } from "./arduino-profiles";
 import { arduinoRecordLabel, refreshArduinoRecord } from "./arduino-records";
-import { mountNativeBallMouseDrive } from "./native-ball-mouse-drive";
+import { advanceNativeBallThrottle, mountNativeBallMouseDrive } from "./native-ball-mouse-drive";
 import { createScene3dProjectiles, isScene3dSuzanne, playScene3dSoundtrack, type Scene3dRaceActions } from "./scene3d-gameplay-extras";
 
 /**
@@ -50,6 +50,7 @@ import { createScene3dProjectiles, isScene3dSuzanne, playScene3dSoundtrack, type
 export type BallzPlayOptions = {
   onRestart?: () => boolean;
   onCameraToggle?: () => void;
+  stageBench?: (entityId: string) => void;
   isFreeCamera?: () => boolean;
   onStudio?: () => void;
   raceActions?: () => Scene3dRaceActions | undefined;
@@ -122,7 +123,8 @@ export function mountBallzPlay(
     container.addEventListener("pointermove", updateProjectileAim);
     container.addEventListener("pointerdown", updateProjectileAim, true);
   }
-  const useNativeMouseDrive = Boolean((recordProfile || scene3d) && ball.steering?.driveMode === "torque");
+  const earlyBench = rules?.presentation?.sourceId === "ballz2015-early";
+  const useNativeMouseDrive = Boolean((recordProfile || scene3d || earlyBench) && ball.steering?.driveMode === "torque");
   let sourceCountdownActive = Boolean(rules?.presentation?.countdown);
   const worldId = api.state()?.world.id ?? "";
   const recordId = raceRecordIdForWorld(worldId);
@@ -227,6 +229,10 @@ export function mountBallzPlay(
             ? "← → aim · ↑ roll · ↓ brake · space jump"
             : "arrow keys to roll";
     const run = rules?.presentation ? api.rules.status() : null;
+    if (earlyBench) {
+      hint.textContent = "Flèches ou clic maintenu · Espace sur le bois · Manette A accélérer, B sauter, X caméra";
+      return;
+    }
     if (descent) {
       hint.textContent = "Défi Web · anneaux puis porte turquoise · ↑ avancer · ↓ freiner · ← → diriger · espace sauter";
       return;
@@ -289,6 +295,29 @@ export function mountBallzPlay(
   }
   if (rules?.presentation) {
     hud.classList.add("gx-bz-source-hud");
+    if (earlyBench && options.stageBench) {
+      const again = document.createElement("button");
+      again.type = "button";
+      again.className = "gx-bz-action";
+      again.textContent = "Rejouer";
+      again.onclick = () => restart();
+      actions.append(again);
+      for (const [label, target] of [["Essai anneau", "ring"], ["Essai Finish", "early-finish"], ["Essai bois", "early-flyer-0"]]) {
+        const test = document.createElement("button");
+        test.type = "button";
+        test.className = "gx-bz-action";
+        test.dataset.gxBenchStage = target;
+        test.textContent = label;
+        test.onclick = () => {
+          const id = target === "ring" ? api.query({ tag: "early-collectible" }).find(ring => ring.visible)?.id : target;
+          if (!id) { hint.textContent = "Tous les anneaux sont ramassés. Relance la partie pour les retrouver."; return; }
+          resetMouseDrive();
+          options.stageBench?.(id);
+          lastSpeedSample = null;
+        };
+        actions.append(test);
+      }
+    }
     if (options.onStudio) {
       const studio = document.createElement("button"); studio.type = "button"; studio.className = "gx-bz-action"; studio.dataset.gxSourceStudio = ""; studio.textContent = "Studio";
       studio.onclick = () => { try { keepPresentationPoses(api); options.onStudio?.(); } catch (error) { hint.textContent = String(error); } }; actions.append(studio);
@@ -866,9 +895,10 @@ function mountSteerControls(
     return (Math.atan2(dx, -dz) * 180) / Math.PI;
   };
   const { screenToGround, subscribeInputFrame } = options;
+  const earlyBench = api.rules.get()?.presentation?.sourceId === "ballz2015-early";
   if (useNativeMouseDrive && screenToGround && subscribeInputFrame) {
     sourceMouse = mountNativeBallMouseDrive(api, ballId, container, {
-      groundAt: (x, y) => screenToGround(x, y, 0),
+      groundAt: (x, y) => screenToGround(x, y, earlyBench ? api.query({ ids: [ballId] })[0]?.position[1] : 0),
       headingToward,
       axes: axisInputs, blocked: () => isWon() || Boolean(options.isFreeCamera?.()), subscribeFrame: subscribeInputFrame,
     });
@@ -922,13 +952,32 @@ function mountSteerControls(
     },
   });
   let gamepadJumpHeld = false;
+  let gamepadCameraHeld = false;
+  let gamepadThrottle = 0;
   let gamepadActive = false;
   const deadzone = (value: number): number => Math.abs(value) < 0.18 ? 0 : Math.max(-1, Math.min(1, value));
   const gamepadPoll = window.setInterval(() => {
     const pad = navigator.getGamepads?.().find((candidate) => candidate?.connected) ?? null;
     const turn = pad ? deadzone((pad.axes[0] ?? 0) + (pad.buttons[15]?.pressed ? 1 : 0) - (pad.buttons[14]?.pressed ? 1 : 0)) : 0;
     const thrust = pad ? deadzone(-(pad.axes[1] ?? 0) + (pad.buttons[12]?.pressed ? 1 : 0) - (pad.buttons[13]?.pressed ? 1 : 0)) : 0;
-    const jump = !!pad?.buttons[0]?.pressed;
+    const jump = !!pad?.buttons[earlyBench ? 1 : 0]?.pressed;
+    if (earlyBench && pad) {
+      const camera = !!pad.buttons[2]?.pressed;
+      if (camera && !gamepadCameraHeld && !isWon()) options.onCameraToggle?.();
+      gamepadCameraHeld = camera;
+      const previous = gamepadThrottle;
+      gamepadThrottle = advanceNativeBallThrottle(previous, !!pad.buttons[0]?.pressed && !isWon(), .05);
+      if (!isWon() && !sourceMouse?.active() && (gamepadThrottle || previous || turn || thrust)) {
+        const heading = turn || thrust ? Math.atan2(turn, thrust) * 180 / Math.PI : undefined;
+        api.steerLive(ballId, { headingDegrees: heading, thrust: gamepadThrottle, turn: 0 });
+      }
+      if (jump && !gamepadJumpHeld && !isWon()) api.steer(ballId, { jump: 1 });
+      gamepadJumpHeld = jump;
+      gamepadActive = true;
+      return;
+    }
+    gamepadCameraHeld = false;
+    gamepadThrottle = 0;
     if (turn !== gamepadTurn || thrust !== gamepadThrust || gamepadActive !== !!pad) {
       gamepadTurn = turn;
       gamepadThrust = thrust;

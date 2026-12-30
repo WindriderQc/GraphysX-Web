@@ -32,6 +32,11 @@ const sources = [
   ["Archive/bckup/3DObject.cpp", "73da67aee5ce41352ac0a9d329eb3a93ebc7abdbf4a9cb0ccee958a1dc04aa9e"],
   ["Archive/bckup/Anneaux.h", "1a2cd6b9bf4834db36787954ded7c6e31d328ff0518a62374c3ca15776ffcfcd"],
   ["Archive/bckup/Camera.cpp", "fc0737e1d450e2e465c6ed0d7f17effbda4b45aefd163d5c3c486b1a2399f835"],
+  ["Archive/bckup/CLBallZ.cpp", "9a1d7d6d1b75b45358126f4a0dd536ade924dfbc442cac8be3b70d7161370bf8"],
+  ["Archive/bckup/Displayer.cpp", "5a92cbdbbca8d2b555c45f96ad4995174102c82c78ec4459b7d76e09c2124303"],
+  ["Archive/bckup/Speedo.cpp", "e32f71e993f45d1135e1ac293b21bda93c9ddc308a46e4fffa9804400b92bea9"],
+  ["Archive/bckup/stdafx.h", "de904c4b86ab35392f9e3ccc2038c7e15f0aebace2c9de1363f79e901a1d2066"],
+  ["Archive/bckup/Sound.cpp", "327935629ff3107c503be0e2d1e188b08f2d5b3e20689ef48a326077e7dd3305"],
 ];
 const text = {};
 for (const [file, hash] of sources) text[path.basename(file)] = (await original(file, hash)).toString("latin1");
@@ -44,6 +49,26 @@ assert.ok(!active.includes("World1LevelHole") && !active.includes("Corridor.TVM"
 assert.match(text["3DObject.cpp"], /\/\/Mesh->SetScale\(Scale\.x, Scale\.y, Scale\.z\)/);
 assert.match(text["TV3DMoteur.cpp"], /pos\.y \+ \(NbrEtage - iEtage\)\*BoxSize/);
 assert.match(text["Anneaux.h"], /XmlSplineRead\("Media\\\\Anneaux\.xml"\)/);
+const scene = text["3DScenes.cpp"];
+const ball = text["CLBallZ.cpp"];
+const rings = text["Anneaux.h"];
+assert.match(active, /new CLBallZ\(World, cTV_3DVECTOR\(0, 0\.05f, 0\), 0\.02f, 1, BallPhysID\)/);
+assert.match(scene, /FinishID, BallPhysID, NULL, NULL, FinishLineContactProcess/);
+assert.match(scene, /bIsFinishline\)\{\s*clBallZ->SetPosition\(cTV_3DVECTOR\(0, 0\.1f, 0\)[\s\S]*?clPlanePATH->SetSpeed\(4\);[\s\S]*?iLap = clDisplayer->iLap \+ 1/);
+assert.match(scene, /stGamePad\.b0[\s\S]*?fThrottleStep[\s\S]*?vNewtonTorque\.x = vTorque\.z;[\s\S]*?vNewtonTorque\.z = -vTorque\.x;/);
+assert.match(scene, /stGamePad\.b1[\s\S]*?bJumping = true/);
+assert.match(scene, /stGamePad\.b2 \|\| clInput->stKeyboard\.Pressedkey == cTV_KEY_C/);
+assert.match(scene, /NewtonUpdate\(World, \(1 \/ 160\) \* clGlobalVar->fTimeElapsed\)/);
+assert.match(text["stdafx.h"], /#define GRAVITY 9\.81f[\s\S]*?#define SCALE 1;/);
+assert.match(ball, /fThrottleStep = 0\.05f;[\s\S]*?fMaxThrottle = 0\.5f;/);
+assert.match(ball, /bAllowJumps[\s\S]*?Jump\.m_y = 1000 \* SCALE;[\s\S]*?PlaySound\(3\);/);
+assert.match(ball, /NewtonBodyAddTorque\(body, &Torque\.m_x\)/);
+assert.match(rings, /cTV_3DVECTOR\(0\.05f, 0\.05f, 0\.05f\)/);
+assert.match(rings, /NewtonCollisionCollide[\s\S]*?nHits > 0[\s\S]*?PlaySound\(2\);[\s\S]*?iScore = clDisplayer->iScore \+ 1;/);
+assert.match(rings, /CreateEmitter\(cTV_EMITTER_BILLBOARD, 16\)[\s\S]*?SetEmitterPower\(IDEmit, 0\.15f, 1\)[\s\S]*?SetEmitterSpeed\(IDEmit, 100\)/);
+assert.match(text["Sound.cpp"], /iCoin = LoadSound\("Media\\\\Sounds\\\\Coin.wav"[\s\S]*?iJump = LoadSound\("Media\\\\Sounds\\\\Jump.wav"/);
+assert.match(text["Speedo.cpp"], /VLength\(&vSpeed\) \/ fTimeElapsed\) \* 1000/);
+assert.match(text["Displayer.cpp"], /iScore = 0;[\s\S]*?iLap = 0;[\s\S]*?BufferTime[\s\S]*?BufferScore[\s\S]*?BufferLap[\s\S]*?BufferSpeed[\s\S]*?BufferAlpha/);
 assert.match(text["3DScenes.cpp"], /Pressedkey == cTV_KEY_R[\s\S]*?clBallZ->clShell->Mesh->GetPosition\(\)[\s\S]*?XmlSplineAddNode\(pos, "Media\\\\Anneaux\.xml"\)/);
 assert.match(text["3DScenes.cpp"], /SetChase\(cTV_3DVECTOR\(0, 0\.3f, -0\.15f\), cTV_3DVECTOR\(0, 0, 0\), 50\)/);
 assert.match(text["Camera.cpp"], /ChaseCamera\(pCameraAim, &EndPos, &LookAtInMesh, fSpeed, true\)/);
@@ -110,6 +135,8 @@ assert.equal(JSON.parse(await read("public/assets/ports/archive-xml-airplane-lp.
 
 await publish("src/content/ballz2015-early.json", {
   schema: "graphysx.ballz2015-early/v1", sources, models: records, corridorMatches,
+  gameplay: { ringRadius: .05, maximumTorque: .5, throttleStep: .05, jumpForce: 1000,
+    finishReturn: [0, .1, 0], finishFriction: [.8, .99], finishElasticity: .1, planeSpeed: 4 },
   authoring: { sourceKey: "R", sourceFile: "Media/Anneaux.xml", draftSource: media + "Anneaux.xml",
     draftSha256: sha(draft), root: "Spline", element: "point", chase: { offset: [0, .3, -.15], speed: 50, fov: 60 } },
   referenceAlias: "RefCube.TVM", airplane: { source: media + "Airplane/AirplaneLP.TVM", sourceSha256: planeHash },

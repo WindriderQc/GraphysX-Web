@@ -1406,6 +1406,16 @@ export class PlatformHost {
           screenToGround: (clientX, clientY, groundY) => this.screenToGround(clientX, clientY, groundY),
           subscribeInputFrame: (listener) => this.subscribeFrame(delta => listener(delta, this.world.getClock().paused)),
           onCameraToggle: () => { this.presentationCameraFree = !this.presentationCameraFree; },
+          stageBench: id => {
+            const target = this.world.getEntityObject(id);
+            if (!target) return;
+            const box = new Box3().setFromObject(target);
+            if (box.isEmpty()) return;
+            const position = box.getCenter(new Vector3());
+            position.y = box.max.y + .035;
+            this.world.stageRunSubject(position.toArray());
+            this.presentationCameraInitialized = false;
+          },
           isFreeCamera: () => this.presentationCameraFree,
           onRestart: () => { if (!this.presentationRestart || !this.api.rules.get()?.presentation) return false; this.presentationRestart(); return true; },
           raceActions: () => this.presentationRaceActions?.(),
@@ -1508,9 +1518,10 @@ export class PlatformHost {
       if (config.mode === "follow" && subject) scratch.desired.add(subject.getWorldPosition(scratch.velocity));
     }
     this.focusMove = null;
-    if (config.smoothing && (config.mode !== "arena-orbit" || this.presentationCameraInitialized)) this.camera.position.lerp(scratch.desired, 1 - Math.exp(-config.smoothing * delta));
+    const bench = rules?.presentation?.sourceId === "ballz2015-early";
+    if (config.smoothing && ((!bench && config.mode !== "arena-orbit") || this.presentationCameraInitialized)) this.camera.position.lerp(scratch.desired, 1 - Math.exp(-config.smoothing * delta));
     else this.camera.position.copy(scratch.desired);
-    if (config.mode === "arena-orbit") this.presentationCameraInitialized = true;
+    if (config.mode === "arena-orbit" || bench) this.presentationCameraInitialized = true;
     this.controls.target.copy(scratch.look);
     this.camera.lookAt(scratch.look);
     return true;

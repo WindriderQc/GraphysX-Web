@@ -82,6 +82,66 @@ function check(result, rings = 60) {
   assert.ok(result.before.flame && result.after.flame && result.before.flame !== result.after.flame);
 }
 
+async function playBench() {
+  await page.click('[data-studio-action="test"]');
+  await page.locator('[data-gx-bench-stage="ring"]').waitFor();
+  const start = await page.evaluate(() => {
+    const api = window.__GRAPHYSX__;
+    api.pause(true);
+    return api.events().sequence;
+  });
+  const stage = target => page.click(`[data-gx-bench-stage="${target}"]`);
+  const sample = seconds => page.evaluate(({ seconds, start }) => {
+    const api = window.__GRAPHYSX__;
+    const ball = () => api.query({ ids: ["ballz2015-lift-test-driver"] })[0];
+    const origin = ball().position;
+    api.step(seconds);
+    const run = api.rules.status();
+    return {
+      origin, position: ball().position, velocity: ball().physics.linearVelocity,
+      score: run.collected.length, lap: run.lap, phase: run.phase, collected: run.collected,
+      burst: api.query({ ids: ["early-pickup"] })[0].emitter,
+      sounds: api.events(start).events.filter(event => event.type === "interaction.sound").map(event => event.data.sound),
+    };
+  }, { seconds, start });
+  await stage("ring");
+  const pickup = await sample(.12);
+  assert.equal(pickup.score, 1);
+  assert.deepEqual(pickup.sounds, ["coin"]);
+  assert.ok(pickup.burst.liveParticles > 0 && pickup.burst.liveParticles <= 16);
+  assert.equal(pickup.burst.enabled, false);
+  await page.waitForFunction(() => document.querySelector(".gx-bz-status")?.textContent.includes("Score : 1"));
+  await drawStudio(page);
+  await page.screenshot({ path: path.join(output, "early-pickup.png") });
+  await stage("early-finish");
+  const arrival = await sample(.1);
+  assert.equal(arrival.lap, 1, JSON.stringify(arrival));
+  assert.deepEqual(arrival.collected, pickup.collected);
+  assert.equal(arrival.phase, "running");
+  assert.ok(Math.abs(arrival.position[0]) < .001 && Math.abs(arrival.position[2]) < .001);
+  assert.equal((await sample(.05)).lap, 1);
+  await stage("early-finish");
+  assert.equal((await sample(.1)).lap, 2);
+  await page.waitForFunction(() => document.querySelector(".gx-bz-status")?.textContent.includes("Lap : 2"));
+  await stage("early-flyer-0");
+  await sample(.18);
+  await page.keyboard.down("ArrowUp");
+  const drive = await sample(.15);
+  await page.keyboard.up("ArrowUp");
+  assert.ok(drive.position[2] < drive.origin[2] - .01, JSON.stringify(drive));
+  await drawStudio(page);
+  await page.screenshot({ path: path.join(output, "early-wood.png") });
+  await page.keyboard.press("Space");
+  const jump = await sample(1 / 60);
+  assert.ok(jump.velocity[1] > 0, JSON.stringify(jump));
+  assert.deepEqual(jump.sounds, ["coin", "jump"]);
+  await page.keyboard.press("Space");
+  assert.deepEqual((await sample(1 / 60)).sounds, jump.sounds);
+  await page.click("[data-gx-source-studio]");
+  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  return { pickup, arrival, drive, jump };
+}
+
 try {
   await open(new URL("?intro=0", base).href);
   await page.click(".gx-go-archive");
@@ -168,8 +228,9 @@ try {
   check(cold,62);
   await drawStudio(page);
   await page.screenshot({ path: path.join(output, "early-cold.png") });
+  const play = await playBench();
   assert.deepEqual(errors, []);
-  await fs.writeFile(path.join(output, "ballz2015-early.json"), JSON.stringify({ passed: true, observed, cold, capturedRings: [firstPoint,secondPoint], xmlPoints:62, errors }, null, 2));
+  await fs.writeFile(path.join(output, "ballz2015-early.json"), JSON.stringify({ passed: true, observed, cold, play, capturedRings: [firstPoint,secondPoint], xmlPoints:62, errors }, null, 2));
   console.log("PASS earlier BallZ2015 archive composition, original assets, physics, planets, flight, two entry points and named cold Studio save.");
 } catch (error) {
   await page?.screenshot({ path: path.join(output, "early-failure.png") }).catch(() => {});

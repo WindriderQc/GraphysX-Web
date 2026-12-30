@@ -6,7 +6,22 @@ import { join } from "node:path";
 import { createSceneStore, SCENE_STORE_SCHEMA } from "../server/scene-store.mjs";
 import { encodeStoreName } from "../server/store-paths.mjs";
 import { applyCommands, validateStoredSceneDefinition } from "../server/scene-commands.mjs";
-import { assertWorldDefinition } from "../server/scene-document.mjs";
+import { assertRulesDefinition, assertWorldDefinition } from "../server/scene-document.mjs";
+
+it("bounds physical lap returns and requires a named pickup emitter", () => {
+  const ids = new Set(["ball", "plate", "burst"]);
+  const rules = {
+    schema: "graphysx.agent-rules/v1", subjectId: "ball", completion: "manual",
+    finish: { triggerId: "plate", contact: true, resetPosition: [0, .1, 0] },
+    collectibles: { proximityRadius: .07, pickupEmitterId: "burst", allOverlaps: true },
+  };
+  assertRulesDefinition(rules, ids);
+  for (const patch of [{ contact: false }, { centerOnly: true }, { resetPosition: [0, Infinity, 0] }, { triggerId: "ball" }]) {
+    assert.throws(() => assertRulesDefinition({ ...rules, finish: { ...rules.finish, ...patch } }, ids));
+  }
+  assert.throws(() => assertRulesDefinition({ ...rules, completion: "goals" }, ids));
+  assert.throws(() => assertRulesDefinition({ ...rules, collectibles: { ...rules.collectibles, pickupEmitterId: "unknown" } }, ids));
+});
 
 const scene = () => ({
   schema: "graphysx.agent-world/v2", id: "document-test", label: "Document test",

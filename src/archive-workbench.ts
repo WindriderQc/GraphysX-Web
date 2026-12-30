@@ -233,7 +233,8 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
       const ball = Boolean(host.world.getEntityObject(BALLZ2015_LIFT_TEST_DRIVER));
       for (const action of ["early-follow", "early-capture"]) controls.querySelector<HTMLButtonElement>(`[data-archive-action="${action}"]`)!.disabled = !ball;
       controls.querySelector<HTMLButtonElement>('[data-archive-action="early-export"]')!.disabled = rows.length === 0;
-      note.textContent = `${rows.length} anneaux · brouillon C++ et relevés. Marquer ajoute la position actuelle de la bille, comme la touche R d’époque. Le XML exporté reprend ses coordonnées TV3D.`;
+      const play = host.api.rules.get()?.presentation?.sourceId === "ballz2015-early";
+      note.textContent = `${rows.length} anneaux · brouillon C++ et relevés. ${play ? "Teste le jeu pour piloter la bille ou essayer les contacts. " : ""}Marquer ajoute la position de la bille au XML TV3D.`;
     }
     else {
       const total = host.api.query({ tag: "note-plate" }).filter((entity) => entity.visible).length;
