@@ -293,10 +293,12 @@ try {
   await page.locator("[data-atmel-flight]").waitFor();
   const sun = await frameBounds(page, ["atmel-sun"]);
   await page.mouse.click((sun.minX + sun.maxX) / 2, (sun.minY + sun.maxY) / 2);
-  await page.waitForSelector('[data-archive-action="atmel-chase"][aria-pressed="true"]');
+  await page.waitForSelector('[data-archive-action="atmel-chase"][aria-pressed="true"]', { state: "attached" });
   await page.waitForFunction(() => window.__GRAPHYSX_HOST__.world.getEntityObject("flight-plane-model")?.children.length > 0);
   assert.equal(await page.evaluate(() => window.__GRAPHYSX__.state().world.id), "archive-flightx");
   assert.equal(await page.evaluate(() => window.__GRAPHYSX__.state().paused), false, "Atmel starts in live flight");
+  assert.deepEqual(await page.evaluate(() => window.__GRAPHYSX__.state().selectedIds), [], "The flight starts without an editing gizmo");
+  assert.ok(await page.evaluate(() => document.activeElement === window.__GRAPHYSX_HOST__.renderer.domElement));
   assert.equal(await page.evaluate(() => window.__GRAPHYSX__.query({ tag: "adapted-inspection-marker" })
     .filter(marker => marker.visible).length), 0, "The source flight hides the Web visit markers");
   await page.evaluate(() => window.__GRAPHYSX__.pause(true));
@@ -319,7 +321,12 @@ try {
   const flying = await chaseCamera();
   assert.ok(flying.offset.every((v, i) => Math.abs(v - initial.offset[i]) < 1e-5) && flying.targetError < 1e-5);
   assert.ok(await page.evaluate(() => window.__GRAPHYSX__.query({ ids: ["flight-plane"] })[0].position[2] < -10));
+  assert.ok(await page.evaluate(() => {
+    const q = window.__GRAPHYSX_HOST__.world.getEntityObject("flight-plane").quaternion;
+    return Math.abs(q.x) > .05 && Math.abs(q.z) > .1;
+  }), "Pitch and roll work on launch without clicking the viewport");
   await capture(page, "atmel-flight-turn");
+  await page.click(".gx-archive-workbench summary");
   await page.click('[data-archive-action="source-camera"]');
   await draw(page);
   assert.equal(await page.getAttribute('[data-archive-action="atmel-chase"]', "aria-pressed"), "false");

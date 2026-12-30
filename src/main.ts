@@ -943,7 +943,7 @@ if (appParam === "quest3") {
             if (host.world.getClock().worldId !== "archive-flightx") return;
             const pilot = new URLSearchParams(location.search).get("pilot");
             mountArchiveWorkbench(root, host, "flightx", pilot === "atmel" ? "atmel" : "visit");
-            if (matchMedia("(max-width: 700px)").matches) host.editor?.showViewport();
+            if (pilot === "atmel" || matchMedia("(max-width: 700px)").matches) host.editor?.showViewport();
             else host.editor?.selectEntity("flight-plane-model");
           });
         }).catch((error: unknown) => showStartupError(root, error));

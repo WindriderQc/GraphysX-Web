@@ -228,6 +228,17 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
     if (initialView === "atmel") startView = () => {
       const result = applyFlightxPose(host.api, true);
       if (!result.ok) { note.textContent = result.error ?? "Impossible d’ouvrir le vol Atmel."; return; }
+      panel.open = false;
+      summary.textContent = "FlightX · W/S · Flèches · R · Commandes";
+      host.editor?.selectEntity(null);
+      const viewport = host.renderer.domElement;
+      const previousTabIndex = viewport.getAttribute("tabindex");
+      viewport.tabIndex = -1;
+      viewport.focus({ preventScroll: true });
+      cleanups.push(() => {
+        if (previousTabIndex === null) viewport.removeAttribute("tabindex");
+        else viewport.setAttribute("tabindex", previousTabIndex);
+      });
       setFollow("atmel");
       host.api.pause(false);
     };
