@@ -1389,6 +1389,10 @@ export class PlatformHost {
 
     this.playLayer?.();
     this.playLayer = null;
+    if (mode === "play" && this.api.rules.get()?.presentation?.sourceId === "ballz2015-early") {
+      // Resolve the Studio's latest ring inventory and start at the authored mark.
+      this.api.rules.reset();
+    }
     if (mode === "play") this.remountPlayLayer();
     // Leaving play hands the camera back to the orbit controls from wherever the chase
     // left it; the target is already synced to the subject, so there is no snap.

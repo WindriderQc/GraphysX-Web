@@ -102,7 +102,12 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
       if (!ball) return;
       const index = Math.max(-1, ...host.api.query().map(entity => earlyRingIndex(entity.id) ?? -1)) + 1;
       if (!Number.isSafeInteger(index)) { note.textContent = "Index d’anneau invalide."; return; }
-      const result = host.api.spawn(earlyRingEntity(index, ball.getWorldPosition(new Vector3()).toArray(), true));
+      const ring = earlyRingEntity(index, ball.getWorldPosition(new Vector3()).toArray(), true);
+      // A newly spawned entity can only refer to itself once its id is registered.
+      const { interactions, ...entity } = ring;
+      const result = host.api.rules.get()?.presentation?.sourceId === "ballz2015-early"
+        ? host.api.transaction([{ op: "spawn", entity }, { op: "update", id: entity.id!, patch: { interactions } }])
+        : host.api.spawn({ ...entity, physics: undefined });
       if (!result.ok) note.textContent = result.error ?? "Impossible d’enregistrer l’anneau.";
     }, "early-capture");
     button("Exporter Anneaux.xml", () => {

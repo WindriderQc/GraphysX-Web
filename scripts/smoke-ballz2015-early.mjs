@@ -176,6 +176,7 @@ try {
     }, position);
     await page.click('[data-archive-action="early-capture"]');
     const marker = (await sceneDocument(page)).entities.find(entity => entity.id === "early-ring-" + index);
+    assert.ok(marker, await page.locator(".gx-archive-evidence").textContent());
     assert.ok(marker.tags.includes("recorded-anneau"));
     assert.ok(marker.transform.position.every((value, axis) => Math.abs(value-live[axis]) < 1e-6), JSON.stringify({ marker, live }));
     return marker.transform.position;
