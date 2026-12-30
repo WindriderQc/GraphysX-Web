@@ -5,6 +5,15 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## BallZ2015 · premier banc jouable du 30 décembre 2026
+
+**Archives → BallZ2015 · le premier banc C++ → Tester le jeu** ouvre la
+session libre. Chaque anneau ramassé marque un point. La plaque Finish
+compte les tours et renvoie la bille au départ en conservant le score.
+Les anneaux ajoutés dans le Studio entrent dans le jeu au prochain départ.
+Les essais Anneau, Finish et Bois permettent de reproduire les contacts
+dans la composition d’origine. [Sources, commandes et adaptations](BALLZ2015_EARLY_REVIVAL.md#jeu-libre).
+
 ## Bibliothèque ObjectLibrary et banc BallZ2015 du 23 décembre 2026
 
 **Archives → Dominus → Bibliothèque** affiche 49 objets sources sur les

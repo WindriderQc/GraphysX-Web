@@ -104,7 +104,8 @@ export function buildBallz2015Early(): AgentWorldDefinition {
       transform: { position: reflect(ball.position) }, geometry: { radius: ball.radius, radialSegments: 24 },
       material: { color: "#b9eaff", opacity: .35, roughness: .18 },
       physics: { mode: "dynamic", material: "ball", mass: ball.mass, friction: gameplay.finishFriction[0], restitution: gameplay.finishElasticity },
-      tags: [...placementTag("ball"), "player"],
+      // Rules identify the subject. The generic player tag would force play on every Studio undo.
+      tags: [...placementTag("ball"), "early-bench-player"],
       steering: { driveMode: "torque", force: gameplay.maximumTorque, arrowId: "early-ball-control", arrowLift: 0,
         jumpImpulse: gameplay.jumpForce / NATIVE_BALL_REFERENCE_HZ, angularSpeedCap: 50 },
       interactions: [{ id: "jump", type: "play-sound", label: "Saut", sound: "jump", positional: false }],

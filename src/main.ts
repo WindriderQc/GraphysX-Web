@@ -1982,7 +1982,7 @@ if (appParam === "quest3") {
         liveMission: liveMission?.state() ?? null,
         application: appSurface?.state() ?? null,
         atmosphere: host.dayNightState,
-        players: host.api.query({ tag: "player" }).map((entity) => ({
+        players: host.api.query({ tag: host.api.rules.get()?.presentation?.sourceId === "ballz2015-early" ? "early-bench-player" : "player" }).map((entity) => ({
           id: entity.id,
           position: entity.position,
           velocity: entity.physics?.linearVelocity ?? null,

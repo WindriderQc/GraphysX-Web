@@ -194,6 +194,7 @@ try {
   await page.evaluate(() => window.__GRAPHYSX__.undo());
   assert.equal((await sceneDocument(page)).entities.some(entity => entity.id === "early-ring-61"), false);
   await page.evaluate(() => window.__GRAPHYSX__.redo());
+  assert.equal(await page.evaluate(() => window.__GRAPHYSX_HOST__.mode), "editor");
   assert.equal((await sceneDocument(page)).entities.some(entity => entity.id === "early-ring-61"), true);
   const exportXml = async () => {
     const pending = page.waitForEvent("download");
