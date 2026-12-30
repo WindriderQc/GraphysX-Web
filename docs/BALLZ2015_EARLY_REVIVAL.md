@@ -77,12 +77,10 @@ La couverture alpha des nuages reprend chaque pixel de luminance de la carte
 StockRoom EarthCloudsLowRes.png. Le [manifeste de conversion](../scripts/fixtures/prototypes/archive-cloud-alpha.json)
 conserve les empreintes et les dimensions. Les matériaux, le cadrage et le sol
 de récupération sous les cubes sont adaptés. Le banc ouvre en pause pour
-permettre d'examiner les poses et de lancer la simulation. Les callbacks
-de score et de fin de boucle propres à cette révision n'ont pas encore
-été transformés en parcours dédié. Le repère NoWhere conserve sa pose
+permettre d'examiner les poses et de lancer la simulation. Le repère NoWhere conserve sa pose
 initiale dans cette étude.
 
-Le [manifeste](../src/content/ballz2015-early.json) épingle sept fichiers de
+Le [manifeste](../src/content/ballz2015-early.json) épingle douze fichiers de
 code, le brouillon Anneaux.xml, les trois modèles géométriques et le TVM de l'avion. Les convertisseurs
 lisent les originaux et génèrent les médias du produit actuel. Les deux
 révisions historiques restent consultables dans leurs propres visites.
@@ -95,7 +93,7 @@ lors d'un appui sur R. `TV3DMoteur.cpp::XmlSplineAddNode` ajoute un
 `Spline`. Le brouillon source épinglé contient 60 points.
 
 Dans le Studio, le panneau du banc propose **Suivre la bille**,
-**Marquer un anneau** et **Exporter Anneaux.xml**. Le suivi utilise le
+**Marquer un anneau** (touche R) et **Exporter Anneaux.xml**. Le suivi utilise le
 repère de translation de CameraAim et le décalage source (0, 0,3, -0,15)
 avec l'interpolation temporelle Web. Le relevé lit la pose physique visible
 de la bille. Chaque point devient une sphère éditable de rayon 0,05 avec
@@ -105,8 +103,43 @@ en réfléchissant Z et contient les points restants dans l'ordre du relevé,
 y compris les modifications de l'utilisateur. Le panneau revient lors de
 la réouverture d'une création de ce banc.
 
-Le score de collectes, le contact Finish et les commandes physiques du
-premier prototype restent à porter.
+## Jeu libre
+
+Dans le Studio, **Tester le jeu** ouvre la caméra de suivi. Utiliser les
+flèches pour orienter et rouler, le clic maintenu pour viser et accélérer,
+Espace pour sauter au contact du bois ou de la glissière et C pour changer
+de caméra. À la manette, le stick gauche donne la direction, A accélère,
+B saute et X change de vue. **Rejouer** repart de la disposition initiale
+de l'essai. Le Studio conserve les positions et l'état des anneaux au retour.
+
+Le départ du constructeur est à (0, 0,05, 0). Le terrain et le Playground
+sont commentés. La bille peut donc tomber librement vers le sol de
+récupération. Les trois essais Web la placent au-dessus du prochain anneau
+visible, de la plaque Finish ou du premier flyer. Ils utilisent les limites
+des objets présents et laissent la simulation produire le contact. Les
+créations antérieures restent consultables avec leur définition enregistrée.
+
+- `Anneaux.h` teste les deux sphères de rayons 0,02 et 0,05. Le jeu
+  ramasse tous les anneaux en contact à chaque pas. Chaque anneau disparaît
+  et ajoute un point. Le son Coin et l’émetteur rouge de seize particules
+  utilisent les médias de la révision sœur. Le brouillon de 60 anneaux
+  et les points ajoutés dans le Studio forment l’inventaire de départ.
+- `3DScenes.cpp` relie FinishID et BallPhysID au callback de fin de tour.
+  Le contact Rapier sur le maillage TVM compte un tour et replace la bille à
+  (0, 0,1, 0). Les points restent acquis. Le vol conserve sa vitesse 4.
+  Le retour Web annule la vitesse et la rotation pour stabiliser la reprise.
+  La session se poursuit sans seuil de victoire.
+- `CLBallZ.cpp` applique un couple maximal de 0,5 avec une rampe de 0,05
+  par mise à jour. L’adaptation Web utilise 60 Hz pour la souris et la
+  manette, un plafond de rotation de 50 rad/s et une impulsion verticale
+  de 1000/60 pour le saut. La formule littérale `(1 / 160) * fTimeElapsed`
+  du moteur C++ donne zéro en division entière. Le pas historique reste
+  à établir. Le coefficient de friction de la plaque est fixé à 0,8 et
+  son élasticité à 0,1.
+- `Displayer.cpp` et `Speedo.cpp` donnent le temps, le score, le nombre de
+  tours et la vitesse. Le HUD Web affiche les centièmes de seconde et
+  mesure le déplacement entre deux rafraîchissements. La valeur Alpha
+  de l’atmosphère reste à retrouver.
 
 ## Contrôles
 

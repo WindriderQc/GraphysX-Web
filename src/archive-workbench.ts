@@ -97,14 +97,27 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
     }));
   }
   if (id === "ballz2015-early") {
-    button("Marquer un anneau", () => {
+    const capture = button("Marquer un anneau · R", () => {
       const ball = host.world.getEntityObject(BALLZ2015_LIFT_TEST_DRIVER);
       if (!ball) return;
       const index = Math.max(-1, ...host.api.query().map(entity => earlyRingIndex(entity.id) ?? -1)) + 1;
       if (!Number.isSafeInteger(index)) { note.textContent = "Index d’anneau invalide."; return; }
-      const result = host.api.spawn(earlyRingEntity(index, ball.getWorldPosition(new Vector3()).toArray(), true));
+      const ring = earlyRingEntity(index, ball.getWorldPosition(new Vector3()).toArray(), true);
+      // A newly spawned entity can only refer to itself once its id is registered.
+      const { interactions, ...entity } = ring;
+      const result = host.api.rules.get()?.presentation?.sourceId === "ballz2015-early"
+        ? host.api.transaction([{ op: "spawn", entity }, { op: "update", id: entity.id!, patch: { interactions } }])
+        : host.api.spawn({ ...entity, physics: undefined });
       if (!result.ok) note.textContent = result.error ?? "Impossible d’enregistrer l’anneau.";
     }, "early-capture");
+    const recordKey = (event: KeyboardEvent): void => {
+      if (event.code !== "KeyR" || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+      if (host.mode !== "editor" || panel.hidden || capture.disabled || event.target instanceof HTMLElement && event.target.closest("input,textarea,select,[contenteditable=true]")) return;
+      event.preventDefault();
+      capture.click();
+    };
+    window.addEventListener("keydown", recordKey);
+    cleanups.push(() => window.removeEventListener("keydown", recordKey));
     button("Exporter Anneaux.xml", () => {
       const ordered = host.api.query({ type: "sphere" }).flatMap(entity => {
         const index = earlyRingIndex(entity.id), object = host.world.getEntityObject(entity.id);
@@ -233,7 +246,8 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
       const ball = Boolean(host.world.getEntityObject(BALLZ2015_LIFT_TEST_DRIVER));
       for (const action of ["early-follow", "early-capture"]) controls.querySelector<HTMLButtonElement>(`[data-archive-action="${action}"]`)!.disabled = !ball;
       controls.querySelector<HTMLButtonElement>('[data-archive-action="early-export"]')!.disabled = rows.length === 0;
-      note.textContent = `${rows.length} anneaux · brouillon C++ et relevés. Marquer ajoute la position actuelle de la bille, comme la touche R d’époque. Le XML exporté reprend ses coordonnées TV3D.`;
+      const play = host.api.rules.get()?.presentation?.sourceId === "ballz2015-early";
+      note.textContent = `${rows.length} anneaux · brouillon C++ et relevés. ${play ? "Teste le jeu pour piloter la bille ou essayer les contacts. " : ""}Marquer ajoute la position de la bille au XML TV3D.`;
     }
     else {
       const total = host.api.query({ tag: "note-plate" }).filter((entity) => entity.visible).length;

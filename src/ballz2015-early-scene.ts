@@ -5,10 +5,13 @@ import rings from "./content/ballz-ring-field.json";
 import flightSource from "./content/ballz2015-stockroom.json";
 import { ballz2015FireEntity, ballz2015LiftEntities } from "./ballz2015-host-scene";
 import { BALLZ2015_LIFT_TEST_DRIVER, ballz2015LiftJoint } from "./ballz2015-slider";
+import { BALLZ2015_PICKUP_PRESET } from "./agent-world-native-particles";
+import { NATIVE_BALL_REFERENCE_HZ } from "./native-ball-mouse-drive";
 
 export const BALLZ2015_EARLY_ID = "archive-ballz2015-early";
 export const EARLY_RING_PREFIX = "early-ring-";
-const { placements } = data;
+const { placements, gameplay } = data;
+const ringTag = "early-collectible";
 const reflect = ([x, y, z]: number[]): AgentWorldVector3 => [x, y, -z || 0];
 export const earlyChaseOffset = reflect(data.authoring.chase.offset);
 export const earlyChaseFov = data.authoring.chase.fov;
@@ -23,9 +26,11 @@ export function earlyRingIndex(id: string): number | null {
 export function earlyRingEntity(index: number, position: AgentWorldVector3, recorded = false): AgentWorldEntityDefinition {
   return {
     id: EARLY_RING_PREFIX + index, type: "sphere", label: "Anneau " + (index + 1) + (recorded ? " · relevé" : " · XML"),
-    transform: { position }, geometry: { radius: .05 },
+    transform: { position }, geometry: { radius: gameplay.ringRadius },
     material: { color: "#ffff00", emissive: "#9e7a00", emissiveIntensity: .35 },
-    tags: [tag, recorded ? "recorded-anneau" : "companion-xml-draft"],
+    tags: [tag, recorded ? "recorded-anneau" : "companion-xml-draft", ringTag],
+    physics: { mode: "trigger" },
+    interactions: [{ id: "collect", type: "toggle-visibility", label: "Ramasser", targetIds: [EARLY_RING_PREFIX + index] }],
   };
 }
 
@@ -46,7 +51,7 @@ function cube(id: string, label: string, position: number[], size: number, textu
     geometry: { width: size, height: size, depth: size },
     material: { color, texture: { id: texture } },
     physics: mass ? { mode: "dynamic", mass, material: "default" } : { mode: "static", material: "wall" },
-    tags: placementTag("cube"),
+    tags: [...placementTag("cube"), "early-wood"],
   };
 }
 
@@ -85,24 +90,36 @@ export function buildBallz2015Early(): AgentWorldDefinition {
     {
       id: "early-ref-model", label: "RefCubeBlender · export TVM", type: "model",
       transform: { position: reflect(referenceModel.position) }, asset: { id: reference.id, url: reference.url, format: "graphysx-mesh-json" },
-      physics: { mode: "dynamic", mass: referenceModel.mass, collider: "convex-hull" }, tags: placementTag("reference"),
+      physics: { mode: "dynamic", mass: referenceModel.mass, collider: "convex-hull" }, tags: [...placementTag("reference"), "early-wood"],
     },
     {
       id: "early-finish", label: "Finish · plaque TVM", type: "model",
       transform: { position: reflect(finish) }, asset: { id: finishModel.id, url: finishModel.url, format: "graphysx-mesh-json" },
-      physics: { mode: "static", collider: "trimesh", material: "finish" }, tags: placementTag("finish"),
+      physics: { mode: "static", collider: "trimesh", material: "finish", friction: gameplay.finishFriction[0], restitution: gameplay.finishElasticity },
+      tags: placementTag("finish"),
     },
     cube("early-marker", "NoWhere · repère caméra", marker.position, marker.size, "two-way"),
     {
       id: BALLZ2015_LIFT_TEST_DRIVER, type: "sphere", label: "BallZShell · bille 0,02",
       transform: { position: reflect(ball.position) }, geometry: { radius: ball.radius, radialSegments: 24 },
       material: { color: "#b9eaff", opacity: .35, roughness: .18 },
-      physics: { mode: "dynamic", material: "ball", mass: ball.mass }, tags: placementTag("ball"),
+      physics: { mode: "dynamic", material: "ball", mass: ball.mass, friction: gameplay.finishFriction[0], restitution: gameplay.finishElasticity },
+      // Rules identify the subject. The generic player tag would force play on every Studio undo.
+      tags: [...placementTag("ball"), "early-bench-player"],
+      steering: { driveMode: "torque", force: gameplay.maximumTorque, arrowId: "early-ball-control", arrowLift: 0,
+        jumpImpulse: gameplay.jumpForce / NATIVE_BALL_REFERENCE_HZ, angularSpeedCap: 50 },
+      interactions: [{ id: "jump", type: "play-sound", label: "Saut", sound: "jump", positional: false }],
     },
     {
-      id: "early-ball-control", parentId: BALLZ2015_LIFT_TEST_DRIVER, type: "sphere", label: "BallZCtrl",
+      id: "early-ball-control", type: "sphere", label: "BallZCtrl",
+      transform: { position: reflect(ball.position), rotationDegrees: [-90, 0, 0] },
       geometry: { radius: ball.radius * .85, radialSegments: 24 },
       material: { color: "#ffffff", texture: { id: "ballz2015-fire-arrow" } }, tags: placementTag("ball"),
+    },
+    {
+      id: "early-pickup", type: "emitter", label: "Éclat de ramassage",
+      emitter: { preset: BALLZ2015_PICKUP_PRESET, enabled: false },
+      interactions: [{ id: "coin", type: "play-sound", label: "Son de pièce", sound: "coin", positional: false }],
     },
   ];
   for (let i = 0; i < formation.count; i++) {
@@ -136,7 +153,7 @@ export function buildBallz2015Early(): AgentWorldDefinition {
     {
       id: "early-airplane-carrier", type: "group", label: "AirplaneLP · suivi TV3D",
       transform: { position: reflect(airplane) },
-      behaviors: [{ type: "follow-spline", splineId: "early-airplane-path", speed: flight.speed,
+      behaviors: [{ type: "follow-spline", splineId: "early-airplane-path", speed: gameplay.planeSpeed,
         loop: true, lookAheadNodes: flight.lookAheadNodes, orientToPath: true }], tags: placementTag("airplane"),
     },
     {
@@ -164,6 +181,17 @@ export function buildBallz2015Early(): AgentWorldDefinition {
       ground: { visible: false, grid: false, size: 100, color: "#243546", gridColor: "#496174" },
     },
     entities, joints: [ballz2015LiftJoint],
+    rules: {
+      schema: "graphysx.agent-rules/v1", subjectId: BALLZ2015_LIFT_TEST_DRIVER, completion: "manual",
+      spawn: { entityId: BALLZ2015_LIFT_TEST_DRIVER, position: reflect(ball.position) },
+      collectibles: { tag: ringTag, requiredToFinish: false, proximityRadius: ball.radius + gameplay.ringRadius, allOverlaps: true, pickupEmitterId: "early-pickup" },
+      finish: { triggerId: "early-finish", contact: true, resetPosition: reflect(gameplay.finishReturn) },
+      presentation: {
+        sourceId: tag,
+        camera: { mode: "follow", position: earlyChaseOffset, fov: earlyChaseFov, smoothing: 15 },
+        hud: { fields: ["time", "score", "lap", "speed"], score: "collectibles", speed: "velocity" },
+      },
+    },
   };
 }
 

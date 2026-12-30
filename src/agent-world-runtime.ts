@@ -1761,6 +1761,8 @@ export class AgentWorldRuntime {
    */
   private subjectRuns: Map<string, { subject: AgentWorldRaceSubject; run: AgentWorldRunStatus }> | null = null;
   private rulesCursor = 0;
+  private finishContactActive = false;
+  private pickupOrigin: Vector3 | undefined;
   private huntTurn = -1;
   private huntShots = new Map<string, { born: number; previous: HuntVector }>();
   private definition: AgentWorldDefinition = deepClone(GRAPHYSX_AGENT_DEMO_WORLD);
@@ -3339,12 +3341,14 @@ export class AgentWorldRuntime {
       });
       if (!grounded) jumped = 0;
     }
+    const earlyBench = source === "ballz2015-early";
     if (jumped && body && rules?.subjectId === id && !this.validatingCommands
-      && (rules.hunt || (steering.driveMode === "torque" && (isScene3dSuzanne(source) || arduinoProfile(source))))) {
+      && (rules.hunt || (steering.driveMode === "torque" && (earlyBench || isScene3dSuzanne(source) || arduinoProfile(source))))) {
       const contacts: Parameters<PhysicsEngine["readContacts"]>[1] = [];
       this.physicsWorld.readContacts(body, contacts);
-      const grounded = contacts.some(contact => contact === this.groundBody || [...this.entities.values()].some(entity =>
-        entity.body === contact && (entity.definition.physics?.material === "ground" ||
+      const grounded = contacts.some(contact => (!earlyBench && contact === this.groundBody) || [...this.entities.values()].some(entity =>
+        entity.body === contact && (earlyBench ? entity.definition.tags.includes("early-wood") || entity.definition.id === BALLZ2015_LIFT
+          : entity.definition.physics?.material === "ground" ||
           // Earlier Level 3 saves used the Cup wall material on the raised walkways.
           (source === "arduino-level3" && entity.definition.tags.includes("platform")))));
       this.physicsWorld.readLinearVelocity(body, this.physicsScratch.linearVelocity);
@@ -3361,6 +3365,9 @@ export class AgentWorldRuntime {
       this.steeringScratch.set(0, jumped * steering.jumpImpulse, 0);
       this.physicsWorld.applyImpulse(body, this.steeringScratch);
       this.physicsWorld.wakeBody(body);
+      if (earlyBench && runtime.definition.interactions.some(action => action.id === "jump" && action.type === "play-sound")) {
+        this.interactInternal(id, "jump");
+      }
     }
     // Absolute aim is an immediate write, even when simulation is paused. Reuse the
     // same visual projection as a physics tick without advancing the world clock.
@@ -3515,6 +3522,8 @@ export class AgentWorldRuntime {
    */
   private applyRules(rules: AgentWorldRulesDefinition | null): void {
     if (!rules) {
+      this.finishContactActive = false;
+      this.pickupOrigin = undefined;
       this.clearLapTrace();
       this.clearArduinoEffects();
       this.pathRescue = null;
@@ -3527,6 +3536,19 @@ export class AgentWorldRuntime {
       return;
     }
     validateRules(rules, new Set(this.entities.keys()));
+    if (rules.finish?.contact) {
+      const subject = this.entities.get(rules.subjectId!)!.definition;
+      const finish = this.entities.get(rules.finish.triggerId)!.definition;
+      if (subject.physics?.mode !== "dynamic" || finish.physics?.mode !== "static" || finish.ephemeral || subject.ephemeral) {
+        throw new Error("Contact finish needs an authored dynamic subject and static solid");
+      }
+    }
+    if (rules.collectibles?.pickupEmitterId) {
+      const emitter = this.entities.get(rules.collectibles.pickupEmitterId)!.definition;
+      if (!emitter.emitter || emitter.emitter.enabled || emitter.parentId || emitter.ephemeral) {
+        throw new Error("Pickup effect needs a disabled root emitter");
+      }
+    }
     if (rules.rescue) {
       assertAuthoredWorldEntityNamespaces({ rules });
       const plane = this.entities.get(rules.rescue.planeId)!;
@@ -3546,6 +3568,8 @@ export class AgentWorldRuntime {
       }
     }
     this.rules = deepClone(rules);
+    this.finishContactActive = false;
+    this.pickupOrigin = undefined;
     this.definition.rules = deepClone(rules);
     this.pathRescue = this.rules.rescue ? new PathRescue(this.rules.rescue) : null;
     this.clearLapTrace();
@@ -3647,6 +3671,11 @@ export class AgentWorldRuntime {
     }
     const before = this.run;
     this.run = advanceRun(before, this.rules, page, snapshot);
+    const returnPoint = this.rules.finish?.resetPosition;
+    if (returnPoint && this.run.lap > before.lap && !this.run.desynced) {
+      this.returnToSpawn(this.rules.subjectId!, returnPoint);
+      this.placeSteeringArrows();
+    }
     const score = this.run.lastLap?.score;
     if (!this.run.desynced && this.run.lap > before.lap && score !== undefined && score > 0
       && this.rules.scoring?.mode === "collectible-percent-per-lap-time"
@@ -3721,6 +3750,15 @@ export class AgentWorldRuntime {
     this.synchronizeStoppedBody(subject, clearSpin);
   }
 
+  /** Place a live test subject without editing its authored spawn or awarding a pickup or lap. */
+  stageRunSubject(position: AgentWorldVector3): void {
+    const id = this.rules?.subjectId;
+    if (!id || this.run?.phase !== "running" || this.entities.get(id)?.definition.physics?.mode !== "dynamic") return;
+    this.returnToSpawn(id, position);
+    this.finishContactActive = false;
+    this.placeSteeringArrows(false);
+  }
+
   private synchronizeStoppedBody(runtime: RuntimeEntity, clearSpin = true): void {
     if (!runtime.body) return;
     const { transform } = this.physicsScratch;
@@ -3772,6 +3810,17 @@ export class AgentWorldRuntime {
    */
   resetRun(): AgentWorldResult<AgentWorldRunStatus | null> {
     if (!this.rules) return this.failure("This scene declares no rules");
+    this.finishContactActive = false;
+    this.pickupOrigin = undefined;
+    const pickupEmitter = this.rules.collectibles?.pickupEmitterId;
+    if (pickupEmitter) {
+      const effect = this.entities.get(pickupEmitter);
+      if (effect?.definition.emitter) {
+        const particles = findParticleSystem(effect.object);
+        particles?.configure(effect.definition.emitter);
+        particles?.restart();
+      }
+    }
     this.arduinoEffects?.reset();
     const spawn = this.rules.spawn;
     if (spawn) this.returnToSpawn(spawn.entityId, spawn.position);
@@ -3969,6 +4018,7 @@ export class AgentWorldRuntime {
     this.placeSteeringArrows(!synchronizeOnly);
     this.placeVehicleWheels();
     if (!synchronizeOnly) this.updateTriggers();
+    if (deltaSeconds > 0) this.updateContactFinish();
     if (deltaSeconds > 0) this.updateHuntContacts();
     // Emitters, water and flocks tick inside updateSimulation, so they inherit pause/step for
     // free — `api.pause(true)` freezes the murmuration, and `api.step(dt)` advances it one
@@ -3994,7 +4044,10 @@ export class AgentWorldRuntime {
       this.updateVisualEffects(runtime);
       findVoxelFace(runtime.object)?.update(deltaSeconds);
       findAgentRobot(runtime.object)?.update(deltaSeconds);
-      if (particles) particles.update(deltaSeconds);
+      if (particles) {
+        const origin = runtime.definition.id === this.rules?.collectibles?.pickupEmitterId ? this.pickupOrigin : undefined;
+        particles.update(deltaSeconds, origin);
+      }
       const water = findWaterSurface(runtime.object);
       if (water) water.update(deltaSeconds);
       const flock = findFlockSystem(runtime.object);
@@ -4607,7 +4660,7 @@ export class AgentWorldRuntime {
         if (proximity !== undefined && isRulesCollectible) {
           if (sampledPickup || moverId !== subjectId || !trigger.definition.visible
             || mover.object.position.distanceToSquared(trigger.object.position) >= proximity ** 2) continue;
-          sampledPickup = true;
+          sampledPickup = !rules?.collectibles?.allOverlaps;
         } else if (trigger.definition.type === "box" && mover.definition.type === "sphere"
           && mover.definition.tags.includes(BALLZ18_CONTACT)) {
           if (!ballTouchesBox(mover, trigger, trigger.object.position)) continue;
@@ -4641,8 +4694,10 @@ export class AgentWorldRuntime {
         if (allowedCollector && trigger.definition.interactions.length > 0 && trigger.definition.visible !== false) {
           try {
             this.interactInternal(triggerId);
-            if (isRulesCollectible && !trigger.definition.visible && trigger.definition.tags.includes("arduino-ring")) {
-              this.arduinoEffects?.collect(trigger.object);
+            if (isRulesCollectible && !trigger.definition.visible) {
+              if (trigger.definition.tags.includes("arduino-ring")) this.arduinoEffects?.collect(trigger.object);
+              const emitterId = rules?.collectibles?.pickupEmitterId;
+              if (emitterId) this.playPickupEffect(emitterId, trigger.object);
             }
           } catch (error) {
             // One malformed trigger must not stop the simulation for everything else.
@@ -4662,6 +4717,36 @@ export class AgentWorldRuntime {
     for (const triggerId of [...this.triggerOccupants.keys()]) {
       if (!triggers.some((trigger) => trigger.definition.id === triggerId)) this.triggerOccupants.delete(triggerId);
     }
+  }
+
+  private updateContactFinish(): void {
+    const finish = this.rules?.finish;
+    const entityId = this.rules?.subjectId;
+    if (!finish?.contact || !entityId || this.run?.phase !== "running") return;
+    const triggerId = finish.triggerId;
+    const subject = this.entities.get(entityId)?.body;
+    const solid = this.entities.get(triggerId)?.body;
+    const contacts: Parameters<PhysicsEngine["readContacts"]>[1] = [];
+    if (subject && solid) this.physicsWorld.readContacts(subject, contacts);
+    const touching = Boolean(solid && contacts.includes(solid));
+    if (touching === this.finishContactActive) return;
+    this.finishContactActive = touching;
+    const type = touching ? "trigger.enter" : "trigger.exit";
+    this.recordEvent(type, `${triggerId} · ${entityId}`);
+    this.emit(type, [triggerId, entityId], { triggerId, entityId });
+  }
+
+  private playPickupEffect(id: string, pickup: Object3D): void {
+    const effect = this.entities.get(id);
+    if (!effect?.definition.emitter) return;
+    const particles = findParticleSystem(effect.object);
+    if (!particles) return;
+    // Keep the authored emitter dormant. Only the live particle system is moved and restarted.
+    this.pickupOrigin = pickup.position.clone().sub(effect.object.position);
+    particles.configure({ ...effect.definition.emitter, enabled: true });
+    particles.restart();
+    const sound = effect.definition.interactions.find(action => action.type === "play-sound");
+    if (sound) this.interactInternal(id, sound.id);
   }
 
   private emit(type: AgentWorldStreamEventType, entityIds: string[], data: Record<string, unknown> = {}): void {

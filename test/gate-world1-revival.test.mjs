@@ -119,7 +119,11 @@ test("the earlier BallZ2015 host preserves the distinct C++ composition and nati
   const scene = buildBallz2015Early();
   const entity = id => scene.entities.find(object => object.id === id);
   assert.equal(scene.id, BALLZ2015_EARLY_ID);
-  assert.equal(scene.rules, undefined);
+  assert.equal(scene.rules.completion, "manual");
+  assert.deepEqual(scene.rules.finish, { triggerId: "early-finish", contact: true, resetPosition: [0,.1,0] });
+  assert.equal(scene.rules.collectibles.requiredToFinish, false);
+  assert.equal(scene.rules.collectibles.proximityRadius, .07);
+  assert.equal(scene.rules.collectibles.targetCount, undefined);
   assert.deepEqual([entity("early-ref-cube").transform.position, entity("early-ref-model").transform.position], [[4,1,0], [8,1,0]]);
   assert.equal(entity("early-ref-cube").geometry.width, 1);
   assert.deepEqual(entity("early-column-0").transform.position, [2,-8,-7]);
@@ -133,7 +137,8 @@ test("the earlier BallZ2015 host preserves the distinct C++ composition and nati
   assert.ok(xml.startsWith('<?xml version="1.0" ?>\n<Spline>'));
   assert.deepEqual(points.slice(0,60), draft.points);
   assert.deepEqual(points.at(-1), [1.25,-.375,-2.5]);
-  assert.deepEqual(recorded.tags, ["ballz2015-early", "recorded-anneau"]);
+  assert.deepEqual(recorded.tags, ["ballz2015-early", "recorded-anneau", "early-collectible"]);
+  assert.equal(recorded.physics.mode, "trigger");
   assert.equal(earlyRingIndex(recorded.id),60);
   assert.equal(earlyRingIndex("early-ring-copy"),null);
   assert.deepEqual(earlyChaseOffset, [0,.3,.15]);
