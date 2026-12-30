@@ -5,6 +5,14 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## CubX · accueil Atmel du 30 décembre 2026
+
+**L’accueil complet** relie le cube SYSTEM aux trois émetteurs
+d’Explosion1.TVP au soleil. **Bloc-notes** donne accès aux 50 plaques en
+marbre et au bouton 3D. Les plaques et les émetteurs passent au Studio.
+La rotation d’attente suit les trois axes du C++ à 20°/s. La caméra
+d’inactivité conserve son adaptation Web. [Sources, contrôles et limites](CUBX_ATMEL.md#system-et-bloc-notes).
+
 ## BallZ2015 · premier banc jouable du 30 décembre 2026
 
 **Archives → BallZ2015 · le premier banc C++ → Tester le jeu** ouvre la

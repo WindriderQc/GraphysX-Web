@@ -232,15 +232,15 @@ Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.m
 
 Source : 3. Implemented legacy scene classes and modes, ligne 77 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel reprend l’horloge, les horaires et les voyants simulés. Un transfert Web prépare les deux horaires pour la carte RTC virtuelle. L’atelier permet de parcourir les 16 animations et de composer du texte avec les 36 caractères. Le Studio reçoit une animation, une pose ou le texte seul.
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel reprend l’horloge, les horaires et les voyants simulés. Un transfert Web prépare les deux horaires pour la carte RTC virtuelle. L’atelier permet de parcourir les 16 animations et de composer du texte avec les 36 caractères. Le Studio reçoit une animation, une pose ou le texte seul. SYSTEM lance Explosion1.TVP au soleil et le bouton en marbre ajoute les plaques dans l’accueil. La rotation d’attente suit les trois axes du constructeur.
 
 - Accueil → Archives → CubZ → accueil Atmel ou Atelier CubX — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
 
 À poursuivre : Retrouver les appels des huit études et de WriteString dans un hôte. Confirmer le transport des programmes et la réception sur carte.
 
-Implémentation / données : [src/cubx-atmel-scene.ts](../src/cubx-atmel-scene.ts), [src/cubx-workshop-scene.ts](../src/cubx-workshop-scene.ts), [src/cubx-workshop-app.ts](../src/cubx-workshop-app.ts), [src/content/cubx-font.json](../src/content/cubx-font.json).
+Implémentation / données : [src/cubx-atmel-scene.ts](../src/cubx-atmel-scene.ts), [src/cubx-workshop-scene.ts](../src/cubx-workshop-scene.ts), [src/cubx-workshop-app.ts](../src/cubx-workshop-app.ts), [src/content/cubx-font.json](../src/content/cubx-font.json), [src/cubx-atmel-app.ts](../src/cubx-atmel-app.ts), [src/notes-block.ts](../src/notes-block.ts).
 
-Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [smoke-device-replay.mjs](../scripts/smoke-device-replay.mjs), [smoke-cubx-workshop.mjs](../scripts/smoke-cubx-workshop.mjs), [cubx-workshop.test.mjs](../test/cubx-workshop.test.mjs).
+Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [smoke-device-replay.mjs](../scripts/smoke-device-replay.mjs), [smoke-cubx-workshop.mjs](../scripts/smoke-cubx-workshop.mjs), [cubx-workshop.test.mjs](../test/cubx-workshop.test.mjs), [audit-atmel-welcome.mjs](../scripts/audit-atmel-welcome.mjs), [cubx-atmel.test.mjs](../test/cubx-atmel.test.mjs).
 
 <a id="archive-census-16"></a>
 ## 16. CubZ Animated Cube Menu
@@ -277,30 +277,31 @@ Contrôles liés : [smoke-flightx.mjs](../scripts/smoke-flightx.mjs), [probe-fli
 
 Source : 3. Implemented legacy scene classes and modes, ligne 80 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le bloc spatial de cinquante plaques et l’ajout séquentiel fonctionnent en v2.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le bloc spatial de cinquante plaques et l’ajout séquentiel fonctionnent en v2. Le bouton en marbre et les plaques sont aussi accessibles depuis l’accueil Atmel. Le Studio conserve leur état.
 
 - Accueil → Archives — `archive-notes` ; [branchement](../src/main.ts).
+- Accueil → Archives → CubZ → accueil Atmel → Bloc-notes — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
 
-À poursuivre : NoteMgrGUI.layout demeure introuvable dans les racines inspectées. Aucun modèle natif de texte, édition, suppression ou persistance n’a été établi.
+À poursuivre : NoteMgrGUI.cpp référence NoteWnd et QuitBtn. Retrouver la disposition CEGUI et les éventuelles opérations de texte, édition, suppression ou persistance.
 
-Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts).
+Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts), [src/notes-block.ts](../src/notes-block.ts), [src/cubx-atmel-scene.ts](../src/cubx-atmel-scene.ts), [src/cubx-atmel-app.ts](../src/cubx-atmel-app.ts).
 
-Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs).
+Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs), [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [audit-atmel-welcome.mjs](../scripts/audit-atmel-welcome.mjs), [cubx-atmel.test.mjs](../test/cubx-atmel.test.mjs).
 
 <a id="archive-census-19"></a>
 ## 19. CubX Screensaver
 
 Source : 3. Implemented legacy scene classes and modes, ligne 81 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel reprend les six délais, l’orbite caméra autour de la machine et le réveil sur mouvement. La rotation des cubes reste indépendante.
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel reprend les six délais, l’orbite caméra autour de la machine et le réveil sur mouvement. La rotation des cubes reste indépendante. La rotation d’attente reprend les 20°/s par axe et les poses du calcul yaw/pitch/roll TV3D. La caméra conserve sa vitesse Web de 5°/s.
 
 - Archives → CubZ → accueil Atmel → Économiseur — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
 
-À poursuivre : Confirmer la cadence de RotateAroundMesh sur TV3D et rechercher un appel reliant CubXScreensaver.tva à cette version.
+À poursuivre : La sonde Direct3D9 échoue à l’initialisation. Mesurer RotateAroundMesh et rechercher une liaison de CubXScreensaver.tva à ce constructeur.
 
 Implémentation / données : [src/cubx-atmel-scene.ts](../src/cubx-atmel-scene.ts), [src/cubx-atmel-app.ts](../src/cubx-atmel-app.ts).
 
-Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs).
+Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [audit-atmel-welcome.mjs](../scripts/audit-atmel-welcome.mjs), [cubx-atmel.test.mjs](../test/cubx-atmel.test.mjs), [probe-flightx-tv3d.cs](../scripts/probe-flightx-tv3d.cs).
 
 <a id="archive-census-20"></a>
 ## 20. Input & Device Lab

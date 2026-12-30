@@ -6,7 +6,7 @@
 
 ### 1. CubZ et lignée CubX
 
-Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. CubZ est resté une maquette avec des touches sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Les seize animations CubX et les 36 caractères sont disponibles dans l’atelier. Rechercher un hôte pour les sept études Rot et l’ouverture isolée. L’horloge locale fonctionne et les horaires agissent sur les voyants simulés. La liaison matérielle reste à établir. [CUBZ_BUTTONS.md](CUBZ_BUTTONS.md) · [CUBX_ATMEL.md](CUBX_ATMEL.md)
+Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. CubZ est resté une maquette avec des touches sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Les seize animations CubX et les 36 caractères sont disponibles dans l’atelier. Rechercher un hôte pour les sept études Rot et l’ouverture isolée. L’horloge locale fonctionne et les horaires agissent sur les voyants simulés. La liaison matérielle reste à établir. Le clic SYSTEM déclenche les trois émetteurs et le bloc-notes rejoint l’accueil Atmel. Les trois axes de la rotation d’attente suivent le code C++. La cadence de la caméra reste à mesurer. [CUBZ_BUTTONS.md](CUBZ_BUTTONS.md) · [CUBX_ATMEL.md](CUBX_ATMEL.md)
 
 ### 2. Fichiers et compositions encore à retrouver
 
@@ -57,8 +57,8 @@ Inventorier les autres sauvegardes, révisions compressées et médias renommés
 | [15. CubX Hub World](REVIVAL_CENSUS.md#archive-census-15) | Retrouver les appels des huit études et de WriteString dans un hôte. Confirmer le transport des programmes et la réception sur carte. |
 | [16. CubZ Animated Cube Menu](REVIVAL_CENSUS.md#archive-census-16) | Retrouver les modèles Btn1.tvm à Btn32.tvm et BtnExit.tvm. CubZ est resté une maquette avec des touches sans action. Reprendre les liens de clic établis par les sources. Les neuf commits Azure sont déjà dans la copie locale examinée. |
 | [17. FlightX Pipe Flight](REVIVAL_CENSUS.md#archive-census-17) | Tracés C++ non attestés, pilotage et réception humaine des modes. |
-| [18. Notes Manager](REVIVAL_CENSUS.md#archive-census-18) | NoteMgrGUI.layout demeure introuvable dans les racines inspectées. Aucun modèle natif de texte, édition, suppression ou persistance n’a été établi. |
-| [19. CubX Screensaver](REVIVAL_CENSUS.md#archive-census-19) | Confirmer la cadence de RotateAroundMesh sur TV3D et rechercher un appel reliant CubXScreensaver.tva à cette version. |
+| [18. Notes Manager](REVIVAL_CENSUS.md#archive-census-18) | NoteMgrGUI.cpp référence NoteWnd et QuitBtn. Retrouver la disposition CEGUI et les éventuelles opérations de texte, édition, suppression ou persistance. |
+| [19. CubX Screensaver](REVIVAL_CENSUS.md#archive-census-19) | La sonde Direct3D9 échoue à l’initialisation. Mesurer RotateAroundMesh et rechercher une liaison de CubXScreensaver.tva à ce constructeur. |
 | [20. Input & Device Lab](REVIVAL_CENSUS.md#archive-census-20) | Qualifier la réception physique, le firmware COMOK exact, le circuit Atmel, les timings et la mécanique. Les anciennes alarmes par paires et les réponses synthétiques du prototype Web restent identifiées. |
 | [21. Three.js Playground](REVIVAL_CENSUS.md#archive-census-21) | Rendu historique pixel pour pixel non certifié ; les adaptations caméra/lumière et contrôles optionnels sont documentées. |
 | [22. BallZ / Blender Level 1 Prototype](REVIVAL_CENSUS.md#archive-census-22) | Rendu Blender Internal et composition ou contrôleur de jeu sans équivalence établie. |
