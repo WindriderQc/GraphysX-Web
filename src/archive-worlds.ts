@@ -3,6 +3,7 @@ import houseRecord from "./content/inspection-maison.json" with { type: "json" }
 import { buildArchiveBuilding } from "./archive-buildings";
 import { buildBallz2015Early } from "./ballz2015-early-scene";
 import { buildArchiveCuisine } from "./archive-revival-scenes";
+import { noteBlockEntities } from "./notes-block";
 import { buildCubzTracks, buildFlightX } from "./archive-world-motion";
 import type { AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 
@@ -65,21 +66,7 @@ export function buildCommonRoom(): AgentWorldDefinition {
 }
 
 export function buildNotesBlock(): AgentWorldDefinition {
-  const entities: AgentWorldEntityDefinition[] = [fill()];
-  for (let index = 0; index < 50; index++) entities.push({
-    id: `note-plate-${index}`, type: "box", label: `Plaque ${index + 1}`, visible: false,
-    geometry: { width: 0.5, height: 0.5, depth: 0.1 },
-    transform: { position: [Math.floor(index / 10) * 0.75, 0.5, -(index % 10) * 0.2] },
-    material: { color: "#cccccc", roughness: 0.7, texture: { id: "notes-marble10" } },
-    tags: ["archive", "note-plate", "source:BlocNote.cpp"],
-  });
-  for (let index = 0; index <= 50; index++) entities.push({
-    id: `note-add-${index}`, type: "box", label: index === 50 ? "Bloc complet · 50 plaques" : "Ajouter une plaque",
-    visible: index === 0, geometry: { width: 0.3, height: 0.3, depth: 0.3 }, transform: { position: [0, -2.5, 0] },
-    material: { color: index === 50 ? "#7e9d85" : "#cccccc", roughness: 0.7, texture: { id: "notes-marble10" } },
-    interactions: index === 50 ? [] : [{ id: "add-note", type: "toggle-visibility", targetIds: [`note-plate-${index}`, `note-add-${index}`, `note-add-${index + 1}`] }],
-    tags: ["archive", "note-add", "adapted-sequential-control"],
-  });
+  const entities = [fill(), ...noteBlockEntities()];
   return { schema: "graphysx.agent-world/v2", id: "archive-notes", label: "CubX notes · spatial plates, no text editor",
     environment: { ...environment, background: "#172a3a" }, entities };
 }

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { Euler, Matrix4, Quaternion, Vector3 } from "three";
 import { importBrowserModule } from "./support/import-browser-module.mjs";
 import { productAssetManifest } from "../scripts/product-assets.mjs";
+import { validateStoredSceneDefinition } from "../server/scene-commands.mjs";
 const { atmelIdleOrbit, ATMEL_IDLE_SECONDS, buildCubxAtmel, atmelSequence, atmelState, atmelStudioPose, atmelClock, updateAtmelClock, atmelPanelCommands, atmelAutomatic, ATMEL_INDICATOR_SLOT, ATMEL_MACHINE } = await importBrowserModule(new URL("../src/cubx-atmel-scene.ts", import.meta.url));
 const { sampleKeyframeTrack } = await importBrowserModule(new URL("../src/agent-world-motion.ts", import.meta.url));
 const data = JSON.parse(readFileSync(new URL("../public/assets/ports/archive-cubx-atmel.json", import.meta.url)));
@@ -139,6 +140,24 @@ test("waiting rotates the complete closed machine and aligns from its actual pos
   assert.equal(atmelState(aligned, 1.7).phase, "aligning");
   assert.ok(matrixError(poses(aligned, 1.7).get(ATMEL_MACHINE).matrix, later.get(ATMEL_MACHINE).matrix) < 1e-8, "alignment must not snap to the default pose");
   assert.equal(atmelState(aligned, 1.7 + .45).phase, "rotating");
+});
+
+test("the Atmel welcome keeps all fifty plates and the three compiled emitters at source scale", () => {
+  const scene = buildCubxAtmel(data);
+  const ids = new Set(["atmel-main", "atmel-sun", "atmel-notes", "atmel-explosion"]);
+  validateStoredSceneDefinition({ ...scene, entities: scene.entities.filter(entity => ids.has(entity.id) || ids.has(entity.parentId) && entity.type !== "model" && entity.id !== ATMEL_MACHINE) });
+  const world = poses(scene, 0);
+  const origin = id => new Vector3().setFromMatrixPosition(world.get(id).matrix);
+  assert.ok(origin("note-add-0").distanceTo(new Vector3(0, -7.5, 0)) < 1e-8);
+  assert.ok(origin("note-plate-49").distanceTo(new Vector3(9, 1.5, -5.4)) < 1e-8);
+  assert.equal(scene.entities.filter(entity => entity.tags?.includes("note-plate")).length, 50);
+  assert.equal(scene.entities.filter(entity => entity.tags?.includes("note-add") && entity.visible).length, 1);
+  const effects = scene.entities.filter(entity => entity.tags?.includes("atmel-system-effect"));
+  assert.deepEqual(effects.map(entity => entity.emitter.preset), [0, 1, 2].map(id => "tv3d-compiled-explosion1-" + id));
+  for (const emitter of effects) {
+    assert.equal(emitter.emitter.enabled, false);
+    assert.ok(origin(emitter.id).distanceTo(origin("atmel-sun")) < 1e-8);
+  }
 });
 
 test("the Atmel idle camera uses the six source delays and follows the machine pivot", () => {

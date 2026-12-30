@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+
+const archive = process.argv.find(arg => arg.startsWith("--archive="))?.slice(10);
+assert.ok(archive, "Supply --archive=path/to/GraphysX");
+const read = file => readFile(path.join(archive, file));
+const hash = bytes => createHash("sha256").update(bytes).digest("hex");
+const sources = {
+  "Area.cpp": "f28950e4c191ab9f1524e535c4a7721151cad9ab46e4144664d12ceb203d34ff",
+  "CubXScene.cpp": "25626834a79e4d8a86f78598ec10f0f6a6c7e81aa94f445d9eae1ded45047ff0",
+  "Effect.cpp": "a9840e2ba81bc58a468dd194d6bc3a240a9fd13cb51f3c4b20c2f42e2ed6eb2b",
+  "BlocNote.cpp": "b7458a54fc1c65b7800e66c2c500fd8ee767862fac9b13a8c50dd102638a6a14",
+  "BlocNote.h": "52a1d982221a62019bd29aac9f874593ebfe372c8f74262b97cf6a24a8ca6ff1",
+  "NotesManager.cpp": "c7e480ba9544c77653cd3ce4b916cb9145db26d4e2e2b9eee178736d20d8b34f",
+  "NoteMgrGUI.cpp": "9a46bd1ae726bb451d7e8e531d8c608ae4e71365f54ef17db8fa9d93d08a1b58",
+};
+const files = {};
+for (const [name, expected] of Object.entries(sources)) {
+  const bytes = await read("AtmelCubx/AtmelCubx/" + name);
+  assert.equal(hash(bytes), expected, name);
+  files[name] = bytes.toString("latin1");
+}
+const area = files["Area.cpp"];
+assert.match(area, /case CUBX_MODE:[\s\S]*?clCubXScene->Render\(\);\s*clNotesManager->Render\(\);/);
+assert.match(area, /clCubeSys->GetMesh\(\)->iMeshIndex[\s\S]*?clEffect->Start\(\);/);
+assert.match(area, /GetAddNoteBtnMesh\(\)->iMeshIndex[\s\S]*?SelectGUI\(NOTEMGR_GUIMODE\);\s*clNotesManager->AddNote\(\);/);
+assert.match(files["CubXScene.cpp"], /new CLEffect\("media\\\\PartSys\\\\Explosion1\.tvp", cTV_3DVECTOR\(0,500,0\)/);
+assert.match(files["Effect.cpp"], /void CLEffect::Start\(void\)\s*\{\s*bFinished = false;\s*pPartSys->ResetAll\(\);/);
+assert.match(files["NotesManager.cpp"], /new CLBlocNote\(50,50,10, "Default", 1\)/);
+assert.match(files["BlocNote.h"], /#define CAPACITY 50\s+#define DEPTH\s+10/);
+assert.match(files["BlocNote.cpp"], /pAddNoteBtn->SetPosition\(0,-250,0\)/);
+assert.match(files["BlocNote.cpp"], /Column = i\/DEPTH[\s\S]*?ColumnRank = i % DEPTH[\s\S]*?Column \* \(Width \+ Width\/2\)[\s\S]*?ColumnRank\*Depth[\s\S]*?\(ColumnRank\)\*Depth/);
+assert.match(files["BlocNote.cpp"], /iActiveNotes < CAPACITY[\s\S]*?clNotes\[iActiveNotes\]->pNoteMesh->Enable\(true\);\s*iActiveNotes\+\+;/);
+assert.match(files["NoteMgrGUI.cpp"], /NoteMgrGUI\.layout[\s\S]*?NoteMgrGUIRoot\/QuitBtn[\s\S]*?NoteMgrGUIRoot\/NoteWnd/);
+const library = JSON.parse(await readFile(new URL("../server/native-particles-v2.json", import.meta.url)));
+const preset = library.readable.find(item => item.id === "compiled-explosion1");
+const compiled = await read(preset.source.path);
+assert.equal(hash(compiled), preset.source.sha256);
+assert.deepEqual(await read("Archive/bckup/BallZ2015.bckup/Media/explosion1.TVP"), compiled);
+assert.deepEqual(preset.emitters.map(emitter => emitter.maxParticles), [10, 64, 8]);
+assert.ok(preset.emitters.every(emitter => !emitter.looping));
+console.log("Atmel welcome: seven source pins, two native click paths, 50 plates and three one-shot emitters.");

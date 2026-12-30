@@ -1,4 +1,8 @@
 .gx-atmel .gx-cubz-caption b { max-width: 430px; }
+.gx-atmel[data-view="notes"] :is(.gx-cubz-choices, .gx-cubz-status, .gx-cubz-controls, .gx-cubz-secondary) { display: none; }
+.gx-atmel-notes { margin-bottom: 18px; }
+.gx-atmel-notes p { font-size: 13px; line-height: 1.55; color: var(--cubz-muted); }
+.gx-atmel-notes button, .gx-atmel [data-atmel-system] { width: 100%; min-height: 44px; margin-bottom: 12px; }
 .gx-atmel-views { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; position: sticky; top: -16px; z-index: 2; padding: 6px 0; background: #12303b; }
 .gx-atmel-views button { flex: 1 1 100px; min-height: 44px; padding: 8px; font-size: 11px; }
 .gx-atmel-views button[aria-pressed="true"] { color: #102a2e; background: var(--cubz-accent); border-color: var(--cubz-accent); }
