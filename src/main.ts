@@ -938,7 +938,8 @@ if (appParam === "quest3") {
           applicationOpen = false;
           returnFromApplicationStudio = true;
           host.applyEnvironment(); enterBrowsedEditor();
-          mountArchiveWorkbench(root, host, "flightx");
+          const pilot = new URLSearchParams(location.search).get("pilot");
+          mountArchiveWorkbench(root, host, "flightx", pilot === "atmel" ? "atmel" : true);
           void host.editorReady().then(editor => {
             if (host.mode === "editor" && host.api.query({ ids: ["flight-plane-model"] }).length) {
               if (matchMedia("(max-width: 700px)").matches) editor?.showViewport();

@@ -3,13 +3,13 @@ import type { PlatformHost } from "./platform-host";
 import { playCubzTrack } from "./archive-world-motion";
 import type { CubzRotationSelection } from "./cubz-tva-animation";
 import { Vector3 } from "three";
-import { applyFlightxPose, FLIGHTX_START } from "./flightx-revival";
+import { applyFlightxPose, FLIGHTX_CHASE, FLIGHTX_START } from "./flightx-revival";
 import { earlyChaseFov, earlyChaseOffset, earlyRingEntity, earlyRingIndex, encodeEarlyRingXml, frameBallz2015Early } from "./ballz2015-early-scene";
 import { BALLZ2015_LIFT_TEST_DRIVER } from "./ballz2015-slider";
 import { RACINX_CHASE, RACINX_SHELL } from "./archive-legacy-ballz-hosts";
 
 /** Views and source interactions use normal scene commands; the panel owns no world state. */
-export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost, id: ArchiveWorldId | "racinx-physics", frameInitial = true): () => void {
+export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost, id: ArchiveWorldId | "racinx-physics", frameInitial: boolean | "atmel" = true): () => void {
   const worldId = host.api.state()?.world.id;
   const panel = document.createElement("details");
   panel.className = "gx-archive-workbench" + (id === "ballz2015-early" ? " gx-archive-workbench--early" : id === "racinx-physics" ? " gx-archive-workbench--racinx" : "");
@@ -38,6 +38,7 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
     if (id === "cubz") host.frameView(host.camera.aspect < 0.8 ? [20, 18, 33] : [12, 10, 17], [0, 3.5, 0], 0);
     if (id === "flightx") host.frameView([-16, 23, 15], [0, 16, host.camera.aspect < 0.8 ? 0 : -6], 0);
   };
+  let startView = sourceCamera;
   if (id === "maison") for (const choice of MAISON_VIEWS) button(choice === "house" ? "Maison" : choice === "kitchen" ? "Cuisine" : "Étude de volumes", () => {
     const result = host.api.transaction(MAISON_VIEWS.map((candidate) => ({ op: "update" as const, id: `maison-${candidate}`, patch: { visible: candidate === choice } })));
     if (result.ok) sourceCamera(); else note.textContent = result.error ?? "Impossible de changer de vue.";
@@ -195,17 +196,26 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
     const revealViewport = (): void => { void host.editorReady().then(editor => {
       if (host.mode === "editor" && host.world.getClock().worldId === worldId) editor?.showViewport();
     }); };
-    let following = false;
-    const follow = button("Suivre l’avion", () => { following = !following; follow.setAttribute("aria-pressed", String(following)); if (following) revealViewport(); }, "follow");
+    let following: "visit" | "atmel" | null = null;
+    const setFollow = (mode: typeof following): void => {
+      following = mode;
+      follow.setAttribute("aria-pressed", String(mode === "visit"));
+      chase.setAttribute("aria-pressed", String(mode === "atmel"));
+      if (mode) revealViewport();
+    };
+    const follow = button("Suivre l’avion", () => setFollow(following === "visit" ? null : "visit"), "follow");
+    const chase = button("Poursuite Atmel", () => setFollow(following === "atmel" ? null : "atmel"), "atmel-chase");
+    stopBallFollow = () => setFollow(null);
+    stopBallFollow();
     button("Pose C++ · Atmel", () => {
-      clear(); following = false; follow.setAttribute("aria-pressed", "false"); host.api.pause(true);
+      clear(); stopBallFollow(); host.api.pause(true);
       const result = applyFlightxPose(host.api, true);
       if (!result.ok) { note.textContent = result.error ?? "Impossible d’ouvrir la pose source."; return; }
       revealViewport();
       host.frameView(host.camera.aspect < .8 ? [25, 70, 180] : [12, 43, 68], host.camera.aspect < .8 ? [26, 20, 0] : [22, 23, 0], 0);
     }, "native-pose");
     button("Pose C++ · 2011", () => {
-      clear(); following = false; follow.setAttribute("aria-pressed", "false"); host.api.pause(true);
+      clear(); stopBallFollow(); host.api.pause(true);
       const result = applyFlightxPose(host.api, true, "ballz2011");
       if (!result.ok) { note.textContent = result.error ?? "Impossible d’ouvrir la pose 2011."; return; }
       revealViewport(); host.frameView([-1.8, 16.9, 2.2], [0, 16, 0], 0);
@@ -213,15 +223,28 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
     button("Pose de vol · piloter", () => {
       clear(); const result = applyFlightxPose(host.api, false);
       if (!result.ok) { note.textContent = result.error ?? "Impossible d’ouvrir la pose de vol."; return; }
-      following = true; follow.setAttribute("aria-pressed", "true"); revealViewport(); host.api.pause(false);
+      setFollow("visit"); host.api.pause(false);
     }, "flight-pose");
+    if (frameInitial === "atmel") startView = () => {
+      const result = applyFlightxPose(host.api, true);
+      if (!result.ok) { note.textContent = result.error ?? "Impossible d’ouvrir le vol Atmel."; return; }
+      setFollow("atmel");
+      host.api.pause(false);
+    };
     const position = new Vector3(), behind = new Vector3(), ahead = new Vector3();
     cleanups.push(host.subscribeFrame(() => {
       if (!following) return;
       const plane = host.world.getEntityObject("flight-plane"); if (!plane) return;
       plane.getWorldPosition(position);
-      behind.set(9, 7, 18).applyQuaternion(plane.quaternion).add(position);
-      ahead.set(0, 0, host.camera.aspect < 0.8 ? 0 : -6).applyQuaternion(plane.quaternion).add(position);
+      if (following === "atmel") {
+        behind.set(...FLIGHTX_CHASE).multiplyScalar(Math.max(1, .8 / host.camera.aspect));
+        ahead.set(0, 0, 0);
+      } else {
+        behind.set(9, 7, 18);
+        ahead.set(0, 0, host.camera.aspect < 0.8 ? 0 : -6);
+      }
+      behind.applyQuaternion(plane.quaternion).add(position);
+      ahead.applyQuaternion(plane.quaternion).add(position);
       host.frameView(behind.toArray(), ahead.toArray(), 0);
     }));
   }
@@ -237,7 +260,7 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
     } else if (id === "arena") note.textContent = "Géométrie OBJ et atlas d’origine. Éclairage adapté ; aucun jeu n’est inventé pour cette scène sans scripts.";
     else if (id === "common-room") note.textContent = "Coque exacte de room.tvm et diffuse/normal DDS d’origine. Caméra et éclairage de visite adaptés : aucune composition de scène ne les impose.";
     else if (id === "cubz") note.textContent = "Clés et plages TVA d’origine à 30 images/s. À gauche : rotation de l’ensemble. À droite : étude d’ouverture. Géométrie et pivots adaptés ; menu acteur complet encore incomplet. Retour = même plage lue à l’envers.";
-    else if (id === "flightx") note.textContent = "Retrouvé : Airplane.tvm (11 168 triangles, 48 groupes), six BMP et pipe1.tvm à son placement C++. Poses C++ : repères masqués ; l’avion 2011 est dix fois plus petit. W/S avance et recule dans l’axe natif de l’avion, sans réorientation ajoutée. Flèches : rotations ; R : redresser ; Retour au départ : replacer ; Espace renforce la rotation basse. Échelle 1/100, remontée +16, vitesse, éclairage et repères adaptés. Aucune course ni collision native certifiée.";
+    else if (id === "flightx") note.textContent = "W/S pour avancer ou reculer, flèches pour incliner l’avion, Espace pour piquer davantage, R pour revenir au départ. Poursuite Atmel reprend le point de vue de l’original. Les poses C++ masquent les repères. L’avion 2011 est dix fois plus petit. Airplane.tvm, ses six textures et pipe1.tvm sont à l’échelle 1/100, remontés de 16 unités. Vitesse et éclairage adaptés.";
     else if (id === "racinx-physics") {
       controls.querySelector<HTMLButtonElement>('[data-archive-action="racinx-follow"]')!.disabled = !host.world.getEntityObject(RACINX_SHELL);
       note.textContent = "RacinX C++ : deux corps de masse 50, 101 enveloppes statiques, gravité et amortissement sources, positions natives. Utilise Simuler pour lâcher les deux corps et observer la piste. Les contacts et la durée sous Rapier sont adaptés.";
@@ -259,6 +282,6 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
   style.textContent = `.gx-archive-workbench{position:fixed;z-index:35;top:78px;left:260px;width:min(620px,calc(100vw - 590px));box-sizing:border-box;padding:9px 12px;border:1px solid #9dc6cf66;border-radius:12px;background:#0b1e2ded;color:#e0ebef;font:12px/1.45 var(--gx-font)}.gx-archive-workbench--early,.gx-archive-workbench--racinx{top:170px;width:min(480px,calc(100vw - 590px))}.gx-archive-workbench summary{cursor:pointer;min-height:28px;font-weight:700}.gx-archive-controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.gx-archive-controls button{min-height:38px;border:1px solid #8ebbbf66;border-radius:7px;padding:6px 10px;background:#183746;color:#e0f5f1;font:inherit;cursor:pointer}.gx-archive-controls button[aria-pressed=true]{background:#b0e9d7;color:#143233}.gx-archive-controls button:disabled{opacity:.4}.gx-archive-controls button:focus-visible{outline:2px solid white}.gx-archive-evidence{margin:8px 0 0;color:#b8cbd0}@media(max-width:900px){.gx-archive-controls button{min-height:44px;min-width:44px}.gx-archive-workbench{left:12px;right:12px;top:76px;width:auto;max-height:32dvh;overflow:auto}.gx-archive-workbench--early,.gx-archive-workbench--racinx{top:152px}}`;
   const dispose = (): void => { if (disposed) return; disposed = true; unsubscribe(); cleanups.forEach(cleanup => cleanup()); panel.remove(); style.remove(); };
   const unsubscribe = host.world.subscribeEvents(refresh);
-  panel.append(summary, controls, note); container.append(style, panel); refresh(); if (frameInitial) sourceCamera();
+  panel.append(summary, controls, note); container.append(style, panel); refresh(); if (frameInitial) startView();
   return dispose;
 }

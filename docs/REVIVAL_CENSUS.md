@@ -232,7 +232,7 @@ Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.m
 
 Source : 3. Implemented legacy scene classes and modes, ligne 77 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel reprend l’horloge, les horaires et les voyants simulés. Un transfert Web prépare les deux horaires pour la carte RTC virtuelle. L’atelier permet de parcourir les 16 animations et de composer du texte avec les 36 caractères. Le Studio reçoit une animation, une pose ou le texte seul. SYSTEM lance Explosion1.TVP au soleil et le bouton en marbre ajoute les plaques dans l’accueil. La rotation d’attente suit les trois axes du constructeur.
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel reprend l’horloge, les horaires et les voyants simulés. Un transfert Web prépare les deux horaires pour la carte RTC virtuelle. L’atelier permet de parcourir les 16 animations et de composer du texte avec les 36 caractères. Le Studio reçoit une animation, une pose ou le texte seul. SYSTEM lance Explosion1.TVP au soleil et le bouton en marbre ajoute les plaques dans l’accueil. La rotation d’attente suit les trois axes du constructeur. Le soleil de CubX ouvre le biplan dans le Studio avec la caméra de poursuite Atmel.
 
 - Accueil → Archives → CubZ → accueil Atmel ou Atelier CubX — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
 
@@ -262,15 +262,15 @@ Contrôles liés : [smoke-cubz-menu.mjs](../scripts/smoke-cubz-menu.mjs), [smoke
 
 Source : 3. Implemented legacy scene classes and modes, ligne 79 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas. Pipe Loop restitue les 14 portes du prototype Web.
+**Aujourd’hui : destination actuelle, avec limites explicites.** FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas. Pipe Loop restitue les 14 portes du prototype Web. Le soleil de CubX ouvre le biplan dans le Studio avec la caméra de poursuite Atmel.
 
 - Accueil → Archives → FlightX — [?app=flightx](https://graphysx.specialblend.ca/?app=flightx) ; [branchement](../src/main.ts).
 
-À poursuivre : Tracés C++ non attestés, pilotage et réception humaine des modes.
+À poursuivre : Tracés C++ non attestés, temporisation TV3D de la caméra, pilotage et réception humaine des modes.
 
-Implémentation / données : [src/flightx-app.ts](../src/flightx-app.ts), [src/flightx-courses.ts](../src/flightx-courses.ts), [src/pipe-loop.ts](../src/pipe-loop.ts), [src/flightx-revival.ts](../src/flightx-revival.ts).
+Implémentation / données : [src/flightx-app.ts](../src/flightx-app.ts), [src/flightx-courses.ts](../src/flightx-courses.ts), [src/pipe-loop.ts](../src/pipe-loop.ts), [src/flightx-revival.ts](../src/flightx-revival.ts), [src/archive-workbench.ts](../src/archive-workbench.ts), [src/cubx-atmel-app.ts](../src/cubx-atmel-app.ts).
 
-Contrôles liés : [smoke-flightx.mjs](../scripts/smoke-flightx.mjs), [probe-flightx-tv3d.cs](../scripts/probe-flightx-tv3d.cs), [smoke-archive-courses.mjs](../scripts/smoke-archive-courses.mjs), [smoke-flightx-modes.mjs](../scripts/smoke-flightx-modes.mjs).
+Contrôles liés : [smoke-flightx.mjs](../scripts/smoke-flightx.mjs), [probe-flightx-tv3d.cs](../scripts/probe-flightx-tv3d.cs), [smoke-archive-courses.mjs](../scripts/smoke-archive-courses.mjs), [smoke-flightx-modes.mjs](../scripts/smoke-flightx-modes.mjs), [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [flightx-source.test.mjs](../test/flightx-source.test.mjs).
 
 <a id="archive-census-18"></a>
 ## 18. Notes Manager

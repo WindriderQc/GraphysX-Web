@@ -275,7 +275,8 @@
         "A separate Garage visit uses 10201 heights exported from the original TV3D landscape at 25600x25600, with the measured cell diagonals, a static triangle collider and a durable Studio asset reference.",
         "The original TV3D DLL exported the signed V8U8 water DUDV with all nine mip levels and exposed the floor UV coordinates.",
         "The Web uses the exact native DUDV and UV inset with an adapted blend. The browser test verifies the separate reflection and refraction targets and visible ripples.",
-        "Atmel CAR_MODE confirms Right Control for the rear handbrake. The FlightX workbench matches the archived TV3D degree-mode quaternions at one and sixty steps."
+        "Atmel CAR_MODE confirms Right Control for the rear handbrake. The FlightX workbench matches the archived TV3D degree-mode quaternions at one and sixty steps.",
+        "Atmel Area.cpp maps pSoleil to FLIGHTX_MODE. The Studio follows the plane at the recorded offset with instant Web tracking. See src/content/flightx-source.json and scripts/smoke-cubx-atmel.mjs."
       ],
       "remaining": [
         "Newton tire and solver response, glass materials, and pixel-level TV3D water shader equivalence."

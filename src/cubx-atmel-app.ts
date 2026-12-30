@@ -260,7 +260,7 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
     else if (id === "atmel-earth") { api.select([id]); notice = "La Terre et sa grille utilisent les modèles et textures d’origine."; refresh(); }
     else if (id === "atmel-system") explode();
     else if (id === "atmel-tools") location.assign(route("impreza"));
-    else if (id === "atmel-sun") location.assign(route("flightx"));
+    else if (id === "atmel-sun") location.assign(route("flightx", "source") + "&pilot=atmel");
     else if (id === "atmel-light-indicator") toggleIndicator("light");
     else if (id === "atmel-fan-indicator") toggleIndicator("fan");
   };
