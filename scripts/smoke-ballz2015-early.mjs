@@ -271,14 +271,17 @@ try {
   await page.click('[data-archive-action="early-planets"]');
   await drawStudio(page);
   await page.screenshot({ path: path.join(output, "early-planets.png") });
+  // Measure the free fall on this visit. The ball passes through two draft rings, so
+  // the recording session below needs its own untouched scene from the second entry.
+  const observed = await measure();
+  check(observed);
 
   await page.goto(new URL("?app=ring-field&field=draft", base).href);
   await page.locator("[data-ring-early]").waitFor();
   await page.click("[data-ring-early]");
   await ready();
   assert.equal(await page.evaluate(() => window.__GRAPHYSX__.state().paused), true);
-  const observed = await measure();
-  check(observed);
+  assert.deepEqual(await page.evaluate(() => window.__GRAPHYSX__.rules.status().collected), []);
 
   await page.locator(".gx-archive-workbench--early").waitFor();
   const capture = async (position, index) => {
@@ -334,6 +337,7 @@ try {
   await page.getByLabel("Nom de l’objet", { exact: true }).press("Tab");
   const scene = await sceneDocument(page);
   assert.equal(scene.entities.find(entity => entity.id === "early-ref-model").label, "Mon cube Blender");
+  assert.equal(scene.entities.filter(entity => entity.tags?.includes("early-collectible") && entity.visible !== false).length, 62);
   const name = "BallZ2015 premier banc";
   await namedSave(page, name);
   assert.deepEqual(canonicalScene(JSON.parse(await readStoredScene(page, name))), canonicalScene(scene));
