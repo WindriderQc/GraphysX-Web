@@ -79,7 +79,9 @@ function planets(): AgentWorldEntityDefinition[] {
 }
 
 export function buildBallz2015Early(): AgentWorldDefinition {
-  const { formation, referenceCube, referenceModel, finish, marker, column, pile, airplane, ball } = placements;
+  const { formation, referenceCube, referenceModel, testKinematic, finish, marker, column, pile, airplane, ball } = placements;
+  const { atmosphere } = data;
+  const skyLighting = { source: "sky", yawDegrees: 0, backgroundIntensity: 1, backgroundBlur: 0 } as const;
   const { flight } = flightSource;
   const reference = data.models.find(model => model.id === "ballz2015-ref-cube-native")!;
   const finishModel = data.models.find(model => model.id === "ballz2015-finish-native")!;
@@ -87,6 +89,8 @@ export function buildBallz2015Early(): AgentWorldDefinition {
     { id: "early-ambient", type: "ambient-light", intensity: 1.1, material: { color: "#c4dced" } },
     { id: "early-key", type: "directional-light", intensity: 2.5, transform: { position: [30, 45, 35] }, material: { color: "#fff1da" }, castShadow: false },
     cube("early-ref-cube", "RefCube · cube TV3D", referenceCube.position, referenceCube.size, "two-way", referenceCube.mass),
+    // The constructor names it TestKinematic but explicitly creates a dynamic PHYSICALL body.
+    cube("early-test-kinematic", "TestKinematic · cube d’essai", testKinematic.position, testKinematic.size, "two-way", testKinematic.mass),
     {
       id: "early-ref-model", label: "RefCubeBlender · export TVM", type: "model",
       transform: { position: reflect(referenceModel.position) }, asset: { id: reference.id, url: reference.url, format: "graphysx-mesh-json" },
@@ -147,7 +151,8 @@ export function buildBallz2015Early(): AgentWorldDefinition {
       tags: placementTag("billboard"),
     },
     {
-      id: "early-airplane-path", type: "spline", label: "Spline.xml · trajet à sept points", visible: false,
+      id: "early-airplane-path", type: "spline", label: "Spline.xml · trajet à sept points",
+      material: { color: "#ffffff" },
       path: { ...flight.path, points: flight.path.points as AgentWorldVector3[] }, tags: placementTag("spline"),
     },
     {
@@ -176,7 +181,12 @@ export function buildBallz2015Early(): AgentWorldDefinition {
   return {
     schema: "graphysx.agent-world/v2", id: BALLZ2015_EARLY_ID, label: "BallZ2015 · le premier banc C++",
     environment: {
-      background: "#10283c", sky: "clearnight",
+      background: "#10283c", sky: atmosphere.skies.night.id,
+      dayNight: {
+        cycleSeconds: atmosphere.dayMilliseconds / atmosphere.timeScale / 1000, phaseOffset: 0,
+        day: { sky: atmosphere.skies.day.id, background: "#a3b8c6", lighting: { ...skyLighting, intensity: 1 } },
+        night: { sky: atmosphere.skies.night.id, background: "#1d2a38", lighting: { ...skyLighting, intensity: .6 } },
+      },
       envelope: { cameraFar: 420, fogNear: 130, fogFar: 360 },
       ground: { visible: false, grid: false, size: 100, color: "#243546", gridColor: "#496174" },
     },

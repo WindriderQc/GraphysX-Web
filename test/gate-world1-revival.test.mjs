@@ -126,6 +126,14 @@ test("the earlier BallZ2015 host preserves the distinct C++ composition and nati
   assert.equal(scene.rules.collectibles.targetCount, undefined);
   assert.deepEqual([entity("early-ref-cube").transform.position, entity("early-ref-model").transform.position], [[4,1,0], [8,1,0]]);
   assert.equal(entity("early-ref-cube").geometry.width, 1);
+  assert.deepEqual(entity("early-test-kinematic").transform.position, [2,2,-2]);
+  assert.equal(entity("early-test-kinematic").geometry.width, .5);
+  assert.equal(entity("early-test-kinematic").physics.mode, "dynamic");
+  assert.equal(entity("early-test-kinematic").physics.mass, 2);
+  assert.equal(entity("early-airplane-path").visible, undefined);
+  assert.equal(entity("early-airplane-path").material.color, "#ffffff");
+  const cycle = scene.environment.dayNight;
+  assert.deepEqual([cycle.cycleSeconds, cycle.phaseOffset, cycle.day.sky, cycle.night.sky], [43.2,0,"skyx","clearnight"]);
   assert.deepEqual(entity("early-column-0").transform.position, [2,-8,-7]);
   assert.deepEqual(entity("early-pile-5-0").transform.position, [-5,7,0]);
   assert.equal(scene.entities.filter(object => object.id.startsWith("early-ring-")).length, 60);

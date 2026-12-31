@@ -50,6 +50,7 @@ import {
 import { createAgentWorldApi } from "./agent-world-api";
 import { AgentWorldAudioLayer } from "./agent-world-audio";
 import { mountBallzPlay, type BallzPlayOptions } from "./ballz-play";
+import { BALLZ2015_LIFT } from "./ballz2015-slider";
 import { arduinoProfile } from "./arduino-profiles";
 import { registerArduinoRecord } from "./arduino-records";
 import { createOverlaySketch, type AgentWorldOverlayId, type OverlaySketch } from "./agent-world-overlay";
@@ -1412,6 +1413,7 @@ export class PlatformHost {
           screenToGround: (clientX, clientY, groundY) => this.screenToGround(clientX, clientY, groundY),
           subscribeInputFrame: (listener) => this.subscribeFrame(delta => listener(delta, this.world.getClock().paused)),
           onCameraToggle: () => { this.presentationCameraFree = !this.presentationCameraFree; },
+          daylight: () => this.dayNightState?.daylight,
           stageBench: id => {
             const target = this.world.getEntityObject(id);
             if (!target) return;
@@ -1421,6 +1423,15 @@ export class PlatformHost {
             position.y = box.max.y + .035;
             this.world.stageRunSubject(position.toArray());
             this.presentationCameraInitialized = false;
+            // A close chase camera sees only the checkerboard on this broad platform.
+            // Offer an orbit view of the moving plate, with C returning to the source chase.
+            this.presentationCameraFree = id === BALLZ2015_LIFT;
+            if (this.presentationCameraFree) {
+              const distance = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * Math.max(1, .8 / this.camera.aspect);
+              const [x, y, z] = position.toArray();
+              // The source stack of ten cubes sits at x=2, between the positive-X view and the ball.
+              this.frameView([x - distance, y + .8 * distance, z + .65 * distance], [x, y + .1 * distance, z - .15 * distance], 0);
+            }
           },
           isFreeCamera: () => this.presentationCameraFree,
           onRestart: () => { if (!this.presentationRestart || !this.api.rules.get()?.presentation) return false; this.presentationRestart(); return true; },
