@@ -44,7 +44,8 @@
         "The host also builds a ten-box column, the 21-box TrianglePile and TestKinematic as dynamic cubes. The Zack billboard and the shaded cube retain their source textures and poses.",
         "The StockRoom XML defines Airplane.x and Suzanne1.Magician. The V1_3 type table resolves both objects. The other preserved SceneBuilder version uses different numeric types.",
         "The TV3D probe supplies the extruded position text and confirms the StockRoom billboard's bottom-centre pivot. The scene preserves both panels and the measured BallZ2015 flight.",
-        "The active CLActorFactory in BallZ2015.bckup constructs Gate1.x and CubXScreensaver.tva; TV3D measures the one-shot Gate1 clip at 24 keys/s with 250 keys. The native Gate1 material, pose track and decorative CubX actor are editable in the host and Studio."
+        "The active CLActorFactory in BallZ2015.bckup constructs Gate1.x and CubXScreensaver.tva; TV3D measures the one-shot Gate1 clip at 24 keys/s with 250 keys. The native Gate1 material, pose track and decorative CubX actor are editable in the host and Studio.",
+        "The first bench loads Anneaux.xml and binds the small ball to the slider and Finish. The later snapshot loads Suzanne1.obj. Studio restores TestKinematic, the aircraft path, the 43.2 s SkyX and ClearNight cycle and Alpha. A single physical ride on an edited copy tests the pickup, lift, Finish and reset."
       ],
       "remaining": [
         "Find the runnable native slider revision and compare its full ride. Side travel and sustained rider contact still differ in the bench. Find an original BigWay recording and identify the executable that accompanied the V1_3 StockRoom XML.",
@@ -58,7 +59,9 @@
         "scripts/vendor-ballz2015-stockroom.mjs",
         "scripts/smoke-ballz2015-host.mjs",
         "scripts/smoke-ballz2015-course.mjs",
-        "scripts/vendor-ballz2015-actors.mjs"
+        "scripts/vendor-ballz2015-actors.mjs",
+        "scripts/vendor-ballz2015-early.mjs",
+        "scripts/smoke-ballz2015-early.mjs"
       ],
       "actorEvidence": "src/content/ballz2015-actors.json"
     },

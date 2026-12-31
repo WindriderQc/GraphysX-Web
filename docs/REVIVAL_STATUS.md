@@ -27,8 +27,12 @@ d’inactivité conserve son adaptation Web. [Sources, contrôles et limites](CU
 session libre. Chaque anneau ramassé marque un point. La plaque Finish
 compte les tours et renvoie la bille au départ en conservant le score.
 Les anneaux ajoutés dans le Studio entrent dans le jeu au prochain départ.
-Les essais Anneau, Finish et Bois permettent de reproduire les contacts
-dans la composition d’origine. [Sources, commandes et adaptations](BALLZ2015_EARLY_REVIVAL.md#jeu-libre).
+Les essais Anneau, Glissière, Finish et Bois permettent de reproduire les
+contacts. Le cube TestKinematic, le trajet blanc de l’avion et le cycle
+ClearNight / SkyX de 43,2 s sont visibles dans le Studio. Le premier
+constructeur charge Anneaux.xml et la sauvegarde suivante utilise
+Suzanne1.obj. Le tour continu de contrôle utilise un anneau et une plaque
+replacés sur une copie de travail. [Sources, commandes et adaptations](BALLZ2015_EARLY_REVIVAL.md#jeu-libre).
 
 ## Bibliothèque ObjectLibrary et banc BallZ2015 du 23 décembre 2026
 

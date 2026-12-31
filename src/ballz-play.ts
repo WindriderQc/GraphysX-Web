@@ -233,7 +233,9 @@ export function mountBallzPlay(
             : "arrow keys to roll";
     const run = rules?.presentation ? api.rules.status() : null;
     if (earlyBench) {
-      hint.textContent = "Flèches ou clic maintenu · Espace sur le bois ou la glissière · Manette A accélérer, B sauter, X caméra";
+      hint.textContent = options.isFreeCamera?.()
+        ? "Caméra libre · Flèches pour rouler · Espace pour sauter · C pour suivre la bille"
+        : "Flèches ou clic maintenu · Espace sur le bois ou la glissière · Manette A accélérer, B sauter, X caméra";
       return;
     }
     if (descent) {
@@ -326,6 +328,7 @@ export function mountBallzPlay(
           resetMouseDrive();
           options.stageBench?.(id);
           lastSpeedSample = null;
+          updateHint();
         };
         actions.append(test);
       }

@@ -204,10 +204,20 @@ async function playLiftLap() {
     return floor.position;
   }, lift);
   await page.waitForFunction(() => window.__GRAPHYSX__.query({ ids: ["early-finish"] })[0]?.physics?.collider?.effective === "trimesh");
-  await page.click('[data-studio-action="test"]');
+  // Pause in the launch event, before the first gravity step of the free-fall spawn.
+  await page.locator('[data-studio-action="test"]').evaluate(button => {
+    button.click();
+    window.__GRAPHYSX__.pause(true);
+  });
   await page.locator('[data-gx-bench-stage="ballz2015-lift-floor"]').waitFor();
-  await page.evaluate(() => window.__GRAPHYSX__.pause(true));
+  assert.deepEqual(await page.evaluate(() => window.__GRAPHYSX__.rules.status().collected), []);
   await page.click('[data-gx-bench-stage="ballz2015-lift-floor"]');
+  await drawStudio(page);
+  assert.ok(await page.evaluate(() => {
+    const host = window.__GRAPHYSX_HOST__;
+    return host.camera.position.distanceTo(host.orbitTarget) > 10;
+  }));
+  await page.screenshot({ path: path.join(output, "early-lift-start.png") });
   const trace = await page.evaluate(lift => {
     const api = window.__GRAPHYSX__;
     const samples = [];
@@ -229,6 +239,12 @@ async function playLiftLap() {
   await page.waitForFunction(() => document.querySelector(".gx-bz-status")?.textContent.includes("Alpha : "));
   await drawStudio(page);
   await page.screenshot({ path: path.join(output, "early-lift-lap.png") });
+  await page.keyboard.press("c");
+  await drawStudio(page);
+  assert.ok(await page.evaluate(() => {
+    const host = window.__GRAPHYSX_HOST__;
+    return host.camera.position.distanceTo(host.orbitTarget) < .5;
+  }));
   const night = await page.evaluate(() => window.__GRAPHYSX_HOST__.dayNightState);
   assert.equal(night.sky, "clearnight");
   await page.evaluate(() => {
@@ -336,6 +352,7 @@ try {
   await page.goto(saved);
   await ready();
   const liftLap = await playLiftLap();
+  assert.deepEqual(canonicalScene(JSON.parse(await readStoredScene(page, name))), canonicalScene(scene));
   assert.deepEqual(errors, []);
   await fs.writeFile(path.join(output, "ballz2015-early.json"), JSON.stringify({ passed: true, observed, cold, play, liftLap, capturedRings: [firstPoint,secondPoint], xmlPoints:62, errors }, null, 2));
   console.log("PASS earlier BallZ2015 archive composition, original assets, physics, planets, flight, two entry points and named cold Studio save.");
