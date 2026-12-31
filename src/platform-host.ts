@@ -1429,7 +1429,8 @@ export class PlatformHost {
             if (this.presentationCameraFree) {
               const distance = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * Math.max(1, .8 / this.camera.aspect);
               const [x, y, z] = position.toArray();
-              this.frameView([x + distance, y + .8 * distance, z + .65 * distance], [x, y + .1 * distance, z - .15 * distance], 0);
+              // The source stack of ten cubes sits at x=2, between the positive-X view and the ball.
+              this.frameView([x - distance, y + .8 * distance, z + .65 * distance], [x, y + .1 * distance, z - .15 * distance], 0);
             }
           },
           isFreeCamera: () => this.presentationCameraFree,

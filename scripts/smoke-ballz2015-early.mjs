@@ -349,8 +349,16 @@ try {
   await drawStudio(page);
   await page.screenshot({ path: path.join(output, "early-cold.png") });
   const play = await playBench();
-  await page.goto(saved);
+  // The previous run hid collected rings in its live world. Start this trial from
+  // the saved document, independent of the Studio draft for the last session.
+  await page.evaluate(document => {
+    const api = window.__GRAPHYSX__;
+    api.pause(true);
+    const result = api.create(document);
+    if (!result.ok) throw Error(result.error);
+  }, scene);
   await ready();
+  assert.deepEqual(await page.evaluate(() => window.__GRAPHYSX__.rules.status().collected), []);
   const liftLap = await playLiftLap();
   assert.deepEqual(canonicalScene(JSON.parse(await readStoredScene(page, name))), canonicalScene(scene));
   assert.deepEqual(errors, []);
