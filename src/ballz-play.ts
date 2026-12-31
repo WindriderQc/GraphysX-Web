@@ -26,6 +26,7 @@ import arduinoMedia from "./content/arduino-native.json";
 import { arduinoProfile } from "./arduino-profiles";
 import { arduinoRecordLabel, refreshArduinoRecord } from "./arduino-records";
 import { advanceNativeBallThrottle, mountNativeBallMouseDrive } from "./native-ball-mouse-drive";
+import { BALLZ2015_LIFT } from "./ballz2015-slider";
 import { createScene3dProjectiles, isScene3dSuzanne, playScene3dSoundtrack, type Scene3dRaceActions } from "./scene3d-gameplay-extras";
 
 /**
@@ -51,6 +52,7 @@ export type BallzPlayOptions = {
   onRestart?: () => boolean;
   onCameraToggle?: () => void;
   stageBench?: (entityId: string) => void;
+  daylight?: () => number | undefined;
   isFreeCamera?: () => boolean;
   onStudio?: () => void;
   raceActions?: () => Scene3dRaceActions | undefined;
@@ -231,7 +233,7 @@ export function mountBallzPlay(
             : "arrow keys to roll";
     const run = rules?.presentation ? api.rules.status() : null;
     if (earlyBench) {
-      hint.textContent = "Flèches ou clic maintenu · Espace sur le bois · Manette A accélérer, B sauter, X caméra";
+      hint.textContent = "Flèches ou clic maintenu · Espace sur le bois ou la glissière · Manette A accélérer, B sauter, X caméra";
       return;
     }
     if (descent) {
@@ -307,7 +309,9 @@ export function mountBallzPlay(
       again.textContent = "Rejouer";
       again.onclick = () => restart();
       actions.append(again);
-      for (const [label, target] of [["Essai anneau", "ring"], ["Essai Finish", "early-finish"], ["Essai bois", "early-flyer-0"]]) {
+      const trials = [["Essai anneau", "ring"], ["Essai glissière", BALLZ2015_LIFT], ["Essai Finish", "early-finish"], ["Essai bois", "early-flyer-0"]];
+      for (const [label, target] of trials) {
+        if (target === BALLZ2015_LIFT && !api.query({ ids: [target] }).length) continue;
         const test = document.createElement("button");
         test.type = "button";
         test.className = "gx-bz-action";
@@ -424,6 +428,8 @@ export function mountBallzPlay(
       if (position) lastSpeedSample = { at: run.elapsedSeconds, position };
       const record = recordProfile && arduinoRecordLabel(recordProfile);
       status.textContent = presentationHud(rules.presentation, sourceCountdownActive ? { ...run, elapsedSeconds: 0 } : run, speed, record).join("  ·  ");
+      const alpha = earlyBench ? options.daylight?.() : undefined;
+      if (alpha !== undefined) status.append("  ·  Alpha : " + alpha.toFixed(2));
       if (run.rescue?.active) status.append("  ·  Avion de secours en approche");
       updateHint();
       return;

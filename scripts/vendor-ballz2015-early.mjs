@@ -37,6 +37,11 @@ const sources = [
   ["Archive/bckup/Speedo.cpp", "e32f71e993f45d1135e1ac293b21bda93c9ddc308a46e4fffa9804400b92bea9"],
   ["Archive/bckup/stdafx.h", "de904c4b86ab35392f9e3ccc2038c7e15f0aebace2c9de1363f79e901a1d2066"],
   ["Archive/bckup/Sound.cpp", "327935629ff3107c503be0e2d1e188b08f2d5b3e20689ef48a326077e7dd3305"],
+  ["Archive/bckup/Area.cpp", "002e8bc758e1bc03aee51e4ea467e49d8a090a141a0af6996772debfdb732e71"],
+  ["Archive/bckup/Clock.cpp", "7d392d588580c847eb02a1ab5f02a6a8dce702010b8e7bd3734b4a34a4c8909a"],
+  ["Archive/bckup/Atmosphere.h", "f73d3ed4ebf59ddc2565fa63f3d69d241f50ef86e62e4dcdb2feb5162676590e"],
+  ["Archive/bckup/Atmosphere.cpp", "45d381180313cab7e02fc4f27b6ebebddb5e100bc22dbf102fddae3cc3ca8e4e"],
+  ["Archive/bckup/TV3DInterface.cpp", "837697efb2750f15ae711584005bd058bbc3441dcda1e936c832565c801d349e"],
 ];
 const text = {};
 for (const [file, hash] of sources) text[path.basename(file)] = (await original(file, hash)).toString("latin1");
@@ -52,6 +57,35 @@ assert.match(text["Anneaux.h"], /XmlSplineRead\("Media\\\\Anneaux\.xml"\)/);
 const scene = text["3DScenes.cpp"];
 const ball = text["CLBallZ.cpp"];
 const rings = text["Anneaux.h"];
+assert.match(active, /new CLAnneaux\(World, IDParticleTex, YELLOW_RGBA\)/);
+assert.match(active, /new CL3DObject\(CUBE, "TestKinematic", NULL, iYellowtwowaysignTex, cTV_3DVECTOR\(2, 2, 2\), cTV_3DVECTOR\(0\.5f, 0\.5f, 0\.5f\), true, 2\.0f, PHYSICALL, woodID, World\)/);
+assert.match(active, /SliderDirection\(0\.0f, 2\.0f, 3\.0f\)/);
+assert.match(scene, /ElevatorPhysID, BallPhysID, NULL, NULL, ElevatorContactProcess/);
+assert.match(scene, /bIsOnElevator\)[\s\S]*?case GATE0:[\s\S]*?GetPosition\(\)\.z < 40[\s\S]*?NewtonBodySetVelocity[\s\S]*?else iElevatorGate = GATE1/);
+assert.match(scene, /clTV3D->DrawSpline\(clPlanePATH->GetSpline\(\), WHITE_RGBA\)/);
+assert.match(scene, /clAtmosphere->UpdateAndRender\(lTimeOfDay,-1\)/);
+assert.match(text["Area.cpp"], /pActiveScene->Render\(clClock->getTimeOfDay\(\)\)/);
+assert.match(text["Area.cpp"], /clClock->update\(clGlobalVar->fTimeElapsed\)/);
+assert.match(text["TV3DInterface.cpp"], /fTimeElapsed = clTV3D->pTV->AccurateTimeElapsed\(\)/);
+assert.match(text["Atmosphere.cpp"], /clGlobalVar->fDayNightAlpha = fAlpha/);
+assert.match(text["Displayer.cpp"], /BufferAlpha, "%f", clGlobalVar->fDayNightAlpha/);
+const dayMilliseconds = Number(text["Atmosphere.h"].match(/#define MILLISEC_PER_DAY (\d+)/)[1]);
+const timeScale = Number(text["Clock.cpp"].match(/lTimeScale = (\d+);/)[1]);
+assert.equal(dayMilliseconds / timeScale / 1000, 43.2);
+const skies = {};
+for (const [look, name] of [["day", "SkyX"], ["night", "ClearNight"]]) {
+  const id = name.toLowerCase();
+  const faces = {};
+  for (const face of ["front", "back", "left", "right", "up", "down"]) {
+    const file = face + ".jpg";
+    assert.ok(scene.toLowerCase().includes(["media", "sky", id, file].join("\\\\")));
+    const copy = "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/" + name + "/" + file;
+    const bytes = await fs.readFile(path.join(archive, copy));
+    assert.deepEqual(bytes, await read("public/assets/sky/" + id + "/" + file));
+    faces[face] = sha(bytes);
+  }
+  skies[look] = { id, faces };
+}
 assert.match(active, /new CLBallZ\(World, cTV_3DVECTOR\(0, 0\.05f, 0\), 0\.02f, 1, BallPhysID\)/);
 assert.match(scene, /FinishID, BallPhysID, NULL, NULL, FinishLineContactProcess/);
 assert.match(scene, /bIsFinishline\)\{\s*clBallZ->SetPosition\(cTV_3DVECTOR\(0, 0\.1f, 0\)[\s\S]*?clPlanePATH->SetSpeed\(4\);[\s\S]*?iLap = clDisplayer->iLap \+ 1/);
@@ -75,6 +109,10 @@ assert.match(text["Camera.cpp"], /ChaseCamera\(pCameraAim, &EndPos, &LookAtInMes
 assert.match(text["Camera.cpp"], /SetViewFrustum\(60, 20000, 1\.0f\)/);
 assert.match(text["TV3DMoteur.cpp"], /TiXmlElement NewPoint\("point"\);[\s\S]*?SetDoubleAttribute\("x", vec\.x\)[\s\S]*?SetDoubleAttribute\("y", vec\.y\)[\s\S]*?SetDoubleAttribute\("z", vec\.z\)[\s\S]*?InsertEndChild\(NewPoint\)/);
 const draft = await original(media + "Anneaux.xml", "4211777da68fd841e1a97729cfbbeff3522b453d13cf012227a1c89e3a10197c");
+const laterRings = await original("Archive/bckup/BallZ2015.bckup/Anneaux.h", "2d4f2f0132823a00dc3ddbe2b6b15e2b700df2707575d1e7a42c3e971d0b9813");
+const laterActive = laterRings.toString("latin1").replace(/\/\*[\s\S]*?\*\//g, "");
+assert.match(laterActive, /Media\\\\Suzanne1\.obj/);
+assert.ok(!laterActive.includes("Anneaux.xml"));
 assert.match(draft.toString("utf8"), /<Spline>\s*<point x=/);
 assert.equal([...draft.toString("utf8").matchAll(/<point\s/g)].length, 60);
 assert.match(text["VoieLactee.cpp"], /clMoon->RotateAround\( -0\.003f \* clGlobalVar->fTimeElapsed/);
@@ -135,6 +173,7 @@ assert.equal(JSON.parse(await read("public/assets/ports/archive-xml-airplane-lp.
 
 await publish("src/content/ballz2015-early.json", {
   schema: "graphysx.ballz2015-early/v1", sources, models: records, corridorMatches,
+  atmosphere: { dayMilliseconds, timeScale, skies, mediaCopy: "Yanik C++ BCKUP/BallZ 2011/Release/Media/Sky/" },
   gameplay: { ringRadius: .05, maximumTorque: .5, throttleStep: .05, jumpForce: 1000,
     finishReturn: [0, .1, 0], finishFriction: [.8, .99], finishElasticity: .1, planeSpeed: 4 },
   authoring: { sourceKey: "R", sourceFile: "Media/Anneaux.xml", draftSource: media + "Anneaux.xml",
@@ -143,6 +182,7 @@ await publish("src/content/ballz2015-early.json", {
   placements: {
     formation: { first: [-25, 0, 20], count: 8, spacing: 5, size: 1.5 },
     referenceCube: { position: [4, 1, 0], size: 1, mass: 2 },
+    testKinematic: { position: [2, 2, 2], size: .5, mass: 2 },
     referenceModel: { position: [8, 1, 0], mass: 2 },
     marker: { position: [0, 10, 0], size: .1 },
     finish: [0, 0, 0],

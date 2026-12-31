@@ -43,12 +43,14 @@ async function measure() {
     api.pause(true);
     const state = api.exportDocument(), byPrefix = prefix => state.entities.filter(e => e.id.startsWith(prefix));
     const before = {
+      cube: get("early-test-kinematic").position.y,
       column: get("early-column-9").position.y, plane: get("early-airplane-carrier").position.toArray(),
       earth: get("early-planet-earth").quaternion.toArray(), moon: get("early-planet-moon").position.toArray(),
       flame: get("ballz2015-flame").children.find(object => object.isSprite)?.material.map?.name,
     };
     api.step(.5);
     const after = {
+      cube: get("early-test-kinematic").position.y,
       column: get("early-column-9").position.y, plane: get("early-airplane-carrier").position.toArray(),
       earth: get("early-planet-earth").quaternion.toArray(), moon: get("early-planet-moon").position.toArray(),
       flame: get("ballz2015-flame").children.find(object => object.isSprite)?.material.map?.name,
@@ -66,12 +68,16 @@ async function measure() {
       pile: byPrefix("early-pile-").length, planets: byPrefix("early-planet-").length, rings: byPrefix("early-ring-").length,
       referenceSize: bounds("early-ref-model"), finishSize: bounds("early-finish"),
       joints: state.joints.length, cloudTexture: state.entities.find(entity => entity.id === "early-planet-earthclouds").material.texture.id, before, after,
+      sky: state.environment.dayNight, routeVisible: get("early-airplane-path").visible,
     };
   });
 }
 function check(result, rings = 60) {
   assert.deepEqual([result.flyers, result.column, result.pile, result.planets, result.rings], [8, 10, 21, 5, rings]);
   assert.equal(result.joints, 1);
+  assert.ok(result.routeVisible);
+  assert.deepEqual([result.sky.cycleSeconds, result.sky.day.sky, result.sky.night.sky], [43.2, "skyx", "clearnight"]);
+  assert.ok(result.before.cube - result.after.cube > .1);
   assert.equal(result.cloudTexture, "earth-clouds-alpha");
   assert.ok(result.referenceSize.every(size => size > 1.99 && size < 2.08), JSON.stringify(result.referenceSize));
   assert.ok(Math.min(...result.finishSize) < .009 && Math.max(...result.finishSize) > .5);
@@ -169,6 +175,74 @@ async function playBench() {
   return { initial, pickup, arrival, drive, jump, stacked };
 }
 
+// A separate, editable test arrangement. The original XML and Finish pose are saved above.
+// Place the captured ring on the platform and the plate in the path of its ascent.
+async function playLiftLap() {
+  const lift = "ballz2015-lift-floor";
+  const setup = await page.evaluate(lift => {
+    const { api, world } = window.__GRAPHYSX_HOST__;
+    const floor = api.query({ ids: [lift] })[0];
+    const [x,y,z] = floor.position;
+    const top = y + floor.geometry.height / 2;
+    const plate = world.getEntityObject("early-finish");
+    const center = plate.position.clone();
+    plate.updateWorldMatrix(true, true);
+    let bounds;
+    plate.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      mesh.geometry.computeBoundingBox();
+      const box = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
+      bounds = bounds ? bounds.union(box) : box;
+    });
+    if (!bounds) throw Error("Missing Finish bounds");
+    bounds.getCenter(center).sub(plate.position);
+    const result = api.transaction([
+      { op: "update", id: "early-ring-60", patch: { transform: { position: [x, top + .02, z] } } },
+      { op: "update", id: "early-finish", patch: { transform: { position: [x - center.x, top + .45 - center.y, z - .6 - center.z] } } },
+    ]);
+    if (!result.ok) throw Error(result.error);
+    return floor.position;
+  }, lift);
+  await page.waitForFunction(() => window.__GRAPHYSX__.query({ ids: ["early-finish"] })[0]?.physics?.collider?.effective === "trimesh");
+  await page.click('[data-studio-action="test"]');
+  await page.locator('[data-gx-bench-stage="ballz2015-lift-floor"]').waitFor();
+  await page.evaluate(() => window.__GRAPHYSX__.pause(true));
+  await page.click('[data-gx-bench-stage="ballz2015-lift-floor"]');
+  const trace = await page.evaluate(lift => {
+    const api = window.__GRAPHYSX__;
+    const samples = [];
+    for (let frame = 1; frame <= 90; frame++) {
+      api.step(1 / 60);
+      const run = api.rules.status();
+      const [floor, ball] = [lift, "ballz2015-lift-test-driver"].map(id => api.query({ ids: [id] })[0].position);
+      samples.push({ frame, floor, ball, collected: run.collected, lap: run.lap });
+      if (run.lap) break;
+    }
+    return samples;
+  }, lift);
+  const last = trace.at(-1);
+  assert.ok(trace.some(sample => sample.collected.includes("early-ring-60") && sample.lap === 0), JSON.stringify(last));
+  assert.ok(last.floor[1] > setup[1] + .2 && last.floor[2] < setup[2] - .3, JSON.stringify(last));
+  assert.equal(last.lap, 1, JSON.stringify(last));
+  assert.deepEqual(last.collected, ["early-ring-60"]);
+  assert.ok(Math.abs(last.ball[0]) < .001 && Math.abs(last.ball[2]) < .001);
+  await page.waitForFunction(() => document.querySelector(".gx-bz-status")?.textContent.includes("Alpha : "));
+  await drawStudio(page);
+  await page.screenshot({ path: path.join(output, "early-lift-lap.png") });
+  const night = await page.evaluate(() => window.__GRAPHYSX_HOST__.dayNightState);
+  assert.equal(night.sky, "clearnight");
+  await page.evaluate(() => {
+    const api = window.__GRAPHYSX__;
+    for (let i = 0; i < 12; i++) api.step(1);
+  });
+  await drawStudio(page);
+  const day = await page.evaluate(() => window.__GRAPHYSX_HOST__.dayNightState);
+  assert.equal(day.sky, "skyx");
+  assert.ok(day.daylight > night.daylight);
+  await page.screenshot({ path: path.join(output, "early-skyx.png") });
+  return { setup, trace, night, day };
+}
+
 try {
   await open(new URL("?intro=0", base).href);
   await page.click(".gx-go-archive");
@@ -259,8 +333,11 @@ try {
   await drawStudio(page);
   await page.screenshot({ path: path.join(output, "early-cold.png") });
   const play = await playBench();
+  await page.goto(saved);
+  await ready();
+  const liftLap = await playLiftLap();
   assert.deepEqual(errors, []);
-  await fs.writeFile(path.join(output, "ballz2015-early.json"), JSON.stringify({ passed: true, observed, cold, play, capturedRings: [firstPoint,secondPoint], xmlPoints:62, errors }, null, 2));
+  await fs.writeFile(path.join(output, "ballz2015-early.json"), JSON.stringify({ passed: true, observed, cold, play, liftLap, capturedRings: [firstPoint,secondPoint], xmlPoints:62, errors }, null, 2));
   console.log("PASS earlier BallZ2015 archive composition, original assets, physics, planets, flight, two entry points and named cold Studio save.");
 } catch (error) {
   await page?.screenshot({ path: path.join(output, "early-failure.png") }).catch(() => {});

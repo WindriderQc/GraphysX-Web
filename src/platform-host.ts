@@ -1412,6 +1412,7 @@ export class PlatformHost {
           screenToGround: (clientX, clientY, groundY) => this.screenToGround(clientX, clientY, groundY),
           subscribeInputFrame: (listener) => this.subscribeFrame(delta => listener(delta, this.world.getClock().paused)),
           onCameraToggle: () => { this.presentationCameraFree = !this.presentationCameraFree; },
+          daylight: () => this.dayNightState?.daylight,
           stageBench: id => {
             const target = this.world.getEntityObject(id);
             if (!target) return;
