@@ -1,0 +1,220 @@
+/**
+ * Slime lab: the marmots and their burrows. They only draw what `round.ts` decides: how far out
+ * each one is, whether it is golden, whether it has just been hit. The one warm thing on a cold
+ * hill, so they read at a glance; a hit one takes the colour of the slime that got it.
+ */
+import {
+  BoxGeometry,
+  CircleGeometry,
+  Color,
+  Float32BufferAttribute,
+  Group,
+  IcosahedronGeometry,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  Quaternion,
+  SphereGeometry,
+  Sprite,
+  TorusGeometry,
+  Vector3,
+  type BufferGeometry,
+  type ShaderMaterial,
+} from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { BURROWS, MARMOT, groundHeight, groundNormal } from "./field";
+import type { MarmotRound } from "./round";
+import { PALETTE, TIME, blobMaterial, haloMaterial } from "./shaders";
+
+const FUR = "#9b7452";
+const PALE = "#dcbd90";
+const DARK = "#2b1d1a";
+const PLAIN = new Color("#ffffff");
+const FUR_GLOW = new Color("#3a2618");
+const GOLD = new Color("#ffcf4a");
+const GOLD_GLOW = new Color("#c98a12");
+const AHEAD = new Vector3(0, 0, 1);
+/** The marmot as a rough egg, feet at the origin: where a gob of slime can sit on its fur. */
+const CORE = new Vector3(0, 0.27, 0.03);
+const GIRTH = new Vector3(0.2, 0.34, 0.2);
+
+/** One piece of a model, in one colour, ready to be merged with the others. */
+function part(geometry: BufferGeometry, color: string, at: readonly [number, number, number], scale: readonly [number, number, number] = [1, 1, 1]): BufferGeometry {
+  geometry.scale(...scale).translate(...at);
+  const tint = new Color(color);
+  const colors = new Float32Array(geometry.getAttribute("position").count * 3);
+  for (let index = 0; index < colors.length; index += 3) tint.toArray(colors, index);
+  geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+  return geometry;
+}
+const ball = (radius: number): BufferGeometry => new SphereGeometry(radius, 14, 10);
+const pair = (make: (side: number) => BufferGeometry): BufferGeometry[] => [make(-1), make(1)];
+
+/** Feet at the origin, facing +z, 62 cm to the tip of the ears. One draw call. */
+function bodyGeometry(): BufferGeometry {
+  return mergeGeometries([
+    part(ball(0.19), FUR, [0, 0.12, 0], [1, 1.28, 0.96]),
+    part(ball(0.15), PALE, [0, 0.1, 0.075], [0.82, 1.15, 0.62]),
+    part(ball(0.155), FUR, [0, 0.44, 0.04]),
+    ...pair((side) => part(ball(0.07), PALE, [side * 0.068, 0.395, 0.15])),
+    part(ball(0.026), DARK, [0, 0.435, 0.207]),
+    part(new BoxGeometry(0.05, 0.046, 0.012), "#f3efe2", [0, 0.35, 0.207]),
+    ...pair((side) => part(ball(0.042), FUR, [side * 0.105, 0.575, 0])),
+    ...pair((side) => part(ball(0.024), "#c98a8a", [side * 0.105, 0.575, 0.026])),
+    ...pair((side) => part(ball(0.05), FUR, [side * 0.15, 0.2, 0.13])),
+  ]);
+}
+
+/** Where the eyes are on the body; their geometry is built around this point so they can squint. */
+const EYES: readonly [number, number, number] = [0, 0.478, 0.16];
+function eyeGeometry(): BufferGeometry {
+  return mergeGeometries([
+    ...pair((side) => part(ball(0.037), "#f6fbff", [side * 0.062, 0, -0.004])),
+    ...pair((side) => part(ball(0.021), DARK, [side * 0.062, 0, 0.022])),
+    ...pair((side) => part(ball(0.007), "#ffffff", [side * 0.062 - 0.008, 0.01, 0.04])),
+  ]);
+}
+
+/** Every hole in one mesh and every mound of earth in another, laid on the hill. */
+function burrows(): Group {
+  const holes: BufferGeometry[] = [];
+  const mounds: BufferGeometry[] = [];
+  const turn = new Quaternion();
+  const placed = new Matrix4();
+  const normal = new Vector3();
+  const at = new Vector3();
+  for (const burrow of BURROWS) {
+    normal.set(...groundNormal(burrow.x, burrow.z));
+    turn.setFromUnitVectors(AHEAD, normal);
+    at.set(burrow.x, groundHeight(burrow.x, burrow.z), burrow.z);
+    // Above the ground decals (8 mm), so slime around a burrow never paints over the hole.
+    placed.compose(at.clone().addScaledVector(normal, 0.02), turn, new Vector3(1, 1, 1));
+    holes.push(new CircleGeometry(0.25, 24).applyMatrix4(placed));
+    placed.compose(at, turn, new Vector3(1, 1, 0.55));
+    mounds.push(new TorusGeometry(0.285, 0.075, 8, 22).applyMatrix4(placed));
+  }
+  const group = new Group();
+  group.name = "Burrows";
+  group.add(
+    new Mesh(mergeGeometries(mounds), new MeshLambertMaterial({ color: "#4b3b55" })),
+    new Mesh(mergeGeometries(holes), new MeshBasicMaterial({ color: "#010104" })),
+  );
+  return group;
+}
+
+interface View {
+  readonly root: Group;
+  readonly body: Mesh<BufferGeometry, MeshLambertMaterial>;
+  readonly eyes: Mesh;
+  readonly gob: Mesh<IcosahedronGeometry, ShaderMaterial>;
+  readonly halo: Sprite;
+  readonly tint: Color;
+  readonly ground: number;
+  readonly facing: number;
+  /** 1 just after a hit, easing back to 0: the squash and the wobble. */
+  squash: number;
+  slimed: boolean;
+}
+
+/** Comes out a little too far, then settles: 0 at 0, 1 at 1. */
+const spring = (share: number): number => 1 + 2.2 * (share - 1) ** 3 + 1.2 * (share - 1) ** 2;
+
+export class Marmots {
+  readonly group = new Group();
+  private readonly views: View[];
+  private readonly local = new Vector3();
+
+  constructor() {
+    this.group.name = "Marmots";
+    this.group.add(burrows());
+    const body = bodyGeometry();
+    const eyes = eyeGeometry();
+    const gob = new IcosahedronGeometry(1, 3);
+    const gaze = new MeshBasicMaterial({ vertexColors: true });
+    this.views = BURROWS.map((burrow) => {
+      const root = new Group();
+      const ground = groundHeight(burrow.x, burrow.z);
+      const facing = Math.atan2(-burrow.x, -burrow.z);
+      root.position.set(burrow.x, ground - MARMOT.depth, burrow.z);
+      root.rotation.y = facing;
+      root.visible = false;
+      const view: View = {
+        root,
+        body: new Mesh(body, new MeshLambertMaterial({ vertexColors: true, emissive: FUR_GLOW, emissiveIntensity: 0.4 })),
+        eyes: new Mesh(eyes, gaze),
+        gob: new Mesh(gob, blobMaterial(PALETTE[0], 0.08)),
+        halo: new Sprite(haloMaterial(GOLD, 0.45)),
+        tint: new Color(),
+        ground,
+        facing,
+        squash: 0,
+        slimed: false,
+      };
+      view.eyes.position.set(...EYES);
+      view.halo.position.set(0, 0.32, 0.05);
+      view.halo.scale.setScalar(1.25);
+      view.gob.visible = view.halo.visible = false;
+      root.add(view.body, view.eyes, view.gob, view.halo);
+      this.group.add(root);
+      return view;
+    });
+  }
+
+  /** Middle of the ball a blob has to meet, where the marmot is now. */
+  centre(burrow: number, out: Vector3): Vector3 {
+    const view = this.views[burrow];
+    return out.set(BURROWS[burrow].x, view.root.position.y + MARMOT.rise, BURROWS[burrow].z);
+  }
+
+  /** A blob landed on this marmot: a gob stays on the side it came from, and the fur takes the colour. */
+  slime(burrow: number, point: Vector3, color: Color): void {
+    const view = this.views[burrow];
+    view.tint.copy(color);
+    view.slimed = true;
+    view.squash = 1;
+    view.root.updateWorldMatrix(true, false);
+    const side = view.root.worldToLocal(this.local.copy(point)).sub(CORE);
+    if (side.lengthSq() < 1e-8) side.copy(AHEAD);
+    side.normalize();
+    view.gob.quaternion.setFromUnitVectors(AHEAD, side);
+    view.gob.position.copy(side).multiply(GIRTH).add(CORE);
+    view.gob.scale.set(0.13, 0.13, 0.07);
+    (view.gob.material.uniforms.uColor.value as Color).copy(color);
+    view.gob.visible = true;
+    view.halo.material.color.copy(color);
+  }
+
+  update(dt: number, round: MarmotRound): void {
+    this.views.forEach((view, burrow) => {
+      const marmot = round.marmots[burrow];
+      const shown = marmot.out > 0.001;
+      view.root.visible = shown;
+      if (!shown) {
+        view.slimed = view.gob.visible = false;
+        view.squash = 0;
+        return;
+      }
+      const out = marmot.phase === "rising" ? spring(marmot.out) : marmot.out;
+      view.root.position.y = view.ground + (out - 1) * MARMOT.depth;
+      const dizzy = marmot.phase === "stunned";
+      const own = TIME.value + burrow * 1.7;
+      view.squash = Math.max(0, view.squash - dt * 2.6);
+      const wide = 1 + 0.24 * view.squash * Math.cos(TIME.value * 26);
+      view.body.scale.set(wide, (1 + 0.025 * Math.sin(own * 3.1)) / wide, wide);
+      // Out and watching: it looks left and right. Hit: it sways on the spot.
+      view.root.rotation.y = view.facing + (dizzy ? 0.5 * Math.sin(TIME.value * 13) : 0.3 * Math.sin(own * 1.3));
+      view.root.rotation.z = dizzy ? 0.17 * Math.sin(TIME.value * 11) : 0;
+      view.eyes.scale.y = dizzy ? 0.16 : own % 2.3 < 0.09 ? 0.1 : 1;
+      const slimed = view.slimed ? 1 : 0;
+      const look = view.body.material;
+      look.color.copy(marmot.golden ? GOLD : PLAIN).lerp(view.tint, slimed * 0.7);
+      // Enough glow to read as slimed from across the hill, not so much that the shape goes flat.
+      look.emissive.copy(marmot.golden ? GOLD_GLOW : FUR_GLOW).lerp(view.tint, slimed * 0.6);
+      look.emissiveIntensity = (marmot.golden ? 0.6 : 0.4) + 0.25 * slimed;
+      view.halo.visible = marmot.golden || view.slimed;
+      if (!view.slimed) view.halo.material.color.copy(GOLD);
+      view.halo.material.opacity = 0.34 + 0.12 * Math.sin(own * 6);
+    });
+  }
+}

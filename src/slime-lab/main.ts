@@ -1,7 +1,8 @@
 /**
  * Slime lab: a standing spot on a night hill, two pots of glowing slime and a slingshot, things to
- * paint. No score, no creatures: this page exists to find the look of the slime and to compare two
- * ways of launching it with bare hands, before any game is built on top.
+ * paint. This page exists to find the look of the slime and to compare two ways of launching it
+ * with bare hands. A blob on the gong starts a timed round of marmots (round.ts), played with
+ * either gesture, so the two can be compared in the game they are meant for.
  *
  * - Hand throw: dip a hand in a pot and it comes out with a blob stuck to it. The blob leaves by
  *   itself on a fast swing (gesture.ts, FlingDetector): no pinch to release.
@@ -36,8 +37,11 @@ import { VrSessionController, type VrSessionPhase } from "../xr/vr-session";
 import { QUEST_PROFILES, negotiateQuestRate, type QuestProfile } from "../xr/quest-profile";
 import { SlimeAudio } from "./audio";
 import { DecalPool, DropletPool, ShotPool, Strand, type Shot, type SurfaceHit, type Trace } from "./effects";
-import { FORK, GRAVITY, POT_RADIUS, TARGET_RADIUS, WALL, groundHeight, groundNormal, wallFrame } from "./field";
+import { BURROWS, FORK, GRAVITY, MARMOT, POT_RADIUS, TARGET_RADIUS, WALL, groundHeight, groundNormal, sphereEntry, wallFrame } from "./field";
 import { FlingDetector, PoseTrail, SLING, aimDirection, assistAim, clampPull, flightPoint, slingshotLaunch, type Vec3 } from "./gesture";
+import { Marmots } from "./marmots";
+import { MarmotRound, ROUND, type RoundEvent } from "./round";
+import { Scoreboard } from "./scoreboard";
 import {
   DECAL_FREE, DECAL_ON_DISC, DECAL_ON_GROUND, DECAL_ON_WALL, PALETTE, TIME, blobMaterial, dripMaterial, haloMaterial, splatMaterial,
 } from "./shaders";
@@ -55,6 +59,8 @@ const tuning = {
   gain: setting("gain", 1.3, 0.8, 2.5),
   /** Aim help: 0 none, 0.5 light, 1 strong. */
   assist: setting("aide", 0.5, 0, 1),
+  /** Length of a marmot round, seconds. */
+  round: Math.round(setting("manche", ROUND.seconds, 10, 180)),
 };
 /** Half-angle within which a throw is bent toward a target, degrees. */
 const cone = (): number => 6 + 12 * tuning.assist;
@@ -82,6 +88,9 @@ function seatCamera(): void {
 seatCamera();
 
 const world = buildWorld(scene);
+const round = new MarmotRound(BURROWS, { ...ROUND, seconds: tuning.round });
+const marmots = new Marmots();
+scene.add(marmots.group);
 const audio = new SlimeAudio();
 const shots = new ShotPool(20);
 const droplets = new DropletPool(160);
@@ -109,6 +118,13 @@ for (const look of [splatLook, speckLook]) {
 }
 const at = new Vector3();
 const off = new Vector3();
+/** Everything round that slime sticks to: the targets, then the gong. */
+const discs = [...world.targets, world.gong];
+
+// The banner floats above the slab, turned toward the player's eyes.
+const hud = wallCentre.clone().addScaledVector(wallUp, WALL.height / 2 + 0.5);
+const scoreboard = new Scoreboard(hud, new Vector3(0, 1.6, 0));
+scene.add(scoreboard.group);
 
 /** Share of the step at which a ball coming from the front touches a plane, or null. */
 function touch(from: Vector3, to: Vector3, radius: number, centre: Vector3, normal: Vector3): number | null {
@@ -119,8 +135,9 @@ function touch(from: Vector3, to: Vector3, radius: number, centre: Vector3, norm
 
 const trace: Trace = (from, to, radius) => {
   let best: SurfaceHit | null = null;
-  for (let index = 0; index < world.targets.length; index++) {
-    const target = world.targets[index];
+  // Discs that are down in the hill for a round catch nothing.
+  for (let index = 0; index < (game.tucked < 0.5 ? discs.length : 0); index++) {
+    const target = discs[index];
     const fraction = touch(from, to, radius, target.centre, target.normal);
     if (fraction === null || (best && fraction >= best.fraction)) continue;
     at.copy(from).lerp(to, fraction);
@@ -225,16 +242,81 @@ function stick(pool: DecalPool, hit: SurfaceHit, travel: Vector3, body: number, 
   }
 }
 
+// ---------------------------------------------------------------- the marmot round
+/** Best score on this device, kept per round length: a 90 s round does not beat a 30 s one. */
+const RECORD_KEY = `graphysx.slime-lab.record.${tuning.round}`;
+function storedRecord(): number {
+  try {
+    const value = Number(window.localStorage.getItem(RECORD_KEY));
+    return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+  } catch {
+    return 0;
+  }
+}
+/** `tucked`: 0 with the discs and the gong standing, 1 with them down in the hill for a round. */
+const game = { record: storedRecord(), fresh: false, tucked: 0, seed: undefined as number | undefined };
+
+/** The gong was struck, or its stand-in was pressed: a round starts unless one is being played. */
+function startRound(): boolean {
+  audio.gong(world.gong.centre);
+  if (!round.start(game.seed)) return false;
+  game.fresh = false;
+  return true;
+}
+
+const creature = new Vector3();
+function onRound(event: RoundEvent): void {
+  if (event.type === "count" || event.type === "hurry") audio.beat(hud, false);
+  else if (event.type === "go") audio.beat(hud, true);
+  else if (event.type === "pop") audio.pop(marmots.centre(event.burrow, creature), event.golden);
+  else if (event.type === "end") {
+    audio.fanfare(hud);
+    if (event.score <= game.record) return;
+    game.record = event.score;
+    game.fresh = true;
+    try {
+      window.localStorage.setItem(RECORD_KEY, String(event.score));
+    } catch {
+      // A browser that keeps nothing still plays: the record lasts as long as the page.
+    }
+  }
+}
+
 const travel = new Vector3();
+const spot = new Vector3();
+const lie = new Vector3();
+/** A blob met a marmot: slime on its fur and around its burrow, points in the air. */
+function bonk(shot: Shot, hit: SurfaceHit, burrow: number, speed: number): void {
+  const color = PALETTE[shot.color];
+  const points = round.hit(burrow);
+  marmots.slime(burrow, hit.point, color);
+  droplets.burst(hit.point, hit.normal, travel, color, Math.round(12 + speed), Math.max(2.5, speed * 0.5), shot.radius * 0.32);
+  // What did not stay on the fur lands around the burrow, thrown on past it.
+  const place = BURROWS[burrow];
+  spot.set(place.x + travel.x * 0.16, 0, place.z + travel.z * 0.16);
+  spot.y = groundHeight(spot.x, spot.z);
+  lie.set(...groundNormal(spot.x, spot.z));
+  stick(splats, { point: spot, normal: lie, parent: null, kind: DECAL_ON_GROUND, disc: null, room: 0, target: -1, fraction: 0 }, travel, shot.radius * 2.6, color, false);
+  audio.splat(hit.point, shot.radius);
+  audio.squeak(hit.point);
+  stats.splats++;
+  if (points > 0) scoreboard.pop(hit.point, points, color);
+}
+
 function impact(shot: Shot, hit: SurfaceHit): void {
   const speed = shot.velocity.length();
   travel.copy(shot.velocity).multiplyScalar(1 / Math.max(speed, 1e-5));
+  if (hit.marmot !== undefined) {
+    bonk(shot, hit, hit.marmot, speed);
+    return;
+  }
   const color = PALETTE[shot.color];
   stick(splats, hit, travel, shot.radius * (1.9 + 0.12 * Math.min(speed, 12)), color, true);
   droplets.burst(hit.point, hit.normal, travel, color, Math.round(7 + speed * 0.9), Math.max(2, speed * 0.55), shot.radius * 0.3);
   if (hit.target >= 0) {
-    world.targets[hit.target].kick(travel, Math.min(4, speed * 0.35) * (shot.radius / 0.05));
-    stats.hits++;
+    discs[hit.target].kick(travel, Math.min(4, speed * 0.35) * (shot.radius / 0.05));
+    if (hit.target < world.targets.length) stats.hits++;
+    else startRound();
   }
   audio.splat(hit.point, shot.radius);
   stats.splats++;
@@ -256,9 +338,34 @@ function land(hit: SurfaceHit, drop: { size: number; color: Color; velocity: Vec
 }
 
 const asVec = (v: Vector3): Vec3 => [v.x, v.y, v.z];
-/** Bend a launch toward a target it nearly hits. `share` scales the help for more precise launchers. */
+
+/** What a blob meets first: a marmot that is out of its burrow, or the world. Drops fly through marmots. */
+const traceShot: Trace = (from, to, radius) => {
+  let best = trace(from, to, radius);
+  if (round.phase !== "playing") return best;
+  for (let burrow = 0; burrow < BURROWS.length; burrow++) {
+    if (!round.hittable(burrow)) continue;
+    marmots.centre(burrow, creature);
+    const fraction = sphereEntry(asVec(from), asVec(to), asVec(creature), MARMOT.radius + radius * 0.5);
+    if (fraction === null || (best && fraction >= best.fraction)) continue;
+    const point = from.clone().lerp(to, fraction);
+    const normal = point.clone().sub(creature);
+    if (normal.lengthSq() < 1e-8) normal.set(0, 0, 1);
+    best = { point, normal: normal.normalize(), parent: null, kind: DECAL_FREE, disc: null, room: 0, target: -1, fraction, marmot: burrow };
+  }
+  return best;
+};
+
+/**
+ * Bend a launch toward something it nearly hits: a disc or the gong while they stand, a marmot
+ * that is out. `share` scales the help for more precise launchers.
+ */
 function assisted(from: Vector3, velocity: Vec3, share = 1): Vec3 {
-  return assistAim(asVec(from), velocity, world.targets.map((target) => asVec(target.centre)), GRAVITY, cone(), tuning.assist * share);
+  const aims = game.tucked < 0.5 ? discs.map((disc) => asVec(disc.centre)) : [];
+  for (let burrow = 0; burrow < BURROWS.length; burrow++) {
+    if (round.hittable(burrow)) aims.push(asVec(marmots.centre(burrow, creature)));
+  }
+  return assistAim(asVec(from), velocity, aims, GRAVITY, cone(), tuning.assist * share);
 }
 
 // ---------------------------------------------------------------- hands and pots
@@ -682,14 +789,25 @@ function update(dt: number, tracking: boolean): void {
     world.setStationHeight(Math.min(1.2, Math.max(0.6, head.y - 0.6)));
     settle = -1;
   }
+  for (const event of round.update(dt)) onRound(event);
+  // A round clears the field: the discs and the gong go down into the hill, and come back after it.
+  const clear = round.phase === "countdown" || round.phase === "playing";
+  game.tucked = Math.min(1, Math.max(0, game.tucked + (clear ? dt : -dt) / 0.7));
+  world.tuck(game.tucked * game.tucked * (3 - 2 * game.tucked));
   world.update(dt);
+  marmots.update(dt, round);
+  // The gong glows for a blob while nothing is being played.
+  world.gongHalo.material.opacity = clear ? 0.06 : 0.3 + 0.16 * Math.sin(TIME.value * 3);
   for (const hand of hands) updateHand(hand, dt, forward);
   updateSling(dt);
-  shots.update(dt, GRAVITY, trace, impact, shed);
+  shots.update(dt, GRAVITY, traceShot, impact, shed);
   droplets.update(dt, GRAVITY, trace, land);
   splats.update();
   specks.update();
   drips.update();
+  // Last, so the banner says what this frame's blobs did.
+  scoreboard.show(round, game.record, game.fresh);
+  scoreboard.update(dt);
   audio.listener(head, look);
   frames++;
   if ((window500 += dt) >= 0.5) {
@@ -738,7 +856,7 @@ function pointed(clientX: number, clientY: number): Vector3 {
   const origin = from.clone();
   for (let stride = 1; stride <= 140; stride++) {
     next.copy(origin).addScaledVector(travel, stride * 0.25);
-    const hit = trace(from, next, 0.01);
+    const hit = traceShot(from, next, 0.01);
     if (hit) return goal.copy(hit.point);
     from.copy(next);
   }
@@ -789,6 +907,7 @@ canvas.addEventListener("pointerdown", (event) => {
 window.addEventListener("keydown", (event) => {
   if (renderer.xr.isPresenting || event.repeat) return;
   if (event.code === "KeyR") clearSlime();
+  if (event.code === "Enter") startRound();
   if (event.code === "Space") {
     event.preventDefault();
     audio.unlock();
@@ -854,6 +973,18 @@ const lab = {
     update(seconds, true);
   },
   clear: clearSlime,
+  round,
+  /** Start a round as the gong would. */
+  startRound,
+  /** Rounds started from now on replay the same marmots; no argument gives chance back its say. */
+  seedRounds(seed?: number): void {
+    game.seed = seed;
+  },
+  /** Middle of the ball a blob has to meet to hit the marmot of this burrow, once it is fully out. */
+  marmotAt(burrow: number): number[] {
+    const { x, z } = BURROWS[burrow];
+    return [x, groundHeight(x, z) + MARMOT.rise, z];
+  },
   /** The mouse stand-ins, by coordinates. */
   throwAt(x: number, y: number, z: number): void {
     throwFromPot(goal.set(x, y, z));
@@ -876,6 +1007,20 @@ const lab = {
       fps: stats.fps,
       hands: hands.map((hand) => ({ tracked: hand.tracked, color: hand.color, radius: hand.radius, pot: hand.pot, thread: hand.strandPot >= 0, armed: hand.fling.armed })),
       sling: { ready: sling.ready, held: !!sling.holder, color: sling.color, pull: sling.pouch.distanceTo(sling.centre), path: sling.dots.count },
+      round: {
+        phase: round.phase,
+        left: round.left,
+        score: round.score,
+        hits: round.hits,
+        escaped: round.escaped,
+        record: game.record,
+        /** True while the discs and the gong are down in the hill. */
+        fieldClear: game.tucked > 0.5,
+        banner: scoreboard.text,
+        floating: scoreboard.floating,
+        /** Marmots out of their burrow, by burrow index. */
+        out: round.marmots.flatMap((marmot, burrow) => (marmot.phase === "hidden" ? [] : [{ burrow, phase: marmot.phase, golden: marmot.golden, hittable: round.hittable(burrow) }])),
+      },
       axes: "metres, +x right, +y up, -z forward, player at the origin",
     };
   },
