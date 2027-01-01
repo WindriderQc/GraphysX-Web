@@ -25,6 +25,9 @@ matrice du corps vers le maillage. La fabrique d'acteurs de GraphysX (2016)
 contient, elle aussi, le DoorGate désactivé par commentaire. Les deux
 versions conservées de l'enum placent NON_PRIMITIVE à l'index 6 et
 CUSTOM_MESH à 7. La révision exécutable qui correspond au XML reste ouverte.
+Le [chargeur V1_3 retrouvé](WORLD1_GATE_STUDIES_REVIVAL.md#le-déclenchement-de-bonedgate)
+impose CUSTOM_MESH et laisse la masse à zéro. Le cas de masse 1 ci-dessus
+reste disponible en tant qu’étude Web.
 
 La piste Global du BonedGate a déjà été mesurée à 24 Hz avec le DLL TV3D.
 Lors de cette passe, le même DLL a refusé l'initialisation Direct3D9 sur

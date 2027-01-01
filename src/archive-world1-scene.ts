@@ -66,7 +66,10 @@ function elevatorStations() {
 
 /** Inspect the two ends without moving the platform or editing the saved scene. */
 export function frameWorld1Station(host: PlatformHost, station: "low" | "dock"): void {
-  const target = elevatorStations()[station];
+  const target = host.world.getClock().worldId === WORLD1_TVM_ID
+    ? host.world.getEntityObject("world1-elevator")?.getWorldPosition(new Vector3()).toArray()
+    : elevatorStations()[station];
+  if (!target) return;
   const distance = Math.max(1, 1 / host.camera.aspect);
   const [x, y, z] = target;
   host.frameView([x + 10 * distance, y + 5 * distance, z - 9 * distance], target, 0);

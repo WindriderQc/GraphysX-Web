@@ -56,6 +56,12 @@ try {
   assert.ok(lift[0].every((corner,i)=>corner.every((v,j)=>Math.abs(v-expected[i][j])<.0001)),JSON.stringify(lift));
   await drawStudio(page);
   await page.screenshot({path:path.join(output,"world1-tvm.png")});
+  await page.click('[data-archive-action="source-camera"]');
+  const target=await page.evaluate(()=>window.__GRAPHYSX_HOST__.orbitTarget.toArray());
+  assert.ok(target.every((v,j)=>Math.abs(v-(expected[0][j]+expected[1][j])/2)<.0001));
+  await drawStudio(page);
+  await page.screenshot({path:path.join(output,"world1-tvm-lift.png")});
+  assert.deepEqual(canonicalScene(await sceneDocument(page)),canonicalScene(native));
   await page.goto(new URL("?intro=0",base).href);
   await page.click(".gx-go-archive");
   await page.click('[data-scene-id="archive-world1-studio"]');

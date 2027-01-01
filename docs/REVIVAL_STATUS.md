@@ -52,6 +52,21 @@ TV3D confirme le seuil alpha de 128 et la duplication de Bushx1 avec
 maillages XMESH d’ObjectLibrary. La galerie d’inspection garde son réglage.
 [Fichiers et contrôles](REVIVAL_AND_UX.md#objectlibrary)
 
+## Suzanne2 · lecture du XML V1_3 · 1er janvier 2027
+
+Le chargeur de `bckup/Code/Scene3D` sélectionne Suzanne2 et impose
+CUSTOM_MESH pour PHYSICCUSTOM. Le champ `Masse` du C++/CLI reste à zéro
+quand `XmlSerializer` lit `masse="1"`. La porte et l’avion du XML sont
+donc statiques. Le contrôle Newton conserve la position de la porte sur
+120 pas. La course propose ce chargement par défaut, la chute de masse 1
+et le cycle X comme études séparées. [Chaîne de chargement](WORLD1_GATE_STUDIES_REVIVAL.md#le-déclenchement-de-bonedgate)
+
+**Archives → World1 · les cinq pièces TVM** ouvre un document fixe dans le
+Studio. Les huit copies du plateau ont la même empreinte. Le trajet jouable
+reste dans **Modifier World1**. **Common Room → Salle + ciel** montre le
+dôme par l’ouverture supérieure. L’assemblage combiné est une étude Web.
+[Relevés TV3D, .NET et Newton](../scripts/fixtures/world1-suzanne-room.json)
+
 ## World1, Suzanne2 et Common Room · 1er janvier 2027
 
 Dans **Archives → World1 → Modifier World1**, les vues **Départ TVM** et
@@ -59,7 +74,7 @@ Dans **Archives → World1 → Modifier World1**, les vues **Départ TVM** et
 reprend la pose du plateau, la seconde le bord de Level3.TVM. Le trajet
 entre les deux reste une adaptation. Dans Suzanne2, le maillage TV3D de
 BonedGate retrouve ses 296 sommets, ses normales et son décalage local
-Z de −3,5. Le corps dynamique reprend le calcul d’inertie du C++. Le
+Z de −3,5. L’essai de masse 1 reprend le calcul d’inertie du C++. Le
 déclenchement du cycle X reste une option Web. [Sources et contrôles](WORLD1_GATE_STUDIES_REVIVAL.md)
 
 **Archives → Common Room → Ciel** ouvre les six groupes de sky.tvm avec

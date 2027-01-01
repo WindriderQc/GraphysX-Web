@@ -1,5 +1,5 @@
 import { buildArchiveWorld, commonSky, ARCHIVE_WORLD_LABELS, MAISON_VIEWS, maisonSourceView, type ArchiveWorldId, type MaisonView } from "./archive-worlds";
-import { frameWorld1Station } from "./archive-world1-scene";
+import { frameWorld1Station, WORLD1_TVM_ID } from "./archive-world1-scene";
 import type { PlatformHost } from "./platform-host";
 import { playCubzTrack } from "./archive-world-motion";
 import type { CubzRotationSelection } from "./cubz-tva-animation";
@@ -79,7 +79,7 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
   }
   if (id === "world1") {
     button("Départ TVM", sourceCamera, "source-camera");
-    button("Quai", () => frameWorld1Station(host, "dock"), "dock");
+    if (worldId !== WORLD1_TVM_ID) button("Quai", () => frameWorld1Station(host, "dock"), "dock");
   } else button(["common-room", "notes", "cubz", "flightx", "ballz2015-early"].includes(id) ? "Vue de visite" : "Caméra source", sourceCamera, "source-camera");
   button("Vue d’ensemble", () => {
     stopBallFollow();
@@ -332,7 +332,9 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
         : mode === "sky" ? "Six groupes, trois textures DDS. Le dôme est agrandi pour la visite."
         : "Salle et ciel sont deux composants d’origine. La caméra et l’éclairage sont adaptés pour la visite.";
     }
-    else if (id === "world1") note.textContent = "Départ dans World1Elevator1.TVM. Quai mesuré sur Level3.TVM. Le trajet et la cadence sont adaptés. Simule pour voir le plateau se déplacer.";
+    else if (id === "world1") note.textContent = worldId === WORLD1_TVM_ID
+      ? "Les cinq pièces gardent les positions mesurées dans TV3D. Départ TVM cadre le plateau à sa pose d’origine."
+      : "Départ dans World1Elevator1.TVM. Quai mesuré sur Level3.TVM. Le trajet et la cadence sont adaptés. Simule pour voir le plateau se déplacer.";
     else if (id === "cubz") note.textContent = "Clés et plages TVA d’origine à 30 images/s. À gauche : rotation de l’ensemble. À droite : étude d’ouverture. Géométrie et pivots adaptés ; menu acteur complet encore incomplet. Retour = même plage lue à l’envers.";
     else if (id === "flightx") note.textContent = "W/S pour avancer ou reculer, flèches pour incliner l’avion, Espace pour piquer davantage, R pour revenir au départ. Poursuite Atmel reprend le point de vue de l’original. Les poses C++ masquent les repères. L’avion 2011 est dix fois plus petit. Airplane.tvm, ses six textures et pipe1.tvm sont à l’échelle 1/100, remontés de 16 unités. Vitesse et éclairage adaptés.";
     else if (id === "racinx-physics") {

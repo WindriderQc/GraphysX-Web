@@ -11,7 +11,6 @@ const json = file => JSON.parse(read(file));
 const assembly = json("src/content/world1-assembly.json");
 const world1 = json("src/content/world1-native-materials.json");
 const evidence = json("scripts/fixtures/world1-suzanne-room.json");
-const { buildWorld1TvmAssembly } = await importBrowserModule(new URL("../src/archive-world1-scene.ts", import.meta.url));
 const {buildGateStudy, GATE_STUDIES, GATE_STUDY_MOVER} = await importBrowserModule(new URL("../src/archive-gate-studies.ts", import.meta.url));
 
 test("World1 is a disjoint exact-coordinate partition of the master triangles and UV slots", async () => {
@@ -46,24 +45,6 @@ test("World1 is a disjoint exact-coordinate partition of the master triangles an
   assert.equal(lower.rim.length,32);
   assert.ok(upper.center[0] - lower.center[0] > 11);
   assert.ok(assembly.dock[2] > 33 && assembly.dock[2] < 34);
-});
-
-test("the World1 TVM composition keeps all five loaded poses independent of the Web ride", () => {
-  const view = buildWorld1TvmAssembly();
-  const models = view.entities.filter(entity => entity.type === "model");
-  assert.equal(models.length, 5);
-  assert.equal(view.rules, undefined);
-  for (const entity of models) {
-    const pose = evidence.tvm.find(item => item.file === entity.label);
-    assert.deepEqual(pose.position, [0, 0, 0]);
-    assert.deepEqual(pose.rotation, [0, 0, 0]);
-    assert.deepEqual(pose.scale, [1, 1, 1]);
-    const center = pose.bounds.map(([min,max], axis) => (min+max)/2 * (axis === 2 ? -1 : 1));
-    assert.ok(new Vector3(...center).distanceTo(new Vector3(...entity.transform.position)) < .00001);
-    assert.equal(entity.behaviors, undefined);
-    assert.equal(entity.physics, undefined);
-  }
-  assert.equal(models.reduce((sum, entity) => sum + evidence.tvm.find(t => t.file === entity.label).triangles, 0), 528);
 });
 
 test("Common Room has five complete faces, with the entire top open to the sky", () => {

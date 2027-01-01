@@ -57,7 +57,8 @@ La piste est sauvegardée avec le modèle et ses collisions dans le Studio.
 Le mouvement provient du fichier X. La lecture en boucle et les contacts
 Rapier du document importé constituent l'adaptation Web. La chaîne Scene3D
 retrouvée emprunte le constructeur de maillage physique et son enum diffère du
-XML. Une option de lecture du cycle X est maintenant disponible dans la course,
+XML. Le [chargeur V1_3 retrouvé](WORLD1_GATE_STUDIES_REVIVAL.md#le-déclenchement-de-bonedgate)
+laisse la porte fixe. Une option de lecture du cycle X reste disponible dans la course,
 ainsi que les trois maquettes Blender d'origine. [Enquête et sources](WORLD1_GATE_STUDIES_REVIVAL.md).
 Le XML exporté par le Studio utilise toujours son
 sous-ensemble v1.2 avec les avertissements de perte. La sauvegarde v2 conserve

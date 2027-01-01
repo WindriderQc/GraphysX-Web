@@ -133,6 +133,9 @@ in separate, explicitly Web-authored playable scenes.
 **Common Room.** The decoded `room.tvm` shell (180 vertices, 250 triangles) uses an inline
 `mesh` entity with the original DDS diffuse and normal textures. The visit camera and
 lighting are adapted because the mesh record supplies no authored scene composition.
+**Salle + ciel** displays both meshes in a single undoable Studio operation.
+The 250 room triangles cover four walls and the floor, 50 each. The opening
+at the top provides a view of the dome. Its placement is a Web study.
 The **Ciel · sky.tvm** button adds the original inward dome as a separate
 editable mesh and hides the shell in one undoable operation. The six groups
 of 200 triangles use four mid_day.dds bindings, top_pole.dds and bottom_pole.dds.

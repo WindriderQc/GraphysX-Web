@@ -39,7 +39,8 @@ Les 69 nœuds et 44 maillages reprennent la piste TVA de 25 s déjà mesurée.
 La scène, ses acteurs et les pistes s'ouvrent dans le Studio.
 
 Le cycle de BonedGate dans Suzanne2 dispose désormais d'une mesure native
-directe. Le déclenchement de cette variante dans la course reste un
+directe. Le [chargeur V1_3](WORLD1_GATE_STUDIES_REVIVAL.md#le-déclenchement-de-bonedgate)
+conserve la porte fixe. Le déclenchement de cette variante dans la course reste un
 choix du portage. La fabrique active retrouvée appartient à l'autre
 révision, Gate1. Le lien résolu explicite rejoint ainsi l'étude Blender et
 les modèles X, avec les appels historiques établis.

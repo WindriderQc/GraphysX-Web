@@ -562,12 +562,12 @@
         "The Scene3D BuildScene path uses PHYSICCUSTOM with the later enum and contains no active actor invocation for BonedGate. An optional race profile plays the original X cycle.",
         "The backup Suzanne1.xml V1_0 contains eight active records and seven mesh references. Its own Actions table, C++ material enumeration and original convex/tree collision constructors inform the editable scene.",
         "Gate1 and DoorGate share 250 keys and the same local geometry as BonedGate. A native actor probe confirms the distinct BonedGate 200-key clip at 24 Hz.",
-        "The retained CLPhysGeom and CLDynamicMesh callbacks establish dynamic body gravity/transform semantics; the 2016 factory keeps DoorGate commented. Both Suzanne2 profiles now preserve the X model origin and course scale from the XML.",
-        "TV3D CTVMesh::LoadXFile returns 296 vertices at 96 distinct positions and 188 triangles. Both the mesh and the actor probe place GateBlock at local Z -3.5. The Scene3D board uses the measured xyz coordinates and normals. The dynamic body uses the XML scale and mass to reproduce the C++ moments of inertia, 0.672 on each scaled axis."
+        "The retained CLPhysGeom and CLDynamicMesh callbacks establish dynamic body gravity/transform semantics; the 2016 factory keeps DoorGate commented. All Suzanne2 profiles now preserve the X model origin and course scale from the XML.",
+        "TV3D CTVMesh::LoadXFile returns 296 vertices at 96 distinct positions and 188 triangles. Both the mesh and the actor probe place GateBlock at local Z -3.5. The Scene3D board uses the measured xyz coordinates and normals. The mass-one study uses the XML scale and mass to reproduce the C++ moments of inertia, 0.672 on each scaled axis.",
+        "The older SceneBuilder maps PHYSICCUSTOM to CUSTOM_MESH. Its C++/CLI Obj3D.Masse defaults to 0. The .NET serializer ignores lowercase masse for both the gate and XML airplane. Both use static collision trees; a 120-step Newton replay leaves the gate at its starting position."
       ],
       "remaining": [
-        "Find a compatible V1_3 race host and an active call binding the specific BonedGate clip to Suzanne2. The measured X playback is selectable in the Web race.",
-        "The mesh and actor probes establish the geometry and animation separately. The original race host and an executable binding between them remain open."
+        "Identify the matching compiled V1_3 executable and any separate actor binding for the BonedGate clip. The verified XML reader selects a mesh. The Web race offers mass-one and animated studies separately."
       ],
       "verification": [
         "test/stockroom-recovery.test.mjs",
@@ -579,7 +579,10 @@
         "scripts/vendor-suzanne2-gate.mjs",
         "scripts/fixtures/suzanne2-gate-mesh.csv",
         "scripts/smoke-blender-gates.mjs",
-        "scripts/vendor-ballz2015-actors.mjs"
+        "scripts/vendor-ballz2015-actors.mjs",
+        "scripts/probe-suzanne-loader.cs",
+        "scripts/probe-suzanne-gate-newton.cs",
+        "scripts/fixtures/world1-suzanne-room.json"
       ]
     },
     {
@@ -598,7 +601,8 @@
         "Every triangle of the textured master Level3.TVM belongs to exactly one of the five sibling TVMs. The two 32-vertex apertures are offset by 11.34 units on X. The game now uses the five partitioned meshes, source-triangle contacts and a kinematic elevator.",
         "Two additional levelhole TVMs contain exactly the 528 triangle positions of the master. The active 2011 spherical path and the C++ diagonal slider have separate authored paths. The slope of the geometry-based World1 docking transport is 0.3673 versus 2/3 for that slider.",
         "The Corridor.TVM commented beside the holes has 12 triangles and zero exact face matches in the Level3 master. It is now exposed as a separate native-origin asset in Studio.",
-        "Studio frames the original elevator centre and the docking position derived from Level3.TVM separately, without changing the scene."
+        "Studio frames the original elevator centre and the docking position derived from Level3.TVM separately, without changing the scene.",
+        "Eight copies of World1Elevator1.TVM match byte for byte. TV3D loads all five components at the origin with identity rotation and scale. Studio offers this assembly independently from the playable route."
       ],
       "remaining": [
         "The two origin-placed hole objects in the older source are commented. The active World1 host and its elevator controller remain open. The Web transport and game rules are documented adaptations."
@@ -610,7 +614,9 @@
         "test/gate-world1-revival.test.mjs",
         "scripts/audit-world1-gate-hosts.mjs",
         "scripts/vendor-ballz2015-level1.mjs",
-        "scripts/vendor-ballz2015-actors.mjs"
+        "scripts/vendor-ballz2015-actors.mjs",
+        "scripts/fixtures/world1-suzanne-room.json",
+        "scripts/probe-archive-host.cs"
       ],
       "assembly": "src/content/world1-assembly.json",
       "sourceTriangles": 528,
@@ -718,10 +724,11 @@
       "id": "common-archive",
       "disposition": "modern-counterpart",
       "implementation": "src/archive-worlds.ts",
-      "note": "Common Room exposes the 250-triangle room and the 1200-triangle sky as separate editable components. The six sky groups use the original three DDS files. Camera, lighting and scale are adapted. The original joint composition remains open.",
+      "note": "The shell has five faces and no ceiling. Studio can display the original six-group sky through the opening or separately. The combined view uses an adapted scale and location. The original joint host remains open.",
       "verification": [
         "scripts/audit-world1-gate-hosts.mjs",
-        "scripts/smoke-archive-worlds.mjs"
+        "scripts/smoke-archive-worlds.mjs",
+        "scripts/fixtures/world1-suzanne-room.json"
       ]
     },
     {
@@ -778,7 +785,8 @@
     {
       "id": "suzanne2-ascii",
       "disposition": "modern-counterpart",
-      "implementation": "src/archive-suzanne2-scene.ts"
+      "implementation": "src/archive-suzanne2-scene.ts",
+      "note": "The V1_3 XML reader keeps the gate and the XML airplane static. Mass-one and X playback remain selectable Web studies."
     },
     {
       "id": "threejs-playground",

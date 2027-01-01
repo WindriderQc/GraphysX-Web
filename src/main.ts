@@ -1928,7 +1928,7 @@ if (appParam === "quest3") {
       if (event.type === "world.loaded") {
         const workbenchId = event.data.worldId === "archive-ballz2015-early" ? "ballz2015-early"
           : event.data.worldId === "archive-racinx-ballz-physics" ? "racinx-physics"
-          : event.data.worldId === "archive-world1" ? "world1"
+          : event.data.worldId === "archive-world1" || event.data.worldId === "archive-world1-tvm" ? "world1"
           : event.data.worldId === "archive-common-room" ? "common-room" : null;
         if (ballWorkbenchRequested !== workbenchId || event.data.reason === "replace") {
           ballWorkbenchGeneration++;
