@@ -57,7 +57,7 @@ import { createStationModel, STATION_GPUS } from "./station-model";
 import { cadenceShort, createOrbitLiveState, gpuFor, stationLiveCatalog, parseCloudMeta, parseGpuStatus, reactorLook, unwrapCoreEnvelope, type GpuStatus } from "./station-data";
 import { createSatellites, shownOnClock } from "./satellites";
 import { demoGpus, demoOrbits } from "./station-demo";
-import { HANDS, type CardMark } from "./help-sheet";
+import { HANDS, type HelpRow, type LegendSign } from "./help-sheet";
 import { createSatelliteScreen, type ScreenCard } from "./satellite-screen";
 import { clearFacing, createNavigator } from "./station-nav";
 import { behindEarth, createEntry, ENTRY_HOLD_SECONDS, ENTRY_SECONDS } from "./station-entry";
@@ -1415,35 +1415,35 @@ function legendPlace(): LegendPlace {
   const focus = nav.focus();
   return nav.home() ? "seat" : focus === "station" ? "station" : focus === "home" && houseLive.view().house ? "house" : "sky";
 }
-const LEGENDS: Record<LegendPlace, { status: string; rows: [CardMark, string][] }> = {
+const LEGENDS: Record<LegendPlace, { status: string; rows: HelpRow<LegendSign>[] }> = {
   station: { status: "Lire la station", rows: [
-    [{ shape: "ring", colour: "#9fc2ff" }, "Un anneau par fréquence : 1 min au centre, 1 sem. au bord"],
-    [{ shape: "dot", colour: "#35d6b0" }, "Réussi. Le satellite revient en haut à l'heure due"],
-    [{ shape: "dot", colour: "#ff667a" }, "Échec"],
-    [{ shape: "dot", colour: "#ffb13b" }, "En retard, raté ou bloqué"],
-    [{ shape: "dashes", colour: "#9aa8be" }, "Passage sauté · fil de fer : jamais vu"],
-    [{ shape: "glow", colour: "#ff9a4d" }, "Réacteur : un GPU, sa vitesse = charge, sa couleur = chaleur"],
+    [{ draw: "orbits", colour: "#9fc2ff" }, "Un anneau par fréquence", "1 min au centre, 1 sem. au bord"],
+    [{ draw: "satellite", colour: "#35d6b0" }, "Réussi", "il revient en haut à l'heure due"],
+    [{ draw: "satellite", colour: "#ff667a" }, "Échec", "le dernier passage a échoué"],
+    [{ draw: "satellite", colour: "#ffb13b" }, "En retard", "ou raté, ou bloqué"],
+    [{ draw: "skipped", colour: "#9aa8be" }, "Passage sauté", "en fil de fer : jamais vu"],
+    [{ draw: "reactor", colour: "#ff9a4d" }, "Un GPU", "vitesse : charge ; couleur : chaleur"],
   ] },
   house: { status: "Lire la maison", rows: [
-    [{ shape: "glow", colour: LANTERN_LOOK.late.colour }, "Lanterne rouge, « ! » : tâche en retard"],
-    [{ shape: "glow", colour: LANTERN_LOOK.soon.colour }, "Ambre : à faire dans les 24 heures"],
-    [{ shape: "dot", colour: LANTERN_LOOK.calm.colour }, "Grise : plus tard, ou sans date"],
-    [{ shape: "sign", colour: "#dfe8f7", sign: "?" }, "Date passée depuis longtemps : encore utile ?"],
-    [{ shape: "arc", colour: "#7fb0ff" }, "L'anneau : ta journée, minuit au nord ; flèche : maintenant"],
-    [{ shape: "glow", colour: "#ffe2a0" }, "Lampe allumée · anneau gris : appareil muet"],
+    [{ draw: "lantern", colour: LANTERN_LOOK.late.colour, word: "!" }, "En retard", "une tâche par lanterne"],
+    [{ draw: "lantern", colour: LANTERN_LOOK.soon.colour, word: "" }, "Bientôt", "dans les 24 heures"],
+    [{ draw: "lantern", colour: LANTERN_LOOK.calm.colour }, "Plus tard", "ou sans date"],
+    [{ draw: "lantern", colour: LANTERN_LOOK.calm.colour, word: "?" }, "Encore utile ?", "sa date est passée depuis longtemps"],
+    [{ draw: "day", colour: "#7fb0ff" }, "Ta journée", "minuit au nord ; flèche : maintenant"],
+    [{ draw: "lamp", colour: "#ffe2a0" }, "Lampe allumée", "anneau gris : appareil muet"],
   ] },
   seat: { status: "Lire la table", rows: [
-    [{ shape: "box", colour: DOCK_LOOK.blocked.colour }, "Bloqué : il attend ton geste"],
-    [{ shape: "box", colour: DOCK_LOOK.review.colour }, "À vérifier : il attend ta décision"],
-    [{ shape: "box", colour: DOCK_LOOK.stale.colour }, "Lecture ancienne, ou rien de lu"],
-    [{ shape: "sign", colour: "#dfe8f7", sign: "↑" }, "Pincer une maquette la soulève ; la tirer y plonge"],
-    [{ shape: "line", colour: "#6fd3ff" }, "Le ruban, devant toi : les décisions, dans l'ordre"],
+    [{ draw: "crate", colour: DOCK_LOOK.blocked.colour }, "Bloqué", "il attend ton geste"],
+    [{ draw: "crate", colour: DOCK_LOOK.review.colour }, "À vérifier", "il attend ta décision"],
+    [{ draw: "crate", colour: DOCK_LOOK.stale.colour }, "Lecture ancienne", "ou rien de lu"],
+    [{ draw: "lift", colour: "#ffd27a" }, "Pincer une maquette", "la soulève ; la tirer y plonge"],
+    [{ draw: "ribbon", colour: "#6fd3ff" }, "Le ruban", "tes décisions, dans l'ordre"],
   ] },
   sky: { status: "Lire le ciel", rows: [
-    [{ shape: "glow", colour: "#3ff4ff" }, "La lumière de la maison, à Québec"],
-    [{ shape: "line", colour: "#ffd27a" }, "Le chemin de l'ISS, la vraie, en direct"],
-    [{ shape: "dot", colour: "#26324a" }, "Côté sombre : la nuit, et les lumières des villes"],
-    [{ shape: "dot", colour: "#eef3ff" }, "Les nuages : l'image datée sur le panneau"],
+    [{ draw: "home", colour: "#3ff4ff" }, "La maison", "sa lumière, à Québec"],
+    [{ draw: "track", colour: "#ffd27a" }, "Le chemin de l'ISS", "la vraie, en direct"],
+    [{ draw: "night", colour: "#ffd9a0" }, "La nuit", "et les lumières des villes"],
+    [{ draw: "cloud", colour: "#eef3ff" }, "Les nuages", "leur date est sur le panneau"],
   ] },
 };
 /** One card for both: what is seen here, and what the hands do ("legend and help should be combined"). */

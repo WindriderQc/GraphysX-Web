@@ -316,7 +316,7 @@ test("the help sheet: six gestures, each with its own drawing", async () => {
   const { HANDS, SHEET_ROWS } = await importBrowserModule(new URL("../src/station/help-sheet.ts", import.meta.url));
   assert.equal(HANDS.length, SHEET_ROWS);
   assert.equal(new Set(HANDS.map(([sign]) => sign)).size, HANDS.length);
-  assert.match(HANDS.map(([, words]) => words).join(" "), /tourner.*petits pas.*avancer.*monter, descendre, de côté.*pivoter/s);
+  assert.match(HANDS.map(([, name, words]) => `${name} ${words}`).join(" "), /tourner.*petits pas.*avancer.*monter, descendre, de côté.*pivoter/s);
 });
 
 test("the Earth stays quiet under the hand while it or one of its children is chosen", async () => {

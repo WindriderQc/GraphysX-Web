@@ -196,8 +196,8 @@ after two minutes.
 
 Wrist panel (right hand reach, `PANEL_AT (0.574, -0.07, -0.091)`, above the table and 81 degrees to its right): ← Retour · Station · Terre ·
 Maison · Aide. « Terre » shows home's side; « Maison » goes home from anywhere. « Aide » is one sheet
-(`help-sheet.ts`): on the left what the place the eye is in shows (table, station, house, sky), each line led by the
-sign itself, and it follows the eye; on the right what the hands do, drawn.
+(`help-sheet.ts`): on the left what the place the eye is in shows (table, station, house, sky), each line led by
+a drawing of the thing as it stands in the scene, and it follows the eye; on the right what the hands do, drawn.
 Under them, the row of places (`places.ts`): what is above (« ↑ »), where the eye is (blue), and what is inside.
 « Retour » walks back through the last views; this row goes up and down: Terre–Lune holds Terre (Maison, ISS) and
 Station (the three machines, the dock). `?panel=1` shows the panel on a screen, before the camera, to check it. Fingertip poke; as the finger nears, the button swells and tints inside a lit frame and a ring under
