@@ -52,6 +52,7 @@ import { groundDistanceKm, passLabel, passLines, searchPasses, type NextPasses }
 import { createEarthMoon, moonShares, MOON_CHANGE_SECONDS } from "./earth-moon";
 import { createEarth } from "./earth";
 import { FrameMeter } from "./frame-meter";
+import type { MicTrial } from "./mic-trial";
 import { earthFixedVector, earthOrientation, subsolarPoint, type SubsolarPoint } from "./sun-position";
 import { createStationModel, STATION_GPUS } from "./station-model";
 import { cadenceShort, createOrbitLiveState, gpuFor, stationLiveCatalog, parseCloudMeta, parseGpuStatus, reactorLook, unwrapCoreEnvelope, type GpuStatus } from "./station-data";
@@ -719,7 +720,8 @@ camera.add(veil);
 
 const INTRO_SECONDS = ENTRY_SECONDS;
 // Reduced motion: no flight, the seat at once.
-const introWanted = params.get("intro") !== "0" && !reducedMotion;
+const micWanted = params.get("mic") === "1";
+const introWanted = params.get("intro") !== "0" && !reducedMotion && !micWanted;
 let introElapsed = introWanted ? 0 : INTRO_SECONDS;
 // 24 Dec, live test: the entry opened on the station; it now opens on the whole scene, the Earth
 // first, and the eye travels to the seat. Any gesture cuts it short (two seconds to the seat).
@@ -1036,6 +1038,7 @@ function focusEarthMoon(): boolean {
 
 // ---------------------------------------------------------------- state
 const meter = new FrameMeter(1000);
+let micTrial: MicTrial | null = null;
 let pinches = 0;
 let lastPinchHand: XRHandedness | null = null;
 let hands = 0;
@@ -1714,6 +1717,11 @@ function systemGesture(source: XRInputSource): boolean {
 }
 
 function onXrAction(event: VrInputAction): void {
+  // The microphone's trial: a pinch anywhere is "next", and nothing ever moves the view.
+  if (micWanted) {
+    if (event.phase !== "end" && !event.cancelled && event.action === (event.source.hand ? "grab" : "select")) micTrial?.press();
+    return;
+  }
   // With hands, the Quest's pinch reaches the rig as a "grab" (VrInputRig maps a hand's native
   // select there); with controllers, the trigger is "select" and the grip button is ignored.
   const pinch = event.source.hand ? event.action === "grab" : event.action === "select";
@@ -1990,9 +1998,11 @@ const xrSession = new VrSessionController({
     restartIntro();
     xrInput.setActive(session.visibilityState === "visible");
   },
+  // Not the microphone's trial: the permission it may ask for covers the scene too.
   onInterrupted: () => xrInput.setActive(false),
   onEnded: () => {
     xrInput.setActive(false);
+    micTrial?.stop();
     meter.reset();
     hands = 0;
     controllers = 0;
@@ -2039,6 +2049,31 @@ xrSession.subscribe((snapshot) => {
 });
 enterButton.addEventListener("click", () => { void xrSession.enter(); });
 void xrSession.checkSupport();
+
+// ---------------------------------------------------------------- the microphone's trial (`?mic=1`)
+// Its own chunk: nobody else loads it. To remove once the headset has answered (docs, « Essai du micro »).
+if (micWanted) {
+  void import("./mic-trial").then(({ createMicTrial }) => {
+    const allowButton = document.createElement("button");
+    allowButton.type = "button";
+    allowButton.id = "station-mic";
+    allowButton.textContent = "1. Permettre le micro";
+    const words = document.createElement("p");
+    words.id = "station-mic-result";
+    words.setAttribute("role", "status");
+    words.style.cssText = "margin:0;padding:12px 18px;border-radius:14px;background:rgba(6,12,26,.88);white-space:pre-line;font-size:16px;color:#ffffff;pointer-events:auto;user-select:text";
+    words.textContent = "Essai du micro. Le son reste dans le casque.";
+    enterButton.before(words, allowButton);
+    // Nothing else on the page: on a small window the dock's list covered the button.
+    for (const id of ["dock-twin", "station-modes"]) document.getElementById(id)?.style.setProperty("display", "none");
+    enterButton.textContent = "2. Entrer et faire l'essai";
+    const trial = createMicTrial((text) => { words.textContent = text; });
+    micTrial = trial;
+    trial.face(0, { x: 0, y: 0, z: 0 });
+    rig.add(trial.group);
+    allowButton.addEventListener("click", () => { void trial.allow().then((text) => { words.textContent = text; }); });
+  });
+}
 
 function resize(): void {
   if (renderer.xr.isPresenting) return;
@@ -2488,16 +2523,20 @@ let lastFocus = nav.focus();
 let moonChange = 0;
 function frame(time: number, xrFrame?: XRFrame): void {
   const nowMs = performance.now();
-  const seconds = Math.min(0.1, (nowMs - previous) / 1000);
+  const frameMs = nowMs - previous;
+  const seconds = Math.min(0.1, frameMs / 1000);
   previous = nowMs;
   elapsed += seconds;
   meter.tick(time);
 
   xrInput.setActive(!!xrFrame);
   xrInput.update(seconds);
-  panel.visible = panelShown(); // The page chrome already says this on a screen.
-  pokeNavButtons();
-  readControllers(seconds);
+  panel.visible = panelShown() && !micWanted; // The page chrome already says this on a screen.
+  if (micWanted) micTrial?.tick(frameMs, activeHz ?? QUEST_PROFILES[PROFILE].targetHz);
+  else {
+    pokeNavButtons();
+    readControllers(seconds);
+  }
 
   // The Earth turns at its real rate: re-aim it every ten seconds (a 2.5-arcminute step).
   orientTimer -= seconds;
@@ -2603,6 +2642,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
         table.face(heading, viewerPoint);
         chairYaw = heading;
         placePanel(heading, viewerPoint); // The rig sits at the origin, unturned: the same frame.
+        micTrial?.face(heading, viewerPoint);
       }
     }
   }
@@ -2778,6 +2818,7 @@ declare global {
 window.graphysxStation = {
   state: () => ({
     lot: "NVR-C7",
+    mic: micTrial && { step: micTrial.step(), result: micTrial.result() },
     xr: xrSession.snapshot.phase,
     frames: meter.reading().frames,
     fps: meter.reading().fps,

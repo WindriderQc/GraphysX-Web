@@ -229,6 +229,16 @@ API for tests and desktop: `window.graphysxStation` (`state()`, `dive()`, `surfa
 
 The relay of the Milky Way and of the 8K/4K Earth maps is served since 24 Dec (AgentX #1984).
 
+## The microphone trial (throwaway)
+
+`station.html?mic=1`, opened from GraphysX itself (Core's relay refuses the parameter). Step 2 of the handoff, « Nestor
+in the headset », needs four answers only the headset has: does the microphone open in VR, how the permission shows, how
+much of its own speaker it hears, and what it costs in frames. Seated, the view never moves: a pinch anywhere means
+« next ». It measures the frames for ten seconds with the microphone closed, opens it, listens to the silence for ten
+seconds, then to the voice for five, and plays that back while listening. Nothing leaves the headset. The results stay
+on the page once out of VR. It uses AgentX's capture settings, not its voice loop: `src/station/mic-trial.ts`, its block
+in `station-main.ts` and its test go once the answers are in.
+
 ## Open after the 1 Jan 2027 headset session
 
 Received: both hands, one hand round what is chosen, the house's plan and its mailbox.
