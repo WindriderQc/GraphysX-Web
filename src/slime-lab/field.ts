@@ -18,11 +18,12 @@ export const POT_RADIUS = 0.15;
 /**
  * The slingshot stands between the pots, a little further: a big one, drawn with both hands.
  * Heights are relative to the pots' slime. `pouch` is where the loaded pouch hangs, from the
- * middle of the fork; `grip` is how far each of its two handles is from its middle; `ball` is the
- * radius of what it throws. It stays low, at the height of the belly: the ball at rest must not
- * hide the burrow straight ahead.
+ * middle of the fork; `ball` is the radius of what it throws; `grip` is how far each of its two
+ * handles is from its middle: on the sides of the ball, half sunk in its slime, so that two hands
+ * on the handles hold the ball itself. It stays low, at the height of the belly: the ball at rest
+ * must not hide the burrow straight ahead.
  */
-export const FORK = { x: 0, z: -0.7, rise: 0.2, halfWidth: 0.24, pouch: [0, -0.04, 0.08], grip: 0.14, ball: 0.08 } as const;
+export const FORK = { x: 0, z: -0.7, rise: 0.2, halfWidth: 0.24, pouch: [0, -0.04, 0.08], grip: 0.095, ball: 0.08 } as const;
 /** The bench stands this far under the player's eyes, within these heights (metres). */
 export const BENCH = { under: 0.6, lowest: 0.6, highest: 1.2 } as const;
 export const benchHeight = (eye: number): number => Math.min(BENCH.highest, Math.max(BENCH.lowest, eye - BENCH.under));

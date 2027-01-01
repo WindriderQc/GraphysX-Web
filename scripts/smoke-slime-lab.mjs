@@ -6,26 +6,153 @@ import { SMOKE_TIMEOUT, applySmokeTimeout, launchSmokeBrowser } from "./smoke-ha
 // The slime lab as a desktop browser meets it, then with hands placed joint by joint through the
 // shared input rig. Headless Chromium has no immersive VR: this proves the page, the mouse
 // stand-in and the gesture logic from tracked joints to slime on the wall. It does not prove how
-// the gestures feel, how well a Quest tracks a real swing, or the headset frame rate.
+// the gestures feel, how well a Quest tracks a real swing or reads a hand that opens in the
+// middle of one, or the headset frame rate.
 
 const BASE = (process.env.SMOKE_BASE || "http://127.0.0.1:4173/").replace(/\/?$/, "/");
 const ART = process.env.SMOKE_ARTIFACTS || path.resolve("output/smoke");
 mkdirSync(ART, { recursive: true });
 const origin = new URL(BASE).origin;
 
+/**
+ * Hands for a page of the lab, placed joint by joint. A hand is open, its fingers hanging from the
+ * knuckles as when reaching into a pot, or closed into a fist; either can pinch. Slot 0 is the left
+ * hand, slot 1 the right one; the right hand starts over its pot.
+ *
+ * Joints placed by position carry no rotation, and the rig's skinned hand cannot be posed without:
+ * three joints the lab never reads (bases of the palm's bones) are left out, so that the rig draws
+ * the joints themselves, as it does in the headset for a hand it only half sees. Captures then show
+ * where the fingers are.
+ */
+const installHands = (target) => target.evaluate(() => {
+  const lab = window.__SLIME_LAB__;
+  lab.manual(true);
+  const Group = lab.input.group.constructor;
+  const FINGERS = ["index", "middle", "ring", "pinky"];
+  // Offsets from the hollow of the hand, for a right hand: +x to its little finger, +y up, +z toward the player.
+  const WRIST = [0.005, 0.125, 0.02];
+  const PALM = { index: [-0.01, 0.112, 0.02] };
+  const KNUCKLE = { index: [-0.02, 0.03, -0.01], middle: [-0.003, 0.032, -0.012], ring: [0.014, 0.031, -0.008], pinky: [0.03, 0.03, 0] };
+  // From its knuckle, a finger's two joints and its tip: hanging straight, or folded back into the palm.
+  const FINGER = {
+    open: [[0.001, -0.04, -0.004], [0.003, -0.062, -0.007], [0.005, -0.075, -0.01]],
+    fist: [[0, -0.025, 0.035], [0, -0.003, 0.045], [0, 0.015, 0.033]],
+  };
+  const THUMB = {
+    open: [[-0.015, 0.1, 0.035], [-0.035, 0.07, 0.04], [-0.04, 0.03, 0.04], [-0.03, -0.01, 0.03]],
+    fist: [[-0.015, 0.1, 0.035], [-0.033, 0.075, 0.045], [-0.032, 0.048, 0.055], [-0.022, 0.025, 0.055]],
+  };
+  const offsets = {};
+  for (const shape of ["open", "fist"]) {
+    const table = { wrist: WRIST };
+    ["metacarpal", "phalanx-proximal", "phalanx-distal", "tip"].forEach((part, index) => { table[`thumb-${part}`] = THUMB[shape][index]; });
+    for (const finger of FINGERS) {
+      const knuckle = KNUCKLE[finger];
+      if (PALM[finger]) table[`${finger}-finger-metacarpal`] = PALM[finger];
+      table[`${finger}-finger-phalanx-proximal`] = knuckle;
+      ["phalanx-intermediate", "phalanx-distal", "tip"].forEach((part, index) => {
+        table[`${finger}-finger-${part}`] = FINGER[shape][index].map((value, axis) => knuckle[axis] + value);
+      });
+    }
+    offsets[shape] = table;
+  }
+  // The middle finger is the longest: its tip is the lowest point of an open hand.
+  offsets.open["middle-finger-tip"] = [0, -0.05, -0.02];
+  const names = Object.keys(offsets.open);
+  const shapes = ["open", "open"];
+  /** Close a hand into a fist, or open it: the next pose shows it. */
+  window.shape = (index, shape) => { shapes[index] = shape; };
+  window.hand = (index, handedness) => {
+    const slot = lab.input.slots[index];
+    for (const name of names) {
+      const joint = new Group();
+      joint.visible = true;
+      joint.jointRadius = 0.009;
+      slot.hand.joints[name] = joint;
+      slot.hand.add(joint);
+    }
+    slot.hand.visible = true;
+    slot.ray.visible = false;
+    slot.ray.dispatchEvent({ type: "connected", data: { handedness, hand: new Map(), targetRayMode: "tracked-pointer", profiles: [] } });
+  };
+  window.pose = (index, point, pinch = false) => {
+    const slot = lab.input.slots[index];
+    // The left hand is the right one seen in a mirror.
+    const side = index === 0 ? -1 : 1;
+    for (const name of names) {
+      const offset = offsets[shapes[index]][name];
+      slot.hand.joints[name].position.set(point[0] + side * offset[0], point[1] + offset[1], point[2] + offset[2]);
+    }
+    if (pinch) for (const name of ["index-finger-tip", "thumb-tip"]) slot.hand.joints[name].position.set(...point);
+  };
+  // 72 poses per second, like the headset.
+  window.move = (index, from, to, seconds, pinch = false) => {
+    const frames = Math.round(seconds * 72);
+    for (let frame = 1; frame <= frames; frame++) {
+      window.pose(index, from.map((value, axis) => value + (to[axis] - value) * (frame / frames)), pinch);
+      lab.step(1 / 72);
+    }
+  };
+  /**
+   * A move counted in frames, during which the hand opens: `openAt` is the first frame it is
+   * posed open. Returns the blobs thrown so far, after each frame.
+   */
+  window.swing = (index, from, to, frames, openAt) => {
+    const thrown = [];
+    for (let frame = 1; frame <= frames; frame++) {
+      if (frame === openAt) window.shape(index, "open");
+      window.pose(index, from.map((value, axis) => value + (to[axis] - value) * (frame / frames)));
+      lab.step(1 / 72);
+      thrown.push(lab.state().thrown);
+    }
+    return thrown;
+  };
+  // Both hands at once, for the slingshot.
+  window.moveBoth = (from, to, seconds, pinch = true) => {
+    const frames = Math.round(seconds * 72);
+    for (let frame = 1; frame <= frames; frame++) {
+      for (const index of [0, 1]) window.pose(index, from[index].map((value, axis) => value + (to[index][axis] - value) * (frame / frames)), pinch);
+      lab.step(1 / 72);
+    }
+  };
+  // A grip closes the fingertips on a point; it ends once they have parted, as in the headset.
+  window.grip = (index, point) => {
+    const slot = lab.input.slots[index];
+    window.pose(index, point, true);
+    lab.step(1 / 72);
+    slot.ray.dispatchEvent({ type: "selectstart", data: slot.source });
+    lab.step(1 / 72);
+  };
+  window.open = (index, point) => {
+    const slot = lab.input.slots[index];
+    slot.ray.dispatchEvent({ type: "selectend", data: slot.source });
+    window.shape(index, "open");
+    window.pose(index, point);
+    lab.step(1 / 72);
+  };
+  window.hand(1, "right");
+  window.pose(1, [0.3, 1.2, -0.42]);
+  lab.step(1 / 72);
+});
+
 const errors = [];
 const outside = [];
 const browser = await launchSmokeBrowser();
 const out = {};
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  applySmokeTimeout(page);
-  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
-  page.on("pageerror", (error) => errors.push(String(error)));
-  page.on("request", (request) => {
-    const url = new URL(request.url());
-    if (!["data:", "blob:"].includes(url.protocol) && url.origin !== origin) outside.push(request.url());
-  });
+  /** A page of the lab whose console errors and outside requests are kept for the end. */
+  const open = async () => {
+    const opened = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    applySmokeTimeout(opened);
+    opened.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+    opened.on("pageerror", (error) => errors.push(String(error)));
+    opened.on("request", (request) => {
+      const url = new URL(request.url());
+      if (!["data:", "blob:"].includes(url.protocol) && url.origin !== origin) outside.push(request.url());
+    });
+    return opened;
+  };
+  const page = await open();
   const state = () => page.evaluate(() => JSON.parse(window.render_game_to_text()));
   const view = (eye, target) => page.evaluate(([from, to]) => {
     const { camera } = window.__SLIME_LAB__;
@@ -73,6 +200,7 @@ try {
     round: [...document.querySelectorAll('nav a[data-param="manche"]')].map((link) => [link.textContent, link.getAttribute("aria-current"), new URL(link.href).searchParams.get("manche")]),
     release: [...document.querySelectorAll('nav a[data-param="avance"]')].map((link) => [link.textContent, link.getAttribute("aria-current"), new URL(link.href).searchParams.get("avance")]),
     flow: [...document.querySelectorAll('nav a[data-param="coule"]')].map((link) => [link.textContent, link.getAttribute("aria-current"), new URL(link.href).searchParams.get("coule")]),
+    grip: [...document.querySelectorAll('nav a[data-param="prise"]')].map((link) => [link.textContent, link.getAttribute("aria-current"), new URL(link.href).searchParams.get("prise")]),
   }));
   assert.match(out.chrome.status, /Pas de VR ici/);
   assert.equal(out.chrome.enterHidden, true, "no Enter button where VR cannot start");
@@ -80,8 +208,10 @@ try {
   assert.deepEqual(out.chrome.round, [["30 s", "false", "30"], ["45 s", "true", "45"], ["60 s", "false", "60"]]);
   assert.deepEqual(out.chrome.release, [["tard", "false", "0"], ["tôt", "true", "35"], ["très tôt", "false", "70"]]);
   assert.deepEqual(out.chrome.flow, [["aucune", "false", "0"], ["légère", "true", "1"], ["marquée", "false", "2"]]);
+  assert.deepEqual(out.chrome.grip, [["main fermée", "true", "main"], ["fouetté", "false", "fouet"]], "the blob follows the grip unless the address says otherwise");
   const idle = await state();
   assert.equal(idle.mode, "desktop");
+  assert.equal(idle.hold, "main");
   assert.equal(idle.splats + idle.flying + idle.thrown, 0, "nothing thrown before the player does anything");
   assert.ok(idle.sling.ready && !idle.sling.held);
   assert.deepEqual([idle.night.phase, idle.round.phase, idle.round.fieldClear, idle.round.out.length], ["idle", "idle", false, 0], "no night, no round and no marmot until the gong is struck");
@@ -308,78 +438,7 @@ try {
   assert.equal((await state()).splats, 0);
 
   // ---- hands, joint by joint
-  await page.evaluate(() => {
-    const lab = window.__SLIME_LAB__;
-    lab.manual(true);
-    const Group = lab.input.group.constructor;
-    const names = ["wrist", "thumb-metacarpal", "thumb-phalanx-proximal", "thumb-phalanx-distal", "thumb-tip"];
-    for (const finger of ["index", "middle", "ring", "pinky"]) {
-      for (const part of ["metacarpal", "phalanx-proximal", "phalanx-intermediate", "phalanx-distal", "tip"]) names.push(`${finger}-finger-${part}`);
-    }
-    // Offsets from the hollow of the hand, fingers hanging down as when reaching into a pot.
-    const offsets = {
-      "index-finger-phalanx-proximal": [-0.02, 0.03, -0.01],
-      "pinky-finger-phalanx-proximal": [0.03, 0.03, 0],
-      "middle-finger-tip": [0, -0.05, -0.02],
-      "thumb-tip": [-0.03, -0.01, 0.03],
-      "index-finger-tip": [-0.015, -0.045, -0.02],
-      wrist: [0.01, 0.05, 0.09],
-    };
-    window.hand = (index, handedness) => {
-      const slot = lab.input.slots[index];
-      for (const name of names) {
-        const joint = new Group();
-        joint.visible = true;
-        joint.jointRadius = 0.009;
-        slot.hand.joints[name] = joint;
-        slot.hand.add(joint);
-      }
-      slot.hand.visible = true;
-      slot.ray.visible = false;
-      slot.ray.dispatchEvent({ type: "connected", data: { handedness, hand: new Map(), targetRayMode: "tracked-pointer", profiles: [] } });
-    };
-    window.pose = (index, point, pinch = false) => {
-      const slot = lab.input.slots[index];
-      for (const name of names) {
-        const offset = offsets[name] ?? [0.005, 0.02, 0.03];
-        slot.hand.joints[name].position.set(point[0] + offset[0], point[1] + offset[1], point[2] + offset[2]);
-      }
-      if (pinch) for (const name of ["index-finger-tip", "thumb-tip"]) slot.hand.joints[name].position.set(...point);
-    };
-    // 72 poses per second, like the headset.
-    window.move = (index, from, to, seconds, pinch = false) => {
-      const frames = Math.round(seconds * 72);
-      for (let frame = 1; frame <= frames; frame++) {
-        window.pose(index, from.map((value, axis) => value + (to[axis] - value) * (frame / frames)), pinch);
-        lab.step(1 / 72);
-      }
-    };
-    // Both hands at once, for the slingshot.
-    window.moveBoth = (from, to, seconds, pinch = true) => {
-      const frames = Math.round(seconds * 72);
-      for (let frame = 1; frame <= frames; frame++) {
-        for (const index of [0, 1]) window.pose(index, from[index].map((value, axis) => value + (to[index][axis] - value) * (frame / frames)), pinch);
-        lab.step(1 / 72);
-      }
-    };
-    // A grip closes the fingertips on a point; it ends once they have parted, as in the headset.
-    window.grip = (index, point) => {
-      const slot = lab.input.slots[index];
-      window.pose(index, point, true);
-      lab.step(1 / 72);
-      slot.ray.dispatchEvent({ type: "selectstart", data: slot.source });
-      lab.step(1 / 72);
-    };
-    window.open = (index, point) => {
-      const slot = lab.input.slots[index];
-      slot.ray.dispatchEvent({ type: "selectend", data: slot.source });
-      window.pose(index, point);
-      lab.step(1 / 72);
-    };
-    window.hand(1, "right");
-    window.pose(1, [0.3, 1.2, -0.42]);
-    lab.step(1 / 72);
-  });
+  await installHands(page);
   const height = (await state()).stationHeight;
   const inPot = [0.3, height + 0.03, -0.42];
   const lifted = [0.32, height + 0.22, -0.36];
@@ -398,33 +457,137 @@ try {
   await view([-0.15, 1.5, 0.25], [0.28, 1.08, -0.42]);
   await shot("slime-lab-hand.png");
 
-  // Carrying it, even briskly, and a back-swing: the blob stays.
+  // The blob follows the grip. Slime on an open hand is stuck to it: carried briskly, swung back
+  // and whipped forward at 4.6 m/s, it stays. The first lab threw it here (see the last section).
   const high = [0.35, 1.35, -0.2];
   const cocked = [0.35, 1.45, 0.15];
+  const forward = [0.3, 1.6, -0.75];
+  const rest = [0.3, 1.58, -0.8];
+  const shape = (index, name) => page.evaluate(([slot, to]) => window.shape(slot, to), [index, name]);
+  const swing = (index, from, to, frames, openAt) => page.evaluate((args) => window.swing(...args), [index, from, to, frames, openAt]);
+  const frames = (count) => page.evaluate((steps) => { for (let frame = 0; frame < steps; frame++) window.__SLIME_LAB__.step(1 / 72); }, count);
+  const speedOf = (last) => Number(/^main · ([\d.]+) m\/s$/.exec(last)?.[1]);
   await play(1, lifted, high, 0.5);
   assert.equal((await state()).hands[1].thread, false, "the thread snapped as the hand moved away");
   await play(1, high, cocked, 0.12);
-  const ready = await state();
-  assert.deepEqual([ready.thrown, ready.hands[1].color, ready.hands[1].armed], [0, 1, false], "a back-swing at 3 m/s neither throws nor arms");
-
-  // A forward swing arms it; the blob leaves as the hand slows, with the speed of the swing.
-  const forward = [0.3, 1.6, -0.75];
   await play(1, cocked, forward, 0.2);
-  const swinging = await state();
-  assert.deepEqual([swinging.thrown, swinging.hands[1].armed], [0, true], "armed while the hand is still fast");
-  await play(1, forward, [0.3, 1.58, -0.8], 0.15);
+  await play(1, forward, rest, 0.15);
+  const stuck = await state();
+  assert.deepEqual([stuck.thrown, stuck.hands[1].color, stuck.hands[1].closed, stuck.hands[1].armed], [0, 1, false, false], "slime on an open hand waits for the grip: a whip throws nothing");
+  await view([0.08, 1.7, -0.4], [0.27, 1.6, -0.8]);
+  await shot("slime-lab-stuck.png");
+
+  // The hand closes on it: read as closed on the third frame, and the blob is squeezed to show it.
+  await shape(1, "fist");
+  out.closing = await page.evaluate((at) => {
+    const lab = window.__SLIME_LAB__;
+    const seen = [];
+    for (let frame = 0; frame < 3; frame++) {
+      window.pose(1, at);
+      lab.step(1 / 72);
+      seen.push(lab.state().hands[1].closed);
+    }
+    return seen;
+  }, rest);
+  assert.deepEqual(out.closing, [false, false, true], "a grip takes three frames to count: one bad reading is not a grip");
+  await play(1, rest, rest, 0.3);
+  const gripped = await state();
+  assert.deepEqual([gripped.hands[1].closed, gripped.hands[1].color, gripped.hands[1].radius], [true, 1, out1.radius], "the closed hand holds the same blob");
+  assert.ok(gripped.hands[1].squeeze > 0.98, `and squeezes it: ${gripped.hands[1].squeeze}`);
+  out.squeezed = await page.evaluate(() => { const hand = window.__SLIME_LAB__.hands[1]; return hand.blob.scale.x / hand.radius; });
+  assert.ok(out.squeezed > 0.79 && out.squeezed < 0.81, `the blob in a closed hand is drawn a fifth smaller: ${out.squeezed}`);
+  // The same view as the open hand a moment ago.
+  await shot("slime-lab-grip.png");
+
+  // A closed hand holds its blob through a whole swing, and after it.
+  await play(1, rest, cocked, 0.5);
+  await play(1, cocked, forward, 0.2);
+  await play(1, forward, rest, 0.15);
+  await play(1, rest, rest, 0.35);
+  const held = await state();
+  assert.deepEqual([held.thrown, held.hands[1].color, held.hands[1].closed], [0, 1, true], "a closed hand keeps its blob through a swing at 4.6 m/s and the stop after it");
+  // Opened without moving, it lets nothing go: slime sticks, and is there for the next grip.
+  await shape(1, "open");
+  await play(1, rest, rest, 0.1);
+  const sticky = await state();
+  assert.deepEqual([sticky.thrown, sticky.hands[1].color, sticky.hands[1].closed], [0, 1, false], "a hand opened at rest keeps its blob");
+  assert.ok(sticky.hands[1].squeeze < 0.5, "the blob swells back in the open hand");
+
+  // The throw: closed again, swung back, then forward, and opened in full swing. The blob leaves
+  // on the third frame the hand is read open, as fast as the hand was going when it opened.
+  await shape(1, "fist");
+  await play(1, rest, rest, 0.1);
+  await play(1, rest, cocked, 0.5);
+  out.gripSwing = await swing(1, cocked, forward, 14, 11);
+  assert.deepEqual(out.gripSwing, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1], "one blob, as the hand opens in full swing");
+  await play(1, forward, rest, 0.15);
   const thrown = await state();
-  assert.deepEqual([thrown.thrown, thrown.flying, thrown.hands[1].color], [1, 1, -1], "one blob left the hand");
+  assert.deepEqual([thrown.thrown, thrown.flying, thrown.hands[1].color, thrown.hands[1].closed], [1, 1, -1, false], "one blob left the hand");
   out.handThrow = thrown.last;
-  const handSpeed = Number(/^main · ([\d.]+) m\/s$/.exec(thrown.last)?.[1]);
-  assert.ok(handSpeed > 4.5 && handSpeed < 8, `a 4.7 m/s swing times the gain: ${thrown.last}`);
-  await page.evaluate(() => { for (let frame = 0; frame < 150; frame++) window.__SLIME_LAB__.step(1 / 72); });
+  const handSpeed = speedOf(thrown.last);
+  assert.ok(handSpeed > 5.7 && handSpeed < 6.3, `a swing at 4.6 m/s times the gain: ${thrown.last}`);
+  await frames(150);
   const after = await state();
   assert.deepEqual([after.flying, after.splats], [0, 1], "and it landed");
 
-  // Losing the hand at rest keeps the blob for when it is seen again.
-  await play(1, forward, inPot, 0.5);
+  // A closed hand scoops too: the open hand dips, closes in the slime and goes deeper as a fist.
+  const fistIn = [0.3, height - 0.01, -0.42];
+  await play(1, rest, inPot, 0.5);
+  const again = (await state()).hands[1];
+  assert.deepEqual([again.color, again.pot, again.closed], [1, 1, false]);
+  await shape(1, "fist");
+  await play(1, inPot, fistIn, 0.15);
+  const sunk = (await state()).hands[1];
+  assert.deepEqual([sunk.pot, sunk.closed, sunk.color], [1, true, 1], "a fist in the pot is in the pot");
+  await play(1, fistIn, fistIn, 0.2);
+  const scooped = (await state()).hands[1];
+  assert.ok(scooped.radius > sunk.radius + 0.008 && scooped.pot === 1, `and it takes more slime as it stays: ${sunk.radius} then ${scooped.radius}`);
+  // An opening the headset reads late: the hand has swung, is stopping, and only then reads open.
+  // The blob still leaves as fast as the swing was, not as slow as the hand now is.
+  await play(1, fistIn, lifted, 0.35);
+  await play(1, lifted, cocked, 0.5);
+  await play(1, cocked, forward, 0.2);
+  assert.deepEqual([(await state()).thrown, (await state()).hands[1].closed], [1, true], "still closed at the end of the swing: still holding");
+  out.lateSwing = await swing(1, forward, rest, 11, 4);
+  assert.deepEqual(out.lateSwing, [1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2], "read open three frames into the stop, thrown two frames later");
+  const late = await state();
+  out.lateThrow = late.last;
+  assert.ok(speedOf(late.last) > handSpeed * 0.95 && speedOf(late.last) < 6.3, `as fast as the swing, though the hand had slowed to a crawl: ${late.last} against ${thrown.last}`);
+  await frames(150);
+  assert.deepEqual([(await state()).flying, (await state()).splats], [0, 2], "and it landed too");
+
+  // A closed hand that outruns the cameras in full swing has thrown.
+  await play(1, rest, inPot, 0.5);
+  await shape(1, "fist");
   await play(1, inPot, lifted, 0.4);
+  await play(1, lifted, cocked, 0.5);
+  const outrun = await page.evaluate(([from, to]) => {
+    const lab = window.__SLIME_LAB__;
+    const before = lab.state().thrown;
+    window.swing(1, from, to.map((value, axis) => from[axis] + (value - from[axis]) * (10 / 14)), 10, 0);
+    const seen = lab.state().thrown;
+    lab.input.slots[1].hand.visible = false;
+    lab.step(1 / 72);
+    lab.step(1 / 72);
+    const state = lab.state();
+    return { before, seen, thrown: state.thrown, tracked: state.hands[1].tracked, color: state.hands[1].color, last: state.last };
+  }, [cocked, forward]);
+  assert.deepEqual([outrun.before, outrun.seen, outrun.thrown, outrun.tracked, outrun.color], [2, 2, 3, false, -1], "lost in full swing with a closed hand: thrown");
+  assert.ok(speedOf(outrun.last) > 5.7 && speedOf(outrun.last) < 6.3, `at the speed it was seen swinging: ${outrun.last}`);
+  await page.evaluate((at) => {
+    const lab = window.__SLIME_LAB__;
+    lab.input.slots[1].hand.visible = true;
+    window.shape(1, "open");
+    window.pose(1, at);
+    for (let frame = 0; frame < 150; frame++) lab.step(1 / 72);
+  }, rest);
+  assert.deepEqual([(await state()).flying, (await state()).splats], [0, 3]);
+
+  // Losing the hand at rest keeps the blob for when it is seen again.
+  await play(1, rest, inPot, 0.5);
+  await play(1, inPot, lifted, 0.4);
+  await shape(1, "fist");
+  await play(1, lifted, lifted, 0.1);
   await page.evaluate(() => {
     const lab = window.__SLIME_LAB__;
     lab.input.slots[1].hand.visible = false;
@@ -432,22 +595,35 @@ try {
     lab.step(1 / 72);
   });
   const hidden = await state();
-  assert.deepEqual([hidden.hands[1].tracked, hidden.hands[1].color, hidden.thrown], [false, 1, 1], "tracking lost at rest: still holding");
+  assert.deepEqual([hidden.hands[1].tracked, hidden.hands[1].color, hidden.hands[1].closed, hidden.thrown], [false, 1, true, 3], "tracking lost at rest: still holding");
 
   // ---- the big slingshot: one hand only lobs, two hands draw it
+  // As the player sees it before taking it: the ball in its strap, a handle on each side.
+  await view([0, 1.6, 0.1], [0, height + 0.12, -0.62]);
+  await shot("slime-lab-handles.png");
   const pouch = await page.evaluate(() => {
     const lab = window.__SLIME_LAB__;
     window.hand(0, "left");
     const handles = lab.sling.handles.map((handle) => handle.position.toArray());
+    const ball = { at: lab.sling.ball.position.toArray(), radius: lab.sling.ball.scale.x, knob: lab.sling.handles[0].geometry.parameters.radius };
     // A grip away from the handles takes nothing.
     window.grip(0, [handles[0][0] - 0.3, handles[0][1], handles[0][2]]);
     const far = lab.sling.holders.length;
     window.open(0, [handles[0][0] - 0.3, handles[0][1], handles[0][2]]);
     window.grip(0, handles[0]);
-    return { at: lab.sling.pouch.toArray(), handles, far, held: lab.sling.holders.length };
+    return { at: lab.sling.pouch.toArray(), handles, ball, far, held: lab.sling.holders.length };
   });
   assert.deepEqual([pouch.far, pouch.held], [0, 1], "only a grip on a handle takes the pouch");
-  assert.ok(pouch.handles[1][0] - pouch.handles[0][0] > 0.2, "the handles are a hand's width apart and more");
+  // The handles are on the sides of the ball, half sunk in its slime: two hands on them hold the ball itself.
+  out.handles = pouch.handles.map((handle) => handle.map((value, axis) => value - pouch.ball.at[axis]));
+  assert.ok(out.handles[0][0] < 0 && out.handles[1][0] > 0, "one handle on each side of the ball");
+  for (const offset of out.handles) {
+    const beyond = Math.hypot(...offset) - pouch.ball.radius;
+    assert.ok(beyond > 0.01 && beyond < pouch.ball.knob * 0.6, `a handle's middle is just outside the ball, most of the way sunk in its side: ${beyond} m beyond a ball of ${pouch.ball.radius}`);
+    assert.ok(Math.abs(offset[1]) < 1e-3 && Math.abs(offset[2]) < 1e-3, `and level with the ball's middle: ${offset}`);
+  }
+  const apart = pouch.handles[1][0] - pouch.handles[0][0];
+  assert.ok(apart > 0.185 && apart < 0.195, `the two handles are 19 cm apart, a ball's width and a little: ${apart}`);
   // Where each hand ends with the pouch drawn back and down, toward the belly.
   const drawnTo = [pouch.at[0], pouch.at[1] - 0.14, pouch.at[2] + 0.42];
   const back = pouch.handles.map((handle) => [handle[0] - pouch.at[0] + drawnTo[0], drawnTo[1], drawnTo[2]]);
@@ -457,15 +633,15 @@ try {
   assert.ok(alone.sling.pull > 0.2 && alone.sling.pull < 0.22, `one hand cannot draw it past a short pull: ${alone.sling.pull}`);
   await page.evaluate((to) => window.open(0, to), back[0]);
   const lobbed = await state();
-  assert.equal(lobbed.thrown, 2, "one hand letting go is a shot all the same");
+  assert.equal(lobbed.thrown, 4, "one hand letting go is a shot all the same");
   out.lob = Number(/^lance-pierre · ([\d.]+) m\/s$/.exec(lobbed.last)?.[1]);
   assert.ok(out.lob > 3 && out.lob < 4.5, `but only a lob: ${lobbed.last}`);
   assert.equal(lobbed.sling.ready, false, "the pouch is empty until it reloads");
   await page.evaluate(() => { for (let frame = 0; frame < 170; frame++) window.__SLIME_LAB__.step(1 / 72); });
   const reloaded = await state();
-  assert.ok(reloaded.sling.ready && reloaded.splats === 2 && reloaded.sling.pull < 0.1, "it landed, the pouch is back and loaded");
+  assert.ok(reloaded.sling.ready && reloaded.splats === 4 && reloaded.sling.pull < 0.1, "it landed, the pouch is back and loaded");
 
-  // Both hands: the right one comes back into view, still holding its blob, and takes the other handle.
+  // Both hands: the right one comes back into view, still closed on its blob, and takes the other handle.
   const taken = await page.evaluate(([leftAt, rightAt]) => {
     const lab = window.__SLIME_LAB__;
     lab.input.slots[1].hand.visible = true;
@@ -480,20 +656,25 @@ try {
   const pulled = await state();
   assert.deepEqual([pulled.sling.held, pulled.sling.hands], [true, 2]);
   assert.ok(pulled.sling.pull > 0.4 && pulled.sling.path > 8, `two hands draw it, and the path shows: ${JSON.stringify(pulled.sling)}`);
-  assert.equal(pulled.thrown, 2, "the right hand kept its blob: drawing is not a throw");
+  assert.deepEqual([pulled.thrown, pulled.hands[1].color, pulled.hands[1].closed], [4, 1, true], "the right hand kept its blob: drawing is not a throw");
   await view([0.75, 1.55, 0.45], [0, 1.12, -0.45]);
   await shot("slime-lab-pinch.png");
+  // The same draw as the player sees it, looking down: a hand on each side of the ball.
+  await view([0, 1.6, 0.12], drawnTo);
+  await shot("slime-lab-draw.png");
   // One hand opening is enough to let it go; the other then opens on nothing.
   await page.evaluate((to) => window.open(0, to), back[0]);
   const fired = await state();
-  assert.deepEqual([fired.thrown, fired.sling.hands, fired.sling.ready], [3, 0, false], "opening one hand fires");
+  assert.deepEqual([fired.thrown, fired.sling.hands, fired.sling.ready], [5, 0, false], "opening one hand fires");
   out.slingShot = fired.last;
   const fullDraw = Number(/^lance-pierre · ([\d.]+) m\/s$/.exec(fired.last)?.[1]);
   assert.ok(fullDraw > out.lob * 2, `a two-hand draw is another shot altogether: ${fired.last} against ${out.lob}`);
   await page.evaluate((to) => window.open(1, to), back[1]);
-  assert.equal((await state()).thrown, 3);
+  assert.equal((await state()).thrown, 5);
   await page.evaluate(() => { for (let frame = 0; frame < 200; frame++) window.__SLIME_LAB__.step(1 / 72); });
-  assert.equal((await state()).splats, 3, "the big ball landed");
+  const letGo = await state();
+  assert.equal(letGo.splats, 5, "the big ball landed");
+  assert.deepEqual([letGo.thrown, letGo.hands[1].color, letGo.hands[1].closed], [5, 1, false], "the hand that let go of its handle, at rest, still has its blob");
 
   // A hand the headset loses is never a shot, and the other hand keeps the draw; a twitch is not a shot either.
   out.cancelled = await page.evaluate((to) => {
@@ -527,7 +708,7 @@ try {
     return { held, blink, kept, dropped, drawn: full > 0.4 && Math.abs(still - full) < 0.02 };
   }, back);
   assert.deepEqual(out.cancelled, { held: 2, blink: 2, kept: 1, dropped: 0, drawn: true });
-  assert.equal((await state()).thrown, 3, "neither lost hands nor a 2 cm tug fired");
+  assert.equal((await state()).thrown, 5, "neither lost hands nor a 2 cm tug fired");
 
   // ---- a night of marmots: three rounds up the hill, from the gong to the dawn
   // Frames are stepped by hand (72 a second) and the night is seeded, so the same marmots come out every run.
@@ -741,10 +922,85 @@ try {
 
   out.state = await state();
   out.contextLosses = (await drawing()).losses;
+  await page.close();
+
+  // ---- the first lab's release, kept to compare: ?prise=fouet
+  // The blob leaves by itself on a fast swing, whatever the fingers do.
+  const whip = await open();
+  const whipped = () => whip.evaluate(() => JSON.parse(window.render_game_to_text()));
+  const crack = (index, from, to, seconds) => whip.evaluate((args) => window.move(...args), [index, from, to, seconds]);
+  await whip.goto(`${BASE}slime-lab.html?prise=fouet`, { waitUntil: "domcontentloaded", timeout: SMOKE_TIMEOUT });
+  await whip.waitForFunction(() => !!window.__SLIME_LAB__ && JSON.parse(window.render_game_to_text()).time > 0.3, null, { timeout: SMOKE_TIMEOUT });
+  out.whipChrome = await whip.evaluate(() => ({
+    grip: [...document.querySelectorAll('nav a[data-param="prise"]')].map((link) => [link.textContent, link.getAttribute("aria-current"), new URL(link.href).searchParams.get("prise")]),
+    // Another row's link changes its own setting and keeps this one.
+    other: [...new URL(document.querySelector('nav a[data-param="avance"][data-value="70"]').href).searchParams.entries()],
+  }));
+  assert.deepEqual(out.whipChrome.grip, [["main fermée", "false", "main"], ["fouetté", "true", "fouet"]]);
+  assert.deepEqual(out.whipChrome.other, [["prise", "fouet"], ["avance", "70"]]);
+  assert.equal((await whipped()).hold, "fouet");
+  await installHands(whip);
+
+  // Dip, soak, lift: as with the grip.
+  await crack(1, [0.3, 1.2, -0.42], inPot, 0.3);
+  const whipTouched = (await whipped()).hands[1];
+  assert.deepEqual([whipTouched.tracked, whipTouched.color, whipTouched.pot], [true, 1, 1], "the right pot gives its colour");
+  await crack(1, inPot, inPot, 0.6);
+  assert.ok((await whipped()).hands[1].radius > whipTouched.radius + 0.01, "a longer dip takes more slime");
+  await crack(1, inPot, lifted, 0.35);
+  const whipOut = (await whipped()).hands[1];
+  assert.deepEqual([whipOut.pot, whipOut.thread, whipOut.color], [-1, true, 1], "a thread of slime still joins the pot and the hand");
+
+  // Carrying it, even briskly, and a back-swing: the blob stays.
+  await crack(1, lifted, high, 0.5);
+  assert.equal((await whipped()).hands[1].thread, false, "the thread snapped as the hand moved away");
+  await crack(1, high, cocked, 0.12);
+  const whipReady = await whipped();
+  assert.deepEqual([whipReady.thrown, whipReady.hands[1].color, whipReady.hands[1].armed], [0, 1, false], "a back-swing at 3 m/s neither throws nor arms");
+
+  // A forward swing arms it; the blob leaves as the hand slows, with the speed of the swing.
+  await crack(1, cocked, forward, 0.2);
+  const whipSwinging = await whipped();
+  assert.deepEqual([whipSwinging.thrown, whipSwinging.hands[1].armed], [0, true], "armed while the hand is still fast");
+  await crack(1, forward, rest, 0.15);
+  const whipThrown = await whipped();
+  assert.deepEqual([whipThrown.thrown, whipThrown.flying, whipThrown.hands[1].color], [1, 1, -1], "one blob left the hand");
+  out.whipThrow = whipThrown.last;
+  const whipSpeed = speedOf(whipThrown.last);
+  assert.ok(whipSpeed > 4.5 && whipSpeed < 8, `a 4.7 m/s swing times the gain: ${whipThrown.last}`);
+  await whip.evaluate(() => { for (let frame = 0; frame < 150; frame++) window.__SLIME_LAB__.step(1 / 72); });
+  const whipAfter = await whipped();
+  assert.deepEqual([whipAfter.flying, whipAfter.splats], [0, 1], "and it landed");
+
+  // A closed hand changes nothing here: the same swing throws the blob out of a fist.
+  await crack(1, forward, inPot, 0.5);
+  await crack(1, inPot, lifted, 0.4);
+  await whip.evaluate(() => window.shape(1, "fist"));
+  await crack(1, lifted, cocked, 0.5);
+  const whipFist = await whipped();
+  assert.deepEqual([whipFist.thrown, whipFist.hands[1].color, whipFist.hands[1].closed, whipFist.hands[1].squeeze], [1, 1, true, 0], "a fist is read, and holds nothing back: the blob is not squeezed");
+  await crack(1, cocked, forward, 0.2);
+  await crack(1, forward, rest, 0.15);
+  const whipAgain = await whipped();
+  assert.deepEqual([whipAgain.thrown, whipAgain.hands[1].color, whipAgain.hands[1].closed], [2, -1, true], "the whip throws it out of a closed hand");
+
+  // Losing the hand at rest keeps the blob for when it is seen again.
+  await whip.evaluate(() => window.shape(1, "open"));
+  await crack(1, rest, inPot, 0.5);
+  await crack(1, inPot, lifted, 0.4);
+  await whip.evaluate(() => {
+    const lab = window.__SLIME_LAB__;
+    lab.input.slots[1].hand.visible = false;
+    lab.step(1 / 72);
+    lab.step(1 / 72);
+  });
+  const whipHidden = await whipped();
+  assert.deepEqual([whipHidden.hands[1].tracked, whipHidden.hands[1].color, whipHidden.thrown], [false, 1, 2], "tracking lost at rest: still holding");
+
   assert.deepEqual(outside, [], `no outside requests: ${outside.join(", ")}`);
   assert.deepEqual(errors, [], `no console errors: ${errors.join(" | ")}`);
   writeFileSync(path.join(ART, "slime-lab.json"), JSON.stringify(out, null, 2));
-  console.log("slime lab smoke OK", JSON.stringify({ hand: out.handThrow, sling: out.slingShot, night: `${out.night.glows} lueurs, ${out.night.moons} lune(s), ${out.night.hits}/${out.night.came}` }));
+  console.log("slime lab smoke OK", JSON.stringify({ hand: out.handThrow, late: out.lateThrow, whip: out.whipThrow, sling: out.slingShot, night: `${out.night.glows} lueurs, ${out.night.moons} lune(s), ${out.night.hits}/${out.night.came}` }));
 } finally {
   await browser.close();
 }

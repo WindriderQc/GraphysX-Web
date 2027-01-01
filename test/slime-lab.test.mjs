@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  FLING, SLING, FlingDetector, PoseTrail, aimDirection, assistAim, clampPull, flightPoint, length, pouchBetween, slingshotLaunch,
+  FLING, GRIP, SLING, FlingDetector, GripThrow, HandGrip, PoseTrail, aimDirection, assistAim, clampPull, flightPoint, handOpenness, length, pouchBetween,
+  slingshotLaunch,
 } from "../src/slime-lab/gesture.ts";
 import { BURROWS, FORK, GRAVITY, MARMOT, POTS, TARGETS, WALL, groundHeight, groundNormal, wallFrame } from "../src/slime-lab/field.ts";
 
@@ -140,6 +141,206 @@ test("losing tracking mid-swing still throws; losing it at rest does not", () =>
   assert.ok(FLING.armSpeed > 1 && FLING.releaseRatio < 1);
 });
 
+/**
+ * A hand from the side: the wrist at the origin, four knuckles 95 mm ahead of it, each finger three
+ * bones of 45, 25 and 22 mm bending down by `bends` degrees at the knuckle and at its two joints.
+ * `size` scales the whole hand.
+ */
+function handOf(bends, size = 1) {
+  const fingers = [-0.03, -0.01, 0.01, 0.03].map((across) => {
+    const knuckle = [across * size, 0, -0.095 * size];
+    let tip = knuckle;
+    let turned = 0;
+    [0.045, 0.025, 0.022].forEach((bone, index) => {
+      turned += (bends[index] * Math.PI) / 180;
+      tip = [tip[0], tip[1] - Math.sin(turned) * bone * size, tip[2] - Math.cos(turned) * bone * size];
+    });
+    return { knuckle, tip };
+  });
+  return { wrist: [0, 0, 0], fingers };
+}
+const opennessOf = (bends, size) => {
+  const hand = handOf(bends, size);
+  return handOpenness(hand.wrist, hand.fingers);
+};
+const FIST = [80, 100, 70];
+const ROUND_A_BALL = [45, 60, 40];
+const RELAXED = [20, 30, 15];
+const FLAT = [0, 0, 0];
+
+test("a hand's openness tells a fist and a hand round a ball from a relaxed hand and a flat one", () => {
+  const fist = opennessOf(FIST);
+  const ball = opennessOf(ROUND_A_BALL);
+  const relaxed = opennessOf(RELAXED);
+  const flat = opennessOf(FLAT);
+  assert.ok(fist < 1, `a fist tucks its fingertips back behind the knuckles: ${fist}`);
+  assert.ok(ball > 1.2 && ball <= GRIP.closed, `a hand round a tennis ball is closed: ${ball}`);
+  assert.ok(relaxed >= GRIP.open && relaxed < 1.9, `a hand hanging relaxed is open: ${relaxed}`);
+  assert.ok(flat > 1.9 && flat < 2, `a flat hand reads nearly two palms: ${flat}`);
+  // A throw lets go early in the opening: fingers half way out are already an open hand.
+  const half = opennessOf([30, 45, 25]);
+  assert.ok(half >= GRIP.open && half < relaxed, `a half-open hand is open: ${half}`);
+  assert.ok(GRIP.open - GRIP.closed >= 0.1, "the two thresholds leave a band where the hand stays as it was");
+  // A ratio of the hand's own lengths: a child's hand reads the same, wherever it is.
+  near(opennessOf(ROUND_A_BALL, 0.7), ball, 1e-9, "a hand 70 % the size");
+  const moved = handOf(ROUND_A_BALL);
+  const shift = (point) => [point[0] + 0.3, point[1] + 1.1, point[2] - 0.4];
+  near(handOpenness(shift(moved.wrist), moved.fingers.map(({ knuckle, tip }) => ({ knuckle: shift(knuckle), tip: shift(tip) }))), ball, 1e-9, "the same hand elsewhere");
+  // Fingers the headset does not give are left out; with none there is nothing to say.
+  const three = handOf(FIST);
+  assert.ok(handOpenness(three.wrist, three.fingers.slice(1)) < 1, "three fingers are enough");
+  assert.equal(handOpenness(three.wrist, []), null);
+  assert.equal(handOpenness(three.wrist, [{ knuckle: three.wrist, tip: [0, 0, -0.1] }]), null, "a knuckle on the wrist measures nothing");
+  // One finger out of four held out (a pointing hand) does not open a fist.
+  const pointing = handOf(FIST);
+  pointing.fingers[0] = handOf(FLAT).fingers[0];
+  assert.ok(handOpenness(pointing.wrist, pointing.fingers) <= GRIP.closed, "a fist with one finger out is still closed");
+});
+
+test("a grip changes only when the reading holds: one bad frame neither takes nor drops a blob", () => {
+  const frame = 1 / 72;
+  const grip = new HandGrip();
+  assert.equal(grip.closed, false, "a hand starts open");
+  const fist = opennessOf(FIST);
+  const flat = opennessOf(FLAT);
+  assert.deepEqual([grip.update(fist, frame), grip.update(fist, frame), grip.closed], [null, null, false], "two frames are not yet a grip");
+  assert.equal(grip.update(fist, frame), "closed", "the third frame, 28 ms after the first, is");
+  near(grip.since, 2 * frame, 1e-9, "and it says when the hand really closed");
+  assert.ok(GRIP.settle > frame && GRIP.settle < 3 * frame, "a change settles in two or three frames of the headset");
+  // One frame read open in the middle of a grip changes nothing.
+  assert.deepEqual([grip.update(flat, frame), grip.update(fist, frame), grip.update(fist, frame), grip.closed], [null, null, null, true]);
+  // Between the two thresholds the hand stays as it was, for as long as it likes.
+  const between = (GRIP.closed + GRIP.open) / 2;
+  for (let index = 0; index < 20; index++) assert.equal(grip.update(between, frame), null);
+  assert.equal(grip.closed, true, "half open is still holding");
+  // A hand that cannot be read keeps its grip, and a change that was settling starts over.
+  assert.deepEqual([grip.update(flat, frame), grip.update(flat, frame), grip.update(null, frame), grip.update(flat, frame), grip.update(flat, frame)], [null, null, null, null, null]);
+  assert.equal(grip.closed, true);
+  assert.equal(grip.update(flat, frame), "opened");
+  near(grip.since, 2 * frame, 1e-9, "counted from the first frame of this opening, not from before the gap");
+  assert.equal(grip.update(flat, frame), null, "said once");
+  for (let index = 0; index < 20; index++) assert.equal(grip.update(between, frame), null);
+  assert.equal(grip.closed, false, "half closed is not yet holding");
+  // With no settling time the first reading decides.
+  const instant = new HandGrip({ ...GRIP, settle: 0 });
+  assert.deepEqual([instant.update(fist, frame), instant.since], ["closed", 0]);
+});
+
+/** The overhand arc of the fling tests, seen by a hand that holds its blob: every frame up to `last` is tracked. */
+function heldArc(toss, last) {
+  const speedAt = (t) => (t < 0.2 ? 25 * t : Math.max(0, 5 - (t - 0.2) * 33));
+  const slopeAt = (t) => 0.6 - 8 * (t - 0.1);
+  const frames = [];
+  for (let frame = 0; frame <= last; frame++) {
+    const t = frame / 72;
+    const velocity = [0, speedAt(t) * Math.sin(slopeAt(t)), -speedAt(t) * Math.cos(slopeAt(t))];
+    toss.track(velocity, FORWARD, t);
+    frames.push(velocity);
+  }
+  return { frames, slopeAt };
+}
+
+test("a hand that opens in full swing throws its blob with the swing", () => {
+  // Opened exactly at the fastest frame, the 14th: the blob has the hand's velocity at that moment.
+  const exact = new GripThrow({ ...FLING, lead: 0 });
+  const { frames } = heldArc(exact, 14);
+  assert.deepEqual(exact.open(14 / 72), frames[14], "the velocity of the hand as it opened");
+  assert.equal(exact.since, 0);
+  assert.equal(exact.open(14 / 72), null, "a blob is thrown once");
+
+  // The same swing aimed like a fling: as fast, heading where the hand was going 35 ms earlier.
+  const aimed = new GripThrow({ ...FLING, lead: 0.035 });
+  const { slopeAt } = heldArc(aimed, 14);
+  const out = aimed.open(14 / 72);
+  near(length(out), length(frames[14]), 1e-9, "as fast as the hand");
+  near(climb(out), slopeAt(14 / 72 - 0.035), 0.03, "heading as the hand was 35 ms earlier");
+  near(aimed.since, 0.035, 1e-9, "the blob left then, as far as its flight goes");
+
+  // Opened early, on the way up to speed: the hand's velocity then, nothing from the frames after.
+  const early = new GripThrow({ ...FLING, lead: 0 });
+  heldArc(early, 14);
+  assert.deepEqual(early.open(14 / 72, 4 / 72), frames[10], "the velocity of the frame the hand opened at");
+  near(early.since, 4 / 72, 1e-9);
+});
+
+test("an opening the headset reads late still throws with the fastest moment of the swing", () => {
+  // The fingers are read open four frames after the fastest one, and the grip takes two more to
+  // settle: the hand is by then at two thirds of its speed and pointing well down.
+  const late = new GripThrow({ ...FLING, lead: 0 });
+  const { frames } = heldArc(late, 20);
+  assert.ok(length(frames[18]) < length(frames[14]) * 0.7, "the hand has slowed a lot by the time it reads open");
+  assert.deepEqual(late.open(20 / 72, 2 / 72), frames[14], "the blob leaves as fast as the swing was");
+  near(late.since, 6 / 72, 1e-9, "and is put where that flight has taken it since");
+
+  // Past the memory the swing is over: the hand has stopped, and a hand that is not moving lets nothing go.
+  const over = new GripThrow({ ...FLING, lead: 0 });
+  heldArc(over, 45);
+  assert.ok(45 / 72 - 14 / 72 > GRIP.memory, "the fastest moment is further back than the memory");
+  assert.equal(over.open(45 / 72), null, "the blob stays on the open hand");
+  assert.ok(GRIP.memory >= 0.1 && GRIP.memory <= 0.3, "the memory covers a late reading, not the swing before");
+});
+
+test("a hand that opens without a swing keeps its blob, and only a forward swing is looked back to", () => {
+  const track = (toss, velocities) => velocities.forEach((velocity, frame) => toss.track(velocity, FORWARD, frame / 72));
+  const still = new GripThrow();
+  track(still, Array(10).fill([0.05, -0.02, 0.01]));
+  assert.equal(still.open(9 / 72), null, "an open hand at rest: the slime sticks");
+  assert.ok(GRIP.minSpeed > 0.3 && GRIP.minSpeed < 1, "slower than a deliberate toss, faster than a hand held still");
+
+  // A gentle underhand toss is a throw: the hand's own velocity.
+  const toss = new GripThrow();
+  track(toss, Array(10).fill([0, 0.5, -0.9]));
+  const lob = toss.open(9 / 72);
+  near(length(lob), Math.hypot(0.5, 0.9), 1e-9, "as fast as the hand");
+  near(climb(lob), Math.atan2(0.5, 0.9), 1e-9, "the way it was going");
+
+  // A back-swing that has stopped is not thrown backwards by looking back to it.
+  const cocked = new GripThrow();
+  track(cocked, [...Array(12).fill([0, 0.5, 4]), [0, 0.1, 0.8], [0, 0, 0.1], [0, 0, 0]]);
+  assert.equal(cocked.open(14 / 72), null, "cocked and stopped: the blob stays");
+  // Opened in the middle of it, the blob does go with the hand, as it was moving then.
+  const backwards = new GripThrow();
+  track(backwards, Array(12).fill([0, 0.5, 4]));
+  assert.deepEqual(backwards.open(11 / 72), [0, 0.5, 4]);
+  assert.equal(backwards.since, 0);
+  // So does a blob slammed down at the player's feet.
+  const slammed = new GripThrow();
+  track(slammed, [...Array(8).fill([0, -3, 0]), [0, -1, 0]]);
+  assert.deepEqual(slammed.open(8 / 72), [0, -1, 0], "the hand's velocity as it opened: a swing down is not looked back to");
+
+  // A hand with no velocity yet lets nothing go.
+  assert.equal(new GripThrow().open(1), null);
+  // A hand just back in view, already open and still swinging: its first velocity is the one.
+  const back = new GripThrow({ ...FLING, lead: 0 });
+  back.track([0, 1, -4], FORWARD, 2);
+  assert.deepEqual(back.open(2, 2 / 72), [0, 1, -4]);
+  near(back.since, 0, 1e-9);
+});
+
+test("a closed hand that outruns the cameras throws; lost at rest or on its way back it keeps its blob", () => {
+  const fast = new GripThrow();
+  fast.track([0, 1, -4], FORWARD, 0);
+  assert.deepEqual(fast.lost(1 / 72), [0, 1, -4], "a swing seen once, fast and forward, is a throw");
+  near(fast.since, 1 / 72, 1e-9);
+  assert.equal(fast.lost(2 / 72), null, "only once");
+
+  // Lost as it slows after its fastest moment: that moment is the throw.
+  const slowing = new GripThrow({ ...FLING, lead: 0 });
+  [[0, 1, -5], [0, 0.5, -4], [0, 0, -3]].forEach((velocity, frame) => slowing.track(velocity, FORWARD, frame / 72));
+  assert.deepEqual(slowing.lost(3 / 72), [0, 1, -5]);
+  near(slowing.since, 3 / 72, 1e-9);
+
+  for (const [label, velocity] of [["at rest", [0, 0, -0.5]], ["on a back-swing", [0, 0.5, 4]], ["dropping the arm", [0, -4, 0]]]) {
+    const kept = new GripThrow();
+    for (let frame = 0; frame < 6; frame++) kept.track(velocity, FORWARD, frame / 72);
+    assert.equal(kept.lost(6 / 72), null, `lost ${label}: still holding`);
+  }
+  // A fast swing that had already stopped when the hand was lost is not a throw either.
+  const stopped = new GripThrow();
+  [[0, 1, -5], [0, 0.5, -2], [0, 0, -0.4]].forEach((velocity, frame) => stopped.track(velocity, FORWARD, frame / 72));
+  assert.equal(stopped.lost(3 / 72), null);
+});
+
 test("an aimed launch lands on its target, and an out-of-range one is refused", () => {
   const from = [0.3, 1.2, -0.4];
   for (const target of TARGETS) {
@@ -217,8 +418,10 @@ test("the big slingshot is carried by its two handles, and one hand only lobs", 
     if (burrow.points > 10) assert.ok(!reaches(index, speedAt(SLING.soloPull)), `one hand cannot reach burrow ${index}, worth ${burrow.points}`);
     else assert.ok(reaches(index, speedAt(SLING.soloPull)), `one hand still lobs as far as burrow ${index}`);
   });
-  // The handles are apart enough for two hands not to hide each other from the headset.
-  assert.ok(FORK.grip * 2 > 0.2 && FORK.grip < FORK.halfWidth);
+  // The handles are on the sides of the ball: out of its slime by less than a fingertip, so two
+  // hands on them hold the ball itself, and well inside the fork.
+  assert.ok(FORK.grip > FORK.ball && FORK.grip <= FORK.ball + 0.02, `a handle's middle is just outside the ball: ${FORK.grip} for a ball of ${FORK.ball}`);
+  assert.ok(FORK.grip * 2 < 0.2 && FORK.grip < FORK.halfWidth / 2, "closer to each other than to the fork's arms");
 });
 
 test("the hill is flat under the player, rises away, and everything stands on it within reach", () => {
