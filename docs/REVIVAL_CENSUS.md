@@ -107,15 +107,17 @@ Contrôles liés : [smoke-math-lab.mjs](../scripts/smoke-math-lab.mjs), [native-
 
 Source : 2. ArduinoGUI screen flow, ligne 61 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil ArduinoGUI retrouve SkyX, le sol Alien, les 20 cylindres à huit côtés, les dix textures Coke et le panneau à quatre sommets. Le sélecteur boucle sur les trois captures d’origine et mène à BallZ ou à Math C#. Le Studio conserve les poses et le panneau.
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil ArduinoGUI retrouve SkyX, le sol Alien, les 20 cylindres à huit côtés, les dix textures Coke et le panneau à quatre sommets. Le sélecteur boucle sur les trois captures d’origine et mène à BallZ ou à Math C#. Le Studio conserve les poses et le panneau. Impact reprend les vingt cylindres dans trois défis Web à la bille, jouables aussi en mode Test après sauvegarde Studio.
 
 - Accueil → Archives — `archive-native-intro` ; [branchement](../src/shelf-thumbnails.ts).
+- Impact → Les tours, Les bandes ou Le pont — [?app=impact](https://graphysx.specialblend.ca/?app=impact) ; [branchement](../src/main.ts).
+- Jeux → Tous → Impact · La table Alien — `archive-impact` ; [branchement](../src/main.ts).
 
 À poursuivre : Éclairage, échantillonnage du shader funky.shade, cadrage mobile et contacts Rapier adaptés. Le comportement exact sous TV3D et Newton reste à comparer.
 
-Implémentation / données : [src/archive-revival-scenes.ts](../src/archive-revival-scenes.ts), [src/arduino-intro-picker.ts](../src/arduino-intro-picker.ts), [src/native-games-app.ts](../src/native-games-app.ts).
+Implémentation / données : [src/archive-revival-scenes.ts](../src/archive-revival-scenes.ts), [src/arduino-intro-picker.ts](../src/arduino-intro-picker.ts), [src/native-games-app.ts](../src/native-games-app.ts), [src/impact-scene.ts](../src/impact-scene.ts), [src/impact-app.ts](../src/impact-app.ts).
 
-Contrôles liés : [smoke-revival.mjs](../scripts/smoke-revival.mjs), [revival.test.mjs](../test/revival.test.mjs), [smoke-arduino-intro.mjs](../scripts/smoke-arduino-intro.mjs).
+Contrôles liés : [smoke-revival.mjs](../scripts/smoke-revival.mjs), [revival.test.mjs](../test/revival.test.mjs), [smoke-arduino-intro.mjs](../scripts/smoke-arduino-intro.mjs), [smoke-impact.mjs](../scripts/smoke-impact.mjs), [impact.test.mjs](../test/impact.test.mjs).
 
 <a id="archive-census-08"></a>
 ## 8. Arduino Math Screen
