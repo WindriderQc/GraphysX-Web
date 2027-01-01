@@ -6132,3 +6132,9 @@ Original prompt: Continue avec les prochains gros morceaux jouables du backlog, 
 - Continued the playable backlog with three challenges from ArduinoGUI's physics intro. Serial connections and fine tuning stay deferred.
 - Kept the welcome separate. Reused the authored v2 bodies and timed each exit with multi-subject rules. Early Towers layouts won while idle. Damping the smaller falling pieces stopped every idle exit in all three runs.
 - Checked keyboard wins, touch combinations, retries and records. Edited each course, exported it and won again in Studio after restarting Chromium. The replay rebuilds the document so fallen cylinders recover their starting rotations.
+
+## 2027-01-01 — Nestor speaks in the station
+
+- `/station` opens Nestor's own page out of sight and presses its button: same voice, same conversation, no second loop. A ball and a few words tell what he is doing.
+- The owner tried the throwaway microphone trial in the headset: the sound works.
+- Not tried in the headset with the real Nestor.

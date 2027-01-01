@@ -97,6 +97,24 @@ reduced motion.
   listed a due run; a pale dashed ring = passes skipped since the last run; real local time and
   date over the noon hand.
 
+## Nestor's voice (step 2, 1 January 2027)
+
+`nestor-voice.ts`, only with `?live=core`: the voice belongs to AgentX. At the first press, and not before, the
+station opens Nestor's own personal page (`/dad?view=station`) in a hidden frame of Core's origin and drives it
+through `AgentXStationVoice` (`read()`, `start()`, `pause()`; AgentX `docs/ECOSYSTEM_LIVE.md`). There is no second
+voice loop here, and no sound passes through this code.
+
+- « Parler à Nestor » on the page, before the headset: the browser asks for the microphone where its question can be
+  read. In the headset, « Nestor » stands alone under the panel's two rows.
+- He stands a little left of straight ahead: a ball, its colour and its movement, and a few words (« Je t'écoute »,
+  « Je réfléchis… », « Nestor parle »). Closed, he leaves the view after four seconds.
+- The microphone closes when the visit ends or the headset comes off, and does not open again by itself. The
+  headset's own menu, over the scene, leaves it open.
+- Needs a Core that lets the station frame that page; with an older one, « Nestor ne répond pas ».
+- Checked by AgentX `core/tests/browser/stationNestorJourney.cjs`: the real page and loop in an emulated headset,
+  with made-up answers.
+- Not yet: what Nestor shows (pages, images), and asking him to move the view.
+
 ## The bridge and the table (vues 3D, lots V3D-C1 to C5)
 
 Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: `dock-data.ts`
