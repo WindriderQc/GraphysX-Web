@@ -51,7 +51,7 @@
     },
     {
       "title": "5. Impreza, RacinX et FlightX",
-      "work": "Le frein arrière et les priorités clavier Atmel sont repris. Les rotations combinées de la visite FlightX sont mesurées dans TV3D. Le soleil de CubX déclenche le vol avec la poursuite immédiate confirmée dans TV3D. Les cinq ciels retrouvent le zoom progressif jusqu’au contact du cube et l’angle cumulé de CubXSolution. Mesurer pneus, adhérence, suspensions et vitres, rechercher les branchements historiques des véhicules du dépôt et qualifier les entrées audio et réseau de RacinX. Le camion, la Jeep, la Primera et la GT4 roulent en balade et en contre-la-montre Web sur les tremplins DBO et dans la vallée OBJ. Deux courses Web FlightX survolent les tremplins et RecTrack5. Retrouver les tracés d’époque et qualifier le pilotage des sept modes avec une réception humaine. Le relief et l’eau du Garage disposent déjà de mesures TV3D. Le mélange optique Web, les matériaux et les écarts de conduite restent à qualifier. Le banc RacinX Track 1 retrouve les deux corps et les 101 enveloppes du constructeur. Qualifier les contacts et le temps de simulation TV3D selon les besoins.",
+      "work": "Le frein arrière et les priorités clavier Atmel sont repris. Les rotations combinées de la visite FlightX sont mesurées dans TV3D. Le soleil de CubX déclenche le vol avec la poursuite immédiate confirmée dans TV3D. Les cinq ciels retrouvent le zoom progressif jusqu’au contact du cube et l’angle cumulé de CubXSolution. Mesurer pneus, adhérence, suspensions et vitres, rechercher les branchements historiques des véhicules du dépôt et qualifier les entrées audio et réseau de RacinX. Le camion, la Jeep, la Primera et la GT4 roulent en balade et en contre-la-montre Web sur les tremplins DBO et dans la vallée OBJ. Sur ces deux terrains et sur la Piste Ovale, le mode Duel ajoute un pilote Web distinct du réseau RacinX. Deux courses Web FlightX survolent les tremplins et RecTrack5. Retrouver les tracés d’époque et qualifier le pilotage des sept modes avec une réception humaine. Le relief et l’eau du Garage disposent déjà de mesures TV3D. Le mélange optique Web, les matériaux et les écarts de conduite restent à qualifier. Le banc RacinX Track 1 retrouve les deux corps et les 101 enveloppes du constructeur. Qualifier les contacts et le temps de simulation TV3D selon les besoins.",
       "references": [
         "IMPREZA_REVIVAL.md",
         "SELECTORS_REVIVAL.md",
@@ -585,7 +585,7 @@
         "datedFinding": "One Impreza/Piste trial works. First-person intent confirms more cars and eventual vehicle/BallZ multiplayer were planned evolution, not completed features missing from this scene; terrain/opponents/network remain unfinished"
       },
       "disposition": "mapped-current",
-      "current": "Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D. Les commandes donnent priorité à ↑ et ← et reprennent le frein arrière Ctrl droit d’Atmel. Dans le dépôt, quatre autres véhicules roulent sur les cinq modules et le terrain de terrain.dbo ou sur le relief OBJ seul. Les 661 triangles de FreeCar correspondent à la Primera. Le Garage propose aussi le tour chronométré sur la Piste Ovale du prototype Web. Sur les tremplins et dans la vallée, la balade libre côtoie deux contre-la-montre Web avec six et onze portes, huit records locaux et reprise des parcours dans le Studio.",
+      "current": "Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D. Les commandes donnent priorité à ↑ et ← et reprennent le frein arrière Ctrl droit d’Atmel. Dans le dépôt, quatre autres véhicules roulent sur les cinq modules et le terrain de terrain.dbo ou sur le relief OBJ seul. Les 661 triangles de FreeCar correspondent à la Primera. Le Garage propose aussi le tour chronométré sur la Piste Ovale du prototype Web. Sur les tremplins et dans la vallée, la balade libre côtoie deux contre-la-montre Web avec six et onze portes, huit records locaux et reprise des parcours dans le Studio. Les duels Web sur ces trois parcours ajoutent un rival sur quatre roues, le suivi des portes par voiture et des records de victoire séparés.",
       "remaining": "Le réglage du solveur et des pneus reste adapté à Rapier. InitSound est un stub dans les sources retrouvées. Le lancement historique du DBO et des quatre véhicules du dépôt reste à établir. Leur conduite est une adaptation Web. Le réseau reste incomplet.",
       "implementation": [
         "src/impreza-scene.ts",
@@ -595,7 +595,9 @@
         "src/content/motor-park.json",
         "scripts/vendor-motor-park.mjs",
         "scripts/motor-park-dbo.mjs",
-        "src/garage-records.ts"
+        "src/garage-records.ts",
+        "src/garage-duel.ts",
+        "src/garage-driver.ts"
       ],
       "destinations": [
         {
@@ -611,7 +613,8 @@
         "scripts/smoke-archive-courses.mjs",
         "scripts/smoke-motor-park.mjs",
         "test/motor-park.test.mjs",
-        "scripts/smoke-motor-rally.mjs"
+        "scripts/smoke-motor-rally.mjs",
+        "scripts/smoke-garage-duel.mjs"
       ]
     },
     {
@@ -2416,13 +2419,15 @@
         "datedFinding": "Driveable; nose/throttle/undercarriage corrected; handling/material groups/UI remain"
       },
       "disposition": "mapped-current",
-      "current": "La Galerie présente la Piste Ovale TVM avec son groupe MGR4 vert à l’échelle 1:29. Les mondes CarScene d’Impreza sont accessibles dans leur visite dédiée. Le Garage propose le tour chronométré à mi-échelle sur les 236 triangles avec dix portiques et un record local.",
+      "current": "La Galerie présente la Piste Ovale TVM avec son groupe MGR4 vert à l’échelle 1:29. Les mondes CarScene d’Impreza sont accessibles dans leur visite dédiée. Le Garage propose le tour chronométré à mi-échelle sur les 236 triangles avec dix portiques et un record local. Le duel Web oppose deux Impreza physiques sur dix portes avec des passages indépendants et un départ décalé de trois secondes.",
       "remaining": "La course reprend un essai du prototype Web. Les deux CarScene utilisent leurs reliefs propres. La restitution de la physique native des voitures demeure ouverte.",
       "implementation": [
         "src/archive-vehicles-scene.ts",
         "src/impreza-scene.ts",
         "src/racinx-oval.ts",
-        "public/assets/vehicles/archive-piste-ovale-native.json"
+        "public/assets/vehicles/archive-piste-ovale-native.json",
+        "src/garage-duel.ts",
+        "src/garage-driver.ts"
       ],
       "destinations": [
         {
@@ -2444,7 +2449,9 @@
         "scripts/smoke-impreza.mjs",
         "scripts/smoke-archive-courses.mjs",
         "scripts/smoke-vehicles.mjs",
-        "scripts/vendor-piste-ovale.mjs"
+        "scripts/vendor-piste-ovale.mjs",
+        "scripts/smoke-garage-duel.mjs",
+        "test/motor-park.test.mjs"
       ]
     },
     {

@@ -26,8 +26,8 @@ function axles(car: ParkVehicle) {
   return [front, rear].flatMap(z => [-halfTrack, halfTrack].map(x => ({ part: "tire", offset: [x, y, z] })));
 }
 
-function assemble(source: ImprezaSource, car: ParkVehicle, x: number, z: number, player: boolean, ground = 0): Entity[] {
-  const id = player ? IMPREZA_PLAYER : "park-" + car;
+export function assembleParkCar(source: ImprezaSource, car: ParkVehicle, x: number, z: number, player: boolean, ground = 0, driverId = IMPREZA_PLAYER): Entity[] {
+  const id = player ? driverId : "park-" + car;
   const tires = axles(car);
   const radius = car === "primera" ? .2943 : car === "gt4" ? .33 : .497;
   const position: ImprezaVector = [x, ground + radius - tires[0].offset[1] + (player ? .24 : 0), z];
@@ -117,8 +117,8 @@ export function buildMotorPark(source: ImprezaSource, world: ParkWorld, vehicle:
     };
   });
   const other = (Object.keys(vehicles) as ParkVehicle[]).filter(car => car !== vehicle);
-  const driver = rally && ramps ? assemble(source,vehicle,5,-22,true,-7.93) :
-    assemble(source,vehicle,ramps ? 5 : 0,ramps ? 16 : 0,true);
+  const driver = rally && ramps ? assembleParkCar(source,vehicle,5,-22,true,-7.93) :
+    assembleParkCar(source,vehicle,ramps ? 5 : 0,ramps ? 16 : 0,true);
   const scene: AgentWorldDefinition = {
     schema: "graphysx.agent-world/v2", id: parkId(world,vehicle,rally),
     label: vehicles[vehicle] + (ramps ? " · Les tremplins" : " · La vallée") + (rally ? " · Contre-la-montre" : ""),
@@ -133,7 +133,7 @@ export function buildMotorPark(source: ImprezaSource, world: ParkWorld, vehicle:
       {id:"park-fill",type:"ambient-light",intensity:.75,material:{color:"#d9ecff"}},
       ...surfaces,
       ...driver,
-      ...other.flatMap((car,i) => assemble(source,car,(ramps ? -5 : rally ? 7 : -9) + 4*i,ramps ? 25 : rally ? 4 : 9,false)),
+      ...other.flatMap((car,i) => assembleParkCar(source,car,(ramps ? -5 : rally ? 7 : -9) + 4*i,ramps ? 25 : rally ? 4 : 9,false)),
     ],
   };
   if (rally) addCourse(scene,world,driver[0].transform!.position!);

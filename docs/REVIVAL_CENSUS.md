@@ -187,15 +187,15 @@ Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), 
 
 Source : 3. Implemented legacy scene classes and modes, ligne 74 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D. Les commandes donnent priorité à ↑ et ← et reprennent le frein arrière Ctrl droit d’Atmel. Dans le dépôt, quatre autres véhicules roulent sur les cinq modules et le terrain de terrain.dbo ou sur le relief OBJ seul. Les 661 triangles de FreeCar correspondent à la Primera. Le Garage propose aussi le tour chronométré sur la Piste Ovale du prototype Web. Sur les tremplins et dans la vallée, la balade libre côtoie deux contre-la-montre Web avec six et onze portes, huit records locaux et reprise des parcours dans le Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D. Les commandes donnent priorité à ↑ et ← et reprennent le frein arrière Ctrl droit d’Atmel. Dans le dépôt, quatre autres véhicules roulent sur les cinq modules et le terrain de terrain.dbo ou sur le relief OBJ seul. Les 661 triangles de FreeCar correspondent à la Primera. Le Garage propose aussi le tour chronométré sur la Piste Ovale du prototype Web. Sur les tremplins et dans la vallée, la balade libre côtoie deux contre-la-montre Web avec six et onze portes, huit records locaux et reprise des parcours dans le Studio. Les duels Web sur ces trois parcours ajoutent un rival sur quatre roues, le suivi des portes par voiture et des records de victoire séparés.
 
 - Accueil → Archives → Impreza → Atmel, RacinX, Les tremplins, La vallée ou Piste Ovale → Studio — [?app=impreza](https://graphysx.specialblend.ca/?app=impreza) ; [branchement](../src/main.ts).
 
 À poursuivre : Le réglage du solveur et des pneus reste adapté à Rapier. InitSound est un stub dans les sources retrouvées. Le lancement historique du DBO et des quatre véhicules du dépôt reste à établir. Leur conduite est une adaptation Web. Le réseau reste incomplet.
 
-Implémentation / données : [src/impreza-scene.ts](../src/impreza-scene.ts), [src/racinx-oval.ts](../src/racinx-oval.ts), [src/impreza-app.ts](../src/impreza-app.ts), [src/motor-park.ts](../src/motor-park.ts), [src/content/motor-park.json](../src/content/motor-park.json), [scripts/vendor-motor-park.mjs](../scripts/vendor-motor-park.mjs), [scripts/motor-park-dbo.mjs](../scripts/motor-park-dbo.mjs), [src/garage-records.ts](../src/garage-records.ts).
+Implémentation / données : [src/impreza-scene.ts](../src/impreza-scene.ts), [src/racinx-oval.ts](../src/racinx-oval.ts), [src/impreza-app.ts](../src/impreza-app.ts), [src/motor-park.ts](../src/motor-park.ts), [src/content/motor-park.json](../src/content/motor-park.json), [scripts/vendor-motor-park.mjs](../scripts/vendor-motor-park.mjs), [scripts/motor-park-dbo.mjs](../scripts/motor-park-dbo.mjs), [src/garage-records.ts](../src/garage-records.ts), [src/garage-duel.ts](../src/garage-duel.ts), [src/garage-driver.ts](../src/garage-driver.ts).
 
-Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs), [smoke-archive-courses.mjs](../scripts/smoke-archive-courses.mjs), [smoke-motor-park.mjs](../scripts/smoke-motor-park.mjs), [motor-park.test.mjs](../test/motor-park.test.mjs), [smoke-motor-rally.mjs](../scripts/smoke-motor-rally.mjs).
+Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs), [smoke-archive-courses.mjs](../scripts/smoke-archive-courses.mjs), [smoke-motor-park.mjs](../scripts/smoke-motor-park.mjs), [motor-park.test.mjs](../test/motor-park.test.mjs), [smoke-motor-rally.mjs](../scripts/smoke-motor-rally.mjs), [smoke-garage-duel.mjs](../scripts/smoke-garage-duel.mjs).
 
 <a id="archive-census-13"></a>
 ## 13. Skybox Selector
@@ -807,16 +807,16 @@ Contrôles liés : [smoke-revival-dominus.mjs](../scripts/smoke-revival-dominus.
 
 Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 167 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La Galerie présente la Piste Ovale TVM avec son groupe MGR4 vert à l’échelle 1:29. Les mondes CarScene d’Impreza sont accessibles dans leur visite dédiée. Le Garage propose le tour chronométré à mi-échelle sur les 236 triangles avec dix portiques et un record local.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La Galerie présente la Piste Ovale TVM avec son groupe MGR4 vert à l’échelle 1:29. Les mondes CarScene d’Impreza sont accessibles dans leur visite dédiée. Le Garage propose le tour chronométré à mi-échelle sur les 236 triangles avec dix portiques et un record local. Le duel Web oppose deux Impreza physiques sur dix portes avec des passages indépendants et un départ décalé de trois secondes.
 
 - Accueil → Archives — `archive-garage` ; [branchement](../src/main.ts).
 - Archives → Impreza → Piste Ovale → Studio — [?app=impreza](https://graphysx.specialblend.ca/?app=impreza) ; [branchement](../src/main.ts).
 
 À poursuivre : La course reprend un essai du prototype Web. Les deux CarScene utilisent leurs reliefs propres. La restitution de la physique native des voitures demeure ouverte.
 
-Implémentation / données : [src/archive-vehicles-scene.ts](../src/archive-vehicles-scene.ts), [src/impreza-scene.ts](../src/impreza-scene.ts), [src/racinx-oval.ts](../src/racinx-oval.ts), [public/assets/vehicles/archive-piste-ovale-native.json](../public/assets/vehicles/archive-piste-ovale-native.json).
+Implémentation / données : [src/archive-vehicles-scene.ts](../src/archive-vehicles-scene.ts), [src/impreza-scene.ts](../src/impreza-scene.ts), [src/racinx-oval.ts](../src/racinx-oval.ts), [public/assets/vehicles/archive-piste-ovale-native.json](../public/assets/vehicles/archive-piste-ovale-native.json), [src/garage-duel.ts](../src/garage-duel.ts), [src/garage-driver.ts](../src/garage-driver.ts).
 
-Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs), [smoke-archive-courses.mjs](../scripts/smoke-archive-courses.mjs), [smoke-vehicles.mjs](../scripts/smoke-vehicles.mjs), [vendor-piste-ovale.mjs](../scripts/vendor-piste-ovale.mjs).
+Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs), [smoke-archive-courses.mjs](../scripts/smoke-archive-courses.mjs), [smoke-vehicles.mjs](../scripts/smoke-vehicles.mjs), [vendor-piste-ovale.mjs](../scripts/vendor-piste-ovale.mjs), [smoke-garage-duel.mjs](../scripts/smoke-garage-duel.mjs), [motor-park.test.mjs](../test/motor-park.test.mjs).
 
 <a id="archive-census-53"></a>
 ## 53. ZombieKiller

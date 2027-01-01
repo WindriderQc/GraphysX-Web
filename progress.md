@@ -6111,3 +6111,11 @@ Original prompt: Continue avec les prochains gros morceaux jouables du backlog, 
 
 - Added Web slalom and ridge races over the garage DBO and RecTrack5. Keep the five earlier choices, source workbench, scene format and best-time key. The ridge follows the raised band in the centre of the DDS.
 - Verified all ordered gates with digital turns and climbs, three-axis touch, best times, UI edits, export and both cold Studio replays. The terrain is visual scenery. Gates use the existing flight probe. Historical layouts, aerodynamics and human handling assessment remain open.
+
+## Garage duels
+
+Original prompt: Continue avec les prochains gros morceaux jouables du backlog, jusqu’en production. On garde le fignolage et les connexions série pour la fin!
+
+- Added rival races on the oval, ramps and valley. Reused dynamic vehicle rigs and multi-subject standings. Kept the historic Atmel and RacinX compositions separate from this Web driver.
+- Tested wins with all nine player combinations. The early 1.2 s stagger let the truck and the GT4 tangle on the climb. A three-second head start leaves room to settle and drive. Both cars can still collide or miss the jump.
+- Verified wins and losses, touch, garage records, Studio save, export, cold two-car crossings and import. Driver tuning and physical device trials remain open.

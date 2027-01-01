@@ -12,7 +12,13 @@ body.gx-impreza-active .gx-display-settings{display:none!important}
 
 .gx-impreza-worlds [data-impreza-world=oval]{grid-column:1/-1;min-height:auto}
 
-.gx-park-mode:not([hidden]){display:grid;grid-template-columns:2fr 3fr;gap:6px;margin-top:10px;font-size:13px}
-.gx-park-mode button{padding:6px}
+.gx-park-mode:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;font-size:13px}
+.gx-park-mode button{padding:6px;min-height:42px}
 .gx-park-mode [aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:#30432c}
 .gx-impreza-dashboard p[data-impreza-drive-status]{color:var(--accent);font-variant-numeric:tabular-nums;font-size:13px}
+
+.gx-park-mode:has([hidden]):not([hidden]){grid-template-columns:1fr 1fr}
+.gx-duel-board{position:absolute;top:80px;left:50%;transform:translateX(-50%);display:flex;gap:2px;white-space:nowrap;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.gx-duel-board span{padding:10px 18px;background:#10231ef5;border-bottom:3px solid var(--accent);border-radius:8px 2px 2px 8px;color:var(--accent)}
+.gx-duel-board [data-duel-rival]{color:#ffc0a7;border-color:#ff673d;border-radius:2px 8px 8px 2px}
+@media(max-width:740px){.gx-duel-board{top:58px;font-size:12px}}
