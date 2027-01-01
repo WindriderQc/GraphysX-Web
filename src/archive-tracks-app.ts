@@ -4,7 +4,7 @@ import type { AgentWorldVector3 } from "./agent-world-runtime";
 import type { ArchiveRevivalApplication } from "./archive-revival-app";
 import { ATMEL_MARKERS, buildBallzTracks, trackViewCommands, TRACKS_SOURCE_URL, TRACKS_WORLD_ID, type TrackSource, type TrackView } from "./archive-ballz-tracks-scene";
 import { buildLegacyBallzHost, buildRacinxPhysics, isLegacyHostTrack } from "./archive-legacy-ballz-hosts";
-import { buildDescent, descentLabel, nextDescent } from "./ballz-descents";
+import { buildDescent, descentLabel, descentOrder, nextDescent } from "./ballz-descents";
 import "./archive-revival.css";
 const vec = (v: Vector3) => v.toArray() as AgentWorldVector3;
 
@@ -26,12 +26,12 @@ export function mountArchiveTracks(root: HTMLElement, host: PlatformHost, onHome
   document.title = "BallZ · pistes retrouvées · GraphysX"; host.setOrbitEnabled(true); host.cancelCameraMove();
   const surface = document.createElement("div"); surface.className = "gx-revival";
   surface.innerHTML = `<header class="gx-revival-header"><button type="button" data-tracks-home>← Accueil</button><span>Archives / Pistes BallZ</span><button type="button" data-tracks-studio>Ouvrir dans le Studio ↗</button></header>
-    <section class="gx-revival-card" aria-labelledby="tracks-title"><p class="gx-revival-eyebrow">MODÈLES ET COMPOSITIONS D’ORIGINE</p><h1 id="tracks-title">Les pistes BallZ</h1><p class="gx-revival-lead">Huit maquettes retrouvées, dont Level 1 de BallZ2015. Compare les deux Slide 1 ou choisis Level.Slides, Level.Steps ou une des deux Slide Bump pour jouer.</p>
+    <section class="gx-revival-card" aria-labelledby="tracks-title"><p class="gx-revival-eyebrow">MODÈLES ET COMPOSITIONS D’ORIGINE</p><h1 id="tracks-title">Les pistes BallZ</h1><p class="gx-revival-lead">Neuf tracés jouables. Choisis une descente ou commence la série par les terrasses.</p>
     <label class="gx-revival-model-picker">Choisir une maquette<select data-tracks-select aria-label="Maquette BallZ"></select></label>
-    <button type="button" data-descent-first hidden>Découvrir les quatre descentes ↗</button>
+    <button type="button" data-descent-first hidden>Voir le départ de la série ↗</button>
     <div data-descent-row hidden>
       <div class="gx-revival-actions"><button type="button" data-descent-play></button></div>
-      <p class="gx-revival-status">Défi Web · prends les trois anneaux et franchis la porte turquoise. ↑ avance, ↓ freine, ← → dirigent.</p>
+      <p class="gx-revival-status">Défi Web · trois anneaux puis la cible turquoise. ↑ avance, ↓ freine, ← → dirigent.</p>
     </div>
     <div class="gx-revival-views"><button type="button" data-tracks-source>Vue source</button><button type="button" data-tracks-compare>Comparer Slide 1</button><button type="button" data-tracks-markers>Repères Atmel</button></div>
     <div class="gx-revival-actions" data-tracks-host-row hidden><button type="button" data-tracks-host>Assemblage d’époque ↗ Studio</button><button type="button" data-tracks-physics hidden>Banc physique ↗ Studio</button></div>
@@ -143,7 +143,7 @@ export function mountArchiveTracks(root: HTMLElement, host: PlatformHost, onHome
     el<HTMLButtonElement>("[data-tracks-physics]").disabled = disabled;
     const label = descentLabel(selected);
     el<HTMLButtonElement>("[data-descent-first]").disabled = disabled;
-    el<HTMLButtonElement>("[data-descent-first]").hidden = disabled || view !== "source" || Boolean(label);
+    el<HTMLButtonElement>("[data-descent-first]").hidden = disabled || view !== "source" || selected === "level-slides";
     el<HTMLElement>("[data-descent-row]").hidden = view !== "source" || !label;
     const launch = el<HTMLButtonElement>("[data-descent-play]");
     launch.disabled = disabled || !label;
@@ -301,7 +301,13 @@ export function mountArchiveTracks(root: HTMLElement, host: PlatformHost, onHome
     if (requestedTrack && [...data.ids, "slide1-stockroom-revision"].includes(requestedTrack)) selected = requestedTrack;
     creating = true; let result; try { result = api.create(buildBallzTracks(data, selected)); } finally { creating = false; }
     if (!result.ok) throw Error(result.error); loaded = true; host.applyEnvironment(); api.pause(true);
-    for (const id of [...data.ids, "slide1-stockroom-revision"]) { const m = data.models.find(m => m.id === id)!; const option = document.createElement("option"); option.value = id; option.textContent = m.label; select.append(option); }
+    for (const [index, id] of descentOrder.entries()) {
+      const model = data.models.find(m => m.id === id)!;
+      const option = document.createElement("option");
+      option.value = id;
+      option.textContent = (index + 1) + " · " + descentLabel(id) + " — " + model.label;
+      select.append(option);
+    }
     const list = el<HTMLElement>("[data-tracks-evidence-list]");
     for (const [label, lines] of [["Retrouvé", data.evidence.faithful], ["Adapté", data.evidence.adapted], ["Recherche ouverte", data.evidence.unestablished]] as const) { const title = document.createElement("strong"), ul = document.createElement("ul"); title.textContent = label; for (const line of lines) { const li = document.createElement("li"); li.textContent = line; ul.append(li); } list.append(title, ul); }
     render();

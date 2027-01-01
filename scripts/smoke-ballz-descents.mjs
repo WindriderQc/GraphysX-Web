@@ -30,7 +30,8 @@ const step = async seconds => {
   }, seconds);
   await drawStudio(page);
 };
-const routes = ["level-slides","slide-bump","level-steps","slide-bump-gridtex"];
+const routes = ["level-slides","slide-bump","level-steps","slide-bump-gridtex",
+    "slide1-atmel-active","ballz-track1","slide1-stockroom-revision","slide1a-legacy-active","level1-ballz2015"];
 async function start(id) {
   await page.waitForFunction(id => {
     const app = JSON.parse(window.render_game_to_text?.() ?? "{}").application;
@@ -43,14 +44,32 @@ const snapshot = () => page.evaluate(() => {
   return { world:a.state().world.id, phase:run.phase, collected:run.collected, seconds:run.elapsedSeconds,
     position:a.query({ids:["runner"]})[0].position, hud:document.querySelector(".gx-bz-status")?.textContent };
 });
+const controls = {
+  "level-steps": [[6],[1,"ArrowRight"]],
+  "slide-bump-gridtex": [[.16,"ArrowLeft"],[.65],[.65,"ArrowRight"],[.8],[.85,"ArrowLeft"],[1],[.36,"ArrowRight"]],
+  "ballz-track1": [[3.75]],
+  "slide1-stockroom-revision": [[2.6],[.65,"ArrowLeft"],[2.7]],
+  "slide1a-legacy-active": [[1.45],[.4,"ArrowRight"],[1.55],[.42,"ArrowRight"]],
+  "level1-ballz2015": [[6.1],[1,"ArrowRight"]],
+};
 async function drive(id) {
-  const pulses = id === routes[2] ? [[6],[1,"ArrowRight"]] : id === routes[3] ?
-    [[.16,"ArrowLeft"],[.65],[.65,"ArrowRight"],[.8],[.85,"ArrowLeft"],[1],[.36,"ArrowRight"]] : [];
+  const pulses = controls[id] ?? [];
   await page.keyboard.down("ArrowUp");
   for (const [seconds,key] of pulses) {
     if (key) await page.keyboard.down(key);
     await step(seconds);
     if (key) await page.keyboard.up(key);
+  }
+  if (id === "ballz-track1") {
+    const {position:[x,y,z]} = await snapshot();
+    assert.ok(Math.abs(x-2.2)<1 && y<38 && y>25 && Math.abs(z)<9);
+  }
+  if (pulses.length) {
+    const taken = (await snapshot()).collected.length;
+    const expected = taken === 3 ? (id === "slide1-stockroom-revision" ? "Puits ouvert" : "Porte ouverte")
+      : taken+" / 3 anneaux";
+    await page.waitForFunction(text => document.querySelector(".gx-bz-status")?.textContent.startsWith(text),expected);
+    await shot(id+"-turn");
   }
   await page.evaluate(() => {
     const a = window.__GRAPHYSX__;
@@ -65,6 +84,10 @@ async function drive(id) {
   console.log(id, JSON.stringify(result));
   assert.equal(result.phase,"complete");
   assert.equal(result.collected.length,3);
+  if (id === "slide1-stockroom-revision") {
+    const [x,y,z] = result.position;
+    assert.ok(y<1 && Math.hypot(x+17.9,z+23.6)<4.6,JSON.stringify(result));
+  }
   assert.equal(result.world,"descent-"+id);
   await page.locator(".gx-bz-win").waitFor();
   result.hud = await page.locator(".gx-bz-win-sub").innerText();
@@ -72,6 +95,36 @@ async function drive(id) {
   result.best = await page.locator(".gx-bz-win-stat-value").last().innerText();
   assert.match(result.best,/s/);
   return result;
+}
+async function coldReplay(id) {
+  await page.selectOption("[data-tracks-select]",id);
+  await page.click("[data-descent-play]");
+  await start(id);
+  await page.keyboard.down("ArrowUp");
+  await step(1.2);
+  await page.keyboard.up("ArrowUp");
+  assert.equal((await snapshot()).collected.length,1);
+  await page.click("[data-gx-source-studio]");
+  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  await selectStudioObject(page,"slope");
+  const name = page.getByLabel("Nom de l’objet",{exact:true});
+  await name.fill("Ma descente");
+  await name.press("Tab");
+  const saved = await sceneDocument(page);
+  assert.equal(saved.entities.find(e=>e.id==="slope").label,"Ma descente");
+  assert.equal(saved.entities.filter(e=>e.id.startsWith("hoop-") && e.visible!==false).length,3);
+  await namedSave(page,id+" · Essai");
+  const url = page.url();
+  await context.close();
+  await open();
+  await page.goto(url);
+  await page.waitForFunction(id=>window.__GRAPHYSX__?.exportDocument()?.id==="descent-"+id &&
+    window.__GRAPHYSX__.query({ids:["slope"]})[0]?.physics?.collider.effective==="trimesh",id);
+  assert.deepEqual(canonicalScene(await sceneDocument(page)),canonicalScene(saved));
+  await page.click("[data-studio-action=test]");
+  await freeze();
+  proof["cold-"+id] = await drive(id);
+  await shot("cold-"+id);
 }
 try {
   await open();
@@ -84,7 +137,13 @@ try {
     proof[id] = await drive(id);
     assert.match(proof[id].best,/first clear/);
   }
+  assert.equal(await page.locator("[data-ng-next]").count(),0);
   await shot("finish");
+  await page.locator(".gx-bz-win-actions").getByText("← Pistes",{exact:true}).click();
+  await page.selectOption("[data-tracks-select]",routes[3]);
+  await page.click("[data-descent-play]");
+  await start(routes[3]);
+  await drive(routes[3]);
   await page.click(".gx-bz-win-again");
   await start(routes[3]);
   assert.equal((await snapshot()).collected.length,0);
@@ -114,37 +173,17 @@ try {
   await page.click(".gx-bz-exit");
   await page.locator("[data-descent-play]:enabled").waitFor();
   await page.setViewportSize({width:1280,height:800});
-  await page.selectOption("[data-tracks-select]",routes[0]);
-  await page.click("[data-descent-play]");
-  await start(routes[0]);
-  await page.keyboard.down("ArrowUp");
-  await step(1);
-  await page.keyboard.up("ArrowUp");
-  assert.equal((await snapshot()).collected.length,1);
-  await page.click("[data-gx-source-studio]");
-  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
-  await selectStudioObject(page,"slope");
-  const name = page.getByLabel("Nom de l’objet",{exact:true});
-  await name.fill("Ma descente");
-  await name.press("Tab");
-  const saved = await sceneDocument(page);
-  assert.equal(saved.entities.find(e=>e.id==="slope").label,"Ma descente");
-  assert.equal(saved.entities.filter(e=>e.id.startsWith("hoop-") && e.visible!==false).length,3);
-  await namedSave(page,"Terrasses · Essai");
-  const url = page.url();
-  await context.close();
-  await open();
-  await page.goto(url);
-  await page.waitForFunction(()=>window.__GRAPHYSX__?.exportDocument()?.id==="descent-level-slides" &&
-    window.__GRAPHYSX__.query({ids:["slope"]})[0]?.physics?.collider.effective==="trimesh");
-  assert.deepEqual(canonicalScene(await sceneDocument(page)),canonicalScene(saved));
-  await page.click("[data-studio-action=test]");
-  await freeze();
-  proof.cold = await drive(routes[0]);
-  await shot("cold");
+  await coldReplay(routes[0]);
+  await page.goto(new URL("?app=tracks&intro=0&track=slide1-stockroom-revision",base).href);
+  await page.locator("[data-descent-play]:enabled").waitFor();
+  await page.setViewportSize({width:390,height:844});
+  await page.locator("[data-descent-play]").click({trial:true});
+  await shot("mobile-pit");
+  await page.setViewportSize({width:1280,height:800});
+  await coldReplay("slide1-stockroom-revision");
   assert.deepEqual(errors,[]);
   await fs.writeFile(path.join(output,"ballz-descents.json"),JSON.stringify({passed:true,...proof},null,2));
-  console.log("PASS four descents, restart, touch, records and cold Studio replay");
+  console.log("PASS nine descents, restart, touch, records and cold Studio replay");
 } catch (error) {
   console.error(JSON.stringify(proof));
   if (page && !page.isClosed()) await shot("failure").catch(()=>{});
