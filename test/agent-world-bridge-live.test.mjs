@@ -158,6 +158,30 @@ test("FlightX modern courses use real kinematic crossings and ordered shared rul
   }
 });
 
+test("FlightX air races keep the garage surfaces, altitudes and records separate from training", () => {
+  const data = JSON.parse(readFileSync(new URL("../public/assets/ports/impreza/manifest-v2.json",import.meta.url),"utf8"));
+  let raw = '{"pipe":19}';
+  const storage = { getItem: () => raw, setItem: (_, value) => { raw=value; } };
+  for (const [mode,count] of [["ramps",10],["ridge",13]]) {
+    const course = flightxCourses.buildFlightxCourse(mode,undefined,data);
+    validateStoredSceneDefinition(course);
+    const plane = course.entities.find(e => e.id === "flight-plane");
+    assert.deepEqual(plane.transform.position,course.rules.spawn.position);
+    assert.equal(plane.behaviors[0].yawRateDegrees,45);
+    assert.equal(course.entities.some(e => e.id==="flight-source-pipe" || e.steering),false);
+    const gates=course.entities.filter(e => e.tags?.includes("flightx-course-gate"));
+    assert.equal(gates.length,count);
+    assert.deepEqual(gates.map(e=>e.id),[...course.rules.checkpoints,course.rules.finish].map(g=>g.triggerId));
+    assert.ok(new Set(gates.map(e=>e.transform.position[1])).size>6);
+    if (mode==="ridge") {
+      assert.deepEqual(course.entities.find(e=>e.id==="impreza-terrain").terrain.heights,data.worlds.racinx.terrain.heights);
+    } else assert.equal(course.entities.filter(e=>e.tags?.includes("park-surface")).length,6);
+    assert.deepEqual(flightxCourses.buildFlightxCourse("gates",course),flightxCourses.buildFlightxCourse("gates"));
+    assert.equal(flightxRecords.saveFlightxBest(mode,count*3,{},storage).stored,true);
+  }
+  assert.deepEqual(flightxRecords.readFlightxBest(storage).best,{pipe:19,ramps:30,ridge:39});
+});
+
 test("Pipe Loop retains the prototype positions and optional level turns across scene storage", t => {
   const course = flightxCourses.buildFlightxCourse("pipe");
   const plane = course.entities.find(e => e.id === "flight-plane");

@@ -6103,3 +6103,10 @@ Original prompt: Continue avec les prochains gros morceaux jouables du backlog, 
 
 - Keep Unity Arena as the original no-script visit. Reuse its measured interior floor and mesh in two Web hunts. Preserve the crypt scene and give each mission its own rescue record.
 - The locked browser pilot finished both with live steering and shooting. A completed Studio hunt returns through the results screen. Compare imports in a paused editor so AI steering has not advanced. Both cold replays and touch runs passed.
+
+## FlightX cross-country courses
+
+Original prompt: Continue avec les prochains gros morceaux jouables du backlog, jusqu’en production. On garde le fignolage et les connexions série pour la fin!
+
+- Added Web slalom and ridge races over the garage DBO and RecTrack5. Keep the five earlier choices, source workbench, scene format and best-time key. The ridge follows the raised band in the centre of the DDS.
+- Verified all ordered gates with digital turns and climbs, three-axis touch, best times, UI edits, export and both cold Studio replays. The terrain is visual scenery. Gates use the existing flight probe. Historical layouts, aerodynamics and human handling assessment remain open.
