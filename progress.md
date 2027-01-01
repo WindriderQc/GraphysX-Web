@@ -6126,3 +6126,9 @@ Original prompt: Continue avec les prochains gros morceaux jouables du backlog, 
 - The three machines of `/station` stand on one spine, larger, with one pair of solar wings; each keeps its name, colour and shape.
 - The Coding Team's dock became a bridge one goes into, from the middle of the clock, in the Nocturnal Forge's metals, with a board at each place. It no longer hangs beside UGAlien.
 - Not tried in the headset: the walk down the bridge, and the picture rate inside it.
+
+## 2027-01-01 — Impact on the Alien table
+
+- Continued the playable backlog with three challenges from ArduinoGUI's physics intro. Serial connections and fine tuning stay deferred.
+- Kept the welcome separate. Reused the authored v2 bodies and timed each exit with multi-subject rules. Early Towers layouts won while idle. Damping the smaller falling pieces stopped every idle exit in all three runs.
+- Checked keyboard wins, touch combinations, retries and records. Edited each course, exported it and won again in Studio after restarting Chromium. The replay rebuilds the document so fallen cylinders recover their starting rotations.

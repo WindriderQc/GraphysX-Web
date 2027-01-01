@@ -1,0 +1,332 @@
+body:has(.gx-impact) .gx-display-settings {
+  display: none !important;
+}
+.gx-impact {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  font:
+    500 15px/1.35 system-ui,
+    sans-serif;
+  color: #f5faff;
+  --ice: #60f1ed;
+  --ember: #ff9861;
+}
+.gx-impact [hidden] {
+  display: none !important;
+}
+.gx-impact :is(button, details) {
+  pointer-events: auto;
+}
+.gx-impact button {
+  font: inherit;
+  font-weight: 650;
+  color: inherit;
+  background: #112638ed;
+  border: 1px solid #ffffff35;
+  border-radius: 12px;
+  padding: 10px 16px;
+  min-height: 44px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.gx-impact button:hover,
+.gx-impact button:focus-visible {
+  border-color: var(--ice);
+}
+.gx-impact button:active {
+  background: #265870;
+}
+.gx-impact button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.gx-impact header,
+.gx-impact nav,
+.gx-impact .ip-hud > div,
+.ip-pad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gx-impact header {
+  padding: 18px 22px;
+}
+.gx-impact :is(small, strong) {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--ice);
+  text-transform: uppercase;
+}
+.gx-impact i {
+  font-style: normal;
+  color: var(--ember);
+}
+.gx-impact section {
+  position: absolute;
+  padding: 24px;
+  border-radius: 22px;
+  border: 1px solid #4d7589;
+  background: linear-gradient(140deg, #122c41fa, #081624fa);
+  box-shadow: 0 16px 42px #0004;
+  pointer-events: auto;
+}
+.ip-menu {
+  left: 4%;
+  top: 53%;
+  transform: translateY(-50%);
+  width: min(340px, 35%);
+  max-height: calc(90% - 72px);
+  overflow: auto;
+  box-sizing: border-box;
+}
+.ip-menu h1,
+.ip-end h2 {
+  font: 850 clamp(40px, 5vw, 72px)/1 system-ui;
+  letter-spacing: -0.05em;
+  margin: 8px 0 18px;
+}
+.ip-menu h1 span {
+  color: var(--ember);
+}
+.ip-menu p,
+.ip-end p {
+  color: #c5d7e2;
+  margin: 12px 0;
+  line-height: 1.45;
+}
+.ip-menu nav {
+  flex-direction: column;
+}
+.ip-menu nav button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+.ip-menu nav button[aria-pressed="true"] {
+  background: #184455;
+  border-color: var(--ice);
+}
+.ip-menu nav span,
+.ip-menu b {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: var(--ice);
+}
+.gx-impact .ip-go {
+  display: block;
+  background: var(--ice);
+  color: #00272d;
+  width: 100%;
+  font-size: 18px;
+  padding: 13px;
+  margin-top: 16px;
+}
+.ip-menu details {
+  font-size: 13px;
+  color: #bbd1de;
+  margin-top: 12px;
+}
+.ip-menu summary {
+  cursor: pointer;
+}
+.gx-impact .ip-hud {
+  top: 76px;
+  left: 22px;
+  padding: 14px;
+  min-width: 246px;
+  font-variant-numeric: tabular-nums;
+}
+.ip-hud b {
+  font-size: 21px;
+}
+.ip-hud time {
+  color: var(--ember);
+}
+.ip-hud progress {
+  accent-color: var(--ice);
+  width: 100%;
+  height: 8px;
+  margin: 6px 0 10px;
+}
+.ip-hud button {
+  font-size: 13px;
+  padding: 6px 10px;
+  flex: 1;
+}
+.ip-pad {
+  position: absolute;
+  bottom: 22px;
+  left: 22px;
+  right: 22px;
+  align-items: flex-end;
+}
+.ip-pad nav {
+  display: grid;
+  grid-template-columns: repeat(3, 54px);
+  gap: 5px;
+}
+.ip-pad [data-dir="up"] {
+  grid-column: 2;
+}
+.ip-pad [data-dir="left"] {
+  grid-column: 1;
+}
+.ip-pad button {
+  height: 54px;
+  font-size: 22px;
+  padding: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ip-pad [data-ip-kick] {
+  background: var(--ember);
+  color: #2b1920;
+  border-radius: 50%;
+  height: 92px;
+  width: 92px;
+  font-size: 18px;
+}
+.gx-impact .ip-end {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  width: min(360px, 90%);
+  box-sizing: border-box;
+}
+.ip-end h2 {
+  font-size: 34px;
+}
+@media (max-width: 1000px) {
+  .gx-impact .ip-hud {
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 10px;
+  }
+  .gx-impact header strong {
+    display: none;
+  }
+}
+@media (max-width: 739px) {
+  .gx-impact header {
+    padding: 8px;
+  }
+  .gx-impact header button {
+    font-size: 13px;
+  }
+  .gx-impact .ip-menu {
+    top: auto;
+    bottom: 10px;
+    left: 3%;
+    transform: none;
+    width: 94%;
+    max-height: 57%;
+    padding: 15px;
+    font-size: 13px;
+  }
+  .ip-menu h1 {
+    font-size: 34px;
+    margin: 5px 0;
+  }
+  .ip-menu p {
+    margin: 7px 0;
+  }
+  .ip-menu nav {
+    gap: 4px;
+  }
+  .ip-menu nav button {
+    padding: 8px 12px;
+  }
+  .ip-menu .ip-go {
+    margin-top: 9px;
+    padding: 9px;
+  }
+  .ip-pad {
+    bottom: 12px;
+    left: 10px;
+    right: 10px;
+  }
+  .gx-impact .ip-hud {
+    top: 60px;
+  }
+  .ip-pad [data-ip-kick] {
+    width: 76px;
+    height: 76px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .gx-impact .ip-menu {
+    top: auto;
+    transform: none;
+    bottom: 8px;
+    width: 40%;
+    max-height: 80%;
+    left: 8px;
+    padding: 12px;
+    font-size: 13px;
+  }
+  .ip-menu h1,
+  .ip-menu small {
+    display: none;
+  }
+  .ip-menu p {
+    margin: 4px 0;
+  }
+  .ip-menu nav {
+    gap: 3px;
+  }
+  .ip-menu nav button {
+    padding: 4px 8px;
+  }
+  .ip-menu .ip-go {
+    margin-top: 5px;
+    padding: 6px;
+  }
+  .gx-impact .ip-hud {
+    left: 8px;
+    top: 62px;
+    transform: none;
+    min-width: 0;
+    padding: 6px;
+  }
+  .ip-hud button {
+    padding: 4px;
+    font-size: 11px;
+  }
+  .gx-impact .ip-end {
+    left: 67%;
+    width: 55%;
+    padding: 12px;
+  }
+  .ip-pad {
+    bottom: 8px;
+  }
+  .ip-pad button {
+    height: 44px;
+  }
+  .ip-pad nav {
+    grid-template-columns: repeat(3, 44px);
+  }
+}
+@media (max-height: 740px) and (orientation: portrait) {
+  .ip-menu small {
+    display: none;
+  }
+  .gx-impact .ip-menu {
+    padding: 10px;
+  }
+  .ip-menu h1 {
+    font-size: 29px;
+  }
+  .ip-menu p {
+    margin: 4px 0;
+  }
+}
