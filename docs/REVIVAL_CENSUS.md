@@ -202,15 +202,15 @@ Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs), [smoke-arc
 
 Source : 3. Implemented legacy scene classes and modes, ligne 75 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les cinq cubes sources, leurs panoramas et le clic/zoom sont accessibles depuis Archives et dans le Studio ; le ciel choisi est conservé dans le document et transmis explicitement au garage.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les cinq cubes sources, leurs panoramas et le clic/zoom sont accessibles depuis Archives et dans le Studio ; le ciel choisi est conservé dans le document et transmis explicitement au garage. La caméra s’approche du centre à la vitesse progressive mesurée dans TV3D et passe au panorama au contact de la boîte. CubXSolution cumule 0,1° par image.
 
 - Archives → Les cinq ciels → Studio — [?app=sky-selector](https://graphysx.specialblend.ca/?app=sky-selector) ; [branchement](../src/main.ts).
 
-À poursuivre : Comparer le timing et le rendu TV3D natifs. La durée de zoom, la balade à 6 degrés/s et le cadrage sont des adaptations ; Lost Valley conserve la correction des directions historiques.
+À poursuivre : Le cadrage initial, la cadence de référence de 60 images/s et le passage sans zoom en mode mouvement réduit sont adaptés au Web. Les faces de Lost Valley gardent la correction historique. Comparer le rendu des ciels.
 
-Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors-v2.json](../public/assets/ports/archive-selectors-v2.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md).
+Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors-v2.json](../public/assets/ports/archive-selectors-v2.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md), [src/tv3d-camera.ts](../src/tv3d-camera.ts).
 
-Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.mjs), [smoke-archive-selectors.mjs](../scripts/smoke-archive-selectors.mjs), [smoke-archive-selectors-lifecycle.mjs](../scripts/smoke-archive-selectors-lifecycle.mjs).
+Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.mjs), [smoke-archive-selectors.mjs](../scripts/smoke-archive-selectors.mjs), [smoke-archive-selectors-lifecycle.mjs](../scripts/smoke-archive-selectors-lifecycle.mjs), [probe-archive-host.cs](../scripts/probe-archive-host.cs), [tv3d-camera.json](../test/fixtures/revival/tv3d-camera.json).
 
 <a id="archive-census-14"></a>
 ## 14. Car Selector
@@ -262,15 +262,15 @@ Contrôles liés : [smoke-cubz-menu.mjs](../scripts/smoke-cubz-menu.mjs), [smoke
 
 Source : 3. Implemented legacy scene classes and modes, ligne 79 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas. Pipe Loop restitue les 14 portes du prototype Web. Le soleil de CubX ouvre le biplan dans le Studio avec la caméra de poursuite Atmel.
+**Aujourd’hui : destination actuelle, avec limites explicites.** FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas. Pipe Loop restitue les 14 portes du prototype Web. Le soleil de CubX ouvre le biplan dans le Studio avec la caméra de poursuite Atmel. À la vitesse 1000, TV3D rejoint le nouvel offset dès le premier appel sur les seize poses observées.
 
 - Accueil → Archives → FlightX — [?app=flightx](https://graphysx.specialblend.ca/?app=flightx) ; [branchement](../src/main.ts).
 
-À poursuivre : Tracés C++ non attestés, temporisation TV3D de la caméra, pilotage et réception humaine des modes.
+À poursuivre : Tracés C++ non attestés, pilotage et réception humaine des modes. Le cadrage mobile éloigne la caméra le long du même axe.
 
 Implémentation / données : [src/flightx-app.ts](../src/flightx-app.ts), [src/flightx-courses.ts](../src/flightx-courses.ts), [src/pipe-loop.ts](../src/pipe-loop.ts), [src/flightx-revival.ts](../src/flightx-revival.ts), [src/archive-workbench.ts](../src/archive-workbench.ts), [src/cubx-atmel-app.ts](../src/cubx-atmel-app.ts).
 
-Contrôles liés : [smoke-flightx.mjs](../scripts/smoke-flightx.mjs), [probe-flightx-tv3d.cs](../scripts/probe-flightx-tv3d.cs), [smoke-archive-courses.mjs](../scripts/smoke-archive-courses.mjs), [smoke-flightx-modes.mjs](../scripts/smoke-flightx-modes.mjs), [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [flightx-source.test.mjs](../test/flightx-source.test.mjs).
+Contrôles liés : [smoke-flightx.mjs](../scripts/smoke-flightx.mjs), [probe-flightx-tv3d.cs](../scripts/probe-flightx-tv3d.cs), [smoke-archive-courses.mjs](../scripts/smoke-archive-courses.mjs), [smoke-flightx-modes.mjs](../scripts/smoke-flightx-modes.mjs), [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [flightx-source.test.mjs](../test/flightx-source.test.mjs), [probe-archive-host.cs](../scripts/probe-archive-host.cs), [tv3d-camera.json](../test/fixtures/revival/tv3d-camera.json).
 
 <a id="archive-census-18"></a>
 ## 18. Notes Manager
@@ -293,15 +293,15 @@ Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mj
 
 Source : 3. Implemented legacy scene classes and modes, ligne 81 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel reprend les six délais, l’orbite caméra autour de la machine et le réveil sur mouvement. La rotation des cubes reste indépendante. La rotation d’attente reprend les 20°/s par axe et les poses du calcul yaw/pitch/roll TV3D. La caméra conserve sa vitesse Web de 5°/s.
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel reprend les six délais, la pose fixe à 5° mesurée dans TV3D et le réveil sur mouvement. La balade Web à 5°/s est optionnelle. La rotation indépendante des cubes reprend les 20°/s par axe et le calcul yaw/pitch/roll TV3D.
 
 - Archives → CubZ → accueil Atmel → Économiseur — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
 
-À poursuivre : La sonde Direct3D9 échoue à l’initialisation. Mesurer RotateAroundMesh et rechercher une liaison de CubXScreensaver.tva à ce constructeur.
+À poursuivre : Rechercher une liaison de CubXScreensaver.tva à ce constructeur. Le cadrage Web décale ensemble l’œil et la cible pour dégager le panneau.
 
-Implémentation / données : [src/cubx-atmel-scene.ts](../src/cubx-atmel-scene.ts), [src/cubx-atmel-app.ts](../src/cubx-atmel-app.ts).
+Implémentation / données : [src/cubx-atmel-scene.ts](../src/cubx-atmel-scene.ts), [src/cubx-atmel-app.ts](../src/cubx-atmel-app.ts), [src/tv3d-camera.ts](../src/tv3d-camera.ts).
 
-Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [audit-atmel-welcome.mjs](../scripts/audit-atmel-welcome.mjs), [cubx-atmel.test.mjs](../test/cubx-atmel.test.mjs), [probe-flightx-tv3d.cs](../scripts/probe-flightx-tv3d.cs).
+Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [audit-atmel-welcome.mjs](../scripts/audit-atmel-welcome.mjs), [cubx-atmel.test.mjs](../test/cubx-atmel.test.mjs), [probe-flightx-tv3d.cs](../scripts/probe-flightx-tv3d.cs), [probe-archive-host.cs](../scripts/probe-archive-host.cs), [tv3d-camera.json](../test/fixtures/revival/tv3d-camera.json).
 
 <a id="archive-census-20"></a>
 ## 20. Input & Device Lab

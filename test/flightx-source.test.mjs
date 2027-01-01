@@ -89,6 +89,21 @@ test("full native FlightX meshes, all 51 surface groups and six original BMPs re
   }
 });
 
+test("Atmel speed 1000 tracks the plane immediately at both measured render rates", async () => {
+  const { FLIGHTX_CHASE } = await importBrowserModule(new URL("../src/flightx-revival.ts", import.meta.url));
+  const { traces } = JSON.parse(readFileSync(new URL("./fixtures/revival/tv3d-camera.json", import.meta.url)));
+  const flights = traces.filter(trace => trace.mode === "atmel-flight");
+  assert.equal(flights.length, 2);
+  for (const trace of flights) {
+    for (const [frame, yaw, x, y, z, tx, ty, tz] of trace.poses) {
+      const plane = new Vector3(frame * .1, .5, -frame * 1.2);
+      const eye = new Vector3(...FLIGHTX_CHASE).applyAxisAngle(new Vector3(0, 1, 0), -yaw * Math.PI / 180).add(plane);
+      assert.ok(eye.distanceTo(new Vector3(x, y, -z).multiplyScalar(.01)) < .00001);
+      assert.ok(plane.distanceTo(new Vector3(tx, ty, -tz).multiplyScalar(.01)) < .00001);
+    }
+  }
+});
+
 test("TV3D combined pitch and bank use both pre-turn axes and the source degree conversion", async () => {
   const { stepFlight } = await importBrowserModule(new URL("../src/agent-world-motion.ts", import.meta.url));
   const { buildRecoveredFlightX, FLIGHTX_CHASE } = await importBrowserModule(new URL("../src/flightx-revival.ts", import.meta.url));

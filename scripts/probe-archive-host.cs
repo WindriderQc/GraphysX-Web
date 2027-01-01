@@ -224,6 +224,98 @@ internal static class ArchiveHostProbe {
         }
     }
 
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate IntPtr GetPointer(IntPtr instance);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate void RotateMesh(IntPtr camera, IntPtr mesh, [MarshalAs(UnmanagedType.I1)] bool add, float angle, float distance, float height);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate float Timer(IntPtr engine);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate int Clear(IntPtr engine, [MarshalAs(UnmanagedType.I1)] bool depthOnly);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate int Present(IntPtr engine);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate int CreateBox(IntPtr mesh, float x, float y, float z, [MarshalAs(UnmanagedType.I1)] bool center);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate void Chase(IntPtr camera, IntPtr mesh, ref Point offset, ref Point aim, float speed,
+        [MarshalAs(UnmanagedType.I1)] bool progressive, float maximum, float minimum,
+        [MarshalAs(UnmanagedType.I1)] bool clock, [MarshalAs(UnmanagedType.I1)] bool lockUp);
+
+    private static void CameraProbe(IntPtr engine, IntPtr scene, string mode, int delay) {
+        var camera = Import<GetPointer>("?GetCamera@CTVScene@@QAEPAVCTVCamera@@XZ")(scene);
+        var position = Import<ReadPose>("?GetPosition@CTVCamera@@QAE?AUcTV_3DVECTOR@@XZ");
+        var target = Import<ReadPose>("?GetLookAt@CTVCamera@@QAE?AUcTV_3DVECTOR@@XZ");
+        var set = Import<Pose>("?SetPosition@CTVCamera@@QAEXMMM@Z");
+        var aim = Import<Pose>("?SetLookAt@CTVCamera@@QAEXMMM@Z");
+        var move = Import<RotateMesh>("?RotateAroundMesh@CTVCamera@@QAEXPAVCTVMesh@@_NMMM@Z");
+        var chase = Import<Chase>("?ChaseCamera@CTVCamera@@QAEXPAVCTVMesh@@PAUcTV_3DVECTOR@@1M_NMM22@Z");
+        var clear = Import<Clear>("?Clear@CTVEngine@@QAEH_N@Z");
+        var present = Import<Present>("?RenderToScreen@CTVEngine@@QAEHXZ");
+        var elapsed = Import<Timer>("?TimeElapsed@CTVEngine@@QAEMXZ");
+        var mesh = MeshBuilder(scene, "CameraAim");
+
+        var place = Import<Pose>("?SetPosition@CTVMesh@@QAEXMMM@Z");
+        bool movingSky = mode == "sky-tour";
+        bool cubx = mode == "cubx-camera";
+        bool zoom = mode == "sky-zoom";
+        bool flight = mode == "atmel-flight";
+        if (flight) {
+            if (!Import<LoadActor>("?LoadTVM@CTVMesh@@QAE_NPBD_N1@Z")(mesh, "Airplane.tvm", false, false)) throw new InvalidOperationException("Missing FlightX mesh.");
+            set(camera, 400, 250, -2000);
+            aim(camera, 0, 200, 0);
+        } else if (cubx) {
+            if (!Import<LoadActor>("?LoadTVM@CTVMesh@@QAE_NPBD_N1@Z")(mesh, "CubXMesh.tvm", false, false)) throw new InvalidOperationException("Missing CubX mesh.");
+            place(mesh, -400, 500, 0);
+            set(camera, 400, 250, -2000);
+            aim(camera, 0, 200, 0);
+        } else if (zoom) {
+            Import<CreateBox>("?CreateBox@CTVMesh@@QAEHMMM_N@Z")(mesh, 50, 50, 50, false);
+            place(mesh, 125, 0, 0);
+            set(camera, 150, 200, 500);
+            aim(camera, 0, 0, 0);
+        } else {
+            Import<CreateBox>("?CreateBox@CTVMesh@@QAEHMMM_N@Z")(mesh, 10, 10, 10, false);
+            place(mesh, 10, 0, 10);
+            set(camera, 1000, 5, 0);
+            aim(camera, 0, 3, 0);
+        }
+        // Warm up the device before measuring the first active update.
+        for (int i = 0; i < 3; i++) {
+            clear(engine, false);
+            present(engine);
+        }
+        Console.WriteLine("frame,ms,angle,x,y,z,ax,ay,az");
+        var zero = new Point();
+        float skyAngle = 0;
+        var planeOffset = new Point { Y = 250, Z = -800 };
+        for (int i = 0; i <= (zoom ? 240 : flight ? 8 : 72); i++) {
+            System.Threading.Thread.Sleep(delay);
+            clear(engine, false);
+            float ms = elapsed(engine);
+            float degrees = cubx ? 5 : 25;
+            if (movingSky) {
+                if (i > 0) skyAngle += 0.1f;
+                degrees = skyAngle;
+            }
+            if (i > 0) {
+                if (flight) {
+                    place(mesh, 10 * i, 50, 120 * i);
+                    degrees = (i - 1) * 15;
+                    Import<Pose>("?SetRotation@CTVMesh@@QAEXMMM@Z")(mesh, 0, degrees, 0);
+                    chase(camera, mesh, ref planeOffset, ref zero, 1000, true, -1, -1, true, true);
+                } else if (zoom) chase(camera, mesh, ref zero, ref zero, 2, true, -1, -1, true, true);
+                else move(camera, mesh, true, degrees, cubx ? 1000 : 500, cubx ? 500 : 0);
+            }
+            Point eye, look;
+            position(camera, out eye);
+            target(camera, out look);
+            Console.WriteLine("{0},{1:R},{2:R},{3:R},{4:R},{5:R},{6:R},{7:R},{8:R}",
+                i, ms, degrees, eye.X, eye.Y, eye.Z, look.X, look.Y, look.Z);
+            present(engine);
+            if (zoom && Math.Abs(eye.X - 125) <= 25 && Math.Abs(eye.Y) <= 25 && Math.Abs(eye.Z) <= 25) break;
+        }
+    }
+
     private static int Main(string[] args) {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         string scratch = AppDomain.CurrentDomain.BaseDirectory;
@@ -241,6 +333,12 @@ internal static class ArchiveHostProbe {
         try {
             if (!Import<InitWindow>("?Init3DWindowed@CTVEngine@@QAE_NPAUHWND__@@_N@Z")(engine, window, false)) throw new InvalidOperationException("Could not initialize the hidden TV3D window.");
             Import<Construct>("??0CTVScene@@QAE@XZ")(scene);
+            if (args.Length == 2 && (args[0] == "cubx-camera" || args[0] == "sky-camera" || args[0] == "sky-zoom" || args[0] == "sky-tour" || args[0] == "atmel-flight")) {
+                Import<Mode>("?SetAngleSystem@CTVEngine@@QAEXW4cCONST_TV_ANGLE@@@Z")(engine, 1);
+                CameraProbe(engine, scene, args[0], int.Parse(args[1]));
+                Import<Proc>("??1CTVScene@@QAE@XZ")(scene);
+                return 0;
+            }
             if (args.Length == 1 && args[0] == "library-bush") {
                 LibraryBush(scene);
                 Import<Proc>("??1CTVScene@@QAE@XZ")(scene);

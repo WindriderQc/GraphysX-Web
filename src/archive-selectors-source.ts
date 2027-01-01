@@ -9,7 +9,7 @@ type Camera = { position: ImprezaVector; target: ImprezaVector; fov: number; nea
 export type ArchiveSelectorsSource = {
   schema: "graphysx.archive-selectors/v1";
   skies: { id: SelectorSkyId; name: string; label: string; icon: { id: string; url: string }; sourcePosition: ImprezaVector; faces: string[] }[];
-  sky: { iconSize: number; rotationDegreesPerSecond: number; camera: Camera; panorama: { position: ImprezaVector; target: ImprezaVector; aim: ImprezaVector; radius: number; adaptedDegreesPerSecond: number } };
+  sky: { iconSize: number; rotationDegreesPerSecond: number; camera: Camera; panorama: { position: ImprezaVector; target: ImprezaVector; aim: ImprezaVector; radius: number; degreesPerSourceFrame: number } };
   car: {
     models: Pick<ImprezaSource["models"], "chassis" | "leftWheel" | "rightWheel">; vehicle: ImprezaSource["vehicle"];
     spawn: ImprezaVector; quantity: number; selectionCallback: "empty"; camera: Camera;

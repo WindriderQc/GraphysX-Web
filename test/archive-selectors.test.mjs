@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {build} from 'vite';
+import {Box3, Vector3} from 'three';
+import {importBrowserModule} from './support/import-browser-module.mjs';
 import {validateStoredSceneDefinition} from '../server/scene-commands.mjs';
 import {productAssetManifest} from '../scripts/product-assets.mjs';
 const read=file=>JSON.parse(readFileSync(new URL('../'+file,import.meta.url),'utf8'));
@@ -31,6 +33,34 @@ it('retains five source identities and real 50-unit six-face cubes, with no proc
   assert.equal(mesh.groups.length,6);assert.deepEqual(mesh.materials.map(m=>m.textureUrl),s.faces);
   for(let axis=0;axis<3;axis++){const values=mesh.positions.filter((_,i)=>i%3===axis);assert.equal(Math.min(...values),-25);assert.equal(Math.max(...values),25);}
   assert.ok(mesh.uvs.every(v=>v>=0&&v<=1));assert.equal(mesh.groups.reduce((sum,g)=>sum+g.count,0),36);
+ }
+});
+it('replays the measured TV3D camera poses and first icon contact at both render rates',async()=>{
+ const {tv3dAroundMesh,chaseSkyIcon}=await importBrowserModule(new URL('../src/tv3d-camera.ts',import.meta.url));
+ const {traces}=read('test/fixtures/revival/tv3d-camera.json');
+ const {panorama}=source.sky;
+ const vector=([x,y,z])=>new Vector3(x,y,-z);
+ const center=vector(panorama.aim);
+ for (const trace of traces) {
+  if (!trace.mode.startsWith('sky-')) continue;
+  if (trace.mode==='sky-zoom') {
+   const eye=vector(trace.eye), aim=vector(trace.target);
+   const bounds=new Box3().setFromCenterAndSize(aim,new Vector3().setScalar(source.sky.iconSize));
+   const samples=new Map(trace.samples.map(([frame,...xyz])=>[frame,vector(xyz)]));
+   for (const [i,ms] of trace.elapsedMs.entries()) {
+    const hit=chaseSkyIcon(eye,aim,bounds,ms/1000);
+    assert.equal(hit,i===trace.elapsedMs.length-1);
+    if (samples.has(i+1)) assert.ok(eye.distanceTo(samples.get(i+1))<.0001);
+   }
+  } else {
+   assert.deepEqual(trace.target,panorama.aim);
+   for (const [frame,angle,...xyz] of trace.poses) {
+    const heading=trace.mode==='sky-tour'?frame*panorama.degreesPerSourceFrame:25;
+    assert.ok(Math.abs(heading-angle)<.00001);
+    const eye=tv3dAroundMesh(center.toArray(),heading,panorama.radius);
+    assert.ok(new Vector3(...eye).distanceTo(vector(xyz))<.0001);
+   }
+  }
  }
 });
 it('builds the actual source ring and persistent spin as a valid v2 document',()=>{

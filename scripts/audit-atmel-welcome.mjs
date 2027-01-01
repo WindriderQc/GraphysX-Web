@@ -24,6 +24,14 @@ for (const [name, expected] of Object.entries(sources)) {
   files[name] = bytes.toString("latin1");
 }
 const area = files["Area.cpp"];
+const camera = JSON.parse(await readFile(new URL("../test/fixtures/revival/tv3d-camera.json", import.meta.url)));
+for (const [file, expected] of Object.entries(camera.sha256)) {
+  assert.equal(hash(await read(file)), expected, file);
+}
+assert.match((await read("AtmelCubx/AtmelCubx/Screensaver.cpp")).toString("latin1"),
+  /RotateAroundMesh\(OriginMesh, true, 5, 1000, 500\)/);
+assert.match((await read("Yanik C++ BCKUP/CubXSolution/3DScenes.cpp")).toString("latin1"),
+  /fActualAngle = fActualAngle \+ fRotationAngle;\s*pTVCamera->RotateAroundMesh\(mCameraAim,true,fActualAngle,500\)/);
 const pins = JSON.parse(await readFile(new URL("../src/content/cubx-atmel-sources.json", import.meta.url)));
 const cubx = pins.records.find(item => item.source.endsWith("/CubX.cpp"));
 const controller = await read(cubx.source);
@@ -49,4 +57,4 @@ assert.equal(hash(compiled), preset.source.sha256);
 assert.deepEqual(await read("Archive/bckup/BallZ2015.bckup/Media/explosion1.TVP"), compiled);
 assert.deepEqual(preset.emitters.map(emitter => emitter.maxParticles), [10, 64, 8]);
 assert.ok(preset.emitters.every(emitter => !emitter.looping));
-console.log("Atmel welcome: nine source pins, two native click paths, 50 plates, three one-shot emitters and 20 degrees/s per axis.");
+console.log("Atmel welcome: nine source pins, seven camera pins, two native click paths, 50 plates, three one-shot emitters and 20 degrees/s per axis.");

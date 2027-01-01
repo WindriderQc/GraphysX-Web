@@ -12,7 +12,7 @@
   "backlog": [
     {
       "title": "1. CubZ et lignée CubX",
-      "work": "Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. CubZ est resté une maquette avec des touches sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Les seize animations CubX et les 36 caractères sont disponibles dans l’atelier. Rechercher un hôte pour les sept études Rot et l’ouverture isolée. L’horloge locale fonctionne et les horaires agissent sur les voyants simulés. La liaison matérielle reste à établir. Le clic SYSTEM déclenche les trois émetteurs et le bloc-notes rejoint l’accueil Atmel. Les trois axes de la rotation d’attente suivent le code C++. La cadence de la caméra reste à mesurer.",
+      "work": "Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. CubZ est resté une maquette avec des touches sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Les seize animations CubX et les 36 caractères sont disponibles dans l’atelier. Rechercher un hôte pour les sept études Rot et l’ouverture isolée. L’horloge locale fonctionne et les horaires agissent sur les voyants simulés. La liaison matérielle reste à établir. Le clic SYSTEM déclenche les trois émetteurs et le bloc-notes rejoint l’accueil Atmel. Les trois axes de la rotation d’attente suivent le code C++. L’économiseur retrouve la vue fixe à 5° du moteur TV3D et propose aussi la balade Web.",
       "references": [
         "CUBZ_BUTTONS.md",
         "CUBX_ATMEL.md"
@@ -31,7 +31,7 @@
     },
     {
       "title": "3. BallZ2015 après ce lot",
-      "work": "L’avion de StockRoom suit la spline mesurée. BigWay sauvegarde les poses et le XML. Deux essais de la glissière comparent les contacts et les butées dans Newton et Rapier. Le feu reprend le panneau face caméra, son pivot au pied et les huit images source. Gate1.x et CubX reprennent les appels acteur du constructeur actif, avec la cadence Gate1 mesurée. Retrouver l’exécutable du XML V1_3, une révision native qui fait fonctionner la glissière et les séquences BigWay d’époque. Reprendre les écarts de choc latéral et de durée du transport. Mesurer le fondu du ramassage et comparer le détourage TV3D lorsque le banc Direct3D9 redémarre. Qualifier la conduite. Le banc antérieur reprend la collecte, la plaque de fin, le pilotage, le suivi et le relevé R avec export Anneaux.xml. Le premier banc retrouve TestKinematic, le trajet blanc de l’avion, le cycle ClearNight et SkyX de 43,2 secondes et le compteur Alpha. L’essai glissière cadre le plateau et déclenche le déplacement au contact. Retrouver le fichier Anneaux.xml propre à cette révision et vérifier les commandes sur une manette physique.",
+      "work": "L’avion de StockRoom suit la spline mesurée. BigWay sauvegarde les poses et le XML. Deux essais de la glissière comparent les contacts et les butées dans Newton et Rapier. Le feu reprend le panneau face caméra, son pivot au pied et les huit images source. Gate1.x et CubX reprennent les appels acteur du constructeur actif, avec la cadence Gate1 mesurée. Retrouver l’exécutable du XML V1_3, une révision native qui fait fonctionner la glissière et les séquences BigWay d’époque. Reprendre les écarts de choc latéral et de durée du transport. Mesurer le fondu du ramassage et comparer le détourage TV3D sur le banc Direct3D9. Qualifier la conduite. Le banc antérieur reprend la collecte, la plaque de fin, le pilotage, le suivi et le relevé R avec export Anneaux.xml. Le premier banc retrouve TestKinematic, le trajet blanc de l’avion, le cycle ClearNight et SkyX de 43,2 secondes et le compteur Alpha. L’essai glissière cadre le plateau et déclenche le déplacement au contact. Retrouver le fichier Anneaux.xml propre à cette révision et vérifier les commandes sur une manette physique.",
       "references": [
         "REVIVAL_STATUS.md",
         "PROTOTYPES_REVIVAL.md",
@@ -51,7 +51,7 @@
     },
     {
       "title": "5. Impreza, RacinX et FlightX",
-      "work": "Le frein arrière et les priorités clavier Atmel sont repris. Les rotations combinées de la visite FlightX sont mesurées dans TV3D. Le soleil de CubX déclenche le vol avec la position de poursuite Atmel. Mesurer pneus, adhérence, suspensions et vitres, rechercher les branchements historiques des véhicules du dépôt et qualifier les entrées audio et réseau de RacinX. Le camion, la Jeep, la Primera et la GT4 roulent en balade et en contre-la-montre Web sur les tremplins DBO et dans la vallée OBJ. Retrouver et qualifier les tracés FlightX, le pilotage et les quatre formes de vol avec une réception humaine. Le relief et l’eau du Garage disposent déjà de mesures TV3D. Le mélange optique Web, les matériaux et les écarts de conduite restent à qualifier. Le banc RacinX Track 1 retrouve les deux corps et les 101 enveloppes du constructeur. Qualifier les contacts et le temps de simulation TV3D selon les besoins.",
+      "work": "Le frein arrière et les priorités clavier Atmel sont repris. Les rotations combinées de la visite FlightX sont mesurées dans TV3D. Le soleil de CubX déclenche le vol avec la poursuite immédiate confirmée dans TV3D. Les cinq ciels retrouvent le zoom progressif jusqu’au contact du cube et l’angle cumulé de CubXSolution. Mesurer pneus, adhérence, suspensions et vitres, rechercher les branchements historiques des véhicules du dépôt et qualifier les entrées audio et réseau de RacinX. Le camion, la Jeep, la Primera et la GT4 roulent en balade et en contre-la-montre Web sur les tremplins DBO et dans la vallée OBJ. Retrouver et qualifier les tracés FlightX, le pilotage et les quatre formes de vol avec une réception humaine. Le relief et l’eau du Garage disposent déjà de mesures TV3D. Le mélange optique Web, les matériaux et les écarts de conduite restent à qualifier. Le banc RacinX Track 1 retrouve les deux corps et les 101 enveloppes du constructeur. Qualifier les contacts et le temps de simulation TV3D selon les besoins.",
       "references": [
         "IMPREZA_REVIVAL.md",
         "SELECTORS_REVIVAL.md",
@@ -627,13 +627,14 @@
         "datedFinding": "Dedicated mode restores five 50-unit cubes on the 125-unit ring, five exact sky sets, archived camera, 50°/s rotation, click/zoom and panorama orbit. First-person intent places this selector in the welcome showroom while authored worlds retain assigned skies; that live assignment path and TV3D chase timing remain"
       },
       "disposition": "mapped-current",
-      "current": "Les cinq cubes sources, leurs panoramas et le clic/zoom sont accessibles depuis Archives et dans le Studio ; le ciel choisi est conservé dans le document et transmis explicitement au garage.",
-      "remaining": "Comparer le timing et le rendu TV3D natifs. La durée de zoom, la balade à 6 degrés/s et le cadrage sont des adaptations ; Lost Valley conserve la correction des directions historiques.",
+      "current": "Les cinq cubes sources, leurs panoramas et le clic/zoom sont accessibles depuis Archives et dans le Studio ; le ciel choisi est conservé dans le document et transmis explicitement au garage. La caméra s’approche du centre à la vitesse progressive mesurée dans TV3D et passe au panorama au contact de la boîte. CubXSolution cumule 0,1° par image.",
+      "remaining": "Le cadrage initial, la cadence de référence de 60 images/s et le passage sans zoom en mode mouvement réduit sont adaptés au Web. Les faces de Lost Valley gardent la correction historique. Comparer le rendu des ciels.",
       "implementation": [
         "src/archive-selectors-app.ts",
         "src/archive-selectors-scene.ts",
         "public/assets/ports/archive-selectors-v2.json",
-        "docs/SELECTORS_REVIVAL.md"
+        "docs/SELECTORS_REVIVAL.md",
+        "src/tv3d-camera.ts"
       ],
       "destinations": [
         {
@@ -647,7 +648,9 @@
       "verification": [
         "test/archive-selectors.test.mjs",
         "scripts/smoke-archive-selectors.mjs",
-        "scripts/smoke-archive-selectors-lifecycle.mjs"
+        "scripts/smoke-archive-selectors-lifecycle.mjs",
+        "scripts/probe-archive-host.cs",
+        "test/fixtures/revival/tv3d-camera.json"
       ]
     },
     {
@@ -775,8 +778,8 @@
         "datedFinding": "Decoded pipe1 and archive airplane are playable with source-derived roll/pitch/thrust/airbrake/reset controls, HUD, and a verified 14-gate recovery route. Intended scope is now known—free flight, gates, timed loop and laps/race—but only the current recovery run is implemented and exact authored layouts remain unproven"
       },
       "disposition": "mapped-current",
-      "current": "FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas. Pipe Loop restitue les 14 portes du prototype Web. Le soleil de CubX ouvre le biplan dans le Studio avec la caméra de poursuite Atmel.",
-      "remaining": "Tracés C++ non attestés, temporisation TV3D de la caméra, pilotage et réception humaine des modes.",
+      "current": "FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas. Pipe Loop restitue les 14 portes du prototype Web. Le soleil de CubX ouvre le biplan dans le Studio avec la caméra de poursuite Atmel. À la vitesse 1000, TV3D rejoint le nouvel offset dès le premier appel sur les seize poses observées.",
+      "remaining": "Tracés C++ non attestés, pilotage et réception humaine des modes. Le cadrage mobile éloigne la caméra le long du même axe.",
       "implementation": [
         "src/flightx-app.ts",
         "src/flightx-courses.ts",
@@ -800,7 +803,9 @@
         "scripts/smoke-archive-courses.mjs",
         "scripts/smoke-flightx-modes.mjs",
         "scripts/smoke-cubx-atmel.mjs",
-        "test/flightx-source.test.mjs"
+        "test/flightx-source.test.mjs",
+        "scripts/probe-archive-host.cs",
+        "test/fixtures/revival/tv3d-camera.json"
       ]
     },
     {
@@ -860,11 +865,12 @@
         "datedFinding": "Browser QA verified the 10-second idle orbit and 5°/s behavior; original TVA animation, aim target, and settings UI remain"
       },
       "disposition": "mapped-current",
-      "current": "L’accueil Atmel reprend les six délais, l’orbite caméra autour de la machine et le réveil sur mouvement. La rotation des cubes reste indépendante. La rotation d’attente reprend les 20°/s par axe et les poses du calcul yaw/pitch/roll TV3D. La caméra conserve sa vitesse Web de 5°/s.",
-      "remaining": "La sonde Direct3D9 échoue à l’initialisation. Mesurer RotateAroundMesh et rechercher une liaison de CubXScreensaver.tva à ce constructeur.",
+      "current": "L’accueil Atmel reprend les six délais, la pose fixe à 5° mesurée dans TV3D et le réveil sur mouvement. La balade Web à 5°/s est optionnelle. La rotation indépendante des cubes reprend les 20°/s par axe et le calcul yaw/pitch/roll TV3D.",
+      "remaining": "Rechercher une liaison de CubXScreensaver.tva à ce constructeur. Le cadrage Web décale ensemble l’œil et la cible pour dégager le panneau.",
       "implementation": [
         "src/cubx-atmel-scene.ts",
-        "src/cubx-atmel-app.ts"
+        "src/cubx-atmel-app.ts",
+        "src/tv3d-camera.ts"
       ],
       "destinations": [
         {
@@ -879,7 +885,9 @@
         "scripts/smoke-cubx-atmel.mjs",
         "scripts/audit-atmel-welcome.mjs",
         "test/cubx-atmel.test.mjs",
-        "scripts/probe-flightx-tv3d.cs"
+        "scripts/probe-flightx-tv3d.cs",
+        "scripts/probe-archive-host.cs",
+        "test/fixtures/revival/tv3d-camera.json"
       ]
     },
     {

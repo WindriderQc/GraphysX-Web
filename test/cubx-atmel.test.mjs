@@ -5,7 +5,7 @@ import { Euler, Matrix4, Quaternion, Vector3 } from "three";
 import { importBrowserModule } from "./support/import-browser-module.mjs";
 import { productAssetManifest } from "../scripts/product-assets.mjs";
 import { validateStoredSceneDefinition } from "../server/scene-commands.mjs";
-const { atmelIdleOrbit, ATMEL_IDLE_SECONDS, buildCubxAtmel, atmelSequence, atmelState, atmelStudioPose, atmelClock, updateAtmelClock, atmelPanelCommands, atmelAutomatic, ATMEL_INDICATOR_SLOT, ATMEL_MACHINE } = await importBrowserModule(new URL("../src/cubx-atmel-scene.ts", import.meta.url));
+const { atmelIdleCamera, ATMEL_IDLE_SECONDS, buildCubxAtmel, atmelSequence, atmelState, atmelStudioPose, atmelClock, updateAtmelClock, atmelPanelCommands, atmelAutomatic, ATMEL_INDICATOR_SLOT, ATMEL_MACHINE } = await importBrowserModule(new URL("../src/cubx-atmel-scene.ts", import.meta.url));
 const { sampleKeyframeTrack } = await importBrowserModule(new URL("../src/agent-world-motion.ts", import.meta.url));
 const data = JSON.parse(readFileSync(new URL("../public/assets/ports/archive-cubx-atmel.json", import.meta.url)));
 const reflection = new Matrix4().makeScale(1, 1, -1);
@@ -179,12 +179,21 @@ test("the Atmel welcome keeps all fifty plates and the three compiled emitters a
 test("the Atmel idle camera uses the six source delays and follows the machine pivot", () => {
   assert.deepEqual(ATMEL_IDLE_SECONDS,[1,2,5,10,15,30]);
   const center = [-12,15,0];
-  assert.equal(atmelIdleOrbit(0,100,center),null);
-  for(const delay of ATMEL_IDLE_SECONDS){
-    assert.equal(atmelIdleOrbit(delay,delay,center),null);
-    const {target,position}=atmelIdleOrbit(delay,delay+18,center);
-    assert.deepEqual(target,center);
-    assert.ok(new Vector3(...position).distanceTo(new Vector3(18,30,0))<1e-6);
+  const {traces} = JSON.parse(readFileSync(new URL("./fixtures/revival/tv3d-camera.json", import.meta.url)));
+  assert.equal(atmelIdleCamera(0,100,center),null);
+  for (const delay of ATMEL_IDLE_SECONDS) {
+    assert.equal(atmelIdleCamera(delay,delay,center),null);
+    for (const trace of traces.filter(t => t.mode === "cubx-camera")) {
+      for (const [frame, angle, x, y, z] of trace.poses) {
+        assert.equal(angle,5);
+        const camera = atmelIdleCamera(delay,delay+frame*trace.delayMs/1000,center);
+        assert.deepEqual(camera.target,center);
+        assert.ok(new Vector3(...camera.position).distanceTo(new Vector3(x,y,-z).multiplyScalar(.03))<1e-5);
+      }
+    }
+    const tour = atmelIdleCamera(delay,delay+18,center,true);
+    assert.ok(new Vector3(...tour.position).distanceTo(new Vector3(...atmelIdleCamera(delay,delay+1,center).position))>40);
+    assert.deepEqual(tour.target,center);
   }
 });
 

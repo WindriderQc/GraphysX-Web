@@ -4,6 +4,7 @@ import type { AgentWorldCommand, AgentWorldDefinition, AgentWorldEntityDefinitio
 import { cubzSourceTrack, sourceActorMesh, sourceActorTransform, type CubzActor } from "./cubz-menu-scene";
 import { nativeParticleId, NATIVE_PARTICLE_LIBRARY } from "./agent-world-native-particles";
 import { noteBlockEntities } from "./notes-block";
+import { tv3dAroundMesh } from "./tv3d-camera";
 
 type Tuple3 = [number, number, number];
 type SourceMesh = Parameters<typeof sourceActorMesh>[0];
@@ -23,12 +24,11 @@ export const ATMEL_EXPLOSION = "atmel-explosion";
 const explosion = NATIVE_PARTICLE_LIBRARY.readable.find(preset => preset.id === "compiled-explosion1")!;
 export const ATMEL_IDLE_SECONDS = [1, 2, 5, 10, 15, 30] as const;
 
-// TV3D's additive angle has no measured frame cadence. Use five degrees per second.
-export function atmelIdleOrbit(delay: number, idle: number, center: Tuple3) {
+export function atmelIdleCamera(delay: number, idle: number, center: Tuple3, tour = false) {
   if (!ATMEL_IDLE_SECONDS.some(value => value === delay) || idle <= delay) return null;
-  const angle = (idle - delay) * 5 * Math.PI / 180, radius = 1000 * ATMEL_SCALE;
-  const [x, y, z] = center;
-  const position: Tuple3 = [x + radius * Math.sin(angle), y + 500 * ATMEL_SCALE, z + radius * Math.cos(angle)];
+  // The optional Web tour starts at the measured pose and keeps the previous 5°/s pace.
+  const angle = 5 - (tour ? (idle - delay) * 5 : 0);
+  const position = tv3dAroundMesh(center, angle, 1000 * ATMEL_SCALE, 500 * ATMEL_SCALE);
   return { position, target: [...center] as Tuple3 };
 }
 

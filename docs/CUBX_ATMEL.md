@@ -122,11 +122,13 @@ starts after a strict threshold (initially 10000 ms), stops on mouse movement
 and calls RotateAroundMesh(mesh, true, 5, 1000, 500). CTVCamera.h names the
 additive angle, distance and relative altitude. No TVA player is called here.
 
-The Web option orbits only in the idle cube menu. It follows the machine pivot
-at 0.03 units per source unit, with the responsive card offset. The five-degree
-increment is interpreted as 5°/s pending native timing evidence. Any pointer
-motion, touch, wheel or key wakes the view. This visitor preference stays
-outside the saved scene, independent of the explicit machine rotation.
+In the idle cube menu, **Économiseur → Vue fixe** uses the measured TV3D pose.
+With the closed mesh at (−400, 500, 0), the engine reports (596.1947, 1000,
+87.15574) and looks at the pivot. All 72 calls at each of two render rates
+return this same pose. The Web uses the 0.03 scale, reflects Z and shifts
+the eye and target together to clear the card. **Balade** keeps the optional
+5°/s Web tour. Pointer motion, touch, wheel or key wakes either view.
+Both preferences stay outside the saved scene, independent of machine rotation.
 
 Additional read-only source pins at the archive revision below (SHA-256)
 
@@ -197,8 +199,8 @@ applied to counted geometry. The vehicle wrapper still accepts only its establis
   `TVQuaternionRotationYawPitchRoll` measurements from `common/TV3D65.dll`
   are checked after reflecting Z. Compile `scripts/probe-flightx-tv3d.cs`
   as x86 beside a scratch copy of the DLL and pass `atmel` to reproduce them.
-  Direct3D9 failed to initialize the camera probe. The idle camera retains
-  its Web speed of 5 degrees per second.
+  The idle view uses the [camera measurements](../test/fixtures/revival/tv3d-camera.json)
+  and the [x86 probe](../scripts/probe-archive-host.cs) shared with the sky selector.
 - Camera, responsive framing, lighting, panel readability lift and materials are adapters.
   Source origins and source geometry remain unchanged. The heightmap's SDK default vertical
   scale, terrain interpolation and solver parity are not certified.

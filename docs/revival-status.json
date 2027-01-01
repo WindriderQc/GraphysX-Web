@@ -286,7 +286,8 @@
         "The original TV3D DLL exported the signed V8U8 water DUDV with all nine mip levels and exposed the floor UV coordinates.",
         "The Web uses the exact native DUDV and UV inset with an adapted blend. The browser test verifies the separate reflection and refraction targets and visible ripples.",
         "Atmel CAR_MODE confirms Right Control for the rear handbrake. The FlightX workbench matches the archived TV3D degree-mode quaternions at one and sixty steps.",
-        "Atmel Area.cpp maps pSoleil to FLIGHTX_MODE. The Studio follows the plane at the recorded offset with instant Web tracking. See src/content/flightx-source.json and scripts/smoke-cubx-atmel.mjs."
+        "Atmel Area.cpp maps pSoleil to FLIGHTX_MODE. The Studio follows the plane at the recorded offset with direct tracking confirmed against TV3D. See src/content/flightx-source.json and scripts/smoke-cubx-atmel.mjs.",
+        "The x86 TV3D camera probe confirms progressive speed 2 until the sky icon bounds, the accumulated CubXSolution heading and immediate Atmel FlightX tracking at speed 1000. The fixed BallZ 2011 heading and the Atmel idle view repeat unchanged at both measured rates."
       ],
       "remaining": [
         "Newton tire and solver response, glass materials, and pixel-level TV3D water shader equivalence."
@@ -294,7 +295,9 @@
       "verification": [
         "test/archive-selectors.test.mjs",
         "scripts/smoke-archive-selectors.mjs",
-        "scripts/smoke-archive-selectors-lifecycle.mjs"
+        "scripts/smoke-archive-selectors-lifecycle.mjs",
+        "scripts/probe-archive-host.cs",
+        "test/fixtures/revival/tv3d-camera.json"
       ]
     },
     {
@@ -716,13 +719,16 @@
       "disposition": "modern-counterpart",
       "implementation": "src/archive-worlds.ts",
       "note": "Common Room exposes the 250-triangle room and the 1200-triangle sky as separate editable components. The six sky groups use the original three DDS files. Camera, lighting and scale are adapted. The original joint composition remains open.",
-      "verification": ["scripts/audit-world1-gate-hosts.mjs", "scripts/smoke-archive-worlds.mjs"]
+      "verification": [
+        "scripts/audit-world1-gate-hosts.mjs",
+        "scripts/smoke-archive-worlds.mjs"
+      ]
     },
     {
       "id": "cubx-actor-lineage",
       "disposition": "modern-counterpart",
       "implementation": "src/cubx-workshop-scene.ts",
-      "note": "All 16 CubXActor files are playable with native ranges. Eight menu actors and eight standalone studies remain distinct. The composer reuses all 36 glyph meshes. The Atmel welcome links SYSTEM to all three Explosion1.TVP emitters and the sun anchor. The closed machine rotates at 20 degrees per second on each axis with sampled TV3D yaw, pitch and roll. The idle camera cadence remains adapted."
+      "note": "All 16 CubXActor files are playable with native ranges. Eight menu actors and eight standalone studies remain distinct. The composer reuses all 36 glyph meshes. The Atmel welcome links SYSTEM to all three Explosion1.TVP emitters and the sun anchor. The closed machine rotates at 20 degrees per second on each axis with sampled TV3D yaw, pitch and roll. The Atmel idle camera uses the measured fixed 5° view with an optional 5°/s Web tour."
     },
     {
       "id": "cubz-tva-animation",

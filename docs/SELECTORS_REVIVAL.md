@@ -35,8 +35,14 @@ Left/Right réintroduirait l’erreur. Les empreintes distinguent les deux famil
   reste +X/−X/+Y/−Y/+Z/−Z ; les UV des pôles reproduisent les rotations existantes
   sans modifier les images. Les icônes sont des cubes générés comme dans le C++.
 - Un clic sur le modèle ou son choix accessible arrête les cubes, rapproche la
-  caméra de sa boîte puis active le panorama. Le zoom de 0,85 s et la balade de
-  6°/s sont des adaptations actuelles ; le code natif avançait de 0,1° par update.
+  caméra du centre puis active le panorama au contact de la boîte. À chaque
+  image, le déplacement vaut la distance restante multipliée par deux fois
+  le temps écoulé en secondes. Le cadrage initial dépend de l’écran.
+- `CubXSolution/3DScenes.cpp` (lignes 123–142) cumule 0,1° par image avant
+  d’appeler `RotateAroundMesh`. La balade Web conserve cet angle entre les
+  choix et prend 60 images/s comme référence. Dans `BallZ 2011/3DScenes.h`
+  (ligne 468), les appels à 25° donnent une pose fixe. Les deux variantes
+  visent (10, 0, 10) à 500 unités de distance et à hauteur zéro.
 - Le ciel appartient au document v2. Le lien explicite vers le garage transporte
   `sky=<id>` ; il n’existe pas de préférence globale qui change les autres mondes.
   Le choix, les objets et les rotations persistantes restent éditables au Studio.
