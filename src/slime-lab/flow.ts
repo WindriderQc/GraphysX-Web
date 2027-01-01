@@ -84,6 +84,52 @@ export function splatGrow(age: number): number {
   return grow * (1 + 0.05 * (1 - Math.exp(-age * 0.8)));
 }
 
+/** Radius of a splat's body before its lobes and arms: `SPLAT_BODY` of shaders.ts, which reads it here, for a splat with arms. */
+export const SPLAT_BODY = 0.56;
+
+/** How far inside the body of a splat with arms a point of its field is: the lobed round of `splatField` in shaders.ts, arms left out. */
+export function bodyField(x: number, y: number, seed: number): number {
+  const a = Math.atan2(y, x);
+  const lobes = 0.09 * Math.sin(a * 3 + seed * 6.1) + 0.06 * Math.sin(a * 5 + seed * 11.3) + 0.03 * Math.sin(a * 8 + seed * 3.7);
+  return SPLAT_BODY + lobes - Math.hypot(x, y);
+}
+
+/**
+ * Metres from a point of a splat, down the surface, to the edge of its body once it has spread:
+ * where a drip that starts at that point comes out from under it. The arms are left out: a drip
+ * that runs under one comes out further down. `from` is the point from the splat's middle and
+ * `along` the unit way down, both in the quad's own axes and in metres; `width` and `height` are
+ * the lengths of those axes. 0 from outside the body.
+ */
+export function bodyEdgeBelow(seed: number, from: Vec2, along: Vec2, width: number, height: number): number {
+  // Metres for one field unit along each axis.
+  const ux = 0.5 * splatGrow(Infinity) * width;
+  const uy = 0.5 * splatGrow(Infinity) * height;
+  const inside = (metres: number): number => bodyField((from[0] + along[0] * metres) / ux, (from[1] + along[1] * metres) / uy, seed);
+  if (inside(0) <= 0) return 0;
+  // Out in steps much shorter than a lobe, then halved down to a hundredth of a millimetre. The
+  // body ends well within one field unit of its middle, whichever way `along` points.
+  const step = 0.04 * Math.min(ux, uy);
+  let low = 0;
+  while (inside(low + step) > 0 && low < 2 * (ux + uy)) low += step;
+  let high = low + step;
+  while (high - low > 1e-5) {
+    const middle = (low + high) / 2;
+    if (inside(middle) > 0) low = middle;
+    else high = middle;
+  }
+  return (low + high) / 2;
+}
+
+/**
+ * Metres the lower edge of a splat's body will have slid once its flow is done: 0 where nothing
+ * flows. `height` is the length of the quad's y axis.
+ */
+export function bodySlide(level: FlowLevel | null, seed: number, kind: number, normalY: number, height: number): number {
+  if (!level) return 0;
+  return flowSag(level, seed, Infinity, flowSteep(kind, normalY)).end * 0.5 * splatGrow(Infinity) * height;
+}
+
 /**
  * 0 to 1: how freely slime flows on what it landed on. `kind` is one of the DECAL_ constants of
  * shaders.ts: only the slab (2) and the discs (3) count, never the ground, whatever its slope.

@@ -3,7 +3,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { TARGET_RADIUS, WALL, wallFrame } from "../src/slime-lab/field.ts";
-import { FLOW, FLOW_LEVELS, describeFlow, flowFollow, flowRun, flowSag, flowSide, flowSteep, roomOnDisc, splatGrow } from "../src/slime-lab/flow.ts";
+import {
+  FLOW, FLOW_LEVELS, SPLAT_BODY, bodyEdgeBelow, bodyField, bodySlide, describeFlow, flowFollow, flowRun, flowSag, flowSide, flowSteep, roomOnDisc, splatGrow,
+} from "../src/slime-lab/flow.ts";
 
 const [NONE, LIGHT, MARKED] = FLOW_LEVELS;
 const LEVELS = [LIGHT, MARKED];
@@ -241,4 +243,66 @@ test("worked out for a splat on a disc: the drop stops inside the rim", () => {
     }
   }
   assert.ok(seen > 300, `runs were checked: ${seen}`);
+});
+
+test("a drip comes out from under the body where the body ends, lobes counted", () => {
+  // The quad of a hand-thrown blob's splat, a body of 15 cm: half a metre up the slab, a little more the way it flew.
+  const body = 0.15;
+  const height = body / 0.3;
+  const width = height * 1.2;
+  const ux = 0.5 * splatGrow(Infinity) * width;
+  const uy = 0.5 * splatGrow(Infinity) * height;
+  near(SPLAT_BODY * uy, body, 0.005, "the body of the field is the body the page asks for");
+  let outside = 0;
+  let count = 0;
+  for (const seed of SEEDS.filter((_, index) => index % 20 === 0)) {
+    // Which way is down in the quad's own axes: any, since a blob can come from any side.
+    for (const turn of [0, 0.9, 2.2, 3.6, 5.1]) {
+      const along = [Math.sin(turn), -Math.cos(turn)];
+      const across = [Math.cos(turn), Math.sin(turn)];
+      // Where the page starts a drip: 0.15 to 0.55 of the body down, up to 0.55 of it to either side.
+      for (const drop of [0.15, 0.35, 0.55]) {
+        for (const side of [-0.55, -0.25, 0, 0.25, 0.55]) {
+          const from = [across[0] * side * body + along[0] * drop * body, across[1] * side * body + along[1] * drop * body];
+          const edge = bodyEdgeBelow(seed, from, along, width, height);
+          const field = (metres) => bodyField((from[0] + along[0] * metres) / ux, (from[1] + along[1] * metres) / uy, seed);
+          count++;
+          if (field(0) <= 0) {
+            outside++;
+            assert.equal(edge, 0, "a start outside the body has nothing to come out from");
+            continue;
+          }
+          near(field(edge), 0, 1e-3, `seed ${seed}, turn ${turn}: the edge is on the outline`);
+          assert.ok(field(edge - 0.002) > 0 && field(edge + 0.002) < 0, "slime just short of it, none just past it");
+          // Never further than the lobes can reach, and still inside the body all the way there.
+          assert.ok(edge > 0 && edge < (SPLAT_BODY + 0.18) * Math.max(ux, uy) * 2, `a way out of ${edge} m`);
+          // The edge is found to a hundredth of a millimetre: up to a millimetre short of it, slime everywhere.
+          for (let metres = 0; metres < edge - 0.001; metres += 0.002) assert.ok(field(metres) > 0, "the body covers the drip all the way to its edge");
+        }
+      }
+    }
+  }
+  // The corners of where drips start can fall in a hollow of the body: rare, and the drip is rounded there.
+  assert.ok(outside / count < 0.03, `${outside} of ${count} starts are outside the body`);
+  // Straight down from just under the middle of a round body: the radius less the start.
+  near(bodyEdgeBelow(0, [0, -0.03], [0, -1], width, height), (SPLAT_BODY + 0.09 * Math.sin(-Math.PI * 1.5) + 0.06 * Math.sin(-Math.PI * 2.5) + 0.03 * Math.sin(-Math.PI * 4)) * uy - 0.03, 1e-4, "seed 0, straight down");
+});
+
+test("the way out allows for the slide of the body, and only where slime flows", () => {
+  const height = 0.5;
+  const unit = 0.5 * splatGrow(Infinity) * height;
+  for (const seed of SEEDS.filter((_, index) => index % 50 === 0)) {
+    assert.equal(bodySlide(NONE, seed, SLAB, 0), 0);
+    for (const level of LEVELS) {
+      assert.equal(bodySlide(level, seed, GROUND, 0.3, height), 0, "the ground does not flow, so its splats stay");
+      const slide = bodySlide(level, seed, SLAB, 0.15, height);
+      near(slide, flowSag(level, seed, 1e6, 1).end * unit, 1e-12, "the whole slide, in metres");
+      // What the shader ends up drawing: the same piece long after it landed.
+      const piece = { matrix: [height, 0, 0, 0, 0, height, 0, 0, 0, 0, 1, 0, 0, 1.5, -3, 1], seed, born: 0, kind: SLAB, clip: [0, 0, 0] };
+      near(describeFlow(level, piece, 1e4, { centre: [0, 1, -3], up: [0, 1, 0], half: 1 }).sag, slide, 1e-9, "where describeFlow says the body has slid to in the end");
+    }
+    const light = bodySlide(LIGHT, seed, SLAB, 0.15, height);
+    assert.ok(light > 0.009 && light < 0.027, `light: one to two and a half centimetres, ${light}`);
+    assert.ok(bodySlide(MARKED, seed, SLAB, 0.15, height) === 2 * light, "marked slides twice as far");
+  }
 });

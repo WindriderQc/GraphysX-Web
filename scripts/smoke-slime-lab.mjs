@@ -160,7 +160,7 @@ try {
     for (const flies of window.__flies) flies.visible = false;
   });
   /** What the page draws at each place of the world, [r, g, b], seen face on from a metre in front of `middle`. */
-  const drawnAt = async (middle, places) => {
+  const drawnAt = async (middle, places, capture = "slime-lab-flow.png") => {
     const at = await page.evaluate(([eye, to, list]) => {
       const { camera } = window.__SLIME_LAB__;
       camera.position.set(...eye);
@@ -169,7 +169,7 @@ try {
       const Vector3 = camera.position.constructor;
       return list.map((place) => { const seen = new Vector3(...place).project(camera); return [(seen.x + 1) * 640, (1 - seen.y) * 360]; });
     }, [[middle[0], middle[1] - 0.15, middle[2] + 1], [middle[0], middle[1] - 0.15, middle[2]], places]);
-    await shot("slime-lab-flow.png");
+    await shot(capture);
     const picture = (await page.screenshot()).toString("base64");
     return page.evaluate(async ([b64, list]) => {
       const image = new Image();
@@ -219,7 +219,24 @@ try {
     const before = await drawnAt(middle, [...inside, ...around]);
     // Forty-two seconds more, at the headset's 72 frames a second.
     await page.evaluate(() => { for (let frame = 0; frame < 72 * 42; frame++) window.__SLIME_LAB__.step(1 / 72); });
-    const after = await drawnAt(middle, [...inside, ...around]);
+    // The drips of the impact, as the shader draws them now: how long each has grown, a place half
+    // a drop under its top and the middle of the drop at its tip.
+    const roots = await page.evaluate(() => {
+      const lab = window.__SLIME_LAB__;
+      const state = JSON.parse(window.render_game_to_text());
+      const fract = (value) => value - Math.floor(value);
+      return Array.from({ length: state.drips }, (_, index) => {
+        const drip = lab.piece("drips", index);
+        const m = drip.matrix;
+        const width = Math.hypot(m[0], m[1], m[2]);
+        const run = Math.hypot(m[4], m[5], m[6]);
+        const grown = Math.max(1 - Math.exp(-Math.max(state.time - drip.born - 0.15, 0) * (0.25 + 0.35 * fract(drip.seed * 7.3))), 0.02) * run;
+        const down = (metres) => [12, 13, 14].map((at, axis) => m[at] - (m[4 + axis] / run) * metres);
+        return { join: drip.clip[0], bead: width * 0.3, grown, top: down(width * 0.15), tip: down(grown - width * 0.3) };
+      });
+    });
+    const ends = roots.flatMap((root) => [root.top, root.tip]);
+    const after = await drawnAt(middle, [...inside, ...around, ...ends]);
     const moved = (index) => Math.max(...after[index].map((value, channel) => Math.abs(value - before[index][channel])));
     const arrived = await page.evaluate(() => ({ flow: window.__SLIME_LAB__.flowOf(0), state: JSON.parse(window.render_game_to_text()) }));
     const drop = arrived.flow.runs[0];
@@ -233,6 +250,29 @@ try {
     // It is all drawn by the splat itself: no piece was added for it.
     assert.deepEqual([arrived.state.splats, arrived.state.drips], [1, flowing.drips.length], "the flow adds no piece of slime");
     out.flow = { attempt: flowing.attempt, seed: piece.seed, below: drop.below, bead: drop.bead, sag: arrived.flow.sag };
+    // A drip is a flat piece of its own, drawn under the splat: it starts well inside the body,
+    // which covers it, and comes out from under the body's own edge. The same picture again
+    // without the drips: nothing changes where a drip starts, everything where it has come out.
+    const showDrips = (on) => page.evaluate((visible) => {
+      let root = window.__SLIME_LAB__.camera;
+      while (root.parent) root = root.parent;
+      root.getObjectByName("drips").visible = visible;
+    }, on);
+    await showDrips(false);
+    const bare = await drawnAt(middle, ends, "slime-lab-flow-bare.png");
+    await showDrips(true);
+    const added = (index) => Math.max(...bare[index].map((value, channel) => Math.abs(value - after[inside.length + around.length + index][channel])));
+    assert.equal(roots.length, 1, "this seeded blob leaves one drip down the slab");
+    const emerged = [];
+    roots.forEach((root, index) => {
+      assert.ok(root.join > root.bead && root.join < 0.3, `drip ${index} starts well inside the body it leaves: the body ends ${root.join} m under its top`);
+      assert.ok(added(2 * index) <= 8, `the body covers where drip ${index} starts: ${bare[2 * index]} without the drips, ${after[inside.length + around.length + 2 * index]} with them`);
+      // Its drop is clear of the body once the drip is two drops longer than the way out.
+      if (root.grown - root.bead > root.join + 2 * root.bead) emerged.push(index);
+    });
+    assert.deepEqual(emerged, [0], "forty-five seconds on, its drop is well clear of the body");
+    for (const index of emerged) assert.ok(added(2 * index + 1) > 60, `and drip ${index} shows below the body: ${bare[2 * index + 1]} without the drips`);
+    out.flow.drips = { count: roots.length, emerged: emerged.length, joins: roots.map((root) => root.join), grown: roots.map((root) => root.grown) };
   }
   // On the ground nothing flows, however long it lies there; on a disc it does, and stays on the disc.
   const elsewhere = await page.evaluate(() => {

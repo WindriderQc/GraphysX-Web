@@ -39,7 +39,7 @@ import { QUEST_PROFILES, negotiateQuestRate, type QuestProfile } from "../xr/que
 import { SlimeAudio } from "./audio";
 import { DecalPool, DropletPool, ShotPool, Strand, type Shot, type SurfaceHit, type Trace } from "./effects";
 import { BURROWS, FORK, GRAVITY, MARMOT, POT_RADIUS, TARGET_RADIUS, WALL, benchHeight, groundHeight, groundNormal, sphereEntry, wallFrame } from "./field";
-import { FLOW_LEVELS, describeFlow } from "./flow";
+import { FLOW_LEVELS, bodyEdgeBelow, bodySlide, describeFlow } from "./flow";
 import {
   FIT_WINDOW, FLING, FlingDetector, PoseTrail, SLING, aimDirection, assistAim, clampPull, flightPoint, pouchBetween, slingshotLaunch, type Vec3,
 } from "./gesture";
@@ -114,9 +114,11 @@ const SPLAT_GRID = { quality: 36, balanced: 28, economy: 18 }[PROFILE];
 const splats = new DecalPool(new PlaneGeometry(2, 2, SPLAT_GRID, SPLAT_GRID), splatLook, 110);
 const specks = new DecalPool(new PlaneGeometry(2, 2, 6, 6), speckLook, 160);
 const drips = new DecalPool(new PlaneGeometry(1, 1, 1, 6).translate(0, -0.5, 0), dripMaterial(FLOW_LEVELS[tuning.flow]), 150);
-// Small drops under the big splats, drips over both.
+// Drips under everything: a splat covers where its drips leave it, so they come out from under its
+// own edge. Then the small drops, then the big splats.
+drips.mesh.renderOrder = 0.5;
+drips.mesh.name = "drips";
 specks.mesh.renderOrder = 1;
-drips.mesh.renderOrder = 3;
 scene.add(shots.group, droplets.mesh, specks.mesh, splats.mesh, drips.mesh);
 
 const stats = { thrown: 0, splats: 0, hits: 0, last: "", fps: 0, hz: null as number | null };
@@ -224,6 +226,8 @@ const down = new Vector3();
 const start = new Vector3();
 const placed = new Matrix4();
 const clipAt = new Vector3();
+const bodyX = new Vector3();
+const bodyY = new Vector3();
 
 /** Leave slime on a surface: one splat stretched the way it was travelling, and drips where it is steep. */
 function stick(pool: DecalPool, hit: SurfaceHit, travel: Vector3, body: number, color: Color, runs: boolean): void {
@@ -239,8 +243,15 @@ function stick(pool: DecalPool, hit: SurfaceHit, travel: Vector3, body: number, 
   const reach = body / 0.3;
   start.copy(hit.point).addScaledVector(normal, 0.006);
   placed.makeBasis(axisX.multiplyScalar(reach * (1 + 0.45 * skim)), axisY.multiplyScalar(reach), normal).setPosition(start);
-  pool.add(placed, color, Math.random() * 10, hit.kind, hit.parent, clip);
+  const seed = Math.random() * 10;
+  pool.add(placed, color, seed, hit.kind, hit.parent, clip);
   if (!runs || normal.y > 0.6 || hit.room < 0.1) return;
+  // The splat's own axes: where its body ends under each drip is worked out in them.
+  const wide = axisX.length();
+  const tall = axisY.length();
+  bodyX.copy(axisX).divideScalar(wide);
+  bodyY.copy(axisY).divideScalar(tall);
+  const slide = bodySlide(FLOW_LEVELS[tuning.flow], seed, hit.kind, normal.y, tall);
   down.set(0, -1, 0).addScaledVector(normal, normal.y).normalize();
   const count = 1 + Math.floor(Math.random() * 2.6);
   for (let index = 0; index < count; index++) {
@@ -253,7 +264,10 @@ function stick(pool: DecalPool, hit: SurfaceHit, travel: Vector3, body: number, 
     axisX.crossVectors(axisY, normal);
     start.copy(hit.point).addScaledVector(axisX, (Math.random() - 0.5) * body * 1.1).addScaledVector(down, drop).addScaledVector(normal, 0.005);
     placed.makeBasis(axisX.multiplyScalar(width), axisY.multiplyScalar(run), normal).setPosition(start);
-    drips.add(placed, color, Math.random() * 10, DECAL_FREE, hit.parent);
+    // How far under its top the drip comes out from under the body, once that has slid (dripMaterial).
+    off.copy(start).sub(hit.point);
+    const join = bodyEdgeBelow(seed, [off.dot(bodyX), off.dot(bodyY)], [down.dot(bodyX), down.dot(bodyY)], wide, tall) + slide;
+    drips.add(placed, color, Math.random() * 10, DECAL_FREE, hit.parent, clipAt.set(join, 0, 0));
   }
 }
 

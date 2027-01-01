@@ -16,7 +16,7 @@ import {
   Vector3,
   Vector4,
 } from "three";
-import { FLOW, type FlowLevel } from "./flow";
+import { FLOW, SPLAT_BODY, type FlowLevel } from "./flow";
 
 /** One clock for every slime shader, in seconds. */
 export const TIME = { value: 0 };
@@ -286,7 +286,7 @@ export const DECAL_ON_DISC = 3;
  */
 const SPLAT_FIELD = /* glsl */ `
   #ifdef FINGERS
-    const float SPLAT_BODY = 0.56;
+    const float SPLAT_BODY = ${SPLAT_BODY};
   #else
     const float SPLAT_BODY = 0.8;
   #endif
@@ -622,6 +622,9 @@ export function splatMaterial(fingers: boolean, glow: number, height: number, fl
 /**
  * A drip running down from a splat, on a quad x from -0.5 to 0.5, y from 0 down to -1. The quad's
  * y axis is the full run; the drip grows into it, slower and slower, a bead at its tip.
+ * It starts well inside the body it leaves and is drawn under it, so it comes out from under the
+ * body's own edge. Each instance says in `aClip.x` how far down that edge is expected: the drip
+ * is wide down to there, its root, and thins below.
  * With `flow`, once it has all but stopped a drop comes down it now and then (flow.ts).
  */
 export function dripMaterial(flow: FlowLevel | null = null): ShaderMaterial {
@@ -634,13 +637,17 @@ export function dripMaterial(flow: FlowLevel | null = null): ShaderMaterial {
       ${DECAL_VERTEX}
       ${numbers}
       ${FLOW_FOLLOW}
+      attribute vec3 aClip;
       varying vec2 vP;
       varying vec2 vSize;
+      // Metres from the top of the drip down to the edge of the body it leaves.
+      flat varying float vJoin;
       #ifdef FLOW
         // The later drop: metres down the drip, and how full it is.
         flat varying vec2 vFollow;
       #endif
       void main() {
+        vJoin = aClip.x;
         float age = max(uTime - aData.y - 0.15, 0.0);
         float run = max(1.0 - exp(-age * (0.25 + 0.35 * fract(aData.x * 7.3))), 0.02);
         vec4 world = instanceMatrix * vec4(position.x, position.y * run, 0.0, 1.0);
@@ -663,6 +670,7 @@ export function dripMaterial(flow: FlowLevel | null = null): ShaderMaterial {
       flat varying vec3 vData;
       varying vec2 vP;
       varying vec2 vSize;
+      flat varying float vJoin;
       #ifdef FLOW
         flat varying vec2 vFollow;
       #endif
@@ -672,7 +680,9 @@ export function dripMaterial(flow: FlowLevel | null = null): ShaderMaterial {
         float neck = vSize.x * 0.14;
         float tip = max(vSize.y - bead, 0.0);
         float radius = mix(neck, bead, smoothstep(tip - bead * 3.0, tip, vP.y));
-        radius = mix(bead * 0.9, radius, smoothstep(0.0, bead * 2.0, vP.y));
+        // The root: wide under the body, which hides it, and still wide where the drip comes out from
+        // under the body's edge; from there it thins to the thread.
+        radius = mix(bead * 0.9, radius, smoothstep(vJoin, vJoin + bead * 2.0, vP.y));
         #ifdef FLOW
           // A drop on its way down: the thread swells to the size of its bead where the drop is.
           float ds = (vP.y - vFollow.x) / (2.2 * bead);
@@ -681,8 +691,10 @@ export function dripMaterial(flow: FlowLevel | null = null): ShaderMaterial {
         #endif
         vec2 fromTip = vec2(vP.x, vP.y - tip);
         bool body = vP.y <= tip;
-        float d = body ? radius - abs(vP.x) : bead - length(fromTip);
-        vec2 g = body ? vec2(-sign(vP.x), 0.0) : -fromTip / max(length(fromTip), 1e-5);
+        // Round where it starts, should the body it leaves not cover that.
+        vec2 fromTop = vec2(vP.x, min(vP.y - min(radius, tip), 0.0));
+        float d = body ? radius - length(fromTop) : bead - length(fromTip);
+        vec2 g = body ? -fromTop / max(length(fromTop), 1e-5) : -fromTip / max(length(fromTip), 1e-5);
         float limit = body ? radius : bead;
         float cover = smoothstep(0.0, 0.004, d);
         float e = clamp(d / max(limit, 1e-4), 0.0, 1.0);
