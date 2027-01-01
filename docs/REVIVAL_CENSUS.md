@@ -208,7 +208,7 @@ Source : 3. Implemented legacy scene classes and modes, ligne 75 du recensement.
 
 À poursuivre : Le cadrage initial, la cadence de référence de 60 images/s et le passage sans zoom en mode mouvement réduit sont adaptés au Web. Les faces de Lost Valley gardent la correction historique. Comparer le rendu des ciels.
 
-Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors-v2.json](../public/assets/ports/archive-selectors-v2.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md), [src/tv3d-camera.ts](../src/tv3d-camera.ts).
+Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors-v3.json](../public/assets/ports/archive-selectors-v3.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md), [src/tv3d-camera.ts](../src/tv3d-camera.ts).
 
 Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.mjs), [smoke-archive-selectors.mjs](../scripts/smoke-archive-selectors.mjs), [smoke-archive-selectors-lifecycle.mjs](../scripts/smoke-archive-selectors-lifecycle.mjs), [probe-archive-host.cs](../scripts/probe-archive-host.cs), [tv3d-camera.json](../test/fixtures/revival/tv3d-camera.json).
 
@@ -223,7 +223,7 @@ Source : 3. Implemented legacy scene classes and modes, ligne 76 du recensement.
 
 À poursuivre : Le callback de sélection du C++ était vide. Le mélange WebGL et le relief de présentation sont adaptés. La parité des pneus et des vitres reste à mesurer.
 
-Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors-v2.json](../public/assets/ports/archive-selectors-v2.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md).
+Implémentation / données : [src/archive-selectors-app.ts](../src/archive-selectors-app.ts), [src/archive-selectors-scene.ts](../src/archive-selectors-scene.ts), [public/assets/ports/archive-selectors-v3.json](../public/assets/ports/archive-selectors-v3.json), [docs/SELECTORS_REVIVAL.md](../docs/SELECTORS_REVIVAL.md).
 
 Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.mjs), [smoke-archive-selectors.mjs](../scripts/smoke-archive-selectors.mjs), [smoke-archive-selectors-lifecycle.mjs](../scripts/smoke-archive-selectors-lifecycle.mjs).
 

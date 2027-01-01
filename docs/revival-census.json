@@ -632,7 +632,7 @@
       "implementation": [
         "src/archive-selectors-app.ts",
         "src/archive-selectors-scene.ts",
-        "public/assets/ports/archive-selectors-v2.json",
+        "public/assets/ports/archive-selectors-v3.json",
         "docs/SELECTORS_REVIVAL.md",
         "src/tv3d-camera.ts"
       ],
@@ -671,7 +671,7 @@
       "implementation": [
         "src/archive-selectors-app.ts",
         "src/archive-selectors-scene.ts",
-        "public/assets/ports/archive-selectors-v2.json",
+        "public/assets/ports/archive-selectors-v3.json",
         "docs/SELECTORS_REVIVAL.md"
       ],
       "destinations": [

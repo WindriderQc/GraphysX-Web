@@ -274,7 +274,7 @@
       "fidelity": "native-skies-and-car-media-with-explicit-terrain-water-and-camera-adapters",
       "route": "?app=sky-selector",
       "additionalRoute": "?app=car-selector",
-      "evidence": "public/assets/ports/archive-selectors-v2.json",
+      "evidence": "public/assets/ports/archive-selectors-v3.json",
       "implementation": "src/archive-selectors-scene.ts",
       "sourceFilesHashed": 56,
       "pinnedRuntimeAssets": 40,
