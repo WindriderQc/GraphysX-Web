@@ -18,7 +18,7 @@
 .gx-flightx-header > span { font-size: 12px; letter-spacing: .08em; background: #0d2c3ed9; padding: 9px 13px; border: 1px solid #c2e4f03b; border-radius: 8px; }
 .gx-flightx-header i { color: var(--muted); padding: 0 9px; font-style: normal; }
 .gx-flightx-menu {
-  position: absolute; top: 102px; bottom: 24px; left: 28px; width: 410px; max-height: 670px;
+  position: absolute; top: 102px; bottom: 24px; left: 28px; width: 410px; max-height: 790px;
   overflow: auto; box-sizing: border-box; padding: 24px; border: 1px solid #c2e4f03b; border-radius: 18px;
   background: linear-gradient(145deg, #123849f5, #0b2437f2); pointer-events: auto;
 }
@@ -28,7 +28,7 @@
 .gx-flightx-intro { font-size: 14px; line-height: 1.5; color: var(--muted); margin: 0 0 18px; }
 .gx-flightx-modes { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .gx-flightx-modes legend { padding: 0 0 9px; font-size: 12px; }
-.gx-flightx-modes button { padding: 11px; min-height: 112px; display: flex; flex-direction: column; text-align: left; gap: 6px; }
+.gx-flightx-modes button { padding: 11px; min-height: 78px; display: flex; flex-direction: column; text-align: left; gap: 6px; }
 .gx-flightx-modes button[aria-pressed=true] { background: #24574fee; border-color: var(--accent); }
 .gx-flightx-modes small { font-size: 9px; color: var(--accent); letter-spacing: .1em; }
 .gx-flightx-modes b { font-size: 14px; font-weight: 600; }
@@ -73,7 +73,7 @@ body.gx-flightx-active .gx-display-settings { display: none !important; }
   .gx-flightx-menu { padding: 20px; }
   .gx-flightx h1 { font-size: 34px; margin: 12px 0 8px; }
   .gx-flightx-intro { font-size: 13px; margin-bottom: 12px; }
-  .gx-flightx-modes button { min-height: 92px; }
+  .gx-flightx-modes button { min-height: 72px; padding: 8px; gap: 4px; }
   .gx-flightx-goal { margin: 10px 0; min-height: 0; }
   .gx-flightx-details { margin-top: 10px; }
 }
@@ -90,9 +90,9 @@ body.gx-flightx-active .gx-display-settings { display: none !important; }
   .gx-flightx-intro { font-size: 11px; margin-bottom: 12px; }
   .gx-flightx-modes { gap: 7px; }
   .gx-flightx-modes legend { font-size: 11px; padding-bottom: 7px; }
-  .gx-flightx-modes button { padding: 8px; min-height: 84px; gap: 4px; }
+  .gx-flightx-modes button { padding: 7px; min-height: 44px; flex-direction: row; align-items: center; gap: 5px; }
   .gx-flightx-modes b { font-size: 12px; }
-  .gx-flightx-modes span { font-size: 10px; }
+  .gx-flightx-modes span, .gx-flightx-intro { display: none; }
   .gx-flightx-goal { margin: 10px 0; font-size: 11px; min-height: 0; }
   .gx-flightx-menu-status { font-size: 10px; margin: 8px 0; }
   .gx-flightx-details { margin-top: 10px; font-size: 10px; }
@@ -114,3 +114,7 @@ body.gx-flightx-active .gx-display-settings { display: none !important; }
 }
 
 .gx-flightx-modes [data-flightx-mode=pipe] { grid-column: 1 / -1; min-height: auto; }
+
+@media (max-height: 800px) { .gx-flightx-modes span, .gx-flightx-intro { display: none; } .gx-flightx-modes button { min-height: 46px; } }
+.gx-flightx-hud [data-flightx-next] { font-size: 14px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+@media(max-width:740px) { .gx-flightx-hud [data-flightx-next] { font-size: 12px; } }

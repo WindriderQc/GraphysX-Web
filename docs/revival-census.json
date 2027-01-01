@@ -51,7 +51,7 @@
     },
     {
       "title": "5. Impreza, RacinX et FlightX",
-      "work": "Le frein arrière et les priorités clavier Atmel sont repris. Les rotations combinées de la visite FlightX sont mesurées dans TV3D. Le soleil de CubX déclenche le vol avec la poursuite immédiate confirmée dans TV3D. Les cinq ciels retrouvent le zoom progressif jusqu’au contact du cube et l’angle cumulé de CubXSolution. Mesurer pneus, adhérence, suspensions et vitres, rechercher les branchements historiques des véhicules du dépôt et qualifier les entrées audio et réseau de RacinX. Le camion, la Jeep, la Primera et la GT4 roulent en balade et en contre-la-montre Web sur les tremplins DBO et dans la vallée OBJ. Retrouver et qualifier les tracés FlightX, le pilotage et les quatre formes de vol avec une réception humaine. Le relief et l’eau du Garage disposent déjà de mesures TV3D. Le mélange optique Web, les matériaux et les écarts de conduite restent à qualifier. Le banc RacinX Track 1 retrouve les deux corps et les 101 enveloppes du constructeur. Qualifier les contacts et le temps de simulation TV3D selon les besoins.",
+      "work": "Le frein arrière et les priorités clavier Atmel sont repris. Les rotations combinées de la visite FlightX sont mesurées dans TV3D. Le soleil de CubX déclenche le vol avec la poursuite immédiate confirmée dans TV3D. Les cinq ciels retrouvent le zoom progressif jusqu’au contact du cube et l’angle cumulé de CubXSolution. Mesurer pneus, adhérence, suspensions et vitres, rechercher les branchements historiques des véhicules du dépôt et qualifier les entrées audio et réseau de RacinX. Le camion, la Jeep, la Primera et la GT4 roulent en balade et en contre-la-montre Web sur les tremplins DBO et dans la vallée OBJ. Deux courses Web FlightX survolent les tremplins et RecTrack5. Retrouver les tracés d’époque et qualifier le pilotage des sept modes avec une réception humaine. Le relief et l’eau du Garage disposent déjà de mesures TV3D. Le mélange optique Web, les matériaux et les écarts de conduite restent à qualifier. Le banc RacinX Track 1 retrouve les deux corps et les 101 enveloppes du constructeur. Qualifier les contacts et le temps de simulation TV3D selon les besoins.",
       "references": [
         "IMPREZA_REVIVAL.md",
         "SELECTORS_REVIVAL.md",
@@ -778,7 +778,7 @@
         "datedFinding": "Decoded pipe1 and archive airplane are playable with source-derived roll/pitch/thrust/airbrake/reset controls, HUD, and a verified 14-gate recovery route. Intended scope is now known—free flight, gates, timed loop and laps/race—but only the current recovery run is implemented and exact authored layouts remain unproven"
       },
       "disposition": "mapped-current",
-      "current": "FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas. Pipe Loop restitue les 14 portes du prototype Web. Le soleil de CubX ouvre le biplan dans le Studio avec la caméra de poursuite Atmel. À la vitesse 1000, TV3D rejoint le nouvel offset dès le premier appel sur les seize poses observées.",
+      "current": "FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas. Pipe Loop restitue les 14 portes du prototype Web. Le soleil de CubX ouvre le biplan dans le Studio avec la caméra de poursuite Atmel. À la vitesse 1000, TV3D rejoint le nouvel offset dès le premier appel sur les seize poses observées. Deux courses Web font survoler les tremplins de terrain.dbo et les crêtes de RecTrack5.dds avec 10 et 13 portes. Les parcours sont éditables et rejouables depuis le Studio.",
       "remaining": "Tracés C++ non attestés, pilotage et réception humaine des modes. Le cadrage mobile éloigne la caméra le long du même axe.",
       "implementation": [
         "src/flightx-app.ts",
@@ -786,7 +786,9 @@
         "src/pipe-loop.ts",
         "src/flightx-revival.ts",
         "src/archive-workbench.ts",
-        "src/cubx-atmel-app.ts"
+        "src/cubx-atmel-app.ts",
+        "src/flightx-landscapes.ts",
+        "src/flightx-records.ts"
       ],
       "destinations": [
         {
@@ -805,7 +807,9 @@
         "scripts/smoke-cubx-atmel.mjs",
         "test/flightx-source.test.mjs",
         "scripts/probe-archive-host.cs",
-        "test/fixtures/revival/tv3d-camera.json"
+        "test/fixtures/revival/tv3d-camera.json",
+        "scripts/smoke-flightx-landscapes.mjs",
+        "test/agent-world-bridge-live.test.mjs"
       ]
     },
     {

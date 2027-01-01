@@ -85,6 +85,16 @@ Chaque transfert est annulable. Les trois lignes Bushx1 conservent leurs
 positions indépendantes. Les deux modèles de bâtiment et bush1.X restent
 à retrouver. [Commandes et sources](XML_WORLDS_REVIVAL.md)
 
+## FlightX · courses au-dessus du garage
+
+[Les tremplins](https://graphysx.specialblend.ca/?app=flightx&mode=ramps)
+font alterner virages et changements d’altitude entre dix portes.
+[Les crêtes](https://graphysx.specialblend.ca/?app=flightx&mode=ridge)
+suivent le relief de RacinX en treize passages. Chaque parcours a son
+record local. Les deux courses Web utilisent le biplan TVM et restent
+éditables dans le Studio. Les portes, le pilotage et les règles sont
+décrits dans [les modes de vol](FLIGHTX_MODES.md).
+
 ## FlightX · départ depuis CubX du 30 décembre 2026
 
 Le soleil de l’accueil Atmel ouvre directement le vol du biplan dans le

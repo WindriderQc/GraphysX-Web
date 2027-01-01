@@ -1,8 +1,10 @@
-import { Vector3 } from "three";
+import { Quaternion, Vector3 } from "three";
 import type { AgentWorldDefinition } from "./agent-world-runtime";
 import type { PlatformHost } from "./platform-host";
 import { buildFlightxCourse, buildFlightxPreview, FLIGHTX_MODES, FLIGHTX_PLAYER, isFlightxMode, type FlightxMode } from "./flightx-courses";
 import { readFlightxBest, saveFlightxBest } from "./flightx-records";
+import { isLandscape } from "./flightx-landscapes";
+import { loadImprezaSource, type ImprezaSource } from "./impreza-source";
 import "./flightx.css";
 
 export type FlightxApplication = { state: () => unknown; advanceTime: (milliseconds: number) => unknown; dispose: () => void };
@@ -19,15 +21,16 @@ export function mountFlightx(root: HTMLElement, host: PlatformHost, onExit: () =
   surface.innerHTML = `
     <header class="gx-flightx-header"><button type="button" data-flightx-exit>← Accueil</button><span>GraphysX <i>/</i> Archives <i>/</i> FlightX</span><button type="button" data-flightx-studio>Ouvrir dans le Studio ↗</button></header>
     <section class="gx-flightx-menu" aria-labelledby="gx-flightx-title">
-      <p class="gx-flightx-kicker">UN AVION RETROUVÉ <span>CINQ FAÇONS DE VOLER</span></p>
+      <p class="gx-flightx-kicker">UN AVION RETROUVÉ <span>SEPT FAÇONS DE VOLER</span></p>
       <h1 id="gx-flightx-title">Le ciel est à toi.</h1>
-      <p class="gx-flightx-intro">Le biplan d’origine. Quatre entraînements et le Pipe Loop. Choisis ton prochain vol.</p>
+      <p class="gx-flightx-intro">Le biplan d’origine. Quatre entraînements, le Pipe Loop et deux courses au-dessus des reliefs du garage. Choisis ton prochain vol.</p>
       <fieldset class="gx-flightx-modes"><legend>Quel vol te tente ?</legend></fieldset>
       <p class="gx-flightx-goal" data-flightx-goal></p>
       <button class="gx-flightx-primary" type="button" data-flightx-start disabled>Chargement de l’avion…</button>
       <p class="gx-flightx-menu-status" role="status" data-flightx-status></p>
       <details class="gx-flightx-details"><summary>Commandes et histoire</summary>
-        <p>W ou Espace : avancer · S : reculer · ↑ / ↓ : monter / descendre · ← / → : tourner dans Pipe Loop, incliner ailleurs · P / Échap : pause · R : recommencer.</p>
+        <p>W ou Espace : avancer · S : reculer · ↑ / ↓ : monter / descendre · ← / → : tourner dans Pipe Loop et les deux courses sur relief, incliner en entraînement · P / Échap : pause · R : recommencer.</p>
+        <p>Les tremplins et Les crêtes sont des parcours Web sur terrain.dbo et RecTrack5.dds. Les flèches du tableau indiquent comment viser la prochaine porte. Seul le centre de l’avion compte pour le passage.</p>
         <p>Pipe Loop reprend les 14 anneaux du prototype Web. Le virage à plat et l’ordre imposé des portes sont adaptés.</p>
         <p><b>Retrouvés :</b> l’avion TVM, ses six textures et le pipe d’origine. <b>Actuels :</b> ces parcours, leurs règles, l’éclairage, la caméra et les commandes simplifiées. Les passages utilisent un repère au centre de l’avion ; aucune collision ou aérodynamique native n’est reproduite.</p>
         <p>Le Studio conserve le document courant et reprend son départ enregistré. Dans cette visite, tu peux changer de parcours puis retrouver ses objets modifiés. Ouvre le Studio pour les enregistrer.</p>
@@ -66,6 +69,8 @@ export function mountFlightx(root: HTMLElement, host: PlatformHost, onExit: () =
   let best = readFlightxBest().best;
   const documents = new Map<FlightxMode, AgentWorldDefinition>(), held = new Map<string, Action>();
   const clock = () => host.world.getClock(), owned = () => clock().worldId === expectedWorld;
+  let landscapeData: ImprezaSource | undefined, fetching = false;
+  const aim = new Vector3(), inverse = new Quaternion();
   const player = () => api.query({ ids: [FLIGHTX_PLAYER] })[0];
   const controls = { roll: 0, pitch: 0, thrust: 0, airbrake: false };
   const send = () => {
@@ -84,10 +89,11 @@ export function mountFlightx(root: HTMLElement, host: PlatformHost, onExit: () =
   const follow = (seconds: number, immediate = false) => {
     const object = host.world.getEntityObject(FLIGHTX_PLAYER); if (!object) return;
     object.getWorldPosition(position);
-    if (active === "pipe") behind.set(0, compact.matches ? 4.2 : 2.6, compact.matches ? 14 : 8);
+    if (isLandscape(active)) behind.set(0, compact.matches ? 5 : 3.4, compact.matches ? 18 : 12);
+    else if (active === "pipe") behind.set(0, compact.matches ? 4.2 : 2.6, compact.matches ? 14 : 8);
     else behind.set(8, 6, 18);
     ahead.set(0, 0, compact.matches ? 0 : -4);
-    if (active === "pipe" || !reduced.matches) { behind.applyQuaternion(object.quaternion); ahead.applyQuaternion(object.quaternion); }
+    if (active === "pipe" || isLandscape(active) || !reduced.matches) { behind.applyQuaternion(object.quaternion); ahead.applyQuaternion(object.quaternion); }
     const blend = immediate || reduced.matches ? 1 : 1 - Math.exp(-5 * Math.max(0, seconds));
     cameraPosition.lerp(behind.add(position), blend); cameraTarget.lerp(ahead.add(position), blend);
     host.frameView(cameraPosition.toArray(), cameraTarget.toArray(), 0);
@@ -98,17 +104,39 @@ export function mountFlightx(root: HTMLElement, host: PlatformHost, onExit: () =
     const result = api.create(definition); if (!result.ok) throw new Error(result.error ?? "Could not open FlightX");
     expectedWorld = definition.id ?? ""; api.pause(true); host.applyEnvironment(); host.setOrbitEnabled(oldOrbit); frame();
   };
-  const launch = (restart = false) => {
-    if (!owned() || !ready) return;
+  const loadCourse = async (restart: boolean) => {
+    if (!owned() || !ready || fetching) return;
     const run = api.rules.status();
     if (!restart && active === selected && (active === "free" || run?.phase === "running")) {
       release(); phase = "flight"; notice = ""; host.setOrbitEnabled(false); api.pause(false); refresh(); return;
     }
+    if (isLandscape(selected) && !landscapeData) {
+      fetching = true;
+      let replaced = false;
+      const stop = host.world.subscribeEvents(event => {
+        if (event.type === "world.loaded" && event.data.reason === "replace") replaced = true;
+      });
+      refresh();
+      try { landscapeData = await loadImprezaSource(); }
+      catch { notice = "Relief indisponible. Réessaie ou choisis un autre vol."; }
+      finally { stop(); fetching = false; }
+      if (disposed) return;
+      if (replaced) expectedWorld = "";
+      if (!owned() || !landscapeData) { refresh(); return; }
+    }
     remember();
-    const document = documents.get(selected) ?? buildFlightxCourse(selected, api.exportDocument() ?? undefined);
+    const document = documents.get(selected) ?? buildFlightxCourse(selected, api.exportDocument() ?? undefined, landscapeData);
     active = selected; create(document, true);
     const url = new URL(location.href); url.searchParams.set("mode", selected); history.replaceState(null, "", url.pathname + url.search);
     refresh();
+  };
+  const launch = (restart = false) => {
+    loadCourse(restart).catch(() => {
+      if (disposed || !owned()) return;
+      release(); api.pause(true); pendingStart = false; phase = "error";
+      notice = "Le parcours n’a pas pu s’ouvrir. Garde ta scène dans le Studio ou recharge la page.";
+      refresh();
+    });
   };
   const menu = () => { release(); api.pause(true); remember(); phase = "menu"; host.setOrbitEnabled(oldOrbit); frame(); refresh(); };
   const pause = () => { if (phase !== "flight") return; release(); api.pause(!clock().paused); refresh(); };
@@ -140,12 +168,12 @@ export function mountFlightx(root: HTMLElement, host: PlatformHost, onExit: () =
       release(); api.pause(true); notice = "Tu as quitté la zone de vol. Reviens au départ pour continuer.";
     }
     const mode = FLIGHTX_MODES.find(value => value.id === selected)!;
-    const view = JSON.stringify([phase, selected, active, ready, clock().paused, notice, run?.lap, run?.checkpointIndex, run?.phase, best[selected], recordNotice]);
+    const view = JSON.stringify([fetching, phase, selected, active, ready, clock().paused, notice, run?.lap, run?.checkpointIndex, run?.phase, best[selected], recordNotice]);
     if (lastView !== view) {
       lastView = view; surface.dataset.phase = phase;
-      modeButtons.forEach((button, id) => { button.setAttribute("aria-pressed", String(id === selected)); button.disabled = phase === "foreign"; });
-      const start = find<HTMLButtonElement>("[data-flightx-start]"); start.disabled = !ready || phase === "foreign" || phase === "error";
-      start.textContent = !ready ? "Chargement de l’avion…" : active === selected && (active === "free" || run?.phase === "running") ? "Reprendre le vol →" : active === selected ? "Rejouer →" : "Décoller →";
+      modeButtons.forEach((button, id) => { button.setAttribute("aria-pressed", String(id === selected)); button.disabled = fetching || phase === "foreign"; });
+      const start = find<HTMLButtonElement>("[data-flightx-start]"); start.disabled = fetching || !ready || phase === "foreign" || phase === "error";
+      start.textContent = fetching ? "Chargement du relief…" : !ready ? "Chargement de l’avion…" : active === selected && (active === "free" || run?.phase === "running") ? "Reprendre le vol →" : active === selected ? "Rejouer →" : "Décoller →";
       find("[data-flightx-goal]").textContent = mode.goal + (best[selected] ? " Record local : " + secondsText(best[selected]!) : "");
       find("[data-flightx-status]").textContent = notice || (ready ? "Prêt à décoller. Le Studio garde tous les objets de ce document." : "Chargement des modèles d’origine…");
       find<HTMLButtonElement>("[data-flightx-studio]").disabled = !ready && phase !== "foreign" && phase !== "error";
@@ -156,20 +184,32 @@ export function mountFlightx(root: HTMLElement, host: PlatformHost, onExit: () =
       find("[data-flightx-progress]").textContent = active === "free" ? "Vol libre" : (active === "laps" ? "Tour " + Math.min((run?.lap ?? 0) + 1, 3) + " / 3 · " : "") + "Portes " + (run?.phase === "complete" ? (run?.checkpointCount ?? 0) + 1 : run?.checkpointIndex ?? 0) + " / " + ((run?.checkpointCount ?? 0) + 1);
       find("[data-flightx-pause]").textContent = clock().paused ? "Reprendre" : "Pause";
       find("[data-flightx-flight-status]").textContent = notice || (clock().paused ? "En pause. Reprends quand tu veux." : "");
-      find(".gx-flightx-key-hint").textContent = active === "pipe" ? "Avance jusqu’à la première porte puis tiens ← pour tourner." : "W / Espace + ↑ pour ton premier looping · P : pause";
-      for (const dir of ["left", "right"]) find('[data-flightx-input="' + dir + '"]').setAttribute("aria-label", (active === "pipe" ? "Tourner" : "Incliner") + (dir === "left" ? " à gauche" : " à droite"));
-      find(".gx-flightx-key-hint").hidden = active !== "pipe" && active !== "time" && active !== "laps";
+      find(".gx-flightx-key-hint").textContent = isLandscape(active) ? "W pour avancer · ← → pour virer · ↑ ↓ pour viser" : active === "pipe" ? "Avance jusqu’à la première porte puis tiens ← pour tourner." : "W / Espace + ↑ pour ton premier looping · P : pause";
+      for (const dir of ["left", "right"]) find('[data-flightx-input="' + dir + '"]').setAttribute("aria-label", (active === "pipe" || isLandscape(active) ? "Tourner" : "Incliner") + (dir === "left" ? " à gauche" : " à droite"));
+      find(".gx-flightx-key-hint").hidden = !isLandscape(active) && active !== "pipe" && active !== "time" && active !== "laps";
       surface.querySelectorAll<HTMLButtonElement>("[data-flightx-input]").forEach(button => { button.disabled = !playing || clock().paused; });
-      find("#gx-flightx-result-title").textContent = phase === "expired" ? "Le chrono s’est écoulé." : active === "laps" ? "Trois tours, bravo !" : active === "pipe" ? "Les 14 portes franchies !" : active === "gates" ? "Trois portes franchies !" : "Looping bouclé !";
+      find("#gx-flightx-result-title").textContent = phase === "expired" ? "Le chrono s’est écoulé." : isLandscape(active) ? mode.title + " · arrivée !" : active === "laps" ? "Trois tours, bravo !" : active === "pipe" ? "Les 14 portes franchies !" : active === "gates" ? "Trois portes franchies !" : "Looping bouclé !";
       find("[data-flightx-finish-time]").textContent = secondsText(run?.elapsedSeconds ?? 0); find("[data-flightx-record]").textContent = recordNotice;
     }
     const time = active === "free" ? "Altitude " + Math.round(item?.position[1] ?? 0) + " m" : active === "time" ? secondsText(Math.max(0, 35 - (run?.elapsedSeconds ?? 0))) + " restantes" : secondsText(run?.elapsedSeconds ?? 0);
     if (time !== lastTime) { lastTime = time; find("[data-flightx-time]").textContent = time; }
     const gateId = run?.nextCheckpointId ?? api.rules.get()?.finish?.triggerId;
     const gate = gateId ? api.query({ ids: [gateId] })[0] : null;
-    find("[data-flightx-next]").textContent = gate && item ? "Prochaine porte · " + Math.round(Math.hypot(...gate.position.map((value, index) => value - item.position[index]))) + " m" : "Explore librement · aucun adversaire.";
+    const plane = isLandscape(active) && host.world.getEntityObject(FLIGHTX_PLAYER);
+    if (gate && item && plane) {
+      aim.fromArray(gate.position).sub(plane.position).applyQuaternion(inverse.copy(plane.quaternion).invert());
+      const turn = Math.abs(aim.x) > 4 || aim.z > 0 ? (aim.x < 0 ? "←" : "→") : "";
+      const pitch = aim.y > 4 ? "↑" : aim.y < -4 ? "↓" : "";
+      find("[data-flightx-next]").textContent = (aim.z > 0 ? "Demi-tour " + turn : (turn + pitch || "Tout droit")) +
+        " · " + Math.round(aim.length()) + " m · Alt. " + Math.round(item.position[1]) + " m";
+    } else find("[data-flightx-next]").textContent = gate && item ? "Prochaine porte · " + Math.round(Math.hypot(...gate.position.map((value, index) => value - item.position[index]))) + " m" : "Explore librement · aucun adversaire.";
   };
-  modeButtons.forEach((button, id) => button.addEventListener("click", () => { if (phase !== "foreign") { selected = id; refresh(); } }));
+  modeButtons.forEach((button, id) => button.addEventListener("click", () => {
+    if (phase === "foreign" || fetching) return;
+    selected = id;
+    refresh();
+    find("[data-flightx-start]").scrollIntoView({block:"nearest"});
+  }));
   find("[data-flightx-start]").addEventListener("click", () => launch());
   find("[data-flightx-replay]").addEventListener("click", () => launch(true));
   find("[data-flightx-restart]").addEventListener("click", () => launch(true));
@@ -212,7 +252,7 @@ export function mountFlightx(root: HTMLElement, host: PlatformHost, onExit: () =
   create(buildFlightxPreview(), false); refresh();
   const state = () => ({ id: "flightx", phase, selectedMode: selected, activeMode: active, ready, paused: clock().paused, controls: { ...controls },
     player: player()?.position, rules: api.rules.status(), best: { ...best }, notice, recordNotice,
-    provenance: { assets: "original TVM/BMP", courses: active === "pipe" ? "Web prototype with ordered gates and level turns" : "modern training layouts", controls: "simplified kinematic flight", collision: "passage probe only" } });
+    provenance: { assets: "original TVM/BMP", courses: isLandscape(active) ? "Web air races over recovered garage terrain" : active === "pipe" ? "Web prototype with ordered gates and level turns" : "modern training layouts", controls: "simplified kinematic flight", collision: "passage probe only" } });
   return {
     state,
     advanceTime: milliseconds => {
