@@ -28,7 +28,10 @@ ouverture, puis rejoint l’ascenseur. Les surfaces fixes utilisent les triangle
 d’origine dans Rapier. L'ascenseur est un modèle à corps cinématique convexe.
 Le jeu est accessible depuis Jeux → World1. Dans Archives → World1 · l’assemblage
 retrouvé, les cinq pièces et l'ascenseur ouvrent directement dans le Studio,
-avec édition et sauvegarde du trajet.
+avec édition et sauvegarde du trajet. **Départ TVM** cadre le centre du
+plateau à sa pose source. **Quai** cadre le point d’arrivée calculé à partir
+du bord du core. Ces deux vues changent uniquement la caméra. Le bouton
+**Simuler** fait avancer le plateau et les corps en contact.
 
 La scène C++ `Archive/bckup/3DScenes.cpp` (lignes 271–272) contient deux
 instructions commentées pour les trous, toutes deux à l’origine, avec
@@ -56,7 +59,29 @@ sélection et de lecture des scènes.
   SetAnimationLoop(true) pour l'essai acteur. La construction Gate de
   `ActorFactory.cpp` (9) est commentée et vise Suzanne1.DoorGate.x.
 
-Cette chaîne n'établit aucun déclenchement actif de BonedGate dans la course.
+Le 1er janvier 2027, la sonde x86 `probe-archive-host.cs gate-mesh` a chargé
+BonedGate.x avec `CTVMesh::LoadXFile` et les deux options à true. Le relevé
+[TV3D](../scripts/fixtures/suzanne2-gate-mesh.csv) contient 296 sommets,
+96 positions distinctes, les normales et les 188 triangles. Chaque coin
+correspond au décodage X indépendant à moins de 0,00001 unité. Le centre
+local du GateBlock est (−2,5, 0,2, −3,5). La sonde acteur confirme la même
+translation au départ. Le plateau de Suzanne transmet X, Y et Z directement,
+alors que la visite des documents StockRoom réfléchit Z. La nouvelle ressource
+du jeu conserve les coordonnées du plateau. Les anciens fichiers restent
+disponibles pour les scènes déjà enregistrées.
+
+`PhysGeom.cpp` transmet les sommets de TV3D à Newton pour le corps convexe.
+Le calcul de `matrix_setMass` donne 0,7 × masse × (a² + b²) / 12, où a et b
+sont les deux dimensions XML perpendiculaires à l’axe. Avec la masse 1 et
+l’échelle (1, 1, 1), chaque moment vaut 0,116667 en unités source et 0,672
+sur le plateau agrandi 2,4 fois. La gravité déclenche la chute du maillage.
+Le déclenchement d’un clip par le jeu reste à établir.
+
+Pour reproduire le contrôle, compiler la sonde x86 dans un dossier temporaire
+avec les copies de TV3D65.dll et de BonedGate.x. Exécuter `Probe.exe gate-mesh`
+et `Probe.exe gate-actor BonedGate.x`. La commande
+`node scripts/vendor-suzanne2-gate.mjs --check` vérifie le relevé et l’asset.
+
 Dans le profil [Suzanne2](https://graphysx.specialblend.ca/?app=native-games&profile=scene3d-suzanne2),
 le choix **BonedGate → Animation X · cadence TV3D** lance le cycle Global d'origine
 sur un collider cinématique au début de la partie. Le [lien direct avec animation](https://graphysx.specialblend.ca/?app=native-games&profile=scene3d-suzanne2&gate=animated) restaure aussi ce choix après rechargement. Le choix Maillage de la

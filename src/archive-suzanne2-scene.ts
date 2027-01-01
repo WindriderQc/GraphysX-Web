@@ -35,11 +35,16 @@ import {
 } from "./agent-world-runtime";
 import type { PlatformHost } from "./platform-host";
 import suzanne2 from "./content/suzanne2-ascii-scene.json";
-import { bonedGateTrack, stockroomModel } from "./stockroom-scenes";
+import { bonedGateTrack } from "./stockroom-scenes";
+import { SCENE3D_DAMPING } from "./scene3d-contacts";
 
 const S = 2.4;
 const CENTER = 20;
-const nativeGate = stockroomModel("StockRoom/BonedGate.x")!;
+const gate = suzanne2.xmlObjects[1];
+// PhysGeom::matrix_setMass uses the XML dimensions, not the hull extents.
+// Convert the moments from the source board to the 2.4× Web board.
+const [sx, sy, sz] = gate.scale.map(axis => axis * S);
+const moment = (a: number, b: number) => .7 * gate.mass * (a ** 2 + b ** 2) / 12;
 type Tuple3 = readonly [number, number, number];
 
 const world = (p: Tuple3): AgentWorldVector3 => [(p[0] - CENTER) * S, p[1] * S, (p[2] - CENTER) * S];
@@ -257,7 +262,7 @@ function buildEntities(animatedGate: boolean): AgentWorldEntityDefinition[] {
 
   const xmlObjects = data.xmlObjects as any[];
   const airplane = xmlObjects[0];
-  const gate = xmlObjects[1];
+  const gateOrigin = world([gate.position[0], gate.position[1], gate.position[2]]);
   const magician = xmlObjects[2];
   entities.push(
     {
@@ -267,15 +272,19 @@ function buildEntities(animatedGate: boolean): AgentWorldEntityDefinition[] {
       physics: { mode: "dynamic", mass: airplane.mass, collider: "auto" }, tags: ["suzanne2", "xml-object", "recovered-mesh", "source-bounds-collider"],
     },
     {
-      id: "suzanne2-boned-gate", type: "model", label: "Recovered XML Boned Gate",
-      transform: { position: world(gate.position), scale: [S, S, S] },
+      id: "suzanne2-boned-gate", type: "model", label: "BonedGate · Suzanne2.xml",
+      transform: { position: gateOrigin, scale: [sx, sy, sz] },
       // The X mesh has a real authored offset around its origin. The earlier
       // fitted asset centered it on the XML translation and lost that offset.
-      asset: { url: nativeGate.url, format: "graphysx-mesh-json" },
+      asset: { id: "scene3d-boned-gate" },
       physics: animatedGate
         ? { mode: "kinematic", collider: "convex-hull" }
-        : { mode: "dynamic", mass: gate.mass, collider: "convex-hull" },
-      ...(animatedGate ? { behaviors: [bonedGateTrack(world(gate.position), [S, S, S])] } : {}),
+        : {
+          mode: "dynamic", mass: gate.mass, collider: "convex-hull",
+          principalInertia: [moment(sy, sz), moment(sx, sz), moment(sx, sy)],
+          linearDamping: SCENE3D_DAMPING, angularDamping: SCENE3D_DAMPING,
+        },
+      ...(animatedGate ? { behaviors: [bonedGateTrack(gateOrigin, [sx, sy, sz])] } : {}),
       tags: ["suzanne2", "xml-object", "recovered-mesh", animatedGate ? "animation-web-study" : "animation-recorded-not-played"],
     },
     {

@@ -47,16 +47,42 @@ export function buildUnityArena(): AgentWorldDefinition {
     ] };
 }
 
-export function buildCommonRoom(): AgentWorldDefinition {
-  const source = common.scenes.find((scene) => scene.id === "common-room")!;
+function commonMesh(id: "common-room" | "common-sky-space") {
+  const source = common.scenes.find((scene) => scene.id === id)!;
   const indices = source.indices.slice();
   for (let index = 0; index < indices.length; index += 3) [indices[index + 1], indices[index + 2]] = [indices[index + 2], indices[index + 1]];
+  // Mirror TV3D's Z axis and restore the original V for DirectX DDS uploads.
+  return {
+    positions: source.positions.map((value, index) => index % 3 === 2 ? -value : value),
+    normals: source.normals.map((value, index) => index % 3 === 2 ? -value : value),
+    uvs: source.uvs!.map((value, index) => index % 2 === 1 ? 1 - value : value),
+    indices,
+  };
+}
+
+export function commonSky(): AgentWorldEntityDefinition {
+  const sky = common.scenes.find(scene => scene.id === "common-sky-space")!;
+  const textures = { "common/mid_day.dds": "common-mid-day", "common/top_pole.dds": "common-top-pole", "common/bottom_pole.dds": "common-bottom-pole" } as const;
+  return {
+    id: "common-sky", type: "mesh", label: "sky.tvm · 6 groupes",
+    // The unit sphere is enlarged only for the Studio visit.
+    transform: { position: [0, 12.5, 0], scale: [25, 25, 25] },
+    mesh: {
+      ...commonMesh("common-sky-space"),
+      groups: sky.groups.map((group, materialIndex) => ({ start: group.triangleStart * 3, count: group.triangleCount * 3, materialIndex })),
+      materials: sky.materials.map(material => ({ texture: { id: textures[material.colorMap as keyof typeof textures] } })),
+    },
+    material: { side: "front", color: "#ffffff", roughness: 1, metalness: 0 },
+    castShadow: false, receiveShadow: false,
+    tags: ["archive", "faithful-geometry", "adapted-display", "source:common/sky.tvm"],
+  };
+}
+
+export function buildCommonRoom(): AgentWorldDefinition {
   return { schema: "graphysx.agent-world/v2", id: "archive-common-room", label: "Common Room · exact decoded shell", environment: { ...environment, background: "#102131" },
     entities: [fill(1.25),
       { id: "common-room-shell", type: "mesh", label: "room.tvm · 180 vertices / 250 triangles",
-        mesh: { positions: source.positions.map((value, index) => index % 3 === 2 ? -value : value),
-          normals: source.normals.map((value, index) => index % 3 === 2 ? -value : value),
-          uvs: source.uvs!.map((value, index) => index % 2 === 1 ? 1 - value : value), indices },
+        mesh: commonMesh("common-room"),
         material: { color: "#ffffff", roughness: 0.68, metalness: 0,
           texture: { id: "common-tv3dlogo-diffuse" }, normalTexture: { id: "common-tv3dlogo-normal" } },
         tags: ["archive", "faithful-geometry", "adapted-camera-and-light", "source:common/room.tvm"] },

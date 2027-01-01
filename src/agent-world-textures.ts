@@ -375,6 +375,9 @@ export const GRAPHYSX_AGENT_WORLD_TEXTURES = [
     defaultRepeat: [1, 1],
     source: "BallZ archive"
   },
+  { id: "common-mid-day", label: "Common · ciel de midi", url: "/assets/textures/common/mid_day.dds", category: "surface", description: "Four side groups of the original sky.tvm.", defaultRepeat: [1, 1], source: "BallZ2015/common/sky.tvm" },
+  { id: "common-top-pole", label: "Common · zénith", url: "/assets/textures/common/top_pole.dds", category: "surface", description: "Upper pole of sky.tvm.", defaultRepeat: [1, 1], source: "BallZ2015/common/sky.tvm" },
+  { id: "common-bottom-pole", label: "Common · nadir", url: "/assets/textures/common/bottom_pole.dds", category: "surface", description: "Lower pole of sky.tvm.", defaultRepeat: [1, 1], source: "BallZ2015/common/sky.tvm" },
   {
     id: "common-tv3dlogo-diffuse",
     label: "Room 2 TV3D Logo Diffuse",

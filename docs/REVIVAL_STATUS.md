@@ -5,6 +5,21 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## World1, Suzanne2 et Common Room · 1er janvier 2027
+
+Dans **Archives → World1 → Modifier World1**, les vues **Départ TVM** et
+**Quai** cadrent les deux extrémités sans modifier la scène. La première
+reprend la pose du plateau, la seconde le bord de Level3.TVM. Le trajet
+entre les deux reste une adaptation. Dans Suzanne2, le maillage TV3D de
+BonedGate retrouve ses 296 sommets, ses normales et son décalage local
+Z de −3,5. Le corps dynamique reprend le calcul d’inertie du C++. Le
+déclenchement du cycle X reste une option Web. [Sources et contrôles](WORLD1_GATE_STUDIES_REVIVAL.md)
+
+**Archives → Common Room → Ciel** ouvre les six groupes de sky.tvm avec
+leurs trois DDS. Le Studio conserve les deux composants et la vue choisie.
+La salle et le ciel ont leurs propres fichiers. Leur assemblage historique
+reste à retrouver. [Géométrie et contrôles](REVIVAL_AND_UX.md)
+
 ## Pistes BallZ · neuf descentes jouables · 1er janvier 2027
 
 **Archives → Pistes BallZ** propose un départ direct sur chaque maquette.

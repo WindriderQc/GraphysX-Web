@@ -114,7 +114,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     }
     if (p?.base === "suzanne2") summary += animatedGate
       ? " BonedGate joue ses 200 clés à 24 i/s, déclenchées au départ par le Web."
-      : " BonedGate reprend sa pose XML et son corps dynamique de masse 1, comme le chargeur C++ retrouvé.";
+      : " BonedGate tombe sous la gravité dès le départ. Le C++ lui donne une masse de 1 et calcule son inertie à partir de l’échelle XML.";
     el("[data-ng-summary]").textContent = summary;
     const entry = el<HTMLButtonElement>("[data-ng-entry]");
     entry.hidden = p?.base !== "level0";

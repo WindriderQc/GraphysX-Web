@@ -206,6 +206,15 @@ internal static class ArchiveHostProbe {
         try {
             if (!Import<InitWindow>("?Init3DWindowed@CTVEngine@@QAE_NPAUHWND__@@_N@Z")(engine, window, false)) throw new InvalidOperationException("Could not initialize the hidden TV3D window.");
             Import<Construct>("??0CTVScene@@QAE@XZ")(scene);
+            if (args.Length == 1 && args[0] == "gate-mesh") {
+                // Scene3D loads a CTVMesh here. The separate actor probe plays the clip.
+                IntPtr mesh = MeshBuilder(scene, "BonedGate");
+                if (!Import<LoadActor>("?LoadXFile@CTVMesh@@QAE_NPBD_N1@Z")(mesh, "BonedGate.x", true, true))
+                    throw new InvalidOperationException("Cannot load BonedGate.x as a CTVMesh.");
+                DumpMesh(mesh);
+                Import<Proc>("??1CTVScene@@QAE@XZ")(scene);
+                return 0;
+            }
             if (args.Length == 2 && args[0] == "gate-actor") {
                 GateActor(scene, args[1]);
                 Import<Proc>("??1CTVScene@@QAE@XZ")(scene);

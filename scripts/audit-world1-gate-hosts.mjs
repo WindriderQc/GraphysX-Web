@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { decodeTvmGeometry, webTvmMesh } from "./impreza-source.mjs";
 
 const arg = name => process.argv.find(value => value.startsWith("--" + name + "="))?.slice(name.length + 3);
 const project = arg("ballz") ?? "E:/Media/Datalake/Codes/BallZ2015";
@@ -34,6 +35,8 @@ const builder = texts.scene.slice(texts.scene.indexOf("void CLScene::BuildScene(
 assert.match(builder,/case eObjet::PHYSICCUSTOM:\s*\{\s*newMesh = addDynamicMesh\(param\)/);
 assert.deepEqual([...builder.matchAll(/newActor\s*=\s*([^;]+);/g)].map(match=>match[1]),["nullptr"]);
 assert.match(texts.converter,/p\.geom = \(eGeometry\)e->Geom;/);
+assert.match(texts.converter,/p\.scale = cTV_3DVECTOR\(e->Scale->x, e->Scale->y, e->Scale->z\)/);
+assert.match(texts.converter,/p\.masse = e->Masse;/);
 assert.match(texts.enum,/TEAPOT, PLANE, NON_PRIMITIVE, CUSTOM_MESH/);
 assert.match(texts.mesh,/case eGeometry::CUSTOM_MESH:\s*res = mesh->LoadXFile/);
 assert.match(texts.mesh,/case eGeometry::NON_PRIMITIVE:[\s\S]*?return nullptr;/);
@@ -46,6 +49,14 @@ assert.match(texts.xml, /Type="5" Geom="6"[^>]*BonedGate\.x" Enabled="true" mass
 assert.match(texts.body,/NewtonCreateDynamicBody\(m_World, loadCollision\(\),/);
 assert.match(texts.body,/NewtonBodySetForceAndTorqueCallback\(pbody, ForceAndTorqueCallback\)/);
 assert.match(texts.body,/NewtonBodySetTransformCallback\(pbody, TransformCallback\)/);
+assert.match(texts.body,/case eGeometry::CUSTOM_MESH:\s*Collision = BuildCustomBody\(mesh, !stParam.masse, m_World\)/);
+assert.match(texts.body,/NewtonCreateConvexHullFromMesh\(World, nMesh, 0\.05f, 666\)/);
+assert.match(texts.body,/if \(stParam.masse != 0\)[^\n]*\s*\{\s*matrix_setMass\(\)/);
+for (const [axis, a, b] of [["x","y","z"],["y","x","z"],["z","x","y"]]) {
+  assert.ok(texts.body.includes(`inertie.m_${axis} = 0.7f * stParam.masse * (stParam.scale.${a} * stParam.scale.${a} + stParam.scale.${b} * stParam.scale.${b}) / 12;`));
+}
+assert.match(texts.body,/NewtonBodySetMassMatrix\(pbody, stParam.masse, inertie.m_x, inertie.m_y, inertie.m_z\)/);
+assert.match(texts.xml,/BonedGate\.x" Enabled="true" masse="1"[^>]*>\s*<Pos x="0" y="5" z="15" \/>\s*<Scale x="1" y="1" z="1" \/>/);
 assert.match(texts.dynamic,/CLDynamicMesh::ForceNTorque\(\)[\s\S]*?addGravity\(\)/);
 assert.match(texts.dynamic,/CLDynamicMesh::Transform\(\)[\s\S]*?matrix_bodyToTV\(\)[\s\S]*?mesh->SetMatrix\(mat\)/);
 assert.match(texts.enum2016,/TEAPOT, PLANE, NON_PRIMITIVE, CUSTOM_MESH/);
@@ -53,3 +64,30 @@ assert.match(texts.factory2016,/^\s*\/\/CreateActor\("Gate",.*Suzanne1\.DoorGate
 const corridor = texts.world.split(/\r?\n/).find(line => line.includes("Corridor.TVM"));
 assert.ok(corridor?.trim().startsWith("//"));
 console.log("Confirmed 13 source files: mass-one physics mesh and gravity/transform callbacks, both enum revisions, the two commented World1 holes and Corridor study.");
+
+const common = JSON.parse(await fs.readFile(new URL("../src/content/common-scenes.json", import.meta.url)));
+for (const file of ["room.tvm", "sky.tvm"]) {
+  const bytes = await fs.readFile(path.join(archive, "common", file));
+  const record = common.scenes.find(scene => scene.source === "common/" + file);
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), record.sha256.toLowerCase(), file);
+  const source = decodeTvmGeometry(bytes, file);
+  assert.deepEqual(source.indices, record.indices);
+  assert.deepEqual(source.faceMaterials, record.materialIndexByTriangle);
+  assert.equal(webTvmMesh(source).rewoundTriangles, source.triangleCount);
+  for (const [key, values] of Object.entries({ positions: source.positions, normals: source.normals, uvs: source.uvs })) {
+    assert.equal(values.length, record[key].length);
+    values.forEach((value, index) => {
+      const expected = key === "uvs" && index % 2 ? 1 - value : value;
+      assert.ok(Math.abs(record[key][index] - expected) < 0.000001, file + " " + key + " " + index);
+    });
+  }
+  const names = bytes.toString("latin1").match(/[a-z_0-9]+\.dds/gi);
+  const bindings = record.materials.flatMap(material => [material.colorMap, material.normalMap].filter(Boolean).map(name => path.basename(name)));
+  assert.deepEqual(names, bindings);
+  for (const name of new Set(names)) {
+    const original = await fs.readFile(path.join(archive, "common", name));
+    const web = await fs.readFile(new URL("../public/assets/textures/common/" + name, import.meta.url));
+    assert.ok(original.equals(web), name);
+  }
+  console.log(file + ": " + source.triangleCount + " triangles, " + source.groups.length + " groups, " + new Set(names).size + " original DDS textures.");
+}
