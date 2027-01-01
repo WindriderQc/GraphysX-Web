@@ -80,6 +80,26 @@ export function pairMotion(previousA: Vector3, previousB: Vector3, a: Vector3, b
 }
 
 /**
+ * One hand moving the observer follows one direction at a time. 1 January 2027, in the headset: "with
+ * one hand it is very, very sensitive; up, down, it is difficult". A hand never goes straight: what it
+ * did besides its main direction is dropped. It may change direction: what it did a few centimetres
+ * ago counts less and less, and the new direction takes over once it clearly leads.
+ */
+export type HandRail = { axis: "pull" | "rise" | "side" | null; travel: { pull: number; rise: number; side: number } };
+const RAIL = { start: 0.015, memory: 0.06, lead: 1.6 };
+export const createHandRail = (): HandRail => ({ axis: null, travel: { pull: 0, rise: 0, side: 0 } });
+export function followRail(rail: HandRail, now: PairMotion): PairMotion {
+  const axes = ["pull", "rise", "side"] as const;
+  const kept = Math.exp(-Math.hypot(now.pull, now.rise, now.side) / RAIL.memory);
+  for (const axis of axes) rail.travel[axis] = rail.travel[axis] * kept + now[axis];
+  const led = (axis: (typeof axes)[number]) => Math.abs(rail.travel[axis]);
+  const first = axes.reduce((best, axis) => (led(axis) > led(best) ? axis : best), axes[0]);
+  if (led(first) >= RAIL.start && (!rail.axis || led(first) > led(rail.axis) * RAIL.lead)) rail.axis = first;
+  const only = (axis: (typeof axes)[number]) => (rail.axis === axis ? now[axis] : 0);
+  return { ...now, spread: 0, twist: 0, pull: only("pull"), rise: only("rise"), side: only("side") };
+}
+
+/**
  * How much of a hand's step the view takes, by the hand's speed (metres per second). Test after test
  * the same gains were "too short" for a wide move and "far too sensitive" for a small one: a slow
  * hand now places the view finely, a frank one crosses the scene.

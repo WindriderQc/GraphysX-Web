@@ -23,11 +23,11 @@
  *   zoom (capped); aim and pinch the station from the Moon to dive into it, the Moon beacon from
  *   the station to come back; pinch a satellite and hold to read its screen, release to close.
  *   Controllers do the same with the trigger. Every gesture is also a `graphysxStation` call.
- * - NVR-C7: the entry (station-entry.ts). Black, then the Earth's night side with the Sun coming
- *   out from behind it, the Milky Way and the Moon with the fleet; the eye then flies to the seat
+ * - NVR-C7: the entry (station-entry.ts). Black, then the Moon with the fleet beside it and the
+ *   Earth behind, the Sun coming out from behind it; the eye then flies to the seat
  *   while the satellites light one by one. Replayed on entering the headset, cut short by any
- *   gesture (`?intro=0` skips it). The dive lasts two seconds, eased, with the edges of the view
- *   darkened while moving.
+ *   gesture (`?intro=0` skips it). Short jumps last two eased seconds with the edges of the view
+ *   darkened; long or turning ones go through black and arrive straight (BLINK, station-nav.ts).
  * - NVR-B3 (scene side): with `?live=core` the clouds are Core's dated map (`/api/station/clouds`),
  *   checked every ten minutes, shown with its date and "Contains modified EUMETSAT data"; until
  *   then, and whenever Core has none, the fixed map stays and says so.
@@ -36,7 +36,7 @@
  * Design and lots: agentx-home backlog/architecture/2026-12-19-nestor-vr/.
  */
 import {
-  AdditiveBlending, CanvasTexture, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, Matrix4, Mesh,
+  AdditiveBlending, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, Float32BufferAttribute, Group, HemisphereLight, Matrix4, Mesh,
   MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Raycaster, RingGeometry, Scene, ShaderMaterial, SphereGeometry, Vector2,
   Path, Shape, ShapeGeometry, SRGBColorSpace, Sprite, SpriteMaterial, TextureLoader, Vector3, WebGLRenderer, BackSide, type Object3D,
 } from "three";
@@ -57,17 +57,17 @@ import { createStationModel, STATION_GPUS } from "./station-model";
 import { cadenceShort, createOrbitLiveState, gpuFor, stationLiveCatalog, parseCloudMeta, parseGpuStatus, reactorLook, unwrapCoreEnvelope, type GpuStatus } from "./station-data";
 import { createSatellites, shownOnClock } from "./satellites";
 import { demoGpus, demoOrbits } from "./station-demo";
-import { createSatelliteScreen, type ScreenCard } from "./satellite-screen";
+import { createSatelliteScreen, type CardMark, type ScreenCard } from "./satellite-screen";
 import { clearFacing, createNavigator } from "./station-nav";
 import { behindEarth, createEntry, ENTRY_HOLD_SECONDS, ENTRY_SECONDS } from "./station-entry";
-import { createHouseLiveState, houseItemCard, houseSummary, lanternsInOrder, deviceState } from "./house-data";
+import { createHouseLiveState, houseItemCard, houseSummary, lanternsInOrder, deviceState, sensorSuspect } from "./house-data";
 import { demoHouse } from "./house-demo";
 import { createHouseModel, LANTERN_LOOK } from "./house-model";
-import { ease, gazeHitsBall, handRole, handPrecision, pairMotion, palmFacesHead, pickByAngle, yawDelta, type AimCandidate, type PairMotion } from "./station-gestures";
+import { createHandRail, ease, followRail, gazeHitsBall, handRole, handPrecision, pairMotion, palmFacesHead, pickByAngle, yawDelta, type AimCandidate, type HandRail, type PairMotion } from "./station-gestures";
 import { createEcosystemLiveState } from "../ecosystem-live-state";
 import { agedInventory, parseHostInventory, sampleInventory, stackCard, type HostInventory } from "./inventory";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
-import { clockTime, archivesCard, armCard, armLoads, containerCard, convoyCard, deliveredCard, dockCard, dockRibbon, createDockLiveState, liveCard, pileCard } from "./dock-data";
+import { clockTime, archivesCard, armCard, armLoads, containerCard, convoyCard, deliveredCard, dockCard, dockRibbon, createDockLiveState, DOCK_LOOK, liveCard, pileCard } from "./dock-data";
 import { demoDock } from "./dock-demo";
 import { createDockModel } from "./dock-model";
 import { createDockTwin } from "./dock-twin";
@@ -457,8 +457,8 @@ function applyHouse(): void {
   const { house: data, status } = houseLive.view();
   const nowMs = Date.now();
   // Drawn again only when something shown changes, not at every reading: a label is a texture.
-  const key = data ? JSON.stringify([status, data.boxes.length, data.rooms, data.mailbox, data.demo, data.devices.map((row) => [row.id, row.label, row.position, deviceState(row, nowMs)]),
-    data.actions && lanternsInOrder(data.actions, nowMs).map((row) => [row.action.id, row.action.category, row.lantern]),
+  const key = data ? JSON.stringify([status, data.boxes.length, data.rooms, data.mailbox, data.demo, data.devices.map((row) => [row.id, row.label, row.position, deviceState(row, nowMs), sensorSuspect(row)]),
+    data.actions && lanternsInOrder(data.actions, nowMs).map((row) => [row.action.id, row.action.title, row.lantern]),
     data.day?.map((event) => [event.startAt, event.endAt, Date.parse(event.endAt) <= nowMs])]) : status;
   if (key !== houseSeen) { houseSeen = key; house.update(data, status, nowMs); }
   twin.renderHouse(data ? houseSummary(data, status, nowMs) : null, house.targets());
@@ -531,8 +531,12 @@ function diveModel(id: TableModelId): boolean {
   if (id === "station") { station.group.getWorldPosition(stationCentre); return nav.dive(stationCentre) && openStationCard("api"); }
   return false;
 }
+/** The table is there and its maquettes answer: at the seat, and a step away from it. */
+function atTable(): boolean { return table.group.visible && (nav.home() || tableShare() > 0.6); }
+/** It goes out between half a metre and a metre and a half from the seat. */
+function tableShare(): number { return 1 - ease((rig.position.length() - 0.5) / 1); }
 function liftModel(id: TableModelId | null): boolean {
-  if (!nav.home()) return false;
+  if (!atTable()) return false;
   return table.lift(id);
 }
 applyDock();
@@ -704,7 +708,7 @@ const introWanted = params.get("intro") !== "0" && !reducedMotion;
 let introElapsed = introWanted ? 0 : INTRO_SECONDS;
 // 24 Dec, live test: the entry opened on the station; it now opens on the whole scene, the Earth
 // first, and the eye travels to the seat. Any gesture cuts it short (two seconds to the seat).
-const entry = createEntry({ earth: earthCentre, earthRadius: EARTH_RADIUS, moon: MOON_CENTRE, seat: new Vector3() });
+const entry = createEntry({ earth: earthCentre, earthRadius: EARTH_RADIUS, moon: MOON_CENTRE, station: STATION_PARKING, seat: new Vector3() });
 const SUN_FAR = 700;
 /** Hidden behind the Earth from the first view: the Sun comes out past its limb, to its real place. */
 const SUN_BEHIND_EARTH = behindEarth(entry.vista, earthCentre, SUN_FAR);
@@ -796,7 +800,7 @@ const panelHead = new Vector3();
 // pinched like anything else: back to the previous view, the Moon seat, the station, the Earth.
 // 23 Dec: « Poste » and « Station » felt like the same thing: one « Station » button (the seat
 // stays the starting view, and « Retour » walks back to it); its place goes to « Aide », the gestures.
-type NavButton = { id: "back" | "station" | "earth" | "legend" | "help"; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean; glow: MeshBasicMaterial; pressedUntil: number; near: number; paint(label: string): void };
+type NavButton = { id: "back" | "station" | "earth" | "house" | "legend" | "help"; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean; glow: MeshBasicMaterial; pressedUntil: number; near: number; paint(label: string): void };
 // 24 Dec: "no feedback at all when we touch or come near" (the halo behind the buttons did not show).
 // Now a lit frame drawn over the button (never hidden by the panel), the button swelling toward
 // the finger, and a ring under the fingertip on the panel that tightens as the finger comes in.
@@ -807,7 +811,7 @@ frameHole.moveTo(-0.046, -0.019).lineTo(-0.046, 0.019).lineTo(0.046, 0.019).line
 frameShape.holes.push(frameHole);
 const glowGeometry = new ShapeGeometry(frameShape);
 const navButtons: NavButton[] = ([
-  ["back", "← Retour"], ["station", "Station"], ["earth", "Terre"], ["legend", "Légende"], ["help", "Aide"],
+  ["back", "← Retour"], ["station", "Station"], ["earth", "Terre"], ["house", "Maison"], ["legend", "Légende"], ["help", "Aide"],
 ] as const).map(([id, label], index) => {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
@@ -838,7 +842,7 @@ const navButtons: NavButton[] = ([
   const material = new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
   const mesh = new Mesh(new PlaneGeometry(0.088, 0.036), material);
   mesh.name = `Station.NavButton:${id}`;
-  mesh.position.set(-0.188 + index * 0.094, -0.14, 0.002);
+  mesh.position.set(-0.235 + index * 0.094, -0.14, 0.002);
   panel.add(mesh);
   // 23 Dec: "a feedback when the finger reaches the button": a halo behind it that brightens as the
   // fingertip comes near, and turns green when it presses.
@@ -895,7 +899,7 @@ function pokeNavButtons(): void {
     if (fingerRing) {
       panelLocal.copy(touchTip);
       panel.worldToLocal(panelLocal);
-      const overPanel = Math.abs(panelLocal.x) < 0.26 && panelLocal.y > -0.18 && panelLocal.y < 0.12;
+      const overPanel = Math.abs(panelLocal.x) < 0.3 && panelLocal.y > -0.18 && panelLocal.y < 0.12;
       if (overPanel && panelLocal.z < 0.12 && panelLocal.z > -0.03) {
         const closeness = 1 - Math.min(1, Math.max(0, panelLocal.z) / 0.12);
         fingerRing.visible = true;
@@ -939,7 +943,7 @@ function atEarth(): boolean { return nav.focus() === "earth" && !nav.home() && !
 function refreshNavButtons(): void {
   for (const button of navButtons) {
     button.enabled = button.id === "legend" || button.id === "help" ? true : button.id === "back" ? nav.canGoBack()
-      : button.id === "station" ? !nav.overview() : true;
+      : button.id === "station" ? !nav.overview() : button.id === "house" ? nav.focus() !== "home" : true;
     // Already at the Earth, its button goes on to the Earth and the Moon together.
     if (button.id === "earth") button.paint(atEarth() ? "Terre–Lune" : "Terre");
     button.material.opacity = button.enabled ? 1 : 0.3;
@@ -950,6 +954,8 @@ function pressNavButton(id: NavButton["id"] | "home"): boolean {
   if (id === "back") return nav.back();
   if (id === "home") return nav.surface(); // The seat: keyboard and controller keys keep it.
   if (id === "station") return nav.dive(stationCentre);
+  // 1 January 2027: "my house, my house… where am I?": straight to it, from anywhere.
+  if (id === "house") return focusHome();
   if (id === "help") {
     if (screen.shown() === "help") closeSatellite(); else openHelp("api");
     return true;
@@ -958,7 +964,12 @@ function pressNavButton(id: NavButton["id"] | "home"): boolean {
     if (screen.shown() === "legend") closeSatellite(); else openLegend("api");
     return true;
   }
-  return atEarth() ? focusEarthMoon() : nav.focusEarth(rig.position);
+  return atEarth() ? focusEarthMoon() : showEarth();
+}
+/** The whole Earth, home's side toward the observer ("I am not on the right side of the Earth"). */
+function showEarth(): boolean {
+  refreshNavTargets();
+  return nav.focusEarth(rig.position, navInputs.homeCentre);
 }
 /** Back off until the Earth and the Moon are both in view, at their true distance. */
 function focusEarthMoon(): boolean {
@@ -995,6 +1006,8 @@ type Hold = {
   travel?: number;
   /** Set once a hand alone has taken what it turns round, or where it travels. */
   begun?: boolean;
+  /** The one direction it moves the observer along, alone with nothing chosen. */
+  rail?: HandRail;
   /** How long the palm has faced the eyes without a break, in seconds (see applyHolds). */
   palmFacing?: number;
   /** Set once the hand has travelled: a moving pinch is navigation, never the system menu. */
@@ -1088,10 +1101,10 @@ function aimAt(origin: Vector3, direction: Vector3): AimResult {
   }
   if (houseRoot.visible && houseOpen > 0.9) {
     for (const target of house.targets()) {
-      small.push({ mode: "house", target: target.id, position: target.position, size: target.size * HOUSE_SCALE, name: target.name, candidate: { position: target.position, maxAngle: target.kind === "house" || target.kind === "day" ? 0.07 : 0.05 } });
+      small.push({ mode: "house", target: target.id, position: target.position, size: target.size * HOUSE_SCALE, name: target.hint ?? target.name, candidate: { position: target.position, maxAngle: target.kind === "house" || target.kind === "day" ? 0.07 : 0.05 } });
     }
   }
-  if (nav.home() && table.group.visible) {
+  if (atTable()) {
     for (const target of table.targets()) {
       small.push({ mode: "table", target: target.id, position: target.position, size: target.size, name: target.name, candidate: { position: target.position, maxAngle: target.kind === "model" ? 0.12 : 0.05 } });
     }
@@ -1198,6 +1211,75 @@ function paintTag(tag: ReturnType<typeof nameTag>, text: string, colour: string)
   else lines.forEach((line, index) => context.fillText(line, tag.canvas.width / 2, 30 + index * 36, room));
   tag.texture.needsUpdate = true;
 }
+/**
+ * What is chosen wears four thin corners: one hand turns round it. 1 January 2027: nothing said whether
+ * one hand was about to turn round something or to move the observer. Bright as it is chosen and while
+ * a hand turns it, then faint ("once something is selected, it must not spoil the view").
+ */
+const chosenSign = (() => {
+  const geometry = new BufferGeometry();
+  const corners = 4, steps = 8;
+  geometry.setAttribute("position", new Float32BufferAttribute(new Float32Array(corners * steps * 18), 3));
+  let drawn = 0;
+  /** As thin in the eye round the whole fleet as round a pod: `thickness` is a share of the radius. */
+  const draw = (thickness: number) => {
+    if (Math.abs(thickness - drawn) < drawn * 0.1) return;
+    drawn = thickness;
+    const position = geometry.attributes.position;
+    let index = 0;
+    const at = (angle: number, radius: number) => { position.setXYZ(index, Math.cos(angle) * radius, Math.sin(angle) * radius, 0); index += 1; };
+    for (let corner = 0; corner < corners; corner += 1) {
+      const middle = Math.PI / 4 + (corner * Math.PI) / 2;
+      for (let step = 0; step < steps; step += 1) {
+        const a = middle + (step / steps - 0.5) * 0.5, b = a + 0.5 / steps, inner = 1 - thickness;
+        at(a, inner); at(a, 1); at(b, 1); at(a, inner); at(b, 1); at(b, inner);
+      }
+    }
+    position.needsUpdate = true;
+  };
+  draw(0.03);
+  const material = new MeshBasicMaterial({ color: "#eaf4ff", transparent: true, opacity: 0, depthTest: false, depthWrite: false, side: DoubleSide });
+  const mesh = new Mesh(geometry, material);
+  mesh.name = "Station.Chosen";
+  mesh.renderOrder = 28;
+  mesh.visible = false;
+  scene.add(mesh);
+  mesh.frustumCulled = false;
+  return { mesh, material, draw, key: "", at: 0 };
+})();
+const CHOSEN_BRIGHT_SECONDS = 2.5;
+/** How far what is chosen reaches from its centre, in metres. */
+function chosenReach(chosen: NonNullable<Chosen>): number {
+  const { kind, id } = chosen;
+  if (kind === "earth") {
+    // Seen from close by, a globe's limb stands wider than its own radius.
+    const away = Math.max(EARTH_RADIUS * 1.02, highlightEye.distanceTo(earthCentre));
+    return Math.min(EARTH_RADIUS * 2, (1.03 * EARTH_RADIUS * away) / Math.sqrt(away * away - EARTH_RADIUS * EARTH_RADIUS));
+  }
+  if (kind === "iss") return 1.1;
+  if (kind === "home") return houseRoot.visible ? 1.75 : 0.6;
+  if (!id) return STATION_SPAN * 0.4;
+  if (id.startsWith("module:")) return (STATION_GPUS[id.slice(7)] !== undefined ? 0.45 : 0.1) * STATION_WORLD_SCALE;
+  if (id === "dock") return 1.2;
+  return id.startsWith("dock:") ? (dock.targets().find((target) => target.id === id)?.size ?? 0.2) * 1.4 : 0.1 * STATION_WORLD_SCALE;
+}
+function updateChosenSign(): void {
+  const point = nav.moving() ? null : selectedPoint();
+  const { mesh, material } = chosenSign;
+  mesh.visible = !!point && !!selected;
+  if (!point || !selected) { chosenSign.key = ""; return; }
+  const key = `${selected.kind}:${selected.id ?? ""}`;
+  if (key !== chosenSign.key) { chosenSign.key = key; chosenSign.at = elapsed; }
+  const turning = holds.size === 1 && [...holds.values()].some((hold) => hold.mode === "turn" && hold.travelled);
+  const bright = turning ? 1 : 1 - ease((elapsed - chosenSign.at - CHOSEN_BRIGHT_SECONDS) / 1);
+  material.opacity = 0.22 + 0.68 * bright;
+  mesh.position.copy(point);
+  mesh.quaternion.copy(camera.getWorldQuaternion(highlightQuaternion));
+  const away = point.distanceTo(highlightEye);
+  const radius = Math.max(chosenReach(selected), away * 0.03);
+  mesh.scale.setScalar(radius);
+  chosenSign.draw(Math.min(0.08, (away * 0.0035) / radius));
+}
 const traced = new Set<string>();
 function updateHighlights(): void {
   camera.getWorldPosition(highlightEye);
@@ -1253,6 +1335,7 @@ function updateHighlights(): void {
     highlight.tag.sprite.scale.set(tagHeight * (512 / 96), tagHeight, 1);
   }
   satellites.trace(traced);
+  updateChosenSign();
 }
 
 /** The station's own card, opened by the dive (fifth headset test: "what am I looking at?"). */
@@ -1279,21 +1362,49 @@ function stationCard(): ScreenCard {
     ],
   };
 }
-/** What the station's shapes and colours mean (fifth headset test: "how do I read this?"). */
+/**
+ * What the shapes and colours here mean. 1 January 2027: one for each place, and drawn: "it would take
+ * a legend somewhere". Each line starts with the thing itself, in its colour.
+ */
+type LegendPlace = "seat" | "station" | "house" | "sky";
+function legendPlace(): LegendPlace {
+  const focus = nav.focus();
+  return nav.home() ? "seat" : focus === "station" ? "station" : focus === "home" && houseLive.view().house ? "house" : "sky";
+}
+const LEGENDS: Record<LegendPlace, { status: string; rows: [CardMark, string][] }> = {
+  station: { status: "Lire la station", rows: [
+    [{ shape: "ring", colour: "#9fc2ff" }, "Un anneau par fréquence : 1 min au centre, 1 sem. au bord"],
+    [{ shape: "dot", colour: "#35d6b0" }, "Réussi. Le satellite revient en haut à l'heure due"],
+    [{ shape: "dot", colour: "#ff667a" }, "Échec"],
+    [{ shape: "dot", colour: "#ffb13b" }, "En retard, raté ou bloqué"],
+    [{ shape: "dashes", colour: "#9aa8be" }, "Passage sauté · fil de fer : jamais vu"],
+    [{ shape: "glow", colour: "#ff9a4d" }, "Réacteur : un GPU, sa vitesse = charge, sa couleur = chaleur"],
+  ] },
+  house: { status: "Lire la maison", rows: [
+    [{ shape: "glow", colour: LANTERN_LOOK.late.colour }, "Lanterne rouge, « ! » : tâche en retard"],
+    [{ shape: "glow", colour: LANTERN_LOOK.soon.colour }, "Ambre : à faire dans les 24 heures"],
+    [{ shape: "dot", colour: LANTERN_LOOK.calm.colour }, "Grise : plus tard, ou sans date"],
+    [{ shape: "sign", colour: "#dfe8f7", sign: "?" }, "Date passée depuis longtemps : encore utile ?"],
+    [{ shape: "arc", colour: "#7fb0ff" }, "L'anneau : ta journée, minuit au nord ; flèche : maintenant"],
+    [{ shape: "glow", colour: "#ffe2a0" }, "Lampe allumée · anneau gris : appareil muet"],
+  ] },
+  seat: { status: "Lire la table", rows: [
+    [{ shape: "box", colour: DOCK_LOOK.blocked.colour }, "Bloqué : il attend ton geste"],
+    [{ shape: "box", colour: DOCK_LOOK.review.colour }, "À vérifier : il attend ta décision"],
+    [{ shape: "box", colour: DOCK_LOOK.stale.colour }, "Lecture ancienne, ou rien de lu"],
+    [{ shape: "sign", colour: "#dfe8f7", sign: "↑" }, "Pincer une maquette la soulève ; la tirer y plonge"],
+    [{ shape: "line", colour: "#6fd3ff" }, "Le ruban, devant toi : les décisions, dans l'ordre"],
+  ] },
+  sky: { status: "Lire le ciel", rows: [
+    [{ shape: "glow", colour: "#3ff4ff" }, "La lumière de la maison, à Québec"],
+    [{ shape: "line", colour: "#ffd27a" }, "Le chemin de l'ISS, la vraie, en direct"],
+    [{ shape: "dot", colour: "#26324a" }, "Côté sombre : la nuit, et les lumières des villes"],
+    [{ shape: "dot", colour: "#eef3ff" }, "Les nuages : l'image datée sur le panneau"],
+  ] },
+};
 function legendCard(): ScreenCard {
-  return {
-    title: "Légende",
-    status: "Lire la station",
-    colour: "#9fc2ff",
-    lines: [
-      "Un anneau par fréquence : 1 min au centre, 1 sem. au bord",
-      "Midi : le passage. Chaque satellite y revient à l'heure due",
-      "Vert-bleu : réussi · rouge : échec · ambre : en retard, raté ou bloqué",
-      "Panneau : la machine · fil de fer : jamais vu · pointillé : sauté",
-      "Réacteur : vitesse = charge, couleur = chaleur · thermomètre = VRAM",
-      "Lignes : or = Internet, bleu = câble, points verts = Wi-Fi",
-    ],
-  };
+  const { status, rows } = LEGENDS[legendPlace()];
+  return { title: "Légende", status, colour: "#9fc2ff", lines: rows.map(([, words]) => words), marks: rows.map(([mark]) => mark) };
 }
 function openLegend(by: XRHandedness | "api"): boolean {
   leaveDockCard();
@@ -1645,7 +1756,7 @@ function tapOn(hold: Pick<AimResult, "mode" | "target">): void {
   if (hold.mode === "station" && nav.dive(stationCentre)) openStationCard("api");
   if (hold.mode === "button" && hold.target) pressNavButton(hold.target as NavButton["id"]);
   if (hold.mode === "beacon") nav.surface();
-  if (hold.mode === "earth") nav.focusEarth(rig.position);
+  if (hold.mode === "earth") showEarth();
   if (hold.mode === "iss" && navInputs.issCentre && nav.focusIss(rig.position, navInputs.issCentre)) openIssCard("api");
   if (hold.mode === "home") focusHome();
 }
@@ -1982,9 +2093,9 @@ const MOVE_LIMIT_METRES = { earth: EARTH_RADIUS * 2, iss: 12, home: 12, system: 
 /** Six lines: what a card can show. */
 const GESTURE_HELP = [
   "Pincer sans bouger : choisir, voir la fiche",
-  "Une main : tourner autour de l'objet choisi",
-  "Rien de choisi (pincer le vide) : te déplacer",
-  "Deux mains : tu voles ; tirer = avancer",
+  "Une main : tourner autour de l'objet encadré",
+  "Rien de choisi (pincer le vide) : petits pas",
+  "Deux mains : voler loin ; tirer = avancer",
   "Deux mains : monter, descendre, aller de côté",
   "Deux mains : tourner = pivoter, écarter = approcher",
 ];
@@ -2052,11 +2163,26 @@ function turnWithHand(hold: Hold, precision: number): void {
   const ramp = Math.min(1, hold.travel / RAMP_METRES) * precision;
   nav.orbit(sideways * ORBIT_GAIN * ramp, -rise * ORBIT_GAIN_VERTICAL * ramp);
 }
-/** One hand, nothing chosen: it moves the observer, as both hands do. */
-function travelWithHand(hold: Hold, precision: number): void {
+/**
+ * One hand, nothing chosen: it moves the observer step by step, one direction at a time (followRail),
+ * as if what it held were two metres ahead, wherever the eyes look. 1 January 2027: it went at the
+ * pace of both hands, set by the Earth a hundred metres away, and "up, down, it is difficult". Long
+ * ways are for both hands, or for a button.
+ */
+const STEP_GAIN = { side: 1.3, pull: 4.5 }; // Metres per metre of hand.
+const STEP_SPEED = { side: 1.5, pull: 3 }; // At most, in metres a second.
+function travelWithHand(hold: Hold, precision: number, seconds: number): void {
   if (!hold.travelled) return; // A pinch that only trembles is a tap.
-  if (!hold.begun) { hold.begun = true; chooseFlightCentre(); }
-  travel(pairMotion(hold.last, hold.last, hold.smooth, hold.smooth, headPoint), precision);
+  if (!hold.begun) { hold.begun = true; hold.rail = createHandRail(); chooseFlightCentre(); }
+  hold.rail ??= createHandRail();
+  const now = followRail(hold.rail, pairMotion(hold.last, hold.last, hold.smooth, hold.smooth, headPoint));
+  if (!flying) { travel(now, precision); return; }
+  const capped = (metres: number, way: keyof typeof STEP_GAIN) => {
+    const most = STEP_SPEED[way] * seconds;
+    return Math.min(most, Math.max(-most, metres * STEP_GAIN[way] * precision));
+  };
+  moveDelta.copy(now.right).multiplyScalar(-capped(now.side, "side")).setY(-capped(now.rise, "side")).applyQuaternion(rig.quaternion);
+  flyBy(moveDelta.addScaledVector(camera.getWorldDirection(gazeAlong), capped(now.pull, "pull")));
 }
 /** Radians round the gaze where a part of the fleet counts as looked at: before the sky, before a globe. */
 const GAZE_CONE = { sky: 0.2, globe: 0.09 };
@@ -2203,30 +2329,38 @@ function travel(now: PairMotion, precision: number): void {
   const across = Math.max(MOVE_GAIN_MIN, flightAway * MOVE_GAIN_PER_METRE);
   moveDelta.copy(now.right).multiplyScalar(now.side).setY(now.rise).applyQuaternion(rig.quaternion).multiplyScalar(-across);
   moveDelta.addScaledVector(camera.getWorldDirection(gazeAlong), now.pull * Math.max(FLY_GAIN_MIN, flightAway * FLY_GAIN));
-  // Into a globe, the eye stops at its surface and slides along it. What it turns about used to go on
-  // through, and threw the eye out on the far side.
+  flyBy(moveDelta.multiplyScalar(precision));
+}
+/**
+ * The eye goes this way. Into a globe, it stops at its surface and slides along it. What it turns
+ * about used to go on through, and threw the eye out on the far side.
+ */
+function flyBy(delta: Vector3): void {
   const steps = 8;
-  moveDelta.multiplyScalar(precision / steps);
+  delta.multiplyScalar(1 / steps);
   flightEye.copy(rig.position);
-  for (let step = 0; step < steps; step += 1) nav.keepClear(flightEye.add(moveDelta));
+  for (let step = 0; step < steps; step += 1) nav.keepClear(flightEye.add(delta));
   slidePivot(flightEye.sub(rig.position), 1, FLY_LIMIT_METRES);
 }
 const flightEye = new Vector3();
 /** Hands made up by the page's API (smokes, desktop): each slides from one point to another. */
-type MadeUpHand = { anchor: Group; from: Vector3; to: Vector3; elapsed: number; seconds: number };
+type MadeUpHand = { anchor: Group; from: Vector3; to: Vector3; via: Vector3 | null; elapsed: number; seconds: number };
 const madeUpHands = new Map<XRHandedness, MadeUpHand>();
-function dragHand(handedness: "left" | "right", from: [number, number, number], to: [number, number, number], seconds = 0.5): boolean {
+function dragHand(handedness: "left" | "right", from: [number, number, number], to: [number, number, number], seconds = 0.5, via: [number, number, number] | null = null): boolean {
   if (renderer.xr.isPresenting || holds.has(handedness) || nav.moving()) return false;
   const anchor = new Group();
   anchor.position.set(...from);
-  madeUpHands.set(handedness, { anchor, from: new Vector3(...from), to: new Vector3(...to), elapsed: 0, seconds });
+  madeUpHands.set(handedness, { anchor, from: new Vector3(...from), to: new Vector3(...to), via: via && new Vector3(...via), elapsed: 0, seconds });
   holds.set(handedness, { mode: "turn", anchor, start: anchor.position.clone(), last: anchor.position.clone(), smooth: anchor.position.clone(), at: performance.now() });
   return true;
 }
 function moveMadeUpHands(seconds: number): void {
   for (const [handedness, hand] of madeUpHands) {
     hand.elapsed += seconds;
-    hand.anchor.position.lerpVectors(hand.from, hand.to, Math.min(1, hand.elapsed / hand.seconds));
+    const share = Math.min(1, hand.elapsed / hand.seconds);
+    if (!hand.via) hand.anchor.position.lerpVectors(hand.from, hand.to, share);
+    else if (share < 0.5) hand.anchor.position.lerpVectors(hand.from, hand.via, share * 2);
+    else hand.anchor.position.lerpVectors(hand.via, hand.to, share * 2 - 1);
     if (hand.elapsed < hand.seconds + 0.4) continue; // The filter catches up before the release.
     madeUpHands.delete(handedness);
     holds.delete(handedness);
@@ -2297,7 +2431,7 @@ function applyHolds(seconds: number): void {
   } else {
     for (const hold of holds.values()) {
       if (hold.mode !== "turn") continue;
-      if (role === "travel") travelWithHand(hold, precisionOf(hold)); else turnWithHand(hold, precisionOf(hold));
+      if (role === "travel") travelWithHand(hold, precisionOf(hold), seconds); else turnWithHand(hold, precisionOf(hold));
     }
   }
   for (const hold of holds.values()) hold.last.copy(hold.smooth);
@@ -2353,9 +2487,9 @@ function frame(time: number, xrFrame?: XRFrame): void {
   const pose = nav.update(seconds, navInputs);
   rig.position.copy(pose.position);
   rig.quaternion.copy(pose.turn);
-  if (pose.moving && pose.entry === null && pose.fade > 0.55) bringPanel();
+  if (pose.moving && pose.entry === null && (pose.fade > 0.55 || (pose.black > 0.9 && !pose.leaving))) bringPanel();
   camera.up.set(0, 1, 0).applyQuaternion(rig.quaternion); // On a screen, over a pole too.
-  if (!renderer.xr.isPresenting) {
+  if (!renderer.xr.isPresenting && !pose.leaving) {
     // On a screen: a step back on the Moon at home, otherwise straight at the focus.
     if (pose.home && !pose.moving) {
       camera.position.copy(DESK_MOON_CAMERA);
@@ -2376,8 +2510,9 @@ function frame(time: number, xrFrame?: XRFrame): void {
       camera.lookAt(pose.focus === "station" || pose.home ? focusPoint : lookPoint.copy(focusPoint).add(pivotOffset));
     }
   }
-  veilMaterial.uniforms.amount.value = Math.max(black, pose.fade);
-  veilMaterial.uniforms.centre.value = black > pose.fade ? 1 : 0.12;
+  const closed = Math.max(black, pose.black);
+  veilMaterial.uniforms.amount.value = Math.max(closed, pose.fade);
+  veilMaterial.uniforms.centre.value = closed > pose.fade ? 1 : 0.12;
   veil.visible = veilMaterial.uniforms.amount.value > 0.002;
   // One Moon at a time: the change belongs to the view of the pair, never to the distance alone.
   moonChange = Math.min(1, Math.max(0, moonChange + (pose.focus === "system" ? seconds : -seconds) / MOON_CHANGE_SECONDS));
@@ -2421,8 +2556,11 @@ function frame(time: number, xrFrame?: XRFrame): void {
       }
     }
   }
-  // The table belongs to the seat: shown there and during the jumps to and from it.
-  table.group.visible = pose.home || pose.moving;
+  // The table belongs to the seat: it goes out as the observer really leaves it, not at the first
+  // tremble of a hand (1 January 2027: "I just move my hands, and hop, the console disappears").
+  table.setShare(tableShare());
+  table.group.visible = tableShare() > 0.01;
+  if (!table.group.visible) table.lift(null);
   if (table.group.visible) table.tick(seconds, introWanted ? ease((introElapsed - ENTRY_HOLD_SECONDS - 6) / 3) : 1, viewerPoint);
   const shown = screen.shown();
   if (shown) {
@@ -2446,6 +2584,8 @@ function frame(time: number, xrFrame?: XRFrame): void {
   updateHighlights();
   if (iss.reading().latDeg !== null) searchIssPasses();
   // The pair's card comes with the view, and leaves with it.
+  // The legend speaks of the place the eye is in: it follows.
+  if (screen.shown() === "legend") screen.openCard("legend", legendCard());
   if (pose.focus !== lastFocus) {
     if (pose.focus === "system") openEarthMoonCard();
     else if (screen.shown() === "earth-moon") closeSatellite();
@@ -2538,6 +2678,7 @@ declare global {
       orbit(yaw: number, pitch: number): void;
       /** Make the Earth the focus. */
       focusEarth(): boolean;
+      focusHouse(): boolean;
       /** Back off until the Earth and the Moon are both in view, at their true distance. */
       focusEarthMoon(): boolean;
       zoom(factor: number): void;
@@ -2545,7 +2686,7 @@ declare global {
       /** A made-up pinching hand sliding from one point to another (metres, from the head), as the gestures read it. */
       /** What both hands do in the headset as they start: turn about what is seen in this direction (world). */
       lookToward(direction: [number, number, number]): boolean;
-      dragHand(handedness: "left" | "right", from: [number, number, number], to: [number, number, number], seconds?: number): boolean;
+      dragHand(handedness: "left" | "right", from: [number, number, number], to: [number, number, number], seconds?: number, via?: [number, number, number] | null): boolean;
       /** Open a satellite's screen (as a held pinch would), or close it. */
       openSatellite(id: string): boolean;
       /** Open a module's fiche (ugfrank, ugalien, ugbrutal, or an edge pod). */
@@ -2607,6 +2748,7 @@ window.graphysxStation = {
     eye: rig.position.toArray().map((value) => Number(value.toFixed(3))),
     facing: { yaw: rig.rotation.y + 0, tilt: rig.rotation.x + 0, roll: rig.rotation.z + 0 }, // No minus zero.
     selected: selected ? selected.id ?? selected.kind : null,
+    chosenSign: chosenSign.mesh.visible,
     pivot: pivotOffset.toArray().map((value) => Number(value.toFixed(3))),
     intro: Number((introElapsed / INTRO_SECONDS).toFixed(3)),
     screen: screen.shown(),
@@ -2627,7 +2769,8 @@ window.graphysxStation = {
   surface: () => nav.surface(),
   turn: (radians) => nav.orbit(radians, 0),
   orbit: (deltaYaw, deltaPitch) => nav.orbit(deltaYaw, deltaPitch),
-  focusEarth: () => nav.focusEarth(rig.position),
+  focusEarth: showEarth,
+  focusHouse: () => pressNavButton("house"),
   zoom: (factor) => nav.zoom(factor),
   move: moveView,
   dragHand,

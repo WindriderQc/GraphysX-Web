@@ -32,7 +32,7 @@ Core every 10 s), `?at=<ISO>` (frozen scene time for the sky), `?iss=0` (no ISS 
 | `/api/nerve-center/ecosystem/live` | `agentx.ecosystem-live/v2` (41 nodes) | Halos of stations, pods and network kit |
 | `/api/nerve-center/inference/gpu-status` | GPU telemetry | Reactors (speed = load, colour = heat, thermometer = VRAM) |
 | `/api/nerve-center/orbits/live` | `agentx.orbit-live/v1` | Satellites (one per job) on the fleet clock |
-| `/api/nerve-center/inventory/live` | `agentx.host-inventory/v1` — **not served yet** | District pods, one per stack. Spec: [station-host-inventory.md](station-host-inventory.md) |
+| `/api/nerve-center/inventory/live` | `agentx.host-inventory/v1` (served, checked 1 Jan 2027) | District pods, one per stack. Spec: [station-host-inventory.md](station-host-inventory.md) |
 | `/api/station/clouds/meta`, `/api/station/clouds` | dated cloud map | Earth's clouds (fixed 4K map otherwise) |
 | `/api/data-toolbox/live-data/satellites/latest` | ISS TLE | The real ISS on its real orbit |
 | `/owner/work/data/dock` | work-cockpit `dock` block (AgentX V3D-A1, AgentX #1983, served since 24 Dec) | The dock and the table's ribbon; `{ state: "unavailable" }` is silence |
@@ -41,14 +41,22 @@ Every reading is refused whole when it does not fit its contract; nothing absent
 
 ## The arrival (`station-entry.ts`)
 
-Out of black, the whole scene from beyond the Earth, on its night side: city lights, the Sun coming
-out from behind the limb, the real Milky Way past it, and on the left the Moon with the fleet
-beside it. After 5 s the eye flies round to the seat in 9 s; the satellites, then the table, light up
-as it sits down. The view turns about 130 degrees in all, never faster than 27 a second (tested), with the edges
-darkened. It plays when the page opens and again on entering the headset. Any gesture after the
+Out of black, from the left of the seat: the Moon near the middle, the fleet beside it on the right, and the
+Earth behind, up on the left, the Sun coming out from behind it. The three stand clear of each other (tested).
+After 5 s the eye goes round to the seat in 9 s; the satellites, then the table, light up as it sits down. The
+view turns about 30 degrees in all, slowly, with the edges darkened. (Until 1 Jan 2027 it started beyond the
+Earth, where the Moon and the fleet were two specks.)
+It plays when the page opens and again on entering the headset. Any gesture after the
 first second, or a jump, cuts it short. No flight with `?intro=0`, `?motion=reduced` or the system's
-reduced motion. How bright the Milky Way is there depends on the season: its centre stands behind
-the Sun in December, on the other side of the sky in June.
+reduced motion.
+
+## Jumps
+
+- **Long or turning** (over `BLINK.metres` 8 m, or `BLINK.radians` 0.6): the view closes to black in 0.25 s, turns in
+  the dark, opens a little further out than its place and comes in straight, 1.75 s in all. Nothing ever turns
+  while it is seen (tested for every jump, both ways). 1 Jan 2027: the dive to home crossed 75 m and turned the
+  view upright at once, and made the owner unwell after three times.
+- **Short** (from one machine to the next, up close): two eased seconds, the edges darkened, as before.
 
 ## The scene
 
@@ -100,11 +108,13 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
   blocked: red, hatched, hand); the archive shelf; the deliveries as stars; heavy-work tankers
   toward UGAlien's reactors, "×N" per convoy with its state in plain words, one berth each (`tankerBerth`), amber and first when the operator must act. Silent source: all
   grey, "Données de 14 h 05". Only the tankers' lane is a bare line. Beyond 15 m only its sign reads ("4 t'attendent").
-- **The table** stands at the seat, 40 cm away, its arc wrapping the seat (#330): the dock and the station as maquettes, the house and the city
+- **The table** stands at the seat, its edge 50 cm away and its maquettes 66, its arc wrapping the seat: the dock and the station as maquettes, the house and the city
   announced « pas encore construite », the ribbon of action along its front edge (the sas's first
   seven, verb, object, age). In the headset it turns once to the head's heading, 0.6 s after
   sitting down or coming back, then stays put. Pinch a maquette to lift it, pull it toward you to dive; on a screen `1`–`4`
   lift, `Entrée` dives. On a screen the table is the default view and the ribbon is an HTML list.
+  It goes out with the distance from the seat, between 0.5 and 1.5 m (`setShare`), and answers until it is mostly
+  gone: a small move of a hand no longer makes it vanish.
 - **On a screen** the DOM twin (top right) lists every object as a button: `Tab`, `Entrée` (the
   fiche as text, « Ouvrir dans Core »), `Échap`, arrows, `+`/`−`, `R` (ribbon), `?`. The summary
   sentence is a polite live region, at most once a minute. `?motion=reduced` or the system
@@ -124,21 +134,24 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
   origin as `/station`. A source Core could not read is null and said « non lu », never shown as empty.
 - Core's judgement wins over the date: an old or passed one is « à revoir » (unlit), not late. A whole-day event has no
   arc, the day's card says it. The door, the mailbox and the ring move out to fit the plan's size.
-- Lanterns at the door are the accepted personal actions, the most pressing first: late (red, falters), within a day
-  (amber), later or undated (unlit). The mailbox is one number. The ring is home's day: midnight to the north,
+- Lanterns at the door are the accepted personal actions, numbered, the most pressing first, in three colours
+  (`LANTERN_LOOK`): late (red, falters, « ! »), within a day (amber), the rest (grey; « ? » to look at again). One sign
+  at the door counts them (`doorWords`). The mailbox is one number. The ring is home's day: midnight to the north,
   events as arcs, the needle is now. Devices: lit, dark, or a grey ring when silent for a day.
+- A sensor that reads what no house can (`sensorSuspect`: 179 °C, 46 hPa) is amber with « ? » and its card says
+  « Capteur à vérifier », never shown as a measure.
 - « Maison » lands upright on home's ground, from the south (`stance` in `station-nav.ts`): the globe leans home by
   another angle at every hour. Any other jump levels the view again.
-- Privacy: categories and counts at a glance; a title only on the card of what was opened, on the page as in the
-  headset. The owner's real plan and data never enter this public repository.
+- Privacy: numbers and counts at a glance; a title only on the lantern a hand (or the mouse) points at, and on the
+  card of what was opened; never in the page's list nor its sentence. The owner's real plan and data never enter this public repository.
 
 ## Interaction (hands; controllers and keyboard also work)
 
 | Gesture | Effect |
 |---|---|
-| Pinch without moving, on an object | Its fiche (card facing the eye) as the pinch lands; for a machine or the dock, the view flies up to it (two seconds) once the hand lets go, in front of its name. « Retour » and « Station » both leave it |
+| Pinch without moving, on an object | Its fiche (card facing the eye) as the pinch lands; for a machine or the dock, the view goes up to it once the hand lets go, in front of its name. « Retour » and « Station » both leave it |
 | One hand (either), something chosen | Goes round it every way, over its poles and on, like a station in orbit: the thing stays where it is seen, no level horizon. A jump levels the view. Chosen = the subject of the last jump, or the thing last picked or grabbed; a flight leaves it chosen. Round the fleet, the way passes between it and the Moon: closer there, the fleet still in the middle |
-| One hand, nothing chosen (the seat, or after a pinch on empty space with no card open) | Moves the observer, as both hands do |
+| One hand, nothing chosen (the seat, or after a pinch on empty space with no card open) | Small steps, one direction at a time (`followRail`): the main direction of the hand, the rest dropped; 10 cm of hand make 13 cm up or aside, 45 cm ahead or back, whatever is looked at. Never turns the view. Long ways are for both hands or a button |
 | Two hands, pull both in or push both out | Flies ahead or back, where the eyes look, past things |
 | Two hands, both up, down or sideways | Moves the observer: the hands hold the universe and pull themselves along it |
 | Two hands, turned like a wheel lying flat | Turns around what the eyes are on |
@@ -146,6 +159,8 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
 | Push past the limit of the ISS or home | Steps back to the whole Earth |
 | Grab an object and pull | Brings it closer (reframes on it); 20 cm of pull bring it about twice closer |
 | Palm toward the eyes, still, 0.25 s | Meta system gesture (not a pinch) |
+
+What is chosen wears four thin corners (`updateChosenSign`), bright for 2.5 s and while one hand turns it, then faint.
 
 Both hands control the observer's own position, not an object (24 Dec). The pace is set as
 the hands grab, by how far what is looked at is (20 cm pulled in cover 44 % of the way), and holds until they let go. The same rule holds round everything, the
@@ -180,7 +195,8 @@ runs one round at a time, eight seconds at most a request; an inventory that sto
 after two minutes.
 
 Wrist panel (right hand reach, `PANEL_AT (0.574, -0.07, -0.091)`, above the table and 81 degrees to its right): ← Retour · Station · Terre ·
-Légende · Aide. Fingertip poke; as the finger nears, the button swells and tints inside a lit frame and a ring under
+Maison · Légende · Aide. « Terre » shows home's side; « Maison » goes home from anywhere. « Légende » speaks of the
+place the eye is in (table, station, house, sky), each line led by the sign itself, and follows the eye. Fingertip poke; as the finger nears, the button swells and tints inside a lit frame and a ring under
 the fingertip tightens, green on press (#330). Cards open near the eye once the view has moved;
 what is already selected no longer lights when pointed at (#332). « Aide » shows
 the gestures above. The seat on the Moon is the starting view; « Retour » walks back to it.
@@ -191,7 +207,7 @@ API for tests and desktop: `window.graphysxStation` (`state()`, `dive()`, `surfa
 
 ## Verification
 
-- `npx tsc --noEmit` · `npx eslint src/station` · `node --test test/station.test.mjs test/dock.test.mjs`.
+- `npx tsc --noEmit` · `npx eslint src/station` · `node --test test/station.test.mjs test/dock.test.mjs test/house.test.mjs`.
 - `npm run build`, `npx vite preview --port 4173`, then
   `node scripts/with-verify-lock.mjs -- node scripts/smoke-station.mjs` (screenshots in
   `output/smoke/`; look at them). Never weaken an assertion; change one only for a deliberate
@@ -200,22 +216,29 @@ API for tests and desktop: `window.graphysxStation` (`state()`, `dive()`, `surfa
 
 ## Open on the Core side
 
-1. Serve `agentx.host-inventory/v1` at `/api/nerve-center/inventory/live` (spec in this folder).
-2. Core lists a run about 1 min after moving `nextRunAt` (the satellite shows « en attente »).
-3. devX's host collector reported offline while the machine answers; Activité Codex silent since 8 Dec.
-4. Traffic data between machines (for shuttles) and timers (for an AgentX timer) do not exist yet.
+1. Core lists a run about 1 min after moving `nextRunAt` (the satellite shows « en attente »).
+2. devX's host collector reported offline while the machine answers; Activité Codex silent since 8 Dec.
+3. Traffic data between machines (for shuttles) and timers (for an AgentX timer) do not exist yet.
 
 The relay of the Milky Way and of the 8K/4K Earth maps is served since 24 Dec (AgentX #1984).
 
+## Open after the 1 Jan 2027 headset session
+
+Received: both hands, one hand round what is chosen, the house's plan and its mailbox.
+
+- To confirm in the headset: long jumps through black, one hand's small steps, the corners round what is chosen, the
+  table's distance and its fading, the arrival, the lanterns, the hours and the legends.
+- « The first time, zooming first, the rotation doesn't work »: not reproduced (the smoke zooms, then turns, in one
+  grab from the seat). To watch: one of the two hands not seen pinching would give just that.
+- « Station » arrives too far for the machines to read, and three separate machines with their panels are hard to
+  tell apart: one station with three modules is the next design, its picture approved first.
+
 ## Open after the 24 Dec headset feedback
 
-- To confirm in the headset: both hands (zoom, turn, tip, slide; each part starts past its own
-  threshold), the wider sideways move, the default view, the VRAM thermometers, the table 12 cm
-  further.
-- To confirm in the headset: tipping over the poles, the pinch that holds, the hand that stays whole.
+- To confirm in the headset: the VRAM thermometers, the hand that stays whole.
 - To confirm in the headset: the fleet in depth, the remodelled stations, the links of light.
 - To confirm in the headset: the ISS card (legible lines), the Earth-Moon view and its button.
-- To confirm in the headset: the table's heading, its curved ribbon and its pinches.
+- To confirm in the headset: the table's heading and the pinches on its ribbon.
 - Dock: « Envoyer à mon écran » does not exist; the
   headset reception (V3D-D1) is still to be done, 90 frames per second included.
 - To confirm: going from one pod to the next (#332), 8K Earth memory on the Quest.

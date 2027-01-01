@@ -88,10 +88,21 @@ test("house: the view lands upright on home's ground, whatever the hour, and lea
   assert.equal(nav.focusHome(homeCentre, { from, up, metres: 3.2 }), true);
   let pose = null;
   let turned = 0;
-  let last = nav.update(0, inputs).turn.clone();
-  for (let frame = 0; frame < 170; frame += 1) { pose = nav.update(1 / 72, inputs); turned = Math.max(turned, pose.turn.angleTo(last)); last = pose.turn.clone(); }
+  let nearest = Infinity;
+  let blackFrames = 0;
+  let last = { turn: nav.update(0, inputs).turn.clone(), black: 0 };
+  for (let frame = 0; frame < 170; frame += 1) {
+    pose = nav.update(1 / 72, inputs);
+    // 1 January 2027: "the effect on the body is quite strong". The eyes never see the view turn.
+    if (pose.black < 1 && last.black < 1) turned = Math.max(turned, pose.turn.angleTo(last.turn));
+    if (pose.black === 1) blackFrames += 1;
+    if (!pose.leaving) nearest = Math.min(nearest, pose.position.distanceTo(homeCentre));
+    last = { turn: pose.turn.clone(), black: pose.black };
+  }
   assert.equal(nav.moving(), false);
-  assert.ok(turned < 0.06, `no jerk on the way (${turned})`);
+  assert.ok(turned < 1e-6, `nothing turns while it is seen (${turned})`);
+  assert.ok(blackFrames >= 3, `${blackFrames} frames in the dark`);
+  assert.ok(nearest > 3.2 - 1e-6, "it comes in from further out, never through the house");
   assert.ok(Math.abs(pose.position.distanceTo(homeCentre) - 3.2) < 1e-6);
   const ahead = new Vector3(0, 0, -1).applyQuaternion(pose.turn);
   assert.ok(ahead.angleTo(homeCentre.clone().sub(pose.position)) < 1e-6, "home straight ahead");
@@ -100,6 +111,46 @@ test("house: the view lands upright on home's ground, whatever the hour, and lea
   nav.surface();
   for (let frame = 0; frame < 170; frame += 1) pose = nav.update(1 / 72, inputs);
   assert.ok(Math.abs(pose.turn.w) > 1 - 1e-9, "the seat is level again");
+});
+
+test("house: a reading no house can give is a broken sensor, not a measure", () => {
+  const sensor = (reading, kind = "sensor") => ({ id: "esp", label: "ESP32", kind, state: "on", reading, reportedAt: iso(NOW), roomId: null, position: [0, 1, 0] });
+  for (const reading of ["179 °C", "-127,0 °C", "85 °C", "45.9 hPa", "1 200 hPa", "130 %"]) assert.equal(data.sensorSuspect(sensor(reading)), true, reading);
+  for (const reading of ["20,5 °C", "-31 °C", "1013 hPa", "1 013,2 hPa", "47 %", "0 %", "ouvert", null]) assert.equal(data.sensorSuspect(sensor(reading)), false, String(reading));
+  assert.equal(data.sensorSuspect(sensor("179 °C", "switch")), false);
+  const house = { ...demoHouse(NOW), devices: [sensor("179 °C")] };
+  const card = data.houseItemCard("house:device:esp", house, "available", NOW);
+  assert.equal(card.status, "Capteur à vérifier");
+  assert.match(card.lines.join(" "), /179 °C : valeur impossible/);
+  assert.match(data.houseSummary(house, "available", NOW), /1 capteur à vérifier$/);
+  const silent = { ...house, devices: [{ ...sensor("179 °C"), reportedAt: iso(NOW - 40 * hour) }] };
+  assert.equal(data.houseItemCard("house:device:esp", silent, "available", NOW).status, "État inconnu", "silent first");
+});
+
+test("house: one sign at the door says how many tasks, and which want an answer", () => {
+  const house = demoHouse(NOW);
+  assert.deepEqual(data.doorWords(house, NOW), ["4 tâches", "1 en retard · 1 bientôt"]);
+  assert.deepEqual(data.doorWords({ ...house, actions: [{ ...house.actions[0], recheck: true }] }, NOW), ["1 tâche", "1 à revoir"]);
+  assert.deepEqual(data.doorWords({ ...house, actions: [] }, NOW), ["Aucune tâche"]);
+  assert.deepEqual(data.doorWords({ ...house, actions: null }, NOW), ["Tâches non lues"]);
+});
+
+test("house: lanterns are numbered, in three colours, and a title is only for the hand that points", async () => {
+  const hadDocument = "document" in globalThis;
+  if (!hadDocument) globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => null }) };
+  try {
+    const { createHouseModel, LANTERN_LOOK } = await importBrowserModule(new URL("../src/station/house-model.ts", import.meta.url));
+    assert.equal(new Set(Object.values(LANTERN_LOOK).map((look) => look.colour)).size, 3);
+    const model = createHouseModel();
+    const house = demoHouse(NOW);
+    model.update(house, "available", NOW);
+    const lanterns = model.targets().filter((target) => target.kind === "action");
+    assert.deepEqual(lanterns.map((target) => target.name), ["Tâche 1 · en retard", "Tâche 2 · bientôt", "Tâche 3 · plus tard", "Tâche 4 · sans date"]);
+    assert.equal(lanterns[1].hint, "2 · Renouveler le permis (démo)");
+    model.dispose();
+  } finally {
+    if (!hadDocument) delete globalThis.document;
+  }
 });
 
 test("house: titles are only on the card of what was opened", () => {

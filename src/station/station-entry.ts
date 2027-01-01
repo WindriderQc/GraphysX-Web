@@ -6,10 +6,11 @@ import { yawToward, type EntryFlight } from "./station-nav";
  * The arrival (24 Dec, live headset test): "a very beautiful view of the Earth, the Milky Way behind,
  * the Moon a little, the platform beside it; then the camera moves to the station, to the console".
  *
- * The eye starts beyond the Earth, on its night side: cities below, the Sun coming out from behind
- * the limb, the real Milky Way past it (its brightest part in winter, when the Sun is in front of
- * it), and the Moon with the fleet beside it on the left. It holds there, then flies round the Earth,
- * past the fleet, and comes in from behind the seat, so it sits down looking ahead.
+ * 1 January 2027, in the headset: "we see a little too much only the Earth; it would be fun to see the
+ * camera more on the whole of the Moon, our station". It used to start beyond the Earth, where the Moon
+ * and the fleet were two specks. It now starts to the left of the seat: the Moon in the middle, the
+ * fleet beside it on the right, each its own disc on the sky, and the Earth behind, up on the left, the
+ * Sun coming out from behind it. It holds there, then goes round and sits down from behind the seat.
  *
  * Pure geometry: the Node tests check the framing, the clearances and how fast the view turns.
  */
@@ -17,35 +18,30 @@ export const ENTRY_HOLD_SECONDS = 5;
 export const ENTRY_FLIGHT_SECONDS = 9;
 export const ENTRY_SECONDS = ENTRY_HOLD_SECONDS + ENTRY_FLIGHT_SECONDS;
 
-/** Where the eye stands around the Earth: distance in Earth radii, heading and height (degrees). */
-const VISTA = { radii: 2.7, headingDeg: 126, heightDeg: 4 };
-/** How far the gaze sits from the Earth's centre toward the Moon (0 to 1). */
-const VISTA_AIM = 0.25;
+/** Where the eye starts, from the seat (metres): the one side where the three stand clear of each other. */
+const VISTA = new Vector3(-25, 0, 10);
+/** The flight's two middle points: round, then straight ahead into the seat from a little above. */
+const WAY = [new Vector3(-22, 4, 26), new Vector3(0, 2, 18)];
 
 export interface EntryScene {
   earth: Vector3;
   earthRadius: number;
   moon: Vector3;
+  /** The fleet, beside the Moon. */
+  station: Vector3;
   seat: Vector3;
 }
 
 export function createEntry(scene: EntryScene): EntryFlight & { vista: Vector3; gaze(progress: number, out?: Vector3): Vector3 } {
-  const heading = (VISTA.headingDeg * Math.PI) / 180;
-  const height = (VISTA.heightDeg * Math.PI) / 180;
-  const vista = new Vector3(Math.sin(heading) * Math.cos(height), Math.sin(height), Math.cos(heading) * Math.cos(height))
-    .multiplyScalar(scene.earthRadius * VISTA.radii).add(scene.earth);
-  // Wide round the Earth and the fleet, then straight ahead (−z) into the seat, from a little above.
-  const points = [vista, new Vector3(120, 20, 30), new Vector3(10, 5, 50), scene.seat.clone()];
-  const toEarth = scene.earth.clone().sub(vista).normalize();
-  const toMoon = scene.moon.clone().sub(vista).normalize();
-  const aim = toEarth.lerp(toMoon, VISTA_AIM).normalize();
+  const vista = VISTA.clone().add(scene.seat);
+  const points = [vista, ...WAY.map((point) => point.clone().add(scene.seat)), scene.seat.clone()];
+  // Between the three, so nearest to the Moon.
+  const way = (to: Vector3) => to.clone().sub(vista).normalize();
+  const aim = way(scene.earth).add(way(scene.moon)).add(way(scene.station)).normalize();
   const firstYaw = yawToward(new Vector3(), aim);
   const firstPitch = Math.asin(aim.y);
-  /**
-   * The view turns 130 degrees in all. Spread over the whole flight it stays under 25 degrees a
-   * second (following the fleet exactly, it whipped round at 62), and the fleet stays near its centre.
-   */
-  const yawAt = (progress: number) => firstYaw * (1 - ease((progress - 0.05) / 0.95));
+  /** The view turns about 30 degrees in all, spread over the whole flight. */
+  const yawAt = (progress: number) => firstYaw * (1 - ease((progress - 0.05) / 0.95)) + 0; // Never -0.
   const flight = {
     vista,
     hold: ENTRY_HOLD_SECONDS,

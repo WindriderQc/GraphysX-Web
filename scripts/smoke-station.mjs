@@ -85,9 +85,9 @@ try {
   assert.ok(passes.next.rise.atMs >= Date.parse("2026-12-20T23:30:00Z") - 1000 && passes.next.rise.atMs < passes.next.set.atMs, "the next pass is ahead");
   // Entry scene (lot NVR-C7): it starts in the dark and ends; a capture mid-way for the eye.
   assert.ok(first.intro < 1, `the entry scene is playing (${first.intro})`);
-  // It opens on the whole scene, far beyond the Earth, holds, then flies to the seat.
+  // It opens on the Moon with the fleet beside it and the Earth behind, holds, then flies to the seat.
   assert.equal(first.nav.entering, true);
-  assert.ok(Math.hypot(...first.eye) > 100, `the first view is far from the seat (${first.eye})`);
+  assert.ok(Math.hypot(...first.eye) > 20, `the first view is away from the seat (${first.eye})`);
   await page.waitForFunction(() => window.graphysxStation.state().intro >= 0.3, null, { timeout: SMOKE_TIMEOUT });
   await page.screenshot({ path: path.join(ART, "station-intro.png") });
   await page.waitForFunction(() => window.graphysxStation.state().intro >= 0.75, null, { timeout: SMOKE_TIMEOUT });
@@ -425,10 +425,15 @@ try {
   assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.2, -0.2, -0.4], [0, -0.1, -0.4])), true);
   await settled();
   const slid = await navAnd();
-  assert.ok(Math.hypot(...slid.eye.map((value, index) => value - start.eye[index])) > 0.2, "with nothing chosen, one hand moves the observer");
+  const walked = Math.hypot(...slid.eye.map((value, index) => value - start.eye[index]));
+  // 1 January 2027, live test: "with one hand it is very, very sensitive". Near its own pace, no longer the sky's.
+  assert.ok(walked > 0.1 && walked < 0.5, `with nothing chosen, one hand moves the observer a step: ${walked.toFixed(2)} m`);
   assert.ok(Math.abs(slid.nav.yaw - start.nav.yaw) < 1e-9 && Math.abs(slid.nav.pitch - start.nav.pitch) < 1e-9 && Math.abs(slid.nav.distance - start.nav.distance) < 1e-9, "and only moves");
+  assert.equal(await page.evaluate(() => window.graphysxStation.state().chosenSign), false, "nothing chosen: no sign");
   // The station chosen: one hand turns round its centre, sideways and up at once, and so does the other.
   await page.evaluate(() => window.graphysxStation.choose("station"));
+  await page.waitForFunction(() => window.graphysxStation.state().chosenSign, null, { timeout: SMOKE_TIMEOUT });
+  await page.screenshot({ path: path.join(ART, "station-chosen.png") });
   assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("right", [0.1, 0, -0.4], [0.3, -0.35, -0.3])), true);
   await settled();
   const turned = await navAnd();
@@ -692,6 +697,25 @@ try {
   assert.equal(seat.table.dock.waiting, seat.dock.waitingCount);
   const htmlRibbon = await page.evaluate(() => [...document.querySelectorAll("#dock-ribbon button span:last-child")].map((words) => words.textContent));
   assert.deepEqual(htmlRibbon, seat.table.ribbon, "on a screen the ribbon is an HTML list with the same entries");
+  // 1 January 2027, live test: "I just move my hands, I've done nothing yet, and hop, the console
+  // disappears". A small move of one hand leaves the table there, and it still answers.
+  assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("right", [0.15, -0.2, -0.4], [0.15, -0.05, -0.4])), true);
+  await settled();
+  const nudged = await page.evaluate(() => window.graphysxStation.state());
+  assert.ok(Math.hypot(...nudged.eye) > 0.03 && Math.hypot(...nudged.eye) < 0.5, `a small step from the seat ${nudged.eye}`);
+  assert.deepEqual([nudged.table.visible, nudged.table.share], [true, 1]);
+  assert.equal(await page.evaluate(() => window.graphysxStation.liftModel("dock")), true, "its maquettes still answer");
+  await page.evaluate(() => window.graphysxStation.liftModel(null));
+  assert.equal(await page.evaluate(() => window.graphysxStation.surface()), true);
+  await settled();
+  // Same day: "the first time, if we start by zooming, the rotation doesn't work". One grab: spread, then turn.
+  assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.1, -0.2, -0.4], [-0.1732, -0.2, -0.25], 1.2, [-0.2, -0.2, -0.4]) && window.graphysxStation.dragHand("right", [0.1, -0.2, -0.4], [0.1732, -0.2, -0.55], 1.2, [0.2, -0.2, -0.4])), true);
+  await settled();
+  const wheeled = await page.evaluate(() => window.graphysxStation.state());
+  console.log("spread then turned, from the seat", JSON.stringify([wheeled.nav, wheeled.facing, wheeled.eye]));
+  assert.ok(Math.abs(wheeled.facing.yaw) > 0.3, `the same grab turns after it zoomed ${JSON.stringify(wheeled.facing)}`);
+  assert.equal(await page.evaluate(() => window.graphysxStation.surface()), true);
+  await settled();
   // "Behind everything: that is the principle": whatever the eyes are on becomes the centre, and half a
   // turn puts the eye behind it.
   const earthAt = [0, 25.16, -96.78], moonAt = [-9, -5, -20];
@@ -787,6 +811,22 @@ try {
   assert.doesNotMatch(await page.evaluate(() => document.getElementById("dock-twin").textContent), /Renouveler le permis/, "no title before its card opens");
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(ART, "station-house.png") });
+  // 1 January 2027: a legend for each place, drawn; and « Maison » goes there from anywhere.
+  assert.equal(await page.evaluate(() => window.graphysxStation.legend()), true);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(ART, "station-house-legend.png") });
+  await page.evaluate(() => window.graphysxStation.legend());
+  // A lantern's title is for the hand that points at it, and for no list.
+  const pointed = await page.evaluate(() => {
+    const station = window.graphysxStation, { eye } = station.state();
+    return station.houseTargets().filter((target) => target.kind === "action").map((target) => station.aim(eye, target.position.map((value, axis) => value - eye[axis])).name);
+  });
+  assert.equal(pointed[1], "2 · Renouveler le permis (démo)");
+  assert.equal(await page.evaluate(() => window.graphysxStation.focusEarth()), true);
+  await settled();
+  await page.screenshot({ path: path.join(ART, "station-earth-home-side.png") });
+  assert.equal(await page.evaluate(() => window.graphysxStation.focusHouse()), true);
+  await page.waitForFunction(() => window.graphysxStation.state().house.open === 1 && !window.graphysxStation.state().nav.moving, null, { timeout: SMOKE_TIMEOUT });
   await page.evaluate(() => document.querySelector('#house-objects button[data-id="house:action:demo-2"]').click());
   assert.match(await page.evaluate(() => document.getElementById("dock-card").textContent), /Renouveler le permis.*Bientôt · Papiers/s);
   await page.screenshot({ path: path.join(ART, "station-house-card.png") });
