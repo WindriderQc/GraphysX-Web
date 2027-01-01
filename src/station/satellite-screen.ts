@@ -1,5 +1,6 @@
 import { BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, Vector3, type Camera } from "three";
 import { cadenceWords, relativeWords } from "./station-gestures";
+import { paintHelpSheet, SHEET, type HelpSheet } from "./help-sheet";
 import { fitLines } from "./text-fit";
 import { clockTarget, machineShape, skippedPasses, type OrbitSatellite } from "./station-data";
 
@@ -10,6 +11,9 @@ const CARD_SIDE = 0.55;
 const CARD_DOWN = 0.32;
 /** 0.36 m wide at full size: about 15 degrees of view at 0.9 m. */
 const CARD_SCALE = 0.65;
+/** The help sheet holds two columns: twice as wide, and straight ahead, a little low. */
+const SHEET_SCALE = 1.3;
+const SHEET_DOWN = 0.08;
 /** A card fixed in the scene comes along once the eye is this much farther than where it was pinned. */
 const LEAVE_FIXED = 1.25;
 const RETURN_FIXED = 1.1;
@@ -28,9 +32,7 @@ const RESULT_WORDS: Record<string, [string, string]> = {
 };
 
 /** What a screen shows: a title, a status word in its colour, and up to six lines. */
-export type ScreenCard = { title: string; status: string; colour: string; lines: string[]; marks?: CardMark[] };
-/** A legend's sign, drawn before its line: the thing itself, in its colour (one per line, in order). */
-export type CardMark = { shape: "dot" | "glow" | "ring" | "dashes" | "line" | "arc" | "box" | "sign"; colour: string; sign?: string };
+export type ScreenCard = { title: string; status: string; colour: string; lines: string[]; sheet?: HelpSheet };
 
 export interface SatelliteScreen {
   mesh: Mesh;
@@ -69,6 +71,7 @@ export function createSatelliteScreen(): SatelliteScreen {
   mesh.renderOrder = 20;
   mesh.visible = false;
   let current: string | null = null;
+  let wide = false;
   let painted = "";
   const toCamera = new Vector3();
   const cameraPoint = new Vector3();
@@ -124,42 +127,23 @@ export function createSatelliteScreen(): SatelliteScreen {
     };
   }
 
-  function paintMark(at: CanvasRenderingContext2D, mark: CardMark, x: number, y: number): void {
-    at.save();
-    at.translate(x, y);
-    at.fillStyle = at.strokeStyle = mark.colour;
-    at.lineWidth = 5;
-    at.beginPath();
-    if (mark.shape === "glow") {
-      const light = at.createRadialGradient(0, 0, 4, 0, 0, 19);
-      light.addColorStop(0, mark.colour);
-      light.addColorStop(1, "rgba(0, 0, 0, 0)");
-      at.fillStyle = light;
-      at.arc(0, 0, 19, 0, Math.PI * 2);
-      at.fill();
-      at.fillStyle = mark.colour;
-      at.beginPath();
-    }
-    if (mark.shape === "dot" || mark.shape === "glow") { at.arc(0, 0, mark.shape === "dot" ? 11 : 9, 0, Math.PI * 2); at.fill(); }
-    else if (mark.shape === "box") at.fillRect(-12, -10, 24, 20);
-    else if (mark.shape === "sign") {
-      at.font = "700 32px Inter, system-ui, sans-serif";
-      at.textAlign = "center";
-      at.textBaseline = "middle";
-      at.fillText(mark.sign ?? "?", 0, 1);
-    } else {
-      if (mark.shape === "dashes") at.setLineDash([6, 5]);
-      if (mark.shape === "line") { at.moveTo(-15, 0); at.lineTo(15, 0); } else at.arc(0, mark.shape === "arc" ? 8 : 0, mark.shape === "arc" ? 15 : 11, mark.shape === "arc" ? Math.PI * 1.1 : 0, mark.shape === "arc" ? Math.PI * 1.9 : Math.PI * 2);
-      at.stroke();
-    }
-    at.restore();
-  }
   function paint(card: ScreenCard): void {
     // Rebuilt every second from the latest reading, drawn only when a word or a colour changed.
     const key = JSON.stringify(card);
     if (!context || key === painted) return;
     painted = key;
+    const pixels = card.sheet ? SHEET.width : 640;
+    if (canvas.width !== pixels) {
+      canvas.width = pixels;
+      canvas.height = card.sheet ? SHEET.height : 400;
+      texture.dispose(); // A texture keeps the size it was first sent with.
+    }
     context.clearRect(0, 0, canvas.width, canvas.height);
+    if (card.sheet) {
+      paintHelpSheet(context, card.title, card.status, card.colour, card.sheet);
+      texture.needsUpdate = true;
+      return;
+    }
     context.fillStyle = "rgba(6, 12, 24, 0.88)";
     context.beginPath();
     context.roundRect(4, 4, canvas.width - 8, canvas.height - 8, 26);
@@ -189,12 +173,9 @@ export function createSatelliteScreen(): SatelliteScreen {
     context.font = "25px Inter, system-ui, sans-serif";
     // The last characters of a GPU reading carry the memory total and unit.
     const pitch = below ? 37 : 40;
-    const indent = card.marks ? 48 : 0;
     card.lines.slice(0, 6).forEach((line, index) => {
       const y = 172 + below + index * pitch;
-      const mark = card.marks?.[index];
-      if (mark) paintMark(context, mark, 52, y - 9);
-      context.fillText(line, 34 + indent, y, room - indent);
+      context.fillText(line, 34, y, room);
     });
     texture.needsUpdate = true;
   }
@@ -204,6 +185,7 @@ export function createSatelliteScreen(): SatelliteScreen {
     shown: () => current,
     open(satellite, nowMs, status) {
       current = satellite.id;
+      wide = false;
       paint(satelliteCard(satellite, nowMs, status));
       mesh.visible = true;
       leader.visible = true;
@@ -212,10 +194,12 @@ export function createSatelliteScreen(): SatelliteScreen {
       current = id;
       paint(card);
       mesh.visible = true;
-      leader.visible = id !== "help" && id !== "legend"; // They speak of no object: no line to one.
+      leader.visible = !card.sheet; // It speaks of no object: no line to one.
+      wide = !!card.sheet;
     },
     close() {
       current = null;
+      pinnedFor = null; // Opened again, it stands where the eye looks then, not where it was the last time.
       mesh.visible = false;
     },
     place(subjectPosition, camera, pinAt, travelling = false) {
@@ -254,13 +238,13 @@ export function createSatelliteScreen(): SatelliteScreen {
           side.crossVectors(toCamera, up);
           if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
           side.normalize();
-          mesh.position.copy(toCamera).addScaledVector(side, CARD_SIDE).addScaledVector(up, -CARD_DOWN).normalize()
+          mesh.position.copy(toCamera).addScaledVector(side, wide ? 0 : CARD_SIDE).addScaledVector(up, wide ? -SHEET_DOWN : -CARD_DOWN).normalize()
             .multiplyScalar(CARD_DISTANCE).add(cameraPoint);
           carried = mesh.position.clone();
           rig?.worldToLocal(carried);
         }
         // The same apparent size wherever it is pinned.
-        mesh.scale.setScalar(CARD_SCALE * Math.max(1, mesh.position.distanceTo(cameraPoint) / CARD_DISTANCE));
+        mesh.scale.setScalar((wide ? SHEET_SCALE : CARD_SCALE) * Math.max(1, mesh.position.distanceTo(cameraPoint) / CARD_DISTANCE));
       }
       if (carried) {
         mesh.position.copy(carried);

@@ -203,18 +203,8 @@ test("Core endpoint labels cannot invalidate the other hosts' GPU readings", () 
 });
 
 // ---------------------------------------------------------------- NVR-C6/C7: gestures and navigation
-const { yawDelta, pinchScale, pickByAngle, ease, relativeWords, cadenceWords, handRole, pairMotion, pairTwist, palmFacesHead, sharedStep } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
+const { pinchScale, pickByAngle, ease, relativeWords, cadenceWords, stepGain, pairMotion, pairTwist, palmFacesHead, sharedStep } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
 const { createNavigator, BLINK, BLINK_SECONDS, DIVE_SECONDS, ISS_START, STATION_DISTANCE, STATION_VIEW, PITCH_MAX, ORBIT_PITCH_LIMIT, TILT_FROM } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
-
-test("a hand sweeping around the head gives a signed yaw, and none too close to the axis", () => {
-  const front = new Vector3(0, 0, -0.4);
-  const right = new Vector3(0.4 * Math.sin(0.3), 0, -0.4 * Math.cos(0.3));
-  assert.ok(Math.abs(yawDelta(front, right) + 0.3) < 1e-9, "moving right is a negative yaw");
-  assert.ok(Math.abs(yawDelta(right, front) - 0.3) < 1e-9);
-  // Across the back seam (±π) the step stays small.
-  assert.ok(Math.abs(yawDelta(new Vector3(-0.01, 0, 0.4), new Vector3(0.01, 0, 0.4))) < 0.06);
-  assert.equal(yawDelta(new Vector3(0.05, 0, -0.05), new Vector3(-0.05, 0, -0.05)), 0);
-});
 
 test("two-hand zoom is the spread ratio, neutral when the start is degenerate", () => {
   assert.equal(pinchScale(0.2, 0.4), 2);
@@ -299,9 +289,37 @@ test("« Terre » shows home's side, whatever side the eye comes from", () => {
   }
 });
 
+test("the places: the way up, here, and what is inside, never more than the panel holds", async () => {
+  const { placeRow, PLACE_SLOTS } = await importBrowserModule(new URL("../src/station/places.ts", import.meta.url));
+  const row = (here, there) => placeRow(here, there).map(({ id, role }) => `${role}:${id}`);
+  assert.deepEqual(row("home"), ["above:system", "above:earth", "here:home"]);
+  assert.deepEqual(row("earth"), ["above:system", "here:earth", "inside:home", "inside:iss"]);
+  assert.deepEqual(row("earth", (id) => id !== "iss"), ["above:system", "here:earth", "inside:home"], "no ISS without its elements");
+  assert.deepEqual(row(null), ["above:system", "inside:earth", "inside:station"], "the seat");
+  // Everything is reached from the top, and every row fits.
+  const seen = new Set(), walk = (id) => { seen.add(id); assert.ok(placeRow(id).length <= PLACE_SLOTS, id); for (const place of placeRow(id)) if (place.role === "inside") walk(place.id); };
+  walk("system");
+  assert.equal(seen.size, 9);
+});
+
+test("the help sheet: six gestures, each with its own drawing", async () => {
+  const { HANDS, SHEET_ROWS } = await importBrowserModule(new URL("../src/station/help-sheet.ts", import.meta.url));
+  assert.equal(HANDS.length, SHEET_ROWS);
+  assert.equal(new Set(HANDS.map(([sign]) => sign)).size, HANDS.length);
+  assert.match(HANDS.map(([, name, words]) => `${name} ${words}`).join(" "), /Une main avancer.*Deux mains vers toi.*monter, descendre, de côté.*tourner autour.*de dessus ou de dessous/s);
+});
+
+test("the Earth stays quiet under the hand while it or one of its children is chosen", async () => {
+  const { earthQuiet } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
+  for (const kind of ["earth", "iss", "home"]) assert.ok(earthQuiet(kind, null, null) && earthQuiet("station", kind, null), kind);
+  for (const card of ["iss", "house", "house:mailbox"]) assert.ok(earthQuiet("station", null, card), card);
+  assert.equal(earthQuiet("station", "station", "module:ugfrank"), false, "from the fleet, it can be aimed at");
+  assert.equal(earthQuiet("station", null, null), false);
+});
+
 test("one hand moving the observer follows one direction at a time", async () => {
   const { createHandRail, followRail } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
-  const step = (pull, rise, side) => ({ spread: 0, twist: 0, pull, rise, side, right: new Vector3(1, 0, 0) });
+  const step = (pull, rise, side) => ({ spread: 0, twist: 0, tip: 0, pull, rise, side, right: new Vector3(1, 0, 0) });
   const sum = (rail, steps, now) => {
     const total = { pull: 0, rise: 0, side: 0 };
     for (let index = 0; index < steps; index += 1) { const kept = followRail(rail, now); for (const axis of Object.keys(total)) total[axis] += kept[axis]; }
@@ -783,14 +801,26 @@ test("the ISS's TLE: epoch read from line 1, malformed bodies refused, altitude 
   assert.equal(drawnRadius(6000, 3.2), 3.2, "never below the surface");
 });
 
-test("one hand turns round what is chosen, or travels when nothing is; both hands always travel", () => {
-  assert.equal(handRole(false, true), "turn");
-  assert.equal(handRole(false, false), "travel");
-  assert.equal(handRole(true, true), "travel");
-  assert.equal(handRole(true, false), "travel");
+test("one hand only moves the observer, finer than both, at a pace set by what is chosen", () => {
+  assert.deepEqual(stepGain(null), { side: 1.3, pull: 4.5 }, "nothing chosen: what it holds is two metres ahead");
+  // Both hands do 0.65 and 2.2 of the distance, for each metre of hand.
+  for (const away of [5, 11, 40, 100]) assert.ok(stepGain(away).side < away * 0.65 / 2 && stepGain(away).pull < away * 2.2 / 2, `finer at ${away} m`);
+  assert.ok(stepGain(40).side > 5, "before the whole Earth, a hand still moves something");
+  assert.ok(stepGain(0).side > 0 && stepGain(0).pull > 0, "never stuck against a thing");
 });
 
-test("one hand goes round the Earth like a station in orbit: over the pole and on, the Earth never moving in the view", () => {
+test("one hand up and the other down tips the view, and nothing else", () => {
+  const head = new Vector3(0, 1.3, 0), left = new Vector3(-0.2, 1, -0.4), right = new Vector3(0.2, 1, -0.4);
+  const move = (a, b) => pairMotion(left, right, left.clone().add(new Vector3(...a)), right.clone().add(new Vector3(...b)), head);
+  const tipped = move([0, 0.1, 0], [0, -0.1, 0]);
+  assert.ok(Math.abs(tipped.tip - 0.1) < 1e-9, "the right hand down: over the top");
+  for (const other of ["spread", "pull", "rise", "side", "twist"]) assert.ok(Math.abs(tipped[other]) < 1e-9, other);
+  assert.ok(Math.abs(move([0, -0.1, 0], [0, 0.1, 0]).tip + 0.1) < 1e-9, "and back under");
+  for (const [name, a, b] of [["raised together", [0, 0.1, 0], [0, 0.06, 0]], ["one hand alone", [0, 0.1, 0], [0, 0, 0]], ["a wheel lying flat", [0, 0, 0.1], [0, 0, -0.1]], ["spread along a slant", [-0.1, 0.06, 0], [0.1, -0.06, 0]]]) assert.ok(Math.abs(move(a, b).tip) < 1e-9, name);
+  assert.ok(move([-0.1, 0.06, 0], [0.1, -0.06, 0]).spread > 0.3, "a slanted spread still zooms");
+});
+
+test("the observer goes round the Earth like a station in orbit: over the pole and on, the Earth never moving in the view", () => {
   const earthCentre = new Vector3(0, 0, -100);
   const nav = createNavigator({ earthCentre, earthRadius: 24 });
   const inputs = { stationCentre: new Vector3(3, 4, -9) };
@@ -832,7 +862,7 @@ test("one hand goes round the Earth like a station in orbit: over the pole and o
   assert.equal(nav.looking(), false);
 });
 
-test("one hand goes round the whole fleet from any distance, the Moon behind it, and never loses it", () => {
+test("the observer goes round the whole fleet from any distance, the Moon behind it, and never loses it", () => {
   const moon = new Vector3(-9, -5, -20), clear = 24 * 0.273 + 1.2, fleet = new Vector3(-1.5, -0.3, -11);
   for (const distance of [5, 7, 11, 20]) {
     for (const [round, over] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1]]) {
@@ -1080,13 +1110,14 @@ test("gesture map: sticks start gently, buttons and keys keep one meaning each",
   assert.equal(stickValue(-1), -1);
   assert.equal(faceButton("right", 4), "hide-dashboard");
   assert.equal(faceButton("right", 5), "back");
-  assert.equal(faceButton("left", 4), "legend");
+  assert.equal(faceButton("left", 4), "help");
   assert.equal(faceButton("left", 5), "home");
   assert.equal(faceButton("right", 0), null, "the trigger stays a pinch");
   assert.equal(keyAction("Escape").kind, "close");
   assert.equal(keyAction("Backspace").kind, "back");
   assert.equal(keyAction("Home").kind, "home");
-  assert.equal(keyAction("l").kind, "legend");
+  assert.equal(keyAction("l").kind, "help");
+  assert.equal(keyAction("?"), null, "the dock's page list answers it: twice would open and close");
   assert.equal(keyAction("Enter").kind, "dive");
   assert.equal(keyAction("ArrowLeft").yaw, -keyAction("ArrowRight").yaw);
   assert.equal(keyAction("+").factor * keyAction("-").factor, 1);

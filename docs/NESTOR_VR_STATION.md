@@ -150,24 +150,28 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
 | Gesture | Effect |
 |---|---|
 | Pinch without moving, on an object | Its fiche (card facing the eye) as the pinch lands; for a machine or the dock, the view goes up to it once the hand lets go, in front of its name. « Retour » and « Station » both leave it |
-| One hand (either), something chosen | Goes round it every way, over its poles and on, like a station in orbit: the thing stays where it is seen, no level horizon. A jump levels the view. Chosen = the subject of the last jump, or the thing last picked or grabbed; a flight leaves it chosen. Round the fleet, the way passes between it and the Moon: closer there, the fleet still in the middle |
-| One hand, nothing chosen (the seat, or after a pinch on empty space with no card open) | Small steps, one direction at a time (`followRail`): the main direction of the hand, the rest dropped; 10 cm of hand make 13 cm up or aside, 45 cm ahead or back, whatever is looked at. Never turns the view. Long ways are for both hands or a button |
+| One hand (either), always | Moves the observer: ahead, back, up, down, aside; never turns the view. One direction at a time (`followRail`), finer than both hands (`stepGain`): with nothing chosen 10 cm of hand make 13 cm up or aside and 45 cm ahead; something chosen sets the pace by how far it is (26 % of the distance aside, 90 % ahead, per metre of hand). Chosen = the subject of the last jump, or the thing last picked |
 | Two hands, pull both in or push both out | Flies ahead or back, where the eyes look, past things |
 | Two hands, both up, down or sideways | Moves the observer: the hands hold the universe and pull themselves along it |
 | Two hands, turned like a wheel lying flat | Turns around what the eyes are on |
+| Two hands, one up and the other down | Goes over what the eyes are on, or under it, over the poles and on; right hand down = seen from above. 15 cm each way make about 50 degrees (`TIP_GAIN`) |
 | Two hands, spread or close | Comes closer to what the eyes are on, or backs off |
 | Push past the limit of the ISS or home | Steps back to the whole Earth |
 | Grab an object and pull | Brings it closer (reframes on it); 20 cm of pull bring it about twice closer |
+| Fingers on a maquette of the table | Takes that one, whatever the hand's ray points at behind it (`atFingers`): a pinch lifts it, 8 cm toward you goes there |
 | Palm toward the eyes, still, 0.25 s | Meta system gesture (not a pinch) |
 
-What is chosen wears four thin corners (`updateChosenSign`), bright for 2.5 s and while one hand turns it, then faint.
+What is chosen wears four thin corners (`updateChosenSign`), bright for 2.5 s, then faint.
+
+A pinch lasts until the fingertips have been 2 cm further apart than at their closest for a quarter of a second, or the hand
+has been lost for 0.6 s; meanwhile the view stands still. A light between the fingers shows while the station holds it.
 
 Both hands control the observer's own position, not an object (24 Dec). The pace is set as
 the hands grab, by how far what is looked at is (20 cm pulled in cover 44 % of the way), and holds until they let go. The same rule holds round everything, the
 ISS and home included; only the Earth and Moon pair at its true distance keeps being the subject. A chosen thing's card comes along with the observer,
 as large however far one backs off (`satellite-screen.ts`), with its line to the thing. The chosen ISS's ground track goes on, faint, up to its
 next pass over home (`iss.ts`, `setHomePass`): bright from 45 minutes before, white during the pass, with its time
-and a line to home where it is highest. One hand turns round what is chosen.
+and a line to home where it is highest.
 
 With both hands the centre is what the eyes are on as each part of the gesture starts, until the hands let go
 (`turnAboutGaze`): a part of the fleet (its small things too within 5 m), the ISS, the globe or the Moon the gaze falls on, the fleet at large,
@@ -195,15 +199,18 @@ runs one round at a time, eight seconds at most a request; an inventory that sto
 after two minutes.
 
 Wrist panel (right hand reach, `PANEL_AT (0.574, -0.07, -0.091)`, above the table and 81 degrees to its right): ← Retour · Station · Terre ·
-Maison · Légende · Aide. « Terre » shows home's side; « Maison » goes home from anywhere. « Légende » speaks of the
-place the eye is in (table, station, house, sky), each line led by the sign itself, and follows the eye. Fingertip poke; as the finger nears, the button swells and tints inside a lit frame and a ring under
+Maison · Aide. « Terre » shows home's side; « Maison » goes home from anywhere. « Aide » is one sheet
+(`help-sheet.ts`): on the left what the place the eye is in shows (table, station, house, sky), each line led by
+a drawing of the thing as it stands in the scene, and it follows the eye; on the right what the hands do, drawn.
+Under them, the row of places (`places.ts`): what is above (« ↑ »), where the eye is (blue), and what is inside.
+« Retour » walks back through the last views; this row goes up and down: Terre–Lune holds Terre (Maison, ISS) and
+Station (the three machines, the dock). `?panel=1` shows the panel on a screen, before the camera, to check it. Fingertip poke; as the finger nears, the button swells and tints inside a lit frame and a ring under
 the fingertip tightens, green on press (#330). Cards open near the eye once the view has moved;
-what is already selected no longer lights when pointed at (#332). « Aide » shows
-the gestures above. The seat on the Moon is the starting view; « Retour » walks back to it.
+what is already selected no longer lights when pointed at (#332), nor does the Earth while the ISS or home is chosen (`earthQuiet`). The seat on the Moon is the starting view; « Retour » walks back to it.
 
 API for tests and desktop: `window.graphysxStation` (`state()`, `dive()`, `surface()`, `back()`,
 `orbit()`, `zoom()`, `move(right, up, forward)`, `dragHand(hand, from, to)` (a made-up pinching hand), `openModule(id)`, `openSatellite(id)`, `help()`,
-`legend()`, `setOrbitState()`, `setHostInventory()`, …).
+`setOrbitState()`, `setHostInventory()`, …).
 
 ## Verification
 

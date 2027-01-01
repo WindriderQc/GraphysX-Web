@@ -10,18 +10,6 @@ import { Vector3 } from "three";
  *   a magnet toward the nearest), so a slightly off pinch still lands.
  */
 
-/** Signed yaw change, in radians, of a hand moving around the observer's vertical axis. */
-export function yawDelta(previous: Vector3, next: Vector3, centre: Vector3 = new Vector3()): number {
-  const a = Math.atan2(previous.x - centre.x, previous.z - centre.z);
-  const b = Math.atan2(next.x - centre.x, next.z - centre.z);
-  let delta = b - a;
-  if (delta > Math.PI) delta -= Math.PI * 2;
-  if (delta < -Math.PI) delta += Math.PI * 2;
-  // A hand closer than 15 cm to the axis turns too fast to be intentional.
-  const reach = Math.min(Math.hypot(previous.x - centre.x, previous.z - centre.z), Math.hypot(next.x - centre.x, next.z - centre.z));
-  return reach < 0.15 ? 0 : delta;
-}
-
 /** How much two hands spread since the pinch began: above 1 zooms in, below 1 zooms out. */
 export function pinchScale(startDistance: number, distance: number): number {
   if (!(startDistance > 0.02) || !(distance > 0)) return 1;
@@ -53,6 +41,8 @@ export type PairMotion = {
   pull: number; rise: number; side: number;
   /** Radians the pair turned about the vertical. */
   twist: number;
+  /** Metres the second hand went down while the first went up, each (or the reverse: below zero). */
+  tip: number;
   /** The way « to the right » points, level. */
   right: Vector3;
 };
@@ -69,8 +59,14 @@ export function pairMotion(previousA: Vector3, previousB: Vector3, a: Vector3, b
   const right = new Vector3(-ahead.z, 0, ahead.x);
   const stepA = a.clone().sub(previousA);
   const stepB = b.clone().sub(previousB);
+  // One up, the other down: what they do opposite ways. Hands that part along a slant spread, they do not tip.
+  const upright = Math.abs(stepA.y) + Math.abs(stepB.y) > Math.hypot(stepA.x, stepA.z) + Math.hypot(stepB.x, stepB.z);
+  const tip = upright ? sharedStep(stepA.y, -stepB.y) : 0;
+  // Tipped hands are further apart; that is no spread.
+  const level = new Vector3(0, tip, 0);
   return {
-    spread: Math.log(pinchScale(previousA.distanceTo(previousB), a.distanceTo(b))),
+    spread: Math.log(pinchScale(previousA.distanceTo(previousB), a.clone().sub(level).distanceTo(b.clone().add(level)))),
+    tip,
     pull: sharedStep(-stepA.dot(ahead), -stepB.dot(ahead)),
     rise: sharedStep(stepA.y, stepB.y),
     side: sharedStep(stepA.dot(right), stepB.dot(right)),
@@ -96,7 +92,7 @@ export function followRail(rail: HandRail, now: PairMotion): PairMotion {
   const first = axes.reduce((best, axis) => (led(axis) > led(best) ? axis : best), axes[0]);
   if (led(first) >= RAIL.start && (!rail.axis || led(first) > led(rail.axis) * RAIL.lead)) rail.axis = first;
   const only = (axis: (typeof axes)[number]) => (rail.axis === axis ? now[axis] : 0);
-  return { ...now, spread: 0, twist: 0, pull: only("pull"), rise: only("rise"), side: only("side") };
+  return { ...now, spread: 0, twist: 0, tip: 0, pull: only("pull"), rise: only("rise"), side: only("side") };
 }
 
 /**
@@ -173,12 +169,25 @@ export function cadenceWords(seconds: number | null): string {
 }
 
 /**
- * What held pinches do. 24 Dec, live test: "navigation with both hands should be me, my position, as if
- * it were the vehicle I travel in, while one hand should let you handle the object that is selected; if
- * nothing is selected, it can move us". Either hand, the same: it was left moves, right turns.
+ * The Earth stays quiet under a pointing hand while it, or one of its children, is what the observer is
+ * on: the ISS (24 December), home and everything in it (1 January 2027: "I have not chosen the Earth, I
+ * have chosen one of its children, the house; I should not see it light up, it spoils the view").
+ * A pinch on it still goes to it.
  */
-export function handRole(bothHands: boolean, selected: boolean): "travel" | "turn" {
-  return !bothHands && selected ? "turn" : "travel";
+export function earthQuiet(focus: string, chosen: string | null, card: string | null): boolean {
+  const ofEarth = (kind: string | null) => kind === "earth" || kind === "iss" || kind === "home";
+  return ofEarth(focus) || ofEarth(chosen) || card === "iss" || card === "house" || !!card?.startsWith("house:");
+}
+
+/**
+ * How far one hand takes the observer, per metre of hand. 1 January 2027, in the headset: "any movement
+ * with one hand, whatever the situation, would just be a finer movement: ahead, back, up, down, to the
+ * sides. In translation." It never turns the view: both hands do that. Something chosen sets the pace by
+ * how far it is, at less than half of what both hands do; with nothing chosen, as if what the hand
+ * held were two metres ahead, whatever the sky holds behind.
+ */
+export function stepGain(away: number | null): { side: number; pull: number } {
+  return away === null || !Number.isFinite(away) ? { side: 1.3, pull: 4.5 } : { side: Math.max(0.6, away * 0.26), pull: Math.max(1.2, away * 0.9) };
 }
 
 /**
@@ -211,13 +220,13 @@ export function stickValue(value: number | undefined): number {
 export type StationKeyAction =
   | { kind: "orbit"; yaw: number; pitch: number }
   | { kind: "zoom"; factor: number }
-  | { kind: "close" | "back" | "home" | "legend" | "dive" };
+  | { kind: "close" | "back" | "home" | "help" | "dive" };
 
 /** Controller face buttons: A and B on the right, X and Y on the left (gamepad buttons 4 and 5). */
-export function faceButton(handedness: string, index: number): "hide-dashboard" | "back" | "legend" | "home" | null {
+export function faceButton(handedness: string, index: number): "hide-dashboard" | "back" | "help" | "home" | null {
   if (index !== 4 && index !== 5) return null;
   if (handedness === "right") return index === 4 ? "hide-dashboard" : "back";
-  if (handedness === "left") return index === 4 ? "legend" : "home";
+  if (handedness === "left") return index === 4 ? "help" : "home";
   return null;
 }
 
@@ -233,7 +242,7 @@ export function keyAction(key: string): StationKeyAction | null {
     case "Escape": return { kind: "close" };
     case "Backspace": return { kind: "back" };
     case "Home": return { kind: "home" };
-    case "l": case "L": return { kind: "legend" };
+    case "l": case "L": return { kind: "help" };
     case "Enter": return { kind: "dive" };
     default: return null;
   }

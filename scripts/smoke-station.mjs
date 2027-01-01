@@ -430,20 +430,32 @@ try {
   assert.ok(walked > 0.1 && walked < 0.5, `with nothing chosen, one hand moves the observer a step: ${walked.toFixed(2)} m`);
   assert.ok(Math.abs(slid.nav.yaw - start.nav.yaw) < 1e-9 && Math.abs(slid.nav.pitch - start.nav.pitch) < 1e-9 && Math.abs(slid.nav.distance - start.nav.distance) < 1e-9, "and only moves");
   assert.equal(await page.evaluate(() => window.graphysxStation.state().chosenSign), false, "nothing chosen: no sign");
-  // The station chosen: one hand turns round its centre, sideways and up at once, and so does the other.
+  // The station chosen: one hand still only moves (1 January 2027: "whatever the situation, ahead, back,
+  // up, down, to the sides; in translation"). Both hands turn, sideways and over.
   await page.evaluate(() => window.graphysxStation.choose("station"));
   await page.waitForFunction(() => window.graphysxStation.state().chosenSign, null, { timeout: SMOKE_TIMEOUT });
   await page.screenshot({ path: path.join(ART, "station-chosen.png") });
-  assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("right", [0.1, 0, -0.4], [0.3, -0.35, -0.3])), true);
-  await settled();
-  const turned = await navAnd();
-  assert.ok(Math.abs(turned.nav.yaw - slid.nav.yaw) > 0.2 && turned.nav.pitch - slid.nav.pitch > 0.5, `one hand turns on both axes ${JSON.stringify(turned.nav)}`);
-  assert.deepEqual(turned.pivot, [0, 0, 0], "round the station's own centre");
-  assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.1, 0, -0.4], [-0.3, 0.05, -0.35])), true);
-  await settled();
-  const turnedLeft = await navAnd();
-  assert.ok(Math.hypot(...turnedLeft.eye.map((value, index) => value - turned.eye[index])) > 0.5, "the left hand too");
-  assert.ok(Math.abs(turnedLeft.nav.distance - turned.nav.distance) < 1e-9 && turnedLeft.pivot.every((value) => value === 0), "and only turns");
+  const withBoth = async (left, right) => {
+    assert.equal(await page.evaluate(([l, r]) => window.graphysxStation.dragHand("left", ...l) && window.graphysxStation.dragHand("right", ...r), [left, right]), true);
+    await settled();
+    return navAnd();
+  };
+  const same = (a, b) => ["yaw", "pitch", "distance"].every((part) => Math.abs(a.nav[part] - b.nav[part]) < 1e-9);
+  for (const [hand, from, to] of [["right", [0.1, 0, -0.4], [0.15, -0.3, -0.4]], ["left", [-0.1, 0, -0.4], [-0.35, 0.03, -0.4]], ["right", [0.1, 0, -0.5], [0.1, 0.03, -0.3]]]) {
+    const was = await navAnd();
+    assert.equal(await page.evaluate(([h, a, b]) => window.graphysxStation.dragHand(h, a, b), [hand, from, to]), true);
+    await settled();
+    const is = await navAnd();
+    const went = Math.hypot(...is.eye.map((value, index) => value - was.eye[index]));
+    assert.ok(went > 0.2 && went < 3, `one hand moves the observer: ${went.toFixed(2)} m`);
+    assert.ok(same(is, was) && JSON.stringify(is.facing) === JSON.stringify(was.facing), `and never turns ${JSON.stringify([was, is])}`);
+  }
+  const level = await navAnd();
+  // "Find a way to add vertical rotation": one hand up, the other down.
+  const turnedLeft = await withBoth([[-0.2, -0.2, -0.4], [-0.2, -0.05, -0.4]], [[0.2, -0.2, -0.4], [0.2, -0.35, -0.4]]);
+  assert.ok(turnedLeft.nav.pitch - level.nav.pitch > 0.4, `both hands tip the view ${JSON.stringify([level.nav, turnedLeft.nav])}`);
+  assert.ok(Math.abs(turnedLeft.nav.distance - level.nav.distance) < 1e-4 && Math.abs(turnedLeft.nav.yaw - level.nav.yaw) < 1e-6, "and only tip it");
+  await page.screenshot({ path: path.join(ART, "station-tipped.png") });
   // Both spread: closer, nothing else.
   assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.1, -0.2, -0.4], [-0.3, -0.2, -0.4]) && window.graphysxStation.dragHand("right", [0.1, -0.2, -0.4], [0.3, -0.2, -0.4])), true);
   await settled();
@@ -453,11 +465,6 @@ try {
   // 24 Dec, in the headset: "we lost too much navigation with both hands". They also turn (like a wheel
   // lying flat), rise (both up or down) and slide (both sideways), each without the others. Live test of
   // the same day: "as if we controlled our own position, not an object": up and down moves the eye.
-  const withBoth = async (left, right) => {
-    assert.equal(await page.evaluate(([l, r]) => window.graphysxStation.dragHand("left", ...l) && window.graphysxStation.dragHand("right", ...r), [left, right]), true);
-    await settled();
-    return navAnd();
-  };
   /** The observer's own upright, whichever way the view leans. */
   const uprightOf = ({ facing: { yaw: y, tilt: t, roll: r } }) => {
     const across = -Math.sin(r), ahead = Math.sin(t) * Math.cos(r);
@@ -492,22 +499,22 @@ try {
   for (let push = 0; push < 6 && await globeAway() <= 48; push += 1) await withBoth([[-0.2, -0.2, -0.3], [-0.2, -0.2, -0.65]], [[0.2, -0.2, -0.3], [0.2, -0.2, -0.65]]);
   await page.screenshot({ path: path.join(ART, "station-stepped-back.png") });
   assert.ok(await globeAway() > 48, "the whole globe in view");
-  // "It is not easy to make the Earth turn": chosen, one hand goes round it like a station in orbit, over
-  // the pole and down the other side, even after a flight has left its centre.
+  // "It is not easy to make the Earth turn": both hands go round it like a station in orbit, over the
+  // pole and down the other side.
   assert.equal(await page.evaluate(() => window.graphysxStation.focusEarth()), true);
   await settled();
   assert.equal(await page.evaluate(() => window.graphysxStation.state().selected), "earth");
   await withBoth([[-0.25, -0.2, -0.4], [-0.1, -0.2, -0.4]], [[0.1, -0.2, -0.4], [0.25, -0.2, -0.4]]);
   assert.equal(await page.evaluate(() => window.graphysxStation.state().selected), "earth", "a flight leaves it chosen");
+  assert.equal(await page.evaluate(() => window.graphysxStation.focusEarth()), true);
+  await settled();
   const orbitFrom = await navAnd();
   const orbitAway = await globeAway();
   let orbitGrabs = 0;
   const outward = ({ eye }) => [eye[0], eye[1] - 25.16, eye[2] + 96.78].map((value) => value / orbitAway);
   let swept = 0, orbitLast = orbitFrom;
   for (; orbitGrabs < 12 && swept < 2.6; orbitGrabs += 1) {
-    assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("right", [0.15, 0.1, -0.4], [0.15, -0.2, -0.4])), true);
-    await settled();
-    const now = await navAnd();
+    const now = await withBoth([[-0.2, -0.2, -0.4], [-0.2, 0, -0.4]], [[0.2, 0, -0.4], [0.2, -0.2, -0.4]]);
     assert.ok(Math.abs(await globeAway() - orbitAway) < 0.01, "always as far from the Earth's centre");
     swept += Math.acos(Math.min(1, along(outward(orbitLast), outward(now))));
     orbitLast = now;
@@ -516,9 +523,12 @@ try {
   assert.ok(swept >= 2.6 && along(outward(orbitFrom), outward(orbitLast)) < -0.8, `over the pole to the other side: ${swept} rad in ${orbitGrabs} grabs`);
   console.log("Earth orbit", orbitGrabs, "grabs for", (swept * 180 / Math.PI).toFixed(0), "degrees");
   await page.screenshot({ path: path.join(ART, "station-earth-other-side.png") });
-  assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
-  await settled();
-  out.hands = { slid: slid.eye, turned: turned.nav, spread: spread.nav.distance };
+  // Back from the second view of the Earth, then from the first.
+  for (let view = 0; view < 2; view += 1) {
+    assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
+    await settled();
+  }
+  out.hands = { slid: slid.eye, turned: turnedLeft.nav, spread: spread.nav.distance };
   assert.equal(await page.evaluate(() => window.graphysxStation.back()), true);
   await settled();
   assert.equal(await page.evaluate(() => window.graphysxStation.state().nav.focus), "station");
@@ -532,8 +542,8 @@ try {
   assert.equal(await page.evaluate(() => window.graphysxStation.dive()), true);
   await page.waitForFunction(() => { const nav = window.graphysxStation.state().nav; return nav.focus === "station" && !nav.moving; }, null, { timeout: SMOKE_TIMEOUT });
   assert.deepEqual(await page.evaluate(() => window.graphysxStation.state().pivot), [0, 0, 0], "a new visit starts centred");
-  // 24 Dec, live test: "the same for my station: go round it easily, to see it from every angle". One hand,
-  // from a little further away, where the Moon behind it used to push the view aside.
+  // 24 Dec, live test: "the same for my station: go round it easily, to see it from every angle". Both
+  // hands, from a little further away, where the Moon behind it used to push the view aside.
   assert.equal(await page.evaluate(() => window.graphysxStation.state().selected), "station");
   await page.evaluate(() => window.graphysxStation.zoom(0.6));
   await page.waitForTimeout(200);
@@ -541,16 +551,15 @@ try {
   const tourFrom = await fleetAt();
   const tour = async (name, from, to, grabs) => {
     for (let grab = 0; grab < grabs; grab += 1) {
-      assert.equal(await page.evaluate(([a, b]) => window.graphysxStation.dragHand("right", a, b), [from, to]), true);
-      await settled();
+      await withBoth(from, to);
       const seen = await fleetAt();
       assert.ok(Math.hypot(seen[0] - tourFrom[0], seen[1] - tourFrom[1]) < 0.01, `the station stays where it was seen, ${name}: ${tourFrom} then ${seen}`);
     }
     await page.screenshot({ path: path.join(ART, `station-tour-${name}.png`) });
   };
-  await tour("behind", [0.3, -0.1, -0.35], [-0.3, -0.1, -0.35], 2);
-  await tour("above", [0.15, 0.15, -0.4], [0.15, -0.15, -0.4], 2);
-  await tour("below", [0.15, -0.15, -0.4], [0.15, 0.15, -0.4], 4);
+  await tour("behind", [[-0.2, -0.2, -0.4], [-0.173205, -0.2, -0.3]], [[0.2, -0.2, -0.4], [0.173205, -0.2, -0.5]], 4);
+  await tour("above", [[-0.2, -0.3, -0.4], [-0.2, -0.1, -0.4]], [[0.2, -0.1, -0.4], [0.2, -0.3, -0.4]], 1);
+  await tour("below", [[-0.2, -0.1, -0.4], [-0.2, -0.3, -0.4]], [[0.2, -0.3, -0.4], [0.2, -0.1, -0.4]], 2);
   assert.equal(await page.evaluate(() => window.graphysxStation.dive()), true, "« Station » straightens the view");
   await settled();
 
@@ -708,6 +717,23 @@ try {
   await page.evaluate(() => window.graphysxStation.liftModel(null));
   assert.equal(await page.evaluate(() => window.graphysxStation.surface()), true);
   await settled();
+  // Same day: "everything takes me to the station, even if I pull the house; if I try to pinch the house,
+  // nothing happens". Fingers on a maquette take that one: pinched it rises, pulled it goes there.
+  for (const [model, focus] of [["house", "home"], ["dock", "station"]]) {
+    const at = await page.evaluate((id) => window.graphysxStation.tableTargets().find((target) => target.id === `table:${id}`).position, model);
+    const beside = [at[0] + 0.04, at[1] + 0.05, at[2]];
+    assert.equal(await page.evaluate((from) => window.graphysxStation.dragHand("right", from, from, 0.2), beside), true);
+    await settled();
+    assert.equal(await page.evaluate(() => window.graphysxStation.state().table.lifted), model, `the ${model} rises`);
+    await page.evaluate(() => window.graphysxStation.liftModel(null));
+    await page.waitForTimeout(600);
+    assert.equal(await page.evaluate((from) => window.graphysxStation.dragHand("right", from, [from[0] * 0.7, from[1], from[2] * 0.7], 0.4), beside), true);
+    await page.waitForFunction((wanted) => window.graphysxStation.state().nav.focus === wanted && !window.graphysxStation.state().nav.home, focus, { timeout: SMOKE_TIMEOUT });
+    await settled();
+    if (model === "dock") assert.ok((await page.evaluate(() => window.graphysxStation.state().places)).includes("here:dock"), "the dock, not the fleet");
+    assert.equal(await page.evaluate(() => window.graphysxStation.surface()), true);
+    await settled();
+  }
   // Same day: "the first time, if we start by zooming, the rotation doesn't work". One grab: spread, then turn.
   assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.1, -0.2, -0.4], [-0.1732, -0.2, -0.25], 1.2, [-0.2, -0.2, -0.4]) && window.graphysxStation.dragHand("right", [0.1, -0.2, -0.4], [0.1732, -0.2, -0.55], 1.2, [0.2, -0.2, -0.4])), true);
   await settled();
@@ -811,11 +837,13 @@ try {
   assert.doesNotMatch(await page.evaluate(() => document.getElementById("dock-twin").textContent), /Renouveler le permis/, "no title before its card opens");
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(ART, "station-house.png") });
-  // 1 January 2027: a legend for each place, drawn; and « Maison » goes there from anywhere.
-  assert.equal(await page.evaluate(() => window.graphysxStation.legend()), true);
+  // 1 January 2027: one help, with the legend of the place the eye is in; « Maison » goes there from anywhere.
+  assert.equal(await page.evaluate(() => window.graphysxStation.help()), true);
   await page.waitForTimeout(300);
-  await page.screenshot({ path: path.join(ART, "station-house-legend.png") });
-  await page.evaluate(() => window.graphysxStation.legend());
+  const helpOff = await page.evaluate(() => window.graphysxStation.state().screenOff);
+  assert.ok(helpOff !== null && helpOff < 10, `the help opens where the eye looks, not where it was the last time: ${helpOff} degrees off`);
+  await page.screenshot({ path: path.join(ART, "station-house-help.png") });
+  await page.evaluate(() => window.graphysxStation.help());
   // A lantern's title is for the hand that points at it, and for no list.
   const pointed = await page.evaluate(() => {
     const station = window.graphysxStation, { eye } = station.state();
@@ -827,9 +855,24 @@ try {
   await page.screenshot({ path: path.join(ART, "station-earth-home-side.png") });
   assert.equal(await page.evaluate(() => window.graphysxStation.focusHouse()), true);
   await page.waitForFunction(() => window.graphysxStation.state().house.open === 1 && !window.graphysxStation.state().nav.moving, null, { timeout: SMOKE_TIMEOUT });
+  // 1 January 2027, live test: home chosen, a hand passing over the Earth behind it lights nothing.
+  const pointedAt = async (x, y) => { await page.mouse.move(x - 4, y); await page.mouse.move(x, y); await page.waitForTimeout(400); return page.evaluate(() => window.graphysxStation.state().lit); };
+  assert.deepEqual(await pointedAt(517, 416), ["Lampe du salon"], "what is in the house still lights");
+  assert.deepEqual(await pointedAt(250, 330), [], "the Earth stays quiet behind the house");
   await page.evaluate(() => document.querySelector('#house-objects button[data-id="house:action:demo-2"]').click());
   assert.match(await page.evaluate(() => document.getElementById("dock-card").textContent), /Renouveler le permis.*Bientôt · Papiers/s);
   await page.screenshot({ path: path.join(ART, "station-house-card.png") });
+  // 1 January 2027, live test: "a way to navigate the hierarchy". From home, up to the top and down again.
+  const places = () => page.evaluate(() => window.graphysxStation.state().places);
+  const goTo = async (id) => { assert.equal(await page.evaluate((place) => window.graphysxStation.goToPlace(place), id), true, id); await settled(); await page.waitForTimeout(200); return places(); };
+  assert.deepEqual(await places(), ["above:system", "above:earth", "here:home"]);
+  assert.equal((await goTo("earth"))[1], "here:earth");
+  assert.deepEqual(await goTo("system"), ["here:system", "inside:earth", "inside:station"]);
+  assert.deepEqual(await goTo("station"), ["above:system", "here:station", "inside:ugbrutal", "inside:ugfrank", "inside:ugalien", "inside:dock"]);
+  assert.deepEqual(await goTo("ugalien"), ["above:system", "above:station", "here:ugalien"]);
+  assert.equal((await goTo("station"))[1], "here:station");
+  assert.deepEqual(await goTo("dock"), ["above:system", "above:station", "here:dock"]);
+  assert.equal(await page.evaluate(() => window.graphysxStation.goToPlace("home")), false, "only what the row shows");
   assert.equal(await page.evaluate(() => window.graphysxStation.setHouseState(null)), true, "silence keeps the last reading");
   assert.equal(await page.evaluate(() => window.graphysxStation.setHouseState({ observedAt: "hier" })), false, "a broken reading is refused");
   await page.evaluate(() => window.graphysxStation.surface());
