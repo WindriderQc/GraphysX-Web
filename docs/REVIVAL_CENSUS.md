@@ -368,15 +368,16 @@ Contrôles liés : [smoke-maison.mjs](../scripts/smoke-maison.mjs), [inspect-ble
 
 Source : 3. Implemented legacy scene classes and modes, ligne 99 du recensement. État daté : `RESTORED`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le maillage OBJ et l’atlas Unity Arena composent un monde v2. Aucun gameplay n’est inventé.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le maillage OBJ et l’atlas Unity Arena restent visitables dans leur scène sans jeu. Deux chasses Web séparées dans ZombieKiller utilisent le même modèle pour le rendu et les collisions.
 
 - Accueil → Archives — `archive-unity-arena` ; [branchement](../src/main.ts).
+- Jeux → ZombieKiller → La percée ou Le siège — [?app=zombiekiller](https://graphysx.specialblend.ca/?app=zombiekiller) ; [branchement](../src/main.ts).
 
 À poursuivre : Rendu/éclairage du moteur Unity adaptés.
 
-Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts).
+Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts), [src/zombiekiller-scene.ts](../src/zombiekiller-scene.ts), [src/zombiekiller-app.ts](../src/zombiekiller-app.ts).
 
-Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs).
+Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs), [smoke-octagon-hunts.mjs](../scripts/smoke-octagon-hunts.mjs), [hunt.test.mjs](../test/hunt.test.mjs).
 
 <a id="archive-census-25"></a>
 ## 25. Archive Level 1 — ASCII
@@ -821,7 +822,7 @@ Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs), [smoke-arc
 
 Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 168 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** ZombieKiller reprend la cage, les textures, les sphères Human et les 50 images de flammes natives à 15 i/s. La chasse et l’infection viennent de la première reprise web. Les acteurs et leurs flammes restent éditables et sauvegardables dans le Studio. Les nouvelles chasses reprennent le changement de direction au 21e appel de Human.
+**Aujourd’hui : destination actuelle, avec limites explicites.** ZombieKiller reprend la cage, les textures, les sphères Human et les 50 images de flammes natives à 15 i/s. La chasse et l’infection viennent de la première reprise web. Les acteurs et leurs flammes restent éditables et sauvegardables dans le Studio. Les nouvelles chasses reprennent le changement de direction au 21e appel de Human. Les cryptes, La percée et Le siège se jouent depuis la même entrée. Les deux défis dans Unity Arena et les records de sauvetage par chasse sont des créations Web.
 
 - Archives → ZombieKiller — [?app=zombiekiller](https://graphysx.specialblend.ca/?app=zombiekiller) ; [branchement](../src/main.ts).
 - Jeux → Tous → ZombieKiller — `archive-zombiekiller` ; [branchement](../src/main.ts).
@@ -830,7 +831,7 @@ Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 168 du
 
 Implémentation / données : [src/zombiekiller-scene.ts](../src/zombiekiller-scene.ts), [src/zombiekiller-app.ts](../src/zombiekiller-app.ts), [src/agent-world-hunt.ts](../src/agent-world-hunt.ts), [src/agent-world-runtime.ts](../src/agent-world-runtime.ts), [public/assets/ports/archive-zombiekiller-v2.json](../public/assets/ports/archive-zombiekiller-v2.json), [docs/ZOMBIEKILLER_REVIVAL.md](../docs/ZOMBIEKILLER_REVIVAL.md).
 
-Contrôles liés : [hunt.test.mjs](../test/hunt.test.mjs), [hunt-runtime.test.mjs](../test/hunt-runtime.test.mjs), [smoke-zombiekiller.mjs](../scripts/smoke-zombiekiller.mjs), [smoke-zombiekiller-lifecycle.mjs](../scripts/smoke-zombiekiller-lifecycle.mjs).
+Contrôles liés : [hunt.test.mjs](../test/hunt.test.mjs), [hunt-runtime.test.mjs](../test/hunt-runtime.test.mjs), [smoke-zombiekiller.mjs](../scripts/smoke-zombiekiller.mjs), [smoke-zombiekiller-lifecycle.mjs](../scripts/smoke-zombiekiller-lifecycle.mjs), [smoke-octagon-hunts.mjs](../scripts/smoke-octagon-hunts.mjs).
 
 <a id="archive-census-54"></a>
 ## 54. HLSL Shadow Mapping #23
