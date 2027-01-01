@@ -71,6 +71,7 @@ import { clockTime, archivesCard, armCard, armLoads, containerCard, convoyCard, 
 import { demoDock } from "./dock-demo";
 import { createDockModel } from "./dock-model";
 import { createDockTwin } from "./dock-twin";
+import { PLACE_SLOTS, placeRow, type Place, type PlaceId } from "./places";
 import { createStationTable, type TableModelId } from "./station-table";
 
 const PROFILE = "quality" as const;
@@ -759,6 +760,8 @@ panel.name = "Station.Panel";
 const PANEL_AT = new Vector3(0.574, -0.07, -0.091);
 panel.scale.setScalar(0.8);
 let panelYaw = 0;
+/** `?panel=1`: the headset's panel on a screen too, before the camera, to look at it and press it. */
+const panelOnScreen = params.get("panel") === "1";
 /** Beside the table wherever the chair faces: the heading and the head the table turned to (rig frame). */
 function placePanel(heading: number, head: Vector3): void {
   panelYaw = heading;
@@ -800,7 +803,8 @@ const panelHead = new Vector3();
 // pinched like anything else: back to the previous view, the Moon seat, the station, the Earth.
 // 23 Dec: « Poste » and « Station » felt like the same thing: one « Station » button (the seat
 // stays the starting view, and « Retour » walks back to it); its place goes to « Aide », the gestures.
-type NavButton = { id: "back" | "station" | "earth" | "house" | "legend" | "help"; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean; glow: MeshBasicMaterial; pressedUntil: number; near: number; paint(label: string): void };
+type PlaceSlot = `place:${number}`;
+type NavButton = { id: "back" | "station" | "earth" | "house" | "legend" | "help" | PlaceSlot; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean; glow: MeshBasicMaterial; pressedUntil: number; near: number; paint(label: string, role?: Place["role"]): void };
 // 24 Dec: "no feedback at all when we touch or come near" (the halo behind the buttons did not show).
 // Now a lit frame drawn over the button (never hidden by the panel), the button swelling toward
 // the finger, and a ring under the fingertip on the panel that tightens as the finger comes in.
@@ -810,9 +814,11 @@ const frameHole = new Path();
 frameHole.moveTo(-0.046, -0.019).lineTo(-0.046, 0.019).lineTo(0.046, 0.019).lineTo(0.046, -0.019).lineTo(-0.046, -0.019);
 frameShape.holes.push(frameHole);
 const glowGeometry = new ShapeGeometry(frameShape);
+// 1 January 2027: a second row under them, the places: what is above, where the eye is, what is inside.
 const navButtons: NavButton[] = ([
   ["back", "← Retour"], ["station", "Station"], ["earth", "Terre"], ["house", "Maison"], ["legend", "Légende"], ["help", "Aide"],
-] as const).map(([id, label], index) => {
+  ...Array.from({ length: PLACE_SLOTS }, (_, slot): [PlaceSlot, string] => [`place:${slot}`, ""]),
+] as [NavButton["id"], string][]).map(([id, label], index) => {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
   canvas.height = 104;
@@ -820,13 +826,15 @@ const navButtons: NavButton[] = ([
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   let painted = "";
-  const paint = (words: string) => {
-    if (!context || words === painted) return;
-    painted = words;
+  const paint = (words: string, role?: Place["role"]) => {
+    const key = `${role ?? ""}|${words}`;
+    if (!context || key === painted) return;
+    painted = key;
     context.clearRect(0, 0, 256, 104);
-    context.fillStyle = "rgba(14, 26, 54, 0.92)";
+    // Here: lit. Above: squarer, as a step of the path. Inside: as the buttons.
+    context.fillStyle = role === "here" ? "rgba(46, 108, 176, 0.96)" : role === "above" ? "rgba(32, 40, 62, 0.92)" : "rgba(14, 26, 54, 0.92)";
     context.beginPath();
-    context.roundRect(4, 4, 248, 96, 40);
+    context.roundRect(4, 4, 248, 96, role === "above" ? 12 : 40);
     context.fill();
     context.strokeStyle = "rgba(127, 166, 255, 0.8)";
     context.lineWidth = 4;
@@ -835,14 +843,14 @@ const navButtons: NavButton[] = ([
     context.font = "600 40px system-ui, sans-serif";
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.fillText(words, 128, 54, 226);
+    context.fillText(role === "above" ? `↑ ${words}` : words, 128, 54, 226);
     texture.needsUpdate = true;
   };
   paint(label);
   const material = new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
   const mesh = new Mesh(new PlaneGeometry(0.088, 0.036), material);
   mesh.name = `Station.NavButton:${id}`;
-  mesh.position.set(-0.235 + index * 0.094, -0.14, 0.002);
+  mesh.position.set(-0.235 + (index % 6) * 0.094, index < 6 ? -0.14 : -0.186, 0.002);
   panel.add(mesh);
   // 23 Dec: "a feedback when the finger reaches the button": a halo behind it that brightens as the
   // fingertip comes near, and turns green when it presses.
@@ -899,7 +907,7 @@ function pokeNavButtons(): void {
     if (fingerRing) {
       panelLocal.copy(touchTip);
       panel.worldToLocal(panelLocal);
-      const overPanel = Math.abs(panelLocal.x) < 0.3 && panelLocal.y > -0.18 && panelLocal.y < 0.12;
+      const overPanel = Math.abs(panelLocal.x) < 0.3 && panelLocal.y > -0.226 && panelLocal.y < 0.12;
       if (overPanel && panelLocal.z < 0.12 && panelLocal.z > -0.03) {
         const closeness = 1 - Math.min(1, Math.max(0, panelLocal.z) / 0.12);
         fingerRing.visible = true;
@@ -940,8 +948,40 @@ function pokeNavButtons(): void {
 }
 /** The whole Earth is framed: its button then goes on to the Earth and the Moon together. */
 function atEarth(): boolean { return nav.focus() === "earth" && !nav.home() && !nav.looking(); }
+/** Where the eye is among the places; null at the seat. */
+function placeHere(): PlaceId | null {
+  const focus = nav.focus();
+  if (nav.home()) return null;
+  if (focus !== "station" || nav.overview()) return focus;
+  const id = selected?.kind === "station" ? selected.id ?? "" : "";
+  if (id.startsWith("dock")) return "dock";
+  const host = id.startsWith("module:") ? id.slice(7) : "";
+  return host === "ugbrutal" || host === "ugfrank" || host === "ugalien" ? host : "station";
+}
+function goToPlace(id: PlaceId): boolean {
+  if (id === "system") return focusEarthMoon();
+  if (id === "earth") return showEarth();
+  if (id === "home") return focusHome();
+  if (id === "station") return pressNavButton("station");
+  if (id === "dock") return focusDock();
+  if (id === "iss") { refreshNavTargets(); return !!navInputs.issCentre && nav.focusIss(rig.position, navInputs.issCentre) && openIssCard("api"); }
+  return approachMachine(id);
+}
+let places: Place[] = [];
+const placeThere = (id: PlaceId) => id !== "iss" || !!navInputs.issCentre;
 function refreshNavButtons(): void {
+  places = placeRow(placeHere(), placeThere);
   for (const button of navButtons) {
+    if (button.id.startsWith("place:")) {
+      const place = places[Number(button.id.slice(6))];
+      button.mesh.visible = !!place;
+      // Where the eye already is: a press frames it again once the view has wandered.
+      button.enabled = !!place && (place.role !== "here" || nav.looking() || (place.id === "station" && !nav.overview()));
+      button.label = place?.label ?? "";
+      if (place) button.paint(place.label, place.role);
+      button.material.opacity = 1;
+      continue;
+    }
     button.enabled = button.id === "legend" || button.id === "help" ? true : button.id === "back" ? nav.canGoBack()
       : button.id === "station" ? !nav.overview() : button.id === "house" ? nav.focus() !== "home" : true;
     // Already at the Earth, its button goes on to the Earth and the Moon together.
@@ -951,6 +991,10 @@ function refreshNavButtons(): void {
 }
 function pressNavButton(id: NavButton["id"] | "home"): boolean {
   station.group.getWorldPosition(stationCentre);
+  if (id.startsWith("place:")) {
+    const place = places[Number(id.slice(6))];
+    return !!place && goToPlace(place.id);
+  }
   if (id === "back") return nav.back();
   if (id === "home") return nav.surface(); // The seat: keyboard and controller keys keep it.
   if (id === "station") return nav.dive(stationCentre);
@@ -1770,7 +1814,7 @@ const STICK_CLIMB = 0.8;
 const STICK_ZOOM = 1.2; // Doubling or halving of the distance per second at full tilt, roughly.
 let dashboardHidden = false;
 /** In the headset, once arrived: the first view is the scene's alone. */
-function panelShown(): boolean { return renderer.xr.isPresenting && !dashboardHidden && !nav.entering(); }
+function panelShown(): boolean { return (renderer.xr.isPresenting || panelOnScreen) && !dashboardHidden && !nav.entering(); }
 const pressedButtons = new Set<string>();
 function readControllers(seconds: number): void {
   const session = renderer.xr.getSession();
@@ -2512,6 +2556,10 @@ function frame(time: number, xrFrame?: XRFrame): void {
   }
   const closed = Math.max(black, pose.black);
   veilMaterial.uniforms.amount.value = Math.max(closed, pose.fade);
+  if (panelOnScreen && !renderer.xr.isPresenting) {
+    panel.quaternion.copy(camera.quaternion);
+    panel.position.set(0, 0.05, -0.55).applyQuaternion(camera.quaternion).add(camera.position);
+  }
   veilMaterial.uniforms.centre.value = closed > pose.fade ? 1 : 0.12;
   veil.visible = veilMaterial.uniforms.amount.value > 0.002;
   // One Moon at a time: the change belongs to the view of the pair, never to the distance alone.
@@ -2679,6 +2727,7 @@ declare global {
       /** Make the Earth the focus. */
       focusEarth(): boolean;
       focusHouse(): boolean;
+      goToPlace(id: PlaceId): boolean;
       /** Back off until the Earth and the Moon are both in view, at their true distance. */
       focusEarthMoon(): boolean;
       zoom(factor: number): void;
@@ -2749,6 +2798,7 @@ window.graphysxStation = {
     facing: { yaw: rig.rotation.y + 0, tilt: rig.rotation.x + 0, roll: rig.rotation.z + 0 }, // No minus zero.
     selected: selected ? selected.id ?? selected.kind : null,
     chosenSign: chosenSign.mesh.visible,
+    places: places.map(({ id, role }) => `${role}:${id}`),
     lit: highlights.filter((highlight) => highlight.ring.visible).map((highlight) => highlight.tag.text),
     pivot: pivotOffset.toArray().map((value) => Number(value.toFixed(3))),
     intro: Number((introElapsed / INTRO_SECONDS).toFixed(3)),
@@ -2772,6 +2822,7 @@ window.graphysxStation = {
   orbit: (deltaYaw, deltaPitch) => nav.orbit(deltaYaw, deltaPitch),
   focusEarth: showEarth,
   focusHouse: () => pressNavButton("house"),
+  goToPlace: (id) => places.some((place) => place.id === id) && goToPlace(id),
   zoom: (factor) => nav.zoom(factor),
   move: moveView,
   dragHand,

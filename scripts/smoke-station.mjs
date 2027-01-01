@@ -834,6 +834,17 @@ try {
   await page.evaluate(() => document.querySelector('#house-objects button[data-id="house:action:demo-2"]').click());
   assert.match(await page.evaluate(() => document.getElementById("dock-card").textContent), /Renouveler le permis.*Bientôt · Papiers/s);
   await page.screenshot({ path: path.join(ART, "station-house-card.png") });
+  // 1 January 2027, live test: "a way to navigate the hierarchy". From home, up to the top and down again.
+  const places = () => page.evaluate(() => window.graphysxStation.state().places);
+  const goTo = async (id) => { assert.equal(await page.evaluate((place) => window.graphysxStation.goToPlace(place), id), true, id); await settled(); await page.waitForTimeout(200); return places(); };
+  assert.deepEqual(await places(), ["above:system", "above:earth", "here:home"]);
+  assert.equal((await goTo("earth"))[1], "here:earth");
+  assert.deepEqual(await goTo("system"), ["here:system", "inside:earth", "inside:station"]);
+  assert.deepEqual(await goTo("station"), ["above:system", "here:station", "inside:ugbrutal", "inside:ugfrank", "inside:ugalien", "inside:dock"]);
+  assert.deepEqual(await goTo("ugalien"), ["above:system", "above:station", "here:ugalien"]);
+  assert.equal((await goTo("station"))[1], "here:station");
+  assert.deepEqual(await goTo("dock"), ["above:system", "above:station", "here:dock"]);
+  assert.equal(await page.evaluate(() => window.graphysxStation.goToPlace("home")), false, "only what the row shows");
   assert.equal(await page.evaluate(() => window.graphysxStation.setHouseState(null)), true, "silence keeps the last reading");
   assert.equal(await page.evaluate(() => window.graphysxStation.setHouseState({ observedAt: "hier" })), false, "a broken reading is refused");
   await page.evaluate(() => window.graphysxStation.surface());

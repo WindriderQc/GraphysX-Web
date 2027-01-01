@@ -299,6 +299,19 @@ test("« Terre » shows home's side, whatever side the eye comes from", () => {
   }
 });
 
+test("the places: the way up, here, and what is inside, never more than the panel holds", async () => {
+  const { placeRow, PLACE_SLOTS } = await importBrowserModule(new URL("../src/station/places.ts", import.meta.url));
+  const row = (here, there) => placeRow(here, there).map(({ id, role }) => `${role}:${id}`);
+  assert.deepEqual(row("home"), ["above:system", "above:earth", "here:home"]);
+  assert.deepEqual(row("earth"), ["above:system", "here:earth", "inside:home", "inside:iss"]);
+  assert.deepEqual(row("earth", (id) => id !== "iss"), ["above:system", "here:earth", "inside:home"], "no ISS without its elements");
+  assert.deepEqual(row(null), ["above:system", "inside:earth", "inside:station"], "the seat");
+  // Everything is reached from the top, and every row fits.
+  const seen = new Set(), walk = (id) => { seen.add(id); assert.ok(placeRow(id).length <= PLACE_SLOTS, id); for (const place of placeRow(id)) if (place.role === "inside") walk(place.id); };
+  walk("system");
+  assert.equal(seen.size, 9);
+});
+
 test("the Earth stays quiet under the hand while it or one of its children is chosen", async () => {
   const { earthQuiet } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
   for (const kind of ["earth", "iss", "home"]) assert.ok(earthQuiet(kind, null, null) && earthQuiet("station", kind, null), kind);
