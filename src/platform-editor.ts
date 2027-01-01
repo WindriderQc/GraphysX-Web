@@ -2915,7 +2915,10 @@ export class PlatformEditor {
       const file = input.files?.[0];
       try {
         if (!file) return;
-        if (mode === "positions") { await this.xmlPositions(file); return; }
+        if (mode === "positions") {
+          if (key === this.draftKey && generation === this.documentGeneration && this.enabled) await this.xmlPositions(file);
+          return;
+        }
         const source = await file.text();
         if (!this.enabled || key !== this.draftKey || generation !== this.documentGeneration) throw new Error("The editor changed while the file was opening. Choose it again.");
         if (mode === "append") { this.addSceneXml(source); return; }

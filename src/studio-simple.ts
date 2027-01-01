@@ -14,7 +14,10 @@ export function visibleStudioEntities(entities: AgentWorldEntityState[]): AgentW
   const byId = new Map(entities.map(entity => [entity.id, entity]));
   const groupsWithChildren = new Set(entities.map(entity => entity.parentId).filter(Boolean));
   return entities.filter(entity => {
-    if (entity.runtimeOwnedTransient || !entity.visible || (entity.type === "group" && !groupsWithChildren.has(entity.id))) return false;
+    if (entity.runtimeOwnedTransient || !entity.visible) return false;
+    // A model can be missing even when its archived placement is still editable.
+    const sourcePivot = entity.tags?.includes("xml-object") || entity.tags?.includes("library:missing");
+    if (entity.type === "group" && !groupsWithChildren.has(entity.id) && !sourcePivot) return false;
     const visited = new Set<string>();
     let parent = entity.parentId;
     while (parent) {

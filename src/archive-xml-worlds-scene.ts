@@ -142,7 +142,7 @@ export function readXmlSourceRecord(entity:{tags?:string[]}):XmlOriginalRecord|n
 }
 
 export function xmlPrimitive(r:XmlOriginalRecord,id:string,parentId:string,textureId:string):AgentWorldEntityDefinition{
-    const base={id,parentId,label:r.name+" Â· gÃ©omÃ©trie source",material:{color:"#ffffff",texture:{id:textureId}},tags:["archive","xml-source-visual"],transform:{rotationDegrees:vec([0,0,["PHYSICSCYLINDER","PHYSICCONE"].includes(r.action)?-90:0])}};
+    const base={id,parentId,label:r.name+" · géométrie source",material:{color:"#ffffff",texture:{id:textureId}},tags:["archive","xml-source-visual"],transform:{rotationDegrees:vec([0,0,["PHYSICSCYLINDER","PHYSICCONE"].includes(r.action)?-90:0])}};
     if(r.action==="PHYSICCUBE")return {...base,type:"box",geometry:{width:r.scale[0],height:r.scale[1],depth:r.scale[2]}};
     if(r.action==="PHYSICSPHERE")return {...base,type:"mesh",mesh:sourceSphere(r.scale[0])};
     if(r.action==="PHYSICSCYLINDER"||r.action==="PHYSICCONE")return {...base,type:r.action==="PHYSICCONE"?"cone":"cylinder",geometry:{radius:r.scale[0],height:r.scale[1],radialSegments:12}};
@@ -166,28 +166,29 @@ export function buildXmlWorlds(source:XmlWorldsSource,selected:XmlWorldId="mywor
   if(source.schema!=="graphysx.archive-xml-worlds/v1"||source.documents.length!==3)throw Error("Unknown XML source manifest");xmlDocument(source,selected);
   const entities:AgentWorldEntityDefinition[]=[
     {id:"xml-selection",type:"group",label:"Vue des compositions XML",tags:["archive","xml-world:"+selected,"xml-view:"+view,"xml-focus:all","xml-isolated:false"]},
-    {id:"xml-fill",type:"ambient-light",label:"LumiÃ¨re de visite",intensity:1.1,material:{color:"#ffffff"}},
-    {id:"xml-key",type:"directional-light",label:"LumiÃ¨re dâ€™inspection",intensity:2.2,material:{color:"#ffffff"},transform:{position:[25,40,30]}},
+    {id:"xml-fill",type:"ambient-light",label:"Lumière de visite",intensity:1.1,material:{color:"#ffffff"}},
+    {id:"xml-key",type:"directional-light",label:"Lumière d’inspection",intensity:2.2,material:{color:"#ffffff"},transform:{position:[25,40,30]}},
   ];
   for(const doc of source.documents){
-    entities.push({id:"xml-"+doc.id,type:"group",label:doc.label+" Â· composition enregistrÃ©e",visible:doc.id===selected,tags:["archive","xml-document:"+doc.id,"source-sha256:"+doc.sha256,"source-units-preserved"]});
+    entities.push({id:"xml-"+doc.id,type:"group",label:doc.label+" · composition enregistrée",visible:doc.id===selected,tags:["archive","xml-document:"+doc.id,"source-sha256:"+doc.sha256,"source-units-preserved"]});
     for(const object of doc.objects){const r=object.record,isPrimitive=object.resolution==="source-primitive",shape=visual(source,doc,object);
       if(r.rotation.some(n=>n!==0))throw Error("The pinned XML compositions have zero source rotations");
       const duplicateTags=object.duplicateTargetIndex===undefined?[]:[`xml-duplicate-of:${xmlObjectId(doc.id,object.duplicateTargetIndex)}`];
-      entities.push({...shape,id:xmlObjectId(doc.id,r.index),type:shape?.type??"group",parentId:"xml-"+doc.id,label:r.name,visible:r.enabled&&(!object.repairModelId||view==="repaired"),
+      const label = object.duplicateTargetIndex === undefined ? r.name : r.name + " · copie " + (r.index - object.duplicateTargetIndex);
+      entities.push({...shape,id:xmlObjectId(doc.id,r.index),type:shape?.type??"group",parentId:"xml-"+doc.id,label,visible:r.enabled&&(!object.repairModelId||view==="repaired"),
         transform:{position:reflect(r.position),rotationDegrees:shape?.transform?.rotationDegrees??[0,0,0],scale:isPrimitive?[1,1,1]:vec(r.scale)},
         tags:["archive","xml-object","xml-world:"+doc.id,"xml-index:"+r.index,"xml-resolution:"+object.resolution,...duplicateTags,...shape?.tags??[],...sourceRecordTags(r)]});
       if (xmlHasDominusBush(doc, object)) {
         entities.push({
           id: bushAlternativeId(doc, object), parentId: xmlObjectId(doc.id, r.index),
-          type: "model", label: "Buisson du Dominus Â· remplacement", visible: view === "dominus",
+          type: "model", label: label + " · variante Dominus", visible: view === "dominus",
           asset: { url: DOMINUS_BUSH_URL, format: "graphysx-mesh-json", colorKey: "#ff00ff", colorKeyTolerance: .04, alphaTest: .04 },
           tags: ["archive", XML_DOMINUS_BUSH_TAG, "source-sha256:" + DOMINUS_BUSH_SHA256],
         });
       }
     }
   }
-  return {schema:"graphysx.agent-world/v2",id:XML_WORLDS_ID,label:"MyWorld Â· MyWorld Copy Â· TestWorld",environment:{background:"#162b3b",ground:{visible:false,size:1000,color:"#223a49",grid:false,gridColor:"#45606d"},envelope:{cameraFar:10000,fogNear:2000,fogFar:8000}},entities};
+  return {schema:"graphysx.agent-world/v2",id:XML_WORLDS_ID,label:"MyWorld · MyWorld Copy · TestWorld",environment:{background:"#162b3b",ground:{visible:false,size:1000,color:"#223a49",grid:false,gridColor:"#45606d"},envelope:{cameraFar:10000,fogNear:2000,fogFar:8000}},entities};
 }
 
 export function xmlViewCommands(source:XmlWorldsSource,definition:AgentWorldDefinition,id:XmlWorldId,view:XmlWorldView,focus:number|null=null,isolated=false):AgentWorldCommand[]{

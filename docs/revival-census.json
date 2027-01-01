@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-census/v1",
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "source": {
     "path": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
     "date": "2026-07-18",
@@ -20,7 +20,7 @@
     },
     {
       "title": "2. Fichiers et compositions encore à retrouver",
-      "work": "Chercher ArcheChinois.TVM pour MyWorld Copy et bush1.X pour Bushx1 et ses deux copies de TestWorld. Relier chacun des trois XML à sa version de chargeur et à son contexte physique. Chercher e1impact.dds sous Resources/space_textures/Sprite, les copies Machina de clumpy_blurry.dds et flash3.dds, Metal03_normal.bmp sans suffixe pour ArduinoGUI Level 3, et NoteMgrGUI.layout avec ses éventuels callbacks, données et règles de persistance. Retrouver l’assemblage de CommonRoom1 avec sky.tvm et l’hôte de la table StockRoom à trois anneaux. Conserver les remplacements identifiés dans les visites tant que les sources correspondantes manquent. Pour ObjectLibrary, les recherches ciblées ont trouvé Lamp.TVM et dix variantes. Les deux pivots toujours vides sont ArcheChinois et SpaceControlTower. La liste exacte des douze références non établies reste consignée en fiche 45.",
+      "work": "Les trois mondes XML et les 61 pivots d’ObjectLibrary disposent d’un transfert de positions annulable dans le Studio. Chercher SpaceControlTower.TVM pour ObjectLibrary, ArcheChinois.TVM pour MyWorld Copy et bush1.X pour Bushx1 et ses deux copies de TestWorld. Relier chacun des trois XML à sa version de chargeur et à son contexte physique. Chercher e1impact.dds sous Resources/space_textures/Sprite, les copies Machina de clumpy_blurry.dds et flash3.dds, Metal03_normal.bmp sans suffixe pour ArduinoGUI Level 3, et NoteMgrGUI.layout avec ses éventuels callbacks, données et règles de persistance. Retrouver l’assemblage de CommonRoom1 avec sky.tvm et l’hôte de la table StockRoom à trois anneaux. Conserver les remplacements identifiés dans les visites tant que les sources correspondantes manquent. Pour ObjectLibrary, les recherches ciblées ont trouvé Lamp.TVM et dix variantes. Les deux pivots toujours vides sont ArcheChinois et SpaceControlTower. La liste exacte des douze références non établies reste consignée en fiche 45.",
       "references": [
         "XML_WORLDS_REVIVAL.md",
         "EMITTER_ANIMATION_REVIVAL.md",
@@ -1898,7 +1898,7 @@
         "datedFinding": "Dedicated evidence visit renders the exact high-detail Airplane TVM and physics cylinder; both malformed DUPLICATE path targets remain unresolved, the document's own Actions table is used, and no finished-world claim is made"
       },
       "disposition": "mapped-current",
-      "current": "Les quatre enregistrements et leurs poses sont conservés dans un monde v2. La table XML rend l’avion détaillé et le cylindre ; le dispatch C++ conservé rend aussi les deux vrais Suzanne X avec chemins rétablis. Les deux lectures restent accessibles et voyagent dans le même document Studio.",
+      "current": "Les quatre enregistrements et leurs poses sont conservés dans un monde v2. La table XML rend l’avion détaillé et le cylindre ; le dispatch C++ conservé rend aussi les deux vrais Suzanne X avec chemins rétablis. Les deux lectures restent accessibles et voyagent dans le même document Studio. Le Studio exporte et relit les positions du XML avec annulation et rétablissement.",
       "remaining": "Établir la version exacte du chargeur associée au XML et le contexte physique d’origine. Suzanne garde sa conversion X compacte ; caméra, lumière et normales d’inspection sont adaptées.",
       "implementation": [
         "src/archive-xml-worlds-scene.ts",
@@ -1906,7 +1906,9 @@
         "public/assets/ports/archive-xml-worlds-v2.json",
         "docs/XML_WORLDS_REVIVAL.md",
         "src/content/ballz-xml-worlds.json",
-        "src/ballz-xml-worlds-environment.ts"
+        "src/ballz-xml-worlds-environment.ts",
+        "src/platform-editor.ts",
+        "src/studio-simple.ts"
       ],
       "destinations": [
         {
@@ -1936,7 +1938,7 @@
         "datedFinding": "Dedicated visit preserves all seven serialized transforms/physics metadata and renders four exact primitives plus exact AirplaneLP/Level2 TVMs; missing ArcheChinois stays absent and host physics/camera/light choices remain explicit"
       },
       "disposition": "mapped-current",
-      "current": "Les sept enregistrements du document distinct sont conservés : quatre primitives, AirplaneLP et Level2 sont visibles avec leurs unités, pivots et matériaux sources. ArcheChinois reste une référence vide conservée dans le Studio.",
+      "current": "Les sept enregistrements du document distinct sont conservés : quatre primitives, AirplaneLP et Level2 sont visibles avec leurs unités, pivots et matériaux sources. ArcheChinois reste une référence vide conservée dans le Studio. Le Studio exporte et relit les positions du XML avec annulation et rétablissement.",
       "remaining": "ArcheChinois.TVM demeure sans correspondance dans les index et révisions inspectés. Le contexte physique natif reste à établir.",
       "implementation": [
         "src/archive-xml-worlds-scene.ts",
@@ -1944,7 +1946,9 @@
         "public/assets/ports/archive-xml-worlds-v2.json",
         "docs/XML_WORLDS_REVIVAL.md",
         "src/content/xml-myworld-copy-scene.json",
-        "src/xml-scene-environment.ts"
+        "src/xml-scene-environment.ts",
+        "src/platform-editor.ts",
+        "src/studio-simple.ts"
       ],
       "destinations": [
         {
@@ -1974,14 +1978,16 @@
         "datedFinding": "Dedicated evidence visit renders four exact primitives plus AirplaneLP.TVM; absent bush1.X and two invalid empty duplicate targets remain unresolved, and the loader fixture is not presented as a finished world"
       },
       "disposition": "mapped-current",
-      "current": "Les huit enregistrements sont conservés dans un monde v2. Quatre primitives et AirplaneLP sont visibles dans la vue source. Les deux entrées de type 13 gardent leur cible Bushx1. La vue facultative Buisson du Dominus utilise les trois poses dans le Studio.",
+      "current": "Les huit enregistrements sont conservés dans un monde v2. Quatre primitives et AirplaneLP sont visibles dans la vue source. Les deux entrées de type 13 gardent leur cible Bushx1. La vue facultative Buisson du Dominus utilise les trois poses dans le Studio. Le Studio exporte et relit les positions du XML avec annulation et rétablissement.",
       "remaining": "bush1.X manque à l’entrée Bushx1 et à ses deux copies. Les champs du XML source et le contexte physique encore indéterminé restent documentés.",
       "implementation": [
         "src/archive-xml-worlds-scene.ts",
         "src/archive-xml-worlds-app.ts",
         "public/assets/ports/archive-xml-worlds-v2.json",
         "docs/XML_WORLDS_REVIVAL.md",
-        "src/content/ballz-xml-worlds.json"
+        "src/content/ballz-xml-worlds.json",
+        "src/platform-editor.ts",
+        "src/studio-simple.ts"
       ],
       "destinations": [
         {
@@ -2011,8 +2017,8 @@
         "datedFinding": "Dedicated catalog visit preserves all 61 serialized records/transforms: 47 recovered objects, 13 missing records and one unsupported binary X asset, with family/status filters and no invented proxies or village layout"
       },
       "disposition": "mapped-current",
-      "current": "Les 61 entrées originales passent dans le Studio, dont les 28 placements partagés avec le port. La lampe TVM retrouvée porte ses 1 875 sommets, 3 567 triangles et cinq matériaux. La vue Bibliothèque montre 49 objets sources. Avec variantes, MainBoard 3DS (16 135 sommets, deux textures), l’étude fountain 3DS, valve_handle.obj (572 triangles et trois cartes TGA converties sans perte) et sept placements végétaux Dominus portent à 59 les emplacements visibles. Les pivots, actions, matières, licences et chemins du XML demeurent conservés.",
-      "remaining": "Les fichiers exacts de douze références restent non établis. Dix ont une variante archivée identifiée. Les seuls pivots encore vides dans les deux vues sont ArcheChinois et SpaceControlTower. Retrouver les exports TVM/X exacts et une composition indépendante de la grille.",
+      "current": "Les 61 entrées originales passent dans le Studio, dont les 28 placements partagés avec le port. La lampe TVM retrouvée porte ses 1 875 sommets, 3 567 triangles et cinq matériaux. La vue Bibliothèque montre 49 objets sources. Avec variantes, MainBoard 3DS (16 135 sommets, deux textures), l’étude fountain 3DS, valve_handle.obj (572 triangles et trois cartes TGA converties sans perte) et sept placements végétaux Dominus portent à 59 les emplacements visibles. Les pivots, actions, matières, licences et chemins du XML demeurent conservés. Le Studio exporte et relit les positions du XML avec annulation et rétablissement.",
+      "remaining": "Les fichiers exacts de douze références restent non établis. Dix ont une variante archivée identifiée. Les seuls pivots encore vides dans les deux vues sont ArcheChinois et SpaceControlTower. Retrouver les exports TVM/X exacts et une composition indépendante de la grille. Les douze entrées concernées sont valve_handle, Fontaine, ArcheChinois, SpaceControlTower, MainBoard, Bushx1, Bushx1_1, Bushx1_2, Bushx2, Bushx3, Bushx4 et green01.",
       "implementation": [
         "src/archive-dominus-scene.ts",
         "src/content/object-library-catalog.json",
@@ -2020,7 +2026,9 @@
         "scripts/vendor-object-library.mjs",
         "src/content/object-library-recovered.json",
         "scripts/vendor-object-library-recovery.mjs",
-        "docs/REVIVAL_AND_UX.md"
+        "docs/REVIVAL_AND_UX.md",
+        "src/platform-editor.ts",
+        "src/studio-simple.ts"
       ],
       "destinations": [
         {

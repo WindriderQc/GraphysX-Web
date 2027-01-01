@@ -16,6 +16,9 @@ async function verifyPositions(page, source) {
  const name = 'testworld-positions.xml';
  const id = 'xml-testworld-object-6';
  const original = await sceneDocument(page);
+ await page.locator('[data-studio-entity="'+id+'"]').click();
+ assert.equal(await page.locator('[data-studio-entity="'+id+'"]').textContent(),'Bushx1 · copie 1');
+ await page.getByLabel('Position Z',{exact:true}).waitFor();
  const move = [4.25, 1.5, -7];
  await page.evaluate(({id, move}) => {
   const result = window.__GRAPHYSX__.update(id, {transform: {position: move}});
@@ -43,10 +46,10 @@ async function verifyPositions(page, source) {
   await (await chooser).setFiles({name,mimeType:'application/xml',buffer:Buffer.from(contents)});
  };
  await read(Buffer.from(source.documents.find(d=>d.id==='myworld').sourceXmlBase64,'base64'));
- await page.getByText(/Choisis le XML de TestWorld/).waitFor();
+ await page.locator('.gx-studio-status').filter({hasText:/Choisis le XML de TestWorld/}).waitFor();
  await same(await sceneDocument(page),original,'An unrelated XML cannot replace the scene');
  await read(xml);
- await page.getByText(/Positions appliquées/).waitFor();
+ await page.locator('.gx-studio-status').filter({hasText:/Positions appliquées/}).waitFor();
  await same(await sceneDocument(page),edited,'The identified copy moves without changing unrelated records or edits');
  await page.click('[data-studio-action="undo"]');
  await same(await sceneDocument(page),original,'The complete XML transfer is undoable');
