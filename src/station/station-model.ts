@@ -555,7 +555,7 @@ export function createStationModel(): StationModel {
         cap.position.y = 0.026;
         pod.add(new Mesh(podGeometry, hull), cap);
       }
-      const texture = own(paintedText([{ text: spec.name, font: "700 46px Inter, system-ui, sans-serif", colour: "#f2f6ff" }], 512, 96));
+      const texture = own(paintedText([{ text: spec.name, font: "700 46px Inter, system-ui, sans-serif", colour: "#f2f6ff" }], 512, 96, { plate: "#0d1628", centre: true }));
       const name = new Mesh(nameGeometry, own(new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false })));
       name.rotation.x = Math.PI / 2;
       name.rotation.y = Math.PI;

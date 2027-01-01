@@ -149,6 +149,11 @@ export function createStationTable(): StationTable {
   const stationModel = models.get("station") as Model;
   const haloMaterials: MeshBasicMaterial[] = [];
   const machineMaterial = own(new MeshLambertMaterial({ color: "#d8dde8" }));
+  // One station: the spine the three are docked on.
+  const spine = new Mesh(keep(new CylinderGeometry(0.005, 0.005, 0.17, 12)), machineMaterial);
+  spine.rotation.z = Math.PI / 2;
+  spine.position.y = 0.056;
+  stationModel.body.add(spine);
   [-0.06, 0, 0.06].forEach((x, index) => {
     const machine = new Mesh(keep(new CylinderGeometry(0.012, 0.012, 0.05, 16)), machineMaterial);
     machine.position.set(x, 0.05, 0);
