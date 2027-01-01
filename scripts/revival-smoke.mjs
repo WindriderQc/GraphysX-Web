@@ -120,6 +120,25 @@ export async function runRevivalSmoke(mode){
    assert.equal(await page.locator('[data-dominus-model] option').count(),61);
    assert.equal(await page.locator('[data-dominus-model] option').filter({hasText:'fichier absent'}).count(),12);
    await page.click('[data-revival-frame]');await shot(page,'dominus-library');
+   const pivotMarker=page.locator(".gx-dominus-pivot");
+   for(const [key,file] of [["archechinois","ArcheChinois.TVM"],["spacecontroltower","SpaceControlTower.TVM"],["bushx1_1","bush1.X"]]){
+    await page.locator('[data-dominus-model]').selectOption(key);
+    assert.ok((await page.locator('[data-dominus-context]').innerText()).includes(file));
+    assert.equal(await page.locator('[data-dominus-focus]').innerText(),"Cadrer l’emplacement");
+    await page.click('[data-dominus-focus]');
+    await pivotMarker.waitFor();
+    await drawStudio(page);
+    const projection=await page.evaluate(key=>{
+     const host=window.__GRAPHYSX_HOST__, pivot=host.world.getEntityObject("dominus-source-"+key);
+     const p=pivot.getWorldPosition(host.camera.position.clone()).project(host.camera);
+     const marker=document.querySelector(".gx-dominus-pivot").getBoundingClientRect();
+     const x=(p.x+1)*innerWidth/2, y=(1-p.y)*innerHeight/2;
+     return {distance:Math.hypot(marker.x+marker.width/2-x,marker.y+marker.height/2-y),hit:document.elementFromPoint(x,y)?.tagName};
+    },key);
+    assert.ok(projection.distance<1,key+" marker follows its XML pivot");
+    assert.equal(projection.hit,"CANVAS");
+    await shot(page,"dominus-pivot-"+key);
+   }
    for(const key of ['tree_dead01','camp1_tent1','prisme','airplane','conetestphys']){
     await page.locator('[data-dominus-model]').selectOption(key);await page.click('[data-dominus-focus]');await projected(page,'dominus-source-'+key+'-model');
    }
@@ -129,6 +148,7 @@ export async function runRevivalSmoke(mode){
    assert.deepEqual(lamp.filter(m=>m.transparent).map(m=>Math.round(m.opacity*100)).sort((a,b)=>a-b),[8,33]);
    await shot(page,'dominus-recovered-lamp');
    await page.click('[data-dominus-view="variants"]');
+   assert.equal(await pivotMarker.isVisible(),false);
    assert.equal(await page.locator('[data-dominus-model] option').filter({hasText:'variante archivée'}).count(),10);
    assert.equal(await page.locator('[data-dominus-model] option').filter({hasText:'fichier absent'}).count(),2);
    await page.locator('[data-dominus-model]').selectOption('mainboard');await page.click('[data-dominus-focus]');await projected(page,'dominus-source-mainboard-model');
@@ -150,10 +170,20 @@ export async function runRevivalSmoke(mode){
     await page.locator('[data-dominus-model]').selectOption(key);await page.click('[data-dominus-focus]');await projected(page,'dominus-source-'+key+'-model');
    }
    await shot(page,'dominus-archived-variants');
+   const plants=await page.evaluate(()=>window.__GRAPHYSX__.exportDocument().entities.filter(entity=>entity.tags?.includes("alternate-dominus")));
+   assert.equal(plants.length,7);
+   assert.ok(plants.every(entity=>entity.asset.alphaTest===128/255));
    const expected=await sceneDocument(page),saved=await saveAndReopen(page,'Dominus retrouvé',expected);await shot(page,'dominus-studio-reopened');
    for(const pivot of ['archechinois','spacecontroltower']){
     await page.locator('[data-studio-entity="dominus-source-'+pivot+'"]').click();
     await page.getByLabel('Position Z',{exact:true}).waitFor();
+    assert.ok((await page.locator('[data-studio-source-path]').innerText()).toLowerCase().includes(pivot+".tvm"));
+    await page.click('[data-studio-action="frame"]');
+    await drawStudio(page);
+    assert.ok(await page.evaluate(key=>{
+     const host=window.__GRAPHYSX_HOST__,p=host.world.getEntityObject("dominus-source-"+key).getWorldPosition(host.camera.position.clone()).project(host.camera);
+     return Math.abs(p.x)<.15&&Math.abs(p.y)<.15&&Math.abs(p.z)<1;
+    },pivot),pivot+" can be framed in the Studio with no mesh");
    }
    await page.locator('.gx-studio-file summary').click();
    const exportPending=page.waitForEvent('download');

@@ -10,7 +10,7 @@ import { TDSLoader } from "three/examples/jsm/loaders/TDSLoader.js";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { TGALoader } from "three/examples/jsm/loaders/TGALoader.js";
 import { decodeTvmGeometry, webTvmMesh, meshBounds } from "./impreza-source.mjs";
-import { decodeXmlMaterials } from "./archive-xml-source.mjs";
+import { decodeXmlMaterials, parseArchivedXml } from "./archive-xml-source.mjs";
 import { encodeRgbaPng } from "./vendor-emitter-animation.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -232,7 +232,17 @@ const entries={
   Fontaine:{relation:"alternate-draft",...draft},
   valve_handle:await publishValveArchive(),
 };
-for(const [name,id] of [["Bushx1","bush_01"],["Bushx1_1","bush_01"],["Bushx1_2","bush_01"],["Bushx2","bush_02"],["Bushx3","bush_03"],["Bushx4","bush_04"],["green01","tree_green01"]]){
+const library = parseArchivedXml((await source("Archive/bckup/BallZ2015.bckup/Media/ObjectLibrary.xml")).toString()).objects;
+const factory = (await source("Archive/bckup/BallZ2015.bckup/MeshFactory.h")).toString("latin1");
+const header = (await source("Archive/GNet/Deps/Include/TV3D65/CTVMesh.h")).toString("latin1");
+assert.match(factory, /class CLMeshX[\s\S]*?Mesh->SetAlphaTest\(true\);/);
+assert.match(factory, /Mesh = Obj->Mesh->Duplicate\(name\);\s*Mesh->SetPosition/);
+assert.match(header, /SetAlphaTest\(bool bEnable = true, int cReferenceValue = 128, bool bDepthBufferWrite = true, int iGroup = -1\)/);
+assert.match(header, /Duplicate\(const char\* newMeshName = NULL, bool bShareMemory = true\)/);
+const plants = {Bushx1:"bush_01", Bushx2:"bush_02", Bushx3:"bush_03", Bushx4:"bush_04", green01:"tree_green01"};
+for (const {name,action,pathToMesh} of library) {
+  const id = plants[action === "DUPLICATE" ? pathToMesh : name];
+  if (!id) continue;
   const model=dominus.models.find(m=>m.id===id);
   assert.ok(model,id);
   if(!references.some(r=>r.file===model.source)){
@@ -240,6 +250,30 @@ for(const [name,id] of [["Bushx1","bush_01"],["Bushx1_1","bush_01"],["Bushx1_2",
   }
   entries[name]={relation:"alternate-dominus",modelId:id,source:model.source,sourceSha256:model.sourceSha256,vertices:model.vertices,triangles:model.triangles};
 }
-const manifest={schema:"graphysx.object-library-recovery/v1",references,entries,textures};
+// The probe exercises the historical constructor using a known variant, not a
+// claim that bush_01.x and bush1.X were identical. Compare each TV3D face and
+// UV with the existing gallery payload before using the measured alpha test.
+const capture = (await local("scripts/fixtures/object-library-bush.csv")).toString().replace(/\r\n/g, "\n");
+assert.equal(sha(capture), "1cda4e80cc40160e9018018356d5b59db3bf816610141454baffb8053de7966e");
+const samples = capture.trim().split("\n").map(line => line.split(","));
+const bush = library.find(row => row.name === "Bushx1");
+const copies = library.filter(row => row.action === "DUPLICATE" && row.pathToMesh === bush.name);
+assert.deepEqual(copies.map(copy => copy.name), ["Bushx1_1","Bushx1_2"]);
+for (const row of [bush, ...copies]) {
+  assert.deepEqual(samples.shift(), ["bush", ...row.position.map(String), ...bush.scale.map(String), "1", "128"]);
+  assert.equal(entries[row.name].modelId, entries.Bushx1.modelId);
+}
+const mesh = JSON.parse(await local("public/assets/dominus-gallery/meshes/bush_01.json")).meshes[0];
+assert.deepEqual(samples.shift(), ["mesh", "20", "10"]);
+const vertices = samples.splice(0, 20).map(row => row.slice(1).map(Number));
+const faces = samples.flatMap(row => [Number(row[1]),Number(row[3]),Number(row[2])]);
+assert.deepEqual(faces,mesh.indices);
+assert.deepEqual(vertices.flatMap(row => row.slice(6)), mesh.uvs);
+vertices.flatMap(row => row.slice(0,3)).forEach((n,i) => assert.ok(Math.abs(n-mesh.positions[i])<1e-5));
+const xMesh = {
+  alphaReference: 128, duplicateSource: bush.name, duplicates: copies.map(row => row.name),
+  probeSource: entries.Bushx1.source, captureSha256: sha(capture),
+};
+const manifest={schema:"graphysx.object-library-recovery/v1",references,entries,textures,xMesh};
 await publish("src/content/object-library-recovered.json",manifest);
 console.log(JSON.stringify({check,exact:1,alternatives:Object.keys(entries).length-1,unresolved:2,sourceFiles:references.length,boardTriangles:board.triangles,valveTriangles:entries.valve_handle.triangles}));

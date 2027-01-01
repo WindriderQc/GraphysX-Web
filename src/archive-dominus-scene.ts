@@ -26,6 +26,17 @@ type SupplementalModel = {
 };
 const recovered = recovery.entries as Record<string, SupplementalModel>;
 export const isLibraryView = (view: DominusView) => view === "library" || view === "variants";
+export function libraryReference(entry: typeof libraryEntries[number]) {
+  const record = entry.record;
+  if (record.action !== "DUPLICATE") return record;
+  const target = libraryEntries.find(item => item.record.name === record.pathToMesh);
+  if (!target) throw Error("Cible de duplication absente pour " + record.name);
+  return target.record;
+}
+
+export function libraryFile(entry: typeof libraryEntries[number]) {
+  return libraryReference(entry).pathToMesh.replace(/\\+/g, "\\");
+}
 export function libraryAvailability(entry: typeof libraryEntries[number], view: DominusView): "source" | "variant" | "missing" {
   const supplement = recovered[entry.record.name];
   if (entry.kind !== "missing" || supplement?.relation === "same-model") return "source";
@@ -37,11 +48,12 @@ export const libraryCounts = (view: DominusView) => ({
   missing: libraryEntries.filter(entry => libraryAvailability(entry, view) === "missing").length,
 });
 
-function modelEntity(model: DominusModel, parentId: string, id: string, fitSize: number, sourcePivot: boolean): AgentWorldEntityDefinition {
+function modelEntity(model: DominusModel, parentId: string, id: string, fitSize: number, sourcePivot: boolean, xMesh = false): AgentWorldEntityDefinition {
   const asset = GRAPHYSX_AGENT_WORLD_ASSET_CATALOG.find(a => a.url === model.url);
   if (!asset) throw new Error(`Dominus model is not registered: ${model.id}`);
   const center = model.bounds.min.map((n, axis) => (n + model.bounds.max[axis]) / 2), span = Math.max(...model.bounds.size);
-  return { id, parentId, type: "model", label: model.name, asset: { id: asset.id, fitSize, ...(model.colorKey ? { colorKey: "#ff00ff", colorKeyTolerance: .04, alphaTest: .04 } : {}) },
+  const alphaTest = xMesh ? recovery.xMesh.alphaReference / 255 : model.colorKey ? .04 : undefined;
+  return { id, parentId, type: "model", label: model.name, asset: { id: asset.id, fitSize, ...(alphaTest && { alphaTest }), ...(model.colorKey ? { colorKey: "#ff00ff", colorKeyTolerance: .04 } : {}) },
     transform: { position: sourcePivot ? tuple([center[0], center[1], -center[2]]) : [0, fitSize * model.bounds.size[1] / span / 2, 0] },
     tags: ["archive", `source:${model.source}`, `dominus-model:${model.id}`, `dominus-family:${model.family}`, model.recovery] };
 }
@@ -57,20 +69,25 @@ export function buildDominus(source: DominusSource, view: DominusView = "source"
     { id: "dominus-gallery-floor", parentId: "dominus-models", type: "plane", label: "Fond de galerie adapté", geometry: { width: 65, height: 59 }, transform: { position: [0, -.05, 3.5], rotationDegrees: [-90, 0, 0] }, material: { color: "#d8d9c7", roughness: .95 }, tags: ["adapted:inspection-stage"] },
   ];
   // The port and the full library share the same editable source pivots.
-  for (const { record, kind, port, family } of libraryEntries) {
+  for (const placement of libraryEntries) {
+    const { record, kind, port, family } = placement;
+    const target = libraryReference(placement);
+    const duplicate = target !== record;
+    const xMesh = target.action === "XMESH";
     const key = record.name.toLowerCase(), parentId = "dominus-source-" + key, id = parentId + "-model";
     const supplement = recovered[record.name], sameModel = supplement?.relation === "same-model";
     const [x,y,z] = record.position, [rx,ry,rz] = record.rotation;
     entities.push({ id: parentId, parentId: port ? "dominus-source" : "dominus-library", type: "group",
       label: record.name + (kind === "missing" && !sameModel ? " · référence source" : " · placement source"),
-      transform: { position: [x,y,-z], rotationDegrees: [rx,-ry,-rz], scale: kind === "primitive" ? [1,1,1] : tuple(record.scale) },
-      tags: ["archive", "source:ObjectLibrary.xml", "library:" + (sameModel ? "recovered" : kind), "family:" + family, ...sourceRecordTags(record)] });
+      transform: { position: [x,y,-z], rotationDegrees: [rx,-ry,-rz], scale: kind === "primitive" ? [1,1,1] : tuple(target.scale) },
+      tags: ["archive", "source:ObjectLibrary.xml", "library:" + (sameModel ? "recovered" : kind), "family:" + family,
+        ...(duplicate ? ["xml-duplicate-of:dominus-source-" + target.name.toLowerCase()] : []), ...sourceRecordTags(record)] });
     if (kind === "missing") {
       if (!supplement) continue;
       let entry: AgentWorldEntityDefinition;
       if (supplement.modelId) {
         const model = source.models.find(m => m.id === supplement.modelId)!;
-        entry = modelEntity(model, parentId, id, Math.max(...model.bounds.size), true);
+        entry = modelEntity(model, parentId, id, Math.max(...model.bounds.size), true, xMesh);
       } else {
         const bounds = supplement.format === "gltf" ? supplement.bounds : undefined;
         entry = { id, parentId, type: "model", asset: { id: supplement.assetId, url: supplement.url, format: supplement.format ?? "graphysx-mesh-json",
@@ -89,7 +106,7 @@ export function buildDominus(source: DominusSource, view: DominusView = "source"
     else if (kind === "dominus") {
       const model = source.models.find(m => m.id === key);
       if (!model) throw new Error("Unknown source placement " + record.name);
-      entities.push(modelEntity(model, parentId, id, Math.max(...model.bounds.size), true));
+      entities.push(modelEntity(model, parentId, id, Math.max(...model.bounds.size), true, xMesh));
     } else if (key === "prisme") {
       entities.push({ id, parentId, label: record.name, type: "mesh", mesh: structuredClone(library.prism), material: { color: "#c8c8c8" } });
     } else if (key === "airplane") {
