@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-12-31. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2027-01-01. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -481,17 +481,18 @@ Contrôles liés : [smoke-suzanne2.mjs](../scripts/smoke-suzanne2.mjs), [native-
 
 Source : 5. BallZ world and slide concepts, ligne 125 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Level3.TVM se partitionne exactement en cinq TVM, 528 triangles, avec les UV et quatre matériaux du maître. Les modèles physiques restituent les deux trous décalés de 11,34 unités, un ascenseur de la vraie forme et son trajet Web vers le quai du core. Les six exports source et deux images d’origine restent disponibles aux scènes sauvegardées. Les deux autres exports levelhole1/2 couvrent exactement les mêmes 528 faces. Une maquette distincte du même dépôt, Level1.TVM (BallZ2015), retrouve ses 460 sommets, 276 triangles, 23 matières et trois textures dans Pistes BallZ. Le TVM Corridor d’une étude voisine est disponible avec son origine native, 12 triangles propres et sa provenance séparée.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Level3.TVM se partitionne exactement en cinq TVM, 528 triangles, avec les UV et quatre matériaux du maître. Les modèles physiques restituent les deux trous décalés de 11,34 unités, un ascenseur de la vraie forme et son trajet Web vers le quai du core. Les six exports source et deux images d’origine restent disponibles aux scènes sauvegardées. Les deux autres exports levelhole1/2 couvrent exactement les mêmes 528 faces. Une maquette distincte du même dépôt, Level1.TVM (BallZ2015), retrouve ses 460 sommets, 276 triangles, 23 matières et trois textures dans Pistes BallZ. Le TVM Corridor d’une étude voisine est disponible avec son origine native, 12 triangles propres et sa provenance séparée. Le défi Web Les passerelles utilise cette maquette Level1.TVM et ses trois rampes.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-world1` ; [branchement](../src/main.ts).
 - Archives → World1 · l’assemblage retrouvé → Modifier World1 — `archive-world1-studio` ; [branchement](../src/main.ts).
 - Archives → Pistes BallZ → Level 1 · BallZ2015 (étude distincte) — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
+- Archives → Pistes BallZ → Level 1 · BallZ2015 → Jouer — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
 
 À poursuivre : Les deux chargements World1LevelHole dans 3DScenes.cpp sont commentés. Les contrôleurs des autres prototypes ont un trajet carré à Y=20 ou une glissière 2:3 qui diffère de la pente mesurée du quai World1 (0,3673). Retrouver l’hôte actif, le trajet natif de World1Elevator1 et les objectifs d’époque. Les collisions et le transport jouable actuels sont documentés. La recherche complémentaire dans les copies, révisions et binaires indexés confirme les deux appels commentés et l’absence de liaison établie vers le Corridor ou le trajet de l’ascenseur.
 
-Implémentation / données : [src/archive-world1-scene.ts](../src/archive-world1-scene.ts), [src/content/world1-native-materials.json](../src/content/world1-native-materials.json), [scripts/vendor-world1-materials.mjs](../scripts/vendor-world1-materials.mjs), [docs/STOCKROOM_SCENES_REVIVAL.md](../docs/STOCKROOM_SCENES_REVIVAL.md), [src/content/world1-assembly.json](../src/content/world1-assembly.json), [docs/WORLD1_GATE_STUDIES_REVIVAL.md](../docs/WORLD1_GATE_STUDIES_REVIVAL.md), [scripts/audit-world1-gate-hosts.mjs](../scripts/audit-world1-gate-hosts.mjs), [docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md](../docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md), [src/content/ballz2015-actors.json](../src/content/ballz2015-actors.json), [public/assets/ports/archive-ballz-tracks-v2.json](../public/assets/ports/archive-ballz-tracks-v2.json), [src/content/ballz2015-early.json](../src/content/ballz2015-early.json), [docs/BALLZ2015_EARLY_REVIVAL.md](../docs/BALLZ2015_EARLY_REVIVAL.md).
+Implémentation / données : [src/archive-world1-scene.ts](../src/archive-world1-scene.ts), [src/content/world1-native-materials.json](../src/content/world1-native-materials.json), [scripts/vendor-world1-materials.mjs](../scripts/vendor-world1-materials.mjs), [docs/STOCKROOM_SCENES_REVIVAL.md](../docs/STOCKROOM_SCENES_REVIVAL.md), [src/content/world1-assembly.json](../src/content/world1-assembly.json), [docs/WORLD1_GATE_STUDIES_REVIVAL.md](../docs/WORLD1_GATE_STUDIES_REVIVAL.md), [scripts/audit-world1-gate-hosts.mjs](../scripts/audit-world1-gate-hosts.mjs), [docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md](../docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md), [src/content/ballz2015-actors.json](../src/content/ballz2015-actors.json), [public/assets/ports/archive-ballz-tracks-v2.json](../public/assets/ports/archive-ballz-tracks-v2.json), [src/content/ballz2015-early.json](../src/content/ballz2015-early.json), [docs/BALLZ2015_EARLY_REVIVAL.md](../docs/BALLZ2015_EARLY_REVIVAL.md), [src/ballz-descents.ts](../src/ballz-descents.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts), [public/assets/ports/archive-ballz-tracks-v3.json](../public/assets/ports/archive-ballz-tracks-v3.json).
 
-Contrôles liés : [smoke-world1.mjs](../scripts/smoke-world1.mjs), [smoke-world1-studio.mjs](../scripts/smoke-world1-studio.mjs), [stockroom-recovery.test.mjs](../test/stockroom-recovery.test.mjs), [gate-world1-revival.test.mjs](../test/gate-world1-revival.test.mjs), [vendor-ballz2015-actors.mjs](../scripts/vendor-ballz2015-actors.mjs), [vendor-ballz2015-level1.mjs](../scripts/vendor-ballz2015-level1.mjs), [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [vendor-ballz2015-early.mjs](../scripts/vendor-ballz2015-early.mjs).
+Contrôles liés : [smoke-world1.mjs](../scripts/smoke-world1.mjs), [smoke-world1-studio.mjs](../scripts/smoke-world1-studio.mjs), [stockroom-recovery.test.mjs](../test/stockroom-recovery.test.mjs), [gate-world1-revival.test.mjs](../test/gate-world1-revival.test.mjs), [vendor-ballz2015-actors.mjs](../scripts/vendor-ballz2015-actors.mjs), [vendor-ballz2015-level1.mjs](../scripts/vendor-ballz2015-level1.mjs), [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [vendor-ballz2015-early.mjs](../scripts/vendor-ballz2015-early.mjs), [ballz-descents.test.mjs](../test/ballz-descents.test.mjs), [smoke-ballz-descents.mjs](../scripts/smoke-ballz-descents.mjs).
 
 <a id="archive-census-32"></a>
 ## 32. Map 1 (2011)
@@ -544,30 +545,30 @@ Contrôles liés : [smoke-level1-2011.mjs](../scripts/smoke-level1-2011.mjs), [v
 
 Source : 5. BallZ world and slide concepts, ligne 129 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La révision Atmel 566/552, sa vraie balle, ses poses et 100 sphères jaunes de débogage partagent le repère source. Le suivi reprend le décalage de Area.cpp et le HUD affiche la vitesse. La révision StockRoom 282/556 reste comparée séparément.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La révision Atmel 566/552, sa vraie balle, ses poses et 100 sphères jaunes de débogage partagent le repère source. Le suivi reprend le décalage de Area.cpp et le HUD affiche la vitesse. La révision StockRoom 282/556 reste comparée séparément. Les défis Web La flèche et Le puits reprennent respectivement la pente Atmel et la rampe StockRoom avec son ouverture.
 
 - Archives → Pistes BallZ → Slide 1 — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
 
 À poursuivre : Les commandes natives étaient incomplètes et les repères temporaires. Le lissage de caméra, le maillage des sphères et le temps accéléré sous Rapier sont adaptés. Aucun objectif natif supplémentaire confirmé.
 
-Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts), [public/assets/ports/archive-ballz-tracks-v3.json](../public/assets/ports/archive-ballz-tracks-v3.json).
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts), [public/assets/ports/archive-ballz-tracks-v3.json](../public/assets/ports/archive-ballz-tracks-v3.json), [src/ballz-descents.ts](../src/ballz-descents.ts).
 
-Contrôles liés : [ballz-tracks.test.mjs](../test/ballz-tracks.test.mjs), [vendor-atmel-track-assembly.mjs](../scripts/vendor-atmel-track-assembly.mjs), [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
+Contrôles liés : [ballz-tracks.test.mjs](../test/ballz-tracks.test.mjs), [vendor-atmel-track-assembly.mjs](../scripts/vendor-atmel-track-assembly.mjs), [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs), [ballz-descents.test.mjs](../test/ballz-descents.test.mjs), [smoke-ballz-descents.mjs](../scripts/smoke-ballz-descents.mjs).
 
 <a id="archive-census-36"></a>
 ## 36. Slide 1A
 
 Source : 5. BallZ world and slide concepts, ligne 130 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La maquette 2271/2849 reprend son ancien constructeur, Ball.tvm à l’origine et les 100 sphères de débogage. Les deux dossiers Release confirment les octets de Slide1a.tvm et Ball.tvm. L’assemblage distinct ouvre dans le Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La maquette 2271/2849 reprend son ancien constructeur, Ball.tvm à l’origine et les 100 sphères de débogage. Les deux dossiers Release confirment les octets de Slide1a.tvm et Ball.tvm. L’assemblage distinct ouvre dans le Studio. Les lacets proposent une descente Web dans les deux virages du bas.
 
 - Archives → Pistes BallZ → Slide 1A → Assemblage d’époque — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
 
 À poursuivre : L’ancien CLBall est un objet de rendu sans contrôleur physique actif. Les repères sont temporaires et les matériaux de présentation sont adaptés.
 
-Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-legacy-ballz-hosts.ts](../src/archive-legacy-ballz-hosts.ts), [src/content/legacy-ballz-hosts.json](../src/content/legacy-ballz-hosts.json).
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-legacy-ballz-hosts.ts](../src/archive-legacy-ballz-hosts.ts), [src/content/legacy-ballz-hosts.json](../src/content/legacy-ballz-hosts.json), [src/ballz-descents.ts](../src/ballz-descents.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts), [public/assets/ports/archive-ballz-tracks-v3.json](../public/assets/ports/archive-ballz-tracks-v3.json).
 
-Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-hosts.mjs](../scripts/smoke-ballz-tracks-hosts.mjs), [vendor-legacy-ballz-hosts.mjs](../scripts/vendor-legacy-ballz-hosts.mjs).
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-hosts.mjs](../scripts/smoke-ballz-tracks-hosts.mjs), [vendor-legacy-ballz-hosts.mjs](../scripts/vendor-legacy-ballz-hosts.mjs), [ballz-descents.test.mjs](../test/ballz-descents.test.mjs), [smoke-ballz-descents.mjs](../scripts/smoke-ballz-descents.mjs).
 
 <a id="archive-census-37"></a>
 ## 37. Level.Slides
@@ -634,15 +635,15 @@ Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), 
 
 Source : 5. BallZ world and slide concepts, ligne 135 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** L’assemblage RacinX contient la piste 385/447, BallShell et BallCtrl à (-20,310,225), la coque à 50 %, l’échelle interne 0,8, les 100 Ring.tvm à y=-397 et le ciel Clearblue. Les deux copies Release des modèles concordent. Le Studio conserve tous les objets. Le banc physique ouvre une deuxième composition en unités source avec les deux masses 50, les 101 enveloppes statiques, la gravité et l’amortissement des constructeurs. Le suivi de la coque reprend son décalage et son frustum C++. Studio conserve le banc et ses colliders.
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’assemblage RacinX contient la piste 385/447, BallShell et BallCtrl à (-20,310,225), la coque à 50 %, l’échelle interne 0,8, les 100 Ring.tvm à y=-397 et le ciel Clearblue. Les deux copies Release des modèles concordent. Le Studio conserve tous les objets. Le banc physique ouvre une deuxième composition en unités source avec les deux masses 50, les 101 enveloppes statiques, la gravité et l’amortissement des constructeurs. Le suivi de la coque reprend son décalage et son frustum C++. Studio conserve le banc et ses colliders. Le défi Web Le tunnel emprunte le tube intérieur sur les triangles du modèle, avec une bille et trois anneaux.
 
 - Archives → Pistes BallZ → BallZ Track 1 → Assemblage d’époque / Banc physique ↗ Studio — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
 
 À poursuivre : UpdateScene est vide et les commandes sont commentées. Rapier simule les enveloppes convexes dans le banc en unités natives. Le pas TV3D et la réponse du contact des deux corps concentriques restent à mesurer. SetRingPos écrit uniquement les meshes dans le C++; les colliders statiques du banc sont placés aux poses visuelles.
 
-Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-legacy-ballz-hosts.ts](../src/archive-legacy-ballz-hosts.ts), [src/content/legacy-ballz-hosts.json](../src/content/legacy-ballz-hosts.json), [src/archive-workbench.ts](../src/archive-workbench.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts).
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-legacy-ballz-hosts.ts](../src/archive-legacy-ballz-hosts.ts), [src/content/legacy-ballz-hosts.json](../src/content/legacy-ballz-hosts.json), [src/archive-workbench.ts](../src/archive-workbench.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts), [src/ballz-descents.ts](../src/ballz-descents.ts), [public/assets/ports/archive-ballz-tracks-v3.json](../public/assets/ports/archive-ballz-tracks-v3.json).
 
-Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-hosts.mjs](../scripts/smoke-ballz-tracks-hosts.mjs), [vendor-legacy-ballz-hosts.mjs](../scripts/vendor-legacy-ballz-hosts.mjs), [ballz-tracks.test.mjs](../test/ballz-tracks.test.mjs).
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-hosts.mjs](../scripts/smoke-ballz-tracks-hosts.mjs), [vendor-legacy-ballz-hosts.mjs](../scripts/vendor-legacy-ballz-hosts.mjs), [ballz-tracks.test.mjs](../test/ballz-tracks.test.mjs), [ballz-descents.test.mjs](../test/ballz-descents.test.mjs), [smoke-ballz-descents.mjs](../scripts/smoke-ballz-descents.mjs).
 
 <a id="archive-census-42"></a>
 ## 42. MyWorld

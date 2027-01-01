@@ -6080,3 +6080,10 @@ User request: "Lets go!! Retrouve le StockRoom/Spline.xml d’origine et compare
 - 30 Dec · First BallZ2015 bench. Pinned the active C++ controller, HUD, speed and sound sources. The live scene now has a physical lap contact and a reusable pickup effect. The original terrain is commented out. Test placements use the bounds of the actual ring, plate and wood cube.
 - 30 Dec · The browser caught a self-reference on newly marked rings and an editor exit on undo. Captures now register before binding the interaction, and the rules identify the player without an automatic play tag. The 54-entry audit and 56 targeted tests passed. Playwright confirmed travel across the wood cube.
 - 30 Dec · Bench controls use French labels and R captures the current position. The latest checks cover XML order, the 100 ms pickup emitter interval, simultaneous draft contacts, replay in play mode and return to Studio. The companion two-ring race, host and ring-field journeys passed. Next source checks include the exact early media and physical controller.
+
+## 2027-01-01 · Playable archive tracks
+
+- Continue the playable backlog without serial work. Inspect the remaining five gallery exports, including both Slide1 revisions, the Slide1A bends and the inside of the RacinX tube. Preserve source hosts separately and test the new routes under the WebGL lock.
+
+- All nine gallery exports now have playable routes. The RacinX challenge uses the inside of the mesh, keeping its native convex bench separate. The StockRoom goal is below the hole. The Slide1A pilot fell through the upper section. Start on the connected lower run and use a high chase camera to keep the ball visible behind the bank.
+- The pilot drove nine finishes, missed the slalom, restarted, tested touch, and replayed the terraces and pit from cold Studio edits. Preserve the gap on the Slide1A entry and the unknown historical objectives for later research.

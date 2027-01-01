@@ -75,7 +75,7 @@ Il constitue une maquette distincte, avec 460 sommets, 276 triangles,
 twoway.jpg). La nouvelle [visite Level 1 · BallZ2015](https://graphysx.specialblend.ca/?app=tracks&track=level1-ballz2015)
 conserve ces éléments et leur échelle native sous une transformation
 de présentation réversible. Elle partage le Studio avec les pistes existantes.
-Son chargeur de jeu et ses règles restent sans correspondance établie.
+Le défi Web [Les passerelles](BALLZ_DESCENTS.md) suit les trois rampes de cette maquette. Son chargeur de jeu et ses règles d’époque restent sans correspondance établie.
 
 La même comparaison établit les alias suivants.
 
