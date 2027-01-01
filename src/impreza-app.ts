@@ -5,6 +5,7 @@ import { loadImprezaSource, type ImprezaWorldId } from "./impreza-source";
 import { buildMotorPark, isPark, parkId, vehicleFor, vehicles, type ParkWorld } from "./motor-park";
 import { garageRecords } from "./garage-records";
 import { buildRacinxOval } from "./racinx-oval";
+import { mountRacinxLink } from "./racinx-link";
 import { addGarageRival, duelResult } from "./garage-duel";
 import { driveGarageRival, duelId, HEAD_START_SECONDS, RIVAL } from "./garage-driver";
 import "./impreza.css";
@@ -59,9 +60,18 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
         <button type="button" data-park-mode="duel">Duel</button>
       </div>
       <p class="gx-impreza-source-caption" data-impreza-caption></p>
+      <p data-carx-launch hidden>TOOLS · CarX ouvre le terrain Atmel avec les quatre Impreza.</p>
       <button class="gx-impreza-primary" type="button" data-impreza-drive disabled>Prendre le volant →</button>
       <div class="gx-impreza-secondary"><button type="button" data-impreza-frame>Voir la voiture</button><button type="button" data-impreza-overview>Explorer le terrain</button></div>
       <p class="gx-impreza-status" role="status" data-impreza-status></p>
+      <details class="gx-racinx-link" hidden>
+        <summary>RacinX · Essai réseau</summary>
+        <p>Le client et le serveur de test échangent les octets dans ce navigateur. Le jeu gardait les appels réseau en commentaire.</p>
+        <button type="button" data-racinx-text>Envoyer le message d’origine</button>
+        <button type="button" data-racinx-matrix>Transmettre la pose de l’Impreza</button>
+        <output aria-live="polite"></output>
+        <p>SendMatrix est une routine séparée. La dernière ligne donne la position native de la voiture.</p>
+      </details>
       <details class="gx-impreza-provenance"><summary>Retrouvé, adapté, encore absent</summary>
         <p><b>Duel Web</b> — Le rival conduit avec les mêmes commandes physiques et passe ses propres portes. La balise rouge, le pilote automatique et ton avance de ${HEAD_START_SECONDS} secondes sont des ajouts Web.</p>
         <p><b>Piste Ovale</b> — PisteOvale.tvm à mi-échelle et départ du prototype Web, avec l’Impreza TVM. Les dix portiques en ordre et le record local sont une adaptation.</p>
@@ -69,7 +79,8 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
         <p><b>Retrouvé :</b> chassis.TVM, wheel_l.TVM, wheel_r.TVM et leurs textures. Les deux terrains, les quatre placements de roues et les 100 anneaux de RacinX proviennent du C++.</p>
         <p><b>Adapté :</b> conduite Rapier, suspension, éclairage et caméra. La propulsion arrière et la direction avant suivent le code source; leur réponse physique n’est pas certifiée identique. Tous les objets sont remontés de 400 m ensemble. Le départ courant évite la longue chute native; une commande permet de la rejouer.</p>
         <p>Dans Atmel, le témoin 0 est décalé de 6 m pour éviter son chevauchement natif avec le joueur. Les trois témoins sont sans IA. Dans RacinX, les adversaires étaient commentés. Beaucoup d’anneaux dépassent le terrain : ce tracé n’est pas une course terminée.</p>
-        <p><b>Encore absent :</b> réseau natif, son moteur et équivalence TV3D/Newton. L’eau native à y=85 se retrouve 485 m au-dessus du terrain : elle reste masquée et éditable dans le Studio. L’ovale moderne et les voitures sans liaison source restent des expériences distinctes.</p>
+        <p><b>Son et réseau</b> — InitSound est vide dans les deux versions de RacinX. Le programme TCP autonome échange un message de test. Le gestionnaire de RacinX laisse les appels réseau en commentaire.</p>
+        <p>L’eau native à y=85 se retrouve 485 m au-dessus du terrain. Elle reste masquée et éditable dans le Studio. La conduite utilise Rapier.</p>
         <button type="button" data-impreza-drop>Rejouer la chute du C++</button>
         <p>Le Studio conserve tes modifications et reprend le départ enregistré, avec les pièces et leurs attaches. La conduite en cours ne devient pas une pose figée. L’archive locale reste intacte.</p>
       </details>
@@ -82,6 +93,12 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
   const picker = find<HTMLSelectElement>("[data-park-vehicle]");
   picker.value = vehicle;
   const player = () => api.query({ ids: [IMPREZA_PLAYER] })[0];
+  const link = mountRacinxLink(find(".gx-racinx-link"), () => {
+    if (!ready || foreign || world !== "racinx") return;
+    const chassis = host.world.getEntityObject(IMPREZA_PLAYER);
+    chassis?.updateWorldMatrix(true, false);
+    return chassis?.matrixWorld;
+  });
   const send = () => {
     // CLVehicule::ManageInput gives acceleration and left steering priority.
     const actions = [...held.values()];
@@ -115,6 +132,7 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
   };
   const rebuild = (nextWorld: ImprezaWorldId | ParkWorld | "oval" = world, drop = false, drive = false) => {
     if (foreign) { refresh(); return; }
+    link.reset();
     release(); world = nextWorld; finished = false; sourceDrop = drop; mode = "inspect"; ready = false; modelReady = 0; pendingDrive = drive; notice = "";
     duel = duel && (isPark(world) || world === "oval");
     rally = (rally || duel) && isPark(world);
@@ -129,6 +147,7 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
     api.pause(true); host.applyEnvironment(); host.setOrbitEnabled(previousControls);
     modelTotal = api.query({ type: "model" }).length; frame(); refresh();
     const url = new URL(location.href); url.searchParams.set("world", world);
+    if (world !== "atmel") url.searchParams.delete("launch");
     if (isPark(world)) url.searchParams.set("vehicle", vehicle);
     else url.searchParams.delete("vehicle");
     if (duel) url.searchParams.set("mode","duel");
@@ -176,7 +195,10 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
       find<HTMLButtonElement>("[data-impreza-drop]").disabled = !ready || isPark(world) || world === "oval";
       find("[data-impreza-drop]").hidden = isPark(world) || world === "oval";
       find<HTMLButtonElement>("[data-impreza-pause]").disabled = finished;
-      find("[data-impreza-drive]").textContent = finished ? "Rejouer →" : duel ? "Lancer le duel →" : rally ? "Lancer le chrono →" : "Prendre le volant →";
+      const carx = world === "atmel" && params.get("launch") === "carx";
+      find("[data-carx-launch]").hidden = !carx;
+      find(".gx-racinx-link").hidden = world !== "racinx" || !ready || changedWorld;
+      find("[data-impreza-drive]").textContent = carx ? "Lancer CarX →" : finished ? "Rejouer →" : duel ? "Lancer le duel →" : rally ? "Lancer le chrono →" : "Prendre le volant →";
       find(".gx-park-mode").hidden = !isPark(world) && world !== "oval";
       find('[data-park-mode="free"]').hidden = world === "oval";
       find(".gx-duel-board").hidden = !duel || mode !== "drive";
@@ -320,7 +342,7 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
     },
     dispose: () => {
       if (disposed) return;
-      release(); disposed = true; watchWorld(); unsubscribe(); window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); window.removeEventListener("blur", loseFocus); document.removeEventListener("visibilitychange", visibility); compact.removeEventListener("change", resize);
+      release(); disposed = true; link.dispose(); watchWorld(); unsubscribe(); window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); window.removeEventListener("blur", loseFocus); document.removeEventListener("visibilitychange", visibility); compact.removeEventListener("change", resize);
       host.setOrbitEnabled(previousControls); document.title = previousTitle; document.documentElement.lang = previousLanguage; surface.remove();
       document.body.classList.toggle("gx-impreza-active", previousBodyClass);
     },
