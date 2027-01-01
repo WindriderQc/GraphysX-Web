@@ -303,7 +303,8 @@ if (appParam === "quest3") {
       void host.editorReady().then(editor => {
         const current = host.api.state();
         if (!editor || host.mode !== "editor" || nestorBlockedByLiveSession() || current?.world.id !== initial.world.id || current.revision !== initial.revision) return;
-        editor.showViewport(); host.frameLoadedStudio();
+        editor.showViewport();
+        if (current.world.id !== "archive-common-room") host.frameLoadedStudio();
       });
     };
     const personalSceneLocation = (name: string | null, draftKey: string | null = null, versionKey: string | null = null): void => {
@@ -1680,8 +1681,7 @@ if (appParam === "quest3") {
                 if (entry.world === "ballz2015-early") {
                   const { frameBallz2015Early, BALLZ2015_EARLY_ID } = await import("./ballz2015-early-scene");
                   if (host.mode === "editor" && host.world.getClock().worldId === BALLZ2015_EARLY_ID) frameBallz2015Early(host, "bench");
-                } else if (entry.world === "common-room") host.frameView([0, 11, 8], [0, 10, -8], 0);
-                else mountArchiveWorkbench(root, host, entry.world);
+                } else if (entry.world !== "common-room") mountArchiveWorkbench(root, host, entry.world);
               },
             })),
             // The Math Lab page: a person types the blocks Nestor writes in AgentX and sees the same
@@ -1923,7 +1923,7 @@ if (appParam === "quest3") {
           void import("./archive-workbench").then(({ mountArchiveWorkbench }) => {
             if (!disposeBallWorkbench && generation === ballWorkbenchGeneration &&
               host.world.getClock().worldId === id) {
-              disposeBallWorkbench = mountArchiveWorkbench(root, host, workbenchId, "keep");
+              disposeBallWorkbench = mountArchiveWorkbench(root, host, workbenchId, workbenchId === "common-room" ? "visit" : "keep");
             }
           }).catch((error: unknown) => showStartupError(root, error));
         }
@@ -2125,7 +2125,8 @@ if (appParam === "quest3") {
         if (host.mode !== "editor" || nestorBlockedByLiveSession() || host.api.state()?.world.id !== loaded?.world.id || host.api.state()?.revision !== loaded?.revision) return;
         document.title = localScene + " · GraphysX";
         host.api.pause(params.get("paused") === "1" ? true : params.get("paused") === "0" ? false : initial?.paused ?? true);
-        editor.showStudio(); editor.showViewport(); host.frameLoadedStudio();
+        editor.showStudio(); editor.showViewport();
+        if (loaded?.world.id !== "archive-common-room") host.frameLoadedStudio();
       }).catch((error: unknown) => showStartupError(root, error));
     } else if (directSceneApp) {
       openApplication(appParam);

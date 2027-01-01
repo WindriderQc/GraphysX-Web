@@ -30,6 +30,8 @@ try {
   await page.click(".gx-go-archive");
   await page.click('[data-scene-id="archive-world1-studio"]');
   await ready();
+  await page.locator('[data-archive-action="dock"]').waitFor();
+  assert.ok(await page.evaluate(()=>document.querySelector(".gx-archive-workbench").getBoundingClientRect().top >= document.querySelector(".gx-studio-tools").getBoundingClientRect().bottom));
   const original = await sceneDocument(page);
   const stops = original.entities.find(entity=>entity.id==="world1-elevator").behaviors[0].positions;
   for (const [action, index] of [["source-camera",0],["dock",2]]) {

@@ -131,6 +131,15 @@ scene provides no gameplay scripts: this destination is an environment, not a ne
 **Common Room.** The decoded `room.tvm` shell (180 vertices, 250 triangles) uses an inline
 `mesh` entity with the original DDS diffuse and normal textures. The visit camera and
 lighting are adapted because the mesh record supplies no authored scene composition.
+The **Ciel · sky.tvm** button adds the original inward dome as a separate
+editable mesh and hides the shell in one undoable operation. The six groups
+of 200 triangles use four mid_day.dds bindings, top_pole.dds and bottom_pole.dds.
+The source radius is one. The visit uses a scale of 25 and a camera at the
+centre of the room. **Zénith** looks up at the top cap. The room and sky
+files establish their own geometry and textures. Their original joint host
+remains unknown. The original shadow demo loads room2.tvm. Run
+`node scripts/audit-world1-gate-hosts.mjs` to compare the two TVM files,
+their UV coordinates, indices and groups, and all five DDS byte streams.
 
 **CubX notes.** Fifty source-positioned plates, their source `marble10.jpg` and the add
 button form a normal editable world. Adding one plate is a v2 visibility interaction,

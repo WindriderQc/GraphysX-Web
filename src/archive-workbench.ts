@@ -50,8 +50,11 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
       if (ball) host.frameView(RACINX_CHASE.initial, ball.getWorldPosition(new Vector3()).toArray(), 0);
     }
     if (id === "common-room") {
-      if (skyVisible()) host.frameView([0, 12.5, 0], [0, 12.5, -1], 0);
-      else host.frameView([0, 11, 8], [0, 10, -8], 0);
+      const dome = host.api.query({ ids: ["common-sky"] })[0];
+      if (dome?.visible) {
+        const [x, y, z] = dome.position;
+        host.frameView([x, y, z], [x, y, z - 1], 0);
+      } else host.frameView([0, 11, 8], [0, 10, -8], 0);
     }
     if (id === "world1") frameWorld1Station(host, "low");
     if (id === "notes") host.frameView([3, 2, 4], [0.9, -0.5, -0.6], 0);
@@ -78,7 +81,10 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
       else if (view() === "massing") host.frameView([0, 24, 34], [0, 3, 0], 0);
       else host.frameView([17, 12, 22], [-2.8, 2, -0.7], 0);
     } else if (id === "arena") host.frameView([35, 32, 35], [1.4, 0.7, -1.65], 0);
-    else if (id === "common-room" && skyVisible()) host.frameView([0, 12.5, 0], [0, 14, -.01], 0);
+    else if (id === "common-room" && skyVisible()) {
+      const [x, y, z] = host.api.query({ ids: ["common-sky"] })[0].position;
+      host.frameView([x, y, z], [x, y + 1, z - .01], 0);
+    }
     else if (id === "common-room") host.frameView([0, 21, 10], [0, 8, -8], 0);
     else if (id === "world1") host.editor?.frameVisibleWorld();
     else if (id === "ballz2015-early") frameBallz2015Early(host);
@@ -339,6 +345,19 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
   };
   const style = document.createElement("style");
   style.textContent = `.gx-archive-workbench{position:fixed;z-index:35;top:78px;left:260px;width:min(620px,calc(100vw - 590px));box-sizing:border-box;padding:9px 12px;border:1px solid #9dc6cf66;border-radius:12px;background:#0b1e2ded;color:#e0ebef;font:12px/1.45 var(--gx-font)}.gx-archive-workbench--early,.gx-archive-workbench--racinx{top:170px;width:min(480px,calc(100vw - 590px))}.gx-archive-workbench summary{cursor:pointer;min-height:28px;font-weight:700}.gx-archive-controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.gx-archive-controls button{min-height:38px;border:1px solid #8ebbbf66;border-radius:7px;padding:6px 10px;background:#183746;color:#e0f5f1;font:inherit;cursor:pointer}.gx-archive-controls button[aria-pressed=true]{background:#b0e9d7;color:#143233}.gx-archive-controls button:disabled{opacity:.4}.gx-archive-controls button:focus-visible{outline:2px solid white}.gx-archive-evidence{margin:8px 0 0;color:#b8cbd0}@media(max-width:900px){.gx-archive-controls button{min-height:44px;min-width:44px}.gx-archive-workbench{left:12px;right:12px;top:76px;width:auto;max-height:32dvh;overflow:auto}.gx-archive-workbench--early,.gx-archive-workbench--racinx{top:152px}}`;
+  if (id === "world1" || id === "common-room") style.textContent += `
+    html[data-gx-studio=simple] .gx-archive-workbench {top:170px}
+    @media(max-width:1000px) {
+      html[data-gx-studio=simple] .gx-archive-workbench {top:195px;left:228px;width:calc(100vw - 516px)}
+    }
+    @media(max-width:760px) {
+      html[data-gx-studio=simple] .gx-archive-workbench {top:220px;left:12px;width:auto}
+      html:has(.gx-studio-simple:not([hidden])[data-pane]:not([data-pane="viewport"])) .gx-archive-workbench {display:none}
+    }
+    @media(max-width:1000px) and (max-height:540px) {
+      html[data-gx-studio=simple] .gx-archive-workbench {top:126px;left:12px;right:12px;width:auto;max-height:calc(100dvh - 200px);overflow:auto}
+    }
+  `;
   const dispose = (): void => { if (disposed) return; disposed = true; unsubscribe(); cleanups.forEach(cleanup => cleanup()); panel.remove(); style.remove(); };
   const unsubscribe = host.world.subscribeEvents(refresh);
   panel.append(summary, controls, note); container.append(style, panel); refresh(); if (initialView !== "keep") startView();

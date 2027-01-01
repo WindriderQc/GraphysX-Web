@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-12-31",
+  "updated": "2027-01-01",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -554,11 +554,12 @@
         "The Scene3D BuildScene path uses PHYSICCUSTOM with the later enum and contains no active actor invocation for BonedGate. An optional race profile plays the original X cycle.",
         "The backup Suzanne1.xml V1_0 contains eight active records and seven mesh references. Its own Actions table, C++ material enumeration and original convex/tree collision constructors inform the editable scene.",
         "Gate1 and DoorGate share 250 keys and the same local geometry as BonedGate. A native actor probe confirms the distinct BonedGate 200-key clip at 24 Hz.",
-        "The retained CLPhysGeom and CLDynamicMesh callbacks establish dynamic body gravity/transform semantics; the 2016 factory keeps DoorGate commented. Both Suzanne2 profiles now preserve the X model origin and course scale from the XML."
+        "The retained CLPhysGeom and CLDynamicMesh callbacks establish dynamic body gravity/transform semantics; the 2016 factory keeps DoorGate commented. Both Suzanne2 profiles now preserve the X model origin and course scale from the XML.",
+        "TV3D CTVMesh::LoadXFile returns 296 vertices at 96 distinct positions and 188 triangles. Both the mesh and the actor probe place GateBlock at local Z -3.5. The Scene3D board uses the measured xyz coordinates and normals. The dynamic body uses the XML scale and mass to reproduce the C++ moments of inertia, 0.672 on each scaled axis."
       ],
       "remaining": [
         "Find a compatible V1_3 race host and an active call binding the specific BonedGate clip to Suzanne2. The measured X playback is selectable in the Web race.",
-        "The native DLL could not initialize its hidden Direct3D9 window during the additional mesh-host probe; current evidence uses the pinned source call chain and the previous measured animation."
+        "The mesh and actor probes establish the geometry and animation separately. The original race host and an executable binding between them remain open."
       ],
       "verification": [
         "test/stockroom-recovery.test.mjs",
@@ -567,6 +568,8 @@
         "scripts/smoke-stockroom-scenes.mjs",
         "scripts/smoke-scenenet-xml.mjs",
         "scripts/audit-world1-gate-hosts.mjs",
+        "scripts/vendor-suzanne2-gate.mjs",
+        "scripts/fixtures/suzanne2-gate-mesh.csv",
         "scripts/smoke-blender-gates.mjs",
         "scripts/vendor-ballz2015-actors.mjs"
       ]
@@ -586,7 +589,8 @@
         "The original elevator mesh now follows the moving collider.",
         "Every triangle of the textured master Level3.TVM belongs to exactly one of the five sibling TVMs. The two 32-vertex apertures are offset by 11.34 units on X. The game now uses the five partitioned meshes, source-triangle contacts and a kinematic elevator.",
         "Two additional levelhole TVMs contain exactly the 528 triangle positions of the master. The active 2011 spherical path and the C++ diagonal slider have separate authored paths. The slope of the geometry-based World1 docking transport is 0.3673 versus 2/3 for that slider.",
-        "The Corridor.TVM commented beside the holes has 12 triangles and zero exact face matches in the Level3 master. It is now exposed as a separate native-origin asset in Studio."
+        "The Corridor.TVM commented beside the holes has 12 triangles and zero exact face matches in the Level3 master. It is now exposed as a separate native-origin asset in Studio.",
+        "Studio frames the original elevator centre and the docking position derived from Level3.TVM separately, without changing the scene."
       ],
       "remaining": [
         "The two origin-placed hole objects in the older source are commented. The active World1 host and its elevator controller remain open. The Web transport and game rules are documented adaptations."
@@ -705,7 +709,9 @@
     {
       "id": "common-archive",
       "disposition": "modern-counterpart",
-      "implementation": "src/archive-worlds.ts"
+      "implementation": "src/archive-worlds.ts",
+      "note": "Common Room exposes the 250-triangle room and the 1200-triangle sky as separate editable components. The six sky groups use the original three DDS files. Camera, lighting and scale are adapted. The original joint composition remains open.",
+      "verification": ["scripts/audit-world1-gate-hosts.mjs", "scripts/smoke-archive-worlds.mjs"]
     },
     {
       "id": "cubx-actor-lineage",

@@ -1,4 +1,4 @@
-import { enterCompleteStudio } from "./studio-smoke-helpers.mjs";
+import { canonicalScene, drawStudio, enterCompleteStudio, namedSave, sceneDocument } from "./studio-smoke-helpers.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -149,6 +149,32 @@ try {
   }));
   await page.click(".gx-ed-exit");
   check("leaving an archive world disposes its controls", await page.locator(".gx-archive-workbench").count() === 0);
+  await page.goto(new URL("?intro=0", base).href);
+  await page.click(".gx-go-archive");
+  await page.click('[data-scene-id="archive-common-room"]');
+  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  const panel = page.locator(".gx-archive-workbench");
+  await panel.locator("summary").click();
+  await sky.click();
+  await page.waitForFunction(() => window.__GRAPHYSX__?.query({ids:["common-sky"]})[0]?.visible);
+  check("Mobile sky controls sit below the Studio toolbar",await page.evaluate(() =>
+    document.querySelector(".gx-archive-workbench").getBoundingClientRect().top >= document.querySelector(".gx-studio-tools").getBoundingClientRect().bottom));
+  await namedSave(page,"Mon ciel");
+  const savedSky = await sceneDocument(page);
+  await page.reload();
+  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  await page.waitForFunction(() => {
+    const {world, camera} = window.__GRAPHYSX_HOST__;
+    const dome = world.getEntityObject("common-sky");
+    return dome?.visible && camera.position.distanceTo(dome.position) < .01 && dome.material.every(material => material.map?.image?.width);
+  });
+  await drawStudio(page);
+  await capture("common-sky-reopened");
+  assert.deepEqual(canonicalScene(await sceneDocument(page)),canonicalScene(savedSky));
+  await panel.locator("summary").click();
+  await page.click('[data-archive-action="room"]');
+  await page.waitForFunction(() => window.__GRAPHYSX__?.query({ids:["common-room-shell"]})[0]?.visible);
+  check("The saved dome reopens from inside with the room available",true);
   check("no browser or asset failures", errors.length === 0 && failed.length === 0 && responses.length === 0);
   console.log("Archive worlds smoke passed");
 } finally {
