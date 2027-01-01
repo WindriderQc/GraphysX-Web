@@ -3,16 +3,17 @@
  *
  * Drawn in plan metres (x east, z south, y up) and scaled by whoever places it. Walls and floors are
  * one mesh; lanterns stand in a row at the front door, the mailbox beside it, the day's ring around.
- * A lantern says its state by its light, its flame and its word, never by colour alone. Labels give
- * categories, rooms and counts: a private title only shows on a card that was opened.
+ * A lantern says its state by its light, its flame and a sign, never by colour alone. It carries a
+ * number; labels give rooms and counts. A private title only shows on the lantern a hand points at,
+ * and on a card that was opened.
  */
 import {
   AdditiveBlending, BoxGeometry, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh,
   MeshBasicMaterial, RingGeometry, SphereGeometry, SRGBColorSpace, Sprite, SpriteMaterial, Vector3, type Material,
 } from "three";
-import { dayTurn, deviceState, eventArc, lanternsInOrder, type House, type HouseStatus, type Lantern } from "./house-data";
+import { dayTurn, deviceState, doorWords, eventArc, lanternsInOrder, sensorSuspect, type House, type HouseStatus, type Lantern } from "./house-data";
 
-export type HouseTarget = { id: string; kind: "house" | "action" | "device" | "mailbox" | "day"; name: string; position: Vector3; size: number };
+export type HouseTarget = { id: string; kind: "house" | "action" | "device" | "mailbox" | "day"; name: string; /** Said only to the hand that points at it. */ hint?: string; position: Vector3; size: number };
 export interface HouseModel {
   group: Group;
   update(house: House | null, status: HouseStatus, nowMs: number): void;
@@ -27,10 +28,15 @@ export interface HouseModel {
 const GREY = new Color("#6d7688");
 const LANTERNS_SHOWN = 12;
 const DAY_RADIUS = 6.4; // At least; a wider house pushes its ring, its door and its mailbox out.
-export const LANTERN_LOOK: Record<Lantern, { colour: string; glow: number; word: string | null }> = {
-  late: { colour: "#ff6b52", glow: 1, word: "en retard" }, soon: { colour: "#ffb545", glow: 0.95, word: "bientôt" },
-  recheck: { colour: "#9b86cf", glow: 0, word: "à revoir" },
-  calm: { colour: "#54707c", glow: 0, word: null }, undated: { colour: "#48505f", glow: 0, word: null },
+/**
+ * 1 January 2027, in the headset: "what do the lanterns' colours mean? It is confusing" (there were
+ * five). Three: late, within a day, and the rest. « ! » is late too, « ? » an old date to look at again.
+ */
+const RESTING = "#8ea4bd";
+export const LANTERN_LOOK: Record<Lantern, { colour: string; glow: number; sign: string; word: string }> = {
+  late: { colour: "#ff6b52", glow: 1, sign: " !", word: "en retard" }, soon: { colour: "#ffb545", glow: 0.95, sign: "", word: "bientôt" },
+  recheck: { colour: RESTING, glow: 0, sign: " ?", word: "à revoir" },
+  calm: { colour: RESTING, glow: 0, sign: "", word: "plus tard" }, undated: { colour: RESTING, glow: 0, sign: "", word: "sans date" },
 };
 
 /** Boxes standing on their position, as one mesh with a colour per box. */
@@ -72,9 +78,9 @@ export function createHouseModel(): HouseModel {
   let elapsed = 0;
   let seen: Record<string, unknown> = { status: "waiting" };
 
-  function label(lines: string[], at: Vector3, width: number, colour = "#dfe8f7"): void {
+  function label(lines: string[], at: Vector3, width: number, colour = "#dfe8f7", large = 1): void {
     const canvas = document.createElement("canvas");
-    canvas.width = 384;
+    canvas.width = Math.round(384 / large / large); // Fewer words, larger: the plate shrinks round them.
     canvas.height = lines.length > 1 ? 128 : 72;
     const context = canvas.getContext("2d");
     if (context) {
@@ -137,8 +143,10 @@ export function createHouseModel(): HouseModel {
       const on = state === "on" && device.kind !== "sensor";
       if (on && device.kind === "light") seen.lights = Number(seen.lights) + 1;
       // On: a full bright ball with its halo. Off: a dark ball. Unknown: a flat grey ring, not a lamp.
+      const suspect = state !== "unknown" && sensorSuspect(device);
+      if (suspect) label(["?"], at.clone().setY(at.y + 0.25), 0.9, "#ffb545");
       if (state === "unknown") mesh(new RingGeometry(0.09, 0.15, 20), material({ color: "#7d879b", side: DoubleSide }), at).rotation.x = -Math.PI / 2;
-      else mesh(new SphereGeometry(on ? 0.15 : 0.11, 14, 10), material({ color: on ? "#ffe2a0" : device.kind === "sensor" ? "#8fb8ff" : "#39414f" }), at);
+      else mesh(new SphereGeometry(on ? 0.15 : 0.11, 14, 10), material({ color: on ? "#ffe2a0" : suspect ? "#ffb545" : device.kind === "sensor" ? "#8fb8ff" : "#39414f" }), at);
       if (on) mesh(new SphereGeometry(0.42, 14, 10), material({ color: "#ffb84d", transparent: true, opacity: 0.22, blending: AdditiveBlending, depthWrite: false }), at);
       targets.push({ id: `house:device:${device.id}`, kind: "device", name: device.label, at, size: 0.5 });
     }
@@ -160,11 +168,15 @@ export function createHouseModel(): HouseModel {
         mesh(new SphereGeometry(0.42, 14, 10), halo, at);
         flames.push({ material: halo, lantern, phase: index * 1.7 });
       }
-      label(look.word ? [action.category, look.word] : [action.category], new Vector3(x, 1.28, front), Math.min(1.9, step * 0.96));
+      // « Nestor », « Nestor », « À la main »: where a task came from filled the view and said nothing.
+      const number = index + 1;
+      label([`${number}${look.sign}`], new Vector3(x, 1.24, front), Math.min(1.5, step * 0.92), stale ? "#aab3c5" : look.glow ? look.colour : "#dfe8f7", 1.35);
       (seen.lanterns as string[]).push(lantern);
-      targets.push({ id: `house:action:${action.id}`, kind: "action", name: action.category, at, size: 0.55 });
+      targets.push({ id: `house:action:${action.id}`, kind: "action", name: `Tâche ${number} · ${look.word}`, hint: `${number} · ${action.title}`, at, size: 0.55 });
     });
-    if (inOrder.length > shown.length) label([`et ${inOrder.length - shown.length} de plus`], new Vector3(0, 2.1, front), 1.7);
+    // One sign at the door for all of them, on the ground before the lanterns.
+    const more = inOrder.length - shown.length;
+    label([...doorWords(house, nowMs), ...(more ? [`${shown.length} lanternes, et ${more} de plus`] : [])].slice(0, 2), new Vector3(0, -0.2, front + 1), 3);
 
     // One mailbox with its number, never one object per letter.
     const boxAt = new Vector3(mailX, 0.95, 2.6);
@@ -181,7 +193,7 @@ export function createHouseModel(): HouseModel {
     };
     flat(0, 1, dayRadius - 0.04, dayRadius + 0.04, material({ color: "#54627f", side: DoubleSide }), 0);
     const on = (turn: number, radius: number, y = 0) => new Vector3(Math.sin(turn * Math.PI * 2) * radius, y, -Math.cos(turn * Math.PI * 2) * radius);
-    for (const hour of [0, 6, 12, 18]) label([`${hour} h`], on(hour / 24, dayRadius + 0.7, 0.05), 0.95, "#93a2c0");
+    for (const hour of [0, 6, 12, 18]) label([`${hour} h`], on(hour / 24, dayRadius + 1, 0.05), 2, "#c3d0ea", 1.3);
     let nearest: number | null = null;
     for (const event of house.day ?? []) {
       const arc = eventArc(event, nowMs);
@@ -200,8 +212,8 @@ export function createHouseModel(): HouseModel {
     body.add(needle);
     needle.rotation.y = -dayTurn(nowMs) * Math.PI * 2;
     targets.push({ id: "house:day", kind: "day", name: "La journée", at: on(nearest ?? dayTurn(nowMs), dayRadius, 0.05), size: 0.8 });
-    label(house.demo ? ["La maison", "DÉMO"] : stale ? ["La maison", "lecture ancienne"] : ["La maison"], new Vector3(0, 2.3, -back), 2.6);
-    targets.push({ id: "house", kind: "house", name: "La maison", at: new Vector3(0, 2.6, -back), size: 1.2 });
+    label(house.demo ? ["La maison", "DÉMO"] : stale ? ["La maison", "lecture ancienne"] : ["La maison"], new Vector3(0, 3.1, -back), 2.6); // Clear of midnight, on the ring behind it.
+    targets.push({ id: "house", kind: "house", name: "La maison", at: new Vector3(0, 3.4, -back), size: 1.2 });
   }
 
   const world = (at: Vector3) => body.localToWorld(at.clone());

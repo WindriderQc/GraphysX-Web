@@ -204,7 +204,7 @@ test("Core endpoint labels cannot invalidate the other hosts' GPU readings", () 
 
 // ---------------------------------------------------------------- NVR-C6/C7: gestures and navigation
 const { yawDelta, pinchScale, pickByAngle, ease, relativeWords, cadenceWords, handRole, pairMotion, pairTwist, palmFacesHead, sharedStep } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
-const { createNavigator, DIVE_SECONDS, ISS_START, STATION_DISTANCE, STATION_VIEW, PITCH_MAX, ORBIT_PITCH_LIMIT, TILT_FROM } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
+const { createNavigator, BLINK, BLINK_SECONDS, DIVE_SECONDS, ISS_START, STATION_DISTANCE, STATION_VIEW, PITCH_MAX, ORBIT_PITCH_LIMIT, TILT_FROM } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
 
 test("a hand sweeping around the head gives a signed yaw, and none too close to the axis", () => {
   const front = new Vector3(0, 0, -0.4);
@@ -252,10 +252,75 @@ test("satellite screen words are French and relative", () => {
   assert.equal(ease(0.5), 0.5);
 });
 
-test("the dive takes two eased seconds, darkens the edges, and arrives facing the station at eye level", () => {
+test("a long jump goes through black: nothing turns while it is seen, and it comes in straight", () => {
+  const earthCentre = new Vector3(0, 2.6, -10).normalize().multiplyScalar(100);
+  const home = earthCentre.clone().add(new Vector3(-0.6, 0.5, 0.62).normalize().multiplyScalar(24.5));
+  const inputs = { stationCentre: new Vector3(-1.5, -1, -11), issCentre: earthCentre.clone().add(new Vector3(20, 14, 8)), homeCentre: home, system: { centre: new Vector3(700, 0, 0), side: new Vector3(0, 0, 1), gap: 1400 } };
+  const nav = createNavigator({ earthCentre, earthRadius: 24, stationSpan: 7.2, issSpan: 2.4 });
+  nav.update(0.016, inputs);
+  const jumps = { home: () => nav.focusHome(home), iss: () => nav.focusIss(new Vector3(), inputs.issCentre), earth: () => nav.focusEarth(new Vector3(), home), system: () => nav.focusSystem(), station: () => nav.dive(inputs.stationCentre), again: () => nav.back(), seat: () => nav.surface(), back: () => nav.back() };
+  for (const [name, jump] of Object.entries(jumps)) {
+    const from = structuredClone({ ...nav.update(0, inputs), position: null, turn: null });
+    let last = nav.update(0, inputs).position.clone();
+    let turn = nav.update(0, inputs).turn.clone();
+    assert.equal(jump(), true, name);
+    let pose, darkest = 0, seconds = 0, wasBlack = 0, seenTurn = 0, seenLeap = 0;
+    do {
+      pose = nav.update(1 / 72, inputs);
+      seconds += 1 / 72;
+      darkest = Math.max(darkest, pose.black);
+      if (pose.black < 1 && wasBlack < 1) {
+        seenTurn = Math.max(seenTurn, pose.turn.angleTo(turn));
+        seenLeap = Math.max(seenLeap, pose.position.distanceTo(last) / Math.max(1, nav.snapshot().distance));
+      }
+      last = pose.position.clone(); turn = pose.turn.clone(); wasBlack = pose.black;
+    } while (pose.moving && seconds < 5);
+    assert.equal(darkest, 1, `${name} closes the view`);
+    assert.ok(seenTurn < 1e-6, `${name} turns in the dark only (${seenTurn})`);
+    assert.ok(seenLeap < 0.02, `${name} moves gently when seen (${seenLeap})`);
+    assert.ok(Math.abs(seconds - BLINK_SECONDS) < 0.05 && BLINK_SECONDS < DIVE_SECONDS, `${name} took ${seconds}`);
+    assert.deepEqual([pose.black, pose.fade, pose.leaving], [0, 0, false], `${name}, from ${from.focus}`);
+  }
+  assert.ok(BLINK.hold > 2 / 72, "the turn happens in full black at any headset rate");
+});
+
+test("« Terre » shows home's side, whatever side the eye comes from", () => {
+  const earthCentre = new Vector3(0, 2.6, -10).normalize().multiplyScalar(100);
+  const inputs = { stationCentre: new Vector3(0, 0, -9) };
+  // Behind the globe as seen from the seat, and high: the eye goes round, as high as a level view does.
+  for (const side of [new Vector3(0.3, 0.4, -1), new Vector3(-1, 0.2, 0.1), new Vector3(0.1, 0.9, 0.3)]) {
+    const nav = createNavigator({ earthCentre, earthRadius: 24 });
+    nav.update(0.016, inputs);
+    const home = earthCentre.clone().add(side.clone().normalize().multiplyScalar(24.5));
+    assert.equal(nav.focusEarth(new Vector3(), home), true);
+    const pose = nav.update(BLINK_SECONDS + 0.01, inputs);
+    const seen = pose.position.clone().sub(earthCentre).angleTo(home.clone().sub(earthCentre));
+    assert.ok(seen < 0.6, `home is ${(seen * 180 / Math.PI).toFixed(0)} degrees off the middle`);
+  }
+});
+
+test("one hand moving the observer follows one direction at a time", async () => {
+  const { createHandRail, followRail } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
+  const step = (pull, rise, side) => ({ spread: 0, twist: 0, pull, rise, side, right: new Vector3(1, 0, 0) });
+  const sum = (rail, steps, now) => {
+    const total = { pull: 0, rise: 0, side: 0 };
+    for (let index = 0; index < steps; index += 1) { const kept = followRail(rail, now); for (const axis of Object.keys(total)) total[axis] += kept[axis]; }
+    return total;
+  };
+  const rail = createHandRail();
+  // Up, as a real hand goes: it also drifts forward and aside.
+  const up = sum(rail, 40, step(0.002, 0.005, -0.0015));
+  assert.ok(up.rise > 0.17 && up.pull === 0 && up.side === 0, JSON.stringify(up));
+  // Then clearly to the right, without letting go: the new direction takes over.
+  const right = sum(rail, 40, step(0.0005, 0.001, 0.005));
+  assert.ok(right.side > 0.1 && right.pull === 0 && right.rise < 0.05, JSON.stringify(right));
+  assert.deepEqual(sum(createHandRail(), 5, step(0.001, 0.001, 0.001)), { pull: 0, rise: 0, side: 0 }, "a tremble goes nowhere");
+});
+
+test("a short jump takes two eased seconds, darkens the edges, and arrives facing the station at eye level", () => {
   const nav = createNavigator({ earthCentre: new Vector3(0, 2.6, -10), earthRadius: 3.2, stationYaw: 0 });
   // Clear of the ground: the arrival is 0.7 m from the station, and the eye stays out of the Earth.
-  const inputs = { stationCentre: new Vector3(3, 5, -8) };
+  const inputs = { stationCentre: new Vector3(0.5, 2.2, -4.5) };
   let pose = nav.update(0.016, inputs);
   assert.equal(pose.focus, "earth");
   assert.equal(pose.home, true);
@@ -285,13 +350,20 @@ test("the arrival: the Earth, the Moon beside it, then a flight to the seat that
   const earth = new Vector3(0, 2.6, -10).normalize().multiplyScalar(100);
   const moon = new Vector3(-9, -5, -20);
   const station = new Vector3(-1.5, -1, -11);
-  const entry = createEntry({ earth, earthRadius: 24, moon, seat: new Vector3() });
-  // The first view: the Earth large, the Moon clear of its limb, both within half a screen of the centre.
-  const toEarth = earth.clone().sub(entry.vista), toMoon = moon.clone().sub(entry.vista);
-  const earthDisc = Math.asin(24 / toEarth.length()) * degrees, moonDisc = Math.asin(6.55 / toMoon.length()) * degrees;
-  assert.ok(earthDisc > 18 && earthDisc < 26, `the Earth is ${(earthDisc * 2).toFixed(0)} degrees wide`);
-  assert.ok(toEarth.angleTo(toMoon) * degrees > earthDisc + moonDisc, "the Moon stands beside the Earth, not behind it");
-  assert.ok(entry.gaze(0).angleTo(toEarth) * degrees < 30 && entry.gaze(0).angleTo(toMoon) * degrees < 30);
+  const entry = createEntry({ earth, earthRadius: 24, moon, station, seat: new Vector3() });
+  // 1 January 2027: "more on the whole of the Moon, our station; a little too much only the Earth". The
+  // first view: three things clear of each other, the Moon the nearest to the middle.
+  const seen = [["earth", earth, 24], ["moon", moon, 6.55], ["station", station, 3.9]].map(([name, at, radius]) => {
+    const to = at.clone().sub(entry.vista);
+    return { name, to, disc: Math.asin(radius / to.length()) * degrees, off: entry.gaze(0).angleTo(to) * degrees };
+  });
+  const [theEarth, theMoon, theFleet] = seen;
+  for (const [index, a] of seen.entries()) for (const b of seen.slice(index + 1)) {
+    assert.ok(a.to.angleTo(b.to) * degrees > a.disc + b.disc, `${a.name} and ${b.name} stand beside each other`);
+  }
+  assert.ok(theMoon.disc > 9 && theFleet.disc > 6 && theEarth.disc < 15, `half widths: ${seen.map((row) => row.disc.toFixed(1))}`);
+  assert.ok(theMoon.off < 12 && theFleet.off < 25 && theEarth.off < 25, `off the middle: ${seen.map((row) => row.off.toFixed(1))}`);
+  const toEarth = theEarth.to;
   // The Sun starts right behind the Earth.
   const sun = behindEarth(entry.vista, earth, 700).multiplyScalar(700).sub(entry.vista);
   assert.ok(sun.angleTo(toEarth) < 1e-6);
@@ -303,7 +375,7 @@ test("the arrival: the Earth, the Moon beside it, then a flight to the seat that
     entry.position(progress, eye);
     assert.ok(eye.distanceTo(earth) > 24 * 1.3 && eye.distanceTo(moon) > 6.55 + 1.2 && eye.distanceTo(station) > 8, `clear at ${progress}`);
     const turn = Math.abs(entry.yaw(progress) - last) * degrees / (ENTRY_FLIGHT_SECONDS / steps);
-    assert.ok(turn < 27, `${turn.toFixed(1)} degrees a second at ${progress}`);
+    assert.ok(turn < 8, `${turn.toFixed(1)} degrees a second at ${progress}`);
     last = entry.yaw(progress);
     const heading = new Vector3(-Math.sin(last), 0, -Math.cos(last));
     assert.ok(heading.angleTo(station.clone().sub(eye).setY(0)) * degrees < 35, `the fleet is in sight at ${progress}`);
@@ -1404,6 +1476,15 @@ test("the seat table: each decision is pinched where it is written, and the tabl
     table.tick(0.1, 1, head);
     const after = ribbon()[3];
     assert.ok(Math.abs(after.x - (head.x + before.z)) < 1e-6 && Math.abs(after.z - head.z) < 1e-6 && Math.abs(after.y - before.y) < 1e-6);
+    // It fades as a whole, and comes back as it was: glass stays glass, a plate stays solid.
+    const looks = () => { const all = []; table.group.traverse((part) => { if (part.material) all.push(part.material.opacity); }); return all; };
+    const full = looks();
+    table.setShare(0.5);
+    table.tick(0.1, 1, head);
+    looks().forEach((opacity, index) => assert.ok(Math.abs(opacity - full[index] / 2) < 1e-9, `part ${index}: ${opacity} of ${full[index]}`));
+    table.setShare(1);
+    table.tick(0.1, 1, head);
+    assert.deepEqual(looks(), full);
     table.dispose();
   } finally {
     if (!hadDocument) delete globalThis.document;

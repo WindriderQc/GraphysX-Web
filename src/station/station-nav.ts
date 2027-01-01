@@ -9,8 +9,9 @@ import { ease } from "./station-gestures";
  *
  * Comfort rules: the horizon never rolls; it stays level until the eye is well above or below its
  * subject (TILT_FROM), then the rig tips just enough to keep the subject ahead, so the view can go
- * over the poles without bending the head; the focus is always straight ahead; transitions last
- * two eased seconds with the edges of the view darkened, and the eye never enters the Moon.
+ * over the poles without bending the head; the focus is always straight ahead; short transitions last
+ * two eased seconds with the edges of the view darkened, long or turning ones go through black
+ * (BLINK), and the eye never enters the Moon.
  *
  * Pure state: the page gives it the station's live centre and applies the pose to the rig, so the
  * Node tests can walk every transition without a renderer.
@@ -20,6 +21,17 @@ import { ease } from "./station-gestures";
 export type NavFocus = "earth" | "station" | "iss" | "home" | "system";
 
 export const DIVE_SECONDS = 2;
+/**
+ * A long jump, or one that turns the view, goes through black. 1 January 2027, in the headset: the
+ * dive to home "can be hard to take", and after three of them "the effect on the body is quite strong":
+ * it crossed 75 m and turned the view upright, both at once, in two seconds.
+ *
+ * The view closes where the eye stands, opens again where it is going, already turned, a little
+ * further out (`back`, a share of the viewing distance), and comes in straight. Nothing ever turns
+ * while the eyes see it.
+ */
+export const BLINK = { close: 0.25, hold: 0.1, open: 0.4, glide: 1.4, back: 0.25, metres: 8, radians: 0.6 };
+export const BLINK_SECONDS = BLINK.close + BLINK.hold + BLINK.glide;
 export const PITCH_MIN = -0.6;
 export const PITCH_MAX = 0.75;
 /**
@@ -104,6 +116,10 @@ export interface NavPose {
   turn: Quaternion;
   /** 0 = clear, 1 = black: the edge darkening of a transition. */
   fade: number;
+  /** 0 = clear, 1 = the whole view black: a long jump between its two places. */
+  black: number;
+  /** The view is closing where the eye stood: what it looks at is still the former subject. */
+  leaving: boolean;
   focus: NavFocus;
   home: boolean;
   moving: boolean;
@@ -191,7 +207,7 @@ export function createNavigator(options: {
   let yaw = home.yaw;
   let pitch = home.pitch;
   let distance = home.distance;
-  let transition: { from: Vector3; fromTurn: Quaternion; elapsed: number; entry?: EntryFlight; approach?: boolean; started?: boolean } | null = null;
+  let transition: { from: Vector3; fromTurn: Quaternion; elapsed: number; entry?: EntryFlight; approach?: boolean; started?: boolean; blink?: boolean } | null = null;
   /** Up close to one thing of the fleet (approach), not at the overview. */
   let approached = false;
   /**
@@ -199,7 +215,7 @@ export function createNavigator(options: {
    * used to bring the fleet 60 degrees off the eyes (24 Dec, review). Zero at the seat, which never turns.
    */
   let facing = 0;
-  const pose: NavPose = { position: homeEye.clone(), yaw: 0, tilt: 0, turn: new Quaternion(), fade: 0, focus, home: true, moving: false, entry: null };
+  const pose: NavPose = { position: homeEye.clone(), yaw: 0, tilt: 0, turn: new Quaternion(), fade: 0, black: 0, leaving: false, focus, home: true, moving: false, entry: null };
   const eye = new Vector3();
   /**
    * After turnAbout: the eye's side of the subject (`out`, from it to the eye) and the rig's whole
@@ -220,6 +236,7 @@ export function createNavigator(options: {
   const lastPoint = new Vector3();
   const level = new Euler(0, 0, 0, "YXZ");
   const upAxis = new Vector3();
+  const further = new Vector3();
   const sideAxis = new Vector3();
   const step = new Quaternion();
   const over = new Quaternion();
@@ -363,7 +380,7 @@ export function createNavigator(options: {
       transition = { from: entry.position(0, new Vector3()), fromTurn: new Quaternion(), elapsed: 0, entry };
     },
     entering: () => !!transition?.entry,
-    /** Cut the arrival short: straight to the seat, in a jump's two seconds. */
+    /** Cut the arrival short: straight to the seat, in a jump's time. */
     skipEntry(): void { if (transition?.entry) begin(false); },
     /** Back to the seat on the Moon. */
     surface(): boolean {
@@ -417,13 +434,13 @@ export function createNavigator(options: {
     },
     focusSystem: wholeSystem,
     canGoBack: () => history.length > 0,
-    /** Make the Earth the focus, keeping the side it is seen from. */
-    focusEarth(currentEye: Vector3): boolean {
+    /** Make the Earth the focus, seen from the side of `facing` (a place on it), else from the side the eye is on. */
+    focusEarth(currentEye: Vector3, facing?: Vector3 | null): boolean {
       // Fifth headset test: from the seat the Earth is already the focus, and « Terre » did nothing.
       // There it now leaves the seat and comes about halfway closer.
       if (focus === "earth" && !atHome && !free) return false;
       begin();
-      const angles = anglesOf(currentEye, earthCentre);
+      const angles = anglesOf(facing ?? currentEye, earthCentre);
       focus = "earth";
       atHome = false;
       yaw = angles.yaw;
@@ -587,6 +604,8 @@ export function createNavigator(options: {
       const elevation = seated ? 0 : anglesOf(target, focusPoint).pitch;
       const targetTilt = tiltFor(elevation);
       pose.entry = null;
+      pose.black = 0;
+      pose.leaving = false;
       if (transition?.entry) {
         const { entry } = transition;
         transition.elapsed += seconds;
@@ -599,8 +618,40 @@ export function createNavigator(options: {
         pose.entry = t;
         if (t >= 1) transition = null;
       } else if (transition) {
-        if (!transition.started) { transition.started = true; facing = seated ? 0 : inputs.chairYaw ?? 0; }
+        if (!transition.started) {
+          transition.started = true;
+          facing = seated ? 0 : inputs.chairYaw ?? 0;
+          const landing = stance ? framedTurn.copy(stance.turn).multiply(chair(facing)) : framed(targetTilt, targetYaw);
+          // A machine picked from close by keeps its flight: a few metres, toward what the eyes are on.
+          transition.blink = transition.from.distanceTo(target) > BLINK.metres || (!transition.approach && transition.fromTurn.angleTo(landing) > BLINK.radians);
+        }
         transition.elapsed += seconds;
+        if (transition.blink) {
+          const { elapsed } = transition;
+          pose.fade = 0;
+          if (elapsed < BLINK.close) {
+            pose.position.copy(transition.from);
+            pose.turn.copy(transition.fromTurn);
+            pose.black = ease(elapsed / BLINK.close);
+            pose.leaving = true;
+          } else {
+            const since = elapsed - BLINK.close - BLINK.hold;
+            const left = 1 - ease(since / BLINK.glide);
+            // The seat has no subject to come closer to: the eye is simply there.
+            pose.position.copy(target);
+            if (!seated) clearOf(pose.position.addScaledVector(further.copy(target).sub(focusPoint), BLINK.back * left));
+            pose.turn.copy(stance ? framedTurn.copy(stance.turn).multiply(chair(facing)) : framed(targetTilt, targetYaw));
+            pose.black = 1 - ease(since / BLINK.open);
+            if (since >= BLINK.glide) { transition = null; pose.black = 0; }
+          }
+          level.setFromQuaternion(pose.turn);
+          pose.yaw = level.y + 0; // Never -0.
+          pose.tilt = level.x + 0;
+          pose.focus = focus;
+          pose.home = seated;
+          pose.moving = transition !== null;
+          return pose;
+        }
         const t = Math.min(1, transition.elapsed / DIVE_SECONDS);
         const p = ease(t);
         pose.position.copy(transition.from).lerp(target, p);
