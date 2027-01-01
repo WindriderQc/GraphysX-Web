@@ -112,6 +112,17 @@ try {
   await page.click(".gx-go-archive");
   await page.click('[data-scene-id="archive-native-intro"]');
   await page.waitForFunction(() => window.__GRAPHYSX__.state().world.id === "archive-native-intro");
+  await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).application?.ready);
+  await page.waitForFunction(() => {
+    const world = window.__GRAPHYSX_HOST__.world;
+    const coke = world.getEntityObject("intro-cylinder-1-0").material;
+    const panel = world.getEntityObject("intro-sprite").material[0];
+    return coke.map?.image?.width > 0 && panel.map?.image?.width === 32 && panel.normalMap?.image?.width > 0;
+  });
+  await page.locator(".gx-ng-intro img").evaluate(img => img.decode());
+  await page.screenshot({ path: path.join(artifacts, "arduino-landing.png") });
+  await page.click("[data-ng-studio]");
+  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
   const native = await state();
   check("native C# intro contains two ten-body cylinder families", native.entities.filter((entity) => entity.id.startsWith("intro-cylinder-")).length === 20);
   const fallen = await page.evaluate(() => {

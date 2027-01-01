@@ -32,7 +32,27 @@ test("native C# intro uses source cylinder dimensions and both distinct placemen
     assert.equal(small.geometry.radius, 0.2); assert.equal(small.geometry.height, 0.5);
     assert.equal(copper.physics.mass, 0.1); assert.equal(small.physics.mass, 0.05);
   }
-  assert.ok(NATIVE_INTRO_PROVENANCE.absent.some((line) => line.includes("Coke.jpg")));
+  assert.ok(cylinders.every(entity => entity.geometry.radialSegments === 8));
+  assert.equal(cylinders.filter(entity => entity.material.texture?.id === "arduino-coke").length, 10);
+  assert.equal(scene.environment.sky, "skyx");
+  const floor = scene.entities.find(entity => entity.id === "intro-floor");
+  assert.deepEqual(floor.transform.position, [20, -1, 20]);
+  assert.equal(floor.geometry.height, 2);
+  assert.equal(NATIVE_INTRO_PROVENANCE.revision, "e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d");
+});
+
+test("the source triangle strip keeps its corner pivot, winding, and shader colors", () => {
+  const sprite = buildNativeIntro().entities.find(entity => entity.id === "intro-sprite");
+  assert.deepEqual(sprite.transform, { position: [20, 2, 20], rotationDegrees: [0, 0, 30] });
+  assert.deepEqual(sprite.mesh.positions, [0, 0, 0, 0, 3.25, 0, 5.5, 0, 0, 5.5, 3.25, 0]);
+  assert.deepEqual(sprite.mesh.indices, [0, 1, 2, 2, 1, 3]);
+  const { width, height, rgba } = sprite.material.texture.pixels;
+  const color = (x, y) => rgba.slice((x + y * width) * 4, (x + y * width + 1) * 4);
+  assert.deepEqual(color(0, 0), [44, 255, 255, 255]);
+  assert.deepEqual(color(width - 1, height - 1), color(0, 0));
+  assert.deepEqual(color(width - 1, 0), [255, 109, 74, 255]);
+  assert.deepEqual(color(0, height - 1), color(width - 1, 0));
+  assert.deepEqual(sprite.material.normalTexture.repeat, [2, 2]);
 });
 
 test("Cuisine retains its complete conversion and ships Blender's original reference photo", async () => {
