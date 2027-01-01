@@ -5,6 +5,16 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Accueil ArduinoGUI · 1er janvier 2027
+
+La [fiche 7](REVIVAL_CENSUS.md#archive-census-07) retrouve son sélecteur,
+SkyX, les dix canettes texturées, les dix disques de cuivre et le panneau
+incliné. Les trois captures lancent BallZ. Z bascule vers Math C# et N
+revient à l’accueil. Le Studio conserve les poses et les deux triangles du
+panneau. La [fiche 8](REVIVAL_CENSUS.md#archive-census-08) tient désormais
+compte du constructeur MoleculeNET déjà retrouvé. Les [sources et adaptations](NATIVE_GAMEPLAY_REVIVAL.md#accueil-arduinogui)
+détaillent les différences de rendu et de physique qui restent à mesurer.
+
 ## CubX, Les cinq ciels et FlightX · 1er janvier 2027
 
 Les [54 fiches](REVIVAL_CENSUS.md) ont 85 liens vers le produit, soit 100 %

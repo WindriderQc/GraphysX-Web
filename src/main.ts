@@ -592,7 +592,7 @@ if (appParam === "quest3") {
     let personalLibraryOpen = false;
     let returnFromApplicationStudio = false;
     let sceneBrowser: SceneBrowser | null = null;
-    const openApplication = (id: string): boolean => {
+    const openApplication = (id: string, initialProfile?: string): boolean => {
       if (id !== "make-ten" && id !== "ev3-lab" && id !== "llmx" && id !== "diskx" && id !== "ecosystem" && id !== "netx" && id !== "island" && id !== "creation" && id !== "dna" && id !== "cubx" && id !== "impreza" && id !== "flightx" && id !== "maison" && id !== "playground" && id !== "dominus" && id !== "tracks" && id !== "ring-field" && id !== "xml-worlds" && id !== "ballz18" && id !== "zombiekiller" && id !== "sky-selector" && id !== "car-selector" && id !== "blender-level1" && id !== "spline-flight" && id !== "gate-studies" && id !== "device-lab" && id !== "native-particles" && id !== "native-games") return false;
       if (applicationOpen) return true;
       applicationOpen = true;
@@ -627,7 +627,7 @@ if (appParam === "quest3") {
         showroomEnvironment?.(); showroomEnvironment = null;
         const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", id);
         const requested = new URLSearchParams(location.search);
-        const profile = requested.get("profile"); if (profile) destination.searchParams.set("profile", profile);
+        const profile = initialProfile ?? requested.get("profile"); if (profile) destination.searchParams.set("profile", profile);
         if (profile === "scene3d-suzanne2" && requested.get("gate") === "animated") destination.searchParams.set("gate", "animated");
         if (explicitStore) destination.searchParams.set("store", explicitStore);
         history.replaceState(null, "", destination.pathname + destination.search);
@@ -1486,21 +1486,14 @@ if (appParam === "quest3") {
               meta: "Création originale · WebXR · Quest 3",
               open: () => { window.location.assign(import.meta.env.BASE_URL + "?app=quest3"); },
             },
-            ...(["native-intro"] as const).map((scene) => ({
-              id: `archive-${scene}`,
-              label: "Intro Physics · ArduinoGUI C#",
-              summary: "La composition C# retrouvée : deux familles de dix cylindres et le sol Alien. Géométrie et masses sources ; physique Rapier adaptée.",
-              meta: "Reprise partielle · 20 corps · clic pour pousser",
-              open: async () => {
-                const { composeArchiveRevival } = await import("./archive-revival-scenes");
-                if (nestorBlockedByLiveSession()) return;
-                composeArchiveRevival(host.api, scene);
-                showroomEnvironment?.(); showroomEnvironment = null;
-                host.applyEnvironment();
-                host.frameView([0, 10, -10], [10, 5, 10], motionIsReduced() ? 0 : 1);
-                enterBrowsedEditor();
-              },
-            })),
+            {
+              id: "archive-native-intro",
+              label: "ArduinoGUI · Intro Physics",
+              openLabel: "Ouvrir l’accueil",
+              summary: "Regarde tomber les deux piles sous SkyX. Choisis une capture pour jouer à BallZ, passe aux maths ou ouvre la scène dans le Studio.",
+              meta: "C# · 3 niveaux BallZ · Math · 20 corps",
+              open: () => { openApplication("native-games", "arduino-intro"); },
+            },
             {
               id: "archive-day-night-rig",
               label: "Archive Day / Night Observatory",

@@ -113,15 +113,11 @@ node scripts/vendor-archive-arena.mjs C:\Users\Yanik\codes\GraphysX
 node scripts/build-asset-catalog.mjs
 ```
 
-**Intro Physics / ArduinoGUI.** `GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/IntroScreen.cs`
-provides two ten-cylinder families. Positions, radii/heights, 0.1/0.05 masses, the 40-unit
-Alien floor, two point-light positions and source camera are recovered. The C++
-`MeshPrimitive.cpp` confirms that cylinder X/Y mean radius/height; scale Z is not an
-eight-unit cylinder height. Rapier, copper shading, light intensity, sky and click impulses
-are explicit adapters. The empty-texture vertex strip, Coke.jpg binding and native level
-picker remain absent. Real falling bodies are checked, not just entity counts.
-The native coordinates and camera are reused numerically; exact TV3D screen handedness
-and historical rendered appearance have not been certified.
+**Intro Physics / ArduinoGUI.** [The ArduinoGUI welcome](NATIVE_GAMEPLAY_REVIVAL.md#accueil-arduinogui)
+restores the two stacks, the Coke texture, the Alien floor, the SkyX panorama and the
+four-vertex panel. Use the original captures to launch BallZ, switch to Math with Z
+or keep the scene in Studio. The Web port adapts the shader, lighting, mobile framing,
+click impulses and physics. The desktop view uses the source camera coordinates.
 
 **Unity Arena.** All 92 triangles from the original OBJ, its UVs/normals and painted
 atlas load through the ordinary model API. Its source camera placement is available;

@@ -28,22 +28,56 @@ export function buildArchiveCuisine(): AgentWorldDefinition {
 }
 
 export const NATIVE_INTRO_PROVENANCE = {
-  source: "GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/IntroScreen.cs:33-114",
-  geometrySource: "GraphysX_1/MeshPrimitive.cpp:66-67 (CreateCylinder(radius, height, 24, true))",
-  faithful: ["Two ten-cylinder families, exact radii/heights, positions and 0.1 / 0.05 masses", "40-unit Alien diffuse/normal floor; two original point-light positions; original camera"],
-  adapted: ["Rapier replaces Newton; copper PBR finish and modern light intensities", "SkyX replaced by retained ClearBlue sky; floor thickness and impulse interactions"],
-  absent: ["VERTEXSTRIP sprite, Coke.jpg binding, original WinForms level picker and exact Newton contact behaviour"],
+  revision: "e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d",
+  source: "ArduinoGUI/ArduinoGUI/ScreenSys/IntroScreen.cs",
+  geometrySource: "GraphysX/Mesh.cpp, PhysGeom.cpp, MeshSprite.cpp",
+  faithful: ["20 cylinders with source dimensions, masses and placements", "Alien floor, Coke.jpg, SkyX, two light positions, entry camera and vertex strip", "FormLevels.cs · wrapping level selector and source screenshots"],
+  adapted: ["Rapier, copper PBR, light intensities and click impulses", "funky.shade at time zero with white diffuse and Web normal lighting", "Responsive preview, browser controls and Studio handoff"],
+  absent: ["Exact TV3D shader sampling and Newton contact behaviour"],
 } as const;
+
+export const NATIVE_INTRO_ID = "archive-native-intro";
+
+function introSprite(): AgentWorldEntityDefinition {
+  // MeshSprite.cpp uses a triangle strip with red at vertices 0/3 and aqua at 1/2.
+  // Bake the diffuse term of funky.shade at its declared time (0) into the editable mesh.
+  const size = 32;
+  const rgba: number[] = [];
+  const channel = (phase: number) => Math.round(127.5 * (1 + Math.cos(phase)));
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const red = Math.abs(1 - (x + y) / (size - 1));
+      const aqua = 1 - red;
+      rgba.push(channel(4 * red), channel(8 * aqua), channel(2 * aqua), 255);
+    }
+  }
+  return {
+    id: "intro-sprite", type: "mesh", label: "Panneau · funky.shade",
+    transform: { position: [20, 2, 20], rotationDegrees: [0, 0, 30] },
+    mesh: {
+      positions: [0, 0, 0, 0, 3.25, 0, 5.5, 0, 0, 5.5, 3.25, 0],
+      indices: [0, 1, 2, 2, 1, 3],
+      normals: [0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1],
+      uvs: [0, 0, 0, 1, 1, 0, 1, 1],
+    },
+    material: {
+      color: "#ffffff", texture: { id: "inline", pixels: { width: size, height: size, rgba } },
+      normalTexture: { id: "arduino-ring-normal", repeat: [2, 2] },
+    },
+    tags: ["archive", "native-intro", "source:MeshSprite.cpp"],
+  };
+}
 
 export function buildNativeIntro(): AgentWorldDefinition {
   const cylinders: AgentWorldEntityDefinition[] = [];
   for (let index = 0; index < 10; index++) {
     for (const family of [0, 1]) {
       const id = `intro-cylinder-${family}-${index}`;
-      cylinders.push({ id, type: "cylinder", label: `${family ? "Small cylinder" : "Copper disc"} ${index + 1}`,
-        geometry: { radius: family ? 0.2 : 0.5, height: family ? 0.5 : 0.25, radialSegments: 24 },
+      cylinders.push({ id, type: "cylinder", label: `${family ? "Canette Coke" : "Disque de cuivre"} ${index + 1}`,
+        geometry: { radius: family ? 0.2 : 0.5, height: family ? 0.5 : 0.25, radialSegments: 8 },
         transform: { position: family ? [5, 0.5 + index * 0.75, 7.5] : [10, 0.5 + index, 10] },
-        material: { color: family ? "#d8d8d8" : "#b87333", roughness: family ? 0.6 : 0.3, metalness: family ? 0 : 0.65 },
+        material: family ? { color: "#ffffff", texture: { id: "arduino-coke" } }
+          : { color: "#b87333", roughness: 0.3, metalness: 0.65 },
         physics: { mode: "dynamic", mass: family ? 0.05 : 0.1 },
         interactions: [{ id: `nudge-${id}`, type: "apply-impulse", targetIds: [id], impulse: [0.09, 0.15, 0.08] }],
         tags: ["archive", "native-intro", "source:IntroScreen.cs"],
@@ -51,11 +85,11 @@ export function buildNativeIntro(): AgentWorldDefinition {
     }
   }
   return {
-    schema: "graphysx.agent-world/v2", id: "archive-native-intro", label: "ArduinoGUI · Intro Physics (partial revival)",
-    environment: { background: "#7695aa", sky: "clearblue", ground: { visible: false, size: 40, color: "#7695aa", grid: false, gridColor: "#7695aa" } },
+    schema: "graphysx.agent-world/v2", id: NATIVE_INTRO_ID, label: "ArduinoGUI · Intro Physics",
+    environment: { background: "#7695aa", sky: "skyx", ground: { visible: false, size: 40, color: "#7695aa", grid: false, gridColor: "#7695aa" } },
     entities: [
-      { id: "intro-floor", type: "box", label: "Alien floor · source size 40", geometry: { width: 40, height: 0.3, depth: 40 },
-        transform: { position: [20, -0.15, 20] },
+      { id: "intro-floor", type: "box", label: "Sol Alien · 40 × 40", geometry: { width: 40, height: 2, depth: 40 },
+        transform: { position: [20, -1, 20] },
         material: { color: "#ffffff", roughness: 0.8, texture: { id: "classic-alien01", repeat: [16, 16] }, normalTexture: { id: "classic-alien01-normal", repeat: [16, 16] } },
         physics: { mode: "static" }, tags: ["archive", "native-intro"] },
       { id: "intro-fill", type: "ambient-light", intensity: 0.7, material: { color: "#b8c5d4" }, tags: ["adapted-lighting"] },
@@ -63,6 +97,7 @@ export function buildNativeIntro(): AgentWorldDefinition {
         id: `intro-light-${index}`, type: "point-light", intensity: 70, distance: 40, marker: false,
         transform: { position: position as [number, number, number] }, material: { color: "#ffffff" }, tags: ["archive", "adapted-lighting"],
       })),
+      introSprite(),
       ...cylinders,
     ],
   };
