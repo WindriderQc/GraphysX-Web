@@ -16,8 +16,11 @@ function read(file) {
   return bytes;
 }
 function emit(path, bytes) {
-  if (check) assert.equal(sourceSha256(readFileSync(path)), sourceSha256(bytes), path);
-  else writeFileSync(path, bytes);
+  if (!check) return writeFileSync(path, bytes);
+  // Only the tracked source manifest uses Git's platform-specific line endings.
+  const file = readFileSync(path);
+  const stored = path === "src/content/motor-park.json" ? Buffer.from(file.toString("utf8").replace(/\r\n/g, "\n")) : file;
+  assert.equal(sourceSha256(stored), sourceSha256(bytes), path);
 }
 function publish(key, label, file, mesh, extra = {}) {
   const {positions, indices, normals, uvs, groups, materials} = mesh;

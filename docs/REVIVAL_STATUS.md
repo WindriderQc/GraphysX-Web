@@ -5,6 +5,15 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## RacinX et CarX · 1er janvier 2027
+
+La [fiche 12](REVIVAL_CENSUS.md#archive-census-12) distingue le lancement
+CarX depuis TOOLS, la scène RacinX à une Impreza et les quatre véhicules
+du dépôt. Le Garage retrouve l’échange du programme TCP autonome et la
+routine de matrice dans un essai local. Les [sources et les limites](IMPREZA_REVIVAL.md#carx-racinx-et-le-dépôt)
+détaillent les appels actifs et commentés. Les dix constructeurs chargent
+l’Impreza et les méthodes InitSound sont vides.
+
 ## Accueil ArduinoGUI · 1er janvier 2027
 
 La [fiche 7](REVIVAL_CENSUS.md#archive-census-07) retrouve son sélecteur,

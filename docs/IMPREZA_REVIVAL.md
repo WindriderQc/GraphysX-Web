@@ -8,6 +8,67 @@ departure. Normal mode records a settled start; source-height replay records the
 high start. A driven position is not captured as a baked pose. Save/Export use the existing
 editor. Chapter selection and the departure reset reload the original source composition.
 
+## CarX, RacinX et le dépôt
+
+**CubX Atmel → L’accueil complet → TOOLS → Lancer CarX** reprend la chaîne
+d’Atmel. `AtmelCubx/AtmelCubx/Area.cpp:263–266` ouvre `CARX_GUIMODE`.
+`TV3DCEGUI.cpp:222,312–313` construit et affiche le formulaire.
+`CarXGUI.cpp:31–44` relie `CarX/Welcome/bLaunch` à `SelectScene(CAR_MODE)`.
+Le bouton Web ouvre la conduite sur le terrain Atmel. `CarScene.cpp:24–33`
+instancie le joueur 666 et trois autres instances du même véhicule. La
+disposition du formulaire CEGUI reste à retrouver.
+
+Dans `Yanik C++ BCKUP`, RacinX démarre sur le sélecteur de ciels et RacinX2
+sur le menu Setup. Les deux `CarXGUI.cpp` relient le bouton Launch à
+`Load3DScene(CAR_SCENE)`. RacinX commente la création de cette interface.
+RacinX2 la crée, mais son bouton Setup lance `MODULE_LOADING_SCENE`.
+La branche CAR_SCENE des deux `Area.cpp` utilise `3DScenes.h` pour créer
+une Impreza en (50, −350, 0) avec un décalage de 0,2 en Y. Les trois
+adversaires sont commentés. La sélection Web RacinX donne accès à cette
+composition.
+
+Les dix `Vehicule.cpp` examinés chargent `chassis.tvm`, `wheel_l.tvm`
+et `wheel_r.tvm`. Les fichiers du camion, de la Jeep, de la Primera et
+de la GT4 appartiennent au dépôt `Media/Models/cars`. Les cinq archives
+de modèles de ce dossier contiennent des modèles et des ressources. La
+recherche dans les sources et configurations de la révision `f4cf357`,
+les copies de Code, Codes et Tech/Repos du Datalake et ces archives ne
+donne aucun chargeur pour les quatre véhicules ni pour `terrain.dbo`.
+Les deux parcours du dépôt conservent leur sélection Web.
+
+### Essai réseau et son
+
+Dans **Garage → RacinX → Essai réseau**, le bouton d’envoi reproduit le
+programme autonome `RacinX2/TCP.cpp:12–13`. Le client de
+`TCPComm.cpp:65–85,125–138` transmet `Alouette` en huit octets ASCII,
+sans terminateur. Le serveur reçoit le texte. Le Web relie les deux
+extrémités avec MessageChannel dans le navigateur, sans connexion au
+réseau local. Un essai TCP sur l’interface de bouclage a confirmé les
+octets reçus pour les deux formats.
+
+Le second bouton transmet la pose de l’Impreza en utilisant séparément
+`SendMatrix` (`TCPComm.cpp:140–153`). Les 16 flottants de 32 bits
+suivent l’ordre de `cTV_3DMATRIX` dans `Archive/GNet/Deps/Include/TV3D65/tv_types.h:714`.
+La conversion inverse le repère Z et retire les 400 unités de présentation.
+La dernière ligne donne la position native. Le transfert laisse le document
+Studio intact.
+
+Les deux `CarsManager.cpp` de RacinX commentent la création du transport,
+la réception et l’envoi. Le récepteur texte laisse la conversion en
+commandes au stade de commentaire. Atmel appelle la connexion et la
+réception, mais son `SendPosMatrix` envoie le texte `Alouette`. Aucune
+de ces branches ne fournit une course réseau complète. Les dix
+`InitSound` sont vides, tout comme la méthode appelée dans `CarPhysics.cpp`.
+Le Garage conserve le silence d’origine.
+
+Les deux copies de `TCPComm.cpp` de RacinX ont le SHA-256
+`0e3f5054ddb2aa87eaa2009391c30e23db41357addf1255fbd68ba8a773146f0`.
+Les deux `CarsManager.cpp` ont le SHA-256
+`061e6511cf54ad042734dfa7a603cae708ccecf731bc458f114e668f0557f815`.
+Le contrôle `test/impreza-worlds.test.mjs` vérifie les octets et le repère.
+Les parcours `smoke-impreza.mjs` et `smoke-motor-park.mjs` couvrent le
+lancement, le transfert et les deux terrains du dépôt.
+
 ## Source custody
 
 `scripts/vendor-impreza-worlds.mjs` reads the native GraphysX archive without writing to it.

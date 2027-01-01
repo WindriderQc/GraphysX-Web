@@ -287,6 +287,7 @@
         "The Web uses the exact native DUDV and UV inset with an adapted blend. The browser test verifies the separate reflection and refraction targets and visible ripples.",
         "Atmel CAR_MODE confirms Right Control for the rear handbrake. The FlightX workbench matches the archived TV3D degree-mode quaternions at one and sixty steps.",
         "Atmel Area.cpp maps pSoleil to FLIGHTX_MODE. The Studio follows the plane at the recorded offset with direct tracking confirmed against TV3D. See src/content/flightx-source.json and scripts/smoke-cubx-atmel.mjs.",
+        "Atmel TOOLS opens CarX and the Launch callback selects CAR_MODE. The RacinX garage exposes the console's eight-byte message and the separate 64-byte TV3D chassis matrix through a browser-local exchange. Both RacinX managers comment out their socket calls. Ten Vehicule.cpp implementations use the Impreza and leave InitSound empty. See docs/IMPREZA_REVIVAL.md and scripts/smoke-impreza.mjs.",
         "The x86 TV3D camera probe confirms progressive speed 2 until the sky icon bounds, the accumulated CubXSolution heading and immediate Atmel FlightX tracking at speed 1000. The fixed BallZ 2011 heading and the Atmel idle view repeat unchanged at both measured rates."
       ],
       "remaining": [

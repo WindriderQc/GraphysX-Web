@@ -218,7 +218,7 @@ applied to counted geometry. The vehicle wrapper still accepts only its establis
   crossings. Equal times are inactive. A manual override exits automatic mode.
   The four stAlarm writes in CubXScene.cpp:330/372/381/390 are commented out.
   This preview has no device transport or firmware timing claim.
-- Impreza, FlightX and Studio destinations are current navigation adapters. The eight
+- TOOLS opens the [CarX launch](IMPREZA_REVIVAL.md#carx-racinx-et-le-dépôt) from the full welcome. The browser button follows the Atmel callback to the four-car scene. The eight
   CubXActor outer selection meshes do **not** recover the separate CubZ paths
   `Media/CubXBtn/Btn1..32.tvm` / `BtnExit.tvm`, which are still not found. Earlier archive
   listing evidence is recorded in [CUBZ_MENU.md](CUBZ_MENU.md).
