@@ -270,3 +270,47 @@ The separate Atmel and RecTrack5 worlds retain their original surfaces.
 `archive-courses` starts with the keyboard and drives the lap with
 steering and throttle inputs based on the observed chassis pose. It
 also runs both courses again after a Studio edit and cold browser restart.
+
+### Garage duels
+
+Select **Duel** on the [oval](https://graphysx.specialblend.ca/?app=impreza&world=oval&mode=duel),
+[ramps](https://graphysx.specialblend.ca/?app=impreza&world=ramps&mode=duel)
+or [valley](https://graphysx.specialblend.ca/?app=impreza&world=valley&mode=duel).
+The player starts immediately. After three seconds, the car with the red
+marker sets off. The first complete gate sequence wins. Equal elapsed times
+tie. Only clean player wins can improve the local duel best, isolated by
+track and selected vehicle from solo records. Pause and restart affect both.
+
+At archive f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25,
+`AtmelCubx/AtmelCubx/CarScene.cpp` lines 24–34 place the player and
+opponents at (0, −300, 0) and (0, −300, 10i).
+`Yanik C++ BCKUP/RacinX/CarScene.cpp` lines 25–41 initialize the client
+and player but comment out the opponent loop. Lines 98–109 read inputs
+and forward engine values. Neither excerpt supplies a local racing AI.
+The Web duel leaves both chapters untouched. Original model and terrain
+pins remain in the manifests above and in `scripts/vendor-piste-ovale.mjs`.
+
+The second car uses the same vehicle factories and physical collisions.
+[Garage composition](../src/garage-duel.ts) adds a second Impreza at
+(25.4, 4.4, 5) or the GT4 at X 1.6 on the ramp and −3.6 in the valley,
+using the same ground reference as the player. These offsets, the red
+marker, the stagger and [control law](../src/garage-driver.ts) are Web
+choices. The oval follows a 26.3 × 36.5 m inner ellipse (semi-axes)
+with a 0.26 radian lookahead and a 7 m/s cruise target. The jump uses
+full power 3.4 m left of the gate centres. Valley cruise targets 9 m/s
+and 18 m/s on the climb after the fourth gate. Steering is −2.9 times
+the sine of the heading error, clamped to the live input range.
+
+Each car has its own four wheels and subject in the existing v2 rules.
+The host feeds ordinary steering inputs during simulation in the Garage
+and reopened Studio copies. A raw headless step without host frames
+does not run the driver. The Garage's stepped controls sample it every
+100 ms or less. The car can get blocked or miss a gate after contact.
+Restart returns both to their grid positions. The race panel and personal
+records stay in the Garage. Studio stores the scene, vehicle rigs and
+rules, not a running score. Retain the scene ID, rival tag and identifiers
+when editing to keep the automatic driver.
+
+The locked `garage-duel` journey covers both outcomes on all three
+courses, reset, pause, separate records, narrow touch, Studio edit,
+export, cold replay through gate one with both cars and reimport.

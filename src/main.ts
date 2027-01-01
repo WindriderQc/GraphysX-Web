@@ -1,3 +1,4 @@
+import { driveGarageRival, duelId } from "./garage-driver";
 import { connectLocalGraphysXAgent } from './graphysx-agent-connection';
 import { GRAPHYSX_DISCOVERY_TOUR } from "./showroom-journey";
 import { AGENT_WORLD_DNA_MAX_GENERATION } from "./agent-world-dna";
@@ -1657,7 +1658,7 @@ if (appParam === "quest3") {
             {
               id: "archive-impreza-worlds", label: "Impreza · les mondes retrouvés",
               openLabel: "Prendre le volant",
-              summary: "Conduis l’Impreza dans Atmel et RacinX, chronomètre un tour sur la Piste Ovale ou défie le chrono sur les tremplins et dans la vallée en Jeep, Primera, GT4 ou camion.",
+              summary: "Conduis l’Impreza dans Atmel et RacinX. Défie un rival ou le chrono sur la Piste Ovale, les tremplins et dans la vallée.",
               meta: "2 CarScene C++ · 3 parcours Web · 5 véhicules · Studio",
               open: () => {
                 const destination = new URL(import.meta.env.BASE_URL, window.location.href);
@@ -1920,12 +1921,20 @@ if (appParam === "quest3") {
       });
     }
     let welcomeSyncQueued = false;
+    let stopRival: (() => void) | undefined;
     let disposeRoom2Camera: (() => void) | undefined;
     let disposeBallWorkbench: (() => void) | undefined;
     let ballWorkbenchGeneration = 0;
     let ballWorkbenchRequested: "ballz2015-early" | "racinx-physics" | "world1" | "common-room" | null = null;
     host.world.subscribeEvents(event => {
       if (event.type === "world.loaded") {
+        stopRival?.();
+        stopRival = undefined;
+        if (["oval", "valley", "ramps"].some(track => event.data.worldId === duelId(track))) {
+          stopRival = host.subscribeFrame(() => {
+            if (!host.world.getClock().paused) driveGarageRival(host);
+          });
+        }
         const workbenchId = event.data.worldId === "archive-ballz2015-early" ? "ballz2015-early"
           : event.data.worldId === "archive-racinx-ballz-physics" ? "racinx-physics"
           : event.data.worldId === "archive-world1" || event.data.worldId === "archive-world1-tvm" ? "world1"

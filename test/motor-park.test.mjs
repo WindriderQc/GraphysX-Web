@@ -105,3 +105,41 @@ test("garage records survive slower retries and remain separate without persiste
   records.save("valley.jeep",40);
   assert.equal(records.read("valley.jeep"),40);
 });
+
+const { addGarageRival, duelResult } = await importBrowserModule(new URL("../src/garage-duel.ts",import.meta.url));
+const { buildRacinxOval } = await importBrowserModule(new URL("../src/racinx-oval.ts",import.meta.url));
+
+test("Garage duels preserve solo gates and give each racer its own four-wheel rig and spawn",()=>{
+  for (const world of ["ramps","valley","oval"]) for (const car of world==="oval"?["impreza"]:Object.keys(vehicles)) {
+    const scene=world==="oval"?buildRacinxOval(source):buildMotorPark(source,world,car,true);
+    const solo=structuredClone(scene.rules);
+    addGarageRival(scene,source,world);
+    validateStoredSceneDefinition(scene);
+    assert.equal(sceneCollection(scene.id),"archive");
+    const {subjects,...rules}=scene.rules;
+    assert.deepEqual(rules,solo);
+    assert.deepEqual(subjects.map(s=>s.id),["impreza-player","garage-rival"]);
+    const wheels=new Set();
+    for(const {id,spawn} of subjects){
+      const rig=scene.entities.find(e=>e.id===id);
+      assert.deepEqual(rig.transform.position,spawn.position);
+      assert.equal(rig.physics.collider,"convex-hull");
+      for(const wheel of rig.steering.vehicle.wheels){
+        assert.ok(scene.entities.some(e=>e.id===wheel.entityId));
+        wheels.add(wheel.entityId);
+      }
+    }
+    assert.equal(wheels.size,8);
+    assert.ok(Math.abs(subjects[0].spawn.position[0]-subjects[1].spawn.position[0])>3);
+  }
+});
+
+test("Duel result uses finish times, never roster order or the number of gates alone",()=>{
+  const standings=(a,b)=>[["garage-rival",a],["impreza-player",b]].map(([subjectId,t])=>({
+    subjectId,run:{phase:t?"complete":"running",elapsedSeconds:t??15},
+  }));
+  assert.equal(duelResult(standings()),null);
+  assert.deepEqual(duelResult(standings(14,13)),{winner:"player",seconds:13});
+  assert.deepEqual(duelResult(standings(14)),{winner:"rival",seconds:14});
+  assert.deepEqual(duelResult(standings(14,14)),{winner:"tie",seconds:14});
+});

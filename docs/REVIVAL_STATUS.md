@@ -278,6 +278,18 @@ neuf groupes de matériaux, ainsi que les images wood.jpg et Slide3.png du terra
 Le modèle visible de l’ascenseur suit son déplacement physique.
 [Sources, adaptations et reproduction](STOCKROOM_SCENES_REVIVAL.md).
 
+## Duels du garage
+
+Sur [l’ovale](https://graphysx.specialblend.ca/?app=impreza&world=oval&mode=duel),
+[les tremplins](https://graphysx.specialblend.ca/?app=impreza&world=ramps&mode=duel)
+et [la vallée](https://graphysx.specialblend.ca/?app=impreza&world=valley&mode=duel),
+le rival conduit une seconde voiture physique après trois secondes.
+Le premier à passer toutes les portes dans l’ordre gagne. Le Garage
+conserve les victoires chronométrées séparément des records en solo.
+Le Studio recharge les deux voitures, leurs règles et le pilote Web.
+Le tableau de duel reste dans le Garage. Les adversaires d’Atmel et le
+code réseau RacinX restent des références distinctes.
+
 ## Les tremplins et la vallée du garage
 
 Dans **Archives → Impreza**, les deux scènes C++ restent séparées des
