@@ -348,7 +348,8 @@ export function createDockModel(): DockModel {
     const mesh = new InstancedMesh(box, queuedMaterial, PILE_BOXES);
     mesh.count = 0;
     mesh.frustumCulled = false;
-    const at = along(new Vector3(0.24, index < 4 ? -0.84 : -1.24, BOX.z / 2), (index % 4) * 0.066);
+    // The largest epics come first in the list: they stand behind, or they would hide the small piles.
+    const at = along(new Vector3(0.24, index < 4 ? -1.24 : -0.84, BOX.z / 2), (index % 4) * 0.066);
     const tag = label(0.045, 2);
     group.add(mesh, tag.sprite);
     return { mesh, at, tag, epic: "", count: 0 };
@@ -708,6 +709,8 @@ export function createDockModel(): DockModel {
   }
 
   const inside = new Vector3();
+  /** The eye is before the station: the three machines stand between it and the bridge. */
+  let front = true;
   const worldScale = new Vector3();
   /** Visible bare lines and wireframes: none. */
   function bareLines(): number {
@@ -728,7 +731,7 @@ export function createDockModel(): DockModel {
       group.getWorldScale(worldScale);
       // How far the eye is from the walk, and from which side.
       group.worldToLocal(inside.copy(viewer));
-      const front = inside.y > 0.3;
+      front = inside.y > 0.3;
       const metres = Math.hypot(inside.x, inside.y - Math.min(0, Math.max(-BRIDGE.length, inside.y)), inside.z - 0.15) * worldScale.x;
       level = focusId || metres < 1.5 ? "close" : metres < (front ? DOCK_GLANCE_METRES.front : DOCK_GLANCE_METRES.side) ? "overview" : "glance";
       const near = level !== "glance";
@@ -768,6 +771,8 @@ export function createDockModel(): DockModel {
         const words = entry.label?.sprite;
         // A label grows upward from its foot: its middle is what a hand points at.
         const grips = words ? [position, group.localToWorld(words.position.clone().setZ(words.position.z + words.scale.y / 2))] : [position];
+        // From the front only its sign answers for the bridge: its entrance is behind UGFrank, and took its pinches.
+        if (entry.kind === "dock" && front) grips.shift();
         return { id, kind: entry.kind, name: entry.name, position, size: entry.size * group.getWorldScale(worldScale).x, grips };
       });
     },
