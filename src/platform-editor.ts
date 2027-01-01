@@ -1,5 +1,6 @@
 import { Box3, MathUtils, Object3D, Raycaster, Vector2, Vector3, type PerspectiveCamera, type Scene, type WebGLRenderer } from "three";
 import { Scene3dDiagnostics } from "./scene3d-diagnostics";
+import { activeXmlDocument, DOMINUS_WORLD_ID, exportXmlPositions, importXmlPositions, supportsXmlPositions, XML_WORLDS_SOURCE, type XmlWorldsSource } from "./archive-xml-worlds-scene";
 import { appendSceneXml, openScene3dTools, scene3dTarget, type TargetAction } from "./scene3d-tools";
 import { editorViews, SCENE3D_EDITOR, scene3dCube } from "./scene3d-editor";
 import { LOCAL_SCENE_PREFIX } from "./local-scenes";
@@ -610,6 +611,8 @@ export class PlatformEditor {
       case "scene3d": this.openScene3d(); break;
       case "import": this.importSceneFile(); break;
       case "export": this.exportScene(); break;
+      case "xml-positions-export": void this.xmlPositions(); break;
+      case "xml-positions-import": this.importSceneFile("positions"); break;
       case "complete": this.setExperience("complete", true); break;
       case "my-scenes": this.flushDraft(); this.deps.onOpenPersonalScenes?.(); break;
       case "exit":
@@ -2103,6 +2106,9 @@ export class PlatformEditor {
       { label: "Export scene JSON", hint: "download", run: () => this.exportScene() },
       { label: "Copy scene JSON", hint: "clipboard", run: () => void this.copySceneJson() },
       { label: "Export legacy XML", hint: "SceneNET compatibility", run: () => this.exportLegacyXml() },
+      ...(supportsXmlPositions(this.deps.api.state()?.world.id) ? [
+        { label: "Relire les positions XML", hint: "MyWorld · TestWorld · ObjectLibrary", run: () => this.importSceneFile("positions") },
+      ] : []),
       { label: "Add box", hint: "primitive", run: () => this.addPrimitive("box") },
       { label: "Add sphere", hint: "primitive", run: () => this.addPrimitive("sphere") },
       { label: "Add mesh triangle", hint: "indexed geometry", run: () => this.addPrimitive("mesh") },
@@ -2876,7 +2882,7 @@ export class PlatformEditor {
         if (result.ok && result.value) this.select(result.value.id);
         else { this.toolbarNotice = result.error ?? "Création impossible"; this.refresh("skip"); }
       },
-      file: () => this.importSceneFile(true),
+      file: () => this.importSceneFile("append"),
       xml: (xml, replace) => {
         if (!replace) { this.addSceneXml(xml); return; }
         if (window.confirm("Remplacer la scène ouverte par ce XML ?")) {
@@ -2898,20 +2904,21 @@ export class PlatformEditor {
     }
   }
 
-  private importSceneFile(appendXml = false): void {
+  private importSceneFile(mode: "scene" | "append" | "positions" = "scene"): void {
     const key = this.draftKey, generation = this.documentGeneration;
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = appendXml ? ".xml,application/xml,text/xml" : ".json,.xml,.graphysx.json,.scenenet.xml,application/json,application/xml,text/xml";
+    input.accept = mode === "scene" ? ".json,.xml,.graphysx.json,.scenenet.xml,application/json,application/xml,text/xml" : ".xml,application/xml,text/xml";
     input.setAttribute("aria-label", "Import scene file");
     input.addEventListener("cancel", () => input.remove(), { once: true });
     input.addEventListener("change", async () => {
       const file = input.files?.[0];
       try {
         if (!file) return;
+        if (mode === "positions") { await this.xmlPositions(file); return; }
         const source = await file.text();
         if (!this.enabled || key !== this.draftKey || generation !== this.documentGeneration) throw new Error("The editor changed while the file was opening. Choose it again.");
-        if (appendXml) { this.addSceneXml(source); return; }
+        if (mode === "append") { this.addSceneXml(source); return; }
         const isXml = file.name.toLowerCase().endsWith(".xml") || source.trimStart().startsWith("<");
         this.openEditorDocument(() => isXml
           ? this.deps.api.importLegacyXml(source, { id: file.name.replace(/\.[^.]+(?:\.xml)?$/i, "") })
@@ -2951,7 +2958,51 @@ export class PlatformEditor {
     URL.revokeObjectURL(url);
   }
 
+  private async xmlPositions(file?: File): Promise<void> {
+    const { api } = this.deps;
+    const generation = this.documentGeneration, revision = api.state()?.revision;
+    try {
+      if (file && file.size > 5_000_000) throw Error("Le fichier XML dépasse 5 Mo.");
+      const definition = api.exportDocument();
+      if (!definition) return;
+      const doc = definition.id === DOMINUS_WORLD_ID
+        ? (await import("./archive-dominus-scene")).objectLibraryDocument
+        : activeXmlDocument(await this.loadXmlWorlds(), definition);
+      const xml = file ? await file.text() : null;
+      if (this.disposed || !this.enabled || generation !== this.documentGeneration) return;
+      if (revision !== api.state()?.revision) throw Error("La scène a changé. Relance la commande XML.");
+      if (xml === null) {
+        const blob = new Blob([exportXmlPositions(doc, definition)], { type: "application/xml" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = doc.id + "-positions.xml";
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        this.toolbarNotice = doc.label + " · Positions exportées. Les autres modifications restent dans la scène.";
+      } else {
+        const commands = importXmlPositions(doc, definition, xml);
+        if (commands.length) {
+          const result = api.transaction(commands);
+          if (!result.ok) throw Error(result.error);
+        }
+        this.toolbarNotice = doc.label + " · " + (commands.length ? "Positions appliquées. Annuler restaure la disposition précédente." : "Positions déjà à jour.");
+      }
+    } catch (error) {
+      if (this.disposed || !this.enabled || generation !== this.documentGeneration) return;
+      this.toolbarNotice = error instanceof Error ? error.message : "Le transfert XML a échoué.";
+    }
+    this.refresh("force");
+  }
+
+  private async loadXmlWorlds(): Promise<XmlWorldsSource> {
+    const response = await fetch(XML_WORLDS_SOURCE);
+    if (!response.ok) throw Error("Le document XML d’origine est indisponible.");
+    return response.json();
+  }
+
   private exportLegacyXml(): void {
+    if (supportsXmlPositions(this.deps.api.state()?.world.id)) { void this.xmlPositions(); return; }
     const result = this.deps.api.exportLegacyXml();
     if (!result.ok || !result.value) {
       this.toolbarStatus.textContent = result.error ?? "Legacy XML export failed";

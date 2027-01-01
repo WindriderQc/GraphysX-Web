@@ -60,7 +60,9 @@ for(const s of [worlds.scenes[0],copy.sourceDocument,worlds.scenes[1]]){
  documents.push({id:s.id,label:({'myworld':'MyWorld','myworld-copy':'MyWorld Copy','testworld':'TestWorld'})[s.id],source:s.source,sha256:hash(bytes),sourceBytes:bytes.length,sourceXmlBase64:bytes.toString('base64'),actions:parsed.actions,objects});
 }
 assert.ok(bushCopies, 'Missing TestWorld copy evidence');
-for(const file of ['SceneBuilder.cpp','SceneBuilder.h','MeshFactory.cpp','MeshFactory.h'])await original('Archive/bckup/BallZ2015.bckup/'+file);
+const builder=await original('Archive/bckup/BallZ2015.bckup/SceneBuilder.cpp','a932940825943fbe8f3e958176310aff2390cda08efba05d3b20b534be39454f');
+assert.match(builder.toString('latin1'),/void CSceneBuilder::Serialize[\s\S]*?Find3DObjectWithName\(cName\)[\s\S]*?Obj->Pos->x = nativemesh->Mesh->GetPosition\(\)\.x;[\s\S]*?Obj->Pos->y = nativemesh->Mesh->GetPosition\(\)\.y;[\s\S]*?Obj->Pos->z = nativemesh->Mesh->GetPosition\(\)\.z;[\s\S]*?serializer->Serialize\(xmlFile, Obj\)/);
+for(const file of ['SceneBuilder.h','MeshFactory.cpp','MeshFactory.h'])await original('Archive/bckup/BallZ2015.bckup/'+file);
 const containers=['AtmelCubx/AtmelCubx63_2003.rar','Yanik C++ BCKUP/Media/Models/CubXScene.rar'];for(const file of containers)await original(file);
 const datalake=path.resolve(process.argv.find(a=>a.startsWith('--datalake='))?.slice(11)??'E:/Media/Datalake'),duplicateDocuments=[];
 for(const folder of ['dump/BallZ2015','Codes/BallZ2015'])for(const doc of documents){

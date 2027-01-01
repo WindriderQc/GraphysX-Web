@@ -16,7 +16,8 @@ function original({ source, sha256, sourceSha256 }) {
   assert.equal(createHash('sha256').update(bytes).digest('hex'), (sha256 ?? sourceSha256).toLowerCase(), source);
   return bytes;
 }
-const rows = parseArchivedXml(original(catalog.sourceDocument).toString()).objects;
+const sourceXml = original(catalog.sourceDocument);
+const rows = parseArchivedXml(sourceXml.toString()).objects;
 assert.equal(rows.length, 61);
 const entries = rows.map(record => {
   const row = catalog.objects[record.index];
@@ -41,7 +42,7 @@ const plane = read('public/assets/ports/archive-xml-worlds-v2.json').models.find
 original(plane);
 assert.equal(plane.sha256.toUpperCase(), Airplane.sha256);
 const target = 'src/content/object-library-placements.json';
-const payload = JSON.stringify({ entries, prism: { positions, indices }, airplane: plane.url }) + '\n';
+const payload = JSON.stringify({ entries, sourceXmlBase64: sourceXml.toString('base64'), prism: { positions, indices }, airplane: plane.url }) + '\n';
 if (process.argv.includes('--check')) assert.equal(readFileSync(target, 'utf8').trim(), payload.trim());
 else writeFileSync(target, payload);
 console.log('ObjectLibrary: 61 records, 48 visuals, 13 unresolved pivots.');

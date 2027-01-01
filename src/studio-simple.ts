@@ -1,6 +1,7 @@
 import type { AgentWorldEntityPatch, AgentWorldEntityState, AgentWorldState } from "./agent-world-runtime";
+import { supportsXmlPositions } from "./archive-xml-worlds-scene";
 
-export type StudioAction = "undo" | "redo" | "play" | "test" | "step" | "frame" | "duplicate" | "remove" | "save" | "my-scenes" | "export" | "import" | "scene3d" | "exit" | "complete";
+export type StudioAction = "undo" | "redo" | "play" | "test" | "step" | "frame" | "duplicate" | "remove" | "save" | "my-scenes" | "export" | "import" | "scene3d" | "exit" | "complete" | "xml-positions-export" | "xml-positions-import";
 export type SimpleStudioState = {
   world: AgentWorldState | null; selectedId: string | null; savedName: string | null; dirty: boolean;
   notice: string; mode: "translate" | "rotate" | "scale";
@@ -63,7 +64,9 @@ export function mountSimpleStudio(container: HTMLElement, actions: {
   add.addEventListener("change", () => { if (add.value) actions.add(add.value as "box" | "sphere" | "point-light"); add.value = ""; });
   const file = document.createElement("details"); file.className = "gx-studio-file";
   const fileTitle = document.createElement("summary"); fileTitle.textContent = "Fichier";
-  file.append(fileTitle, command("Importer un fichier", "import"), command("Exporter un fichier", "export"));
+  const exportPositions = command("Exporter les positions XML", "xml-positions-export");
+  const importPositions = command("Relire les positions XML", "xml-positions-import");
+  file.append(fileTitle, command("Importer un fichier", "import"), command("Exporter un fichier", "export"), exportPositions, importPositions);
   file.addEventListener("click", event => { if ((event.target as Element).closest("button")) file.open = false; });
   const scene3d = command("Scene3D", "scene3d");
   scene3d.title = "Assembler des scènes XML et accéder aux commandes Scene3D";
@@ -150,6 +153,7 @@ export function mountSimpleStudio(container: HTMLElement, actions: {
   const update = (value: SimpleStudioState, refresh: "auto" | "skip" | "force" = "auto"): void => {
     latest = value;
     test.hidden = !value.canTest;
+    exportPositions.hidden = importPositions.hidden = !supportsXmlPositions(value.world?.world.id);
     const entities = visibleStudioEntities(value.world?.entities ?? []);
     title.textContent = value.savedName || value.world?.world.label || "Ma scène";
     status.textContent = value.savedName
@@ -186,6 +190,7 @@ export function mountSimpleStudio(container: HTMLElement, actions: {
 }
 
 const STUDIO_CSS = `
+.gx-studio-file button[hidden]{display:none}
 .gx-studio-simple[hidden]{display:none!important}.gx-studio-simple{position:fixed;inset:0;z-index:25;pointer-events:none;font-family:var(--gx-font,system-ui);color:#dff2f5;--studio-top:152px}
 .gx-studio-simple *{box-sizing:border-box}.gx-studio-simple button,.gx-studio-simple input,.gx-studio-simple select,.gx-studio-file summary{pointer-events:auto;min-height:44px;border:1px solid #527b8b80;border-radius:9px;background:#112d3b;color:#e3f3f6;padding:9px 11px;font:600 13px var(--gx-font,system-ui);max-width:100%}
 .gx-studio-simple button,.gx-studio-simple select,.gx-studio-file summary{cursor:pointer}.gx-studio-simple input{font-size:16px;min-width:0}.gx-studio-simple button:disabled{opacity:.45;cursor:default}.gx-studio-simple :focus-visible{outline:2px solid #beffed;outline-offset:2px}

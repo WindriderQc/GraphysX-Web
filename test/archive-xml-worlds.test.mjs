@@ -9,7 +9,40 @@ import {validateStoredSceneDefinition,applyCommands} from '../server/scene-comma
 import {productAssetManifest} from '../scripts/product-assets.mjs';
 const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url)),json=f=>JSON.parse(read(f)),hash=b=>createHash('sha256').update(b).digest('hex');
 const source=json('public/assets/ports/archive-xml-worlds-v2.json');
-const {buildXmlWorlds,xmlObjectId,xmlViewCommands,readXmlSourceRecord,XML_DOMINUS_BUSH_TAG}=await importBrowserModule(new URL('../src/archive-xml-worlds-scene.ts',import.meta.url));
+const {buildXmlWorlds,xmlObjectId,xmlViewCommands,readXmlSourceRecord,XML_DOMINUS_BUSH_TAG,activeXmlDocument,exportXmlPositions,importXmlPositions}=await importBrowserModule(new URL('../src/archive-xml-worlds-scene.ts',import.meta.url));
+
+test("Studio position transfers preserve both XML layouts, duplicate names and unresolved pivots", () => {
+  for (const doc of source.documents) {
+    const scene = buildXmlWorlds(source, doc.id);
+    assert.equal(activeXmlDocument(source, scene), doc);
+    const original = Buffer.from(doc.sourceXmlBase64, "base64").toString();
+    assert.equal(exportXmlPositions(doc, scene), original);
+    const moved = structuredClone(scene);
+    for (const {record} of doc.objects) {
+      const row = moved.entities.find(e => e.id === xmlObjectId(doc.id, record.index));
+      row.transform.position = [record.index + .25, -.5, -record.index - 1];
+    }
+    const edited = exportXmlPositions(doc, moved);
+    const parsed = parseArchivedXml(edited);
+    assert.deepEqual(parsed.actions, doc.actions);
+    assert.deepEqual(parsed.objects, doc.objects.map(({record}) => ({
+      ...record, position: [record.index + .25, -.5, record.index + 1]
+    })));
+    const commands = importXmlPositions(doc, scene, edited);
+    assert.equal(commands.length, doc.objects.length);
+    const restored = applyCommands(scene, commands).definition;
+    assert.equal(exportXmlPositions(doc, restored), edited);
+    assert.deepEqual(importXmlPositions(doc, restored, edited), []);
+    assert.throws(() => importXmlPositions(doc, scene, edited.replace("CUBE", "SPHERE")));
+    assert.throws(() => importXmlPositions(doc, scene, edited.replace("0.25", "NaN")));
+    assert.throws(() => importXmlPositions(doc, scene, edited.replace("0.25", "1e999")));
+    assert.throws(() => importXmlPositions(doc, scene, edited.replace("0.25", "10001")));
+    assert.throws(() => importXmlPositions(doc, scene, edited.replace(/<Object3D\b[\s\S]*?<\/Object3D>/, "")));
+    const missing = structuredClone(scene);
+    missing.entities = missing.entities.filter(e => e.id !== xmlObjectId(doc.id, 0));
+    assert.throws(() => exportXmlPositions(doc, missing), /pivot/);
+  }
+});
 
 test('original XML bytes preserve all 19 records and each document interprets its own action numbering',()=>{
  let total=0;for(const doc of source.documents){const bytes=Buffer.from(doc.sourceXmlBase64,'base64');assert.equal(hash(bytes),doc.sha256);const parsed=parseArchivedXml(bytes.toString());assert.deepEqual(parsed.actions,doc.actions);assert.deepEqual(parsed.objects,doc.objects.map(o=>o.record));total+=parsed.objects.length;}
