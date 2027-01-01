@@ -138,6 +138,7 @@ them from eye heights of 1.25 m to 1.85 m and from the desktop camera.
 | --- | --- | --- |
 | `aide` | `0`, `0.5` (default), `1` | Aim assist: bends a near miss toward a disc, the gong or a marmot that is out, keeping its speed. The slingshot gets 60 % of it. |
 | `avance` | milliseconds, `0` to `120`, default `35` | How long before the hand's fastest moment a thrown blob takes its direction. The page offers 0 ("tard"), 35 ("tôt") and 70 ("très tôt"). Raise it if throws still land low, lower it if they fly high. |
+| `coule` | `0`, `1` (default), `2` | How much slime goes on flowing once it is down on the slab or a disc: not at all ("aucune", slime stays as it landed, as before), a little ("légère"), plainly ("marquée"). See "Slime that goes on flowing". |
 | `gain` | number, default `1.3` | Hand speed to launch speed. Raise it if throws fall short. |
 | `manche` | seconds, `10` to `180`, default `45` | Length of each of the night's three rounds. The page offers 30, 45 and 60. |
 | `profil` | `quality`, `balanced` (default), `economy` | Quest render profile (`src/xr/quest-profile.ts`). |
@@ -163,9 +164,63 @@ on the balanced profile, 36 on the fine one and 18 on the light one: up to 110 s
 1,600 triangles each when the pool is full. Drips and the small stains of droplets stay cheap.
 Marmots are two meshes each (a vertex-coloured body and the eyes), all seven burrows two meshes
 in total, and at most three marmots are drawn at once.
-`field.ts`, `gesture.ts`, `round.ts` and `night.ts` are plain maths with no imports, tested in
-`test/slime-lab.test.mjs`, `test/slime-lab-round.test.mjs` and `test/slime-lab-night.test.mjs`.
+`field.ts`, `gesture.ts`, `round.ts`, `night.ts` and `flow.ts` are plain maths with no imports,
+tested in `test/slime-lab.test.mjs`, `test/slime-lab-round.test.mjs`,
+`test/slime-lab-night.test.mjs` and `test/slime-lab-flow.test.mjs`.
 The hill is written twice, in `field.ts` and in `GROUND_GLSL` (`shaders.ts`): change both.
+
+### Slime that goes on flowing
+
+A splat used to be frozen a second after it landed: it spread, settled with a shiver, and only the
+drips thrown out by the impact ran on for a few seconds. With `coule` it goes on moving on the
+slab and on the discs, a little and now and then. Three things, and no more:
+
+| What | Light (`coule=1`, the default) | Marked (`coule=2`) |
+| --- | --- | --- |
+| The body sags: the lower half of the splat slides down over half a minute. Its top edge holds; the tips of the arms and the drops beyond them are too thin to move. | 1 to 2.5 cm under a hand-thrown blob | 2 to 5 cm |
+| A drop lets go: some seconds after landing it swells under the body for three seconds, lets go and runs down, slower and slower, leaving a thread. | one splat in two, after 4 to 30 s, 6 to 17 cm further down | four in five and up to two runs, after 1.5 to 18 s, 10 to 25 cm |
+| Later drops follow the threads: once a thread has stopped growing, a drop comes down it now and then and melts into the one at its tip. The drips of the impact carry them too. | every 45 to 90 s, less than one time in two | every 22 to 42 s, seven times in ten |
+
+The lengths are for a hand-thrown blob; a slingshot ball's splat is nearly twice as big and so
+are they. On the ground nothing flows, whatever the slope: only the slab and the discs count.
+
+Nothing is simulated and nothing is stored. Each of the three is a formula of the splat's seed
+and its age, written once in `flow.ts` and once in GLSL (`SPLAT_FIELD`, `FLOW_SETUP` and
+`FLOW_FOLLOW` in `shaders.ts`, which take their numbers from `flow.ts`): change both together.
+The sag and the runs are part of the shape function itself, so the raised vertices, the outline,
+the shading and the dark line along the surface move as one. What is the same for a whole splat
+(which way is down in its own axes, how far it has slid, where each run has got to) is worked out
+in the vertex shader from what the instance already carries and handed flat to the pixels: no
+instance buffer is written after a splat has landed, no piece of slime is added, and the grid is
+the one it had. A page stepped by hand replays it exactly.
+
+A run never reaches the edge of what its splat is on: its length is capped by the room left below
+it, from the slab's frame or from the disc's centre and radius, and it stops a centimetre short,
+drop included. Past the edge everything is cut as before, so a body that sags into the foot of the
+slab simply goes behind it.
+
+`coule=0` is not a branch in the shader: the flow is left out of the program, which is then the
+one that shipped before.
+
+Left out on purpose: a shimmer to make old slime look wet. The landing already has its shiver,
+and at the slab's distance what a shimmer would move (the bubbles, the highlights) is one to four
+pixels wide in the headset, where it would read as noise; it would also be paid in every pixel of
+every splat. It was reasoned about, not prototyped.
+
+Known limits: a run and a drip of the impact leave from the same place under the body and are
+drawn on two layers, so one can hide the other; when a disc is struck hard from the side its runs
+swing with it for a second, because down is taken from where the disc is now; a run is thinner
+than a cell of the splat's grid, so from a metre away and nearly edge-on its thread is seen to
+waver by a few millimetres (its outline, drawn per pixel, is right; the vertices under it are
+too few to carry it evenly). And beside the drips of the impact, which are longer and thicker and
+under nearly every splat on the slab, the light setting changes a still picture very little: what
+it adds is that something still moves half a minute after the throw.
+
+Through a night the flow keeps its own clock: nothing is wiped or paused at the gong, in the
+pause or at the dawn, so slime on the slab goes on flowing behind the marmots. The discs and the
+gong are down in the hill for a round and their slime with them, where it flows unseen: the blob
+that strikes the gong never shows its drop letting go, only the run it has left once the gong is
+back up, and a night leaves at least three of them there.
 
 ## What is checked, and what is not
 
@@ -175,7 +230,11 @@ joint through the input rig: dip, sticky blob, thread to the pot, one release pe
 blob kept through lost tracking; then the slingshot: a grip away from the handles takes nothing,
 one hand draws a short way and lobs, two hands draw it fully and the shot is more than twice as
 fast, a hand lost for a blink keeps its grip, one lost for good is off the pouch without a shot
-and the draw stays, a twitch fires nothing. Then one seeded
+and the draw stays, a twitch fires nothing. Before the hands, the flow: chance is seeded for that
+part, a blob lands on the slab, and 42 s later the picture is read back where `flow.ts` says its
+drop has got to: slime inside the drop, bare slab a centimetre under it and beside it, so the
+shader and the formulas cannot drift apart unnoticed; no piece of slime was added for it, a splat
+on the ground does not flow and one on a disc keeps its drop inside the rim. Then one seeded
 night, stepped frame by frame: a blob on the gong, the countdown, the discs going down, a first
 round on the three near burrows with a marmot hit by a throw and another by the slingshot, an
 escape, never three marmots out; the pause with its banner, a blob on the slab that keeps it
@@ -192,7 +251,16 @@ matches a real arm, how Quest hand tracking copes with a fast swing (hands often
 cameras' view at the end of one), stereo look and glow levels, and the frame rate. Since the first
 session: whether 35 ms of lead is the right amount, whether two hands drawn to the belly stay
 tracked, whether the raised splats read as thick in stereo, and what they cost in frames once a
-hundred of them are down. For the round:
+hundred of them are down. For the flow: whether a drop creeping down the slab is seen at all from
+3.3 m, or too much; whether "light" is the right amount; and above all what it costs. On a steep
+splat each pixel pays a little more (one square root and two smooth steps for the sag, as much
+again for each run it has sent, against some thirty sines and twenty square roots already there)
+and each vertex works out the splat's flow before its height. A splat on the ground pays one test
+per pixel and a few multiplications per vertex. That is an argument, not a measurement: the
+browser the checks run in draws in software, so timing the draw there (it was tried: a few per
+cent more, inside its own noise) says nothing about a headset. The frame rate on the board with
+the slab covered, "aucune" against "légère" against "marquée", is the answer.
+For the round:
 whether the pace can be played at all with real arms (the smoke's throws are aimed by arithmetic
 and leave the instant a marmot shows), whether the far burrows are in reach, and whether the
 banner sits where the eyes want it. For the night: the rhythm of three rounds in a row, how tired
@@ -223,3 +291,9 @@ slingshot was too small and should be drawn with both hands; splats looked far t
    drops, compare "légère" under Image.
 6. Look at a splat from the side, on the ground near you and on the slab. Thick, or still a
    sticker?
+7. Throw five blobs at the slab and watch them for a minute without throwing. Does the slime look
+   alive: a body that hangs a little lower, a drop that lets go here and there? Then "marquée"
+   and "aucune" under Coulées on the page, same test. Which of the three is the slime you want?
+8. Cover the slab (forty blobs or more, both gestures) under each of the three and read the
+   frames per second on the board. If "légère" costs frames that "aucune" does not, say so: the
+   flow can be kept to the newest splats, or left out of the light image profile.
