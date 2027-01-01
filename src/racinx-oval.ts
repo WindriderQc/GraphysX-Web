@@ -51,16 +51,3 @@ export function buildRacinxOval(source: ImprezaSource): AgentWorldDefinition {
     },
   };
 }
-
-const key = "graphysx.racinx.oval.v1";
-export function readOvalBest(): number | null {
-  try {
-    const value = Number(localStorage.getItem(key));
-    if (Number.isFinite(value) && value > 0) return value;
-  } catch { /* Session only. */ }
-  return null;
-}
-export function saveOvalBest(seconds: number): boolean {
-  try { localStorage.setItem(key, String(Math.min(seconds, readOvalBest() ?? Infinity))); return true; }
-  catch { return false; }
-}

@@ -214,8 +214,13 @@ essais du dépôt. [Les tremplins](https://graphysx.specialblend.ca/?app=impreza
 reprennent les deux cadres de terrain.dbo et la carte d’éclairage.
 [La vallée](https://graphysx.specialblend.ca/?app=impreza&world=valley) ouvre le relief OBJ
 à sa taille initiale. Camion, Jeep, Primera et GT4 se conduisent sur les
-deux parcours. Le Studio conserve le véhicule choisi, ses roues, les
-modèles exposés et les surfaces de collision. Les départs et les réglages
+deux parcours. La balade reste accessible à côté du contre-la-montre Web.
+[Le saut](https://graphysx.specialblend.ca/?app=impreza&world=ramps&mode=rally)
+se termine en vol à la sixième porte.
+[La boucle](https://graphysx.specialblend.ca/?app=impreza&world=valley&mode=rally)
+ramène à la onzième porte au fond du bassin. Chaque véhicule garde son
+record local par parcours. Le Studio conserve le véhicule, ses roues,
+les modèles exposés, les collisions et les règles de course. Les départs et les réglages
 Rapier relèvent du portage Web. Le lancement d’époque reste inconnu.
 [Provenance du garage](IMPREZA_REVIVAL.md) · [Empreintes](../src/content/motor-park.json)
 

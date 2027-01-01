@@ -26,11 +26,11 @@ function axles(car: ParkVehicle) {
   return [front, rear].flatMap(z => [-halfTrack, halfTrack].map(x => ({ part: "tire", offset: [x, y, z] })));
 }
 
-function assemble(source: ImprezaSource, car: ParkVehicle, x: number, z: number, player: boolean): Entity[] {
+function assemble(source: ImprezaSource, car: ParkVehicle, x: number, z: number, player: boolean, ground = 0): Entity[] {
   const id = player ? IMPREZA_PLAYER : "park-" + car;
   const tires = axles(car);
   const radius = car === "primera" ? .2943 : car === "gt4" ? .33 : .497;
-  const position: ImprezaVector = [x, radius - tires[0].offset[1] + (player ? .24 : 0), z];
+  const position: ImprezaVector = [x, ground + radius - tires[0].offset[1] + (player ? .24 : 0), z];
   const vehicle = imprezaVehicle(source, id);
   vehicle.radius = radius;
   vehicle.suspensionRestLength = .4;
@@ -56,7 +56,53 @@ function assemble(source: ImprezaSource, car: ParkVehicle, x: number, z: number,
   ];
 }
 
-export function buildMotorPark(source: ImprezaSource, world: ParkWorld, vehicle: ParkVehicle): AgentWorldDefinition {
+// Web routes. Each point is on the registered terrain, except the airborne
+// finish beyond Duplicate01. Free drives keep the original Web drop.
+const courses: Record<ParkWorld, ImprezaVector[]> = {
+  ramps: [[5,-9.38,-44], [5,-7.7,-65], [5,-.71,-85], [5,11.03,-108], [5,20.12,-132], [5,18,-161]],
+  valley: [
+    [0,.28,-22], [-14,8.08,-55], [-38,6.81,-76], [-95,3.55,-80], [-125,12.66,-60], [-125,22.37,-20],
+    [-115,18.09,20], [-75,3.02,50], [-22,1.6,43], [0,0,23], [0,0,0],
+  ],
+};
+
+export function parkId(world: ParkWorld, vehicle: ParkVehicle, rally: boolean) {
+  return "archive-impreza-" + world + (rally ? "-rally-" + vehicle : "");
+}
+
+function addCourse(scene: AgentWorldDefinition, world: ParkWorld, start: ImprezaVector) {
+  const route = courses[world];
+  const gates = route.map(([x,y,z], i) => {
+    const finish = i === route.length - 1;
+    const prev = route[i - 1] ?? start, next = route[i + 1] ?? route[i];
+    const yaw = Math.atan2(prev[0] - next[0], prev[2] - next[2]) * 180 / Math.PI;
+    const rotationDegrees: ImprezaVector = [0,yaw,0];
+    const triggerId = "rally-gate-" + (i + 1), arch = triggerId + "-arch";
+    const label = finish ? "Arrivée" : "Porte " + (i + 1);
+    const width = world === "valley" ? 17 : 12;
+    const height = world === "valley" ? 7 : finish ? 12 : 6;
+    const color = finish ? "#ffbd24" : "#0055bd";
+    scene.entities.push(
+      { id: triggerId, label, type: "box", visible: false, physics: {mode:"trigger"},
+        transform: {position:[x,y + height / 2 - 2,z],rotationDegrees},
+        geometry:{width,height:height + 4,depth:1.5}, tags:["rally-timing"] },
+      { id: arch, label, type:"box", transform:{position:[x,y + height,z],rotationDegrees},
+        geometry:{width,height:.7,depth:.55}, material:{color}, tags:["rally-arch"] },
+      ...[-1,1].map(side => ({
+        id: arch + (side < 0 ? "-left" : "-right"), type:"box" as const, parentId:arch,
+        transform:{position:[side * (width - .55) / 2,-height / 2 - 2,0] as ImprezaVector},
+        geometry:{width:.55,height:height + 4,depth:.55}, material:{color},
+      })),
+    );
+    return {triggerId,label};
+  });
+  scene.rules = {
+    schema:"graphysx.agent-rules/v1", subjectId:IMPREZA_PLAYER, spawn:{entityId:IMPREZA_PLAYER,position:start},
+    checkpoints:gates.slice(0,-1), finish:{triggerId:gates.at(-1)!.triggerId}, laps:1, timer:{},
+  };
+}
+
+export function buildMotorPark(source: ImprezaSource, world: ParkWorld, vehicle: ParkVehicle, rally = false): AgentWorldDefinition {
   const ramps = world === "ramps";
   // Box01's deck is at 3.9. Place the valley's flat basin at the same datum.
   const lift = ramps ? -3.9 - park.frames.jumps[13] : 19.988014;
@@ -71,9 +117,11 @@ export function buildMotorPark(source: ImprezaSource, world: ParkWorld, vehicle:
     };
   });
   const other = (Object.keys(vehicles) as ParkVehicle[]).filter(car => car !== vehicle);
-  return {
-    schema: "graphysx.agent-world/v2", id: "archive-impreza-" + world,
-    label: vehicles[vehicle] + (ramps ? " · Les tremplins" : " · La vallée"),
+  const driver = rally && ramps ? assemble(source,vehicle,5,-22,true,-7.93) :
+    assemble(source,vehicle,ramps ? 5 : 0,ramps ? 16 : 0,true);
+  const scene: AgentWorldDefinition = {
+    schema: "graphysx.agent-world/v2", id: parkId(world,vehicle,rally),
+    label: vehicles[vehicle] + (ramps ? " · Les tremplins" : " · La vallée") + (rally ? " · Contre-la-montre" : ""),
     environment: {
       background: ramps ? "#b0cbd9" : "#c1d9dc",
       ground: {visible:false, grid:false, size:400, color:"#536457", gridColor:"#cad4b5"},
@@ -84,8 +132,10 @@ export function buildMotorPark(source: ImprezaSource, world: ParkWorld, vehicle:
       {id:"park-sun",type:"directional-light",intensity:2.2,transform:{position:[25,60,20]},material:{color:"#fff2da"}},
       {id:"park-fill",type:"ambient-light",intensity:.75,material:{color:"#d9ecff"}},
       ...surfaces,
-      ...assemble(source,vehicle,ramps ? 5 : 0,ramps ? 16 : 0,true),
-      ...other.flatMap((car,i) => assemble(source,car,(ramps ? -5 : -9) + 4*i,ramps ? 25 : 9,false)),
+      ...driver,
+      ...other.flatMap((car,i) => assemble(source,car,(ramps ? -5 : rally ? 7 : -9) + 4*i,ramps ? 25 : rally ? 4 : 9,false)),
     ],
   };
+  if (rally) addCourse(scene,world,driver[0].transform!.position!);
+  return scene;
 }
