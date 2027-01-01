@@ -72,12 +72,14 @@ try {
     assist: [...document.querySelectorAll('nav a[data-param="aide"]')].map((link) => [link.textContent, link.getAttribute("aria-current"), new URL(link.href).searchParams.get("aide")]),
     round: [...document.querySelectorAll('nav a[data-param="manche"]')].map((link) => [link.textContent, link.getAttribute("aria-current"), new URL(link.href).searchParams.get("manche")]),
     release: [...document.querySelectorAll('nav a[data-param="avance"]')].map((link) => [link.textContent, link.getAttribute("aria-current"), new URL(link.href).searchParams.get("avance")]),
+    flow: [...document.querySelectorAll('nav a[data-param="coule"]')].map((link) => [link.textContent, link.getAttribute("aria-current"), new URL(link.href).searchParams.get("coule")]),
   }));
   assert.match(out.chrome.status, /Pas de VR ici/);
   assert.equal(out.chrome.enterHidden, true, "no Enter button where VR cannot start");
   assert.deepEqual(out.chrome.assist, [["aucune", "false", "0"], ["légère", "true", "0.5"], ["forte", "false", "1"]]);
   assert.deepEqual(out.chrome.round, [["30 s", "false", "30"], ["45 s", "true", "45"], ["60 s", "false", "60"]]);
   assert.deepEqual(out.chrome.release, [["tard", "false", "0"], ["tôt", "true", "35"], ["très tôt", "false", "70"]]);
+  assert.deepEqual(out.chrome.flow, [["aucune", "false", "0"], ["légère", "true", "1"], ["marquée", "false", "2"]]);
   const idle = await state();
   assert.equal(idle.mode, "desktop");
   assert.equal(idle.splats + idle.flying + idle.thrown, 0, "nothing thrown before the player does anything");
@@ -134,6 +136,136 @@ try {
   await page.keyboard.press("KeyR");
   const wiped = await state();
   assert.equal(wiped.splats + wiped.specks + wiped.drips + wiped.flying, 0);
+
+  // ---- slime that is down goes on flowing, on the slab and the discs only
+  // Light flow is the page's default: about half the splats on the slab let one drop go, some
+  // seconds after landing. Chance is seeded for this part, so every run of this smoke sees the
+  // same blobs land; the first whose drop will come down clear of the drips of the impact is the
+  // one measured. Where the drop is comes from flow.ts (`flowOf`), and the picture is read back
+  // there: the shader and the formulas have to agree to about a centimetre.
+  await page.evaluate(() => {
+    const lab = window.__SLIME_LAB__;
+    lab.manual(true);
+    window.__chance = Math.random;
+    let a = 7;
+    Math.random = () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    // Fireflies drift in front of the slab: they are put out while the picture is measured.
+    window.__flies = lab.camera.parent.parent.children.filter((child) => child.isPoints);
+    for (const flies of window.__flies) flies.visible = false;
+  });
+  /** What the page draws at each place of the world, [r, g, b], seen face on from a metre in front of `middle`. */
+  const drawnAt = async (middle, places) => {
+    const at = await page.evaluate(([eye, to, list]) => {
+      const { camera } = window.__SLIME_LAB__;
+      camera.position.set(...eye);
+      camera.lookAt(...to);
+      camera.updateMatrixWorld(true);
+      const Vector3 = camera.position.constructor;
+      return list.map((place) => { const seen = new Vector3(...place).project(camera); return [(seen.x + 1) * 640, (1 - seen.y) * 360]; });
+    }, [[middle[0], middle[1] - 0.15, middle[2] + 1], [middle[0], middle[1] - 0.15, middle[2]], places]);
+    await shot("slime-lab-flow.png");
+    const picture = (await page.screenshot()).toString("base64");
+    return page.evaluate(async ([b64, list]) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${b64}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d");
+      context.drawImage(image, 0, 0);
+      return list.map(([x, y]) => [...context.getImageData(Math.round(x), Math.round(y), 1, 1).data.slice(0, 3)]);
+    }, [picture, at]);
+  };
+  let flowing = null;
+  for (let attempt = 0; attempt < 12 && !flowing; attempt++) {
+    const landed = await page.evaluate(() => {
+      const lab = window.__SLIME_LAB__;
+      lab.clear();
+      lab.throwAt(0.2, 1.75, -3.4);
+      for (let frame = 0; frame < 400 && JSON.parse(window.render_game_to_text()).splats < 1; frame++) lab.step(1 / 72);
+      // Three seconds: the splat has settled, the crown has landed, and no drop has started.
+      for (let frame = 0; frame < 72 * 3; frame++) lab.step(1 / 72);
+      const state = JSON.parse(window.render_game_to_text());
+      const drips = Array.from({ length: state.drips }, (_, index) => lab.piece("drips", index).matrix).map((m) => ({ x: m[12], width: Math.hypot(m[0], m[1], m[2]) }));
+      return { splats: state.splats, drips, piece: lab.piece("splats", 0), now: lab.flowOf(0), later: lab.flowOf(0, 42) };
+    });
+    assert.equal(landed.splats, 1, "the blob landed on the slab");
+    const run = landed.later.runs[0];
+    if (!run) continue;
+    // Read as bare slab: just under the drop and just beside it. A drip of the impact must not pass there.
+    const gap = run.bead + 0.012;
+    if (landed.drips.some((drip) => [0, gap, -gap].some((offset) => Math.abs(drip.x - run.tip[0] - offset) < drip.width * 0.3 + 0.004))) continue;
+    flowing = { ...landed, run, gap, attempt };
+  }
+  assert.ok(flowing, "one of twelve seeded blobs sends a drop down clear of its drips");
+  {
+    const { piece, now, later, run, gap } = flowing;
+    assert.equal(piece.kind, 2, "it is held to the slab");
+    assert.deepEqual([now.steep, now.runs.length], [1, 0], "three seconds after landing nothing has started to run");
+    assert.ok(now.sag > 0 && now.sag < 0.008, `the body has barely begun to slide: ${now.sag} m`);
+    const middle = piece.matrix.slice(12, 15);
+    const down = (metres) => run.tip.map((value, axis) => value + later.fall[axis] * metres);
+    const beside = (metres) => [run.tip[0] + metres, run.tip[1], run.tip[2]];
+    // The drop's middle and three places inside it; then just under it and on either side.
+    const inside = [run.tip, down(-run.bead * 0.6), beside(run.bead * 0.6), beside(-run.bead * 0.6)];
+    const around = [down(gap), beside(gap), beside(-gap)];
+    const before = await drawnAt(middle, [...inside, ...around]);
+    // Forty-two seconds more, at the headset's 72 frames a second.
+    await page.evaluate(() => { for (let frame = 0; frame < 72 * 42; frame++) window.__SLIME_LAB__.step(1 / 72); });
+    const after = await drawnAt(middle, [...inside, ...around]);
+    const moved = (index) => Math.max(...after[index].map((value, channel) => Math.abs(value - before[index][channel])));
+    const arrived = await page.evaluate(() => ({ flow: window.__SLIME_LAB__.flowOf(0), state: JSON.parse(window.render_game_to_text()) }));
+    const drop = arrived.flow.runs[0];
+    assert.ok(drop && Math.hypot(...drop.tip.map((value, axis) => value - run.tip[axis])) < 1e-6, "the drop is where it was foretold");
+    // Light flow under a hand-thrown splat: the drop ends 20 to 35 cm under its middle, 3 to 4 cm wide.
+    assert.ok(drop.below > 0.2 && drop.below < 0.35 && drop.bead > 0.014 && drop.bead < 0.022, `a short run: ${drop.below} m, a drop of ${drop.bead} m`);
+    assert.ok(drop.below + drop.bead < drop.room - 0.5, "far from the foot of the slab");
+    assert.ok(arrived.flow.sag > 0.008 && arrived.flow.sag < 0.026, `the body has slid a centimetre or two: ${arrived.flow.sag} m`);
+    for (let index = 0; index < inside.length; index++) assert.ok(moved(index) > 60, `slime is drawn where the drop is (place ${index}): ${before[index]} then ${after[index]}`);
+    for (let index = inside.length; index < inside.length + around.length; index++) assert.ok(moved(index) < 25, `and the slab is bare a centimetre past it (place ${index}): ${before[index]} then ${after[index]}`);
+    // It is all drawn by the splat itself: no piece was added for it.
+    assert.deepEqual([arrived.state.splats, arrived.state.drips], [1, flowing.drips.length], "the flow adds no piece of slime");
+    out.flow = { attempt: flowing.attempt, seed: piece.seed, below: drop.below, bead: drop.bead, sag: arrived.flow.sag };
+  }
+  // On the ground nothing flows, however long it lies there; on a disc it does, and stays on the disc.
+  const elsewhere = await page.evaluate(() => {
+    const lab = window.__SLIME_LAB__;
+    /** Each splat that is down after a throw and three seconds: what it is on, its flow in 10 s and in 5 min. */
+    const thrown = (...at) => {
+      lab.clear();
+      lab.throwAt(...at);
+      for (let frame = 0; frame < 72 * 3; frame++) lab.step(1 / 72);
+      const count = JSON.parse(window.render_game_to_text()).splats;
+      return Array.from({ length: count }, (_, index) => ({ kind: lab.piece("splats", index).kind, soon: lab.flowOf(index, 10), late: lab.flowOf(index, 300) }));
+    };
+    const ground = thrown(-1.1, 0.25, -2.1);
+    // Seeded blobs at the same disc until one of them sends a drop down: about one in two does.
+    let disc = [];
+    let attempts = 0;
+    do disc = thrown(...lab.world.targets[0].centre.toArray());
+    while (++attempts < 12 && !disc.some((piece) => piece.late.runs.length > 0));
+    Math.random = window.__chance;
+    for (const flies of window.__flies) flies.visible = true;
+    lab.clear();
+    return { ground, disc, attempts };
+  });
+  assert.deepEqual(elsewhere.ground.map((piece) => piece.kind), [1], "one splat on the ground");
+  const onGround = elsewhere.ground[0];
+  assert.deepEqual([onGround.late.steep, onGround.late.sag, onGround.late.runs.length], [0, 0, 0], "nothing flows on the ground");
+  assert.deepEqual(elsewhere.disc.map((piece) => piece.kind), [3], "one splat on a disc");
+  const onDisc = elsewhere.disc[0];
+  assert.ok(onDisc.late.steep === 1 && onDisc.late.sag > onDisc.soon.sag && onDisc.soon.sag > 0, "slime on a disc slides too");
+  assert.equal(onDisc.late.runs.length, 1, "one of twelve seeded blobs on the disc sends a drop down");
+  for (const drop of onDisc.late.runs) assert.ok(drop.below + drop.bead < drop.room && drop.room < 0.6, `a drop on a disc stops inside its rim: ${JSON.stringify(drop)}`);
+  out.flow.disc = { attempts: elsewhere.attempts, below: onDisc.late.runs[0].below, bead: onDisc.late.runs[0].bead, room: onDisc.late.runs[0].room };
+  assert.equal((await state()).splats, 0);
 
   // ---- hands, joint by joint
   await page.evaluate(() => {

@@ -81,6 +81,17 @@ export class DecalPool {
     return this.mesh.count;
   }
 
+  /** One piece as the shader receives it, oldest first: for tests and for what is worked out from it. */
+  piece(index: number): { matrix: number[]; seed: number; born: number; kind: number; clip: [number, number, number] } {
+    return {
+      matrix: Array.from(this.mesh.instanceMatrix.array.subarray(index * 16, index * 16 + 16)),
+      seed: this.data.getX(index),
+      born: this.data.getY(index),
+      kind: this.data.getZ(index),
+      clip: [this.clips.getX(index), this.clips.getY(index), this.clips.getZ(index)],
+    };
+  }
+
   /**
    * `world` places the quad: x and y axes span it, z is the surface normal. `kind` is one of the
    * DECAL_ constants; on a disc, `clip` is its centre (x, y) and radius (z) in the quad's metres.
