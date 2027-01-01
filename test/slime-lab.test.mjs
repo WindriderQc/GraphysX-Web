@@ -2,9 +2,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  FLING, SLING, FlingDetector, PoseTrail, aimDirection, assistAim, clampPull, flightPoint, length, slingshotLaunch,
+  FLING, SLING, FlingDetector, PoseTrail, aimDirection, assistAim, clampPull, flightPoint, length, pouchBetween, slingshotLaunch,
 } from "../src/slime-lab/gesture.ts";
-import { FORK, GRAVITY, POTS, TARGETS, WALL, groundHeight, groundNormal, wallFrame } from "../src/slime-lab/field.ts";
+import { BURROWS, FORK, GRAVITY, MARMOT, POTS, TARGETS, WALL, groundHeight, groundNormal, wallFrame } from "../src/slime-lab/field.ts";
 
 const FORWARD = [0, 0, -1];
 const near = (actual, expected, tolerance, label) =>
@@ -57,6 +57,62 @@ test("a forward swing releases once, with its fastest velocity, as the hand slow
   assert.ok(releases[0].t > 0.2 && releases[0].t < 0.36, `released while slowing, at ${releases[0].t}`);
   assert.ok(length(releases[0].out) > 4, `kept the fast part of the swing: ${length(releases[0].out)}`);
   assert.ok(releases[0].out[2] < 0, "goes forward");
+});
+
+/** An overhand arc at 72 Hz: the hand speeds up to 5 m/s over 0.2 s while its path turns down by 8 rad/s. */
+function arc(detector, releases) {
+  const speedAt = (t) => (t < 0.2 ? 25 * t : Math.max(0, 5 - (t - 0.2) * 33));
+  const slopeAt = (t) => 0.6 - 8 * (t - 0.1);
+  for (let frame = 0; frame <= 36; frame++) {
+    const t = frame / 72;
+    const out = detector.update([0, speedAt(t) * Math.sin(slopeAt(t)), -speedAt(t) * Math.cos(slopeAt(t))], FORWARD, t);
+    if (out) releases.push({ t, out, since: detector.since });
+  }
+  return { speedAt, slopeAt };
+}
+const climb = (velocity) => Math.atan2(velocity[1], -velocity[2]);
+
+test("a thrown blob heads where the hand was going a little before its fastest moment", () => {
+  // The fastest frame is the 14th, at 0.194 s: the hand is already pointing 0.16 rad down.
+  const late = [];
+  arc(new FlingDetector({ ...FLING, lead: 0 }), late);
+  assert.equal(late.length, 1);
+  near(climb(late[0].out), -0.155, 0.01, "with no lead the blob goes down with the follow-through");
+
+  const early = [];
+  const { slopeAt } = arc(new FlingDetector({ ...FLING, lead: 0.035 }), early);
+  assert.equal(early.length, 1, "still one release per swing");
+  near(early[0].t, late[0].t, 1e-9, "the blob leaves the hand at the same frame");
+  near(length(early[0].out), length(late[0].out), 1e-9, "as fast as the fastest moment");
+  near(climb(early[0].out), slopeAt(14 / 72 - 0.035), 0.03, "heading as the hand was 35 ms earlier: upward");
+  assert.ok(climb(early[0].out) > climb(late[0].out) + 0.2, "a good 12 degrees higher than before");
+  near(early[0].since, early[0].t - (14 / 72 - 0.035), 1e-9, "and it says how long ago that was");
+  near(late[0].since, late[0].t - 14 / 72, 1e-9);
+  assert.ok(FLING.lead > 0.02 && FLING.lead < 0.08, "the default lead is a few frames, not a different gesture");
+});
+
+test("a flick shorter than the lead keeps to its own swing", () => {
+  const detector = new FlingDetector({ ...FLING, lead: 0.07 });
+  // Cocked backwards and up, then two frames forward, then the hand stops.
+  const frames = [[0, 2, 3], [0, 2, 3], [0, 1, 3], [0, 0.8, -3], [0, 0.4, -4.5], [0, 0, -1], [0, 0, 0]];
+  let out = null;
+  frames.forEach((velocity, frame) => { out = detector.update(velocity, FORWARD, frame / 72) ?? out; });
+  assert.ok(out, "it threw");
+  near(length(out), Math.hypot(0.4, 4.5), 1e-9, "at its fastest speed");
+  near(climb(out), Math.atan2(0.8, 3), 1e-9, "aimed by the first frame of the forward swing, never by the back-swing");
+  assert.ok(out[2] < 0);
+});
+
+test("a trail gives back where the hand was between two frames", () => {
+  const trail = new PoseTrail();
+  assert.equal(trail.at(0), null);
+  for (let frame = 0; frame < 10; frame++) trail.push(frame / 72, [frame * 0.01, 1 + frame * 0.02, -frame * 0.03]);
+  const between = trail.at(4.5 / 72);
+  near(between[0], 0.045, 1e-9, "x");
+  near(between[1], 1.09, 1e-9, "y");
+  near(between[2], -0.135, 1e-9, "z");
+  assert.deepEqual(trail.at(-1), [0, 1, -0], "before the trail: its oldest point");
+  assert.deepEqual(trail.at(5), [0.09, 1.18, -0.27], "after it: its newest");
 });
 
 test("a slow carry, a back-swing and a drop of the arm keep the blob", () => {
@@ -136,6 +192,33 @@ test("the slingshot fires through the fork, harder for a longer pull, never for 
   const most = slingshotLaunch(held, fork);
   near(length(most.velocity), SLING.minSpeed + SLING.speedPerMetre * (SLING.maxPull - SLING.minPull), 1e-9, "top speed");
   assert.deepEqual(clampPull([0, 1.2, -0.5], fork, SLING.maxPull), [0, 1.2, -0.5]);
+});
+
+test("the big slingshot is carried by its two handles, and one hand only lobs", () => {
+  const solo = pouchBetween([{ side: -1, at: [-0.14, 1.2, -0.4] }], FORK.grip);
+  assert.deepEqual(solo, { centre: [-0.14 + FORK.grip, 1.2, -0.4], axis: [1, 0, 0] }, "one hand holds it by a handle, level");
+  const both = pouchBetween([{ side: 1, at: [0.2, 1.1, -0.2] }, { side: -1, at: [-0.1, 1.3, -0.3] }], FORK.grip);
+  assert.deepEqual(both.centre.map((value) => Math.round(value * 1000) / 1000), [0.05, 1.2, -0.25], "two hands carry it between them");
+  near(length(both.axis), 1, 1e-9, "unit axis");
+  assert.ok(both.axis[0] > 0 && both.axis[1] < 0 && both.axis[2] > 0, "from the left hand to the right one, whatever the order they took it in");
+  assert.deepEqual(pouchBetween([{ side: -1, at: [0, 1, 0] }, { side: 1, at: [0.005, 1, 0] }], FORK.grip).axis, [1, 0, 0], "stacked hands do not spin it");
+  assert.equal(pouchBetween([], FORK.grip), null);
+
+  // What each draw can reach, from where the pouch is let go at belly height.
+  const from = [0, 1.15, -0.25];
+  const speedAt = (pull) => SLING.minSpeed + SLING.speedPerMetre * (pull - SLING.minPull);
+  const reaches = (burrow, speed) => {
+    const { x, z } = BURROWS[burrow];
+    return aimDirection(from, [x, groundHeight(x, z) + MARMOT.rise, z], speed, GRAVITY) !== null;
+  };
+  assert.ok(SLING.minPull < SLING.soloPull && SLING.soloPull < SLING.maxPull / 2, "one hand draws less than half the way");
+  BURROWS.forEach((burrow, index) => {
+    assert.ok(reaches(index, speedAt(SLING.maxPull)), `two hands reach burrow ${index}`);
+    if (burrow.points > 10) assert.ok(!reaches(index, speedAt(SLING.soloPull)), `one hand cannot reach burrow ${index}, worth ${burrow.points}`);
+    else assert.ok(reaches(index, speedAt(SLING.soloPull)), `one hand still lobs as far as burrow ${index}`);
+  });
+  // The handles are apart enough for two hands not to hide each other from the headset.
+  assert.ok(FORK.grip * 2 > 0.2 && FORK.grip < FORK.halfWidth);
 });
 
 test("the hill is flat under the player, rises away, and everything stands on it within reach", () => {

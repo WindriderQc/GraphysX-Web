@@ -37,8 +37,10 @@ import { VrSessionController, type VrSessionPhase } from "../xr/vr-session";
 import { QUEST_PROFILES, negotiateQuestRate, type QuestProfile } from "../xr/quest-profile";
 import { SlimeAudio } from "./audio";
 import { DecalPool, DropletPool, ShotPool, Strand, type Shot, type SurfaceHit, type Trace } from "./effects";
-import { BURROWS, FORK, GRAVITY, MARMOT, POT_RADIUS, TARGET_RADIUS, WALL, groundHeight, groundNormal, sphereEntry, wallFrame } from "./field";
-import { FlingDetector, PoseTrail, SLING, aimDirection, assistAim, clampPull, flightPoint, slingshotLaunch, type Vec3 } from "./gesture";
+import { BURROWS, FORK, GRAVITY, MARMOT, POT_RADIUS, TARGET_RADIUS, WALL, benchHeight, groundHeight, groundNormal, sphereEntry, wallFrame } from "./field";
+import {
+  FIT_WINDOW, FLING, FlingDetector, PoseTrail, SLING, aimDirection, assistAim, clampPull, flightPoint, pouchBetween, slingshotLaunch, type Vec3,
+} from "./gesture";
 import { Marmots } from "./marmots";
 import { MarmotRound, ROUND, type RoundEvent } from "./round";
 import { Scoreboard } from "./scoreboard";
@@ -59,6 +61,11 @@ const tuning = {
   gain: setting("gain", 1.3, 0.8, 2.5),
   /** Aim help: 0 none, 0.5 light, 1 strong. */
   assist: setting("aide", 0.5, 0, 1),
+  /**
+   * How long before the hand's fastest moment a thrown blob leaves it, seconds (the address gives
+   * milliseconds). 0 is the fastest moment itself: the hand is by then into its follow-through.
+   */
+  lead: setting("avance", FLING.lead * 1000, 0, 120) / 1000,
   /** Length of a marmot round, seconds. */
   round: Math.round(setting("manche", ROUND.seconds, 10, 180)),
 };
@@ -94,10 +101,12 @@ scene.add(marmots.group);
 const audio = new SlimeAudio();
 const shots = new ShotPool(20);
 const droplets = new DropletPool(160);
-const splatLook = splatMaterial(true, 1);
-const speckLook = splatMaterial(false, 0.45);
-const splats = new DecalPool(new PlaneGeometry(2, 2, 8, 8), splatLook, 110);
-const specks = new DecalPool(new PlaneGeometry(2, 2, 3, 3), speckLook, 160);
+// Slime has thickness: a splat is a grid whose vertices rise, finer where the headset can afford it.
+const splatLook = splatMaterial(true, 1, 0.18);
+const speckLook = splatMaterial(false, 0.45, 0.3);
+const SPLAT_GRID = { quality: 36, balanced: 28, economy: 18 }[PROFILE];
+const splats = new DecalPool(new PlaneGeometry(2, 2, SPLAT_GRID, SPLAT_GRID), splatLook, 110);
+const specks = new DecalPool(new PlaneGeometry(2, 2, 6, 6), speckLook, 160);
 const drips = new DecalPool(new PlaneGeometry(1, 1, 1, 6).translate(0, -0.5, 0), dripMaterial(), 150);
 // Small drops under the big splats, drips over both.
 specks.mesh.renderOrder = 1;
@@ -369,7 +378,9 @@ function assisted(from: Vector3, velocity: Vec3, share = 1): Vec3 {
 }
 
 // ---------------------------------------------------------------- hands and pots
-const input = new VrInputRig(renderer, onAction);
+// A pouch drawn to the body is held where the headset sees fingers worst: a grip ends when they
+// have really opened, and a hand lost for a moment keeps its hold. Throws use no grip at all.
+const input = new VrInputRig(renderer, onAction, undefined, { pinchHold: { openMetres: 0.015, openSeconds: 0.06, lostSeconds: 0.35 } });
 rig.add(input.group);
 
 const HAND_COLOR = new Color("#4b8bbf");
@@ -414,7 +425,7 @@ const hands: Hand[] = input.slots.map((slot, index) => {
   blob.frustumCulled = false;
   scene.add(blob, halo, strand.mesh);
   return {
-    index, slot, trail: new PoseTrail(), fling: new FlingDetector(), grip: new Vector3(), tip: new Vector3(), blob, halo, strand,
+    index, slot, trail: new PoseTrail(), fling: new FlingDetector({ ...FLING, lead: tuning.lead }), grip: new Vector3(), tip: new Vector3(), blob, halo, strand,
     dipAt: new Vector2(), slimeColor: new Color(), tracked: false, color: -1, radius: 0, pot: -1, strandPot: -1, strandAge: 0,
     slime: 0, dripsLeft: 0, dripIn: 0,
   };
@@ -466,12 +477,21 @@ function dropBlob(hand: Hand): void {
 }
 
 const launch = new Vector3();
+const leftAt = new Vector3();
+/** A blob is never put further along its flight than this, seconds, however late the hand slowed. */
+const LATE = 0.16;
 function release(hand: Hand, velocity: Vec3): void {
   if (hand.color < 0) return;
-  const out = assisted(hand.blob.position, [velocity[0] * tuning.gain, velocity[1] * tuning.gain, velocity[2] * tuning.gain]);
-  launch.set(...out);
-  shots.spawn(hand.color, hand.radius, hand.blob.position, launch);
-  audio.fling(hand.blob.position, launch.length());
+  const thrown: Vec3 = [velocity[0] * tuning.gain, velocity[1] * tuning.gain, velocity[2] * tuning.gain];
+  // The blob left when its direction was read. By now the hand has gone on and down into its
+  // follow-through: the blob starts where that flight has taken it since, not on the hand.
+  const age = tuning.lead > 0 ? Math.min(hand.fling.since + FIT_WINDOW / 2, LATE) : 0;
+  const was = age > 0 ? hand.trail.at(TIME.value - age) : null;
+  if (was) leftAt.set(...flightPoint(was, thrown, GRAVITY, age));
+  else leftAt.copy(hand.blob.position);
+  launch.set(...assisted(leftAt, thrown));
+  shots.spawn(hand.color, hand.radius, leftAt, launch);
+  audio.fling(leftAt, launch.length());
   stats.thrown++;
   stats.last = `main · ${launch.length().toFixed(1)} m/s`;
   hand.dripsLeft = 4;
@@ -490,10 +510,10 @@ function updateHand(hand: Hand, dt: number, forward: Vec3): void {
   }
   if (!hand.tracked) {
     if (wasTracked) {
-      hand.trail.clear();
       // A swing fast enough to outrun the cameras still throws; anything slower keeps its blob.
-      const out = hand.fling.update(null, forward);
+      const out = hand.fling.update(null, forward, TIME.value);
       if (out) release(hand, out);
+      hand.trail.clear();
       if (hand.pot >= 0) world.pots[hand.pot].dent(hand.index, 0, 0, 0);
       hand.pot = -1;
     }
@@ -505,12 +525,14 @@ function updateHand(hand: Hand, dt: number, forward: Vec3): void {
   hand.trail.push(TIME.value, asVec(hand.grip));
   const velocity = hand.trail.velocity(TIME.value);
 
-  // In a pot? The lowest fingertip decides, so a pointed finger is enough.
+  // In a pot? The lowest fingertip decides, so a pointed finger is enough. Not for a hand on the
+  // slingshot: the pouch is drawn back between the pots, low, and must not come out dripping.
+  const busy = sling.holders.some((holder) => holder.slot === hand.slot);
   let dipped = -1;
   for (let index = 0; index < world.pots.length; index++) {
     const pot = world.pots[index];
     const depth = world.stationHeight + 0.02 - hand.tip.y;
-    const inside = Math.hypot(hand.tip.x - pot.x, hand.tip.z - pot.z) < POT_RADIUS - 0.012 && depth > 0.008 && depth < 0.17;
+    const inside = !busy && Math.hypot(hand.tip.x - pot.x, hand.tip.z - pot.z) < POT_RADIUS - 0.012 && depth > 0.008 && depth < 0.17;
     if (inside) {
       dipped = index;
       hand.dipAt.set(hand.tip.x - pot.x, hand.tip.z - pot.z);
@@ -552,7 +574,7 @@ function updateHand(hand: Hand, dt: number, forward: Vec3): void {
     hand.halo.position.copy(hand.grip);
     hand.halo.scale.setScalar(hand.radius * 7);
     if (dipped < 0 && velocity) {
-      const out = hand.fling.update(velocity, forward);
+      const out = hand.fling.update(velocity, forward, TIME.value);
       if (out) release(hand, out);
     }
   } else if (hand.dripsLeft > 0) {
@@ -585,11 +607,25 @@ function updateHand(hand: Hand, dt: number, forward: Vec3): void {
 }
 
 // ---------------------------------------------------------------- slingshot
-const AMMO = 0.042;
+/** A ball for two hands: four times the slime of a hand's blob. */
+const AMMO = FORK.ball;
+/** How close to a handle of the pouch a grip has to close, metres. */
+const GRIP_REACH = 0.15;
+const BAND = new Color("#7df5e6");
+interface Holder {
+  slot: VrInputSlot;
+  action: VrInputAction["action"];
+  /** -1 for the pouch's left handle, 1 for its right one. */
+  side: number;
+}
 const sling = {
-  holder: null as VrInputSlot | null,
-  action: "grab" as VrInputAction["action"],
+  /** The hands on the pouch's handles: none, one (a lob at most) or two (the full draw). */
+  holders: [] as Holder[],
+  /** Two hands have drawn it since it was last let go: a hand the headset then loses takes nothing back. */
+  drawn: false,
   pouch: new Vector3(),
+  /** The way the pouch lies, from its left handle to its right one. */
+  axis: new Vector3(1, 0, 0),
   swing: new Vector3(),
   centre: new Vector3(),
   rest: new Vector3(),
@@ -600,12 +636,14 @@ const sling = {
   auto: null as { to: Vector3; t: number } | null,
   ball: new Mesh(blobGeometry, blobMaterial(PALETTE[2], 0.06)),
   halo: new Sprite(haloMaterial(PALETTE[2], 0.45)),
-  bands: [new Strand(new Color("#7df5e6")), new Strand(new Color("#7df5e6"))],
-  dots: new InstancedMesh(new SphereGeometry(0.013, 8, 6), new MeshBasicMaterial({ color: "#eaffff", transparent: true, opacity: 0.7 }), 26),
+  bands: [new Strand(BAND), new Strand(BAND)],
+  cradle: new Strand(BAND),
+  handles: [0, 1].map(() => new Mesh(new SphereGeometry(0.03, 14, 10), new MeshBasicMaterial({ color: BAND }))),
+  dots: new InstancedMesh(new SphereGeometry(0.016, 8, 6), new MeshBasicMaterial({ color: "#eaffff", transparent: true, opacity: 0.7 }), 26),
 };
 sling.ball.frustumCulled = sling.dots.frustumCulled = false;
 sling.dots.count = 0;
-scene.add(sling.ball, sling.halo, sling.dots, sling.bands[0].mesh, sling.bands[1].mesh);
+scene.add(sling.ball, sling.halo, sling.dots, sling.bands[0].mesh, sling.bands[1].mesh, sling.cradle.mesh, ...sling.handles);
 
 function placeSling(): void {
   sling.centre.set(FORK.x, world.stationHeight + FORK.rise, FORK.z);
@@ -613,6 +651,12 @@ function placeSling(): void {
 }
 placeSling();
 sling.pouch.copy(sling.rest);
+
+const handleAt = new Vector3();
+/** Where one of the pouch's two handles is. */
+function handle(side: number): Vector3 {
+  return handleAt.copy(sling.pouch).addScaledVector(sling.axis, side * FORK.grip);
+}
 
 /** The shot the pouch would make from where it is now, help included, or null if the pull is too short. */
 function slingLaunch(): { velocity: Vec3; pull: number } | null {
@@ -638,23 +682,47 @@ function onAction(event: VrInputAction): void {
   const slot = input.slots.find((candidate) => candidate.anchor === event.anchor);
   if (!slot) return;
   if (event.phase === "start") {
-    if (sling.holder || !sling.ready) return;
-    if (event.anchor.getWorldPosition(pinch).distanceTo(sling.pouch) > 0.12) return;
-    sling.holder = slot;
-    sling.action = event.action;
+    if (!sling.ready || sling.holders.length > 1 || sling.holders.some((holder) => holder.slot === slot)) return;
+    event.anchor.getWorldPosition(pinch);
+    // The nearest handle that is still free.
+    let side = 0;
+    let nearest = GRIP_REACH;
+    for (const candidate of [-1, 1]) {
+      if (sling.holders.some((holder) => holder.side === candidate)) continue;
+      const gap = pinch.distanceTo(handle(candidate));
+      if (gap <= nearest) {
+        nearest = gap;
+        side = candidate;
+      }
+    }
+    if (!side) return;
+    sling.holders.push({ slot, action: event.action, side });
+    sling.drawn ||= sling.holders.length > 1;
     sling.auto = null;
-  } else if (sling.holder === slot && sling.action === event.action) {
-    sling.holder = null;
-    // Lost tracking is never a shot: the pouch just springs back.
-    if (!event.cancelled) fire();
+    return;
   }
+  const index = sling.holders.findIndex((holder) => holder.slot === slot && holder.action === event.action);
+  if (index < 0) return;
+  // Lost tracking is never a shot: that hand is off the pouch, and the other one keeps the draw.
+  if (event.cancelled) {
+    sling.holders.splice(index, 1);
+    sling.drawn &&= sling.holders.length > 0;
+    return;
+  }
+  // One hand opening lets the pouch go, with whatever draw it had.
+  sling.holders.length = 0;
+  sling.drawn = false;
+  fire();
 }
 
 function updateSling(dt: number): void {
   placeSling();
-  if (sling.holder) {
-    sling.holder.anchor.getWorldPosition(pinch);
-    sling.pouch.set(...clampPull(asVec(pinch), asVec(sling.centre), SLING.maxPull));
+  const held = pouchBetween(sling.holders.map((holder) => ({ side: holder.side, at: asVec(holder.slot.anchor.getWorldPosition(pinch)) })), FORK.grip);
+  if (held) {
+    // One hand cannot draw the bands: the pouch stops short, and says so by straining.
+    const reach = sling.drawn ? SLING.maxPull : SLING.soloPull;
+    sling.pouch.set(...clampPull(held.centre, asVec(sling.centre), reach));
+    sling.axis.set(...held.axis);
     sling.swing.set(0, 0, 0);
   } else if (sling.auto) {
     sling.auto.t += dt / 0.3;
@@ -669,6 +737,7 @@ function updateSling(dt: number): void {
     sling.swing.addScaledVector(pinch.copy(sling.rest).sub(sling.pouch), 420 * dt).multiplyScalar(Math.exp(-14 * dt));
     sling.pouch.addScaledVector(sling.swing, dt);
   }
+  if (!held) sling.axis.lerp(pinch.set(1, 0, 0), Math.min(1, dt * 12)).normalize();
   if (!sling.ready && (sling.reload -= dt) <= 0) {
     sling.ready = true;
     sling.color = (sling.color + 1) % PALETTE.length;
@@ -681,12 +750,22 @@ function updateSling(dt: number): void {
   sling.ball.scale.setScalar(AMMO);
   sling.halo.position.copy(sling.pouch);
   sling.halo.scale.setScalar(AMMO * 7);
-  for (const side of [0, 1]) {
-    pinch.copy(sling.centre).x += (side ? 1 : -1) * FORK.halfWidth;
-    sling.bands[side].set(pinch, sling.pouch, 0, 0.008, 0.012, 0.0025 + 0.006 * (1 - Math.min(1, pull)));
+  for (const index of [0, 1]) {
+    const side = index ? 1 : -1;
+    const grip = sling.handles[index];
+    grip.position.copy(handle(side));
+    // A handle swells in the hand that holds it; the free one beats while the other is held.
+    const taken = sling.holders.some((holder) => holder.side === side);
+    const wanted = sling.holders.length === 1 && !taken;
+    grip.scale.setScalar(taken ? 1.25 : wanted ? 1.15 + 0.35 * Math.sin(TIME.value * 9) : 1);
+    grip.material.color.copy(wanted ? PALETTE[3] : BAND);
+    pinch.copy(sling.centre).x += side * FORK.halfWidth;
+    sling.bands[index].set(pinch, grip.position, 0, 0.013, 0.017, 0.005 + 0.011 * (1 - Math.min(1, pull)));
   }
+  // The strap the ball sits in, from one handle to the other.
+  sling.cradle.set(sling.handles[0].position, sling.handles[1].position, AMMO * 0.8, 0.014, 0.014, 0.02);
   // Dotted path of the shot while the pouch is pulled.
-  const made = sling.holder || sling.auto ? slingLaunch() : null;
+  const made = sling.holders.length || sling.auto ? slingLaunch() : null;
   sling.dots.count = 0;
   if (made && sling.ready) {
     for (let index = 1; index <= 26; index++) {
@@ -732,7 +811,8 @@ let referenceSpace: "local-floor" | "local" = "local-floor";
 let settle = -1;
 function letGo(): void {
   input.setActive(false);
-  sling.holder = null;
+  sling.holders.length = 0;
+  sling.drawn = false;
 }
 const session = new VrSessionController({
   xr: navigator.xr,
@@ -786,7 +866,7 @@ function update(dt: number, tracking: boolean): void {
   const forward: Vec3 = flat > 0.2 ? [look.x / flat, 0, look.z / flat] : [0, 0, -1];
   if (tracking && settle >= 0 && (settle += dt) > 0.8) {
     // Slime at a comfortable reach whatever the player's height: about 60 cm below the eyes.
-    world.setStationHeight(Math.min(1.2, Math.max(0.6, head.y - 0.6)));
+    world.setStationHeight(benchHeight(head.y));
     settle = -1;
   }
   for (const event of round.update(dt)) onRound(event);
@@ -887,8 +967,8 @@ function throwFromPot(target: Vector3): void {
 }
 
 function slingAt(target: Vector3): void {
-  if (!sling.ready || sling.holder) return;
-  const speeds = [0.2, 0.3, 0.4, 0.5].map((pull) => SLING.minSpeed + SLING.speedPerMetre * (pull - SLING.minPull));
+  if (!sling.ready || sling.holders.length) return;
+  const speeds = [0.25, 0.35, 0.45, 0.55, SLING.maxPull].map((pull) => SLING.minSpeed + SLING.speedPerMetre * (pull - SLING.minPull));
   const velocity = reach(sling.centre, target, speeds);
   const speed = Math.hypot(...velocity);
   const pull = SLING.minPull + (speed - SLING.minSpeed) / SLING.speedPerMetre;
@@ -1006,7 +1086,7 @@ const lab = {
       last: stats.last,
       fps: stats.fps,
       hands: hands.map((hand) => ({ tracked: hand.tracked, color: hand.color, radius: hand.radius, pot: hand.pot, thread: hand.strandPot >= 0, armed: hand.fling.armed })),
-      sling: { ready: sling.ready, held: !!sling.holder, color: sling.color, pull: sling.pouch.distanceTo(sling.centre), path: sling.dots.count },
+      sling: { ready: sling.ready, held: sling.holders.length > 0, hands: sling.holders.length, color: sling.color, pull: sling.pouch.distanceTo(sling.centre), path: sling.dots.count },
       round: {
         phase: round.phase,
         left: round.left,
