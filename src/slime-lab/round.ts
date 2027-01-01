@@ -1,7 +1,8 @@
 /**
  * Slime lab: the marmot round. Who is out of which burrow, for how long, and what a hit is worth.
  * Pure and import-free (Node tests load it directly): no drawing, no sound, no clock of its own.
- * Every choice comes from one seeded generator, so a round can be replayed exactly.
+ * Every choice comes from one seeded generator, so a round can be replayed exactly. A round can
+ * open only some of the burrows and take settings of its own (`RoundSetup`): night.ts says which.
  */
 export interface Burrow {
   /** What a marmot hit here is worth. */
@@ -25,10 +26,19 @@ export interface RoundTuning {
   gap: readonly [number, number];
   /** Shares of the round after which two, then three marmots may be out together. */
   crowd: readonly [number, number];
+  /** Marmots out together at most, whatever the share of the round. */
+  most: number;
   /** A golden marmot: how often, what it is worth, and the share of a normal stay it gets. */
   goldenChance: number;
   goldenPoints: number;
   goldenDwell: number;
+}
+
+/** What one round may change: the burrows marmots come out of, and any of the settings. */
+export interface RoundSetup {
+  /** Open burrows, by index; all of them when absent. An index that is not on the hill is ignored. */
+  readonly open?: readonly number[];
+  readonly tuning?: Partial<RoundTuning>;
 }
 
 export const ROUND: RoundTuning = {
@@ -41,6 +51,7 @@ export const ROUND: RoundTuning = {
   dwell: [3, 1.7],
   gap: [0.7, 0.3],
   crowd: [1 / 3, 3 / 4],
+  most: 3,
   goldenChance: 0.12,
   goldenPoints: 50,
   goldenDwell: 0.6,
@@ -88,8 +99,12 @@ export class MarmotRound {
   /** Marmots that went back down untouched. */
   escaped = 0;
   readonly marmots: Marmot[];
-  readonly tuning: RoundTuning;
+  /** The settings of the round being played: the ones it was built with, and what its setup changed. */
+  tuning: RoundTuning;
+  /** Burrows marmots come out of in this round, by index, in the hill's order. */
+  open: readonly number[];
   private readonly burrows: readonly Burrow[];
+  private readonly base: RoundTuning;
   private random: () => number = Math.random;
   private wait = 0;
   private last = -1;
@@ -97,14 +112,21 @@ export class MarmotRound {
 
   constructor(burrows: readonly Burrow[], tuning: RoundTuning = ROUND) {
     this.burrows = burrows;
-    this.tuning = tuning;
+    this.base = this.tuning = tuning;
+    this.open = burrows.map((_, burrow) => burrow);
     this.marmots = burrows.map(() => ({ phase: "hidden" as MarmotPhase, out: 0, timer: 0, golden: false }));
   }
 
-  /** Begin the countdown. Refused while a round is counting down or being played. */
-  start(seed?: number): boolean {
+  /**
+   * Begin the countdown. Refused while a round is counting down or being played. A `setup` holds
+   * for this round only: the next one starts from every burrow and the first settings again.
+   */
+  start(seed?: number, setup: RoundSetup = {}): boolean {
     if (this.phase === "countdown" || this.phase === "playing") return false;
     this.random = seed === undefined ? Math.random : seeded(seed);
+    this.tuning = setup.tuning ? { ...this.base, ...setup.tuning } : this.base;
+    const asked = setup.open;
+    this.open = this.burrows.flatMap((_, burrow) => (!asked || asked.includes(burrow) ? [burrow] : []));
     this.phase = "countdown";
     this.left = this.tuning.countdown;
     this.score = this.hits = this.escaped = 0;
@@ -214,16 +236,15 @@ export class MarmotRound {
   }
 
   private send(dt: number, events: RoundEvent[]): void {
-    const { crowd, dwell, gap, goldenChance, goldenDwell, rise } = this.tuning;
+    const { crowd, dwell, gap, goldenChance, goldenDwell, most, rise } = this.tuning;
     const progress = this.progress;
     this.wait -= dt;
-    const wanted = progress < crowd[0] ? 1 : progress < crowd[1] ? 2 : 3;
+    const wanted = Math.min(most, progress < crowd[0] ? 1 : progress < crowd[1] ? 2 : 3);
     // No marmot is sent so late that it could not even finish coming out.
     if (this.wait > 0 || this.out >= wanted || this.left < rise + 0.6) return;
-    const free: number[] = [];
-    this.marmots.forEach((marmot, burrow) => {
-      if (marmot.phase === "hidden" && burrow !== this.last) free.push(burrow);
-    });
+    // Not straight back out of the burrow it just used, unless that is the only one open.
+    const alone = this.open.length === 1;
+    const free = this.open.filter((burrow) => this.marmots[burrow].phase === "hidden" && (alone || burrow !== this.last));
     if (!free.length) return;
     const burrow = free[Math.min(free.length - 1, Math.floor(this.random() * free.length))];
     const marmot = this.marmots[burrow];

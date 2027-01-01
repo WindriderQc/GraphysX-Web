@@ -3,8 +3,11 @@
 The first step of a series of small hands-only VR games where the player stands still and plays
 with what is around them. The lab exists to find the look of the slime and to compare two ways of
 throwing it. Since the first headset session had not yet chosen between them, the first game is
-built on both: a timed round of marmots popping out of burrows, started from inside the lab and
-played with either gesture, so the choice can be made in the game it is for.
+built on both: timed rounds of marmots popping out of burrows, started from inside the lab and
+played with either gesture, so the choice can be made in the game it is for. That game is becoming
+"Slime et Marmottes": its design and its building plan are in
+[SLIME_GAME_DESIGN.md](SLIME_GAME_DESIGN.md). The lab now plays the first step of that plan, a
+night of three rounds.
 
 It is a **separate page**, not part of the GraphysX runtime: `slime-lab.html` with its code in
 `src/slime-lab/`, its own three.js renderer and frame loop, on the shared WebXR pieces in
@@ -23,7 +26,7 @@ gong; on the hill, seven burrows; above the slab, a banner.
 | --- | --- |
 | Bare-hand throw | Dip a hand in a pot: slime sticks to it, more for a longer dip. Swing the arm forward; the blob leaves when the hand slows down, as fast as the fastest part of the swing and heading where the hand was going 35 ms before it. No pinch, no button. |
 | Slingshot | A fork as wide as the shoulders, its pouch a strap with a handle at each end, 28 cm apart. Pinch a handle with each hand, draw back (up to 65 cm), open either hand. A dotted line shows the path. One hand alone draws 21 cm and no further: a lob of about 4 m/s that reaches the near burrows only, while the free handle beats. A pull of less than about 7 cm springs back and never fires. A new colour loads after each shot. |
-| Mouse (no headset) | Click throws from each pot in turn, Shift+click or right click uses the slingshot, Space throws a volley, Enter starts a round, R wipes everything. |
+| Mouse (no headset) | Click throws from each pot in turn, Shift+click or right click uses the slingshot, Space throws a volley, Enter stands in for a blob on the gong, R wipes everything. |
 
 Controllers work as a fallback: the grip is the hand, the trigger or the squeeze is the pinch.
 The page has no switch between the two: the headset decides. Put the controllers down and it
@@ -54,27 +57,78 @@ The fork stands low, its pouch at the height of the belly (`FORK` in `field.ts`)
 that the ball at rest never stands between the player's eyes and a marmot, at any burrow, for
 eyes from 1.25 m to 1.85 m.
 
-## The marmot round
+## The night: three rounds up the hill
 
-A blob on the gong starts it: hands only, no menu. Three beats, during which the five discs and
-the gong go down into the hill so that nothing but the slab stands between the player and a
-burrow; then the round (60 s unless the address says otherwise), then the result on the banner for
-ten seconds while the discs come back. A new blob on the gong starts again, even over the result.
+A blob on the gong starts a night: hands only, no menu. A night is three short rounds, each
+opening more of the hill, with a pause between two rounds that only the gong ends. This is step 1
+of the plan in `docs/SLIME_GAME_DESIGN.md`. Nothing new is drawn for it: the hill does not light
+up yet, the moons are words on the banner.
+
+| Round | Burrows open | Marmots out together | A marmot stays | A free place waits | Golden marmot |
+| --- | --- | --- | --- | --- | --- |
+| 1. Le pied | The three near ones (10) | One, then two from the middle of the round | 3.8 s at the start, 3.2 s at the end | 1.8 s, then 1.2 s | About 1 in 17 |
+| 2. Le flanc | Five: near and sides (10, 20) | Two from 40 % of the round, three for its last tenth | 3.4 s, then 2.6 s | 1.4 s, then 0.9 s | About 1 in 8 |
+| 3. La crête | All seven (10, 20, 30) | Two from a third of the round, three from three quarters | 3 s, then 2 s | 1 s, then 0.6 s | 1 in 5 |
+
+Left alone, the three rounds send about 17, 23 and 31 marmots.
 
 | What | How it behaves |
 | --- | --- |
-| Burrows | Three near (about 2.9 m, 10 points), two on the sides of the slab (about 4.9 m, 20 points), two far up the hill (about 7.4 m, 30 points). None behind the slab, for a short or a tall player. |
-| Marmots | One at a time for the first third of the round, two until three quarters, then three. Never twice running from the same burrow. Each stays out about 3 s at the start and 1.7 s at the end. |
+| Length | 45 s a round unless the address says otherwise (`manche`), the same for the three. |
+| The gong | Before a night it starts one. During a round it is down in the hill with the discs. In a pause it starts the next round. After the night it starts another one. |
+| The pause | The discs and the gong come back, the banner says how the round went and which one the gong starts. The slab is there to paint. A full minute without a single throw, at anything, ends the night where it is; every throw gives the minute back. |
+| Glows ("lueurs") | The rounds' points added up: 10, 20 or 30 by burrow, 50 for a golden marmot. The banner shows the night's running total during a round. |
+| Moons | Zero to three for the night, from the share of marmots hit among those that came out and went back down: one from 40 %, two from 60 %, three from 80 %. A share, not a total, so a slow night is worth as much as a fast one. A night cut short is judged on the rounds it played. |
+| The dawn | After the third round, or after the silent minute: glows, moons, "n marmots out of m", and the record. It stays on the banner until the gong is struck again. |
+| Record | The best night on this device, in glows, kept per round length in the browser's storage (`graphysx.slime-lab.night.<seconds>`). The key of the single-round lab (`graphysx.slime-lab.record.<seconds>`) is no longer read. |
+
+Every number above is a proposal to settle in the headset: the 45 s, the minute, the moon
+thresholds (`NIGHT` in `night.ts`) and what each round asks (`CLIMB` in the same file).
+
+The rounds are calmer than the lab's single round was, on purpose. Moons count the share of
+marmots hit, so they depend on how many come out against how fast slime can be thrown, and the
+lab's round sent about 43 marmots in 60 s. `CLIMB` was set against a crude player made of
+arithmetic: one blob at a time, at the marmot that has waited longest, landing 0.8 s later.
+
+| That player | Share hit, by round | Night | Moons, most nights | With the lab's round instead |
+| --- | --- | --- | --- | --- |
+| A blob every 3 s, 60 % on target | 42 %, 30 %, 17 % | 28 % | none | 18 %, none |
+| Every 2 s, 80 % on target | 80 %, 57 %, 35 % | 54 % | one | 32 %, none |
+| Every 1.5 s, 85 % on target | 94 %, 78 %, 55 % | 74 % | two | 50 %, one |
+| Every 1.2 s, 90 % on target | 99 %, 96 %, 71 % | 87 % | three | 64 %, two |
+
+This says the thresholds can be told apart with these rounds. It says nothing about real arms:
+how often a player can dip and throw, and how many blobs land, is only known from the headset.
+The slowest row is the one to watch for a young player: no moon at all, which is what the
+design's gentler night for small players (not built yet) is for.
+
+The night's rules are in `night.ts`, pure and import-free like `round.ts`: which round comes
+next, with which burrows and settings, how long a pause may last, and the sums. It never touches a
+marmot: `main.ts` hands the round it names to `MarmotRound.start` and gives it back the round's
+tally when the time is up. Rows of burrows are read from what a burrow is worth, so `night.ts`
+needs no map of the hill. A seeded night replays the same three rounds
+(`__SLIME_LAB__.seedRounds(7)` in the page: the rounds take seeds 7, 8 and 9). Tests are in
+`test/slime-lab-night.test.mjs`.
+
+## A round
+
+Three beats, during which the five discs and the gong go down into the hill so that nothing but
+the slab stands between the player and a burrow; then the round, then the discs come back.
+
+| What | How it behaves |
+| --- | --- |
+| Burrows | Three near (about 2.9 m, 10 points), two on the sides of the slab (about 4.9 m, 20 points), two far up the hill (about 7.4 m, 30 points). None behind the slab, for a short or a tall player. A round may open only some of them. |
+| Marmots | Never twice running from the same burrow. How many are out together and how long each stays are the round's own settings (the table above); a round that says nothing plays the lab's first rules: one at a time for the first third, two until three quarters, then three, each out about 3 s at the start and 1.7 s at the end, for 60 s. |
 | A hit | The marmot must be at least half out. The blob meets a ball a little wider than the animal (29 cm in radius), so a near miss counts. It takes the slime's colour, keeps a gob where it was hit, sways dizzy for half a second and drops. Points float up from it. |
-| Golden marmot | About one in eight after the first seconds: 50 points wherever it comes out, and it stays only 60 % as long. |
-| A miss | A marmot that goes back down untouched is counted as escaped. Nothing is lost: the result says "n marmots out of m". |
+| Golden marmot | After the first tenth of a round: 50 points wherever it comes out, and it stays only 60 % as long. How often is the round's setting. |
+| A miss | A marmot that goes back down untouched is counted as escaped. Nothing is lost: the banner says "n marmottes sur m". One still out when the time is up is nobody's miss, and is not counted as having come out. |
 | Aim assist | Bare-hand throws are bent toward a marmot that is out, as they are toward a disc; the slingshot gets a smaller share, as before. |
-| Record | Best score on this device, kept per round length in the browser's storage (`graphysx.slime-lab.record.<seconds>`). |
 
 The rules are in `round.ts`: plain data and one seeded generator, no drawing and no clock of its
-own, so a round can be replayed exactly (`__SLIME_LAB__.seedRounds(7)` in the page; tests in
-`test/slime-lab-round.test.mjs`). Its numbers are in `ROUND` at the top of that file. `marmots.ts`
-draws what the round decides and `scoreboard.ts` writes the banner and the floating points.
+own, so a round can be replayed exactly (tests in `test/slime-lab-round.test.mjs`). Its numbers
+are in `ROUND` at the top of that file; `MarmotRound.start` takes a `RoundSetup` for one round:
+the open burrows and any of those numbers. `marmots.ts` draws what the round decides and
+`scoreboard.ts` writes the banner and the floating points.
 Burrow places are `BURROWS` in `field.ts`; a test checks that a whole marmot shows at each of
 them from eye heights of 1.25 m to 1.85 m and from the desktop camera.
 
@@ -85,7 +139,7 @@ them from eye heights of 1.25 m to 1.85 m and from the desktop camera.
 | `aide` | `0`, `0.5` (default), `1` | Aim assist: bends a near miss toward a disc, the gong or a marmot that is out, keeping its speed. The slingshot gets 60 % of it. |
 | `avance` | milliseconds, `0` to `120`, default `35` | How long before the hand's fastest moment a thrown blob takes its direction. The page offers 0 ("tard"), 35 ("tôt") and 70 ("très tôt"). Raise it if throws still land low, lower it if they fly high. |
 | `gain` | number, default `1.3` | Hand speed to launch speed. Raise it if throws fall short. |
-| `manche` | seconds, `10` to `180`, default `60` | Length of a marmot round. The page offers 30, 60 and 90. |
+| `manche` | seconds, `10` to `180`, default `45` | Length of each of the night's three rounds. The page offers 30, 45 and 60. |
 | `profil` | `quality`, `balanced` (default), `economy` | Quest render profile (`src/xr/quest-profile.ts`). |
 
 The small board on the bench shows the last throw (gesture and speed), the frame rate and the
@@ -109,8 +163,8 @@ on the balanced profile, 36 on the fine one and 18 on the light one: up to 110 s
 1,600 triangles each when the pool is full. Drips and the small stains of droplets stay cheap.
 Marmots are two meshes each (a vertex-coloured body and the eyes), all seven burrows two meshes
 in total, and at most three marmots are drawn at once.
-`field.ts`, `gesture.ts` and `round.ts` are plain maths with no imports, tested in
-`test/slime-lab.test.mjs` and `test/slime-lab-round.test.mjs`.
+`field.ts`, `gesture.ts`, `round.ts` and `night.ts` are plain maths with no imports, tested in
+`test/slime-lab.test.mjs`, `test/slime-lab-round.test.mjs` and `test/slime-lab-night.test.mjs`.
 The hill is written twice, in `field.ts` and in `GROUND_GLSL` (`shaders.ts`): change both.
 
 ## What is checked, and what is not
@@ -122,11 +176,16 @@ blob kept through lost tracking; then the slingshot: a grip away from the handle
 one hand draws a short way and lobs, two hands draw it fully and the shot is more than twice as
 fast, a hand lost for a blink keeps its grip, one lost for good is off the pouch without a shot
 and the draw stays, a twitch fires nothing. Then one seeded
-round, stepped frame by frame: a blob on the gong, the countdown, the discs going down, a marmot
-hit by a throw and another by the slingshot, an escape, three marmots out together, the result,
-the record kept, the discs back. Its captures are in `output/smoke/slime-lab-*.png`; it waits for
-a live WebGL context before each one, because a headless browser can lose and restore the context
-just after load (the page recovers).
+night, stepped frame by frame: a blob on the gong, the countdown, the discs going down, a first
+round on the three near burrows with a marmot hit by a throw and another by the slingshot, an
+escape, never three marmots out; the pause with its banner, a blob on the slab that keeps it
+waiting past the minute, the gong for the second round on five burrows, the keyboard stand-in for
+the third on all seven with three marmots out together; the dawn with glows added up, moons worked
+out again by the smoke, the record kept; then a second night where nothing is thrown, ended by the
+silent minute, which leaves the record alone. Its captures are in `output/smoke/slime-lab-*.png`
+(`slime-lab-pause.png`, `slime-lab-night.png` and `slime-lab-night-banner.png` for the night's
+banners); it waits for a live WebGL context before each one, because a headless browser can lose
+and restore the context just after load (the page recovers).
 
 **Not checked anywhere but in the headset:** how the throw feels, whether the release moment
 matches a real arm, how Quest hand tracking copes with a fast swing (hands often leave the
@@ -136,7 +195,10 @@ tracked, whether the raised splats read as thick in stereo, and what they cost i
 hundred of them are down. For the round:
 whether the pace can be played at all with real arms (the smoke's throws are aimed by arithmetic
 and leave the instant a marmot shows), whether the far burrows are in reach, and whether the
-banner sits where the eyes want it.
+banner sits where the eyes want it. For the night: the rhythm of three rounds in a row, how tired
+the arms are by the third, whether 45 s and a one-minute pause are the right lengths, whether the
+moon thresholds are fair for real throws, and whether three lines of result can be read on the
+banner from where the player stands.
 
 ## What the first headset session said (2027-01-01)
 
@@ -152,9 +214,11 @@ slingshot was too small and should be drawn with both hands; splats looked far t
    `?aide=0` and `?aide=1`.
 3. Ten shots with the slingshot at the same targets, both hands. Do the hands stay on the handles
    through the draw? Is the pouch at a good height?
-4. Strike the gong and play a round with each gesture (`?manche=30` for a short one). Which of
-   the two would you want for it? Do marmots leave too soon, or wait too long? Are the far ones
-   (30 points) in reach?
+4. Strike the gong and play a whole night, once with each gesture ("30 s" on the page for a
+   short one). Which of the two would you want for it? Do marmots leave too soon, or wait too
+   long? Are the far ones (30 points) in reach on the third round? Are the arms tired before it?
+   Does the pause leave the time to breathe, and is its banner read at a glance? At the dawn, can
+   the three lines be read, and do the moons match how the night felt?
 5. Read the board: frames per second while slime is flying and after about fifty splats. If it
    drops, compare "légère" under Image.
 6. Look at a splat from the side, on the ground near you and on the slab. Thick, or still a

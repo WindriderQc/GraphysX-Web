@@ -1,8 +1,9 @@
 /**
  * Slime lab: a standing spot on a night hill, two pots of glowing slime and a slingshot, things to
  * paint. This page exists to find the look of the slime and to compare two ways of launching it
- * with bare hands. A blob on the gong starts a timed round of marmots (round.ts), played with
- * either gesture, so the two can be compared in the game they are meant for.
+ * with bare hands. A blob on the gong starts a night (night.ts): three timed rounds of marmots
+ * (round.ts) up the hill, each started from the gong, played with either gesture, so the two can be
+ * compared in the game they are meant for.
  *
  * - Hand throw: dip a hand in a pot and it comes out with a blob stuck to it. The blob leaves by
  *   itself on a fast swing (gesture.ts, FlingDetector): no pinch to release.
@@ -42,7 +43,8 @@ import {
   FIT_WINDOW, FLING, FlingDetector, PoseTrail, SLING, aimDirection, assistAim, clampPull, flightPoint, pouchBetween, slingshotLaunch, type Vec3,
 } from "./gesture";
 import { Marmots } from "./marmots";
-import { MarmotRound, ROUND, type RoundEvent } from "./round";
+import { NIGHT, Night, nightStages } from "./night";
+import { MarmotRound, type RoundEvent } from "./round";
 import { Scoreboard } from "./scoreboard";
 import {
   DECAL_FREE, DECAL_ON_DISC, DECAL_ON_GROUND, DECAL_ON_WALL, PALETTE, TIME, blobMaterial, dripMaterial, haloMaterial, splatMaterial,
@@ -66,8 +68,8 @@ const tuning = {
    * milliseconds). 0 is the fastest moment itself: the hand is by then into its follow-through.
    */
   lead: setting("avance", FLING.lead * 1000, 0, 120) / 1000,
-  /** Length of a marmot round, seconds. */
-  round: Math.round(setting("manche", ROUND.seconds, 10, 180)),
+  /** Length of each of a night's rounds, seconds. */
+  round: Math.round(setting("manche", NIGHT.seconds, 10, 180)),
 };
 /** Half-angle within which a throw is bent toward a target, degrees. */
 const cone = (): number => 6 + 12 * tuning.assist;
@@ -95,7 +97,8 @@ function seatCamera(): void {
 seatCamera();
 
 const world = buildWorld(scene);
-const round = new MarmotRound(BURROWS, { ...ROUND, seconds: tuning.round });
+const round = new MarmotRound(BURROWS);
+const night = new Night(nightStages(BURROWS, tuning.round));
 const marmots = new Marmots();
 scene.add(marmots.group);
 const audio = new SlimeAudio();
@@ -251,9 +254,9 @@ function stick(pool: DecalPool, hit: SurfaceHit, travel: Vector3, body: number, 
   }
 }
 
-// ---------------------------------------------------------------- the marmot round
-/** Best score on this device, kept per round length: a 90 s round does not beat a 30 s one. */
-const RECORD_KEY = `graphysx.slime-lab.record.${tuning.round}`;
+// ---------------------------------------------------------------- the night and its rounds
+/** Best night on this device, in glows, kept per round length: 60 s rounds do not beat 30 s ones. */
+const RECORD_KEY = `graphysx.slime-lab.night.${tuning.round}`;
 function storedRecord(): number {
   try {
     const value = Number(window.localStorage.getItem(RECORD_KEY));
@@ -265,12 +268,37 @@ function storedRecord(): number {
 /** `tucked`: 0 with the discs and the gong standing, 1 with them down in the hill for a round. */
 const game = { record: storedRecord(), fresh: false, tucked: 0, seed: undefined as number | undefined };
 
-/** The gong was struck, or its stand-in was pressed: a round starts unless one is being played. */
-function startRound(): boolean {
+/**
+ * The gong was struck, or its stand-in was pressed: the night's next round starts, or a new night,
+ * unless a round is being played.
+ */
+function strikeGong(): boolean {
   audio.gong(world.gong.centre);
-  if (!round.start(game.seed)) return false;
-  game.fresh = false;
+  const stage = night.strike();
+  if (!stage) return false;
+  if (night.stage === 0) game.fresh = false;
+  // A seeded night replays the same three rounds, each with marmots of its own.
+  round.start(game.seed === undefined ? undefined : game.seed + night.stage, stage);
   return true;
+}
+
+/** The night is over: its glows against the best night kept on this device. */
+function closeNight(): void {
+  if (night.glows <= game.record) return;
+  game.record = night.glows;
+  game.fresh = true;
+  try {
+    window.localStorage.setItem(RECORD_KEY, String(game.record));
+  } catch {
+    // A browser that keeps nothing still plays: the record lasts as long as the page.
+  }
+}
+
+/** A blob left a hand, the slingshot or the mouse. */
+function threw(how: string, speed: number): void {
+  stats.thrown++;
+  stats.last = `${how} · ${speed.toFixed(1)} m/s`;
+  night.threw();
 }
 
 const creature = new Vector3();
@@ -280,14 +308,7 @@ function onRound(event: RoundEvent): void {
   else if (event.type === "pop") audio.pop(marmots.centre(event.burrow, creature), event.golden);
   else if (event.type === "end") {
     audio.fanfare(hud);
-    if (event.score <= game.record) return;
-    game.record = event.score;
-    game.fresh = true;
-    try {
-      window.localStorage.setItem(RECORD_KEY, String(event.score));
-    } catch {
-      // A browser that keeps nothing still plays: the record lasts as long as the page.
-    }
+    if (night.finish(round)) closeNight();
   }
 }
 
@@ -325,7 +346,7 @@ function impact(shot: Shot, hit: SurfaceHit): void {
   if (hit.target >= 0) {
     discs[hit.target].kick(travel, Math.min(4, speed * 0.35) * (shot.radius / 0.05));
     if (hit.target < world.targets.length) stats.hits++;
-    else startRound();
+    else strikeGong();
   }
   audio.splat(hit.point, shot.radius);
   stats.splats++;
@@ -492,8 +513,7 @@ function release(hand: Hand, velocity: Vec3): void {
   launch.set(...assisted(leftAt, thrown));
   shots.spawn(hand.color, hand.radius, leftAt, launch);
   audio.fling(leftAt, launch.length());
-  stats.thrown++;
-  stats.last = `main · ${launch.length().toFixed(1)} m/s`;
+  threw("main", launch.length());
   hand.dripsLeft = 4;
   hand.dripIn = 0.12;
   dropBlob(hand);
@@ -670,8 +690,7 @@ function fire(): void {
   launch.set(...made.velocity);
   shots.spawn(sling.color, AMMO, sling.pouch, launch);
   audio.twang(sling.pouch, made.pull / SLING.maxPull);
-  stats.thrown++;
-  stats.last = `lance-pierre · ${launch.length().toFixed(1)} m/s`;
+  threw("lance-pierre", launch.length());
   sling.swing.copy(launch).normalize().multiplyScalar(5);
   sling.ready = false;
   sling.reload = 0.5;
@@ -870,6 +889,8 @@ function update(dt: number, tracking: boolean): void {
     settle = -1;
   }
   for (const event of round.update(dt)) onRound(event);
+  // Between two rounds the night waits for the gong, and ends by itself if nothing is thrown.
+  if (night.update(dt)) closeNight();
   // A round clears the field: the discs and the gong go down into the hill, and come back after it.
   const clear = round.phase === "countdown" || round.phase === "playing";
   game.tucked = Math.min(1, Math.max(0, game.tucked + (clear ? dt : -dt) / 0.7));
@@ -886,7 +907,7 @@ function update(dt: number, tracking: boolean): void {
   specks.update();
   drips.update();
   // Last, so the banner says what this frame's blobs did.
-  scoreboard.show(round, game.record, game.fresh);
+  scoreboard.show(round, night, game.record, game.fresh);
   scoreboard.update(dt);
   audio.listener(head, look);
   frames++;
@@ -962,8 +983,7 @@ function throwFromPot(target: Vector3): void {
   shots.spawn(pot.color, 0.05, from, launch);
   pot.ripple(0, 0, 0.007);
   audio.fling(from, launch.length());
-  stats.thrown++;
-  stats.last = `souris · ${launch.length().toFixed(1)} m/s`;
+  threw("souris", launch.length());
 }
 
 function slingAt(target: Vector3): void {
@@ -987,7 +1007,7 @@ canvas.addEventListener("pointerdown", (event) => {
 window.addEventListener("keydown", (event) => {
   if (renderer.xr.isPresenting || event.repeat) return;
   if (event.code === "KeyR") clearSlime();
-  if (event.code === "Enter") startRound();
+  if (event.code === "Enter") strikeGong();
   if (event.code === "Space") {
     event.preventDefault();
     audio.unlock();
@@ -1054,9 +1074,10 @@ const lab = {
   },
   clear: clearSlime,
   round,
-  /** Start a round as the gong would. */
-  startRound,
-  /** Rounds started from now on replay the same marmots; no argument gives chance back its say. */
+  night,
+  /** What a blob on the gong does: the night's next round, or a new night. */
+  strikeGong,
+  /** Nights started from now on replay the same marmots; no argument gives chance back its say. */
   seedRounds(seed?: number): void {
     game.seed = seed;
   },
@@ -1093,13 +1114,31 @@ const lab = {
         score: round.score,
         hits: round.hits,
         escaped: round.escaped,
-        record: game.record,
+        /** Burrows open in this round, by index. */
+        open: [...round.open],
         /** True while the discs and the gong are down in the hill. */
         fieldClear: game.tucked > 0.5,
         banner: scoreboard.text,
         floating: scoreboard.floating,
         /** Marmots out of their burrow, by burrow index. */
         out: round.marmots.flatMap((marmot, burrow) => (marmot.phase === "hidden" ? [] : [{ burrow, phase: marmot.phase, golden: marmot.golden, hittable: round.hittable(burrow) }])),
+      },
+      night: {
+        phase: night.phase,
+        /** Index of the round being played or just played, and its name. */
+        stage: night.stage,
+        name: night.current.name,
+        /** Glows, marmots hit and marmots that came out, over the rounds finished this night. */
+        glows: night.glows,
+        hits: night.hits,
+        out: night.out,
+        moons: night.moons,
+        short: night.short,
+        /** Seconds of the pause gone by without a throw. */
+        quiet: night.quiet,
+        /** Best night on this device, in glows, and whether this night has just beaten it. */
+        record: game.record,
+        fresh: game.fresh,
       },
       axes: "metres, +x right, +y up, -z forward, player at the origin",
     };

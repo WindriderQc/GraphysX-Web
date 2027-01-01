@@ -160,6 +160,90 @@ test("a marmot takes longer to leave at the start of a round than at its end", (
   assert.ok(early > 2.5 && late < 2.1 && late > 1.3, `out for ${early.toFixed(2)} s early, ${late.toFixed(2)} s late`);
 });
 
+test("a round can open only some of the burrows, for that round alone", () => {
+  const round = new MarmotRound(BURROWS);
+  assert.deepEqual(round.open, [0, 1, 2, 3, 4, 5, 6], "every burrow is open until a round says otherwise");
+  // Out of order, twice, and with burrows that are not on the hill: the hill's own order is kept.
+  assert.equal(round.start(7, { open: [2, 0, 1, 1, 9, -1] }), true);
+  assert.deepEqual(round.open, [0, 1, 2]);
+  run(round, ROUND.countdown + STEP);
+  const used = new Set();
+  let last = -1;
+  run(round, ROUND.seconds - 1, (events) => {
+    for (const event of events) {
+      if (event.type !== "pop") continue;
+      used.add(event.burrow);
+      assert.notEqual(event.burrow, last, "still never twice running from the same burrow");
+      last = event.burrow;
+    }
+    for (const closed of [3, 4, 5, 6]) {
+      assert.equal(round.marmots[closed].phase, "hidden", `burrow ${closed} is closed`);
+      assert.equal(round.hit(closed), 0);
+    }
+  });
+  assert.deepEqual([...used].sort(), [0, 1, 2], "marmots came out of each open burrow and of no other");
+  assert.ok(round.escaped > 10, `three burrows are enough for a full round: ${round.escaped} marmots`);
+
+  run(round, 1 + STEP);
+  assert.equal(round.start(7), true);
+  assert.deepEqual(round.open, [0, 1, 2, 3, 4, 5, 6], "the next round opens every burrow again");
+});
+
+test("a single open burrow keeps sending marmots, and none open sends nobody", () => {
+  const alone = new MarmotRound(BURROWS);
+  alone.start(3, { open: [4], tuning: { seconds: 20 } });
+  const pops = [];
+  run(alone, ROUND.countdown + 20, (events) => pops.push(...events.filter((event) => event.type === "pop").map((event) => event.burrow)));
+  assert.ok(pops.length >= 4 && pops.every((burrow) => burrow === 4), `one burrow, used again and again: ${pops}`);
+
+  const nobody = new MarmotRound(BURROWS);
+  nobody.start(3, { open: [], tuning: { seconds: 10 } });
+  let sent = 0;
+  run(nobody, ROUND.countdown + 10 + STEP, (events) => { sent += events.filter((event) => event.type === "pop").length; });
+  assert.deepEqual([sent, nobody.phase, nobody.escaped], [0, "results", 0]);
+});
+
+test("a round takes its own length, crowd, stay and golden share, and gives them back", () => {
+  const calm = { seconds: 20, most: 2, crowd: [0.5, 1], dwell: [3.4, 2.6], goldenChance: 0 };
+  const round = new MarmotRound(BURROWS);
+  round.start(5, { tuning: calm });
+  assert.deepEqual([round.tuning.seconds, round.tuning.most, round.tuning.stun], [20, 2, ROUND.stun], "what the setup names changes, the rest stays");
+  run(round, ROUND.countdown + STEP);
+  assert.equal(round.phase, "playing");
+  const most = [0, 0];
+  const stays = [];
+  let golden = 0;
+  let ended = -1;
+  run(round, 20 + STEP, (events, at) => {
+    if (round.phase === "playing") most[round.progress < 0.5 ? 0 : 1] = Math.max(most[round.progress < 0.5 ? 0 : 1], round.out);
+    for (const event of events) {
+      if (event.type === "end") ended = at;
+      if (event.type !== "pop") continue;
+      golden += Number(event.golden);
+      stays.push(round.marmots[event.burrow].timer);
+    }
+  });
+  assert.ok(ended > 19.9 && ended < 20.1, `it lasted its own twenty seconds: ${ended.toFixed(2)}`);
+  assert.deepEqual(most, [1, 2], "one marmot for the first half, then two, never three");
+  assert.equal(golden, 0, "no golden marmot when the round wants none");
+  const mean = stays.reduce((sum, stay) => sum + stay, 0) / stays.length;
+  assert.ok(mean > 2.5 && Math.min(...stays) > 2.6 * 0.85 - 1e-9, `marmots stay longer: ${mean.toFixed(2)} s on average`);
+
+  // The other way round: a round where every marmot after the first seconds is golden.
+  run(round, 1);
+  round.start(5, { tuning: { goldenChance: 1 } });
+  run(round, ROUND.countdown + STEP);
+  const late = [];
+  run(round, ROUND.seconds - 1, (events) => {
+    for (const event of events) if (event.type === "pop" && round.progress > 0.1) late.push(event.golden);
+  });
+  assert.ok(late.length > 10 && late.every(Boolean), "every marmot is golden when the round says so");
+
+  run(round, 2);
+  round.start(5);
+  assert.equal(round.tuning, ROUND, "a round without a setup plays with the first settings again");
+});
+
 test("a blob meets a ball where its path enters it", () => {
   const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
   near(sphereEntry([0, 0, 2], [0, 0, -2], [0, 0, 0], 1), 0.25);
