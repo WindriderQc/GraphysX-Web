@@ -288,6 +288,19 @@ neuf groupes de matériaux, ainsi que les images wood.jpg et Slide3.png du terra
 Le modèle visible de l’ascenseur suit son déplacement physique.
 [Sources, adaptations et reproduction](STOCKROOM_SCENES_REVIVAL.md).
 
+## Impact · La table Alien
+
+[Les tours](https://graphysx.specialblend.ca/?app=impact&table=towers) gardent
+les deux piles de l’accueil ArduinoGUI. Éjecte six pièces en une minute.
+[Les bandes](https://graphysx.specialblend.ca/?app=impact&table=banks)
+ajoutent deux rebords et demandent dix sorties en une minute. Sur
+[Le pont](https://graphysx.specialblend.ca/?app=impact&table=bridge), vise
+douze sorties en 75 secondes. Une chute de la bille termine la manche.
+
+Ces [défis Web](REVIVAL_AND_UX.md#impact) ont chacun leur record local.
+Les flèches dirigent la bille et Espace déclenche le choc. Le mode Test
+du Studio rejoue la copie modifiée sans inscrire de record.
+
 ## Duels du garage
 
 Sur [l’ovale](https://graphysx.specialblend.ca/?app=impreza&world=oval&mode=duel),

@@ -488,7 +488,8 @@
         "Newton can spin witnesses now retain the full rotation basis. Rapier applies the limited angular displacement to the tagged cylinder pose when its rotation is reduced. Free-spin pose RMS drops from 43.88 to 0.073 degrees. Six fast strikes reduce mean pose orientation RMS from 52.94 to 37.04 degrees and mean position RMS from 0.643 to 0.436. The recorded and immediate game laps retain their gate and contact results.",
         "Level 3 detailed Newton witnesses record six coupled tests and four native-pose course windows. The kinetic ramp now covers established, simultaneously supported and sliding ball/can pairs with the same authored partner friction. The immediate complete-board race gains 36 to 148 active contact ticks and 32 to 146 loaded supported ticks; Newton has 181 and 143 before the final crossing. The 1626-pick replay gains 123 to 127 contact ticks and 36 to 40 matches for can 8. All reload histories complete.",
         "Impulse-weighted can slip improves the twelve-drop height RMS from 0.290 to 0.241. The Suzanne five-second drop reduces sampled position RMS from 1.218 to 0.193, while angular velocity RMS grows from 3.427 to 3.758.",
-        "Both Suzanne compositions and the Scene3D orbital editor now use the pinned StockRoom grayscale-derived cloud alpha texture. The source positions, tilt and static scene behavior remain the same."
+        "Both Suzanne compositions and the Scene3D orbital editor now use the pinned StockRoom grayscale-derived cloud alpha texture. The source positions, tilt and static scene behavior remain the same.",
+        "Impact (?app=impact) reuses the ArduinoGUI intro cylinder families in three separate Web challenges. Only Towers retains the original poses. The driver, table borders, goals, times and records are Web designs."
       ],
       "remaining": [
         "The ArduinoGUI welcome adapts shader sampling, lighting, contact dynamics and mobile framing. The Math C# camera toggle remains open.",
@@ -544,7 +545,9 @@
         "scripts/probe-suzanne-extremes.mjs",
         "scripts/smoke-suzanne-contacts.mjs",
         "test/native-gameplay-composition.test.mjs",
-        "scripts/vendor-scene3d-assets.mjs"
+        "scripts/vendor-scene3d-assets.mjs",
+        "scripts/smoke-impact.mjs",
+        "test/impact.test.mjs"
       ],
       "documentation": "docs/NATIVE_GAMEPLAY_REVIVAL.md",
       "hostEvidence": "public/assets/ports/scene3d-finish.json"
