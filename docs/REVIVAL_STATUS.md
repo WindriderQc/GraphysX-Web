@@ -5,6 +5,15 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Mondes XML et ObjectLibrary · 31 décembre 2026
+
+Le Studio reprend le relevé des positions de `SceneBuilder.cpp`. Les
+19 enregistrements de MyWorld, MyWorld Copy et TestWorld et les 61 de la
+grille ObjectLibrary peuvent être exportés et relus dans leurs formats.
+Chaque transfert est annulable. Les trois lignes Bushx1 conservent leurs
+positions indépendantes. Les deux modèles de bâtiment et bush1.X restent
+à retrouver. [Commandes et sources](XML_WORLDS_REVIVAL.md)
+
 ## FlightX · départ depuis CubX du 30 décembre 2026
 
 Le soleil de l’accueil Atmel ouvre directement le vol du biplan dans le

@@ -1,13 +1,16 @@
 import library from "./content/object-library-placements.json";
 import recovery from "./content/object-library-recovered.json";
-import { sourceRecordTags, xmlPrimitive } from "./archive-xml-worlds-scene";
+import { DOMINUS_WORLD_ID, sourceRecordTags, xmlPrimitive, type XmlPositionDocument } from "./archive-xml-worlds-scene";
 import { modelMaterialSlotId } from "./agent-world-model-materials";
 export const libraryEntries = library.entries;
 import { GRAPHYSX_AGENT_WORLD_ASSET_CATALOG } from "./agent-world-asset-catalog";
 import type { AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 
 export const DOMINUS_SOURCE_URL = "/assets/ports/archive-dominus.json";
-export const DOMINUS_WORLD_ID = "archive-dominus";
+export { DOMINUS_WORLD_ID };
+export const objectLibraryDocument: XmlPositionDocument = {
+  id: "object-library", label: "ObjectLibrary", sourceXmlBase64: library.sourceXmlBase64, objects: library.entries,
+};
 export type DominusModel = { id: string; name: string; family: string; url: string; source: string; sourceSha256: string; recovery: string; colorKey: boolean; bounds: { min: number[]; max: number[]; size: number[] }; vertices: number; triangles: number };
 export type DominusSource = { schema: string; models: DominusModel[]; textures: { url: string; runtimeColorKey: string | null }[]; portPlacements: { name: string; position: number[]; rotation: number[]; scale: number[] }[]; evidence: { faithful: string[]; adapted: string[]; unestablished: string[] } };
 export type DominusView = "source" | "models" | "library" | "variants";

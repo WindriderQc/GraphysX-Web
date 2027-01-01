@@ -187,6 +187,11 @@ Source presence, porting, browser qualification and deployment remain separate e
 
 ### ObjectLibrary
 
+**Studio → Fichier → Exporter les positions XML** écrit les 61 pivots dans
+la grille originale. **Relire les positions XML** applique une modification
+annulable à la grille, y compris aux emplacements vides. La galerie
+d’inspection de 65 modèles reste indépendante. [Transfert des positions](XML_WORLDS_REVIVAL.md#enregistrer-les-positions-dune-composition)
+
 `scripts/vendor-object-library.mjs --archive=PATH --check` reads the pinned
 `Archive/bckup/BallZ2015.bckup/Media/ObjectLibrary.xml` action table and compares
 every field with `src/content/object-library-catalog.json`. The compact placement

@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-12-30. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2026-12-31. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -649,13 +649,13 @@ Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), 
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 145 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les quatre enregistrements et leurs poses sont conservés dans un monde v2. La table XML rend l’avion détaillé et le cylindre ; le dispatch C++ conservé rend aussi les deux vrais Suzanne X avec chemins rétablis. Les deux lectures restent accessibles et voyagent dans le même document Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les quatre enregistrements et leurs poses sont conservés dans un monde v2. La table XML rend l’avion détaillé et le cylindre ; le dispatch C++ conservé rend aussi les deux vrais Suzanne X avec chemins rétablis. Les deux lectures restent accessibles et voyagent dans le même document Studio. Le Studio exporte et relit les positions du XML avec annulation et rétablissement.
 
 - Archives → Mondes XML → MyWorld → Ouvrir dans le Studio — [?app=xml-worlds&world=myworld](https://graphysx.specialblend.ca/?app=xml-worlds&world=myworld) ; [branchement](../src/main.ts).
 
 À poursuivre : Établir la version exacte du chargeur associée au XML et le contexte physique d’origine. Suzanne garde sa conversion X compacte ; caméra, lumière et normales d’inspection sont adaptées.
 
-Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds-v2.json](../public/assets/ports/archive-xml-worlds-v2.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json), [src/ballz-xml-worlds-environment.ts](../src/ballz-xml-worlds-environment.ts).
+Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds-v2.json](../public/assets/ports/archive-xml-worlds-v2.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json), [src/ballz-xml-worlds-environment.ts](../src/ballz-xml-worlds-environment.ts), [src/platform-editor.ts](../src/platform-editor.ts), [src/studio-simple.ts](../src/studio-simple.ts).
 
 Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test.mjs), [smoke-xml-worlds.mjs](../scripts/smoke-xml-worlds.mjs), [smoke-xml-worlds-lifecycle.mjs](../scripts/smoke-xml-worlds-lifecycle.mjs).
 
@@ -664,13 +664,13 @@ Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 146 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les sept enregistrements du document distinct sont conservés : quatre primitives, AirplaneLP et Level2 sont visibles avec leurs unités, pivots et matériaux sources. ArcheChinois reste une référence vide conservée dans le Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les sept enregistrements du document distinct sont conservés : quatre primitives, AirplaneLP et Level2 sont visibles avec leurs unités, pivots et matériaux sources. ArcheChinois reste une référence vide conservée dans le Studio. Le Studio exporte et relit les positions du XML avec annulation et rétablissement.
 
 - Archives → Mondes XML → MyWorld Copy → Ouvrir dans le Studio — [?app=xml-worlds&world=myworld-copy](https://graphysx.specialblend.ca/?app=xml-worlds&world=myworld-copy) ; [branchement](../src/main.ts).
 
 À poursuivre : ArcheChinois.TVM demeure sans correspondance dans les index et révisions inspectés. Le contexte physique natif reste à établir.
 
-Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds-v2.json](../public/assets/ports/archive-xml-worlds-v2.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/xml-myworld-copy-scene.json](../src/content/xml-myworld-copy-scene.json), [src/xml-scene-environment.ts](../src/xml-scene-environment.ts).
+Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds-v2.json](../public/assets/ports/archive-xml-worlds-v2.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/xml-myworld-copy-scene.json](../src/content/xml-myworld-copy-scene.json), [src/xml-scene-environment.ts](../src/xml-scene-environment.ts), [src/platform-editor.ts](../src/platform-editor.ts), [src/studio-simple.ts](../src/studio-simple.ts).
 
 Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test.mjs), [smoke-xml-worlds.mjs](../scripts/smoke-xml-worlds.mjs), [smoke-xml-worlds-lifecycle.mjs](../scripts/smoke-xml-worlds-lifecycle.mjs).
 
@@ -679,13 +679,13 @@ Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 147 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les huit enregistrements sont conservés dans un monde v2. Quatre primitives et AirplaneLP sont visibles dans la vue source. Les deux entrées de type 13 gardent leur cible Bushx1. La vue facultative Buisson du Dominus utilise les trois poses dans le Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les huit enregistrements sont conservés dans un monde v2. Quatre primitives et AirplaneLP sont visibles dans la vue source. Les deux entrées de type 13 gardent leur cible Bushx1. La vue facultative Buisson du Dominus utilise les trois poses dans le Studio. Le Studio exporte et relit les positions du XML avec annulation et rétablissement.
 
 - Archives → Mondes XML → TestWorld → Ouvrir dans le Studio — [?app=xml-worlds&world=testworld](https://graphysx.specialblend.ca/?app=xml-worlds&world=testworld) ; [branchement](../src/main.ts).
 
 À poursuivre : bush1.X manque à l’entrée Bushx1 et à ses deux copies. Les champs du XML source et le contexte physique encore indéterminé restent documentés.
 
-Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds-v2.json](../public/assets/ports/archive-xml-worlds-v2.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json).
+Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds-v2.json](../public/assets/ports/archive-xml-worlds-v2.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json), [src/platform-editor.ts](../src/platform-editor.ts), [src/studio-simple.ts](../src/studio-simple.ts).
 
 Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test.mjs), [smoke-xml-worlds.mjs](../scripts/smoke-xml-worlds.mjs), [smoke-xml-worlds-lifecycle.mjs](../scripts/smoke-xml-worlds-lifecycle.mjs).
 
@@ -694,13 +694,13 @@ Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 148 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les 61 entrées originales passent dans le Studio, dont les 28 placements partagés avec le port. La lampe TVM retrouvée porte ses 1 875 sommets, 3 567 triangles et cinq matériaux. La vue Bibliothèque montre 49 objets sources. Avec variantes, MainBoard 3DS (16 135 sommets, deux textures), l’étude fountain 3DS, valve_handle.obj (572 triangles et trois cartes TGA converties sans perte) et sept placements végétaux Dominus portent à 59 les emplacements visibles. Les pivots, actions, matières, licences et chemins du XML demeurent conservés.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les 61 entrées originales passent dans le Studio, dont les 28 placements partagés avec le port. La lampe TVM retrouvée porte ses 1 875 sommets, 3 567 triangles et cinq matériaux. La vue Bibliothèque montre 49 objets sources. Avec variantes, MainBoard 3DS (16 135 sommets, deux textures), l’étude fountain 3DS, valve_handle.obj (572 triangles et trois cartes TGA converties sans perte) et sept placements végétaux Dominus portent à 59 les emplacements visibles. Les pivots, actions, matières, licences et chemins du XML demeurent conservés. Le Studio exporte et relit les positions du XML avec annulation et rétablissement.
 
 - Archives → Dominus → Bibliothèque — [?app=dominus](https://graphysx.specialblend.ca/?app=dominus) ; [branchement](../src/main.ts).
 
-À poursuivre : Les fichiers exacts de douze références restent non établis. Dix ont une variante archivée identifiée. Les seuls pivots encore vides dans les deux vues sont ArcheChinois et SpaceControlTower. Retrouver les exports TVM/X exacts et une composition indépendante de la grille.
+À poursuivre : Les fichiers exacts de douze références restent non établis. Dix ont une variante archivée identifiée. Les seuls pivots encore vides dans les deux vues sont ArcheChinois et SpaceControlTower. Retrouver les exports TVM/X exacts et une composition indépendante de la grille. Les douze entrées concernées sont valve_handle, Fontaine, ArcheChinois, SpaceControlTower, MainBoard, Bushx1, Bushx1_1, Bushx1_2, Bushx2, Bushx3, Bushx4 et green01.
 
-Implémentation / données : [src/archive-dominus-scene.ts](../src/archive-dominus-scene.ts), [src/content/object-library-catalog.json](../src/content/object-library-catalog.json), [src/content/object-library-placements.json](../src/content/object-library-placements.json), [scripts/vendor-object-library.mjs](../scripts/vendor-object-library.mjs), [src/content/object-library-recovered.json](../src/content/object-library-recovered.json), [scripts/vendor-object-library-recovery.mjs](../scripts/vendor-object-library-recovery.mjs), [docs/REVIVAL_AND_UX.md](../docs/REVIVAL_AND_UX.md).
+Implémentation / données : [src/archive-dominus-scene.ts](../src/archive-dominus-scene.ts), [src/content/object-library-catalog.json](../src/content/object-library-catalog.json), [src/content/object-library-placements.json](../src/content/object-library-placements.json), [scripts/vendor-object-library.mjs](../scripts/vendor-object-library.mjs), [src/content/object-library-recovered.json](../src/content/object-library-recovered.json), [scripts/vendor-object-library-recovery.mjs](../scripts/vendor-object-library-recovery.mjs), [docs/REVIVAL_AND_UX.md](../docs/REVIVAL_AND_UX.md), [src/platform-editor.ts](../src/platform-editor.ts), [src/studio-simple.ts](../src/studio-simple.ts).
 
 Contrôles liés : [smoke-revival-dominus.mjs](../scripts/smoke-revival-dominus.mjs), [archive-revivals.test.mjs](../test/archive-revivals.test.mjs), [vendor-object-library-recovery.mjs](../scripts/vendor-object-library-recovery.mjs).
 
