@@ -827,6 +827,10 @@ try {
   await page.screenshot({ path: path.join(ART, "station-earth-home-side.png") });
   assert.equal(await page.evaluate(() => window.graphysxStation.focusHouse()), true);
   await page.waitForFunction(() => window.graphysxStation.state().house.open === 1 && !window.graphysxStation.state().nav.moving, null, { timeout: SMOKE_TIMEOUT });
+  // 1 January 2027, live test: home chosen, a hand passing over the Earth behind it lights nothing.
+  const pointedAt = async (x, y) => { await page.mouse.move(x - 4, y); await page.mouse.move(x, y); await page.waitForTimeout(400); return page.evaluate(() => window.graphysxStation.state().lit); };
+  assert.deepEqual(await pointedAt(517, 416), ["Lampe du salon"], "what is in the house still lights");
+  assert.deepEqual(await pointedAt(250, 330), [], "the Earth stays quiet behind the house");
   await page.evaluate(() => document.querySelector('#house-objects button[data-id="house:action:demo-2"]').click());
   assert.match(await page.evaluate(() => document.getElementById("dock-card").textContent), /Renouveler le permis.*Bientôt · Papiers/s);
   await page.screenshot({ path: path.join(ART, "station-house-card.png") });

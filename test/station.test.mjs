@@ -299,6 +299,14 @@ test("« Terre » shows home's side, whatever side the eye comes from", () => {
   }
 });
 
+test("the Earth stays quiet under the hand while it or one of its children is chosen", async () => {
+  const { earthQuiet } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
+  for (const kind of ["earth", "iss", "home"]) assert.ok(earthQuiet(kind, null, null) && earthQuiet("station", kind, null), kind);
+  for (const card of ["iss", "house", "house:mailbox"]) assert.ok(earthQuiet("station", null, card), card);
+  assert.equal(earthQuiet("station", "station", "module:ugfrank"), false, "from the fleet, it can be aimed at");
+  assert.equal(earthQuiet("station", null, null), false);
+});
+
 test("one hand moving the observer follows one direction at a time", async () => {
   const { createHandRail, followRail } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
   const step = (pull, rise, side) => ({ spread: 0, twist: 0, pull, rise, side, right: new Vector3(1, 0, 0) });

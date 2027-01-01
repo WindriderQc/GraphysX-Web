@@ -173,6 +173,17 @@ export function cadenceWords(seconds: number | null): string {
 }
 
 /**
+ * The Earth stays quiet under a pointing hand while it, or one of its children, is what the observer is
+ * on: the ISS (24 December), home and everything in it (1 January 2027: "I have not chosen the Earth, I
+ * have chosen one of its children, the house; I should not see it light up, it spoils the view").
+ * A pinch on it still goes to it.
+ */
+export function earthQuiet(focus: string, chosen: string | null, card: string | null): boolean {
+  const ofEarth = (kind: string | null) => kind === "earth" || kind === "iss" || kind === "home";
+  return ofEarth(focus) || ofEarth(chosen) || card === "iss" || card === "house" || !!card?.startsWith("house:");
+}
+
+/**
  * What held pinches do. 24 Dec, live test: "navigation with both hands should be me, my position, as if
  * it were the vehicle I travel in, while one hand should let you handle the object that is selected; if
  * nothing is selected, it can move us". Either hand, the same: it was left moves, right turns.

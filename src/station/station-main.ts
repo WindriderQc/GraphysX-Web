@@ -63,7 +63,7 @@ import { behindEarth, createEntry, ENTRY_HOLD_SECONDS, ENTRY_SECONDS } from "./s
 import { createHouseLiveState, houseItemCard, houseSummary, lanternsInOrder, deviceState, sensorSuspect } from "./house-data";
 import { demoHouse } from "./house-demo";
 import { createHouseModel, LANTERN_LOOK } from "./house-model";
-import { createHandRail, ease, followRail, gazeHitsBall, handRole, handPrecision, pairMotion, palmFacesHead, pickByAngle, yawDelta, type AimCandidate, type HandRail, type PairMotion } from "./station-gestures";
+import { createHandRail, earthQuiet, ease, followRail, gazeHitsBall, handRole, handPrecision, pairMotion, palmFacesHead, pickByAngle, yawDelta, type AimCandidate, type HandRail, type PairMotion } from "./station-gestures";
 import { createEcosystemLiveState } from "../ecosystem-live-state";
 import { agedInventory, parseHostInventory, sampleInventory, stackCard, type HostInventory } from "./inventory";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
@@ -1310,9 +1310,9 @@ function updateHighlights(): void {
     const cardId = aim.mode === "satellite" || aim.mode === "dock" ? aim.target : aim.mode === "module" && aim.target ? `module:${aim.target}` : aim.mode === "iss" ? "iss" : null;
     const opened = !!cardId && screen.shown() === cardId;
     // 24 Dec: "once something is selected and we're on it, the ray must not light it up, it
-    // spoils the view; the same for its parent" (the ISS chosen: the Earth stays quiet).
+    // spoils the view; the same for its parent" (earthQuiet: the ISS or home chosen, the Earth stays quiet).
     const focus = nav.focus();
-    const focused = (aim.mode === "earth" && (focus === "earth" || focus === "iss" || screen.shown() === "iss"))
+    const focused = (aim.mode === "earth" && earthQuiet(focus, selected?.kind ?? null, card))
       || (aim.mode === "iss" && focus === "iss")
       || (aim.mode === "module" && !!aim.target && screen.shown() === `module:${aim.target}`);
     const shown = aim.mode !== "turn" && aim.position && aim.size && !opened && !focused;
@@ -2749,6 +2749,7 @@ window.graphysxStation = {
     facing: { yaw: rig.rotation.y + 0, tilt: rig.rotation.x + 0, roll: rig.rotation.z + 0 }, // No minus zero.
     selected: selected ? selected.id ?? selected.kind : null,
     chosenSign: chosenSign.mesh.visible,
+    lit: highlights.filter((highlight) => highlight.ring.visible).map((highlight) => highlight.tag.text),
     pivot: pivotOffset.toArray().map((value) => Number(value.toFixed(3))),
     intro: Number((introElapsed / INTRO_SECONDS).toFixed(3)),
     screen: screen.shown(),

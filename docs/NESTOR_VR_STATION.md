@@ -198,7 +198,7 @@ Wrist panel (right hand reach, `PANEL_AT (0.574, -0.07, -0.091)`, above the tabl
 Maison · Légende · Aide. « Terre » shows home's side; « Maison » goes home from anywhere. « Légende » speaks of the
 place the eye is in (table, station, house, sky), each line led by the sign itself, and follows the eye. Fingertip poke; as the finger nears, the button swells and tints inside a lit frame and a ring under
 the fingertip tightens, green on press (#330). Cards open near the eye once the view has moved;
-what is already selected no longer lights when pointed at (#332). « Aide » shows
+what is already selected no longer lights when pointed at (#332), nor does the Earth while the ISS or home is chosen (`earthQuiet`). « Aide » shows
 the gestures above. The seat on the Moon is the starting view; « Retour » walks back to it.
 
 API for tests and desktop: `window.graphysxStation` (`state()`, `dive()`, `surface()`, `back()`,
