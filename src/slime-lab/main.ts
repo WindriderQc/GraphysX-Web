@@ -440,6 +440,11 @@ const SQUEEZE = 0.2;
  * first one fires: for this long after it was on a handle, an opening hand keeps its own blob.
  */
 const SLUNG = 0.5;
+/**
+ * A hand read open within this long of coming back into view opened where the cameras could not
+ * see it, seconds: the grip takes a few frames to settle.
+ */
+const UNSEEN = 0.1;
 /** Joints whose middle sits in the hollow of the hand, open or closed. */
 const HOLD = ["index-finger-phalanx-proximal", "pinky-finger-phalanx-proximal", "middle-finger-tip", "thumb-tip"] as const;
 /** The fingers whose curl says whether the hand is closed. The thumb closes sideways: it says little. */
@@ -474,6 +479,8 @@ interface Hand {
   squeeze: number;
   /** Seconds left during which this hand, just off the slingshot, throws nothing by opening. */
   slung: number;
+  /** Seconds since this hand came back into view. */
+  seen: number;
   dripsLeft: number;
   dripIn: number;
 }
@@ -490,7 +497,7 @@ const hands: Hand[] = input.slots.map((slot, index) => {
     index, slot, trail: new PoseTrail(), fling: new FlingDetector({ ...FLING, lead: tuning.lead }), hold: new HandGrip(),
     toss: new GripThrow({ ...FLING, lead: tuning.lead }), grip: new Vector3(), tip: new Vector3(), blob, halo, strand,
     dipAt: new Vector2(), slimeColor: new Color(), tracked: false, color: -1, radius: 0, pot: -1, strandPot: -1, strandAge: 0,
-    slime: 0, squeeze: 0, slung: 0, dripsLeft: 0, dripIn: 0,
+    slime: 0, squeeze: 0, slung: 0, seen: 0, dripsLeft: 0, dripIn: 0,
   };
 });
 
@@ -621,6 +628,7 @@ function updateHand(hand: Hand, dt: number, forward: Vec3): void {
     hand.strandPot = -1;
     return;
   }
+  hand.seen = wasTracked ? hand.seen + dt : 0;
   hand.trail.push(TIME.value, asVec(hand.grip));
   const velocity = hand.trail.velocity(TIME.value);
   const grip = hand.hold.update(readOpenness(hand), dt);
@@ -689,9 +697,10 @@ function updateHand(hand: Hand, dt: number, forward: Vec3): void {
     } else {
       if (velocity) hand.toss.track(velocity, forward, TIME.value);
       // The blob follows the grip: it leaves as the hand that held it opens. Not in a pot, where
-      // an open hand only takes more, and not from a hand that lets go of the slingshot.
+      // an open hand only takes more, and not from a hand that lets go of the slingshot. A hand
+      // read open as it comes back into view opened unseen: only a throw counts then.
       if (grip === "opened" && dipped < 0 && hand.slung <= 0) {
-        const out = hand.toss.open(TIME.value, hand.hold.since);
+        const out = hand.toss.open(TIME.value, hand.hold.since, hand.seen < UNSEEN);
         if (out) release(hand, out, hand.toss.since);
       }
     }

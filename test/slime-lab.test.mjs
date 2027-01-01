@@ -310,11 +310,30 @@ test("a hand that opens without a swing keeps its blob, and only a forward swing
 
   // A hand with no velocity yet lets nothing go.
   assert.equal(new GripThrow().open(1), null);
-  // A hand just back in view, already open and still swinging: its first velocity is the one.
-  const back = new GripThrow({ ...FLING, lead: 0 });
-  back.track([0, 1, -4], FORWARD, 2);
-  assert.deepEqual(back.open(2, 2 / 72), [0, 1, -4]);
-  near(back.since, 0, 1e-9);
+});
+
+test("a hand that opened out of view throws only if it comes back in a throw", () => {
+  // Behind the head, then forward and open: already swinging when it is seen again. It has no
+  // velocity from before the opening, so its first one is the one.
+  const overhand = new GripThrow({ ...FLING, lead: 0 });
+  overhand.track([0, 1, -4], FORWARD, 2);
+  assert.deepEqual(overhand.open(2, 2 / 72, true), [0, 1, -4], "back in view in full swing: thrown");
+  near(overhand.since, 0, 1e-9);
+  // An arm that relaxed at the player's side and comes back up at 1 m/s has thrown nothing...
+  const raised = new GripThrow();
+  raised.track([0, 1, -0.3], FORWARD, 2);
+  assert.equal(raised.open(2, 2 / 72, true), null, "back in view at the pace of an arm coming up: the blob stays");
+  // ...nor has a hand coming back fast but not forward.
+  const across = new GripThrow();
+  across.track([3, 0.5, 0], FORWARD, 2);
+  assert.equal(across.open(2, 2 / 72, true), null, "fast, but not a throw");
+  // The same two hands, had they been seen to open, would have let go: slower than a throw is enough.
+  const seen = new GripThrow({ ...FLING, lead: 0 });
+  seen.track([0, 1, -0.3], FORWARD, 2);
+  assert.deepEqual(seen.open(2, 2 / 72), [0, 1, -0.3]);
+  const swept = new GripThrow();
+  swept.track([3, 0.5, 0], FORWARD, 2);
+  assert.deepEqual(swept.open(2, 2 / 72), [3, 0.5, 0]);
 });
 
 test("a closed hand that outruns the cameras throws; lost at rest or on its way back it keeps its blob", () => {

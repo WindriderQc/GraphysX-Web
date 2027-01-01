@@ -69,7 +69,8 @@ tests. None was measured on a Quest: the two thresholds are a proposal.
 | An open hand swings, however fast | Stays: it waits for the grip. This is where the whip threw. |
 | The hand opens in a pot | Stays, and grows. A fist dips as well as an open hand: the lowest point of the fingers decides. |
 | A closed hand is lost from view on a forward swing (over 1.5 m/s on its last frame) | Is thrown, with the fastest moment it was seen at: the swing outran the cameras. |
-| A hand is lost at rest, or on its way back | Stays. The grip is kept as last seen: a hand that comes back open and moving has opened, and the blob leaves with the first velocity that hand has again. |
+| A hand is lost at rest, or on its way back | Stays. The grip is kept as last seen: a hand that comes back open opened where the cameras could not see it. |
+| ...and comes back open (read open within 0.1 s of being seen again) | Only a throw counts, as for a hand that is lost: forward and over 1.5 m/s, and the blob leaves with the first velocity that hand has again. That is an overhand throw, the hand going back past the ear. An arm that relaxed at the player's side and comes back up keeps its blob, and so does a hand the headset misreads on its first frames back. |
 | A hand lets go of a slingshot handle | Stays, for half a second after the handle: both hands open together and only the first one fires. |
 
 Three pure pieces in `gesture.ts`: `handOpenness`, `HandGrip` (the two thresholds and the settling
@@ -289,34 +290,36 @@ back up, and a night leaves at least three of them there.
 notice without VR, the mouse stand-in painting slab, ground and discs, then hands placed joint by
 joint through the input rig, open or closed into a fist: dip, sticky blob, thread to the pot; the
 grip: slime on an open hand kept through a whip, a hand read closed on its third frame and its blob
-squeezed, kept through a whole swing and through an opening at rest, thrown once, on the third
-frame the hand is read open in full swing, at the speed of the swing; a fist scooping in the pot, an
+squeezed, kept through a whole swing and through an opening at rest, thrown once, on the third frame
+the hand is read open in full swing, at the speed of the swing; a fist scooping in the pot, an
 opening read late thrown as fast as the swing was, a closed hand lost in full swing thrown, one lost
-at rest kept; then the slingshot: a handle on each side of the ball and sunk in it, a grip away from
-the handles takes nothing, one hand draws a short way and lobs, two hands draw it fully and the shot
-is more than twice as fast, the hand that lets go of its handle keeps its own blob, a hand lost for
-a blink keeps its grip, one lost for good is off the pouch without a shot and the draw stays, a
-twitch fires nothing. Before the hands, the flow: chance is seeded for that
-part, a blob lands on the slab, and 42 s later the picture is read back where `flow.ts` says its
-drop has got to: slime inside the drop, bare slab a centimetre under it and beside it, so the
-shader and the formulas cannot drift apart unnoticed; no piece of slime was added for it, a splat
-on the ground does not flow and one on a disc keeps its drop inside the rim. The same picture is
-read once more without the drips: nothing changes where the blob's drip starts, inside the body,
-and the drop at its tip is gone, so the splat does cover the top of its drip. Then one seeded
-night, stepped frame by frame: a blob on the gong, the countdown, the discs going down, a first
-round on the three near burrows with a marmot hit by a throw and another by the slingshot, an
-escape, never three marmots out; the pause with its banner, a blob on the slab that keeps it
-waiting past the minute, the gong for the second round on five burrows, the keyboard stand-in for
-the third on all seven with three marmots out together; the dawn with glows added up, moons worked
-out again by the smoke, the record kept; then a second night where nothing is thrown, ended by the
-silent minute, which leaves the record alone. Last, on a page of its own opened with `?prise=fouet`,
-the first lab's release: a back-swing neither throws nor arms, one release per forward swing as the
-hand slows, the same out of a fist, blob kept through lost tracking. Its captures are in
+on its back-swing and seen again open in full swing thrown on its third frame back, one lost at rest
+kept, and kept again when it comes back open at the pace of a reach; then the slingshot: a handle on
+each side of the ball and sunk in it, a grip away from the handles takes nothing, one hand draws a
+short way and lobs, two hands draw it fully and the shot is more than twice as fast, the hand that
+lets go of its handle keeps its own blob, a hand lost for a blink keeps its grip, one lost for good
+is off the pouch without a shot and the draw stays, a twitch fires nothing. Before the hands, the
+flow: chance is seeded for that part, a blob lands on the slab, and 42 s later the picture is read
+back where `flow.ts` says its drop has got to: slime inside the drop, bare slab a centimetre under
+it and beside it, so the shader and the formulas cannot drift apart unnoticed; no piece of slime was
+added for it, a splat on the ground does not flow and one on a disc keeps its drop inside the rim.
+The same picture is read once more without the drips: nothing changes where the blob's drip starts,
+inside the body, and the drop at its tip is gone, so the splat does cover the top of its drip. Then
+one seeded night, stepped frame by frame: a blob on the gong, the countdown, the discs going down, a
+first round on the three near burrows with a marmot hit by a throw and another by the slingshot, an
+escape, never three marmots out; the pause with its banner, a blob on the slab that keeps it waiting
+past the minute, the gong for the second round on five burrows, the keyboard stand-in for the third
+on all seven with three marmots out together; the dawn with glows added up, moons worked out again
+by the smoke, the record kept; then a second night where nothing is thrown, ended by the silent
+minute, which leaves the record alone. Last, on a page of its own opened with `?prise=fouet`, the
+first lab's release: a back-swing neither throws nor arms, one release per forward swing as the hand
+slows, the same out of a fist, blob kept through lost tracking. Its captures are in
 `output/smoke/slime-lab-*.png` (`slime-lab-stuck.png` and `slime-lab-grip.png` for the same blob on
 an open hand and in a closed one, `slime-lab-handles.png` and `slime-lab-draw.png` for the handles
-on the ball as the player sees them, at rest and drawn; `slime-lab-pause.png`,
-`slime-lab-night.png` and `slime-lab-night-banner.png` for the night's banners); it waits for a live WebGL context before each one, because a headless browser can lose
-and restore the context just after load (the page recovers).
+on the ball as the player sees them, at rest and drawn; `slime-lab-pause.png`, `slime-lab-night.png`
+and `slime-lab-night-banner.png` for the night's banners); it waits for a live WebGL context before
+each one, because a headless browser can lose and restore the context just after load (the page
+recovers).
 
 **Not checked anywhere but in the headset:** how the throw feels, whether the release moment
 matches a real arm, how Quest hand tracking copes with a fast swing (hands often leave the
@@ -332,18 +335,19 @@ per pixel and a few multiplications per vertex. That is an argument, not a measu
 browser the checks run in draws in software, so timing the draw there (it was tried: a few per
 cent more, inside its own noise) says nothing about a headset. The frame rate on the board with
 the slab covered, "aucune" against "légère" against "marquée", is the answer.
-Since the grip: how the Quest reads a hand that opens in the middle of a
-fast swing (how late, and whether at all when the fingers are hidden behind the hand), whether a
-fist seen from behind stays read as closed through the swing, whether the two thresholds fit real
-hands, a child's included, whether 0.6 m/s is the right floor, and whether the squeeze and its
-squelch are enough to know the grip has the blob. Since the handles moved: whether two hands 19 cm
-apart stay tracked through a draw to the belly, or hide each other from the cameras. For the round:
-whether the pace can be played at all with real arms (the smoke's throws are aimed by arithmetic
-and leave the instant a marmot shows), whether the far burrows are in reach, and whether the
-banner sits where the eyes want it. For the night: the rhythm of three rounds in a row, how tired
-the arms are by the third, whether 45 s and a one-minute pause are the right lengths, whether the
-moon thresholds are fair for real throws, and whether three lines of result can be read on the
-banner from where the player stands.
+Since the grip: how the Quest reads a hand that opens in the middle of a fast swing (how late, and
+whether at all when the fingers are hidden behind the hand), whether a fist seen from behind stays
+read as closed through the swing, what a hand reads as on its first frames back in view (a closed
+hand misread as open for three frames while it moves would be a throw, were it not for the rule on
+hands that come back open), whether the two thresholds fit real hands, a child's included, whether
+0.6 m/s is the right floor, and whether the squeeze and its squelch are enough to know the grip has
+the blob. Since the handles moved: whether two hands 19 cm apart stay tracked through a draw to the
+belly, or hide each other from the cameras. For the round: whether the pace can be played at all
+with real arms (the smoke's throws are aimed by arithmetic and leave the instant a marmot shows),
+whether the far burrows are in reach, and whether the banner sits where the eyes want it. For the
+night: the rhythm of three rounds in a row, how tired the arms are by the third, whether 45 s and a
+one-minute pause are the right lengths, whether the moon thresholds are fair for real throws, and
+whether three lines of result can be read on the banner from where the player stands.
 
 ## What the first headset session said (2027-01-01)
 
@@ -369,7 +373,8 @@ since, and neither has been tried in the headset yet.
    High: "tard".
 4. Open the hand without moving it: the blob stays stuck. Would you rather it fell? Then throw
    overhand, the hand going back past the ear where the headset loses it: does the blob still
-   leave?
+   leave? Then let the arm hang at your side with a blob in the closed hand, relax, and bring the
+   hand back up: is the blob still on it?
 5. Aim at the near discs, then the far one. Short? Try `?gain=1.6`. Too easy or strange? Compare
    `?aide=0` and `?aide=1`.
 6. Ten shots with the slingshot at the same targets, a hand on each side of the ball. Do the hands
@@ -384,9 +389,9 @@ since, and neither has been tried in the headset yet.
    drops, compare "légère" under Image.
 9. Look at a splat from the side, on the ground near you and on the slab. Thick, or still a
    sticker? On the slab, look at where a drip leaves it: out of the body, or still stuck on?
-7. Throw five blobs at the slab and watch them for a minute without throwing. Does the slime look
+10. Throw five blobs at the slab and watch them for a minute without throwing. Does the slime look
    alive: a body that hangs a little lower, a drop that lets go here and there? Then "marquée"
    and "aucune" under Coulées on the page, same test. Which of the three is the slime you want?
-8. Cover the slab (forty blobs or more, both gestures) under each of the three and read the
+11. Cover the slab (forty blobs or more, both gestures) under each of the three and read the
    frames per second on the board. If "légère" costs frames that "aucune" does not, say so: the
    flow can be kept to the newest splats, or left out of the light image profile.

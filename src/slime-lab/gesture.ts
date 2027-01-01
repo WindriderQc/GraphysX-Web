@@ -351,8 +351,12 @@ export class GripThrow {
    * The hand opened `ago` seconds before `now` (`HandGrip.since`): the velocity the blob leaves
    * with, or null when the hand was too slow to let it go (`minSpeed`) or has not been seen long
    * enough to have a velocity. The blob then stays on the open hand, for the next time it closes.
+   *
+   * `unseen`: the hand opened while it was out of view, and is read open as it comes back. Only a
+   * throw counts then, forward and past the arm speed, as for a hand that is lost: an arm that
+   * relaxed at the player's side and comes back up drops nothing.
    */
-  open(now: number, ago = 0): Vec3 | null {
+  open(now: number, ago = 0, unseen = false): Vec3 | null {
     const at = now - ago;
     // The hand's velocity as it opened. A hand just back in view has none that early: its first.
     let then: Moment | null = this.swing[0] ?? null;
@@ -360,7 +364,7 @@ export class GripThrow {
       if (moment.t <= at + 1e-9) then = moment;
     }
     const best = this.fastest(at, then ? length(then.velocity) : 0) ?? then;
-    if (!best || length(best.velocity) < this.grip.minSpeed) return null;
+    if (!best || length(best.velocity) < (unseen ? this.tuning.armSpeed : this.grip.minSpeed) || (unseen && !best.ahead)) return null;
     if (best.ahead) return this.aimed(best, now);
     this.since = Math.max(0, now - best.t);
     this.swing.length = 0;

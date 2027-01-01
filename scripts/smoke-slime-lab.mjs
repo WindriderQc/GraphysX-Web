@@ -583,6 +583,34 @@ try {
   }, rest);
   assert.deepEqual([(await state()).flying, (await state()).splats], [0, 3]);
 
+  // An overhand throw: the closed hand goes back out of view, comes forward and opens where the
+  // cameras do not see it, and is seen again already open, in full swing. Only a throw counts for
+  // a hand that comes back open, and this is one.
+  await play(1, rest, inPot, 0.5);
+  await shape(1, "fist");
+  await play(1, inPot, lifted, 0.4);
+  await play(1, lifted, cocked, 0.5);
+  const overhand = await page.evaluate(([from, to]) => {
+    const lab = window.__SLIME_LAB__;
+    lab.input.slots[1].hand.visible = false;
+    for (let frame = 0; frame < 6; frame++) lab.step(1 / 72);
+    const hidden = lab.state();
+    lab.input.slots[1].hand.visible = true;
+    window.shape(1, "open");
+    // Seen again four frames into the swing forward, open from its first frame back.
+    const thrown = window.swing(1, from.map((value, axis) => value + (to[axis] - value) * (4 / 14)), to, 10, 0);
+    const state = lab.state();
+    return { hidden: [hidden.hands[1].tracked, hidden.hands[1].color, hidden.hands[1].closed, hidden.thrown], thrown, color: state.hands[1].color, last: state.last };
+  }, [cocked, forward]);
+  assert.deepEqual(overhand.hidden, [false, 1, true, 3], "lost on the back-swing with a closed hand: still holding");
+  assert.deepEqual(overhand.thrown, [3, 3, 4, 4, 4, 4, 4, 4, 4, 4], "back in view open and in full swing: thrown on its third frame back");
+  assert.equal(overhand.color, -1);
+  out.overhand = overhand.last;
+  assert.ok(speedOf(overhand.last) > 5.7 && speedOf(overhand.last) < 6.3, `at the speed it came back swinging: ${overhand.last}`);
+  await play(1, forward, rest, 0.15);
+  await frames(150);
+  assert.deepEqual([(await state()).flying, (await state()).splats], [0, 4], "and it landed");
+
   // Losing the hand at rest keeps the blob for when it is seen again.
   await play(1, rest, inPot, 0.5);
   await play(1, inPot, lifted, 0.4);
@@ -595,7 +623,31 @@ try {
     lab.step(1 / 72);
   });
   const hidden = await state();
-  assert.deepEqual([hidden.hands[1].tracked, hidden.hands[1].color, hidden.hands[1].closed, hidden.thrown], [false, 1, true, 3], "tracking lost at rest: still holding");
+  assert.deepEqual([hidden.hands[1].tracked, hidden.hands[1].color, hidden.hands[1].closed, hidden.thrown], [false, 1, true, 4], "tracking lost at rest: still holding");
+  // It opens where the cameras cannot see it, an arm relaxed at the player's side, and comes back
+  // at the pace of a reach, 1.2 m/s: that is not a throw. The blob is there for the next grip.
+  const reach = [[0.42, 1.05, 0.12], [0.36, 1.2, -0.05]];
+  out.reach = await page.evaluate(([from, to]) => {
+    const lab = window.__SLIME_LAB__;
+    lab.input.slots[1].hand.visible = true;
+    window.shape(1, "open");
+    const thrown = window.swing(1, from, to, 14, 0);
+    const hand = lab.state().hands[1];
+    return { thrown, hand: [hand.tracked, hand.color, hand.closed, hand.pot] };
+  }, reach);
+  assert.deepEqual(out.reach, { thrown: Array(14).fill(4), hand: [true, 1, false, -1] }, "back in view open, slower than a throw: read as open, and nothing thrown");
+  // It closes on its blob again, and is lost again.
+  await shape(1, "fist");
+  await play(1, reach[1], lifted, 0.4);
+  await play(1, lifted, lifted, 0.1);
+  await page.evaluate(() => {
+    const lab = window.__SLIME_LAB__;
+    lab.input.slots[1].hand.visible = false;
+    lab.step(1 / 72);
+    lab.step(1 / 72);
+  });
+  const hiddenAgain = await state();
+  assert.deepEqual([hiddenAgain.hands[1].tracked, hiddenAgain.hands[1].color, hiddenAgain.hands[1].closed, hiddenAgain.thrown], [false, 1, true, 4], "closed on it again and lost again: still holding");
 
   // ---- the big slingshot: one hand only lobs, two hands draw it
   // As the player sees it before taking it: the ball in its strap, a handle on each side.
@@ -633,13 +685,13 @@ try {
   assert.ok(alone.sling.pull > 0.2 && alone.sling.pull < 0.22, `one hand cannot draw it past a short pull: ${alone.sling.pull}`);
   await page.evaluate((to) => window.open(0, to), back[0]);
   const lobbed = await state();
-  assert.equal(lobbed.thrown, 4, "one hand letting go is a shot all the same");
+  assert.equal(lobbed.thrown, 5, "one hand letting go is a shot all the same");
   out.lob = Number(/^lance-pierre · ([\d.]+) m\/s$/.exec(lobbed.last)?.[1]);
   assert.ok(out.lob > 3 && out.lob < 4.5, `but only a lob: ${lobbed.last}`);
   assert.equal(lobbed.sling.ready, false, "the pouch is empty until it reloads");
   await page.evaluate(() => { for (let frame = 0; frame < 170; frame++) window.__SLIME_LAB__.step(1 / 72); });
   const reloaded = await state();
-  assert.ok(reloaded.sling.ready && reloaded.splats === 4 && reloaded.sling.pull < 0.1, "it landed, the pouch is back and loaded");
+  assert.ok(reloaded.sling.ready && reloaded.splats === 5 && reloaded.sling.pull < 0.1, "it landed, the pouch is back and loaded");
 
   // Both hands: the right one comes back into view, still closed on its blob, and takes the other handle.
   const taken = await page.evaluate(([leftAt, rightAt]) => {
@@ -656,7 +708,7 @@ try {
   const pulled = await state();
   assert.deepEqual([pulled.sling.held, pulled.sling.hands], [true, 2]);
   assert.ok(pulled.sling.pull > 0.4 && pulled.sling.path > 8, `two hands draw it, and the path shows: ${JSON.stringify(pulled.sling)}`);
-  assert.deepEqual([pulled.thrown, pulled.hands[1].color, pulled.hands[1].closed], [4, 1, true], "the right hand kept its blob: drawing is not a throw");
+  assert.deepEqual([pulled.thrown, pulled.hands[1].color, pulled.hands[1].closed], [5, 1, true], "the right hand kept its blob: drawing is not a throw");
   await view([0.75, 1.55, 0.45], [0, 1.12, -0.45]);
   await shot("slime-lab-pinch.png");
   // The same draw as the player sees it, looking down: a hand on each side of the ball.
@@ -665,16 +717,16 @@ try {
   // One hand opening is enough to let it go; the other then opens on nothing.
   await page.evaluate((to) => window.open(0, to), back[0]);
   const fired = await state();
-  assert.deepEqual([fired.thrown, fired.sling.hands, fired.sling.ready], [5, 0, false], "opening one hand fires");
+  assert.deepEqual([fired.thrown, fired.sling.hands, fired.sling.ready], [6, 0, false], "opening one hand fires");
   out.slingShot = fired.last;
   const fullDraw = Number(/^lance-pierre · ([\d.]+) m\/s$/.exec(fired.last)?.[1]);
   assert.ok(fullDraw > out.lob * 2, `a two-hand draw is another shot altogether: ${fired.last} against ${out.lob}`);
   await page.evaluate((to) => window.open(1, to), back[1]);
-  assert.equal((await state()).thrown, 5);
+  assert.equal((await state()).thrown, 6);
   await page.evaluate(() => { for (let frame = 0; frame < 200; frame++) window.__SLIME_LAB__.step(1 / 72); });
   const letGo = await state();
-  assert.equal(letGo.splats, 5, "the big ball landed");
-  assert.deepEqual([letGo.thrown, letGo.hands[1].color, letGo.hands[1].closed], [5, 1, false], "the hand that let go of its handle, at rest, still has its blob");
+  assert.equal(letGo.splats, 6, "the big ball landed");
+  assert.deepEqual([letGo.thrown, letGo.hands[1].color, letGo.hands[1].closed], [6, 1, false], "the hand that let go of its handle, at rest, still has its blob");
 
   // A hand the headset loses is never a shot, and the other hand keeps the draw; a twitch is not a shot either.
   out.cancelled = await page.evaluate((to) => {
@@ -708,7 +760,7 @@ try {
     return { held, blink, kept, dropped, drawn: full > 0.4 && Math.abs(still - full) < 0.02 };
   }, back);
   assert.deepEqual(out.cancelled, { held: 2, blink: 2, kept: 1, dropped: 0, drawn: true });
-  assert.equal((await state()).thrown, 5, "neither lost hands nor a 2 cm tug fired");
+  assert.equal((await state()).thrown, 6, "neither lost hands nor a 2 cm tug fired");
 
   // ---- a night of marmots: three rounds up the hill, from the gong to the dawn
   // Frames are stepped by hand (72 a second) and the night is seeded, so the same marmots come out every run.
