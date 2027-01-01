@@ -3,12 +3,12 @@
  * host. Built in the station model's frame (x across, y toward the observer, z up; one unit = the
  * fleet's metres / STATION_WORLD_SCALE).
  *
- * - The queue: one pile per epic, its count written on it, its height on a log scale. One pile is
+ * - The queue: one pile per epic, its count written on it, one box a task up to five, then a log scale. One pile is
  *   one instanced mesh: one draw call.
  * - One arm per executor slot, folded at rest, holding a turning container when a task runs.
  * - The sas: the only place where containers stand alone, and only what waits for a human (Core's
  *   `nextAction`). Review: amber, magnifier. Blocked: red, hatched, hand. Never colour alone.
- * - The archive shelf: reviews and blocks that need nobody, one grey counted pile, apart.
+ * - « De côté » (Core's `archived`): reviews and blocks that need nobody, one grey counted pile, apart.
  * - The deliveries: a constellation above the dock; the latest shines for ten minutes.
  * - The tankers: heavy-work convoys on a lane toward UGAlien's reactors, "×N" per convoy; one that
  *   waits for the operator is amber; one that runs is plugged in at the lane's end.
@@ -45,6 +45,7 @@ const BOX = { x: 0.05, y: 0.032, z: 0.034 };
 const SOLID = new Box3(new Vector3(-0.63, -0.08, -0.16), new Vector3(0.67, 0.08, 0.42));
 const MAX_PILES = 8;
 const PILE_BOXES = 9;
+export const EXACT_BOXES = 5;
 const SAS_COLUMNS = 4;
 const SAS_GLOW: Readonly<Record<DockTone, string>> = { review: "#2a1a00", blocked: "#2a0006", attention: "#221a00" };
 const SAS_SLOTS = 24;
@@ -67,10 +68,13 @@ export function tankerBerth(index: number): Vector3 {
 /** Distances (metres, world) that change what is read: beyond 15 m a glance, under it the overview. */
 export const DOCK_GLANCE_METRES = 15;
 
-/** Boxes in a pile of `count`: 1 for one task, about 4 for ten, 6 for a hundred, 9 for a thousand. */
+/**
+ * Boxes in a pile of `count`: one for each task up to five (1 January 2027: "I see three in line, but
+ * only two boxes"), then 6 for ten, 7 for a hundred, 9 for a thousand.
+ */
 export function pileHeight(count: number): number {
   if (count <= 0) return 0;
-  return Math.min(PILE_BOXES, Math.max(1, Math.round(1 + 2.5 * Math.log10(count))));
+  return count <= EXACT_BOXES ? count : Math.min(PILE_BOXES, EXACT_BOXES + Math.round(1.75 * Math.log10(count / EXACT_BOXES)));
 }
 
 type Label = { sprite: Sprite; canvas: HTMLCanvasElement; texture: CanvasTexture; text: string };
@@ -541,8 +545,8 @@ export function createDockModel(): DockModel {
     archive.visible = archiveHeight > 0;
     archiveTag.sprite.visible = !!dock;
     archiveTag.sprite.position.copy(archiveAt).setZ(archiveAt.z + archiveHeight * (BOX.z + 0.002) + 0.06);
-    paint(archiveTag, [String(archived), "Archivées"], DOCK_LOOK.archived.colour);
-    if (dock) targets.set("dock:archives", { kind: "archives", name: `Archivées · ${archived} sans geste attendu`, local: archiveAt.clone(), size: 0.04, label: archiveTag });
+    paint(archiveTag, [String(archived), DOCK_LOOK.archived.word], DOCK_LOOK.archived.colour);
+    if (dock) targets.set("dock:archives", { kind: "archives", name: `De côté · ${archived}, rien à faire`, local: archiveAt.clone(), size: 0.04, label: archiveTag });
 
     // The deliveries.
     const delivered = dock?.delivered.count ?? 0;

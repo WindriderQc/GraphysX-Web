@@ -170,7 +170,7 @@ export const DOCK_LOOK: Readonly<Record<DockTone | "running" | "queued" | "archi
   attention: { colour: "#ffd27a", word: "Examiner", glyph: "point d'exclamation", pattern: "cadre" },
   running: { colour: "#cfe6ff", word: "En cours", glyph: "", pattern: "au bras" },
   queued: { colour: "#6f86a8", word: "En file", glyph: "nombre", pattern: "pile" },
-  archived: { colour: "#8e98ad", word: "Archivées", glyph: "", pattern: "pile à l'écart" },
+  archived: { colour: "#8e98ad", word: "De côté", glyph: "", pattern: "pile à l'écart" },
   stale: { colour: "#7a8294", word: "Données de", glyph: "", pattern: "tout gris, avec l'heure" },
 };
 /** The ribbon's verb for one decision (three words: verb, object, age). */
@@ -277,20 +277,20 @@ export function pileCard(epic: string, count: number, dock: Dock, status: DockSt
       epic === "MCP Inbox" ? "Celle-ci : tâches déposées sans projet précisé" : others ? "Celle-ci : les plus petits projets, réunis" : "",
       `${count} des ${dock.counts.queued} tâches en file`,
       "L'agent de code en prend une si tu l'autorises",
-      "Plus la pile est haute, plus il y en a",
+      count <= 5 ? "Une boîte par tâche" : "Plus la pile est haute, plus il y en a",
     ].filter(Boolean),
   };
 }
 export function archivesCard(dock: Dock, status: DockStatus): ScreenCard {
   return {
-    title: "Les archivées", status: `${dock.demo ? "Démo · " : ""}${dock.archived} tâche${dock.archived > 1 ? "s" : ""}`, colour: status === "stale" ? DOCK_LOOK.stale.colour : DOCK_LOOK.archived.colour,
-    lines: ["En révision ou bloquées dans Core,", "mais aucune n'attend ton geste"],
+    title: "Mises de côté", status: `${dock.demo ? "Démo · " : ""}${dock.archived} tâche${dock.archived > 1 ? "s" : ""}`, colour: status === "stale" ? DOCK_LOOK.stale.colour : DOCK_LOOK.archived.colour,
+    lines: ["Pas terminées : en révision ou bloquées dans Core", "Aucune n'attend ton geste : rien à faire ici", "Aucun lien avec la pile voisine", "Les terminées sont les étoiles, au-dessus"],
   };
 }
 export function deliveredCard(dock: Dock, status: DockStatus, nowMs: number): ScreenCard {
   return {
     title: "Les livrées", status: `${dock.demo ? "Démo · " : ""}${dock.delivered.count} tâche${dock.delivered.count > 1 ? "s" : ""} terminée${dock.delivered.count > 1 ? "s" : ""}`, colour: status === "stale" ? DOCK_LOOK.stale.colour : "#dfe8ff",
-    lines: ["Chaque étoile est une tâche terminée. Dernières :", ...dock.delivered.recent.slice(0, 3).map((row) => cardLines(`${row.pipelineId} · ${row.title ?? "(sans titre)"}${row.at ? ` · ${ageWords(row.at, nowMs)}` : ""}`, 50, 1)[0])],
+    lines: ["Chaque étoile est une tâche terminée", "Celle qui clignote : livrée il y a moins de 10 min", ...dock.delivered.recent.slice(0, 3).map((row) => cardLines(`${row.pipelineId} · ${row.title ?? "(sans titre)"}${row.at ? ` · ${ageWords(row.at, nowMs)}` : ""}`, 50, 1)[0])],
   };
 }
 export function armId(executor: DockExecutor, index: number): string { return `dock:arm:${executor.id}:${index}`; }
@@ -422,7 +422,7 @@ export function dockCard(dock: Dock | null, status: DockStatus): ScreenCard {
     colour: status === "available" && !dock.demo ? "#7fe0c4" : DOCK_LOOK.stale.colour,
     lines: [
       `${dock.waitingCount} au sas : elles attendent ton geste`,
-      `${dock.counts.queued} en file · ${dock.counts.in_progress} en cours · ${dock.archived} archivées`,
+      `${dock.counts.queued} en file · ${dock.counts.in_progress} en cours · ${dock.archived} de côté`,
       `${dock.delivered.count} livrées : les étoiles au-dessus`,
       dock.heavyWork ? `Travaux lourds : ${dock.heavyWork.active} actifs, ${dock.heavyWork.actionRequired + dock.heavyWork.uncertain} attendent ton geste` : "Travaux lourds : non lus",
       "Fusion, déploiement : jamais d'ici",

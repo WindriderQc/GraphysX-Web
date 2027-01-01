@@ -97,11 +97,11 @@ test("dock demo: with 300 made-up tasks the sas shows only what waits for a gest
   assert.equal(parsed.demo, true);
 });
 
-test("dock: a pile's height follows a log scale", () => {
+test("dock: a pile has one box a task up to five, then follows a log scale", () => {
   assert.equal(pileHeight(0), 0);
-  assert.equal(pileHeight(1), 1);
-  assert.equal(pileHeight(10), 4);
-  assert.equal(pileHeight(100), 6);
+  for (let n = 1; n <= 5; n += 1) assert.equal(pileHeight(n), n, "three tasks, three boxes");
+  assert.equal(pileHeight(10), 6);
+  assert.equal(pileHeight(100), 7);
   assert.equal(pileHeight(1000), 9);
   assert.equal(pileHeight(100000), 9);
   for (let n = 1; n < 2000; n += 1) assert.ok(pileHeight(n + 1) >= pileHeight(n));
@@ -189,7 +189,9 @@ test("dock: a pile, the archives and the deliveries say what they are", () => {
   assert.ok(!data.pileCard("Voix", 3, dock, "available").lines.some((line) => line.startsWith("Celle-ci")));
   assert.ok(data.pileCard("Autres", 3, dock, "available").lines.includes("Celle-ci : les plus petits projets, réunis"));
   const delivered = data.deliveredCard(dock, "available", NOW);
-  assert.ok(delivered.lines[1].startsWith(dock.delivered.recent[0].pipelineId));
+  assert.ok(delivered.lines[2].startsWith(dock.delivered.recent[0].pipelineId));
+  assert.match(delivered.lines[1], /clignote/, "why one of them blinks");
+  assert.match(data.archivesCard(dock, "available").lines.join(" "), /Pas terminées.*Les terminées sont les étoiles/);
   for (const each of [card, delivered, data.archivesCard(dock, "stale")]) assert.ok(each.lines.length <= 6 && each.lines.every((line) => line.length <= 56), JSON.stringify(each.lines));
 });
 

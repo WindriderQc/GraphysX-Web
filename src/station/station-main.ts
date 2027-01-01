@@ -64,7 +64,7 @@ import { behindEarth, createEntry, ENTRY_HOLD_SECONDS, ENTRY_SECONDS } from "./s
 import { createHouseLiveState, houseItemCard, houseSummary, lanternsInOrder, deviceState, sensorSuspect } from "./house-data";
 import { demoHouse } from "./house-demo";
 import { createHouseModel, LANTERN_LOOK } from "./house-model";
-import { createHandRail, earthQuiet, ease, followRail, gazeHitsBall, handRole, handPrecision, pairMotion, palmFacesHead, pickByAngle, yawDelta, type AimCandidate, type HandRail, type PairMotion } from "./station-gestures";
+import { createHandRail, earthQuiet, ease, followRail, gazeHitsBall, handPrecision, pairMotion, palmFacesHead, pickByAngle, stepGain, type AimCandidate, type HandRail, type PairMotion } from "./station-gestures";
 import { createEcosystemLiveState } from "../ecosystem-live-state";
 import { agedInventory, parseHostInventory, sampleInventory, stackCard, type HostInventory } from "./inventory";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
@@ -528,6 +528,7 @@ function houseReading(): { words: string; stale: boolean; lanterns: string[] } |
 /** Dive from the table into a maquette: the dock, the station or the house. */
 function diveModel(id: TableModelId): boolean {
   table.lift(null);
+  if (screen.shown()) closeSatellite(); // The card of another place does not come along.
   if (id === "dock") return focusDock();
   if (id === "house") return focusHome() && openHouseItem("house");
   if (id === "station") { station.group.getWorldPosition(stationCentre); return nav.dive(stationCentre) && openStationCard("api"); }
@@ -615,6 +616,18 @@ if (pollCore) {
 }
 
 // Pinch feedback: a short expanding ring where the pinch happened. A small fixed pool.
+/**
+ * A light between the fingers for as long as the station holds their pinch: the headset may draw them
+ * apart when they are not, and this says what counts.
+ */
+const contactLights = (["left", "right"] as const).map((handedness) => {
+  const mesh = new Mesh(new SphereGeometry(0.007, 12, 8), new MeshBasicMaterial({ color: "#3ff4ff", transparent: true, opacity: 0.95, depthTest: false }));
+  mesh.name = `Station.ContactLight:${handedness}`;
+  mesh.renderOrder = 30;
+  mesh.visible = false;
+  scene.add(mesh);
+  return { handedness, mesh };
+});
 const pulses = Array.from({ length: 4 }, () => {
   const mesh = new Mesh(
     new RingGeometry(0.018, 0.024, 40),
@@ -1035,7 +1048,10 @@ const anchorPoint = new Vector3();
 // 24 Dec headset test: the pinch still let go while the fingers stayed together. The station keeps a
 // pinch until the fingertips have really parted (1.5 cm more than at their closest, for a tenth of
 // a second), and through 0.4 s without tracking.
-const xrInput = new VrInputRig(renderer, onXrAction, undefined, { pinchHold: { openMetres: 0.015, openSeconds: 0.1, lostSeconds: 0.4 } });
+// 1 January 2027: "at some camera angles I see my two fingers come apart when they have not". It now
+// takes 2 cm for a quarter of a second, and 0.6 s without tracking; meanwhile the view stands still
+// (applyHolds), so a hand that really lets go drags nothing along.
+const xrInput = new VrInputRig(renderer, onXrAction, undefined, { pinchHold: { openMetres: 0.02, openSeconds: 0.25, lostSeconds: 0.6 } });
 rig.add(xrInput.group);
 
 // A held pinch: what it grabbed, and where the hand was (in the tracking space of the rig).
@@ -1046,12 +1062,11 @@ type Hold = {
   anchor: Object3D; start: Vector3; last: Vector3; smooth: Vector3; at: number; target?: string;
   /** What started it: a pinch (or a controller's trigger), or a controller's grip grabbing the world. */
   kind?: "pinch" | "grip";
-  /** How far a turning hand has travelled (metres): the turn ramps up over the first centimetres. */
-  travel?: number;
-  /** Set once a hand alone has taken what it turns round, or where it travels. */
+  /** Set once a hand alone has started to move the observer. */
   begun?: boolean;
-  /** The one direction it moves the observer along, alone with nothing chosen. */
+  /** The one direction it moves the observer along, and how far, alone. */
   rail?: HandRail;
+  gain?: { side: number; pull: number };
   /** How long the palm has faced the eyes without a break, in seconds (see applyHolds). */
   palmFacing?: number;
   /** Set once the hand has travelled: a moving pinch is navigation, never the system menu. */
@@ -1071,23 +1086,40 @@ type Hold = {
  * Both hands: each part of the gesture starts once clearly meant (its travel passes the threshold),
  * so holding still moves nothing and a zoom does not also turn; then the parts combine.
  */
-const TWO_HAND_START = { spread: 0.06, pull: 0.02, twist: 0.08, rise: 0.02, side: 0.025 };
+const TWO_HAND_START = { spread: 0.06, pull: 0.02, twist: 0.08, rise: 0.02, side: 0.025, tip: 0.03 };
 type TwoHandPart = keyof typeof TWO_HAND_START;
 let twoHands: Record<TwoHandPart, { travel: number; on: boolean }> | null = null;
 const holds = new Map<XRHandedness, Hold>();
 const rayOrigin = new Vector3();
 const rayDirection = new Vector3();
 const rayQuaternion = new Quaternion();
-const TAP_SECONDS = 0.6;
+const TAP_SECONDS = 0.75; // The quarter of a second a pinch takes to end is part of it.
 /** How long a still pinching hand must show its palm to the eyes before it counts as the system gesture. */
 const SYSTEM_GESTURE_SECONDS = 0.25;
 /** How long a dragging hand's released pinch waits for the pinch to come back. */
-const RELEASE_GRACE_MS = 150;
+const RELEASE_GRACE_MS = 350;
 const TAP_METRES = 0.05;
 const EMPTY_TAP_METRES = 0.02;
 /** Faster than a hand goes (metres a second): the headset lost it and found it again elsewhere. */
 const HAND_LEAP = 4;
 
+/** How close the fingers must be to a maquette's middle, or to a card of the ribbon, to take it (metres). */
+const TABLE_TOUCH = { model: 0.17, ribbon: 0.06 };
+/**
+ * What the fingers are on, on the table. 1 January 2027: "everything takes me to the station, even if I
+ * pull the house; if I try to pinch the house, nothing happens". A hand over a maquette points past it,
+ * and the ray took what lies behind, often the station. What is under the fingers comes first.
+ */
+function atFingers(fingers: Vector3): AimResult | null {
+  if (!atTable()) return null;
+  let best: AimResult | null = null;
+  let least = 1;
+  for (const target of table.targets()) {
+    const share = target.position.distanceTo(fingers) / TABLE_TOUCH[target.kind];
+    if (share < least) { least = share; best = { mode: "table", target: target.id, position: target.position, size: target.size, name: target.name }; }
+  }
+  return best;
+}
 type AimResult = { mode: Hold["mode"]; target?: string; position?: Vector3; size?: number; name?: string };
 
 /**
@@ -1096,8 +1128,10 @@ type AimResult = { mode: Hold["mode"]; target?: string; position?: Vector3; size
  * disc. Nothing: the pinch orbits. The result carries where and how big the target is, for the
  * highlight that follows the pointing ray.
  */
-function aimAt(origin: Vector3, direction: Vector3): AimResult {
+function aimAt(origin: Vector3, direction: Vector3, fingers: Vector3 | null = null): AimResult {
   if (nav.moving()) return { mode: "turn" };
+  const near = fingers && atFingers(fingers);
+  if (near) return near;
   station.group.getWorldPosition(stationCentre);
   const small: (AimResult & { candidate: AimCandidate })[] = [];
   if (panelShown()) {
@@ -1314,8 +1348,7 @@ function updateChosenSign(): void {
   if (!point || !selected) { chosenSign.key = ""; return; }
   const key = `${selected.kind}:${selected.id ?? ""}`;
   if (key !== chosenSign.key) { chosenSign.key = key; chosenSign.at = elapsed; }
-  const turning = holds.size === 1 && [...holds.values()].some((hold) => hold.mode === "turn" && hold.travelled);
-  const bright = turning ? 1 : 1 - ease((elapsed - chosenSign.at - CHOSEN_BRIGHT_SECONDS) / 1);
+  const bright = 1 - ease((elapsed - chosenSign.at - CHOSEN_BRIGHT_SECONDS) / 1);
   material.opacity = 0.22 + 0.68 * bright;
   mesh.position.copy(point);
   mesh.quaternion.copy(camera.getWorldQuaternion(highlightQuaternion));
@@ -1338,7 +1371,7 @@ function updateHighlights(): void {
         slot.ray.getWorldPosition(highlightOrigin);
         slot.ray.getWorldQuaternion(highlightQuaternion);
         highlightDirection.set(0, 0, -1).applyQuaternion(highlightQuaternion);
-        aim = aimAt(highlightOrigin, highlightDirection);
+        aim = aimAt(highlightOrigin, highlightDirection, slot.source.hand ? slot.anchor.getWorldPosition(new Vector3()) : null);
       }
     } else if (!renderer.xr.isPresenting && highlight.handedness === "right" && mouseInside && !drag) {
       // On a screen, the mouse is the right hand: hovering shows what a click would pick.
@@ -1410,10 +1443,10 @@ function stationCard(): ScreenCard {
  * What the shapes and colours here mean. 1 January 2027: one for each place, and drawn: "it would take
  * a legend somewhere". Each line starts with the thing itself, in its colour.
  */
-type LegendPlace = "seat" | "station" | "house" | "sky";
+type LegendPlace = "seat" | "station" | "dock" | "house" | "sky";
 function legendPlace(): LegendPlace {
   const focus = nav.focus();
-  return nav.home() ? "seat" : focus === "station" ? "station" : focus === "home" && houseLive.view().house ? "house" : "sky";
+  return nav.home() ? "seat" : placeHere() === "dock" ? "dock" : focus === "station" ? "station" : focus === "home" && houseLive.view().house ? "house" : "sky";
 }
 const LEGENDS: Record<LegendPlace, { status: string; rows: HelpRow<LegendSign>[] }> = {
   station: { status: "Lire la station", rows: [
@@ -1423,6 +1456,14 @@ const LEGENDS: Record<LegendPlace, { status: string; rows: HelpRow<LegendSign>[]
     [{ draw: "satellite", colour: "#ffb13b" }, "En retard", "ou raté, ou bloqué"],
     [{ draw: "skipped", colour: "#9aa8be" }, "Passage sauté", "en fil de fer : jamais vu"],
     [{ draw: "reactor", colour: "#ff9a4d" }, "Un GPU", "vitesse : charge ; couleur : chaleur"],
+  ] },
+  dock: { status: "Lire le quai", rows: [
+    [{ draw: "crate", colour: DOCK_LOOK.review.colour }, "Le sas", "attend ton geste ; rouge : bloqué"],
+    [{ draw: "pile", colour: "#6f86a8" }, "Une pile", "les tâches en file d'un projet"],
+    [{ draw: "pile", colour: DOCK_LOOK.archived.colour }, "De côté", "pas finies, mais rien à faire"],
+    [{ draw: "star", colour: "#9fd0ff" }, "Livrée", "clignote : il y a moins de 10 min"],
+    [{ draw: "capsule", colour: DOCK_LOOK.review.colour, word: "×4" }, "Gros travaux", "orange : ils attendent ton geste"],
+    [{ draw: "capsule", colour: "#7f9cd6", word: "×223" }, "Gros travaux", "bleu : ils partiront tout seuls"],
   ] },
   house: { status: "Lire la maison", rows: [
     [{ draw: "lantern", colour: LANTERN_LOOK.late.colour, word: "!" }, "En retard", "une tâche par lanterne"],
@@ -1721,7 +1762,7 @@ function onXrAction(event: VrInputAction): void {
     camera.getWorldPosition(rayOrigin);
     event.anchor.getWorldPosition(rayDirection).sub(rayOrigin).normalize();
   }
-  let aim: AimResult = grip ? { mode: "turn" } : aimAt(rayOrigin, rayDirection);
+  let aim: AimResult = grip ? { mode: "turn" } : aimAt(rayOrigin, rayDirection, event.anchor.getWorldPosition(anchorPoint));
   // A second hand joining a pinch makes it a two-hand gesture, whatever either hand points at
   // (fourth headset test: two-hand zoom did nothing, the pinches landed on satellites and modules).
   const other = [...holds.entries()].find(([handedness]) => handedness !== event.handedness);
@@ -1777,7 +1818,7 @@ function tapOn(hold: Pick<AimResult, "mode" | "target">): void {
   station.group.getWorldPosition(stationCentre);
   // Cards stay open once opened (a moving hand used to lose them): a quick tap on empty space
   // closes the card, as does a tap on its own subject.
-  // With no card open, it lets go of what was chosen: one hand then moves the observer.
+  // With no card open, it lets go of what was chosen.
   if (hold.mode === "turn") { if (screen.shown()) closeSatellite(); else selected = null; }
   if (hold.mode === "module" && hold.target && screen.shown() === `module:${hold.target}`) approachMachine(hold.target);
   if (hold.mode === "dock" && hold.target === "dock") focusDock();
@@ -1833,7 +1874,7 @@ function readControllers(seconds: number): void {
 // ---------------------------------------------------------------- mouse and keyboard (on a screen)
 // Gesture map (gestes.md): hover shows what a click would pick; click picks; drag turns around the
 // subject; the wheel comes closer or steps away. Keys: arrows turn and climb, + and − zoom,
-// Échap closes a card, Retour arrière goes back, Début returns to the seat, L or ? opens the help,
+// Échap closes a card, Retour arrière goes back, Début returns to the seat, L opens the help (and ?, from the page's list),
 // Entrée dives into the station.
 const mouse = new Vector2();
 let mouseInside = false;
@@ -2080,23 +2121,12 @@ const DESK_MOON_TARGET = new Vector3(0, -0.4, -0.8);
 const entryGaze = new Vector3();
 const deskGaze = new Vector3();
 
-/** Sweeps and spreads of held pinches on empty space. */
-// Fifth headset test: turning was far too sensitive and shaky. Lower gains, and hand motion
-// goes through a low-pass filter (SMOOTH_SECONDS) before it moves the view.
-// Sixth test: a dead start, then too fast. No waiting threshold for turning any more: the
-// turn starts at once and ramps to full speed over the first RAMP_METRES of travel; lower gains;
-// a shorter filter so the view keeps up with the hand.
-// 24 Dec, live test: "everything is far too sensitive; there was not enough before, now a little too
-// much". Every gain comes down, one hand and both, and a slow hand moves the view finely
-// (handPrecision), so a wide gesture still carries.
-// 24 Dec, later: "it is not easy to make the Earth turn": 20 cm of hand now goes about 35 degrees round
-// or over (it was 20). A slow hand still turns finely (handPrecision).
-const ORBIT_GAIN = 1.4;
-// 24 Dec: "one plane only". Climbing took more than a metre of hand; it now answers like turning does
-// for a hand half a metre away.
+// Hand motion goes through a low-pass filter before it moves the view (fifth headset test: shaky), and a
+// slow hand moves it finely (handPrecision): 24 Dec, "everything is far too sensitive; there was not
+// enough before, now a little too much".
+/** Out by the Earth and the Moon: radians over them per metre both hands rise. */
 const ORBIT_GAIN_VERTICAL = 3; // It was 1.7. Radians per metre of hand travel.
 const SMOOTH_SECONDS = 0.05;
-const RAMP_METRES = 0.05;
 /** A pinch on one of these that moves past a tap turns the view, as on empty space (fifth test). */
 // Ninth headset test: a pinch that started on a satellite or a module could not move the view,
 // so navigating through a crowded clock meant avoiding every object. Any pinch that moves turns
@@ -2109,7 +2139,7 @@ const PULL_GAIN = 4;
 const SPREAD_GAIN = 0.75;
 /**
  * 23 Dec: "no way to move sideways; every axis must be possible, and explained". 24 Dec: both hands
- * move the observer, one hand turns round what is chosen (handRole). The move scales with the distance to what is looked at, so the same hand crosses the fleet from afar and
+ * move the observer. The move scales with the distance to what is looked at, so the same hand crosses the fleet from afar and
  * a module up close.
  */
 // 24 Dec, in the headset: "sideways could be more reactive; next to turning or zooming, the move is
@@ -2150,8 +2180,8 @@ function sideGain(): number {
   return Math.max(MOVE_GAIN_MIN, seen * MOVE_GAIN_PER_METRE);
 }
 /**
- * What is chosen, for one hand to turn round: the subject of the last jump, or the thing last picked or
- * grabbed. Flying with both hands leaves it chosen. Null at the seat, or after a tap on empty space.
+ * What is chosen: the subject of the last jump, or the thing last picked. It wears the corners, and sets
+ * the pace of one hand (stepGain). Flying with both hands leaves it chosen. Null at the seat, or after a tap on empty space.
  */
 let selected: Chosen = null;
 function selectedPoint(): Vector3 | null {
@@ -2159,47 +2189,35 @@ function selectedPoint(): Vector3 | null {
   refreshNavTargets();
   return (selected.id ? screenSubject(selected.id) : null) ?? subjectAt(selected.kind);
 }
-/** What a hold grabs as it starts to move; a grab on something else than what is chosen changes nothing. */
-function selectGrabbed(hold: Hold): void {
-  if ((hold.mode === "satellite" || hold.mode === "module" || hold.mode === "dock") && hold.target) {
-    if (!selected || nav.focus() === "station") selected = { kind: "station", id: hold.mode === "module" ? `module:${hold.target}` : hold.target };
-  } else if (hold.mode === "house") selected = { kind: "home" };
-  else if (!selected && (hold.mode === "earth" || hold.mode === "station" || hold.mode === "iss" || hold.mode === "home")) selected = { kind: hold.mode };
-}
-/** One hand, something chosen: the eye goes round it every way, over its poles, as a station in orbit. */
-function turnWithHand(hold: Hold, precision: number): void {
-  if (!hold.begun) {
-    hold.begun = true;
-    const point = selectedPoint();
-    // Its own centre, wherever a flight has taken the eye. The eye itself does not move.
-    if (point && selected && nav.focus() !== "system" && nav.turnAbout(selected.kind, point)) {
-      pivotOffset.copy(point).sub(subjectAt(selected.kind) ?? point);
-      pivotFocus = selected.kind;
-    }
-  }
-  const sideways = yawDelta(hold.last, hold.smooth, headPoint);
-  const rise = hold.smooth.y - hold.last.y;
-  hold.travel = (hold.travel ?? 0) + Math.hypot(sideways * 0.4, rise);
-  const ramp = Math.min(1, hold.travel / RAMP_METRES) * precision;
-  nav.orbit(sideways * ORBIT_GAIN * ramp, -rise * ORBIT_GAIN_VERTICAL * ramp);
+/** How far what is chosen is, to its surface; null with nothing chosen. */
+function chosenAway(): number | null {
+  const point = selectedPoint();
+  if (!point || !selected) return null;
+  return Math.max(0, rig.position.distanceTo(point) - (selected.kind === "earth" && !selected.id ? EARTH_RADIUS : 0));
 }
 /**
- * One hand, nothing chosen: it moves the observer step by step, one direction at a time (followRail),
- * as if what it held were two metres ahead, wherever the eyes look. 1 January 2027: it went at the
- * pace of both hands, set by the Earth a hundred metres away, and "up, down, it is difficult". Long
- * ways are for both hands, or for a button.
+ * One hand moves the observer step by step, one direction at a time (followRail), chosen thing or not:
+ * see stepGain. 1 January 2027: it went at the pace of both hands, set by the Earth a hundred metres
+ * away, and "up, down, it is difficult". Long ways are for both hands, or for a button.
  */
-const STEP_GAIN = { side: 1.3, pull: 4.5 }; // Metres per metre of hand.
-const STEP_SPEED = { side: 1.5, pull: 3 }; // At most, in metres a second.
+const STEP_SPEED = { side: 1.15, pull: 0.67 }; // At most, in metres a second, for each unit of gain.
 function travelWithHand(hold: Hold, precision: number, seconds: number): void {
   if (!hold.travelled) return; // A pinch that only trembles is a tap.
-  if (!hold.begun) { hold.begun = true; hold.rail = createHandRail(); chooseFlightCentre(); }
+  if (!hold.begun) { hold.begun = true; hold.rail = createHandRail(); hold.gain = stepGain(chosenAway()); chooseFlightCentre(); }
   hold.rail ??= createHandRail();
+  const gain = hold.gain ?? stepGain(null);
   const now = followRail(hold.rail, pairMotion(hold.last, hold.last, hold.smooth, hold.smooth, headPoint));
-  if (!flying) { travel(now, precision); return; }
-  const capped = (metres: number, way: keyof typeof STEP_GAIN) => {
-    const most = STEP_SPEED[way] * seconds;
-    return Math.min(most, Math.max(-most, metres * STEP_GAIN[way] * precision));
+  if (!flying) {
+    // The Earth and the Moon at their true distance: closer or back, and aside or up without turning.
+    nav.zoom(Math.exp(now.pull * PULL_GAIN * precision));
+    if (now.side === 0 && now.rise === 0) return;
+    nav.leaveSeat();
+    slidePivot(moveDelta.copy(now.right).multiplyScalar(now.side * precision).setY(now.rise * precision).applyQuaternion(rig.quaternion), -sideGain());
+    return;
+  }
+  const capped = (metres: number, way: keyof typeof STEP_SPEED) => {
+    const most = STEP_SPEED[way] * gain[way] * seconds;
+    return Math.min(most, Math.max(-most, metres * gain[way] * precision));
   };
   moveDelta.copy(now.right).multiplyScalar(-capped(now.side, "side")).setY(-capped(now.rise, "side")).applyQuaternion(rig.quaternion);
   flyBy(moveDelta.addScaledVector(camera.getWorldDirection(gazeAlong), capped(now.pull, "pull")));
@@ -2290,6 +2308,12 @@ const FLY_GAIN_MIN = 2;
  * station" (24 Dec): at the one-hand gain that took four or five grabs from the seat; now three.
  */
 const TWIST_GAIN = 1.5;
+/**
+ * One hand up, the other down: over what the eyes are on, or under it. 1 January 2027: "with both hands,
+ * keep what we have, but find a way to add vertical rotation". 15 cm each way make about 50 degrees. The
+ * right hand pulls the near side down: seen from above.
+ */
+const TIP_GAIN = 6;
 const FLY_LIMIT_METRES = 200;
 /**
  * How far what the eyes were on was as the grab chose its centre: it sets the pace of the whole grab.
@@ -2318,7 +2342,7 @@ function chooseFlightCentre(): void {
 }
 function navigateWithBoth(left: Hold, right: Hold, precision: number): void {
   const now = pairMotion(left.last, right.last, left.smooth, right.smooth, headPoint);
-  twoHands ??= { spread: { travel: 0, on: false }, pull: { travel: 0, on: false }, twist: { travel: 0, on: false }, rise: { travel: 0, on: false }, side: { travel: 0, on: false } };
+  twoHands ??= { spread: { travel: 0, on: false }, pull: { travel: 0, on: false }, twist: { travel: 0, on: false }, rise: { travel: 0, on: false }, side: { travel: 0, on: false }, tip: { travel: 0, on: false } };
   let begins = false;
   for (const part of Object.keys(TWO_HAND_START) as TwoHandPart[]) {
     const state = twoHands[part];
@@ -2329,7 +2353,7 @@ function navigateWithBoth(left: Hold, right: Hold, precision: number): void {
   // Each part of the gesture takes what the eyes are on as it begins, and keeps it until the hands let go.
   if (begins) chooseFlightCentre();
   nav.zoom(Math.exp(now.spread * SPREAD_GAIN * precision));
-  nav.orbit(-now.twist * TWIST_GAIN * precision, 0);
+  nav.orbit(-now.twist * TWIST_GAIN * precision, now.tip * TIP_GAIN * precision);
   travel(now, precision);
 }
 /** The observer's own movement: ahead where the eyes look, up and down, to the sides. */
@@ -2371,7 +2395,11 @@ function dragHand(handedness: "left" | "right", from: [number, number, number], 
   const anchor = new Group();
   anchor.position.set(...from);
   madeUpHands.set(handedness, { anchor, from: new Vector3(...from), to: new Vector3(...to), via: via && new Vector3(...via), elapsed: 0, seconds });
-  holds.set(handedness, { mode: "turn", anchor, start: anchor.position.clone(), last: anchor.position.clone(), smooth: anchor.position.clone(), at: performance.now() });
+  // As a real hand: on a maquette, it takes it.
+  rig.updateMatrixWorld(true);
+  const aim = atFingers(rig.localToWorld(new Vector3(...from))) ?? { mode: "turn" as const };
+  if (aim.mode === "table") pressOn(aim, handedness);
+  holds.set(handedness, { mode: aim.mode, target: aim.target, anchor, start: anchor.position.clone(), last: anchor.position.clone(), smooth: anchor.position.clone(), at: performance.now() });
   return true;
 }
 function moveMadeUpHands(seconds: number): void {
@@ -2416,7 +2444,9 @@ function applyHolds(seconds: number): void {
   let waiting = false;
   for (const [handedness, hold] of holds) {
     // Let go, or out of the headset's sight: a hand that drops or comes back elsewhere moves nothing.
-    const lost = (xrInput.slots.find((entry) => entry.source?.handedness === handedness)?.pinchLostFor ?? 0) > 0;
+    // Nor one whose fingers seem to part: either it is letting go, or the headset sees it badly.
+    const slot = xrInput.slots.find((entry) => entry.source?.handedness === handedness);
+    const lost = !!slot && (slot.pinchLostFor > 0 || slot.pinchOpenFor > 0);
     if (hold.releasedAt !== undefined || lost) { waiting = true; continue; }
     hold.seen ??= hold.anchor.position.clone();
     if (hold.seen.distanceTo(hold.anchor.position) > Math.max(0.05, HAND_LEAP * seconds)) resumeHold(hold);
@@ -2429,9 +2459,6 @@ function applyHolds(seconds: number): void {
       hold.target = undefined;
     }
     if (DRAG_TURNS.has(hold.mode) && hold.smooth.distanceTo(hold.start) >= TAP_METRES) {
-      // Grabbed on something: it is chosen, and the hand turns round it (ninth headset test: "grab
-      // objects"). The eye does not move when it is grabbed.
-      selectGrabbed(hold);
       hold.mode = "turn";
       hold.target = undefined;
     }
@@ -2443,7 +2470,6 @@ function applyHolds(seconds: number): void {
   const both = left?.mode === "turn" && right?.mode === "turn";
   if (!both) twoHands = null;
   else left.begun = right.begun = false; // The hand that stays takes its own centre again.
-  const role = handRole(both, !!selected);
   if (nav.moving() || (both && waiting)) {
     // A jump is under way, or one of the two hands is away: the hands wait.
   } else if (both) {
@@ -2451,7 +2477,7 @@ function applyHolds(seconds: number): void {
   } else {
     for (const hold of holds.values()) {
       if (hold.mode !== "turn") continue;
-      if (role === "travel") travelWithHand(hold, precisionOf(hold), seconds); else turnWithHand(hold, precisionOf(hold));
+      travelWithHand(hold, precisionOf(hold), seconds);
     }
   }
   for (const hold of holds.values()) hold.last.copy(hold.smooth);
@@ -2616,6 +2642,11 @@ function frame(time: number, xrFrame?: XRFrame): void {
     lastFocus = pose.focus;
   }
 
+  for (const { handedness, mesh } of contactLights) {
+    const hold = renderer.xr.isPresenting ? holds.get(handedness) : undefined;
+    mesh.visible = !!hold && hold.releasedAt === undefined;
+    if (hold && mesh.visible) hold.anchor.getWorldPosition(mesh.position);
+  }
   for (const pulse of pulses) {
     if (pulse.age >= 1) continue;
     pulse.age = Math.min(1, pulse.age + seconds * 2.2);

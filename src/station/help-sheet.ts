@@ -5,11 +5,11 @@
 
 /** What is drawn before a line of the legend: the thing as it stands in the scene, in its colour. */
 export type LegendSign = {
-  draw: "orbits" | "satellite" | "skipped" | "reactor" | "lantern" | "day" | "lamp" | "crate" | "lift" | "ribbon" | "home" | "track" | "night" | "cloud";
+  draw: "orbits" | "satellite" | "skipped" | "reactor" | "lantern" | "day" | "lamp" | "crate" | "lift" | "ribbon" | "home" | "track" | "night" | "cloud" | "pile" | "star" | "capsule";
   colour: string;
   word?: string;
 };
-export type HandSign = "pick" | "turn" | "step" | "fly" | "shift" | "pivot";
+export type HandSign = "pick" | "step" | "fly" | "shift" | "pivot" | "tip";
 /** A drawing, its name, and a few words. */
 export type HelpRow<Sign> = [Sign, string, string];
 export type HelpSheet = { signs: HelpRow<LegendSign>[]; hands: HelpRow<HandSign>[] };
@@ -20,11 +20,11 @@ export const SHEET_ROWS = 6;
 /** What held pinches do, in the order they are learned. */
 export const HANDS: HelpSheet["hands"] = [
   ["pick", "Pincer", "choisir, voir la fiche"],
-  ["turn", "Une main, objet encadré", "tourner autour"],
-  ["step", "Une main, rien de choisi", "avancer à petits pas"],
+  ["step", "Une main", "avancer, monter, de côté : en finesse"],
   ["fly", "Deux mains vers toi", "avancer ; les écarter : approcher"],
   ["shift", "Deux mains ensemble", "monter, descendre, de côté"],
-  ["pivot", "Comme un volant", "pivoter"],
+  ["pivot", "Comme un volant à plat", "tourner autour"],
+  ["tip", "Une monte, l'autre descend", "voir de dessus ou de dessous"],
 ];
 
 const FONT = "Inter, system-ui, sans-serif";
@@ -192,6 +192,19 @@ function paintSign(at: CanvasRenderingContext2D, { draw, colour, word: letter }:
       at.fillRect(-13, -2, 5, 26);
       at.restore();
     }
+  } else if (draw === "pile") {
+    at.fillStyle = colour;
+    for (let level = 0; level < 3; level += 1) at.fillRect(-20, 14 - level * 17, 40, 14);
+  } else if (draw === "star") {
+    for (const [x, y, radius] of [[-26, 14, 2.5], [-14, -18, 3], [26, 18, 2.5], [-32, -6, 2]]) disc(at, x, y, radius, "#aebbd6");
+    glow(at, 8, -2, 24, colour);
+    disc(at, 8, -2, 5, "#ffffff");
+  } else if (draw === "capsule") {
+    at.fillStyle = colour;
+    at.beginPath();
+    at.roundRect(-34, -12, 68, 24, 12);
+    at.fill();
+    if (letter) word(at, letter, 0, 1, "#0b1220", 20);
   } else {
     globe(at);
     if (draw === "home") {
@@ -268,10 +281,6 @@ function paintHands(at: CanvasRenderingContext2D, sign: HandSign): void {
   if (sign === "pick") {
     at.strokeRect(-46, -17, 32, 32);
     paintHand(at, 0, 0, 1);
-  } else if (sign === "turn") {
-    at.strokeRect(-46, -12, 24, 24);
-    paintCurve(at, -34, 0, 27, Math.PI * 0.35, Math.PI * 1.6);
-    paintHand(at, 20, 0, 1);
   } else if (sign === "step") {
     for (const [x, y] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) paintArrow(at, -32 + x * 7, y * 7, -32 + x * 25, y * 25);
     paintHand(at, 22, 0, 1);
@@ -286,6 +295,11 @@ function paintHands(at: CanvasRenderingContext2D, sign: HandSign): void {
     paintHand(at, -30, 0, -1);
     paintArrow(at, 0, -8, 0, -32);
     paintArrow(at, 0, 8, 0, 32);
+  } else if (sign === "tip") {
+    paintHand(at, 30, 9, 1);
+    paintHand(at, -30, -9, -1);
+    paintArrow(at, -10, 16, -10, -24);
+    paintArrow(at, 10, -16, 10, 24);
   } else {
     paintHand(at, 30, 0, 1);
     paintHand(at, -30, 0, -1);
