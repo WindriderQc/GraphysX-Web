@@ -107,31 +107,31 @@ Contrôles liés : [smoke-math-lab.mjs](../scripts/smoke-math-lab.mjs), [native-
 
 Source : 2. ArduinoGUI screen flow, ligne 61 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La scène de vingt cylindres C# et son sol Alien sont reconstruits en v2, avec masses sources et poussée par clic.
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil ArduinoGUI retrouve SkyX, le sol Alien, les 20 cylindres à huit côtés, les dix textures Coke et le panneau à quatre sommets. Le sélecteur boucle sur les trois captures d’origine et mène à BallZ ou à Math C#. Le Studio conserve les poses et le panneau.
 
 - Accueil → Archives — `archive-native-intro` ; [branchement](../src/shelf-thumbnails.ts).
 
-À poursuivre : Caméra, lumière et réponse Newton/Rapier restent adaptées.
+À poursuivre : Éclairage, échantillonnage du shader funky.shade, cadrage mobile et contacts Rapier adaptés. Le comportement exact sous TV3D et Newton reste à comparer.
 
-Implémentation / données : [src/archive-revival-scenes.ts](../src/archive-revival-scenes.ts).
+Implémentation / données : [src/archive-revival-scenes.ts](../src/archive-revival-scenes.ts), [src/arduino-intro-picker.ts](../src/arduino-intro-picker.ts), [src/native-games-app.ts](../src/native-games-app.ts).
 
-Contrôles liés : [smoke-revival.mjs](../scripts/smoke-revival.mjs).
+Contrôles liés : [smoke-revival.mjs](../scripts/smoke-revival.mjs), [revival.test.mjs](../test/revival.test.mjs), [smoke-arduino-intro.mjs](../scripts/smoke-arduino-intro.mjs).
 
 <a id="archive-census-08"></a>
 ## 8. Arduino Math Screen
 
 Source : 2. ArduinoGUI screen flow, ligne 62 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le profil Math C# retrouve sa grille, sa caméra et les conversions FormMath A/B/C ; M reste1, X est lu sans effet.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La grille C# retrouve les cubes de 0,9 unité et le dégradé RVB par rangée confirmés par MoleculeNET.cpp et Molecule.cpp. Caméra, conversions FormMath A/B/C, M à 1 et X sans effet. L’accueil ArduinoGUI donne accès à Math par Z.
 
 - Accueil → Math Lab — [math-lab.html](https://graphysx.specialblend.ca/math-lab.html) ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Constructeur MoleculeNET opaque : taille/couleur et rendu actuels explicitement adaptés.
+À poursuivre : Éclairage et matériaux du dégradé adaptés au Web. La présentation du formulaire et la commande de caméra C restent à comparer à l’original.
 
-Implémentation / données : [src/math-lab-page.ts](../src/math-lab-page.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v2.json](../public/assets/ports/native-gameplay-v2.json).
+Implémentation / données : [src/math-lab-page.ts](../src/math-lab-page.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v6.json](../public/assets/ports/native-gameplay-v6.json).
 
-Contrôles liés : [smoke-math-lab.mjs](../scripts/smoke-math-lab.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs).
+Contrôles liés : [smoke-math-lab.mjs](../scripts/smoke-math-lab.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-arduino-intro.mjs](../scripts/smoke-arduino-intro.mjs).
 
 <a id="archive-census-09"></a>
 ## 9. Arduino BallZ Screen

@@ -72,7 +72,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
   };
   const frame = () => {
     if (!owned()) return;
-    if (intro() && innerWidth >= 740) {
+    if (intro() && innerWidth >= 1050) {
       host.frameView([0, 10, -10], [10, 5, 10], 0);
       return;
     }
@@ -92,7 +92,8 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     const left = compact ? 16 : panel.right + 16, rightEdge = innerWidth - 24, top = header.bottom + 16, bottom = compact ? panel.top - 16 : innerHeight - 24;
     const l = 2 * left / innerWidth - 1, r = 2 * rightEdge / innerWidth - 1, t = 1 - 2 * top / innerHeight, b = 1 - 2 * bottom / innerHeight, cx = (l + r) / 2, cy = (t + b) / 2;
     const halfW = Math.max(.05, (r - l) / 2), halfH = Math.max(.05, (t - b) / 2), tanV = Math.tan(host.camera.fov * Math.PI / 360), tanH = tanV * innerWidth / innerHeight;
-    const normal = (compact ? new Vector3(0, 1, 1.5) : new Vector3(.9, .9, 1.2)).normalize(), cameraRight = new Vector3(0, 1, 0).cross(normal).normalize(), cameraUp = normal.clone().cross(cameraRight).normalize();
+    const normal = (intro() ? new Vector3(-10, 5, -20) : compact ? new Vector3(0, 1, 1.5) : new Vector3(.9, .9, 1.2)).normalize();
+    const cameraRight = new Vector3(0, 1, 0).cross(normal).normalize(), cameraUp = normal.clone().cross(cameraRight).normalize();
     let distance = 8;
     for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y]) for (const z of [bounds.min.z, bounds.max.z]) {
       const corner = new Vector3(x, y, z).sub(center), depth = corner.dot(normal);

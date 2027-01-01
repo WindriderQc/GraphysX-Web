@@ -66,8 +66,10 @@ try {
   await ready("math-csharp", "playing");
   await back();
   await click("switch");
-  await click("switch");
   assert.match(await page.locator("[data-launch]").innerText(), /BallZ/);
+  await click("switch");
+  assert.match(await page.locator("[data-launch]").innerText(), /Math/);
+  await click("switch");
   for (const [width, height] of [[390, 844], [320, 760], [844, 390]]) {
     await page.setViewportSize({ width, height });
     await page.locator("[data-launch]").scrollIntoViewIfNeeded();

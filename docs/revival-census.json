@@ -41,7 +41,7 @@
     },
     {
       "title": "4. Règles, HUD, caméras et petits jeux",
-      "work": "Neuf descentes Web couvrent Pistes BallZ, dont les deux versions de Slide 1, Slide 1A, le tube de BallZ Track 1 et Level1.TVM de BallZ2015. Retrouver les règles natives des maquettes et distinguer les repères temporaires des objectifs Web. Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Pour Suzanne, rapprocher les six reprises de contact des huit reprises Newton et réduire la dérive de rotation. BallZ18 retrouve Ethan, ses animations, le NavMesh et le changement de cible par sa capsule dans le profil Unity. La comparaison du mouvement racine et des contacts PhysX demeure ouverte. Les chocs simultanés et en chaîne du Level 2 ainsi que deux sauvetages successifs sont mesurés. Le banc couvre aussi le choc triple, seize chocs de canettes, la chute sur 180 pas et un tour avec les dix canettes au Level 3. La réduction angulaire Newton des canettes est intégrée. Trois vitesses au mur, six contacts canette-plateforme et trois chutes de 60 secondes sont mesurés. Le rebond des canettes sur un bloc et proche du bord est rétabli. Le glissement pondéré et l’ordre stable améliorent l’effondrement. Six essais simultanés et quatre extraits du tour mesurent la durée des contacts porteurs. La rampe de glissement est étendue aux contacts simultanés chargés. Le tour enregistré retrouve 127 des 209 pas de contact. La pose des canettes lors des rotations rapides est désormais limitée avec la vitesse de rotation. Les six chocs rapides rapprochent l’orientation et la position. Les impulsions, certaines poussées et les poses, sorties et endormissements individuels restent des différences de solveur documentées. Les deux premiers Levels reprennent les sorties de jonction mesurées sur Newton. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. La chaîne Scene3D confirme dix Human et leur cadence. ZombieKiller propose trois chasses Web dont deux dans l’octogone Unity. Chercher une autre version contenant une chasse et des zombies aboutis.",
+      "work": "Neuf descentes Web couvrent Pistes BallZ, dont les deux versions de Slide 1, Slide 1A, le tube de BallZ Track 1 et Level1.TVM de BallZ2015. Retrouver les règles natives des maquettes et distinguer les repères temporaires des objectifs Web. Le sélecteur Suzanne propose trois variantes Web. L’accueil ArduinoGUI relie les trois arènes ASCII et Math C# par le sélecteur de captures. Les arènes retrouvent leurs compteurs et leur caméra. Comparer le rendu du panneau et la commande de caméra C de Math. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Pour Suzanne, rapprocher les six reprises de contact des huit reprises Newton et réduire la dérive de rotation. BallZ18 retrouve Ethan, ses animations, le NavMesh et le changement de cible par sa capsule dans le profil Unity. La comparaison du mouvement racine et des contacts PhysX demeure ouverte. Les chocs simultanés et en chaîne du Level 2 ainsi que deux sauvetages successifs sont mesurés. Le banc couvre aussi le choc triple, seize chocs de canettes, la chute sur 180 pas et un tour avec les dix canettes au Level 3. La réduction angulaire Newton des canettes est intégrée. Trois vitesses au mur, six contacts canette-plateforme et trois chutes de 60 secondes sont mesurés. Le rebond des canettes sur un bloc et proche du bord est rétabli. Le glissement pondéré et l’ordre stable améliorent l’effondrement. Six essais simultanés et quatre extraits du tour mesurent la durée des contacts porteurs. La rampe de glissement est étendue aux contacts simultanés chargés. Le tour enregistré retrouve 127 des 209 pas de contact. La pose des canettes lors des rotations rapides est désormais limitée avec la vitesse de rotation. Les six chocs rapides rapprochent l’orientation et la position. Les impulsions, certaines poussées et les poses, sorties et endormissements individuels restent des différences de solveur documentées. Les deux premiers Levels reprennent les sorties de jonction mesurées sur Newton. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. La chaîne Scene3D confirme dix Human et leur cadence. ZombieKiller propose trois chasses Web dont deux dans l’octogone Unity. Chercher une autre version contenant une chasse et des zombies aboutis.",
       "references": [
         "NATIVE_GAMEPLAY_REVIVAL.md",
         "BALLZ18_REVIVAL.md",
@@ -364,10 +364,12 @@
         "datedFinding": "Physics Lab covers constraints/stacks, not the exact alien-floor/light/cylinder scene"
       },
       "disposition": "mapped-current",
-      "current": "La scène de vingt cylindres C# et son sol Alien sont reconstruits en v2, avec masses sources et poussée par clic.",
-      "remaining": "Caméra, lumière et réponse Newton/Rapier restent adaptées.",
+      "current": "L’accueil ArduinoGUI retrouve SkyX, le sol Alien, les 20 cylindres à huit côtés, les dix textures Coke et le panneau à quatre sommets. Le sélecteur boucle sur les trois captures d’origine et mène à BallZ ou à Math C#. Le Studio conserve les poses et le panneau.",
+      "remaining": "Éclairage, échantillonnage du shader funky.shade, cadrage mobile et contacts Rapier adaptés. Le comportement exact sous TV3D et Newton reste à comparer.",
       "implementation": [
-        "src/archive-revival-scenes.ts"
+        "src/archive-revival-scenes.ts",
+        "src/arduino-intro-picker.ts",
+        "src/native-games-app.ts"
       ],
       "destinations": [
         {
@@ -379,7 +381,9 @@
         }
       ],
       "verification": [
-        "scripts/smoke-revival.mjs"
+        "scripts/smoke-revival.mjs",
+        "test/revival.test.mjs",
+        "scripts/smoke-arduino-intro.mjs"
       ]
     },
     {
@@ -395,12 +399,12 @@
         "datedFinding": "Covered by Math Game, without exact screen composition"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Math C# retrouve sa grille, sa caméra et les conversions FormMath A/B/C ; M reste1, X est lu sans effet.",
-      "remaining": "Constructeur MoleculeNET opaque : taille/couleur et rendu actuels explicitement adaptés.",
+      "current": "La grille C# retrouve les cubes de 0,9 unité et le dégradé RVB par rangée confirmés par MoleculeNET.cpp et Molecule.cpp. Caméra, conversions FormMath A/B/C, M à 1 et X sans effet. L’accueil ArduinoGUI donne accès à Math par Z.",
+      "remaining": "Éclairage et matériaux du dégradé adaptés au Web. La présentation du formulaire et la commande de caméra C restent à comparer à l’original.",
       "implementation": [
         "src/math-lab-page.ts",
         "src/native-games-scene.ts",
-        "public/assets/ports/native-gameplay-v2.json"
+        "public/assets/ports/native-gameplay-v6.json"
       ],
       "destinations": [
         {
@@ -422,7 +426,8 @@
         "scripts/smoke-math-lab.mjs",
         "test/native-gameplay.test.mjs",
         "scripts/smoke-native-gameplay.mjs",
-        "scripts/smoke-native-gameplay-lifecycle.mjs"
+        "scripts/smoke-native-gameplay-lifecycle.mjs",
+        "scripts/smoke-arduino-intro.mjs"
       ]
     },
     {
