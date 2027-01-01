@@ -180,10 +180,15 @@ export async function runRevivalSmoke(mode){
     assert.ok((await page.locator('[data-studio-source-path]').innerText()).toLowerCase().includes(pivot+".tvm"));
     await page.click('[data-studio-action="frame"]');
     await drawStudio(page);
-    assert.ok(await page.evaluate(key=>{
+    const framing=await page.evaluate(key=>{
      const host=window.__GRAPHYSX_HOST__,p=host.world.getEntityObject("dominus-source-"+key).getWorldPosition(host.camera.position.clone()).project(host.camera);
-     return Math.abs(p.x)<.15&&Math.abs(p.y)<.15&&Math.abs(p.z)<1;
-    },pivot),pivot+" can be framed in the Studio with no mesh");
+     const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+     const x=(rect(".gx-studio-objects").right+rect(".gx-studio-inspector").left)/2;
+     const y=(rect(".gx-studio-tools").bottom+12+rect(".gx-studio-simple").bottom-16)/2;
+     return {dx:(p.x+1)*innerWidth/2-x,dy:(1-p.y)*innerHeight/2-y,depth:p.z};
+    },pivot);
+    assert.ok(Math.hypot(framing.dx,framing.dy)<1 && Math.abs(framing.depth)<1,pivot+" must sit at the centre of the Studio viewport: "+JSON.stringify(framing));
+    await shot(page,"dominus-studio-"+pivot);
    }
    await page.locator('.gx-studio-file summary').click();
    const exportPending=page.waitForEvent('download');
@@ -197,7 +202,17 @@ export async function runRevivalSmoke(mode){
    for(const viewport of [{width:320,height:740},{width:844,height:390}]){
     const {page,context}=await open(viewport,'reduce');await page.goto(new URL('?app=dominus&view=models&intro=0',base).href);await ready(page);await layout(page);
     await page.locator('[data-dominus-model]').selectOption('renzokscale');await page.locator('[data-dominus-focus]').scrollIntoViewIfNeeded();await page.click('[data-dominus-focus]');await projected(page,'dominus-gallery-renzokscale-model');await shot(page,'dominus-model-'+viewport.width);
-    await page.click('[data-dominus-view="library"]');await page.locator('[data-dominus-model]').selectOption('tree_green03');await page.click('[data-dominus-focus]');await projected(page,'dominus-source-tree_green03-model');receipts.push({viewport,unobscuredBinaryModel:true});await context.close();
+    await page.click('[data-dominus-view="library"]');await page.locator('[data-dominus-model]').selectOption('tree_green03');await page.click('[data-dominus-focus]');await projected(page,'dominus-source-tree_green03-model');
+    await page.locator('[data-dominus-model]').selectOption('archechinois');
+    await page.click('[data-dominus-focus]');
+    await page.locator('.gx-dominus-pivot').waitFor();
+    await drawStudio(page);
+    assert.ok(await page.evaluate(()=>{
+     const box=document.querySelector(".gx-dominus-pivot").getBoundingClientRect();
+     return document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)?.tagName==="CANVAS";
+    }),"The archived pivot must be visible outside the controls");
+    await shot(page,"dominus-pivot-"+viewport.width);
+    receipts.push({viewport,unobscuredBinaryModel:true,unobscuredPivot:true});await context.close();
    }
   }else if(mode==='revival-lifecycle'){
    for(const scenario of ['foreign-same-id','studio-before-source']){
