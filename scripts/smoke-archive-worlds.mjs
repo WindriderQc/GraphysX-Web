@@ -67,6 +67,30 @@ try {
     return object.geometry.getAttribute("position").count === 180 && object.geometry.index.count === 750;
   }));
   await capture("common-room");
+  const sky = page.locator('[data-archive-action="sky"]');
+  await sky.click();
+  await page.waitForFunction(() => {
+    const object = window.__GRAPHYSX_HOST__.world.getEntityObject("common-sky");
+    return object?.visible && object.material.every(material => material.map?.image?.width);
+  });
+  const skyData = await page.evaluate(() => {
+    const {world, api} = window.__GRAPHYSX_HOST__;
+    const object = world.getEntityObject("common-sky");
+    return { vertices:object.geometry.getAttribute("position").count, triangles:object.geometry.index.count / 3,
+      groups:object.geometry.groups.map(group=>group.count / 3),
+      maps:object.material.map(material=>material.map.name), shell:api.query({ids:["common-room-shell"]})[0].visible };
+  });
+  assert.deepEqual(skyData,{vertices:726,triangles:1200,groups:Array(6).fill(200),
+    maps:["common-mid-day","common-mid-day","common-mid-day","common-mid-day","common-top-pole","common-bottom-pole"].map(id=>"GraphysXTexture:"+id),shell:false});
+  await capture("common-sky");
+  await page.click('[data-archive-action="overview"]');
+  await capture("common-sky-pole");
+  await page.click('[data-archive-action="room"]');
+  await page.evaluate(()=>window.__GRAPHYSX__.undo());
+  await page.waitForFunction(()=>window.__GRAPHYSX__.query({ids:["common-sky"]})[0].visible);
+  await page.evaluate(()=>window.__GRAPHYSX__.redo());
+  await page.waitForFunction(()=>window.__GRAPHYSX__.query({ids:["common-room-shell"]})[0].visible);
+  check("Common sky preserves six material groups and three DDS maps with undoable views",true);
 
   await open("archive-notes", "archive-notes");
   for (let i = 0; i < 3; i++) await page.click('[data-archive-action="add-note"]');

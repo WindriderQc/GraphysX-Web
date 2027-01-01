@@ -118,8 +118,11 @@ try {
   await page.waitForFunction(()=>JSON.parse(window.render_game_to_text?.()??"{}").application?.ready);
   const original=await page.evaluate(()=>window.__GRAPHYSX__.exportDocument().entities.find(e=>e.id==="suzanne2-boned-gate"));
   assert.equal(original.physics.mode,"dynamic");
+  assert.equal(original.physics.mass,1);
+  assert.equal(original.physics.principalInertia.length,3);
+  assert.ok(original.physics.principalInertia.every(value => Math.abs(value - .672) < 1e-9));
   assert.ok(!original.behaviors?.length);
-  assert.equal(original.asset.url, "/assets/ports/stockroom-boned-gate-native-v1.json");
+  assert.equal(original.asset.url, "/assets/ports/suzanne2-boned-gate-tv3d-v1.json");
   assert.deepEqual(original.transform.scale, [2.4, 2.4, 2.4]);
   await page.waitForFunction(() => window.__GRAPHYSX__.query({ids:["suzanne2-boned-gate"]})[0]?.physics?.collider?.effective === "convex-hull");
   const sourceGate = await page.evaluate(() => {
@@ -127,19 +130,22 @@ try {
     api.pause(true);
     const root = world.getEntityObject("suzanne2-boned-gate");
     root.updateWorldMatrix(true, true);
-    let center;
+    let center, vertices;
     root.traverse(object => {
       if (!object.isMesh) return;
+      vertices = object.geometry.getAttribute("position").count;
+      if (!object.geometry.getAttribute("normal")) throw Error("TV3D normals missing");
       object.geometry.computeBoundingBox();
       center = root.worldToLocal(object.localToWorld(object.geometry.boundingBox.getCenter(root.position.clone()))).toArray();
     });
     const before = root.position.y;
     api.step(.35);
-    return { center, fall: before - root.position.y };
+    return { center, vertices, fall: before - root.position.y };
   });
-  assert.ok(sourceGate.center.every((value, axis) => Math.abs(value - [-2.5, .2, 3.5][axis]) < .002), JSON.stringify(sourceGate));
+  assert.equal(sourceGate.vertices,296);
+  assert.ok(sourceGate.center.every((value, axis) => Math.abs(value - [-2.5, .2, -3.5][axis]) < .002), JSON.stringify(sourceGate));
   assert.ok(sourceGate.fall > .5, JSON.stringify(sourceGate));
-  receipts.push({study:"suzanne2-source-mesh", ...sourceGate});
+  receipts.push({study:"suzanne2-source-mesh", inertia:original.physics.principalInertia, ...sourceGate});
   await page.selectOption("[data-ng-gate-mode]","animated");
   const animatedReady=()=>page.waitForFunction(()=>{
     const api=window.__GRAPHYSX__,gate=api?.query({ids:["suzanne2-boned-gate"]})[0];

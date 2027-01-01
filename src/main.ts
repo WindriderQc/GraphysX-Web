@@ -1587,7 +1587,7 @@ if (appParam === "quest3") {
             {
               id: "archive-world1-studio", label: "World1 · l’assemblage retrouvé",
               openLabel: "Modifier World1",
-              summary: "Examine les cinq pièces TVM, les vrais contours des deux trous et le trajet de l’ascenseur. Modifie et sauvegarde ton parcours dans le Studio.",
+              summary: "Examine les cinq pièces TVM et les deux trous. Compare la pose d’origine de l’ascenseur au quai, puis simule le trajet adapté et sauvegarde ton parcours.",
               meta: "528 triangles · deux textures originales · ascenseur physique",
               open: async () => {
                 const { composeArchiveWorld1, frameArchiveWorld1 } = await import("./archive-world1-scene");
@@ -1652,7 +1652,7 @@ if (appParam === "quest3") {
               { world: "maison", id: "archive-maison", label: "Maison & Cuisine", openLabel: "Visiter les deux scènes", summary: "Les volumes Blender retrouvés : deux compositions à visiter, une balade caméra et deux ambiances. La composition brute reste accessible à côté du Studio.", meta: "100 pièces d’origine · deux scènes indépendantes · visite et éclairage actuels" },
               { world: "ballz2015-early", id: "archive-ballz2015-early", label: "BallZ2015 · le premier banc C++", openLabel: "Ouvrir le banc dans le Studio", summary: "Pilote la bille, ramasse les anneaux et touche la plaque Finish pour boucler un tour. Explore les piles, les huit flyers, les planètes et le vol AirplaneLP.", meta: "Prototype C++ · jeu libre et édition" },
               { world: "arena", id: "archive-unity-arena", label: "Unity Arena", summary: "L’arène octogonale et son atlas peint à la main. La scène d’origine ne contenait aucun jeu ni script.", meta: "OBJ + atlas d’origine · caméra source · aucun gameplay inventé" },
-              { world: "common-room", id: "archive-common-room", label: "Common Room", summary: "La coque détaillée de room.tvm et ses textures DDS diffuse et normale. Une visite adaptée au moteur actuel.", meta: "180 sommets · 250 triangles · textures sources · caméra de visite adaptée" },
+              { world: "common-room", id: "archive-common-room", label: "Common Room · salle et ciel", summary: "Explore séparément la salle room.tvm et le dôme sky.tvm avec leurs textures DDS d’origine. Les deux composants sont éditables dans le Studio.", meta: "250 triangles dans la salle · 1 200 dans le ciel · 5 textures DDS" },
               { world: "notes", id: "archive-notes", label: "Notes 3D · CubX", summary: "Le bloc spatial de 50 plaques et son ajout séquentiel. Le gestionnaire de texte n’a jamais été retrouvé.", meta: "Composition native · 50 emplacements · ajout, annulation et reprise dans le Studio" },
               { world: "cubz", id: "archive-cubz-tracks", label: "CubZ · étude des pistes TVA", summary: "L’ancienne étude : sept rotations et trois charnières sur des volumes de remplacement. Le menu complet est dans Archives.", meta: "Étude de laboratoire · clés sources · géométrie et pivots adaptés" },
               { world: "flightx", id: "archive-flightx", label: "FlightX · l’avion retrouvé", openLabel: "Choisir un vol", summary: "Le biplan TVM original : vol libre, portes, chrono, trois tours ou Pipe Loop. Les parcours actuels restent distincts de la composition C++ et tout s’ouvre dans le Studio.", meta: "Cinq modes actuels · modèles et textures d’origine · source C++ accessible" },
@@ -1680,7 +1680,8 @@ if (appParam === "quest3") {
                 if (entry.world === "ballz2015-early") {
                   const { frameBallz2015Early, BALLZ2015_EARLY_ID } = await import("./ballz2015-early-scene");
                   if (host.mode === "editor" && host.world.getClock().worldId === BALLZ2015_EARLY_ID) frameBallz2015Early(host, "bench");
-                } else mountArchiveWorkbench(root, host, entry.world);
+                } else if (entry.world === "common-room") host.frameView([0, 11, 8], [0, 10, -8], 0);
+                else mountArchiveWorkbench(root, host, entry.world);
               },
             })),
             // The Math Lab page: a person types the blocks Nestor writes in AgentX and sees the same
@@ -1904,11 +1905,13 @@ if (appParam === "quest3") {
     let disposeRoom2Camera: (() => void) | undefined;
     let disposeBallWorkbench: (() => void) | undefined;
     let ballWorkbenchGeneration = 0;
-    let ballWorkbenchRequested: "ballz2015-early" | "racinx-physics" | null = null;
+    let ballWorkbenchRequested: "ballz2015-early" | "racinx-physics" | "world1" | "common-room" | null = null;
     host.world.subscribeEvents(event => {
       if (event.type === "world.loaded") {
         const workbenchId = event.data.worldId === "archive-ballz2015-early" ? "ballz2015-early"
-          : event.data.worldId === "archive-racinx-ballz-physics" ? "racinx-physics" : null;
+          : event.data.worldId === "archive-racinx-ballz-physics" ? "racinx-physics"
+          : event.data.worldId === "archive-world1" ? "world1"
+          : event.data.worldId === "archive-common-room" ? "common-room" : null;
         if (ballWorkbenchRequested !== workbenchId || event.data.reason === "replace") {
           ballWorkbenchGeneration++;
           disposeBallWorkbench?.();

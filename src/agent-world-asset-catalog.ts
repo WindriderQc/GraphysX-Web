@@ -186,6 +186,7 @@ export const GRAPHYSX_AGENT_WORLD_ASSET_CATALOG: readonly AgentWorldAssetDescrip
   { id: "archive-suzanne2-airplane", label: "Suzanne 2 Airplane", category: "archive-prop", format: "graphysx-mesh-json", url: "/assets/ports/archive-suzanne2-airplane.json", source: "StockRoom/Airplane/Airplane.x" },
   { id: "archive-scene3d-finish", label: "Finish · Scene3D", category: "archive-prop", format: "graphysx-mesh-json", url: "/assets/ports/scene3d-finish.json", source: "Scene3D/GamePlayScreen.cpp · TV3D Create3DText" },
   { id: "archive-suzanne2-boned-gate", label: "Suzanne 2 Boned Gate", category: "archive-prop", format: "graphysx-mesh-json", url: "/assets/ports/archive-suzanne2-boned-gate.json", source: "StockRoom/BonedGate.x" },
+  { id: "scene3d-boned-gate", label: "Suzanne 2 · BonedGate TV3D", category: "archive-prop", format: "graphysx-mesh-json", url: "/assets/ports/suzanne2-boned-gate-tv3d-v1.json", source: "StockRoom/BonedGate.x · CTVMesh::LoadXFile" },
   { id: "archive-suzanne2-super-cage", label: "Suzanne 2 Super Cage", category: "archive-prop", format: "graphysx-mesh-json", url: "/assets/ports/archive-suzanne2-super-cage.json", source: "StockRoom/SuperCage.x" },
   { id: "archive-tvm-90right", label: "90 Right Turn", category: "archive-prop", format: "graphysx-mesh-json", url: "/assets/ports/archive-tvm-90right.json", source: "90Right.TVM" },
   { id: "archive-tvm-ballz-track1", label: "BallZ Track 1", category: "archive-prop", format: "graphysx-mesh-json", url: "/assets/ports/archive-tvm-ballz-track1.json", source: "BallZTrack1.tvm" },
