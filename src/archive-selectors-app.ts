@@ -1,4 +1,5 @@
-import { Box3, Ray, Raycaster, Vector2, Vector3, type Object3D } from "three";
+import { Box3, Raycaster, Vector2, Vector3, type Object3D } from "three";
+import { chaseSkyIcon, tv3dAroundMesh } from "./tv3d-camera";
 import type { PlatformHost } from "./platform-host";
 import type { AgentWorldCommand } from "./agent-world-runtime";
 import { imprezaWebPosition, type ImprezaVector } from "./impreza-source";
@@ -25,10 +26,10 @@ export function mountArchiveSelectors(root: HTMLElement, host: PlatformHost, kin
   const worldId = selectorWorldId(kind, tv3dTerrain);
   let source: ArchiveSelectorsSource | null = null, disposed = false, loaded = false, creating = false, foreign = false, ready = false;
   let phase: "icons" | "zooming" | "panorama" | "inspect" | "drop" = skyMode ? "icons" : "inspect";
-  let pending: SelectorSkyId | null = null, zoomElapsed = 0, panoramaElapsed = 0, orbiting = !reduced.matches, selectionWasPaused = false;
+  let pending: SelectorSkyId | null = null, panoramaAngle = 0, orbiting = !reduced.matches, selectionWasPaused = false;
   let dropPending = false, followDrop = false, freeCamera = false, manualView = false, createdRevision: number | undefined, lastUi = 0, error = "", inspectedId: string | null = null;
   const held = new Set<string>(), forward = new Vector3(), rightward = new Vector3(), movement = new Vector3();
-  const from = new Vector3(), fromTarget = new Vector3(), destination = new Vector3(), aim = new Vector3(), position = new Vector3(), target = new Vector3();
+  const iconBounds = new Box3(), aim = new Vector3(), position = new Vector3(), target = new Vector3();
   const tuple = (v: Vector3): ImprezaVector => [v.x, v.y, v.z];
   const owned = () => loaded && !foreign && host.world.getClock().worldId === worldId;
   const surface = document.createElement("main"); surface.className = "gx-selectors";
@@ -37,7 +38,7 @@ export function mountArchiveSelectors(root: HTMLElement, host: PlatformHost, kin
     <p>${skyMode ? "Cinq cubes, cinq ambiances d’origine. Choisis un ciel, explore son panorama puis garde ta scène dans le Studio." : tv3dTerrain ? "Parcours le terrain de 25 600 unités relevé dans le moteur d’origine. La caméra C++ et la chute de l’Impreza permettent de retrouver son échelle." : "Retrouve le châssis, les quatre roues et le paysage d’origine. Inspecte la voiture ou rejoue sa chute avant de conserver ta version."}</p>
     <div data-selector-choices class="gx-selectors-choices"></div>
     <div class="gx-selectors-actions"><button data-selector-frame>Tout voir</button><button data-selector-native>Vue d’origine</button><button data-selector-pause>Animer</button>${skyMode ? "" : '<button data-selector-drop>Rejouer la chute</button><button data-selector-water>Eau Web</button><button data-selector-free>Caméra libre</button>'}</div>
-    <details><summary>Origine et adaptations</summary><p>${skyMode ? "Le C++ dispose cinq cubes de 50 unités sur un cercle de rayon 125. Un clic arrête leur rotation, rapproche la caméra puis active le panorama. Le ciel choisi appartient à cette scène." : "Le sélecteur C++ présentait une seule Impreza. Son clic de confirmation était vide : les commandes d’inspection et l’accès au Studio sont actuels. La chute part de 100,2 unités."}</p><p>${skyMode ? "Le mapping TV3D, les faces polaires et la correction historique de Lost Valley sont conservés. La durée du zoom, le cadrage adapté aux écrans et la balade à 6°/s sont des adaptations." : tv3dTerrain ? "Le maillage reprend les 10 201 hauteurs et les diagonales mesurées dans TV3D. Le plan d’eau suit les cotes du C++. La lumière et la physique sont adaptées au Web." : "La grille de présentation place l’eau près de la voiture. Animer lance les rides à partir de la carte de distorsion du moteur TV3D. La lumière, la physique et le mélange de l’eau sont adaptés au Web."}</p>${skyMode ? "" : '<a data-selector-terrain target="_blank" rel="noopener"></a>'}<p>Espace : pause · F : cadrer · Échap : arrêter la balade. Les modifications et le ciel sont conservés dans le document du Studio.</p></details>
+    <details><summary>Origine et adaptations</summary><p>${skyMode ? "Le C++ dispose cinq cubes de 50 unités sur un cercle de rayon 125. Un clic arrête leur rotation, rapproche la caméra puis active le panorama. Le ciel choisi appartient à cette scène." : "Le sélecteur C++ présentait une seule Impreza. Son clic de confirmation était vide : les commandes d’inspection et l’accès au Studio sont actuels. La chute part de 100,2 unités."}</p><p>${skyMode ? "Le mapping TV3D, les faces polaires et la correction historique de Lost Valley sont conservés. Le zoom suit la caméra TV3D jusqu’au contact du cube. La balade reprend les 0,1° par image de CubXSolution à une cadence de référence de 60 images/s." : tv3dTerrain ? "Le maillage reprend les 10 201 hauteurs et les diagonales mesurées dans TV3D. Le plan d’eau suit les cotes du C++. La lumière et la physique sont adaptées au Web." : "La grille de présentation place l’eau près de la voiture. Animer lance les rides à partir de la carte de distorsion du moteur TV3D. La lumière, la physique et le mélange de l’eau sont adaptés au Web."}</p>${skyMode ? "" : '<a data-selector-terrain target="_blank" rel="noopener"></a>'}<p>Espace : pause · F : cadrer · Échap : arrêter la balade. Les modifications et le ciel sont conservés dans le document du Studio.</p></details>
     <p data-selector-notice role="status">Ouverture des médias d’origine…</p></section>
     <nav class="gx-selectors-panorama" hidden aria-label="Explorer le ciel"><strong data-selector-current></strong><button data-selector-icons>Changer de ciel</button><button data-selector-orbit>Pause de la balade</button><button data-selector-garage>Voir le garage avec ce ciel ↗</button></nav>
     <nav class="gx-selectors-free-bar" hidden><span>Caméra libre · WASD / flèches · Q/E : hauteur · glisser : regarder</span><button data-selector-inspect>Revenir à l’Impreza</button></nav>
@@ -86,17 +87,16 @@ export function mountArchiveSelectors(root: HTMLElement, host: PlatformHost, kin
     if (!pending || !source || !owned()) return;
     const chosen = pending; pending = null;
     if (!apply([{ op: "set-environment", environment: { sky: chosen } }])) return;
-    phase = "panorama"; panoramaElapsed = 0; orbiting = !reduced.matches; api.pause(selectionWasPaused);
+    phase = "panorama"; orbiting = !reduced.matches; api.pause(selectionWasPaused);
     host.applyEnvironment(); host.setOrbitEnabled(!orbiting); lens(1800);
     host.frameView(imprezaWebPosition(source.sky.panorama.position), imprezaWebPosition(source.sky.panorama.target), 0); render();
   };
   const choose = (id: SelectorSkyId) => {
     if (!source || !owned() || !ready || phase === "zooming") return;
     const object = host.world.getEntityObject(`selector-icon-${id}`); if (!object) return;
-    const bounds = new Box3().setFromObject(object); if (bounds.isEmpty()) return;
+    iconBounds.setFromObject(object); if (iconBounds.isEmpty()) return;
     selectionWasPaused = host.world.getClock().paused; api.pause(true); host.setOrbitEnabled(false);
-    pending = id; phase = "zooming"; zoomElapsed = 0; from.copy(host.camera.position); fromTarget.copy(host.orbitTarget); bounds.getCenter(aim);
-    const ray = new Ray(from.clone(), aim.clone().sub(from).normalize()); ray.intersectBox(bounds, destination) ?? destination.copy(aim);
+    pending = id; phase = "zooming"; position.copy(host.camera.position); iconBounds.getCenter(aim);
     if (reduced.matches) finishSelection(); render();
   };
   const icons = () => {
@@ -122,13 +122,13 @@ export function mountArchiveSelectors(root: HTMLElement, host: PlatformHost, kin
   const cameraTick = (delta: number) => {
     if (!owned() || !ready || !source) return;
     if (phase === "zooming" && pending) {
-      zoomElapsed += delta; const t = Math.min(1, zoomElapsed / .85), blend = t * t * (3 - 2 * t);
-      position.copy(from).lerp(destination, blend); target.copy(fromTarget).lerp(aim, blend); draw(position, target);
-      if (t === 1) finishSelection();
+      if (chaseSkyIcon(position, aim, iconBounds, delta)) finishSelection();
+      else draw(position, aim);
     } else if (skyMode && phase === "panorama" && orbiting && !host.world.getClock().paused) {
-      panoramaElapsed += delta; const p = source.sky.panorama, a = panoramaElapsed * p.adaptedDegreesPerSecond * Math.PI / 180;
-      const radius = p.radius + (Math.hypot(p.position[0] - p.aim[0], p.position[2] - p.aim[2]) - p.radius) * Math.exp(-4 * panoramaElapsed);
-      position.set(p.aim[0] + Math.cos(a) * radius, p.position[1], -p.aim[2] - Math.sin(a) * radius); target.set(p.aim[0], p.aim[1], -p.aim[2]); draw(position, target);
+      const p = source.sky.panorama;
+      panoramaAngle += delta * 60 * p.degreesPerSourceFrame;
+      const center = imprezaWebPosition(p.aim);
+      host.frameView(tv3dAroundMesh(center, panoramaAngle, p.radius), center, 0);
     } else if (!skyMode && freeCamera && held.size) {
       host.camera.getWorldDirection(forward); rightward.crossVectors(forward, host.camera.up).normalize(); movement.set(0, 0, 0);
       const vertical = Number(held.has("KeyW") || held.has("ArrowUp")) - Number(held.has("KeyS") || held.has("ArrowDown"));
@@ -245,7 +245,22 @@ export function mountArchiveSelectors(root: HTMLElement, host: PlatformHost, kin
   render();
   return {
     state: () => ({ id: kind, ready: owned() && ready, foreign, phase: foreign ? "foreign" : error ? "error" : !ready ? "loading" : phase, pendingSky: pending, activeSky: api.state()?.environment.sky, paused: host.world.getClock().paused, orbiting, followDrop, freeCamera, held: [...held], inspectedId, nativeCarConfirmation: false, notice: error, camera: { position: host.camera.position.toArray(), target: host.orbitTarget.toArray(), fov: host.camera.fov }, entities: api.query({ tag: "archive-selector" }) }),
-    advanceTime: (milliseconds: number) => { if (!Number.isFinite(milliseconds) || milliseconds < 0) throw Error("Non-negative milliseconds required"); if (owned() && ready) { if (phase !== "zooming") api.step(Math.min(milliseconds / 1000, 30)); cameraTick(milliseconds / 1000); render(); } },
+    advanceTime: (milliseconds: number) => {
+      if (!Number.isFinite(milliseconds) || milliseconds < 0) throw Error("Non-negative milliseconds required");
+      if (!owned() || !ready) return;
+      let seconds = milliseconds / 1000;
+      // Replay the progressive chase as individual render steps, including the first contact.
+      while (phase === "zooming" && seconds > 0) {
+        const tick = Math.min(seconds, 1 / 60);
+        cameraTick(tick);
+        seconds -= tick;
+      }
+      if (phase !== "zooming" && seconds > 0) {
+        api.step(Math.min(seconds, 30));
+        cameraTick(seconds);
+      }
+      render();
+    },
     dispose: () => { if (disposed) return; const restore = owned(); if (restore) api.pause(true); disposed = true; held.clear(); abort.abort(); unsubscribe(); frames(); canvas.removeEventListener("pointerdown", pointerDown); canvas.removeEventListener("pointermove", pointerMove); canvas.removeEventListener("pointerup", pointerUp); canvas.removeEventListener("pointercancel", pointerCancel); window.removeEventListener("keydown", keydown); window.removeEventListener("keyup", keyup); window.removeEventListener("blur", blur); window.removeEventListener("resize", resize); if (restore) { host.setOrbitEnabled(previous.orbit); host.camera.fov = previous.fov; host.camera.near = previous.near; host.camera.far = previous.far; host.camera.updateProjectionMatrix(); } document.title = previous.title; surface.remove(); },
   };
 }

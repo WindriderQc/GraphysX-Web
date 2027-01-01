@@ -1,7 +1,7 @@
 import { Raycaster, Vector2, Vector3 } from "three";
 import type { PlatformHost } from "./platform-host";
 import type { AgentWorldCommand } from "./agent-world-runtime";
-import { ATMEL_IDLE_SECONDS, atmelIdleOrbit, ATMEL_CLOCKS, ATMEL_MACHINE, atmelClock, atmelSequence, atmelState, atmelStudioPose, buildCubxAtmel, loadCubxAtmelSource, resetAtmel, atmelAutomatic, atmelPanelCommands, atmelExplosionCommands, ATMEL_EXPLOSION, type AtmelClockId } from "./cubx-atmel-scene";
+import { ATMEL_IDLE_SECONDS, atmelIdleCamera, ATMEL_CLOCKS, ATMEL_MACHINE, atmelClock, atmelSequence, atmelState, atmelStudioPose, buildCubxAtmel, loadCubxAtmelSource, resetAtmel, atmelAutomatic, atmelPanelCommands, atmelExplosionCommands, ATMEL_EXPLOSION, type AtmelClockId } from "./cubx-atmel-scene";
 import "./cubz-menu.css";
 import "./cubx-atmel.css";
 
@@ -52,23 +52,27 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
       <section class="gx-cubz-inside" data-atmel-inside hidden aria-labelledby="gx-atmel-open"><h2 id="gx-atmel-open">Le menu est ouvert.</h2><p>Ces destinations actuelles prolongent la reprise.</p><div><button type="button" data-atmel-panel>Régler les afficheurs</button><a data-atmel-destination href="${route("impreza")}">Retrouver l’Impreza ↗</a><a data-atmel-destination href="${route("flightx")}">Voler dans FlightX ↗</a><button type="button" data-atmel-studio>Modifier dans le Studio ↗</button></div></section>
       <div class="gx-cubz-controls"><button type="button" data-atmel-close disabled>Refermer</button><button type="button" data-atmel-pause disabled>Pause</button><button type="button" data-atmel-skip disabled>Aller au résultat</button></div>
       <div class="gx-cubz-secondary"><button type="button" data-atmel-saver>Rotation d’attente</button><button type="button" data-atmel-reset>Revenir aux huit cubes</button></div>
-      <label class="gx-atmel-idle">Économiseur · orbite caméra
-        <select data-atmel-idle><option value="0">Désactivé</option>${ATMEL_IDLE_SECONDS.map(t => `<option value="${t}">Après ${t} s</option>`).join("")}</select>
+      <label class="gx-atmel-idle">Économiseur
+        <select data-atmel-idle>
+          <option value="0">Désactivé</option>
+          <optgroup label="Vue d’origine">${ATMEL_IDLE_SECONDS.map(t => `<option value="${t}">Vue fixe · ${t} s</option>`).join("")}</optgroup>
+          <optgroup label="Balade Web">${ATMEL_IDLE_SECONDS.map(t => `<option value="web-${t}">Balade · ${t} s</option>`).join("")}</optgroup>
+        </select>
       </label>
       <section class="gx-atmel-panel" data-atmel-clock-panel hidden aria-labelledby="gx-atmel-clocks"><h2 id="gx-atmel-clocks">Les afficheurs d’origine.</h2><p>Simulation locale sans appareil connecté. Des heures identiques désactivent la plage.</p>
       <div class="gx-atmel-preview"><label>Heure à essayer<input type="time" data-atmel-preview step="60"></label>
       <button type="button" data-atmel-clock-refresh>Figer l’heure</button></div><div>${ATMEL_CLOCKS.filter(id => id !== "main").map(id => `<label>${{ "light-on": "Lumière · démarrage", "light-off": "Lumière · arrêt", "fan-on": "Ventilateur · démarrage", "fan-off": "Ventilateur · arrêt" }[id]}<input type="time" data-atmel-time="${id}" value="11:11" step="60"></label>`).join("")}</div><button type="button" class="gx-atmel-clock-refresh" data-atmel-auto>Appliquer les horaires</button><div class="gx-atmel-indicators"><button type="button" data-atmel-indicator="light">Lumière · aperçu</button><button type="button" data-atmel-indicator="fan">Ventilateur · aperçu</button></div><a data-atmel-destination href="${ioRoute}">Ouvrir les huit commandes 3D de 2003 ↗</a><a data-atmel-destination href="${rtcRoute}">Essayer le firmware de l’horloge ↗</a><a data-atmel-destination data-atmel-transfer href="${rtcRoute}">Rejouer ces horaires sur la carte simulée ↗</a></section>
       <button type="button" class="gx-cubz-studio" data-atmel-studio>Emporter cette scène dans le Studio ↗</button>
       <p class="gx-cubz-note" data-atmel-note role="status"></p>
-      <details class="gx-cubz-source"><summary>Les sources et les adaptations</summary><p><b>Retrouvé :</b> l’assemblage fermé, les huit volumes de sélection, les sept rotations Get, l’ouverture, le terrain et les modèles de l’accueil, le panneau Atmel et les chiffres 3D. Les autres études Rot et l’ouverture isolée restent conservées dans les données sources.</p><p><b>Corrigé :</b> le premier cube est déjà devant ; les autres utilisent Get2 à Get8. Les quaternions passifs sont convertis au même endroit que ceux de CubZ. Fermer inverse les mêmes pistes. La rotation d’attente déplace l’ensemble solidaire. L’économiseur fait tourner la caméra après le délai choisi. Son allure de 5° par seconde est adaptée.</p><p><b>Adapté :</b> éclairage, matériaux PBR, caméra et navigation. L’horloge suit l’heure locale. Les horaires agissent sur les voyants de cet aperçu. Le Studio conserve l’heure et les voyants au moment du transfert. Le terrain est rééchantillonné et l’envoi matériel des anciens contrôles n’est pas raccordé.</p><p>Les huit volumes de sélection de cette famille sont distincts des 32 boutons internes CubZ encore non retrouvés. Les destinations affichées ici sont actuelles.</p><a href="${route("cubx")}" data-atmel-destination>Revoir le menu mécanique CubZ →</a></details>
+      <details class="gx-cubz-source"><summary>Les sources et les adaptations</summary><p><b>Retrouvé :</b> l’assemblage fermé, les huit volumes de sélection, les sept rotations Get, l’ouverture, le terrain et les modèles de l’accueil, le panneau Atmel et les chiffres 3D. Les autres études Rot et l’ouverture isolée restent conservées dans les données sources.</p><p><b>Corrigé :</b> le premier cube est déjà devant ; les autres utilisent Get2 à Get8. Les quaternions passifs sont convertis au même endroit que ceux de CubZ. Fermer inverse les mêmes pistes. La rotation d’attente déplace l’ensemble solidaire. L’économiseur retrouve la vue fixe de TV3D à 5°. La balade Web tourne à 5° par seconde.</p><p><b>Adapté :</b> éclairage, matériaux PBR, caméra et navigation. L’horloge suit l’heure locale. Les horaires agissent sur les voyants de cet aperçu. Le Studio conserve l’heure et les voyants au moment du transfert. Le terrain est rééchantillonné et l’envoi matériel des anciens contrôles n’est pas raccordé.</p><p>Les huit volumes de sélection de cette famille sont distincts des 32 boutons internes CubZ encore non retrouvés. Les destinations affichées ici sont actuelles.</p><a href="${route("cubx")}" data-atmel-destination>Revoir le menu mécanique CubZ →</a></details>
       <p class="gx-cubz-help">Glisse pour explorer · molette pour zoomer.</p>
     </section>`;
   const find = <T extends HTMLElement = HTMLElement>(selector: string): T => surface.querySelector<T>(selector)!;
   const observe = (clock = api.state()) => { const next = clock?.revision; if (next !== revision) { const current = api.exportDocument(); if (current) snapshot = current; revision = next; } };
   const state = (clock = api.state()) => atmelState(clock ? snapshot : null, clock?.elapsedSeconds ?? 0);
   const delay = find<HTMLSelectElement>("[data-atmel-idle]");
-  let idle = 0, orbiting = false;
-  const frame = (arrival = false, orbit: ReturnType<typeof atmelIdleOrbit> = null) => {
+  let idle = 0, idleView: "fixed" | "tour" | null = null;
+  const frame = (arrival = false, orbit: ReturnType<typeof atmelIdleCamera> = null) => {
     observe(); if (disposed || state().phase === "unavailable") return;
     const camera = orbit ?? (view === "notes"
       ? { position: [14, 5, compact.matches ? 38 : 16] as [number, number, number], target: [4.5, -2.8, -2.7] as [number, number, number] }
@@ -95,7 +99,7 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
     const phaseLabel: Partial<Record<typeof current.phase, string>> = { aligning: "mise en place", rotating: "rotation", opening: "ouverture", opened: "menu ouvert", closing: "fermeture", returning: "retour" };
     delay.disabled = unavailable;
     delay.parentElement!.hidden = view !== "menu" || current.phase !== "idle";
-    const text = orbiting ? "Économiseur actif · bouge la souris ou touche l’écran pour revenir." : unavailable ? "La scène a changé. Continue dans le Studio." : current.phase === "idle" ? "Choisis un cube, ou explore l’accueil complet." : current.phase === "saver" ? "Rotation d’attente · toutes les pièces restent solidaires." : `Cube ${current.choice} · ${phaseLabel[current.phase]}${busy && paused ? " · en pause" : ""}.`;
+    const text = idleView ? "Économiseur actif · bouge la souris ou touche l’écran pour revenir." : unavailable ? "La scène a changé. Continue dans le Studio." : current.phase === "idle" ? "Choisis un cube, ou explore l’accueil complet." : current.phase === "saver" ? "Rotation d’attente · toutes les pièces restent solidaires." : `Cube ${current.choice} · ${phaseLabel[current.phase]}${busy && paused ? " · en pause" : ""}.`;
     if (find("[data-atmel-status]").textContent !== text) find("[data-atmel-status]").textContent = text;
     find(".gx-cubz-progress i").style.width = `${current.progress * 100}%`;
     surface.querySelectorAll<HTMLButtonElement>("[data-atmel-choice]").forEach(button => { button.disabled = unavailable || view === "panel" || !["idle", "saver"].includes(current.phase); button.setAttribute("aria-pressed", String(Number(button.dataset.atmelChoice) === current.choice)); });
@@ -277,7 +281,7 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
   canvas.addEventListener("pointerdown", pointerDown); canvas.addEventListener("pointerup", pointerUp); canvas.addEventListener("pointercancel", pointerCancel); window.addEventListener("blur", pointerCancel);
   const wake = () => {
     idle = 0;
-    if (orbiting) { orbiting = false; frame(); }
+    if (idleView) { idleView = null; frame(); }
   };
   const wakeEvents = ["pointerdown", "pointermove", "keydown", "wheel", "blur"] as const;
   for (const event of wakeEvents) window.addEventListener(event, wake, true);
@@ -286,7 +290,7 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
     // Relinquish the old view synchronously, before the replacement's owner starts a move.
     if (event.type === "world.loaded") {
       playingEffect = false;
-      idle = 0; orbiting = false;
+      idle = 0; idleView = null;
       // A timer transaction after undo would discard the user's redo stack.
       if (["replace", "undo", "redo"].includes(String(event.data.reason))) live = false;
       if (event.data.reason === "replace") delay.value = "0";
@@ -307,14 +311,16 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
       api.pause(true);
     }
     if (delay.value === "0" || delay.disabled || document.hidden || view !== "menu" || lastPhase !== "idle") {
-      idle = 0; orbiting = false; return;
+      idle = 0; idleView = null; return;
     }
     idle += delta;
-    if (idle <= Number(delay.value)) return;
+    const tour = delay.value.startsWith("web-");
+    const seconds = Number(delay.value.replace("web-", ""));
+    if (idle <= seconds) return;
     const machine = host.world.getEntityObject(ATMEL_MACHINE);
     if (!machine) return;
-    const orbit = atmelIdleOrbit(Number(delay.value), idle, machine.getWorldPosition(new Vector3()).toArray());
-    if (orbit) { orbiting = true; frame(false, orbit); }
+    const orbit = atmelIdleCamera(seconds, idle, machine.getWorldPosition(new Vector3()).toArray(), tour);
+    if (orbit) { idleView = tour ? "tour" : "fixed"; frame(false, orbit); }
   }); frame(true); refresh();
   return {
     state: () => {
@@ -322,7 +328,7 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
       const models = clock?.entities.filter(e => e.type === "model") ?? [];
       const plates = snapshot.entities.filter(e => e.tags?.includes("note-plate"));
       return { application: "cubx-atmel", ready: models.length > 0 && models.every(e => e.asset?.status === "ready"),
-        ...state(clock), view, orbiting, paused: clock?.paused,
+        ...state(clock), view, idleView, orbiting: idleView === "tour", paused: clock?.paused,
         notes: { active: plates.filter(e => e.visible).length, capacity: plates.length },
         playingEffect, clocks: Object.fromEntries(ATMEL_CLOCKS.map(key => [key, atmelClock(snapshot, key)])), sourceChoices: 8, notice };
     },
