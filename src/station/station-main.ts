@@ -346,16 +346,19 @@ function applyDock(): void {
   dock.update(view.dock, view.status, Date.now());
   renderTwin();
 }
-/** Bring the dock in front of the eye, about 3.6 m away, seen from the fleet's side. */
-const DOCK_VIEW_METRES = 3.6;
+/** Put the eye at the bridge's entrance, looking down its length: behind the machines, so through black. */
+const DOCK_VIEW_METRES = 3.1;
 function focusDock(): boolean {
   const at = dock.positionOf("dock");
-  return !!at && approach(at, DOCK_VIEW_METRES, "dock");
+  const mouth = new Vector3(0, 1, 0).transformDirection(station.group.matrixWorld);
+  return !!at && approach(at, DOCK_VIEW_METRES, "dock", mouth, true);
 }
 /** Fly up to one thing of the fleet; from then on the view, and one hand, turn about it. */
-function approach(at: Vector3, metres: number, id: string, face?: Vector3): boolean {
-  const from = nav.focus() === "station" ? rig.position : nav.overviewEye(fleetAim().clone());
-  if (!nav.approach(from, at, metres, face)) return false;
+function approach(at: Vector3, metres: number, id: string, face?: Vector3, cut = false): boolean {
+  // Through black, the eye lands right in front of it, a little above; otherwise it comes from where it is.
+  const from = cut && face ? at.clone().addScaledVector(face, metres).add(new Vector3(0, 0.25, 0))
+    : nav.focus() === "station" ? rig.position : nav.overviewEye(fleetAim().clone());
+  if (!nav.approach(from, at, metres, face, cut)) return false;
   selected = { kind: "station", id };
   pivotOffset.copy(at).sub(fleetAim());
   pivotFocus = "station";
@@ -1460,7 +1463,7 @@ const LEGENDS: Record<LegendPlace, { status: string; rows: HelpRow<LegendSign>[]
     [{ draw: "skipped", colour: "#9aa8be" }, "Passage sauté", "en fil de fer : jamais vu"],
     [{ draw: "reactor", colour: "#ff9a4d" }, "Un GPU", "vitesse : charge ; couleur : chaleur"],
   ] },
-  dock: { status: "Lire le quai", rows: [
+  dock: { status: "Lire le pont", rows: [
     [{ draw: "crate", colour: DOCK_LOOK.review.colour }, "Le sas", "attend ton geste ; rouge : bloqué"],
     [{ draw: "pile", colour: "#6f86a8" }, "Une pile", "les tâches en file d'un projet"],
     [{ draw: "pile", colour: DOCK_LOOK.archived.colour }, "De côté", "pas finies, mais rien à faire"],
@@ -2619,7 +2622,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
   // The sky is around the observer wherever they go: never a ball seen from outside (ninth test).
   realSky.group.position.copy(viewerPoint);
   station.setSun(sunNow);
-  station.tick(elapsed, viewerPoint);
+  station.tick(elapsed, viewerPoint, selected?.id?.startsWith("module:") ? selected.id.slice(7) : null);
   satellites.tick(seconds, Date.now());
   dock.tick(elapsed, seconds, viewerPoint);
   const houseClose = !!houseLive.view().house && moonChange < 0.5 && homeCentre.distanceTo(viewerPoint) < HOUSE_NEAR;
@@ -2840,13 +2843,13 @@ window.graphysxStation = {
     table: table.summary(),
     house: { ...house.summary(), visible: houseRoot.visible, open: houseOpen },
     nav: nav.snapshot(),
-    eye: rig.position.toArray().map((value) => Number(value.toFixed(3))),
+    eye: rig.position.toArray().map((value) => Number(value.toFixed(3)) + 0),
     facing: { yaw: rig.rotation.y + 0, tilt: rig.rotation.x + 0, roll: rig.rotation.z + 0 }, // No minus zero.
     selected: selected ? selected.id ?? selected.kind : null,
     chosenSign: chosenSign.mesh.visible,
     places: places.map(({ id, role }) => `${role}:${id}`),
     lit: highlights.filter((highlight) => highlight.ring.visible).map((highlight) => highlight.tag.text),
-    pivot: pivotOffset.toArray().map((value) => Number(value.toFixed(3))),
+    pivot: pivotOffset.toArray().map((value) => Number(value.toFixed(3)) + 0),
     intro: Number((introElapsed / INTRO_SECONDS).toFixed(3)),
     screen: screen.shown(),
     screenOff: screen.shown() ? Number((camera.getWorldDirection(new Vector3()).angleTo(screen.mesh.position.clone().sub(camera.getWorldPosition(new Vector3()))) * 180 / Math.PI).toFixed(1)) : null,

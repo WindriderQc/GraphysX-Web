@@ -75,14 +75,14 @@ export function createDockTwin(api: DockTwinApi, options: { reducedMotion: boole
   document.head.append(style);
   const root = document.createElement("aside");
   root.id = "dock-twin";
-  root.setAttribute("aria-label", "Le quai : Pipeline et Coding Team");
+  root.setAttribute("aria-label", "Le pont : Pipeline et Coding Team");
   root.innerHTML = `
-    <h2>Le quai</h2>
+    <h2>Le pont</h2>
     <p id="dock-summary" role="status" aria-live="polite" aria-atomic="true"></p>
     <section id="dock-card" role="region" aria-live="polite" aria-label="Fiche" hidden tabindex="-1"></section>
     <h3 id="dock-ribbon-title">Ruban d'action</h3>
     <ol id="dock-ribbon" aria-labelledby="dock-ribbon-title"></ol>
-    <h3 id="dock-objects-title">Objets du quai</h3>
+    <h3 id="dock-objects-title">Objets du pont</h3>
     <ul id="dock-objects" aria-labelledby="dock-objects-title"></ul>
     <section id="house-twin" aria-label="La maison" hidden>
       <h3 id="house-title">La maison</h3>
@@ -103,7 +103,7 @@ export function createDockTwin(api: DockTwinApi, options: { reducedMotion: boole
   const legend = root.querySelector("tbody") as HTMLElement;
   const rows: [string, string, keyof typeof DOCK_LOOK][] = [
     ["Attend ta revue", "Seul dans le sas", "review"], ["Bloquée", "Seul dans le sas", "blocked"], ["À examiner", "Seul dans le sas", "attention"],
-    ["En cours", "Tenu par le bras (l'agent de code)", "running"], ["En file", "Pile", "queued"], ["Sans attention", "Pile à l'écart", "archived"], ["Périmé", "Tout le quai", "stale"],
+    ["En cours", "Tenu par le bras (l'agent de code)", "running"], ["En file", "Pile", "queued"], ["Sans attention", "Pile à l'écart", "archived"], ["Périmé", "Tout le pont", "stale"],
   ];
   for (const [state, place, key] of rows) {
     const row = document.createElement("tr");

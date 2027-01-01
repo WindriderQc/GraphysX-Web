@@ -14,7 +14,7 @@ const PARENT: Record<PlaceId, PlaceId | null> = {
 };
 const LABEL: Record<PlaceId, string> = {
   system: "Terre–Lune", earth: "Terre", station: "Station", home: "Maison", iss: "ISS",
-  ugbrutal: "UGBrutal", ugfrank: "UGFrank", ugalien: "UGAlien", dock: "Quai",
+  ugbrutal: "UGBrutal", ugfrank: "UGFrank", ugalien: "UGAlien", dock: "Pont",
 };
 /** The station, three machines and the dock, and what holds them: the longest row. */
 export const PLACE_SLOTS = 6;

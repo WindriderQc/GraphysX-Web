@@ -300,7 +300,7 @@ export function armId(executor: DockExecutor, index: number): string { return `d
  * de code d'UGAlien est au repos. 235 tâches en file."
  */
 export function dockSummary(dock: Dock | null, status: DockStatus): string {
-  if (!dock) return status === "none" ? "Le quai n'a pas de données : ouvre la station depuis Core ou en démo." : "Le quai n'a reçu aucune donnée de Core.";
+  if (!dock) return status === "none" ? "Le pont n'a pas de données : ouvre la station depuis Core ou en démo." : "Le pont n'a reçu aucune donnée de Core.";
   const parts: string[] = [];
   if (dock.demo) parts.push("Démo, données fictives.");
   if (status === "stale") parts.push(`Données de ${clockTime(dock.observedAt)}, plus mises à jour.`);
@@ -415,9 +415,9 @@ export function liveCard(job: DockLive, dock: Dock, status: DockStatus): ScreenC
   };
 }
 export function dockCard(dock: Dock | null, status: DockStatus): ScreenCard {
-  if (!dock) return { title: "Le quai · Coding Team", status: "Sans données de Core", colour: DOCK_LOOK.stale.colour, lines: [dockSummary(null, status)] };
+  if (!dock) return { title: "Le pont · Coding Team", status: "Sans données de Core", colour: DOCK_LOOK.stale.colour, lines: [dockSummary(null, status)] };
   return {
-    title: "Le quai · Coding Team",
+    title: "Le pont · Coding Team",
     status: dock.demo ? "Démo · données fictives" : status === "stale" ? `Données de ${clockTime(dock.observedAt)}` : `Observé à ${clockTime(dock.observedAt)}`,
     colour: status === "available" && !dock.demo ? "#7fe0c4" : DOCK_LOOK.stale.colour,
     lines: [

@@ -606,7 +606,7 @@ try {
   assert.ok(dockDemo.waitingCount > 0 && dockDemo.sas.length === Math.min(24, dockDemo.waitingCount), `sas ${JSON.stringify(dockDemo.sas)}`);
   assert.ok(dockDemo.sasTones.every((tone) => tone === "blocked" || tone === "review"));
   assert.ok(dockDemo.piles.length > 0 && dockDemo.arms.length === 1 && dockDemo.tankers >= 2);
-  assert.equal(dockDemo.bareLines, 1, "24 Dec, live test: no wireframe on the dock, only the tankers' lane is a line");
+  assert.equal(dockDemo.bareLines, 0, "24 Dec, live test: no wireframe on the dock; the tankers stand on rails now");
   assert.ok(dockDemo.drawCalls <= 80, `dock draw calls ${dockDemo.drawCalls}`);
   await page.keyboard.press("r");
   const ribbonFirst = await page.evaluate(() => document.activeElement?.dataset?.id);
@@ -685,14 +685,17 @@ try {
       }
       await page.evaluate(() => window.graphysxStation.closeSatellite());
     }
-    // Three distances: the overview here; far away only the sign is a target and the numbers hide.
-    assert.equal(await page.evaluate(() => window.graphysxStation.state().dock.level), "overview");
+    // Inside the bridge, one is close to it; far away only the sign is a target and the numbers hide.
+    assert.equal(await page.evaluate(() => window.graphysxStation.state().dock.level), "close");
     await page.evaluate(() => window.graphysxStation.zoom(1 / 8));
     await page.waitForFunction(() => window.graphysxStation.state().dock.level === "glance", null, { timeout: SMOKE_TIMEOUT });
     const far = await page.evaluate(() => window.graphysxStation.dockTargets().find((target) => target.kind === "dock"));
     const farEye = await page.evaluate(() => window.graphysxStation.state().eye);
-    const farPick = await page.evaluate(([origin, ray]) => window.graphysxStation.aim(origin, ray), [farEye, far.position.map((value, axis) => value - farEye[axis])]);
+    const farPick = await page.evaluate(([origin, ray]) => window.graphysxStation.aim(origin, ray), [farEye, far.grips[0].map((value, axis) => value - farEye[axis])]);
     assert.deepEqual(farPick, { mode: "dock", target: "dock", position: farPick.position, size: farPick.size, name: farPick.name });
+    // The bridge stands behind UGFrank: aimed at from the front, the machine answers, not the bridge.
+    const machine = await page.evaluate(() => window.graphysxStation.modulePosition("ugfrank"));
+    assert.equal((await page.evaluate(([origin, ray]) => window.graphysxStation.aim(origin, ray), [farEye, machine.map((value, axis) => value - farEye[axis])])).target, "ugfrank");
   }
 
   // V3D-C5: the table at the lunar seat. The ribbon is the sas; lift a maquette, dive, come back.

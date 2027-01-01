@@ -10,9 +10,10 @@ import { stackColour, type HostInventory } from "./inventory";
 import { drawLinks, linkCurve, type LinkEnd, type LinkKind, type NetworkLink } from "./station-links";
 
 /**
- * The fleet (eighth headset test, 21 Dec: "one station for three hosts hides which host runs a
- * job"): the AgentX homelab as a flotilla, one station per machine of the dated ecosystem map
- * (src/ecosystem-data.ts, ids `eco-node:<id>`), each with its own solar wings, one reactor per GPU,
+ * The station: the AgentX homelab as one station with three modules, one per machine of the dated
+ * ecosystem map (src/ecosystem-data.ts, ids `eco-node:<id>`), on one spine with one pair of solar wings
+ * (1 January 2027; it was a flotilla since 21 Dec, "one station for three hosts hides which host runs a
+ * job": each module keeps its name, its colour and its shape for that). Each has one reactor per GPU,
  * and its machine's shape on a short neck over the hull (a cube for UGFrank, a diamond for UGAlien, a
  * standing ring for UGBrutal), their three centres on one level. devX, a VM on UGBrutal, is a pod of its district.
  * The network is the fleet's own wiring, inside the great clock and under the stations: the
@@ -21,12 +22,11 @@ import { drawLinks, linkCurve, type LinkEnd, type LinkKind, type NetworkLink } f
  * (contract agentx.ecosystem-live); without it they stay a neutral grey — nothing is shown healthy
  * that was not observed.
  *
- * Model frame: x across, +y toward the observer, +z up (the page stands the model up). Every
- * station keeps a clear circle around its centre for its district.
+ * Model frame: x across, +y toward the observer, +z up (the page stands the model up). The
+ * services of the machine the eye is close to stand on each side of it, before its neighbours.
  *
- * 24 Dec headset test: "everything stands on one vertical wall". The fleet has depth now: UGFrank,
- * the hub, comes forward, UGAlien stands back, UGBrutal between; the network runs from the dish far
- * behind to the bornes in front; the great clock hangs behind them all and only frames them.
+ * 24 Dec headset test: "everything stands on one vertical wall". The depth is in the network, from the
+ * dish far behind to the bornes in front; the great clock hangs behind and only frames the station.
  */
 const UNKNOWN = "#9aa8be";
 /**
@@ -48,20 +48,30 @@ export const STATION_GPUS: Readonly<Record<string, readonly string[]>> = {
 const hullTop = (length: number) => length / 2 + 0.006;
 /** From a hull's top to the centre of its machine's shape, the same for the three. */
 export const CROWN_CENTRE = 0.1;
-/** How high the three shapes stand (model frame): one line across the fleet. */
-export const CROWN_LEVEL = 0.59;
-const standing = (x: number, y: number, radius: number, length: number): { at: [number, number, number]; radius: number; length: number } => (
-  { at: [x, y, CROWN_LEVEL - CROWN_CENTRE - hullTop(length)], radius, length });
+/** How high the three shapes stand (model frame): one line across the station. */
+export const CROWN_LEVEL = 0.8;
+/** The machines are drawn this much larger than their own measures: they must read from « Station ». */
+export const MODULE_SCALE = 1.7;
+const standing = (x: number, radius: number, length: number): { at: [number, number, number]; radius: number; length: number } => (
+  { at: [x, MODULE_Y, CROWN_LEVEL - MODULE_SCALE * (CROWN_CENTRE + hullTop(length))], radius, length });
+/** The three machines' plane, and how far apart they stand on the station's spine. */
+const MODULE_Y = 0.05;
+const MODULE_PITCH = 0.62;
 /**
- * Where each station sits (model frame) and how big it is. 24 December, live test: "the centre of the
- * logo should be at the same place for the three": the hulls differ in length and stand in depth, so
- * each one's height follows from the line its shape is on.
+ * Where each machine sits on the station (model frame), and its own measures before MODULE_SCALE.
+ * 1 January 2027, in the headset: "I see my three machines badly; maybe just make one station with those
+ * three silos". They were three stations spread in depth, each between its own solar panels. They are
+ * three modules of one station now, side by side on one spine, with one pair of wings at its ends.
+ * 24 December: "the centre of the logo should be at the same place for the three": the hulls differ in
+ * length, so each one's height follows from the line its shape is on.
  */
 export const FLEET_LAYOUT: Readonly<Record<string, { at: [number, number, number]; radius: number; length: number }>> = {
-  ugfrank: standing(0, 0.45, 0.1, 0.42),
-  ugalien: standing(-1.0, -0.5, 0.095, 0.4),
-  ugbrutal: standing(1.0, -0.05, 0.09, 0.36),
+  ugfrank: standing(0, 0.1, 0.42),
+  ugalien: standing(-MODULE_PITCH, 0.095, 0.4),
+  ugbrutal: standing(MODULE_PITCH, 0.09, 0.36),
 };
+/** The spine the three are docked on: its height, its radius, and where its wings start. */
+const SPINE = { z: 0.27, radius: 0.075, half: 0.88, wing: 1.75 };
 /** The shape on top of each machine; jobs on that machine wear the same shape. */
 export const MACHINE_GLYPHS: Readonly<Record<string, string>> = { ugfrank: "■", ugalien: "◆", ugbrutal: "○", devx: "▲", fleet: "●" };
 
@@ -99,8 +109,8 @@ export interface StationModel {
    * a link that floats beside its machine shows here.
    */
   links(): { kind: LinkKind; from: string; to: string; gaps: [number, number] }[];
-  /** Turns the reactors' rotors and pulses their glow. */
-  tick(elapsedSeconds: number, viewer: Vector3): void;
+  /** Turns the reactors' rotors and pulses their glow; `chosen` (a machine or one of its services) has its services shown. */
+  tick(elapsedSeconds: number, viewer: Vector3, chosen?: string | null): void;
   /** Where the Sun is (world direction): the solar wings turn to face it. */
   setSun(direction: Vector3): void;
   dispose(): void;
@@ -207,7 +217,7 @@ export function createStationModel(): StationModel {
   const dark = mat(new MeshStandardMaterial({ color: "#3a404c", roughness: 0.6, metalness: 0.5 }));
   const frameMaterial = mat(new MeshStandardMaterial({ color: "#c9a24a", roughness: 0.4, metalness: 0.8 }));
 
-  // Solar wings, one pair per station. 24 Dec: "the panels are off axis": each wing tipped freely
+  // Solar wings, one pair at the station's ends. 24 Dec: "the panels are off axis": each wing tipped freely
   // toward the Sun and left its arm. Like a real array it now only turns about its arm.
   const wings: Group[] = [];
   const sunWorld = new Vector3(-1, 0.2, 0.06).normalize();
@@ -244,6 +254,7 @@ export function createStationModel(): StationModel {
           wing.add(bar);
         }
       }
+      wing.scale.setScalar(SPINE.wing);
       anchor.add(wing);
       wings.push(wing);
     }
@@ -444,12 +455,43 @@ export function createStationModel(): StationModel {
   crowns.ugfrank.rotateZ(Math.PI / 4); // Edge first: face on, a cube is only a square.
   for (const crown of Object.values(crowns)) crown.translate(0, 0, CROWN_CENTRE);
   const at = (id: string) => new Vector3(...FLEET_LAYOUT[id].at);
+  const collar = keep(new TorusGeometry(SPINE.radius * 1.12, 0.013, 12, 40));
+  collar.rotateY(Math.PI / 2);
   const station = (id: string, axis: "z" = "z") => {
     const { radius, length } = FLEET_LAYOUT[id];
     const anchor = addModule(id, radius, length, at(id), axis, crowns[id]);
-    addWings(anchor, radius);
+    anchor.scale.setScalar(MODULE_SCALE);
+    // Where the spine meets its hull: a docking ring on each side.
+    for (const side of [-1, 1]) {
+      const ring = new Mesh(collar, dark);
+      ring.position.set(at(id).x + side * (radius * MODULE_SCALE + 0.004), MODULE_Y, SPINE.z);
+      group.add(ring);
+    }
     return anchor;
   };
+  // The spine: one tube through the three machines, a gold band between them, the wings at its ends.
+  const spine = new Group();
+  spine.name = "Station.Spine";
+  spine.position.set(0, MODULE_Y, SPINE.z);
+  const tube = new Mesh(keep(new CylinderGeometry(SPINE.radius, SPINE.radius, SPINE.half * 2, 32)), hull);
+  tube.rotation.z = Math.PI / 2;
+  spine.add(tube);
+  const bandGeometry = keep(new CylinderGeometry(SPINE.radius * 1.03, SPINE.radius * 1.03, 0.022, 32));
+  bandGeometry.rotateZ(Math.PI / 2);
+  for (const x of [-MODULE_PITCH / 2, MODULE_PITCH / 2, -SPINE.half + 0.03, SPINE.half - 0.03]) {
+    const band = new Mesh(bandGeometry, frameMaterial);
+    band.position.x = x;
+    spine.add(band);
+  }
+  const endGeometry = keep(new SphereGeometry(SPINE.radius, 32, 16));
+  for (const side of [-1, 1]) {
+    const cap = new Mesh(endGeometry, dark);
+    cap.position.x = side * SPINE.half;
+    cap.scale.x = 0.55;
+    spine.add(cap);
+  }
+  addWings(spine, SPINE.half + 0.03);
+  group.add(spine);
 
   // UGFrank (services and data, the hub) with its storage drum; UGAlien (local AI) to its left;
   // UGBrutal to its right. devX, its VM, is a pod of UGBrutal's district (no station of its own,
@@ -479,7 +521,7 @@ export function createStationModel(): StationModel {
   podGeometry.rotateX(Math.PI / 2);
   const podCap = keep(new CylinderGeometry(0.023, 0.023, 0.006, 16));
   podCap.rotateX(Math.PI / 2);
-  const nameGeometry = keep(new PlaneGeometry(0.11, 0.11 * 96 / 512));
+  const nameGeometry = keep(new PlaneGeometry(0.17, 0.17 * 96 / 512));
   const lightGeometry = keep(new SphereGeometry(0.008, 10, 8));
   // A virtual machine is a pod in the shape its jobs wear (devX: the tetrahedron ▲).
   const vmGeometry = keep(new ConeGeometry(0.03, 0.05, 4));
@@ -496,17 +538,15 @@ export function createStationModel(): StationModel {
     const own = <T extends { dispose(): void }>(item: T): T => { district.owned.push(item); return item; };
     const { host } = district;
     const ring = RING_COLOURS[host] ?? "#9aa8be";
-    // Two arcs, one on each side, clockwise from the observer's upper right: the hull keeps its front
-    // clear, so a service never hides the machine's name, its VRAM or its reactors. The arcs sit a
-    // little high, above the network that runs under the machines.
+    // A column on each side of the hull, in the gap before its neighbour: a service never hides a
+    // machine's name, its VRAM or its reactors, its own or the next one's.
     const right = Math.ceil(pods.length / 2);
-    const radius = Math.max(0.29, right * 0.044);
     pods.forEach((spec, index) => {
-      const [place, count, middle] = index < right ? [index, right, 1.4] : [index - right, pods.length - right, Math.PI * 2 - 1.4];
-      const angle = middle + (place - (count - 1) / 2) * Math.min(0.55, (Math.PI * 0.54) / Math.max(1, count - 1));
+      const [place, count, side] = index < right ? [index, right, -1] : [index - right, pods.length - right, 1];
+      const pitch = Math.min(0.12, 0.72 / Math.max(1, count - 1));
       const pod = new Group();
       pod.name = `eco-node:${spec.id}`;
-      pod.position.set(-Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
+      pod.position.set(side * MODULE_PITCH / 2, 0, ((count - 1) / 2 - place) * pitch);
       if (spec.kind === "vm") {
         const colour = RING_COLOURS[spec.id] ?? RING_COLOURS[spec.id.split("/").pop() ?? ""] ?? ring;
         pod.add(new Mesh(vmGeometry, own(new MeshStandardMaterial({ color: colour, emissive: colour, emissiveIntensity: 0.35, roughness: 0.45, metalness: 0.3 }))));
@@ -515,11 +555,11 @@ export function createStationModel(): StationModel {
         cap.position.y = 0.026;
         pod.add(new Mesh(podGeometry, hull), cap);
       }
-      const texture = own(paintedText([{ text: spec.name, font: "700 46px Inter, system-ui, sans-serif", colour: "#f2f6ff" }], 512, 96));
+      const texture = own(paintedText([{ text: spec.name, font: "700 46px Inter, system-ui, sans-serif", colour: "#f2f6ff" }], 512, 96, { plate: "#0d1628", centre: true }));
       const name = new Mesh(nameGeometry, own(new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false })));
       name.rotation.x = Math.PI / 2;
       name.rotation.y = Math.PI;
-      name.position.set(0, 0.01, -0.04);
+      name.position.set(0, 0.03, -0.043);
       pod.add(name);
       const halo = own(new MeshBasicMaterial({ color: spec.colour ?? UNKNOWN, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false }));
       const light = new Mesh(lightGeometry, halo);
@@ -537,7 +577,7 @@ export function createStationModel(): StationModel {
     if (!anchor) continue;
     const districtGroup = new Group();
     districtGroup.name = `Station.District:${host}`;
-    districtGroup.position.copy(at(host)).add(new Vector3(0, 0.16, 0)); // In front of the hull and wings.
+    districtGroup.position.copy(at(host)).add(new Vector3(0, 0.12, 0)); // Beside the hull, in front of the spine.
     districtGroup.visible = false;
     districtGroup.scale.setScalar(0.001);
     group.add(districtGroup);
@@ -587,12 +627,12 @@ export function createStationModel(): StationModel {
   // 24 Dec: spread in depth: the Internet comes from far behind, the bornes stand in front.
   const foot = (id: string): LinkEnd => {
     // UGFrank's storage drum hangs under its hull: its cable plugs in under the drum.
-    const below = id === "ugfrank" ? 0.34 : FLEET_LAYOUT[id].length / 2 + 0.006;
+    const below = MODULE_SCALE * (id === "ugfrank" ? 0.34 : FLEET_LAYOUT[id].length / 2 + 0.006);
     linkBoxes.set(id, modules.get(id)!.anchor);
     return end(id, at(id).add(new Vector3(0, 0, -below)), DOWN);
   };
-  const BORNE_MAIN = new Vector3(0.92, 0.2, -0.42); // Under UGBrutal (the observer's left), a little forward.
-  const BORNE_SECOND = new Vector3(-0.45, 0.12, -0.42); // Between UGFrank and UGAlien.
+  const BORNE_MAIN = new Vector3(0.86, 0.2, -0.46); // Under UGBrutal (the observer's left), a little forward.
+  const BORNE_SECOND = new Vector3(-0.3, 0.12, -0.5); // Between UGFrank and UGAlien.
   const GATE = new Vector3(0.3, -0.1, -0.86);
   const ROUTER = new Vector3(0.24, -0.45, -1.02);
   const DISH = new Vector3(0.16, -0.95, -1.16);
@@ -809,16 +849,25 @@ export function createStationModel(): StationModel {
     setSun(direction) {
       sunWorld.copy(direction).normalize();
     },
-    tick(elapsed, viewer) {
+    tick(elapsed, viewer, chosen = null) {
       placeDrifters(elapsed);
-      // A district opens as the eye comes within about one station-spacing of its machine, and
-      // closes again past one and a half (no flicker at the edge).
+      // A district opens as the eye comes close to its machine, and closes again a little further (no
+      // flicker at the edge). One at a time, since the machines are neighbours: the chosen one, even seen
+      // from its neighbour's side, or else the nearest.
       districtEye.copy(viewer);
+      let nearest: District | null = null, least = Number.POSITIVE_INFINITY;
+      const own = chosen ? districts.find((district) => district.host === chosen || district.ids.includes(chosen)) : null;
+      for (const district of own ? [own] : districts) {
+        district.anchor.getWorldPosition(districtAt);
+        // The one open keeps its place until another is clearly closer.
+        const away = districtEye.distanceTo(districtAt) * (district.shown > 0.5 ? 0.9 : 1);
+        if (away < least) { least = away; nearest = district; }
+      }
       for (const district of districts) {
         district.anchor.getWorldPosition(districtAt);
         district.anchor.getWorldScale(districtScale);
         const reach = districtEye.distanceTo(districtAt) / Math.max(1e-6, districtScale.x);
-        const target = district.ids.length === 0 ? 0 : reach < 1.0 ? 1 : reach > 1.5 ? 0 : district.shown > 0.5 ? 1 : 0;
+        const target = district.ids.length === 0 || district !== nearest ? 0 : reach < 1.0 ? 1 : reach > 1.3 ? 0 : district.shown > 0.5 ? 1 : 0;
         district.shown += (target - district.shown) * Math.min(1, 0.12);
         district.group.visible = district.shown > 0.02;
         district.group.scale.setScalar(Math.max(0.001, district.shown));

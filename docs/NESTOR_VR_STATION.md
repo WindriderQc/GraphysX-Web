@@ -72,42 +72,48 @@ reduced motion.
   at the Earth, steps back far enough to see both; zooming out past the Earth's limit leads there
   too. Everywhere else the Moon is drawn closer. There is only ever one Moon: the change happens during the
   jump to or from that view (the near one out, then the true one in), never by backing off.
-- **Fleet** (`station-model.ts`): one station per machine — UGFrank (cube, centre), UGAlien
-  (diamond, observer's right), UGBrutal (standing ring, observer's left), the three shapes centred on one level (`CROWN_LEVEL`). They stand in depth: UGFrank
-  forward, UGAlien at the back, the great clock behind them all. One reactor per GPU, in a nacelle
-  that comes out of the hull: propeller = load, coil = heat; its VRAM is a thermometer beside it,
-  0 to 100 % within the hull's front quarter (pink above 90 %). Names and GPU models are plates wrapped on the
-  hull; the solar wings turn about their arm only. The fleet faces open sky (`clearFacing` in
-  `station-nav.ts`, up to 58 degrees off the seat, leaning 5 degrees at most): the Earth and the
-  Moon stay to the sides. « Station » arrives 0.7 span away and about 13 degrees above level (it was
-  50, the fleet itself leaning 28), aiming 70 cm above the centre.
+- **One station, three modules** (`station-model.ts`, 1 January 2027; three separate stations before): UGBrutal
+  (standing ring, observer's left), UGFrank (cube, centre) and UGAlien (diamond, right) side by side on one
+  spine (`FLEET_LAYOUT`, `MODULE_SCALE`), one pair of solar wings at its ends, the three shapes centred on one
+  level (`CROWN_LEVEL`). Each module keeps its name, colour and shape: which machine runs a job must stay
+  plain. One reactor per GPU, in a nacelle that comes out of the hull: propeller = load, coil = heat; its VRAM
+  is a thermometer beside it, 0 to 100 % within the hull's front quarter (pink above 90 %). Names and GPU models
+  are plates wrapped on the hull; the wings turn about their arm only. The station faces open sky
+  (`clearFacing` in `station-nav.ts`, up to 58 degrees off the seat, leaning 5 degrees at most): the Earth and
+  the Moon stay to the sides. « Station » arrives 0.7 span away and about 13 degrees above level, aiming 70 cm
+  above the centre.
 - **Network = the fleet's wiring** (PR #323, `station-links.ts`), inside the great clock, under the stations: dish
   (Internet) → Fizz router → Pi-hole → Deco borne 1, whose switch cables UGBrutal's foot, the
   PS5 and the Sony TV; borne 1 ↔ borne 2 (mesh, dots); borne 2's switch cables UGFrank,
   UGAlien, OctoPi and UGSmall. Wi-Fi swells as rings from each borne; the Wi-Fi Pis stand in a row
   from borne 2, along its rings (#332); spares are wireframes by the dish. Thin curves of light: Internet gold and thicker, cable blue, Wi-Fi green dots; the
   smoke measures that every end touches its box (`state().station.links`). Topology given by Yanik on 22 Dec.
-- **Districts**: near a machine, its pods open on its two sides, its front left clear — the map's services, or Core's inventory
-  stacks when served (VMs as tetrahedra; devX is a pod of UGBrutal). Fiche per pod.
+- **Districts**: near a machine, its pods open in a column on each side of it, before its neighbour; one machine at
+  a time. The map's services, or Core's inventory stacks when served (VMs as tetrahedra; devX is a pod of
+  UGBrutal). Fiche per pod.
 - **Fleet clock** (`satellites.ts`, `station-data.ts`): every job is a satellite on one ring per
   cadence band (only used rings drawn, pale steel; each satellite sits exactly on its ring, #332),
   moving forward only toward its next run; a run lights it (glow) and flashes; « En attente de confirmation » while Core has not yet
   listed a due run; a pale dashed ring = passes skipped since the last run; real local time and
   date over the noon hand.
 
-## The dock and the table (vues 3D, lots V3D-C1 to C5)
+## The bridge and the table (vues 3D, lots V3D-C1 to C5)
 
 Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: `dock-data.ts`
 (contract, live state, sentence, ribbon, cards), `dock-demo.ts`, `dock-model.ts`, `dock-twin.ts`
 (DOM twin and keys), `station-table.ts`; tests in `test/dock.test.mjs`.
 
-- **The dock** is moored beyond UGAlien, outside the great clock, drawn 1.6 times the stations'
-  scale. Queued piles by epic (count written, log height, one instanced mesh each); one arm per
-  executor slot; **the sas**, the only place where containers stand alone, holding exactly the
-  tasks whose Core `nextAction` has `attention` and `actor: "human"` (review: amber, magnifier;
-  blocked: red, hatched, hand); the archive shelf; the deliveries as stars; heavy-work tankers
-  toward UGAlien's reactors, "×N" per convoy with its state in plain words, one berth each (`tankerBerth`), amber and first when the operator must act. Silent source: all
-  grey, "Données de 14 h 05". Only the tankers' lane is a bare line. Beyond 15 m only its sign reads ("4 t'attendent").
+- **The bridge** (« Le pont »; the dock in the code and until 1 January 2027, moored beyond UGAlien) leaves from
+  the middle of the great clock and goes 11 m behind the station, in the metals of the Nocturnal Forge
+  (`FORGE_PALETTE`). One goes into it: the eye lands at its entrance through black, since the machines stand in
+  the way. A board at each place says what it is and how to read it, in order: 1. « À toi », **the sas**, the
+  only place where containers stand alone, holding exactly the tasks whose Core `nextAction` has `attention` and
+  `actor: "human"` (review: amber, magnifier; blocked: red, hatched, hand); 2. the workshop, one arm per
+  executor slot; 3. the queue, one pile by epic (count written, one box a task up to five, then a log height, one
+  instanced mesh each); 4. heavy work on rails, "×N" per convoy with its state in plain words, one berth each
+  (`tankerBerth`), amber and first when the operator must act, what runs before it; 5. « De côté »; 6. past the
+  last arch, the deliveries as stars. Silent source: all grey, "Données de 14 h 05". No bare line. From the front
+  of the station, and beyond 8 m, only its sign reads ("4 t'attendent").
 - **The table** stands at the seat, its edge 50 cm away and its maquettes 66, its arc wrapping the seat: the dock and the station as maquettes, the house and the city
   announced « pas encore construite », the ribbon of action along its front edge (the sas's first
   seven, verb, object, age). In the headset it turns once to the head's heading, 0.6 s after
@@ -247,8 +253,7 @@ Received: both hands, one hand round what is chosen, the house's plan and its ma
   table's distance and its fading, the arrival, the lanterns, the hours and the legends.
 - « The first time, zooming first, the rotation doesn't work »: not reproduced (the smoke zooms, then turns, in one
   grab from the seat). To watch: one of the two hands not seen pinching would give just that.
-- « Station » arrives too far for the machines to read, and three separate machines with their panels are hard to
-  tell apart: one station with three modules is the next design, its picture approved first.
+- To confirm in the headset: the one station with three modules, and the walk into the bridge.
 
 ## Open after the 24 Dec headset feedback
 

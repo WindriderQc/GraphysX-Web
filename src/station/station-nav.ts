@@ -207,7 +207,7 @@ export function createNavigator(options: {
   let yaw = home.yaw;
   let pitch = home.pitch;
   let distance = home.distance;
-  let transition: { from: Vector3; fromTurn: Quaternion; elapsed: number; entry?: EntryFlight; approach?: boolean; started?: boolean; blink?: boolean } | null = null;
+  let transition: { from: Vector3; fromTurn: Quaternion; elapsed: number; entry?: EntryFlight; approach?: boolean; started?: boolean; blink?: boolean; /** Something solid stands in the way: through black, however short. */ cut?: boolean } | null = null;
   /** Up close to one thing of the fleet (approach), not at the overview. */
   let approached = false;
   /**
@@ -456,7 +456,7 @@ export function createNavigator(options: {
      * has one. A move of its own, like a jump: the eye used to be there in one frame, as the pinch
      * landed (24 Dec, review). From the overview, or another subject, it leaves a way back.
      */
-    approach(currentEye: Vector3, point: Vector3, metres: number, face?: Vector3 | null): boolean {
+    approach(currentEye: Vector3, point: Vector3, metres: number, face?: Vector3 | null, cut = false): boolean {
       if (transition?.entry) return false;
       const angles = anglesOf(currentEye, point);
       let from = angles.yaw;
@@ -475,7 +475,7 @@ export function createNavigator(options: {
       pitch = clamp(angles.pitch, -APPROACH_PITCH, APPROACH_PITCH);
       distance = clamp(metres, stationDistance.min, stationDistance.max);
       approached = true;
-      if (transition) transition.approach = true;
+      if (transition) { transition.approach = true; transition.cut = cut; }
       return true;
     },
     /** Where « Station » puts the eye for a fleet centred here. */
@@ -623,7 +623,7 @@ export function createNavigator(options: {
           facing = seated ? 0 : inputs.chairYaw ?? 0;
           const landing = stance ? framedTurn.copy(stance.turn).multiply(chair(facing)) : framed(targetTilt, targetYaw);
           // A machine picked from close by keeps its flight: a few metres, toward what the eyes are on.
-          transition.blink = transition.from.distanceTo(target) > BLINK.metres || (!transition.approach && transition.fromTurn.angleTo(landing) > BLINK.radians);
+          transition.blink = !!transition.cut || transition.from.distanceTo(target) > BLINK.metres || (!transition.approach && transition.fromTurn.angleTo(landing) > BLINK.radians);
         }
         transition.elapsed += seconds;
         if (transition.blink) {

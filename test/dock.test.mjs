@@ -4,7 +4,7 @@ import { importBrowserModule } from "./support/import-browser-module.mjs";
 
 const data = await importBrowserModule(new URL("../src/station/dock-data.ts", import.meta.url));
 const { demoTasks, projectDemo, demoDock } = await importBrowserModule(new URL("../src/station/dock-demo.ts", import.meta.url));
-const { CROWN_CENTRE, CROWN_LEVEL, FLEET_LAYOUT } = await importBrowserModule(new URL("../src/station/station-model.ts", import.meta.url));
+const { CROWN_CENTRE, CROWN_LEVEL, FLEET_LAYOUT, MODULE_SCALE } = await importBrowserModule(new URL("../src/station/station-model.ts", import.meta.url));
 const { pileHeight, tankerBerth, tankerLength } = await importBrowserModule(new URL("../src/station/dock-model.ts", import.meta.url));
 
 const NOW = Date.parse("2026-12-24T15:00:00Z");
@@ -196,12 +196,13 @@ test("dock: a pile, the archives and the deliveries say what they are", () => {
 });
 
 test("dock: every tanker has its own berth, and says what it waits for", () => {
-  // The longest tanker everywhere: bodies and labels (0.148 wide, 0.04 high, over the body) stay apart.
+  // The longest tanker everywhere: the bodies stay apart.
   const half = tankerLength(1000) / 2;
   assert.ok(tankerLength(1) < tankerLength(10) && tankerLength(10) < tankerLength(100) && tankerLength(100000) === tankerLength(100));
   const berths = Array.from({ length: 16 }, (_, index) => tankerBerth(index));
   for (const [i, a] of berths.entries()) for (const b of berths.slice(i + 1)) {
-    const apart = Math.abs(a.x - b.x) >= Math.max(half * 2, 0.148) + 0.01 || Math.abs(a.z - b.z) >= 0.016 + 0.02 + 0.04;
+    // On their rails: end to end along the bridge, or side by side across it.
+    const apart = Math.abs(a.y - b.y) >= half * 2 + 0.03 || Math.abs(a.x - b.x) >= 0.032 + 0.04;
     assert.ok(apart, `berths ${a.toArray()} and ${b.toArray()}`);
   }
   const dock = data.parseDock(demoDock(NOW));
@@ -216,7 +217,7 @@ test("dock: every tanker has its own berth, and says what it waits for", () => {
 });
 
 test("fleet: the three machines' shapes are centred on one level", () => {
-  for (const [id, { at, length }] of Object.entries(FLEET_LAYOUT)) assert.ok(Math.abs(at[2] + length / 2 + 0.006 + CROWN_CENTRE - CROWN_LEVEL) < 1e-9, id);
+  for (const [id, { at, length }] of Object.entries(FLEET_LAYOUT)) assert.ok(Math.abs(at[2] + MODULE_SCALE * (length / 2 + 0.006 + CROWN_CENTRE) - CROWN_LEVEL) < 1e-9, id);
   assert.equal(Object.keys(FLEET_LAYOUT).length, 3);
 });
 
