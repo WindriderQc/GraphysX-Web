@@ -67,14 +67,18 @@ try {
     status: document.querySelector("#status").textContent,
     enterHidden: document.querySelector("#enter").hidden,
     assist: [...document.querySelectorAll('nav a[data-param="aide"]')].map((link) => [link.textContent, link.getAttribute("aria-current"), new URL(link.href).searchParams.get("aide")]),
+    round: [...document.querySelectorAll('nav a[data-param="manche"]')].map((link) => [link.textContent, link.getAttribute("aria-current"), new URL(link.href).searchParams.get("manche")]),
   }));
   assert.match(out.chrome.status, /Pas de VR ici/);
   assert.equal(out.chrome.enterHidden, true, "no Enter button where VR cannot start");
   assert.deepEqual(out.chrome.assist, [["aucune", "false", "0"], ["légère", "true", "0.5"], ["forte", "false", "1"]]);
+  assert.deepEqual(out.chrome.round, [["30 s", "false", "30"], ["60 s", "true", "60"], ["90 s", "false", "90"]]);
   const idle = await state();
   assert.equal(idle.mode, "desktop");
   assert.equal(idle.splats + idle.flying + idle.thrown, 0, "nothing thrown before the player does anything");
   assert.ok(idle.sling.ready && !idle.sling.held);
+  assert.deepEqual([idle.round.phase, idle.round.fieldClear, idle.round.out.length], ["idle", false, 0], "no round and no marmot until the gong is struck");
+  assert.equal(idle.round.banner, "Lance de la slime sur le gong doré\nManche de 60 s");
 
   // ---- mouse stand-in: a click throws, slime lands, runs and stays
   await page.mouse.click(640, 250);
@@ -296,6 +300,95 @@ try {
   }, back);
   assert.deepEqual(out.cancelled, { held: true, dropped: true });
   assert.equal((await state()).thrown, 2, "neither a lost pull nor a 2 cm tug fired");
+
+  // ---- a round of marmots, from the gong to the record
+  // Frames are stepped by hand (72 a second) and the round is seeded, so the same marmots come out every run.
+  const POINTS = [10, 10, 10, 20, 20, 30, 30];
+  /**
+   * Step until a value of the state, found by its dotted path, is `is`, is above `above`, or is a
+   * list that `has` a marmot in that phase. Returns the frames it took, or -1 after `most` frames.
+   */
+  const stepUntil = (where, test, most) => page.evaluate(([keys, { is, above, has }, limit]) => {
+    const lab = window.__SLIME_LAB__;
+    for (let frame = 0; frame <= limit; frame++) {
+      const value = keys.reduce((node, key) => node[key], JSON.parse(window.render_game_to_text()));
+      if (has !== undefined ? value.some((marmot) => marmot.phase === has) : is !== undefined ? value === is : value > above) return frame;
+      lab.step(1 / 72);
+    }
+    return -1;
+  }, [where.split("."), test, most]);
+  const steps = (frames) => page.evaluate((count) => { for (let frame = 0; frame < count; frame++) window.__SLIME_LAB__.step(1 / 72); }, frames);
+
+  await page.keyboard.press("KeyR");
+  const disc = await page.evaluate(() => {
+    const lab = window.__SLIME_LAB__;
+    const at = lab.world.targets[0].centre.toArray();
+    lab.seedRounds(7);
+    lab.throwAt(...lab.world.gong.centre.toArray());
+    return at;
+  });
+  out.gong = await stepUntil("round.phase", { is: "countdown" }, 150);
+  assert.ok(out.gong > 0, "a blob on the gong starts the countdown");
+  assert.equal((await state()).round.banner, "3");
+  // A little over a second: the banner is on its second beat, not on the edge between two.
+  await steps(80);
+  const counting = await state();
+  assert.deepEqual([counting.round.banner, counting.round.fieldClear, counting.splats], ["2", true, 1], "the discs and the gong go down for the round");
+  // A blob thrown where a disc stood flies on and lands on the hill: nothing is there to catch it.
+  await page.evaluate((at) => window.__SLIME_LAB__.throwAt(...at), disc);
+  assert.ok(await stepUntil("round.phase", { is: "playing" }, 160) > 0);
+  const begun = await state();
+  assert.deepEqual([begun.round.banner, begun.round.out.length, begun.hits], ["1:00   ·   0 point", 0, 0]);
+
+  // A marmot comes out; a blob thrown at it as it rises lands, scores its burrow and leaves it dizzy.
+  assert.ok(await stepUntil("round.out", { has: "rising" }, 200) > 0, "the first marmot comes out");
+  const first = (await state()).round.out[0];
+  assert.deepEqual([first.golden, first.hittable], [false, false], "not hittable while only its ears show");
+  await page.evaluate((burrow) => { const lab = window.__SLIME_LAB__; lab.throwAt(...lab.marmotAt(burrow)); }, first.burrow);
+  assert.ok(await stepUntil("round.score", { above: 0 }, 200) > 0, "the blob meets the marmot");
+  await steps(10);
+  const bonked = await state();
+  assert.equal(bonked.round.score, POINTS[first.burrow]);
+  assert.deepEqual([bonked.round.hits, bonked.round.floating, bonked.round.out[0].phase, bonked.hits], [1, 1, "stunned", 0]);
+  const seconds = Math.ceil(bonked.round.left);
+  assert.equal(bonked.round.banner, `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}   ·   ${bonked.round.score} points`);
+  out.firstMarmot = { burrow: first.burrow, points: bonked.round.score };
+  const hill = await page.evaluate((burrow) => window.__SLIME_LAB__.marmotAt(burrow), first.burrow);
+  await view([hill[0] * 0.4, hill[1] + 1.1, hill[2] + 2.6], [hill[0], hill[1] + 0.25, hill[2]]);
+  await shot("slime-lab-marmot.png");
+
+  // Left alone, the next one goes back down: an escape, and no points.
+  assert.ok(await stepUntil("round.escaped", { above: 0 }, 72 * 8) > 0, "an untouched marmot escapes");
+  assert.equal((await state()).round.score, bonked.round.score);
+
+  // The slingshot plays the round too.
+  assert.ok(await stepUntil("round.out", { has: "rising" }, 300) >= 0);
+  const second = (await state()).round.out.find((marmot) => marmot.phase === "rising");
+  await page.evaluate((burrow) => { const lab = window.__SLIME_LAB__; lab.slingAt(...lab.marmotAt(burrow)); }, second.burrow);
+  assert.ok(await stepUntil("round.hits", { is: 2 }, 260) > 0, "a slingshot ball meets a marmot");
+  const slung = await state();
+  assert.match(slung.last, /^lance-pierre · \d/);
+  assert.equal(slung.round.score, bonked.round.score + (second.golden ? 50 : POINTS[second.burrow]));
+
+  // Three marmots at once before the end; then the result, the record, and the field as it was.
+  assert.ok(await stepUntil("round.out.length", { is: 3 }, 72 * 58) > 0, "three marmots are out together late in the round");
+  await view([0, 1.66, 0.75], [0, 1.05, -3.2]);
+  await shot("slime-lab-round.png");
+  assert.ok(await stepUntil("round.phase", { is: "results" }, 72 * 60) > 0);
+  await steps(72);
+  const over = await state();
+  assert.deepEqual([over.round.out.length, over.round.fieldClear, over.round.record], [0, false, slung.round.score], "everyone is back underground, the discs are back up");
+  assert.equal(over.round.banner, `Fini ! ${over.round.score} points\n2 marmottes sur ${2 + over.round.escaped} · nouveau record !`);
+  assert.ok(over.round.escaped > 20, `the round sent a crowd: ${over.round.escaped} escaped`);
+  out.round = { score: over.round.score, escaped: over.round.escaped };
+  await steps(72 * 10);
+  const again = await state();
+  assert.equal(again.round.phase, "idle");
+  assert.equal(again.round.banner, `Lance de la slime sur le gong doré\nManche de 60 s · record ${over.round.score}`);
+  assert.equal(await page.evaluate(() => window.localStorage.getItem("graphysx.slime-lab.record.60")), String(over.round.score), "the record is kept on the device");
+  // Enter is the gong's stand-in on a keyboard.
+  await page.keyboard.press("Enter");
+  assert.equal((await state()).round.phase, "countdown");
 
   out.state = await state();
   out.contextLosses = (await drawing()).losses;

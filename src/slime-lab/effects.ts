@@ -33,8 +33,10 @@ export interface SurfaceHit {
   disc: { centre: Vector3; radius: number } | null;
   /** How far a drip may run down from here before it would leave the surface, metres. */
   room: number;
-  /** Index of the target that was hit, or -1. */
+  /** Index of the disc that was hit (the targets, then the gong), or -1. */
   target: number;
+  /** Burrow of the marmot that was hit, when it is one. */
+  marmot?: number;
   /** Share of the step travelled before the hit, 0 to 1. */
   fraction: number;
 }

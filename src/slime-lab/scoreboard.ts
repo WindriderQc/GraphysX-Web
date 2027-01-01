@@ -1,0 +1,164 @@
+/**
+ * Slime lab: what the round says to the player. A banner above the slab (how to start, the
+ * countdown, time and score, the result) and the points that float up from a hit marmot. Drawn on
+ * canvases, redrawn only when the words change.
+ */
+import { CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Sprite, SpriteMaterial, Vector3 } from "three";
+import type { MarmotRound } from "./round";
+
+const WIDTH = 1024;
+const HEIGHT = 256;
+const FONT = 'system-ui, "Segoe UI", sans-serif';
+const LIME = "#b6ff3d";
+const CYAN = "#3df5e0";
+const SOFT = "#b9c4ee";
+const WHITE = new Color("#ffffff");
+/** Seconds a "+20" stays in the air. */
+const POP_LIFE = 1.1;
+
+interface Pop {
+  readonly sprite: Sprite;
+  readonly from: Vector3;
+  age: number;
+}
+
+const plural = (count: number, word: string): string => `${count} ${word}${count > 1 ? "s" : ""}`;
+
+export class Scoreboard {
+  readonly group = new Group();
+  private readonly canvas = document.createElement("canvas");
+  private readonly texture: CanvasTexture;
+  private readonly pops: Pop[] = [];
+  private readonly labels = new Map<number, CanvasTexture>();
+  private said = "";
+  private next = 0;
+  /** The banner's words, one line per line: for tests and for reading a session back. */
+  text = "";
+
+  /** `centre` is the middle of the banner, turned toward `eye`. */
+  constructor(centre: Vector3, eye: Vector3) {
+    this.group.name = "Scoreboard";
+    this.canvas.width = WIDTH;
+    this.canvas.height = HEIGHT;
+    this.texture = new CanvasTexture(this.canvas);
+    this.texture.colorSpace = SRGBColorSpace;
+    const banner = new Mesh(new PlaneGeometry(2.6, 0.65), new MeshBasicMaterial({ map: this.texture, transparent: true, depthWrite: false }));
+    banner.position.copy(centre);
+    banner.lookAt(eye);
+    this.group.add(banner);
+    for (let index = 0; index < 6; index++) {
+      const sprite = new Sprite(new SpriteMaterial({ transparent: true, depthWrite: false }));
+      sprite.visible = false;
+      sprite.renderOrder = 5;
+      this.group.add(sprite);
+      this.pops.push({ sprite, from: new Vector3(), age: POP_LIFE });
+    }
+  }
+
+  /** What the banner says for this state of the round, as a list of [text, size, colour] lines. */
+  static words(round: MarmotRound, record: number, fresh: boolean): [string, number, string][] {
+    const best = record > 0 ? ` · record ${record}` : "";
+    if (round.phase === "countdown") return [[String(Math.max(1, Math.ceil(round.left))), 200, LIME]];
+    if (round.phase === "playing") {
+      const left = Math.ceil(round.left);
+      const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+      return [[`${clock}   ·   ${plural(round.score, "point")}`, 130, left <= 5 ? "#ffb13d" : CYAN]];
+    }
+    if (round.phase === "results") {
+      return [
+        [`Fini ! ${plural(round.score, "point")}`, 104, LIME],
+        [`${plural(round.hits, "marmotte")} sur ${round.hits + round.escaped}${fresh ? " · nouveau record !" : best}`, 50, SOFT],
+      ];
+    }
+    return [
+      ["Lance de la slime sur le gong doré", 64, LIME],
+      [`Manche de ${round.tuning.seconds} s${best}`, 50, SOFT],
+    ];
+  }
+
+  /** Redraw the banner if what it says has changed. */
+  show(round: MarmotRound, record: number, fresh: boolean): void {
+    const lines = Scoreboard.words(round, record, fresh);
+    const said = lines.map(([text, , color]) => text + color).join("\n");
+    if (said === this.said) return;
+    this.said = said;
+    this.text = lines.map(([text]) => text).join("\n");
+    const context = this.canvas.getContext("2d")!;
+    context.clearRect(0, 0, WIDTH, HEIGHT);
+    context.fillStyle = "rgba(8, 12, 34, 0.74)";
+    context.beginPath();
+    context.roundRect(0, 0, WIDTH, HEIGHT, 44);
+    context.fill();
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    const total = lines.reduce((sum, [, size]) => sum + size * 1.12, 0);
+    let top = (HEIGHT - total) / 2;
+    for (const [text, size, color] of lines) {
+      let fitted = size;
+      // A long line shrinks rather than running off the banner.
+      do context.font = `700 ${fitted}px ${FONT}`;
+      while (context.measureText(text).width > WIDTH - 90 && (fitted -= 4) > 20);
+      context.fillStyle = color;
+      context.fillText(text, WIDTH / 2, top + size * 0.58);
+      top += size * 1.12;
+    }
+    this.texture.needsUpdate = true;
+  }
+
+  private label(points: number): CanvasTexture {
+    let texture = this.labels.get(points);
+    if (!texture) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 128;
+      const context = canvas.getContext("2d")!;
+      context.font = `800 100px ${FONT}`;
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.lineWidth = 12;
+      context.lineJoin = "round";
+      context.strokeStyle = "rgba(4, 6, 20, 0.85)";
+      context.strokeText(`+${points}`, 128, 68);
+      context.fillStyle = "#ffffff";
+      context.fillText(`+${points}`, 128, 68);
+      texture = new CanvasTexture(canvas);
+      texture.colorSpace = SRGBColorSpace;
+      this.labels.set(points, texture);
+    }
+    return texture;
+  }
+
+  /** Points rising from where a marmot was hit, in the colour of the slime. */
+  pop(point: Vector3, points: number, color: Color): void {
+    const pop = this.pops[this.next];
+    this.next = (this.next + 1) % this.pops.length;
+    pop.from.copy(point);
+    pop.age = 0;
+    pop.sprite.material.map = this.label(points);
+    pop.sprite.material.color.copy(color).lerp(WHITE, 0.35);
+    pop.sprite.material.needsUpdate = true;
+    pop.sprite.visible = true;
+  }
+
+  update(dt: number): void {
+    for (const pop of this.pops) {
+      if (!pop.sprite.visible) continue;
+      pop.age += dt;
+      const share = pop.age / POP_LIFE;
+      if (share >= 1) {
+        pop.sprite.visible = false;
+        continue;
+      }
+      const size = 0.62 * Math.min(1, 0.5 + share * 5);
+      pop.sprite.position.copy(pop.from);
+      pop.sprite.position.y += 0.35 + 0.65 * (1 - (1 - share) ** 2);
+      pop.sprite.scale.set(size, size / 2, 1);
+      pop.sprite.material.opacity = 1 - share ** 3;
+    }
+  }
+
+  /** Points in the air right now: for tests. */
+  get floating(): number {
+    return this.pops.reduce((count, pop) => count + Number(pop.sprite.visible), 0);
+  }
+}

@@ -75,8 +75,9 @@ export class SlimeAudio {
     source.start(now, Math.random() * 0.4, seconds + 0.05);
   }
 
-  private tone(voice: NonNullable<ReturnType<SlimeAudio["at"]>>, type: OscillatorType, from: number, to: number, seconds: number, level: number): void {
-    const { context, out, now } = voice;
+  private tone(voice: NonNullable<ReturnType<SlimeAudio["at"]>>, type: OscillatorType, from: number, to: number, seconds: number, level: number, delay = 0): void {
+    const { context, out } = voice;
+    const now = voice.now + delay;
     const oscillator = context.createOscillator();
     oscillator.type = type;
     oscillator.frequency.setValueAtTime(from, now);
@@ -125,5 +126,47 @@ export class SlimeAudio {
     if (!voice) return;
     this.tone(voice, "triangle", 150 + 160 * power, 70, 0.28, 0.5);
     this.burst(voice, "highpass", 1200, 4000, 0.07, 0.2);
+  }
+
+  /** The gong: a dull strike, then three partials that ring on. */
+  gong(point: Vector3): void {
+    const voice = this.at(point);
+    if (!voice) return;
+    this.burst(voice, "lowpass", 900, 160, 0.09, 0.6);
+    this.tone(voice, "sine", 147, 144, 1.5, 0.6);
+    this.tone(voice, "sine", 221, 218, 1.1, 0.3);
+    this.tone(voice, "triangle", 392, 380, 0.6, 0.12);
+  }
+
+  /** A marmot coming out: a short rising bloop, with a sparkle for a golden one. */
+  pop(point: Vector3, golden: boolean): void {
+    const voice = this.at(point);
+    if (!voice) return;
+    this.tone(voice, "sine", 250, 640, 0.1, 0.45);
+    if (golden) for (const [note, delay] of [[1320, 0.05], [1760, 0.12], [2640, 0.19]]) this.tone(voice, "sine", note, note, 0.14, 0.16, delay);
+  }
+
+  /** A marmot taking a blob: a squeak that falls. */
+  squeak(point: Vector3): void {
+    const voice = this.at(point);
+    if (!voice) return;
+    this.tone(voice, "triangle", 1500, 480, 0.17, 0.32);
+    this.tone(voice, "sine", 820, 300, 0.22, 0.16, 0.03);
+  }
+
+  /** One beat of the countdown or of the last seconds; the start of the round is higher and longer. */
+  beat(point: Vector3, go: boolean): void {
+    const voice = this.at(point);
+    if (voice) this.tone(voice, "sine", go ? 990 : 660, go ? 990 : 660, go ? 0.4 : 0.11, 0.3);
+  }
+
+  /** The round is over: three notes up, the last one held. */
+  fanfare(point: Vector3): void {
+    const voice = this.at(point);
+    if (!voice) return;
+    for (const [note, delay, seconds] of [[523, 0, 0.16], [659, 0.15, 0.16], [784, 0.3, 0.7]]) {
+      this.tone(voice, "triangle", note, note, seconds, 0.3, delay);
+      this.tone(voice, "sine", note * 2, note * 2, seconds, 0.1, delay);
+    }
   }
 }
