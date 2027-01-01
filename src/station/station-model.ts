@@ -109,8 +109,8 @@ export interface StationModel {
    * a link that floats beside its machine shows here.
    */
   links(): { kind: LinkKind; from: string; to: string; gaps: [number, number] }[];
-  /** Turns the reactors' rotors and pulses their glow. */
-  tick(elapsedSeconds: number, viewer: Vector3): void;
+  /** Turns the reactors' rotors and pulses their glow; `chosen` (a machine or one of its services) has its services shown. */
+  tick(elapsedSeconds: number, viewer: Vector3, chosen?: string | null): void;
   /** Where the Sun is (world direction): the solar wings turn to face it. */
   setSun(direction: Vector3): void;
   dispose(): void;
@@ -849,13 +849,15 @@ export function createStationModel(): StationModel {
     setSun(direction) {
       sunWorld.copy(direction).normalize();
     },
-    tick(elapsed, viewer) {
+    tick(elapsed, viewer, chosen = null) {
       placeDrifters(elapsed);
       // A district opens as the eye comes close to its machine, and closes again a little further (no
-      // flicker at the edge). One at a time: the machines are neighbours, and their pods would mix.
+      // flicker at the edge). One at a time, since the machines are neighbours: the chosen one, even seen
+      // from its neighbour's side, or else the nearest.
       districtEye.copy(viewer);
       let nearest: District | null = null, least = Number.POSITIVE_INFINITY;
-      for (const district of districts) {
+      const own = chosen ? districts.find((district) => district.host === chosen || district.ids.includes(chosen)) : null;
+      for (const district of own ? [own] : districts) {
         district.anchor.getWorldPosition(districtAt);
         // The one open keeps its place until another is clearly closer.
         const away = districtEye.distanceTo(districtAt) * (district.shown > 0.5 ? 0.9 : 1);

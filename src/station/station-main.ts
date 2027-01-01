@@ -2622,7 +2622,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
   // The sky is around the observer wherever they go: never a ball seen from outside (ninth test).
   realSky.group.position.copy(viewerPoint);
   station.setSun(sunNow);
-  station.tick(elapsed, viewerPoint);
+  station.tick(elapsed, viewerPoint, selected?.id?.startsWith("module:") ? selected.id.slice(7) : null);
   satellites.tick(seconds, Date.now());
   dock.tick(elapsed, seconds, viewerPoint);
   const houseClose = !!houseLive.view().house && moonChange < 0.5 && homeCentre.distanceTo(viewerPoint) < HOUSE_NEAR;
