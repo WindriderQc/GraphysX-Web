@@ -5,9 +5,11 @@
  * (round.ts) up the hill, each started from the gong, played with either gesture, so the two can be
  * compared in the game they are meant for.
  *
- * - Hand throw: dip a hand in a pot and it comes out with a blob stuck to it. The blob leaves by
- *   itself on a fast swing (gesture.ts, FlingDetector): no pinch to release.
- * - Slingshot: pinch the pouch between the fork's arms, pull, let go.
+ * - Hand throw: dip a hand in a pot and it comes out with a blob stuck to it. The blob follows the
+ *   grip: a hand closed on it holds it, and throws it by opening (gesture.ts, HandGrip and
+ *   GripThrow). The first lab's release is kept to compare (`?prise=fouet`): the blob leaves by
+ *   itself on a fast swing (FlingDetector), whatever the fingers do.
+ * - Slingshot: pinch the two handles on the sides of its ball, pull with both hands, let go.
  *
  * Hands come from the shared rig (src/xr). On a screen the mouse stands in, as an explicit
  * equivalent: it shows the visuals, it says nothing about how the gestures feel.
@@ -41,7 +43,8 @@ import { DecalPool, DropletPool, ShotPool, Strand, type Shot, type SurfaceHit, t
 import { BURROWS, FORK, GRAVITY, MARMOT, POT_RADIUS, TARGET_RADIUS, WALL, benchHeight, groundHeight, groundNormal, sphereEntry, wallFrame } from "./field";
 import { FLOW_LEVELS, bodyEdgeBelow, bodySlide, describeFlow } from "./flow";
 import {
-  FIT_WINDOW, FLING, FlingDetector, PoseTrail, SLING, aimDirection, assistAim, clampPull, flightPoint, pouchBetween, slingshotLaunch, type Vec3,
+  FIT_WINDOW, FLING, FlingDetector, GripThrow, HandGrip, PoseTrail, SLING, aimDirection, assistAim, clampPull, flightPoint, handOpenness, pouchBetween,
+  slingshotLaunch, type Vec3,
 } from "./gesture";
 import { Marmots } from "./marmots";
 import { NIGHT, Night, nightStages } from "./night";
@@ -69,6 +72,11 @@ const tuning = {
    * milliseconds). 0 is the fastest moment itself: the hand is by then into its follow-through.
    */
   lead: setting("avance", FLING.lead * 1000, 0, 120) / 1000,
+  /**
+   * What lets a blob leave the hand. "main": the hand that closed on it opens. "fouet": a fast
+   * swing, by itself, as in the first lab.
+   */
+  hold: (params.get("prise") === "fouet" ? "fouet" : "main") as "main" | "fouet",
   /** Length of each of a night's rounds, seconds. */
   round: Math.round(setting("manche", NIGHT.seconds, 10, 180)),
   /** How much slime goes on flowing on the slab and the discs: 0 not at all, 1 a little, 2 plainly (flow.ts). */
@@ -425,14 +433,31 @@ const HAND_COLOR = new Color("#4b8bbf");
 const HAND_GLOW = new Color("#1c527c");
 const BLOB_MIN = 0.03;
 const BLOB_MAX = 0.062;
+/** Share of its size a blob loses when the hand closes on it. */
+const SQUEEZE = 0.2;
+/**
+ * A hand that lets go of the slingshot opens to do it, and both hands open together while only the
+ * first one fires: for this long after it was on a handle, an opening hand keeps its own blob.
+ */
+const SLUNG = 0.5;
+/**
+ * A hand read open within this long of coming back into view opened where the cameras could not
+ * see it, seconds: the grip takes a few frames to settle.
+ */
+const UNSEEN = 0.1;
 /** Joints whose middle sits in the hollow of the hand, open or closed. */
 const HOLD = ["index-finger-phalanx-proximal", "pinky-finger-phalanx-proximal", "middle-finger-tip", "thumb-tip"] as const;
+/** The fingers whose curl says whether the hand is closed. The thumb closes sideways: it says little. */
+const FINGERS = ["index", "middle", "ring", "pinky"] as const;
 
 interface Hand {
   readonly index: number;
   readonly slot: VrInputSlot;
   readonly trail: PoseTrail;
   readonly fling: FlingDetector;
+  /** Whether the hand is closed, and the throw it makes by opening. */
+  readonly hold: HandGrip;
+  readonly toss: GripThrow;
   readonly grip: Vector3;
   readonly tip: Vector3;
   readonly blob: Mesh<IcosahedronGeometry, ShaderMaterial>;
@@ -450,6 +475,12 @@ interface Hand {
   strandAge: number;
   /** How slimy the hand looks, 0 to 1. */
   slime: number;
+  /** How hard the blob is squeezed, 0 to 1: it follows the closed hand, so the grip can be seen. */
+  squeeze: number;
+  /** Seconds left during which this hand, just off the slingshot, throws nothing by opening. */
+  slung: number;
+  /** Seconds since this hand came back into view. */
+  seen: number;
   dripsLeft: number;
   dripIn: number;
 }
@@ -463,14 +494,18 @@ const hands: Hand[] = input.slots.map((slot, index) => {
   blob.frustumCulled = false;
   scene.add(blob, halo, strand.mesh);
   return {
-    index, slot, trail: new PoseTrail(), fling: new FlingDetector({ ...FLING, lead: tuning.lead }), grip: new Vector3(), tip: new Vector3(), blob, halo, strand,
+    index, slot, trail: new PoseTrail(), fling: new FlingDetector({ ...FLING, lead: tuning.lead }), hold: new HandGrip(),
+    toss: new GripThrow({ ...FLING, lead: tuning.lead }), grip: new Vector3(), tip: new Vector3(), blob, halo, strand,
     dipAt: new Vector2(), slimeColor: new Color(), tracked: false, color: -1, radius: 0, pot: -1, strandPot: -1, strandAge: 0,
-    slime: 0, dripsLeft: 0, dripIn: 0,
+    slime: 0, squeeze: 0, slung: 0, seen: 0, dripsLeft: 0, dripIn: 0,
   };
 });
 
 const joint = new Vector3();
-/** Where this hand would hold slime, and its lowest fingertip. False when the hand is not seen. */
+/**
+ * Where this hand would hold slime, and the lowest point of its fingers: a fingertip, or on a
+ * closed hand the joint its fingers fold at. False when the hand is not seen.
+ */
 function readHand(hand: Hand): boolean {
   const slot = hand.slot;
   if (!slot.source) return false;
@@ -489,11 +524,30 @@ function readHand(hand: Hand): boolean {
   }
   hand.grip.multiplyScalar(1 / HOLD.length);
   hand.tip.copy(hand.grip);
-  for (const name of ["index-finger-tip", "middle-finger-tip"] as const) {
+  for (const name of ["index-finger-tip", "middle-finger-tip", "index-finger-phalanx-intermediate", "middle-finger-phalanx-intermediate"] as const) {
     const space = slot.hand.joints[name];
     if (space?.visible && space.getWorldPosition(joint).y < hand.tip.y) hand.tip.copy(joint);
   }
   return true;
+}
+
+/**
+ * How open this hand is (gesture.ts, handOpenness), or null when it cannot be told. A controller
+ * is a closed hand while its trigger or its squeeze is held.
+ */
+function readOpenness(hand: Hand): number | null {
+  const slot = hand.slot;
+  if (!slot.source) return null;
+  if (!slot.source.hand) return slot.selecting || slot.grabbing ? 0 : 2;
+  const wrist = slot.hand.joints.wrist;
+  if (!wrist?.visible) return null;
+  const fingers: { knuckle: Vec3; tip: Vec3 }[] = [];
+  for (const finger of FINGERS) {
+    const knuckle = slot.hand.joints[`${finger}-finger-phalanx-proximal`];
+    const tip = slot.hand.joints[`${finger}-finger-tip`];
+    if (knuckle?.visible && tip?.visible) fingers.push({ knuckle: asVec(knuckle.position), tip: asVec(tip.position) });
+  }
+  return handOpenness(asVec(wrist.position), fingers);
 }
 
 function paintHand(hand: Hand): void {
@@ -511,19 +565,25 @@ function paintHand(hand: Hand): void {
 function dropBlob(hand: Hand): void {
   hand.color = -1;
   hand.blob.visible = hand.halo.visible = false;
+  hand.squeeze = 0;
   hand.fling.reset();
+  hand.toss.reset();
 }
+
+/** True while this hand holds a handle of the slingshot. */
+const onSling = (hand: Hand): boolean => sling.holders.some((holder) => holder.slot === hand.slot);
 
 const launch = new Vector3();
 const leftAt = new Vector3();
 /** A blob is never put further along its flight than this, seconds, however late the hand slowed. */
 const LATE = 0.16;
-function release(hand: Hand, velocity: Vec3): void {
+/** `since`: seconds since the blob left the hand, as its detector counts them (FlingDetector, GripThrow). */
+function release(hand: Hand, velocity: Vec3, since: number): void {
   if (hand.color < 0) return;
   const thrown: Vec3 = [velocity[0] * tuning.gain, velocity[1] * tuning.gain, velocity[2] * tuning.gain];
   // The blob left when its direction was read. By now the hand has gone on and down into its
   // follow-through: the blob starts where that flight has taken it since, not on the hand.
-  const age = tuning.lead > 0 ? Math.min(hand.fling.since + FIT_WINDOW / 2, LATE) : 0;
+  const age = tuning.lead > 0 ? Math.min(since + FIT_WINDOW / 2, LATE) : 0;
   const was = age > 0 ? hand.trail.at(TIME.value - age) : null;
   if (was) leftAt.set(...flightPoint(was, thrown, GRAVITY, age));
   else leftAt.copy(hand.blob.position);
@@ -548,8 +608,17 @@ function updateHand(hand: Hand, dt: number, forward: Vec3): void {
   if (!hand.tracked) {
     if (wasTracked) {
       // A swing fast enough to outrun the cameras still throws; anything slower keeps its blob.
-      const out = hand.fling.update(null, forward, TIME.value);
-      if (out) release(hand, out);
+      // With the grip that is a closed hand only: slime stuck to an open one waits to be held.
+      if (tuning.hold === "fouet") {
+        const out = hand.fling.update(null, forward, TIME.value);
+        if (out) release(hand, out, hand.fling.since);
+      } else {
+        const out = hand.hold.closed && hand.slung <= 0 ? hand.toss.lost(TIME.value) : null;
+        if (out) release(hand, out, hand.toss.since);
+        hand.toss.reset();
+      }
+      // The grip stays as it was last seen: a hand that comes back open has opened.
+      hand.hold.update(null, dt);
       hand.trail.clear();
       if (hand.pot >= 0) world.pots[hand.pot].dent(hand.index, 0, 0, 0);
       hand.pot = -1;
@@ -559,12 +628,16 @@ function updateHand(hand: Hand, dt: number, forward: Vec3): void {
     hand.strandPot = -1;
     return;
   }
+  hand.seen = wasTracked ? hand.seen + dt : 0;
   hand.trail.push(TIME.value, asVec(hand.grip));
   const velocity = hand.trail.velocity(TIME.value);
+  const grip = hand.hold.update(readOpenness(hand), dt);
 
-  // In a pot? The lowest fingertip decides, so a pointed finger is enough. Not for a hand on the
-  // slingshot: the pouch is drawn back between the pots, low, and must not come out dripping.
-  const busy = sling.holders.some((holder) => holder.slot === hand.slot);
+  // In a pot? The lowest point of the fingers decides: a pointed finger is enough, and so is a
+  // fist. Not for a hand on the slingshot: the pouch is drawn back between the pots, low, and must
+  // not come out dripping.
+  const busy = onSling(hand);
+  hand.slung = busy ? SLUNG : Math.max(0, hand.slung - dt);
   let dipped = -1;
   for (let index = 0; index < world.pots.length; index++) {
     const pot = world.pots[index];
@@ -586,6 +659,7 @@ function updateHand(hand: Hand, dt: number, forward: Vec3): void {
       hand.color = pot.color;
       hand.radius = BLOB_MIN;
       hand.fling.reset();
+      hand.toss.reset();
       (hand.blob.material.uniforms.uColor.value as Color).copy(PALETTE[pot.color]);
       hand.halo.material.color.copy(PALETTE[pot.color]);
       hand.strand.tint(PALETTE[pot.color]);
@@ -603,16 +677,32 @@ function updateHand(hand: Hand, dt: number, forward: Vec3): void {
 
   if (hand.color >= 0) {
     const speed = velocity ? Math.hypot(...velocity) : 0;
+    // A blob in a closed hand is squeezed smaller and glows more, and squelches as the hand
+    // closes: the blob hides the fingers, so this is how the player knows the grip has it.
+    const held = tuning.hold === "main" && hand.hold.closed && !busy;
+    if (held && grip === "closed") audio.scoop(hand.grip);
+    hand.squeeze += ((held ? 1 : 0) - hand.squeeze) * Math.min(1, dt * 16);
     hand.blob.visible = hand.halo.visible = true;
     hand.blob.position.copy(hand.grip);
-    hand.blob.scale.setScalar(hand.radius);
+    hand.blob.scale.setScalar(hand.radius * (1 - SQUEEZE * hand.squeeze));
     if (velocity && speed > 0.25) hand.blob.quaternion.setFromUnitVectors(wobble.set(0, 0, 1), joint.set(...velocity).multiplyScalar(1 / speed));
     hand.blob.material.uniforms.uTail.value = Math.min(speed * 0.1, 0.45);
     hand.halo.position.copy(hand.grip);
-    hand.halo.scale.setScalar(hand.radius * 7);
-    if (dipped < 0 && velocity) {
-      const out = hand.fling.update(velocity, forward, TIME.value);
-      if (out) release(hand, out);
+    hand.halo.scale.setScalar(hand.radius * (7 + 2.5 * hand.squeeze));
+    if (tuning.hold === "fouet") {
+      if (dipped < 0 && velocity) {
+        const out = hand.fling.update(velocity, forward, TIME.value);
+        if (out) release(hand, out, hand.fling.since);
+      }
+    } else {
+      if (velocity) hand.toss.track(velocity, forward, TIME.value);
+      // The blob follows the grip: it leaves as the hand that held it opens. Not in a pot, where
+      // an open hand only takes more, and not from a hand that lets go of the slingshot. A hand
+      // read open as it comes back into view opened unseen: only a throw counts then.
+      if (grip === "opened" && dipped < 0 && hand.slung <= 0) {
+        const out = hand.toss.open(TIME.value, hand.hold.since, hand.seen < UNSEEN);
+        if (out) release(hand, out, hand.toss.since);
+      }
     }
   } else if (hand.dripsLeft > 0) {
     hand.dripIn -= dt;
@@ -1131,7 +1221,13 @@ const lab = {
       flying: shots.flying,
       last: stats.last,
       fps: stats.fps,
-      hands: hands.map((hand) => ({ tracked: hand.tracked, color: hand.color, radius: hand.radius, pot: hand.pot, thread: hand.strandPot >= 0, armed: hand.fling.armed })),
+      /** What lets a blob go: "main", the hand opens; "fouet", a fast swing. */
+      hold: tuning.hold,
+      hands: hands.map((hand) => ({
+        tracked: hand.tracked, color: hand.color, radius: hand.radius, pot: hand.pot, thread: hand.strandPot >= 0, armed: hand.fling.armed,
+        /** The hand is read as closed; its blob is squeezed by this share, 0 to 1. */
+        closed: hand.hold.closed, squeeze: hand.squeeze,
+      })),
       sling: { ready: sling.ready, held: sling.holders.length > 0, hands: sling.holders.length, color: sling.color, pull: sling.pouch.distanceTo(sling.centre), path: sling.dots.count },
       round: {
         phase: round.phase,

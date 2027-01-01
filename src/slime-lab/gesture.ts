@@ -90,6 +90,41 @@ export interface FlingTuning {
 }
 export const FLING: FlingTuning = { armSpeed: 1.5, releaseRatio: 0.85, minForward: 0.2, lead: 0.035 };
 
+/** One frame of a swing: the hand's fitted velocity, and whether it points where the player faces. */
+interface Moment {
+  t: number;
+  velocity: Vec3;
+  ahead: boolean;
+}
+
+/**
+ * `peak`, the velocity read at `peakAt`, turned to where the hand was heading `lead` seconds before
+ * it, and the time that heading was read. Only earlier moments of the same forward swing count: a
+ * short flick keeps the direction of its peak.
+ */
+function aimedBefore(swing: readonly Moment[], peak: Vec3, peakAt: number, lead: number): { velocity: Vec3; at: number } {
+  if (lead <= 0) return { velocity: peak, at: peakAt };
+  const peakSpeed = length(peak);
+  const wanted = peakAt - lead;
+  let heading = peak;
+  let at = peakAt;
+  for (let index = swing.length - 1; index >= 0; index--) {
+    const moment = swing[index];
+    if (moment.t >= at) continue;
+    if (!moment.ahead || length(moment.velocity) < peakSpeed * 0.5) break;
+    if (moment.t <= wanted) {
+      // Between two frames: the share of the way from the later one to this one.
+      const k = (at - wanted) / Math.max(at - moment.t, 1e-9);
+      heading = [heading[0] + (moment.velocity[0] - heading[0]) * k, heading[1] + (moment.velocity[1] - heading[1]) * k, heading[2] + (moment.velocity[2] - heading[2]) * k];
+      at = wanted;
+      break;
+    }
+    heading = moment.velocity;
+    at = moment.t;
+  }
+  return heading === peak ? { velocity: peak, at: peakAt } : { velocity: scale(unit(heading), peakSpeed), at };
+}
+
 /**
  * Sticky slime leaves the hand by itself. Once the hand is fast enough the blob goes at the first
  * clear slow-down, as fast as the fastest moment of the swing and heading where the hand was
@@ -103,7 +138,7 @@ export class FlingDetector {
   /** After a release the same swing is still slowing down: it must end before another can arm. */
   private spent = false;
   /** The last moments of the hand, oldest first, when the caller tells the time. */
-  private readonly swing: { t: number; velocity: Vec3; ahead: boolean }[] = [];
+  private readonly swing: Moment[] = [];
   private readonly tuning: FlingTuning;
   /**
    * After a release: seconds since the moment its direction was read. The blob left then, as far
@@ -129,28 +164,11 @@ export class FlingDetector {
    */
   private aimed(now: number | undefined): Vec3 {
     const peak = this.peak!;
-    this.since = now === undefined ? 0 : Math.max(0, now - this.peakAt);
-    if (now === undefined || this.tuning.lead <= 0) return peak;
-    const wanted = this.peakAt - this.tuning.lead;
-    let heading = peak;
-    let at = this.peakAt;
-    for (let index = this.swing.length - 1; index >= 0; index--) {
-      const moment = this.swing[index];
-      if (moment.t >= at) continue;
-      if (!moment.ahead || length(moment.velocity) < this.peakSpeed * 0.5) break;
-      if (moment.t <= wanted) {
-        // Between two frames: the share of the way from the later one to this one.
-        const k = (at - wanted) / Math.max(at - moment.t, 1e-9);
-        heading = [heading[0] + (moment.velocity[0] - heading[0]) * k, heading[1] + (moment.velocity[1] - heading[1]) * k, heading[2] + (moment.velocity[2] - heading[2]) * k];
-        at = wanted;
-        break;
-      }
-      heading = moment.velocity;
-      at = moment.t;
-    }
-    if (heading === peak) return peak;
-    this.since = Math.max(0, now - at);
-    return scale(unit(heading), this.peakSpeed);
+    this.since = 0;
+    if (now === undefined) return peak;
+    const aim = aimedBefore(this.swing, peak, this.peakAt, this.tuning.lead);
+    this.since = Math.max(0, now - aim.at);
+    return aim.velocity;
   }
   private let(now?: number): Vec3 | null {
     const out = this.peak ? this.aimed(now) : null;
@@ -190,6 +208,180 @@ export class FlingDetector {
       return null;
     }
     return speed <= this.peakSpeed * this.tuning.releaseRatio ? this.let(now) : null;
+  }
+}
+
+/**
+ * How open a hand is, from three joints a finger: the wrist, the knuckle at the root of the finger
+ * and its tip. Each finger gives how far its tip is from the wrist, counted in wrist-to-knuckle
+ * lengths; the answer is the mean over the fingers given. A fist reads under 1 (the tips are tucked
+ * back behind the knuckles), a hand closed round a tennis ball about 1.3, a hand half open 1.6, a
+ * hand hanging relaxed 1.8 and a flat one nearly 2. A ratio of lengths of the same hand: it asks for no hand
+ * size and no joint rotation, and a finger the headset does not give is left out. Null when there
+ * is nothing to measure.
+ */
+export function handOpenness(wrist: Vec3, fingers: readonly { knuckle: Vec3; tip: Vec3 }[]): number | null {
+  let sum = 0;
+  let count = 0;
+  for (const { knuckle, tip } of fingers) {
+    const palm = length(sub(knuckle, wrist));
+    if (palm < 1e-6) continue;
+    sum += length(sub(tip, wrist)) / palm;
+    count++;
+  }
+  return count ? sum / count : null;
+}
+
+export interface GripTuning {
+  /** The hand is closed at or under this openness (see `handOpenness`)... */
+  closed: number;
+  /** ...and open at or above this one. Between the two it stays as it was. */
+  open: number;
+  /**
+   * How long a change has to be read before it counts, seconds: one bad frame of tracking neither
+   * takes a blob nor drops one.
+   */
+  settle: number;
+  /**
+   * At release, how far back the fastest moment of the forward swing still counts, seconds. The
+   * headset reads fingers late, more so on a fast hand: by the time it says "open" the hand is
+   * already slowing down.
+   */
+  memory: number;
+  /**
+   * A hand that opens slower than this lets nothing go, m/s: slime is sticky, and a blob that
+   * would only fall at the player's feet is better kept. It also means a hand misread as open
+   * while it carries a blob costs nothing.
+   */
+  minSpeed: number;
+}
+export const GRIP: GripTuning = { closed: 1.35, open: 1.5, settle: 0.025, memory: 0.2, minSpeed: 0.6 };
+
+/**
+ * Whether a hand is closed, from one openness reading a frame. Two thresholds, so a hand between
+ * them does not flicker, and a change counts only once it has been read for `settle`.
+ */
+export class HandGrip {
+  /** What the hand is taken to be doing. */
+  closed = false;
+  /** After a change: seconds since the first reading that announced it. The hand moved then. */
+  since = 0;
+  /** Seconds the readings have disagreed with `closed`, or -1 while they agree. */
+  private against = -1;
+  private readonly tuning: GripTuning;
+  constructor(tuning: GripTuning = GRIP) {
+    this.tuning = tuning;
+  }
+  /**
+   * `openness` is null when the hand cannot be read this frame: nothing changes, and a change that
+   * was settling starts over. Returns "closed" or "opened" once, on the frame the change counts.
+   */
+  update(openness: number | null, dt: number): "closed" | "opened" | null {
+    const reads = openness === null ? this.closed : openness <= this.tuning.closed ? true : openness >= this.tuning.open ? false : this.closed;
+    if (reads === this.closed) {
+      this.against = -1;
+      return null;
+    }
+    this.against = this.against < 0 ? 0 : this.against + dt;
+    if (this.against < this.tuning.settle) return null;
+    this.closed = reads;
+    this.since = this.against;
+    this.against = -1;
+    return reads ? "closed" : "opened";
+  }
+}
+
+/**
+ * The throw of a hand that holds its blob and opens to let it go. The blob leaves with the hand's
+ * own velocity at the moment it opened. One correction, for what tracking does to a real throw: if
+ * the hand was faster, forward, within `memory` before the opening was read, the blob takes that
+ * fastest moment instead, aimed like a fling (`lead`). A back-swing, a drop of the arm or a
+ * sideways sweep are never looked back to. A hand that opens without moving keeps its blob.
+ */
+export class GripThrow {
+  private readonly swing: Moment[] = [];
+  private readonly tuning: FlingTuning;
+  private readonly grip: GripTuning;
+  /**
+   * After a release: seconds since the moment the blob left the hand, as far as its flight is
+   * concerned.
+   */
+  since = 0;
+  constructor(tuning: FlingTuning = FLING, grip: GripTuning = GRIP) {
+    this.tuning = tuning;
+    this.grip = grip;
+  }
+  /** Start over, as when the hand takes a new blob or was lost from view. */
+  reset(): void {
+    this.swing.length = 0;
+  }
+  /** Every frame the hand is seen holding a blob: its fitted velocity, and the time in seconds. */
+  track(velocity: Vec3, forward: Vec3, now: number): void {
+    const speed = length(velocity);
+    this.swing.push({ t: now, velocity, ahead: speed > 1e-6 && dot(velocity, forward) / speed >= this.tuning.minForward });
+    while (this.swing.length && this.swing[0].t < now - 0.4) this.swing.shift();
+  }
+  /**
+   * The fastest forward moment within `memory` before `at`, if it beats `floor` m/s. Walking back
+   * from `at`, an earlier moment has to be clearly faster to be preferred: of a steady swing it is
+   * the latest moment that counts, whatever tracking jitter says.
+   */
+  private fastest(at: number, floor: number): Moment | null {
+    let best: Moment | null = null;
+    let bestSpeed = floor;
+    for (let index = this.swing.length - 1; index >= 0; index--) {
+      const moment = this.swing[index];
+      if (moment.t > at + 1e-9 || !moment.ahead) continue;
+      if (moment.t < at - this.grip.memory - 1e-9) break;
+      const speed = length(moment.velocity);
+      if (speed > bestSpeed * 1.01) {
+        best = moment;
+        bestSpeed = speed;
+      }
+    }
+    return best;
+  }
+  private aimed(moment: Moment, now: number): Vec3 {
+    const aim = aimedBefore(this.swing, moment.velocity, moment.t, this.tuning.lead);
+    this.since = Math.max(0, now - aim.at);
+    this.swing.length = 0;
+    return aim.velocity;
+  }
+  /**
+   * The hand opened `ago` seconds before `now` (`HandGrip.since`): the velocity the blob leaves
+   * with, or null when the hand was too slow to let it go (`minSpeed`) or has not been seen long
+   * enough to have a velocity. The blob then stays on the open hand, for the next time it closes.
+   *
+   * `unseen`: the hand opened while it was out of view, and is read open as it comes back. Only a
+   * throw counts then, forward and past the arm speed, as for a hand that is lost: an arm that
+   * relaxed at the player's side and comes back up drops nothing.
+   */
+  open(now: number, ago = 0, unseen = false): Vec3 | null {
+    const at = now - ago;
+    // The hand's velocity as it opened. A hand just back in view has none that early: its first.
+    let then: Moment | null = this.swing[0] ?? null;
+    for (const moment of this.swing) {
+      if (moment.t <= at + 1e-9) then = moment;
+    }
+    const best = this.fastest(at, then ? length(then.velocity) : 0) ?? then;
+    if (!best || length(best.velocity) < (unseen ? this.tuning.armSpeed : this.grip.minSpeed) || (unseen && !best.ahead)) return null;
+    if (best.ahead) return this.aimed(best, now);
+    this.since = Math.max(0, now - best.t);
+    this.swing.length = 0;
+    return best.velocity;
+  }
+  /**
+   * The closed hand was lost from view. A swing that was outrunning the cameras, forward and past
+   * the arm speed on its last frame, still throws, with the fastest moment it was seen at. A hand
+   * lost at rest, or on its way back, keeps its blob: null.
+   */
+  lost(now: number): Vec3 | null {
+    const last = this.swing[this.swing.length - 1];
+    if (!last?.ahead || length(last.velocity) < this.tuning.armSpeed) {
+      this.swing.length = 0;
+      return null;
+    }
+    return this.aimed(this.fastest(last.t, length(last.velocity)) ?? last, now);
   }
 }
 
