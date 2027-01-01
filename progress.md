@@ -6096,3 +6096,10 @@ Original prompt: Continue avec les prochains gros morceaux jouables du backlog, 
 - Added two Web time trials over the garage terrain. Keep free starts, terrain frames, steering and the oval record key intact.
 - Straight driving from Box01 made three rigs lose their line. Start the challenge on Duplicate01. The first valley route stalled at the steep hillside. The western line now takes all four rigs to the finish.
 - The local pilot drove all eight to ordered finishes and replayed both edited courses after browser restart. Compare the unstarted grids before Studio handoff. Live steering can round to 360 degrees, reloaded as the equivalent 0. Keep timed smoke launches independent of frame rate.
+
+## ZombieKiller octagon missions
+
+Original prompt: Continue avec les prochains gros morceaux jouables du backlog, jusqu’en production. On garde le fignolage et les connexions série pour la fin!
+
+- Keep Unity Arena as the original no-script visit. Reuse its measured interior floor and mesh in two Web hunts. Preserve the crypt scene and give each mission its own rescue record.
+- The locked browser pilot finished both with live steering and shooting. A completed Studio hunt returns through the results screen. Compare imports in a paused editor so AI steering has not advanced. Both cold replays and touch runs passed.

@@ -731,6 +731,8 @@ if (appParam === "quest3") {
       if (id === "zombiekiller") {
         showroomEnvironment?.(); showroomEnvironment = null;
         const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", "zombiekiller");
+        const hunt = new URLSearchParams(location.search).get("hunt");
+        if (hunt === "breach" || hunt === "siege") destination.searchParams.set("hunt", hunt);
         if (explicitStore) destination.searchParams.set("store", explicitStore);
         history.replaceState(null, "", destination.pathname + destination.search);
         void import("./zombiekiller-app").then(({ mountZombieKiller }) => {
@@ -1242,7 +1244,7 @@ if (appParam === "quest3") {
         }
         const composed = [
           { id: "archive-native-games", label: "Petits jeux · les versions d’origine", meta: "9 profils C++/C#/Unity · objectifs, HUD et caméras · accès au Studio", play: (): Promise<void> => { openApplication("native-games"); return Promise.resolve(); } },
-          { id: "archive-zombiekiller", label: "ZombieKiller · La chasse retrouvée", meta: "Cage et textures C++ · chasse / infection de la reprise web · accès au Studio", play: (): Promise<void> => { openApplication("zombiekiller"); return Promise.resolve(); } },
+          { id: "archive-zombiekiller", label: "ZombieKiller · La chasse retrouvée", meta: "Cage et textures C++ · trois chasses · records de sauvetage · Studio", play: (): Promise<void> => { openApplication("zombiekiller"); return Promise.resolve(); } },
           { id: "archive-ballz18-ai", label: "BallZ18 · Le circuit IA", meta: "Circuit Blender et cage FBX d’origine · trois tours avec BallAI · accès au Studio", play: (): Promise<void> => { openApplication("ballz18"); return Promise.resolve(); } },
           {
             id: "ballsy-slime",
@@ -1614,7 +1616,7 @@ if (appParam === "quest3") {
               { app: "device-lab", id: "archive-device-lab", label: "Laboratoire · entrées et appareils", openLabel: "Explorer les commandes", summary: "Rejoue un échange série dans les deux scènes Unity ou essaie les huit alarmes Atmel. Six profils simulés et un banc 3D à conserver dans le Studio.", meta: "PhysX Robot · BallZ18 · Scene3D · MeArm · AtmelCubx · simulation" },
               { app: "native-games", id: "archive-native-games", label: "Petits jeux · règles et caméras d’origine", openLabel: "Rejouer les sources", summary: "Retrouve les versions C++, C# et Unity : objectifs, compteurs, caméras et formules. Compare les comportements attestés, puis garde ta scène dans le Studio.", meta: "9 profils sources · règles et caméra sauvegardées · adaptations signalées" },
               { app: "native-particles", id: "archive-native-particles", label: "Effets TV3D · la bibliothèque retrouvée", openLabel: "Explorer les effets", summary: "Explosions, traces et animation des émetteurs : compare les sources et les reconstructions, puis conserve tes effets dans le Studio.", meta: "34 variantes · 64 émetteurs · 14 images d’origine · 3 reconstructions explicites" },
-              { app: "zombiekiller", id: "archive-zombiekiller", label: "ZombieKiller · La chasse retrouvée", openLabel: "Jouer à ZombieKiller", summary: "La cage C++, les sphères et les textures retrouvent la chasse de la première reprise web. Protège les humains, puis conserve ton arène dans le Studio.", meta: "14 humains · 10 infectés · tir, contact, infection · règles sauvegardées" },
+              { app: "zombiekiller", id: "archive-zombiekiller", label: "ZombieKiller · La chasse retrouvée", openLabel: "Jouer à ZombieKiller", summary: "Protège les humains dans les cryptes ou relève deux défis Web dans l’octogone Unity. Conserve ton arène dans le Studio.", meta: "3 chasses · tir, contact, infection · records locaux" },
               { app: "ballz18", id: "archive-ballz18-ai", label: "BallZ18 · Le circuit IA", openLabel: "Rejouer avec BallAI", summary: "Le circuit Blender, la vraie cage de bille et le rival retrouvent le moteur actuel. Boucle trois tours, puis garde ton circuit dans le Studio.", meta: "8 objets d’origine · 7 points Raceline · défi actuel de 3 tours" },
               { app: "xml-worlds", id: "archive-xml-worlds", label: "MyWorld · TestWorld · StockRoom", openLabel: "Explorer les mondes XML", summary: "Explore MyWorld, sa copie, TestWorld et les cinq scènes StockRoom, puis ouvre leurs modèles, corps physiques et animations dans le Studio.", meta: "8 documents d’origine · 47 enregistrements · placements natifs" },
               { app: "ring-field", id: "archive-ring-field", label: "Anneaux · les tracés de BallZ", openLabel: "Explorer les anneaux", summary: "Compare le tracé chargé par BallZ2015 et les deux tables XML retrouvées. Cadre chaque anneau puis ouvre le tracé dans le Studio.", meta: "12 sommets OBJ · deux tables XML · positions d’origine" },

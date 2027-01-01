@@ -368,15 +368,16 @@ Contrôles liés : [smoke-maison.mjs](../scripts/smoke-maison.mjs), [inspect-ble
 
 Source : 3. Implemented legacy scene classes and modes, ligne 99 du recensement. État daté : `RESTORED`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le maillage OBJ et l’atlas Unity Arena composent un monde v2. Aucun gameplay n’est inventé.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le maillage OBJ et l’atlas Unity Arena restent visitables dans leur scène sans jeu. Deux chasses Web séparées dans ZombieKiller utilisent le même modèle pour le rendu et les collisions.
 
 - Accueil → Archives — `archive-unity-arena` ; [branchement](../src/main.ts).
+- Jeux → ZombieKiller → La percée ou Le siège — [?app=zombiekiller](https://graphysx.specialblend.ca/?app=zombiekiller) ; [branchement](../src/main.ts).
 
 À poursuivre : Rendu/éclairage du moteur Unity adaptés.
 
-Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts).
+Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts), [src/zombiekiller-scene.ts](../src/zombiekiller-scene.ts), [src/zombiekiller-app.ts](../src/zombiekiller-app.ts).
 
-Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs).
+Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs), [smoke-octagon-hunts.mjs](../scripts/smoke-octagon-hunts.mjs), [hunt.test.mjs](../test/hunt.test.mjs).
 
 <a id="archive-census-25"></a>
 ## 25. Archive Level 1 — ASCII
@@ -695,15 +696,15 @@ Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 148 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les 61 entrées originales passent dans le Studio, dont les 28 placements partagés avec le port. La lampe TVM retrouvée porte ses 1 875 sommets, 3 567 triangles et cinq matériaux. La vue Bibliothèque montre 49 objets sources. Avec variantes, MainBoard 3DS (16 135 sommets, deux textures), l’étude fountain 3DS, valve_handle.obj (572 triangles et trois cartes TGA converties sans perte) et sept placements végétaux Dominus portent à 59 les emplacements visibles. Les pivots, actions, matières, licences et chemins du XML demeurent conservés. Le Studio exporte et relit les positions du XML avec annulation et rétablissement.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les 61 entrées originales passent dans le Studio, dont les 28 placements partagés avec le port. La lampe TVM retrouvée porte ses 1 875 sommets, 3 567 triangles et cinq matériaux. La vue Bibliothèque montre 49 objets sources. Avec variantes, MainBoard 3DS (16 135 sommets, deux textures), l’étude fountain 3DS, valve_handle.obj (572 triangles et trois cartes TGA converties sans perte) et sept placements végétaux Dominus portent à 59 les emplacements visibles. Les pivots, actions, matières, licences et chemins du XML demeurent conservés. Le Studio exporte et relit les positions du XML avec annulation et rétablissement. La visite cadre les pivots absents, indique leurs chemins et transmet les références au Studio. La duplication de Bushx1 et le seuil alpha des XMESH sont vérifiés sous TV3D.
 
 - Archives → Dominus → Bibliothèque — [?app=dominus](https://graphysx.specialblend.ca/?app=dominus) ; [branchement](../src/main.ts).
 
-À poursuivre : Les fichiers exacts de douze références restent non établis. Dix ont une variante archivée identifiée. Les seuls pivots encore vides dans les deux vues sont ArcheChinois et SpaceControlTower. Retrouver les exports TVM/X exacts et une composition indépendante de la grille. Les douze entrées concernées sont valve_handle, Fontaine, ArcheChinois, SpaceControlTower, MainBoard, Bushx1, Bushx1_1, Bushx1_2, Bushx2, Bushx3, Bushx4 et green01.
+À poursuivre : Dix fichiers exacts restent à retrouver pour douze emplacements. Bushx1_1 et Bushx1_2 sont deux copies de Bushx1. Dix ont une variante archivée identifiée. Les seuls pivots encore vides dans les deux vues sont ArcheChinois et SpaceControlTower. Retrouver les exports TVM/X exacts et une composition indépendante de la grille. Les douze entrées concernées sont valve_handle, Fontaine, ArcheChinois, SpaceControlTower, MainBoard, Bushx1, Bushx1_1, Bushx1_2, Bushx2, Bushx3, Bushx4 et green01.
 
-Implémentation / données : [src/archive-dominus-scene.ts](../src/archive-dominus-scene.ts), [src/content/object-library-catalog.json](../src/content/object-library-catalog.json), [src/content/object-library-placements.json](../src/content/object-library-placements.json), [scripts/vendor-object-library.mjs](../scripts/vendor-object-library.mjs), [src/content/object-library-recovered.json](../src/content/object-library-recovered.json), [scripts/vendor-object-library-recovery.mjs](../scripts/vendor-object-library-recovery.mjs), [docs/REVIVAL_AND_UX.md](../docs/REVIVAL_AND_UX.md), [src/platform-editor.ts](../src/platform-editor.ts), [src/studio-simple.ts](../src/studio-simple.ts).
+Implémentation / données : [src/archive-dominus-scene.ts](../src/archive-dominus-scene.ts), [src/content/object-library-catalog.json](../src/content/object-library-catalog.json), [src/content/object-library-placements.json](../src/content/object-library-placements.json), [scripts/vendor-object-library.mjs](../scripts/vendor-object-library.mjs), [src/content/object-library-recovered.json](../src/content/object-library-recovered.json), [scripts/vendor-object-library-recovery.mjs](../scripts/vendor-object-library-recovery.mjs), [docs/REVIVAL_AND_UX.md](../docs/REVIVAL_AND_UX.md), [src/platform-editor.ts](../src/platform-editor.ts), [src/studio-simple.ts](../src/studio-simple.ts), [src/archive-revival-app.ts](../src/archive-revival-app.ts).
 
-Contrôles liés : [smoke-revival-dominus.mjs](../scripts/smoke-revival-dominus.mjs), [archive-revivals.test.mjs](../test/archive-revivals.test.mjs), [vendor-object-library-recovery.mjs](../scripts/vendor-object-library-recovery.mjs).
+Contrôles liés : [smoke-revival-dominus.mjs](../scripts/smoke-revival-dominus.mjs), [archive-revivals.test.mjs](../test/archive-revivals.test.mjs), [vendor-object-library-recovery.mjs](../scripts/vendor-object-library-recovery.mjs), [object-library-bush.csv](../scripts/fixtures/object-library-bush.csv), [probe-archive-host.cs](../scripts/probe-archive-host.cs).
 
 <a id="archive-census-46"></a>
 ## 46. Spline Flight Path
@@ -821,7 +822,7 @@ Contrôles liés : [smoke-impreza.mjs](../scripts/smoke-impreza.mjs), [smoke-arc
 
 Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 168 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** ZombieKiller reprend la cage, les textures, les sphères Human et les 50 images de flammes natives à 15 i/s. La chasse et l’infection viennent de la première reprise web. Les acteurs et leurs flammes restent éditables et sauvegardables dans le Studio. Les nouvelles chasses reprennent le changement de direction au 21e appel de Human.
+**Aujourd’hui : destination actuelle, avec limites explicites.** ZombieKiller reprend la cage, les textures, les sphères Human et les 50 images de flammes natives à 15 i/s. La chasse et l’infection viennent de la première reprise web. Les acteurs et leurs flammes restent éditables et sauvegardables dans le Studio. Les nouvelles chasses reprennent le changement de direction au 21e appel de Human. Les cryptes, La percée et Le siège se jouent depuis la même entrée. Les deux défis dans Unity Arena et les records de sauvetage par chasse sont des créations Web.
 
 - Archives → ZombieKiller — [?app=zombiekiller](https://graphysx.specialblend.ca/?app=zombiekiller) ; [branchement](../src/main.ts).
 - Jeux → Tous → ZombieKiller — `archive-zombiekiller` ; [branchement](../src/main.ts).
@@ -830,7 +831,7 @@ Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 168 du
 
 Implémentation / données : [src/zombiekiller-scene.ts](../src/zombiekiller-scene.ts), [src/zombiekiller-app.ts](../src/zombiekiller-app.ts), [src/agent-world-hunt.ts](../src/agent-world-hunt.ts), [src/agent-world-runtime.ts](../src/agent-world-runtime.ts), [public/assets/ports/archive-zombiekiller-v2.json](../public/assets/ports/archive-zombiekiller-v2.json), [docs/ZOMBIEKILLER_REVIVAL.md](../docs/ZOMBIEKILLER_REVIVAL.md).
 
-Contrôles liés : [hunt.test.mjs](../test/hunt.test.mjs), [hunt-runtime.test.mjs](../test/hunt-runtime.test.mjs), [smoke-zombiekiller.mjs](../scripts/smoke-zombiekiller.mjs), [smoke-zombiekiller-lifecycle.mjs](../scripts/smoke-zombiekiller-lifecycle.mjs).
+Contrôles liés : [hunt.test.mjs](../test/hunt.test.mjs), [hunt-runtime.test.mjs](../test/hunt-runtime.test.mjs), [smoke-zombiekiller.mjs](../scripts/smoke-zombiekiller.mjs), [smoke-zombiekiller-lifecycle.mjs](../scripts/smoke-zombiekiller-lifecycle.mjs), [smoke-octagon-hunts.mjs](../scripts/smoke-octagon-hunts.mjs).
 
 <a id="archive-census-54"></a>
 ## 54. HLSL Shadow Mapping #23

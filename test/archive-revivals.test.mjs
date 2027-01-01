@@ -14,7 +14,7 @@ const read=file=>readFileSync(new URL('../'+file,import.meta.url));
 const json=file=>JSON.parse(read(file));
 const source=json('public/assets/ports/archive-playground.json'),dominus=json('public/assets/ports/archive-dominus.json');
 const {buildPlayground,playgroundTerrainCommands}=await importBrowserModule(new URL('../src/archive-playground-scene.ts',import.meta.url));
-const {buildDominus,dominusViewCommands,libraryCounts,objectLibraryDocument}=await importBrowserModule(new URL('../src/archive-dominus-scene.ts',import.meta.url));
+const {buildDominus,dominusViewCommands,libraryCounts,libraryEntries,libraryAvailability,libraryFile,objectLibraryDocument}=await importBrowserModule(new URL('../src/archive-dominus-scene.ts',import.meta.url));
 
 test('complete Playground composition survives bounded v2 storage with original topology',()=>{
  const world=buildPlayground(source);validateStoredSceneDefinition(world);assertMeshSceneBudget(world.entities);
@@ -57,6 +57,18 @@ test('ObjectLibrary shares port edits and preserves all rows through Studio comm
   if(model&&model.visible!==false)visible++;else assert.ok(group.tags.includes('library:missing'));
  }
  assert.equal(visible,49);
+ const missing=libraryEntries.filter(row=>libraryAvailability(row,"library")==="missing");
+ assert.equal(missing.length,12);
+ assert.equal(new Set(missing.map(libraryFile)).size,10);
+ for(const entry of missing.filter(row=>row.record.action==="DUPLICATE")){
+  const pivot=get("dominus-source-"+entry.record.name.toLowerCase());
+  assert.ok(pivot.tags.includes("xml-duplicate-of:dominus-source-bushx1"));
+  assert.deepEqual(pivot.transform.scale,get("dominus-source-bushx1").transform.scale);
+  assert.equal(libraryFile(entry).split("\\").at(-1),"bush1.X");
+ }
+ assert.equal(get("dominus-source-bushx1-model").asset.alphaTest,128/255);
+ assert.equal(get("dominus-source-tree_green02-model").asset.alphaTest,128/255);
+ assert.equal(get("dominus-gallery-bush_01-model").asset.alphaTest,.04);
  const xml=exportXmlPositions(objectLibraryDocument,scene);
  assert.equal(createHash("sha256").update(xml).digest("hex").toUpperCase(),json('src/content/object-library-catalog.json').sourceDocument.sha256);
  const edits=structuredClone(scene);

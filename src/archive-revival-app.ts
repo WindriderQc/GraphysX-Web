@@ -2,7 +2,7 @@ import { Box3, Line, Mesh, Raycaster, Vector2, Vector3 } from "three";
 import type { PlatformHost } from "./platform-host";
 import type { AgentWorldCommand, AgentWorldVector3 } from "./agent-world-runtime";
 import { buildPlayground, playgroundSpin, playgroundTerrainCommands, PLAYGROUND_SOURCE_URL, PLAYGROUND_WORLD_ID, type PlaygroundSource } from "./archive-playground-scene";
-import { libraryEntries, libraryAvailability, libraryCounts, isLibraryView, buildDominus, dominusViewCommands, DOMINUS_SOURCE_URL, DOMINUS_WORLD_ID, type DominusSource, type DominusView } from "./archive-dominus-scene";
+import { libraryEntries, libraryAvailability, libraryCounts, libraryFile, isLibraryView, buildDominus, dominusViewCommands, DOMINUS_SOURCE_URL, DOMINUS_WORLD_ID, type DominusSource, type DominusView } from "./archive-dominus-scene";
 import "./archive-revival.css";
 
 export type ArchiveRevivalId = "playground" | "dominus";
@@ -36,6 +36,13 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
   const element = <T extends HTMLElement>(selector: string) => surface.querySelector<T>(selector)!;
   const card = element<HTMLElement>(".gx-revival-card"), specific = element<HTMLElement>("[data-revival-specific]"), status = element<HTMLElement>("[data-revival-status]");
   const pauseButton = element<HTMLButtonElement>("[data-revival-pause]"), stepButton = element<HTMLButtonElement>("[data-revival-step]");
+  const marker = document.createElement("span");
+  marker.className = "gx-dominus-pivot";
+  marker.hidden = true;
+  marker.setAttribute("aria-hidden", "true");
+  if (id === "dominus") surface.append(marker);
+  let pivotId: string | null = null;
+  const pivotPoint = new Vector3();
   const owned = (): boolean => loaded && phase !== "foreign" && host.world.getClock().worldId === worldId;
   const apply = (commands: AgentWorldCommand[]): boolean => { if (!owned()) return false; const result = api.transaction(commands); notice = result.ok ? "" : result.error ?? "Modification refusée. Ta scène est conservée."; return result.ok; };
 
@@ -50,8 +57,10 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
     }
     return bounds;
   };
-  const frame = (ids?: string[]): void => {
+  const frame = (ids?: string[], pivot?: string): void => {
     if (!ready || !owned()) return;
+    pivotId = pivot ?? null;
+    marker.hidden = true;
     const entities = api.query(), byId = new Map(entities.map(e => [e.id, e]));
     const candidates = ids ?? entities.filter(e => ["model", "mesh", "spline", "box", "plane", "cone", "cylinder"].includes(e.type)).map(e => e.id);
     const visible = candidates.filter(candidate => {
@@ -59,6 +68,11 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
       while (entity) { if (!entity.visible) return false; entity = entity.parentId ? byId.get(entity.parentId) : undefined; }
       return byId.has(candidate);
     }), bounds = sceneBounds(visible);
+    if (pivot) {
+      const object = host.world.getEntityObject(pivot);
+      if (!object || !visible.includes(pivot)) return;
+      bounds.setFromPoints([object.getWorldPosition(pivotPoint)]);
+    }
     if (bounds.isEmpty()) return;
     const center = bounds.getCenter(new Vector3()), size = bounds.getSize(new Vector3());
     const direction = new Vector3(id === "playground" ? .7 : 1, id === "playground" ? .6 : .8, 1).normalize();
@@ -124,18 +138,46 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
       const next = button.dataset.dominusView as DominusView;
       if (apply(dominusViewCommands(next))) { view = next; const url = new URL(location.href); url.searchParams.set("view", view); history.replaceState(null, "", url); populateModels(); render(); frame(); }
     }));
+    const picker = element<HTMLSelectElement>("[data-dominus-model]");
+    picker.addEventListener("change", () => {
+      pivotId = null;
+      marker.hidden = true;
+      notice = "";
+      describePlacement();
+      render();
+    });
     element<HTMLButtonElement>("[data-dominus-focus]").addEventListener("click", () => {
       const selected = element<HTMLSelectElement>("[data-dominus-model]").value; if (!selected || !owned()) return;
       const pivot = `dominus-${view === "models" ? "gallery" : "source"}-${selected}`;
       const target = pivot + "-model";
       const row = libraryEntries.find(entry => entry.record.name.toLowerCase() === selected);
       if (isLibraryView(view) && row && libraryAvailability(row, view) === "missing") {
-        api.select([pivot]); notice = "Fichier absent. Son emplacement est sélectionné dans la scène.";
+        api.select([pivot]);
+        frame([pivot], pivot);
+        notice = "Pivot sélectionné. Ouvre le Studio pour modifier sa position.";
+        render();
         return;
       }
       notice = ""; api.select([target]); frame([target]);
     });
   }
+
+  const describePlacement = (): void => {
+    const selected = element<HTMLSelectElement>("[data-dominus-model]").value;
+    const row = isLibraryView(view) && libraryEntries.find(entry => entry.record.name.toLowerCase() === selected);
+    const missing = row && libraryAvailability(row, view) === "missing";
+    element<HTMLButtonElement>("[data-dominus-focus]").textContent = missing ? "Cadrer l’emplacement" : "Cadrer le modèle";
+    if (!row) return;
+    const counts = libraryCounts(view);
+    const description = element<HTMLElement>("[data-dominus-context]");
+    if (missing) {
+      const {record} = row;
+      const copy = record.action === "DUPLICATE" ? "Copie de " + record.pathToMesh + " · " : "";
+      description.textContent = copy + libraryFile(row) + " · Position XML (" + record.position.join(", ") + ") · Échelle " + record.scale.join(" × ");
+    } else description.textContent = view === "variants"
+      ? `${counts.source} objets sources et ${counts.variants} variantes archivées · ${counts.missing} emplacements encore vides.`
+      : `Grille de l’éditeur · ${counts.source} objets visibles et ${counts.missing} références sans fichier exact.`;
+  };
 
   const populateModels = (): void => {
     if (id !== "dominus" || !source) return;
@@ -151,15 +193,13 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
         select.append(option);
       }
       if (libraryEntries.some(e => e.record.name.toLowerCase() === previousValue)) select.value = previousValue;
-      const counts = libraryCounts(view);
-      element<HTMLElement>("[data-dominus-context]").textContent = view === "variants"
-        ? `${counts.source} objets sources et ${counts.variants} variantes archivées · ${counts.missing} emplacements encore vides. Carte mère, fontaine et vanne proviennent d’exports archivés.`
-        : `Grille de l’éditeur · ${counts.source} objets visibles et ${counts.missing} références sans fichier exact. La lampe TVM est retrouvée.`;
+      describePlacement();
       return;
     }
     const models = view === "source" ? data.models.filter(m => data.portPlacements.some(p => p.name.toLowerCase() === m.id)) : data.models;
     for (const model of models) { const option = document.createElement("option"); option.value = model.id; option.textContent = model.name + (model.recovery === "decoded-binary-x" ? " · récupéré du binaire" : ""); select.append(option); }
     if (models.some(m => m.id === previousValue)) select.value = previousValue;
+    describePlacement();
     element<HTMLElement>("[data-dominus-context]").textContent = view === "source" ? "Les 28 placements conservés d’ObjectLibrary. Ce travail était un projet d’environnement en cours." : "Tous les modèles d’origine, disposés ici pour les inspecter et les modifier.";
   };
 
@@ -233,7 +273,17 @@ export function mountArchiveRevival(root: HTMLElement, host: PlatformHost, id: A
     if (event.type === "world.loaded" && !creating && event.data.reason === "replace") { phase = "foreign"; ready = false; host.cancelCameraMove(); render(); }
   });
   const unsubscribeFrame = host.subscribeFrame(() => {
-    if (disposed) return; frames++; const now = performance.now(), elapsed = now - sampledAt;
+    if (disposed) return;
+    if (pivotId) {
+      const pivot = owned() && isLibraryView(view) && host.world.getEntityObject(pivotId);
+      if (pivot) pivot.getWorldPosition(pivotPoint).project(host.camera);
+      marker.hidden = !pivot || Math.abs(pivotPoint.z) > 1 || Math.abs(pivotPoint.x) > 1 || Math.abs(pivotPoint.y) > 1;
+      if (!marker.hidden) {
+        marker.style.left = (pivotPoint.x + 1) * 50 + "%";
+        marker.style.top = (1 - pivotPoint.y) * 50 + "%";
+      }
+    }
+    frames++; const now = performance.now(), elapsed = now - sampledAt;
     if (elapsed < 200) return;
     fps = Math.round(frames * 1000 / elapsed); frames = 0; sampledAt = now;
     render(); if (ready && owned() && !prepared) { prepared = true; frame(); }
