@@ -6120,3 +6120,9 @@ Original prompt: Continue avec les prochains gros morceaux jouables du backlog, 
 - Added rival races on the oval, ramps and valley. Reused dynamic vehicle rigs and multi-subject standings. Kept the historic Atmel and RacinX compositions separate from this Web driver.
 - Tested wins with all nine player combinations. The early 1.2 s stagger let the truck and the GT4 tangle on the climb. A three-second head start leaves room to settle and drive. Both cars can still collide or miss the jump.
 - Verified wins and losses, touch, garage records, Studio save, export, cold two-car crossings and import. Driver tuning and physical device trials remain open.
+
+## 2027-01-01 — One station with three modules, and its bridge
+
+- The three machines of `/station` stand on one spine, larger, with one pair of solar wings; each keeps its name, colour and shape.
+- The Coding Team's dock became a bridge one goes into, from the middle of the clock, in the Nocturnal Forge's metals, with a board at each place. It no longer hangs beside UGAlien.
+- Not tried in the headset: the walk down the bridge, and the picture rate inside it.

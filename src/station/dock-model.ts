@@ -1,27 +1,29 @@
 /**
- * The dock, in three.js (V3D-C1): a truss moored to the fleet on UGAlien's side, the executor's
- * host. Built in the station model's frame (x across, y toward the observer, z up; one unit = the
- * fleet's metres / STATION_WORLD_SCALE).
+ * The bridge (the dock of V3D-C1), in three.js: it leaves from the middle of the great clock and goes away
+ * behind the station, in the metals of the Nocturnal Forge (llmx-forge.ts). Built in the station model's
+ * frame (x across, +x on the observer's left; y toward the observer; z up), its length along -y.
  *
- * - The queue: one pile per epic, its count written on it, one box a task up to five, then a log scale. One pile is
- *   one instanced mesh: one draw call.
- * - One arm per executor slot, folded at rest, holding a turning container when a task runs.
- * - The sas: the only place where containers stand alone, and only what waits for a human (Core's
- *   `nextAction`). Review: amber, magnifier. Blocked: red, hatched, hand. Never colour alone.
- * - « De côté » (Core's `archived`): reviews and blocks that need nobody, one grey counted pile, apart.
- * - The deliveries: a constellation above the dock; the latest shines for ten minutes.
- * - The tankers: heavy-work convoys on a lane toward UGAlien's reactors, "×N" per convoy; one that
- *   waits for the operator is amber; one that runs is plugged in at the lane's end.
- * - A silent source: everything grey, with the time of the last data on the sign.
+ * 1 January 2027, in the headset: "it is stuck on the clock, it looks like a part of UGAlien; it should be
+ * a small station of its own, with its legend, and maybe a real bridge one can go into". One walks in and
+ * meets, in order, each with its board:
+ * 1. « À toi », on the left: the only place where containers stand alone, and only what waits for a human
+ *    (Core's `nextAction`). Review: amber, magnifier. Blocked: red, hatched, hand. Never colour alone.
+ * 2. The workshop, on the right: one arm per executor slot, holding a turning container when a task runs.
+ * 3. The queue: one pile per epic, its count written on it, one box a task up to five, then a log scale.
+ * 4. Heavy work, on rails: convoys, "×N" each; one that waits for the operator is amber; the ones already
+ *    running come first.
+ * 5. « De côté » (Core's `archived`): reviews and blocks that need nobody, one grey counted pile.
+ * 6. Past the last arch, the deliveries: a constellation; the latest shines for ten minutes.
+ * A silent source: everything grey, with the time of the last data on the sign.
  * No bloom, one light (the Sun, from the station), drawn halos; labels are canvas sprites.
  */
 import {
   AdditiveBlending, Box3, BoxGeometry, CanvasTexture, CapsuleGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group,
-  InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, BufferGeometry,
-  Object3D, Points, PointsMaterial, Quaternion, Ray, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type Material,
+  InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, BufferGeometry,
+  Object3D, PlaneGeometry, Points, PointsMaterial, Quaternion, Ray, Sprite, SpriteMaterial, SRGBColorSpace, TorusGeometry, Vector3, type LineSegments, type Material,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { FLEET_LAYOUT } from "./station-model";
+import { FORGE_PALETTE } from "../llmx-forge";
 import { fitLines } from "./text-fit";
 import { armId, armLoads, cardLines, liveWord, clockTime, convoysInOrder, convoyWaits, convoyWord, DOCK_LOOK, dockTone, type Dock, type DockStatus, type DockTone } from "./dock-data";
 
@@ -33,27 +35,31 @@ export type DockTarget = {
 };
 export type DockLevel = "glance" | "overview" | "close";
 
-const ALIEN = new Vector3(...FLEET_LAYOUT.ugalien.at);
-/** Where the dock is moored, in the station model's frame: beyond UGAlien, on its plane, outside the great clock. */
-export const DOCK_AT = new Vector3(-3.1, ALIEN.y, ALIEN.z + 0.1);
-/** The dock is drawn larger than the stations: its numbers must read from three metres. */
-export const DOCK_SCALE = 1.6;
-/** UGAlien's reactors, seen from the dock: the tankers' lane ends there. */
-const REACTOR_LOCAL = ALIEN.clone().sub(DOCK_AT).divideScalar(DOCK_SCALE).add(new Vector3(-0.12, 0.1, 0));
+/** Where the bridge starts, in the station model's frame: the middle of the great clock, its deck under the station. */
+export const DOCK_AT = new Vector3(0, -0.7, -0.42);
+/** The bridge is drawn larger than the station: one goes into it, and its numbers must read from three metres. */
+export const DOCK_SCALE = 2.2;
+/** The bridge itself (its own frame): how far it goes, half its deck's width, its arches' radius, how much taller they are than round, and their places. */
+export const BRIDGE = { length: 2.4, half: 0.28, arch: 0.3, tall: 1.5, arches: [0, -0.6, -1.2, -1.8, -2.4] } as const;
+/** What one looks at on arriving: the eye stops three metres before it, just inside. */
+const ENTRANCE = new Vector3(0, -0.62, 0.17);
+/** What stands along the walk turns a little toward the one who comes in. */
+const TURN = 0.36;
+const ABOUT_UP = new Vector3(0, 0, 1);
 const BOX = { x: 0.05, y: 0.032, z: 0.034 };
-/** The deck, its piles and its sas, as one block a ray does not pass through. */
-const SOLID = new Box3(new Vector3(-0.63, -0.08, -0.16), new Vector3(0.67, 0.08, 0.42));
+/** The deck, as one block a ray does not pass through. */
+const SOLID = new Box3(new Vector3(-BRIDGE.half, -BRIDGE.length, -0.05), new Vector3(BRIDGE.half, 0, 0));
 const MAX_PILES = 8;
 const PILE_BOXES = 9;
 export const EXACT_BOXES = 5;
-const SAS_COLUMNS = 4;
+const SAS_COLUMNS = 5;
 const SAS_GLOW: Readonly<Record<DockTone, string>> = { review: "#2a1a00", blocked: "#2a0006", attention: "#221a00" };
 const SAS_SLOTS = 24;
 const MAX_ARMS = 4;
 const MAX_STARS = 400;
 const MAX_TANKERS = 16;
-/** The tankers' berths, below the lane: three abreast, then the next row under them. */
-const BERTHS = { columns: 3, x: 0.735, pitch: 0.165, row: 0.09, z: -0.17 };
+/** The tankers' berths, on the rails at the right: two abreast, then the next two further in. */
+const BERTHS = { columns: 2, x: -0.09, pitch: 0.125, y: -0.95, row: 0.175, z: 0.03 };
 /** A tanker's length grows with its convoy (log), and never past its berth. */
 export function tankerLength(requestCount: number): number { return 0.082 * (1 + 0.25 * Math.min(2, Math.log10(Math.max(1, requestCount)))); }
 /**
@@ -62,11 +68,13 @@ export function tankerLength(requestCount: number): number { return 0.082 * (1 +
  * 25: each has its own berth now, with room for its words.
  */
 export function tankerBerth(index: number): Vector3 {
-  const column = index % BERTHS.columns;
-  return new Vector3(BERTHS.x + column * BERTHS.pitch, 0.16 - column * 0.015, BERTHS.z - Math.floor(index / BERTHS.columns) * BERTHS.row);
+  return new Vector3(BERTHS.x - (index % BERTHS.columns) * BERTHS.pitch, BERTHS.y - Math.floor(index / BERTHS.columns) * BERTHS.row, BERTHS.z);
 }
-/** Distances (metres, world) that change what is read: beyond 15 m a glance, under it the overview. */
-export const DOCK_GLANCE_METRES = 15;
+/**
+ * How close (metres, world) to the bridge its words show. In front of the station, only the sign does:
+ * the rest would stand behind the three machines and cover them. From the side or inside, everything.
+ */
+export const DOCK_GLANCE_METRES = { front: 2.6, side: 8 };
 
 /**
  * Boxes in a pile of `count`: one for each task up to five (1 January 2027: "I see three in line, but
@@ -211,13 +219,18 @@ export function createDockModel(): DockModel {
   const scale = new Vector3(1, 1, 1);
   const point = new Vector3();
 
-  // ---- the truss: a deck, its lattice, and the beam that moors it to UGAlien (one draw call each)
-  const metal = own(new MeshLambertMaterial({ color: "#3a4559", emissive: "#0b1220" }));
-  const deck = new Mesh(keep(new BoxGeometry(1.3, 0.16, 0.02)), metal);
-  deck.position.set(0.02, 0, -0.12);
+  // ---- the bridge: the forge's dark tiles between copper rails, under arches with a thread of light
+  const iron = own(new MeshLambertMaterial({ color: FORGE_PALETTE.iron, emissive: "#06080c" }));
+  const deck = new Mesh(keep(new BoxGeometry(BRIDGE.half * 2 + 0.05, BRIDGE.length + 0.05, 0.035)), iron);
+  deck.position.set(0, -BRIDGE.length / 2, -0.035);
   group.add(deck);
-  // 24 December, live test: "there is still wireframe, all along the deck and, beside it, upright".
-  // Bare lines read as something unfinished: the keel, the mooring beam and the sas are solid bars.
+  const TILE = { pitch: 0.17, gap: 0.012 };
+  const rows = Math.floor(BRIDGE.length / TILE.pitch);
+  const tiles = new InstancedMesh(keep(new BoxGeometry(TILE.pitch - TILE.gap, TILE.pitch - TILE.gap, 0.018)), own(new MeshLambertMaterial({ color: "#39414f", emissive: "#0b0e14" })), rows * 3);
+  for (let row = 0; row < rows; row += 1) for (let column = 0; column < 3; column += 1) {
+    tiles.setMatrixAt(row * 3 + column, matrix.makeTranslation((column - 1) * TILE.pitch, -(row + 0.5) * (BRIDGE.length / rows), -0.009));
+  }
+  group.add(tiles);
   type Bar = [[number, number, number], [number, number, number]];
   const bars = (list: Bar[], thickness: number): BufferGeometry => {
     const parts = list.map(([from, to]) => {
@@ -231,22 +244,102 @@ export function createDockModel(): DockModel {
     for (const part of parts) part.dispose();
     return merged;
   };
-  const keel: Bar[] = [];
-  for (const y of [-0.07, 0.07]) {
-    keel.push([[-0.62, y, -0.2], [0.66, y, -0.2]]);
-    for (let bay = 0; bay < 8; bay += 1) {
-      const x = -0.62 + bay * 0.16;
-      keel.push([[x, y, -0.13], [x, y, -0.2]], [[x, y, -0.2], [x + 0.16, y, -0.13]]);
-    }
-    keel.push([[0.66, y, -0.13], [0.66, y, -0.2]]);
+  const copper: Bar[] = [], light: Bar[] = [];
+  for (const side of [-1, 1]) {
+    const x = side * (BRIDGE.half + 0.012);
+    copper.push([[x, 0, 0], [x, -BRIDGE.length, 0]], [[x, 0, 0.085], [x, -BRIDGE.length, 0.085]]);
+    for (let post = 0; post <= 12; post += 1) copper.push([[x, -post * BRIDGE.length / 12, 0], [x, -post * BRIDGE.length / 12, 0.085]]);
+    light.push([[side * (BRIDGE.half - 0.008), 0, 0.004], [side * (BRIDGE.half - 0.008), -BRIDGE.length, 0.004]]);
   }
-  for (let bay = 0; bay <= 8; bay += 1) keel.push([[-0.62 + bay * 0.16, -0.07, -0.2], [-0.62 + bay * 0.16, 0.07, -0.2]]);
-  // The mooring beam, behind the great clock's rings, to UGAlien's hull.
-  const beamEnd = REACTOR_LOCAL.x + 0.07, bays = Math.max(1, Math.round((beamEnd - 0.67) / 0.16)), bay = (beamEnd - 0.67) / bays;
-  for (const y of [-0.07, -0.03]) for (const z of [-0.1, -0.14]) keel.push([[0.67, y, z], [beamEnd, y, z]]);
-  for (let index = 0; index < bays; index += 1) for (const y of [-0.07, -0.03]) keel.push([[0.67 + index * bay, y, -0.1], [0.67 + (index + 1) * bay, y, -0.14]]);
-  const latticeMaterial = own(new MeshLambertMaterial({ color: "#7d8fb4", emissive: "#141c2e" }));
-  group.add(new Mesh(bars(keel, 0.009), latticeMaterial));
+  // The heavy work's rails.
+  for (const column of [0, 1]) for (const side of [-1, 1]) {
+    const x = BERTHS.x - column * BERTHS.pitch + side * 0.014;
+    copper.push([[x, BERTHS.y + 0.3, 0.004], [x, -BRIDGE.length + 0.08, 0.004]]);
+  }
+  const copperMaterial = own(new MeshLambertMaterial({ color: "#b8743f", emissive: FORGE_PALETTE.copperGlow }));
+  const lightMaterial = own(new MeshBasicMaterial({ color: FORGE_PALETTE.cyan }));
+  const archOver = new TorusGeometry(BRIDGE.arch, 0.014, 10, 40, Math.PI), threadOver = new TorusGeometry(BRIDGE.arch - 0.017, 0.0035, 6, 40, Math.PI);
+  const copperParts = [bars(copper, 0.01)], lightParts = [bars(light, 0.006)];
+  for (const y of BRIDGE.arches) {
+    copperParts.push(archOver.clone().rotateX(Math.PI / 2).scale(1, 1, BRIDGE.tall).translate(0, y, 0));
+    lightParts.push(threadOver.clone().rotateX(Math.PI / 2).scale(1, 1, BRIDGE.tall).translate(0, y, 0));
+  }
+  // Past the last arch: the forge's altar, a round of copper and its crown of light, under the stars.
+  const ALTAR = new Vector3(0, -BRIDGE.length - 0.3, 0);
+  const altar = new Mesh(keep(new CylinderGeometry(0.26, 0.28, 0.045, 48).rotateX(Math.PI / 2)), iron);
+  altar.position.copy(ALTAR).setZ(-0.0225);
+  group.add(altar);
+  copperParts.push(new TorusGeometry(0.255, 0.01, 10, 64).translate(...ALTAR.toArray()));
+  lightParts.push(new TorusGeometry(0.15, 0.005, 8, 64).translate(ALTAR.x, ALTAR.y, 0.012));
+  archOver.dispose();
+  threadOver.dispose();
+  for (const [parts, material] of [[copperParts, copperMaterial], [lightParts, lightMaterial]] as const) {
+    // One buffer for each metal: a single draw call, whatever the number of arches.
+    const plain = parts.map((part) => (part.index ? part.toNonIndexed() : part));
+    group.add(new Mesh(keep(mergeGeometries(plain)), material));
+    for (const part of [...parts, ...plain]) part.dispose();
+  }
+
+  // ---- the boards: what each place is, and how to read it
+  type BoardLine = { words: string; swatch?: string; round?: boolean };
+  type Board = { canvas: HTMLCanvasElement; texture: CanvasTexture; mesh: Mesh; text: string };
+  const boardGeometry = keep(new PlaneGeometry(0.3, 0.135));
+  const FACING = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3(-1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, 1, 0)));
+  const board = (x: number, y: number, z: number): Board => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 640;
+    canvas.height = 288;
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 8;
+    const mesh = new Mesh(boardGeometry, own(new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false })));
+    mesh.position.set(x, y, z);
+    // Turned toward the middle of the walk.
+    mesh.quaternion.copy(FACING).premultiply(quaternion.setFromAxisAngle(ABOUT_UP, x === 0 ? 0 : Math.sign(x) * TURN));
+    mesh.renderOrder = 11;
+    group.add(mesh);
+    return { canvas, texture, mesh, text: "" };
+  };
+  function write(target: Board, title: string, colour: string, lines: BoardLine[]): void {
+    const text = JSON.stringify([title, colour, lines]);
+    if (target.text === text) return;
+    target.text = text;
+    const context = target.canvas.getContext("2d");
+    if (!context) return;
+    const { width, height } = target.canvas;
+    context.clearRect(0, 0, width, height);
+    context.fillStyle = "rgba(6, 10, 18, 0.92)";
+    context.strokeStyle = "#b8743f";
+    context.lineWidth = 6;
+    context.beginPath();
+    context.roundRect(5, 5, width - 10, height - 10, 26);
+    context.fill();
+    context.stroke();
+    context.textBaseline = "middle";
+    context.fillStyle = colour;
+    context.font = "700 56px Inter, system-ui, sans-serif";
+    context.fillText(title, 34, 58, width - 68);
+    lines.slice(0, 3).forEach(({ words, swatch, round }, index) => {
+      const y = 128 + index * 56;
+      if (swatch) {
+        context.fillStyle = swatch;
+        context.beginPath();
+        context.roundRect(34, y - 17, 52, 34, round ? 17 : 5);
+        context.fill();
+      }
+      context.fillStyle = "#e9f0ff";
+      context.font = "500 40px Inter, system-ui, sans-serif";
+      context.fillText(words, swatch ? 104 : 34, y + 2, width - (swatch ? 138 : 68));
+    });
+    target.texture.needsUpdate = true;
+  }
+  const boards = {
+    sas: board(0.26, -0.4, 0.44), workshop: board(-0.26, -0.42, 0.46), queue: board(0.27, -1.04, 0.55),
+    heavy: board(-0.26, -0.98, 0.3), aside: board(0.26, -1.77, 0.46), stars: board(0, -2.42, 0.55),
+  };
+  /** A place along the left side, turned toward the one who comes in: from the rail (0) inward. */
+  const along = (from: Vector3, step: number) => new Vector3(from.x - Math.cos(TURN) * step, from.y - Math.sin(TURN) * step, from.z);
+  const turned = new Quaternion().setFromAxisAngle(ABOUT_UP, TURN);
 
   // ---- the queue: piles by epic
   const queuedSkin = skin("queued");
@@ -255,7 +348,7 @@ export function createDockModel(): DockModel {
     const mesh = new InstancedMesh(box, queuedMaterial, PILE_BOXES);
     mesh.count = 0;
     mesh.frustumCulled = false;
-    const at = new Vector3(-0.46 + index * 0.085, 0, -0.11 + BOX.z / 2);
+    const at = along(new Vector3(0.24, index < 4 ? -0.84 : -1.24, BOX.z / 2), (index % 4) * 0.066);
     const tag = label(0.045, 2);
     group.add(mesh, tag.sprite);
     return { mesh, at, tag, epic: "", count: 0 };
@@ -271,7 +364,7 @@ export function createDockModel(): DockModel {
   limbGeometry.translate(0, 0, 0.06);
   const arms = Array.from({ length: MAX_ARMS }, (_, index) => {
     const root = new Group();
-    root.position.set(0.25 + index * 0.06, 0, -0.11);
+    root.position.set(-0.13 - (index % 2) * 0.09, -0.28 - index * 0.1, 0);
     const base: Mesh<BufferGeometry, Material> = new Mesh(baseGeometry, armMaterial);
     base.position.z = 0.015;
     const shoulder = new Group();
@@ -296,9 +389,11 @@ export function createDockModel(): DockModel {
 
   // ---- the sas: alone, and only what waits for a human
   const sasFrameMaterial = own(new MeshLambertMaterial({ color: "#ffd27a", emissive: "#3a2c10" }));
+  const SAS_AT = new Vector3(0.245, -0.26, BOX.z / 2);
   {
-    const x0 = 0.36, x1 = 0.62, z0 = -0.11, z1 = 0.3, y = 0.06;
-    group.add(new Mesh(bars([[[x0, y, z0], [x1, y, z0]], [[x1, y, z0], [x1, y, z1]], [[x1, y, z1], [x0, y, z1]], [[x0, y, z1], [x0, y, z0]]], 0.007), sasFrameMaterial));
+    const a = along(SAS_AT, -0.036), b = along(SAS_AT, (SAS_COLUMNS - 1) * 0.055 + 0.036);
+    const corner = (from: Vector3, z: number): [number, number, number] => [from.x, from.y, z];
+    group.add(new Mesh(bars([[corner(a, 0), corner(a, 0.33)], [corner(a, 0.33), corner(b, 0.33)], [corner(b, 0.33), corner(b, 0)]], 0.006), sasFrameMaterial));
   }
   const sasSkins: Record<DockTone, CanvasTexture> = { review: skin("review"), blocked: skin("blocked"), attention: skin("attention") };
   const sasMaterial = (tone: DockTone) => own(new MeshLambertMaterial({ color: "#ffffff", map: sasSkins[tone], emissive: SAS_GLOW[tone] }));
@@ -311,16 +406,13 @@ export function createDockModel(): DockModel {
     return mesh;
   };
   const sas: Record<DockTone, InstancedMesh> = { review: sasMesh("review"), blocked: sasMesh("blocked"), attention: sasMesh("attention") };
-  const sasSlot = (slot: number) => new Vector3(0.402 + (slot % SAS_COLUMNS) * 0.058, 0.06, -0.11 + BOX.z / 2 + Math.floor(slot / SAS_COLUMNS) * 0.066);
+  const sasSlot = (slot: number) => along(SAS_AT, (slot % SAS_COLUMNS) * 0.055).setZ(SAS_AT.z + Math.floor(slot / SAS_COLUMNS) * 0.064);
   const sasTags = Array.from({ length: SAS_SLOTS }, () => {
     const tag = label(0.026, 2.2);
     tag.sprite.visible = false;
     group.add(tag.sprite);
     return tag;
   });
-  const sasTitle = label(0.065, 5);
-  sasTitle.sprite.position.set(0.49, 0.06, 0.32);
-  group.add(sasTitle.sprite);
   let sasShown: { id: string; tone: DockTone; slot: number; arrivedAt: number }[] = [];
   const seenBlocked = new Set<string>();
 
@@ -330,7 +422,7 @@ export function createDockModel(): DockModel {
   archive.count = 0;
   archive.frustumCulled = false;
   group.add(archive);
-  const archiveAt = new Vector3(-0.575, -0.03, -0.11 + BOX.z / 2);
+  const archiveAt = new Vector3(0.2, -1.9, BOX.z / 2);
   const archiveTag = label(0.04, 2.6);
   group.add(archiveTag.sprite);
 
@@ -341,14 +433,14 @@ export function createDockModel(): DockModel {
     const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
     for (let index = 0; index < MAX_STARS; index += 1) {
       const angle = random() * Math.PI * 2;
-      const radius = Math.sqrt(random()) * 0.5;
-      starPositions.set([Math.cos(angle) * radius, -0.05 + Math.sin(angle) * radius * 0.3, 0.42 + random() * 0.22 + (0.5 - radius) * 0.2], index * 3);
+      const radius = Math.sqrt(random()) * 0.62;
+      starPositions.set([Math.cos(angle) * radius, ALTAR.y - 0.1 + Math.sin(angle) * radius * 0.6, 0.3 + random() * 0.34 + (0.62 - radius) * 0.3], index * 3);
     }
   }
   const starGeometry = keep(new BufferGeometry());
   starGeometry.setAttribute("position", new Float32BufferAttribute(starPositions, 3));
   starGeometry.setDrawRange(0, 0);
-  const starMaterial = own(new PointsMaterial({ color: "#dfe8ff", size: 0.012, sizeAttenuation: true, transparent: true, opacity: 0.85, depthWrite: false }));
+  const starMaterial = own(new PointsMaterial({ color: "#dfe8ff", size: 0.035, sizeAttenuation: true, transparent: true, opacity: 0.85, depthWrite: false }));
   const stars = new Points(starGeometry, starMaterial);
   group.add(stars);
   const brightCanvas = document.createElement("canvas");
@@ -369,34 +461,27 @@ export function createDockModel(): DockModel {
   group.add(bright);
   let brightUntil = 0;
   const starTag = label(0.04, 5);
-  starTag.sprite.position.set(0, -0.05, 0.7);
+  starTag.sprite.position.set(0, -2.42, 0.64);
   group.add(starTag.sprite);
 
-  // ---- the tankers, on a lane toward UGAlien's reactors
+  // ---- the tankers, on their rails
   const tankerGeometry = keep(new CapsuleGeometry(0.016, 0.05, 4, 10));
-  tankerGeometry.rotateZ(Math.PI / 2);
   const tankerMaterial = own(new MeshLambertMaterial({ color: "#ffffff", emissive: "#0c1220" }));
   const tankers = new InstancedMesh(tankerGeometry, tankerMaterial, MAX_TANKERS);
   tankers.count = 0;
   tankers.frustumCulled = false;
   group.add(tankers);
-  const laneStart = new Vector3(0.66, 0.17, -0.15);
-  const pluggedSlot = (index: number) => laneStart.clone().lerp(REACTOR_LOCAL, 0.95).setZ(-0.05 + index * 0.045);
+  /** What already runs comes before what waits. */
+  const pluggedSlot = (index: number) => new Vector3(BERTHS.x - (index % 2) * BERTHS.pitch, BERTHS.y + BERTHS.row, BERTHS.z + Math.floor(index / 2) * 0.05);
   const tankerTags = Array.from({ length: MAX_TANKERS }, () => {
     const tag = label(0.04, 3.7);
     tag.sprite.visible = false;
     group.add(tag.sprite);
     return tag;
   });
-  const laneGeometry = keep(new BufferGeometry());
-  laneGeometry.setAttribute("position", new Float32BufferAttribute([...laneStart.toArray(), ...REACTOR_LOCAL.toArray()], 3));
-  const laneMaterial = own(new LineBasicMaterial({ color: "#5b78b0", transparent: true, opacity: 0.5 }));
-  const lane = new LineSegments(laneGeometry, laneMaterial);
-  group.add(lane);
-
   // ---- the sign: what a glance reads
-  const sign = label(0.12, 5);
-  sign.sprite.position.set(-0.12, 0, 0.3);
+  const sign = label(0.1, 5);
+  sign.sprite.position.set(0, 0, 0.68); // Over the three machines' shapes, seen from in front.
   group.add(sign.sprite);
 
   // ---- the keyboard's focus ring
@@ -432,7 +517,7 @@ export function createDockModel(): DockModel {
   const targets = new Map<string, { kind: DockTargetKind; name: string; local: Vector3; size: number; label?: Label }>();
   const tint = new Color();
 
-  function setTone(material: MeshLambertMaterial | MeshBasicMaterial | LineBasicMaterial | PointsMaterial, grey: boolean, colour: string) {
+  function setTone(material: MeshLambertMaterial | MeshBasicMaterial | PointsMaterial, grey: boolean, colour: string) {
     material.color.set(grey ? DOCK_LOOK.stale.colour : colour);
   }
 
@@ -449,13 +534,12 @@ export function createDockModel(): DockModel {
       material.emissive.set(grey ? "#0e1119" : SAS_GLOW[tone]);
     }
     setTone(armMaterial, grey, "#c8d2e4");
-    setTone(latticeMaterial, grey, "#7d8fb4");
+    setTone(lightMaterial, grey, FORGE_PALETTE.cyan);
     setTone(sasFrameMaterial, grey, "#ffd27a");
-    setTone(laneMaterial, grey, "#5b78b0");
-    targets.set("dock", { kind: "dock", name: "Le quai · Coding Team", local: new Vector3(0, 0, 0.05), size: 0.6 });
+    targets.set("dock", { kind: "dock", name: "Le pont · Coding Team", local: ENTRANCE.clone(), size: 0.3, label: sign });
 
     const waiting = dock?.waitingCount ?? 0;
-    const signWords = !dock ? "Le quai · Core non lu"
+    const signWords = !dock ? "Le pont · Core non lu"
       : `${waiting} t'attend${waiting > 1 ? "ent" : ""}`;
     const signSub = !dock ? (nextStatus === "none" ? "Ouvre depuis Core ou en démo" : "Core muet")
       : dock.demo ? "DÉMO · données fictives" : nextStatus === "stale" ? `Données de ${clockTime(dock.observedAt)}` : `Coding Team · ${clockTime(dock.observedAt)}`;
@@ -475,7 +559,7 @@ export function createDockModel(): DockModel {
       pile.mesh.count = height;
       for (let level = 0; level < height; level += 1) {
         point.copy(pile.at).setZ(pile.at.z + level * (BOX.z + 0.002));
-        matrix.compose(point, quaternion.identity(), scale.set(1, 1, 1));
+        matrix.compose(point, turned, scale.set(1, 1, 1));
         pile.mesh.setMatrixAt(level, matrix);
       }
       pile.mesh.instanceMatrix.needsUpdate = true;
@@ -511,7 +595,7 @@ export function createDockModel(): DockModel {
     sasShown = shown.map((task, slot) => ({ id: task.pipelineId, tone: dockTone(task), slot, arrivedAt: previous.get(task.pipelineId) ?? nowMs }));
     for (const entry of sasShown) {
       const mesh = sas[entry.tone];
-      matrix.compose(sasSlot(entry.slot), quaternion.identity(), scale.set(1, 1, 1));
+      matrix.compose(sasSlot(entry.slot), turned, scale.set(1, 1, 1));
       mesh.setMatrixAt(byTone[entry.tone], matrix);
       byTone[entry.tone] += 1;
       if (entry.tone === "blocked" && !seenBlocked.has(entry.id)) seenBlocked.add(entry.id);
@@ -531,14 +615,25 @@ export function createDockModel(): DockModel {
       targets.set(`dock:task:${task.pipelineId}`, { kind: "task", name: `${DOCK_LOOK[tone].word} ${task.pipelineId} · ${task.title ?? ""}`.trim(), local: sasSlot(slot), size: 0.03, label: sasTags[slot] });
     });
     const extra = waiting - shown.length;
-    paint(sasTitle, [`Sas · ${waiting}`, extra > 0 ? `+${extra} hors du sas : voir la liste` : waiting ? "ce qui attend ton geste" : "rien ne t'attend"], grey ? DOCK_LOOK.stale.colour : waiting ? DOCK_LOOK.review.colour : "#7fe0c4");
+    const words = (colour: string) => (grey ? DOCK_LOOK.stale.colour : colour);
+    write(boards.sas, `1 · À toi · ${waiting}`, words(waiting ? DOCK_LOOK.review.colour : "#7fe0c4"), [
+      { words: extra > 0 ? `+${extra} hors du sas : voir la liste` : waiting ? "Ce qui attend ton geste" : "Rien ne t'attend" },
+      { words: "Main : bloqué", swatch: words(DOCK_LOOK.blocked.colour) }, { words: "Loupe : à vérifier", swatch: words(DOCK_LOOK.review.colour) },
+    ]);
+    write(boards.workshop, "2 · L'atelier", words("#7fc8ff"), [{ words: "Le bras tient la tâche" }, { words: "qu'un agent programme" }]);
+    write(boards.queue, `3 · La file · ${dock?.counts.queued ?? 0}`, words("#cfe0ff"), [{ words: "Une pile : un projet" }, { words: "Une boîte : une tâche", swatch: words("#6f86a8") }, { words: "Passé cinq, lis le chiffre" }]);
+    write(boards.heavy, "4 · Gros travaux GPU", words("#ffd27a"), [
+      { words: "Attend ton geste", swatch: words(DOCK_LOOK.review.colour), round: true }, { words: "Partira tout seul", swatch: words("#7f9cd6"), round: true }, { words: "En cours", swatch: words("#ffe9b8"), round: true },
+    ]);
+    write(boards.aside, "5 · De côté", words("#c3cad8"), [{ words: "Pas fini, mais rien à faire" }]);
+    write(boards.stars, "6 · Livrées", words("#dfe8ff"), [{ words: "Une étoile : une tâche finie" }, { words: "Clignote : moins de 10 min" }]);
 
     // The archive shelf.
     const archived = dock?.archived ?? 0;
     const archiveHeight = Math.min(6, pileHeight(archived));
     archive.count = archiveHeight;
     for (let level = 0; level < archiveHeight; level += 1) {
-      matrix.compose(point.copy(archiveAt).setZ(archiveAt.z + level * (BOX.z + 0.002)), quaternion.identity(), scale.set(1, 1, 1));
+      matrix.compose(point.copy(archiveAt).setZ(archiveAt.z + level * (BOX.z + 0.002)), turned, scale.set(1, 1, 1));
       archive.setMatrixAt(level, matrix);
     }
     archive.instanceMatrix.needsUpdate = true;
@@ -559,7 +654,7 @@ export function createDockModel(): DockModel {
     if (delivered > 0) bright.position.fromArray(starPositions, (Math.min(MAX_STARS, delivered) - 1) * 3);
     starTag.sprite.visible = !!dock;
     paint(starTag, [`${delivered} livrées`, latest ? `dernière : ${latest.pipelineId}` : ""].filter(Boolean), grey ? DOCK_LOOK.stale.colour : "#dfe8ff");
-    if (dock) targets.set("dock:delivered", { kind: "delivered", name: `${delivered} livraisons · dernière ${latest?.pipelineId ?? "–"}`, local: new Vector3(0, -0.05, 0.55), size: 0.2, label: starTag });
+    if (dock) targets.set("dock:delivered", { kind: "delivered", name: `${delivered} livraisons · dernière ${latest?.pipelineId ?? "–"}`, local: new Vector3(0, ALTAR.y - 0.1, 0.55), size: 0.2, label: starTag });
 
     // The tankers: one per convoy, then the ones plugged in at the reactors.
     const convoys = convoysInOrder(dock?.heavyWork?.convoys ?? []);
@@ -567,7 +662,7 @@ export function createDockModel(): DockModel {
     let instance = 0;
     convoys.slice(0, MAX_TANKERS).forEach((convoy, index) => {
       const operator = convoyWaits(convoy);
-      matrix.compose(tankerBerth(index), quaternion.identity(), scale.set(tankerLength(convoy.requestCount) / 0.082, 1, 1));
+      matrix.compose(tankerBerth(index), quaternion.identity(), scale.set(1, tankerLength(convoy.requestCount) / 0.082, 1));
       tankers.setMatrixAt(instance, matrix);
       tankers.setColorAt(instance, tint.set(grey ? DOCK_LOOK.stale.colour : operator ? DOCK_LOOK.review.colour : "#7f9cd6"));
       instance += 1;
@@ -586,7 +681,6 @@ export function createDockModel(): DockModel {
     tankers.instanceMatrix.needsUpdate = true;
     if (tankers.instanceColor) tankers.instanceColor.needsUpdate = true;
     tankers.visible = instance > 0;
-    lane.visible = instance > 0;
     tankerTags.forEach((tag, index) => {
       const convoy = convoys[index];
       tag.sprite.visible = false;
@@ -594,7 +688,8 @@ export function createDockModel(): DockModel {
       const colour = grey ? DOCK_LOOK.stale.colour : convoyWaits(convoy) ? DOCK_LOOK.review.colour : "#dbe6ff";
       paint(tag, [`×${convoy.requestCount} · ${convoyWord(convoy)}`, cardLines(convoy.title, 26, 1)[0] ?? ""], colour);
       const berth = tankerBerth(index);
-      tag.sprite.position.copy(berth).setZ(berth.z + 0.02);
+      // Two abreast: the second one's words stand higher, so that neither hides the other.
+      tag.sprite.position.copy(berth).setZ(berth.z + 0.02 + (index % BERTHS.columns) * 0.045);
     });
     // The ring follows its object to its new place, or goes with it.
     if (focusId) setFocus(focusId);
@@ -612,9 +707,9 @@ export function createDockModel(): DockModel {
     paint(focusTag, [target.name], "#ffffff", "rgba(10, 40, 110, 0.92)");
   }
 
-  const dockWorld = new Vector3();
+  const inside = new Vector3();
   const worldScale = new Vector3();
-  /** Visible bare lines and wireframes: only the tankers' lane, a route rather than an object. */
+  /** Visible bare lines and wireframes: none. */
   function bareLines(): number {
     let lines = 0;
     group.traverseVisible((node: Object3D) => {
@@ -629,15 +724,20 @@ export function createDockModel(): DockModel {
     group,
     update,
     tick(elapsed, seconds, viewer) {
-      group.getWorldPosition(dockWorld);
+      group.updateWorldMatrix(true, false);
       group.getWorldScale(worldScale);
-      const metres = viewer.distanceTo(dockWorld);
-      level = focusId || metres < 1.5 ? "close" : metres < DOCK_GLANCE_METRES ? "overview" : "glance";
+      // How far the eye is from the walk, and from which side.
+      group.worldToLocal(inside.copy(viewer));
+      const front = inside.y > 0.3;
+      const metres = Math.hypot(inside.x, inside.y - Math.min(0, Math.max(-BRIDGE.length, inside.y)), inside.z - 0.15) * worldScale.x;
+      level = focusId || metres < 1.5 ? "close" : metres < (front ? DOCK_GLANCE_METRES.front : DOCK_GLANCE_METRES.side) ? "overview" : "glance";
       const near = level !== "glance";
       // Up close the numbers; from afar only the sign (three distances, three readings).
+      for (const each of Object.values(boards)) each.mesh.visible = near;
       for (const pile of piles) pile.tag.sprite.visible = near && pile.mesh.visible;
       sasTags.forEach((tag, slot) => { tag.sprite.visible = near && slot < sasShown.length; });
-      tankerTags.forEach((tag, index) => { tag.sprite.visible = near && index < (current?.heavyWork?.convoys.length ?? 0); });
+      // A convoy's words show as one comes to it: from the entrance, the far ones covered each other.
+      tankerTags.forEach((tag, index) => { tag.sprite.visible = near && index < (current?.heavyWork?.convoys.length ?? 0) && Math.abs(inside.y - tankerBerth(index).y) < 1.15; });
       archiveTag.sprite.visible = near && !!current;
       starTag.sprite.visible = near && !!current;
       for (const arm of arms) arm.tag.sprite.visible = near && arm.root.visible;
@@ -660,7 +760,6 @@ export function createDockModel(): DockModel {
       sas.blocked.visible = sas.blocked.count > 0 && blockedFlicker !== 1;
       bright.visible = live && nowMs < brightUntil && stars.visible;
       if (bright.visible && !reduced) bright.scale.setScalar(0.06 + 0.02 * Math.sin(elapsed * 3));
-      void worldScale;
     },
     targets() {
       group.updateWorldMatrix(true, false);
@@ -703,6 +802,7 @@ export function createDockModel(): DockModel {
       };
     },
     dispose() {
+      for (const each of Object.values(boards)) each.texture.dispose();
       for (const geometry of geometries) geometry.dispose();
       for (const material of materials) material.dispose();
       group.removeFromParent();

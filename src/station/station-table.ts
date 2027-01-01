@@ -113,7 +113,7 @@ export function createStationTable(): StationTable {
   const futureMaterial = own(new MeshBasicMaterial({ color: "#5d6b88", wireframe: true, transparent: true, opacity: 0.6 }));
   type Model = { id: TableModelId; root: Group; body: Group; plate: Plane; name: string; reveal: number; liftAmount: number };
   const models = new Map<TableModelId, Model>();
-  const names: Record<TableModelId, string> = { dock: "Le quai", station: "La station", house: "La maison", city: "La ville" };
+  const names: Record<TableModelId, string> = { dock: "Le pont", station: "La station", house: "La maison", city: "La ville" };
   for (const id of Object.keys(MODEL_ANGLES) as TableModelId[]) {
     const root = new Group();
     root.position.copy(place(MODEL_ANGLES[id], MODEL_RADIUS));

@@ -346,16 +346,19 @@ function applyDock(): void {
   dock.update(view.dock, view.status, Date.now());
   renderTwin();
 }
-/** Bring the dock in front of the eye, about 3.6 m away, seen from the fleet's side. */
-const DOCK_VIEW_METRES = 3.6;
+/** Put the eye at the bridge's entrance, looking down its length: behind the machines, so through black. */
+const DOCK_VIEW_METRES = 3.1;
 function focusDock(): boolean {
   const at = dock.positionOf("dock");
-  return !!at && approach(at, DOCK_VIEW_METRES, "dock");
+  const mouth = new Vector3(0, 1, 0).transformDirection(station.group.matrixWorld);
+  return !!at && approach(at, DOCK_VIEW_METRES, "dock", mouth, true);
 }
 /** Fly up to one thing of the fleet; from then on the view, and one hand, turn about it. */
-function approach(at: Vector3, metres: number, id: string, face?: Vector3): boolean {
-  const from = nav.focus() === "station" ? rig.position : nav.overviewEye(fleetAim().clone());
-  if (!nav.approach(from, at, metres, face)) return false;
+function approach(at: Vector3, metres: number, id: string, face?: Vector3, cut = false): boolean {
+  // Through black, the eye lands right in front of it, a little above; otherwise it comes from where it is.
+  const from = cut && face ? at.clone().addScaledVector(face, metres).add(new Vector3(0, 0.25, 0))
+    : nav.focus() === "station" ? rig.position : nav.overviewEye(fleetAim().clone());
+  if (!nav.approach(from, at, metres, face, cut)) return false;
   selected = { kind: "station", id };
   pivotOffset.copy(at).sub(fleetAim());
   pivotFocus = "station";
@@ -1460,7 +1463,7 @@ const LEGENDS: Record<LegendPlace, { status: string; rows: HelpRow<LegendSign>[]
     [{ draw: "skipped", colour: "#9aa8be" }, "Passage sauté", "en fil de fer : jamais vu"],
     [{ draw: "reactor", colour: "#ff9a4d" }, "Un GPU", "vitesse : charge ; couleur : chaleur"],
   ] },
-  dock: { status: "Lire le quai", rows: [
+  dock: { status: "Lire le pont", rows: [
     [{ draw: "crate", colour: DOCK_LOOK.review.colour }, "Le sas", "attend ton geste ; rouge : bloqué"],
     [{ draw: "pile", colour: "#6f86a8" }, "Une pile", "les tâches en file d'un projet"],
     [{ draw: "pile", colour: DOCK_LOOK.archived.colour }, "De côté", "pas finies, mais rien à faire"],

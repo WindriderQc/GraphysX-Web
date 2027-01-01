@@ -92,7 +92,8 @@ export type ForgeWorld = Readonly<{ document: AgentWorldDefinition; anchors: For
 // Palette. Charcoal and black metal, patinated copper, cold cyan, a little amber.
 // ---------------------------------------------------------------------------
 
-const PALETTE = Object.freeze({
+/** The forge's metals and lights: the station's bridge is built of them too. */
+export const FORGE_PALETTE = Object.freeze({
   charcoal: "#1a1d23",
   joint: "#0a0c10",
   iron: "#0f1116",
@@ -151,7 +152,7 @@ export function createForgeWorld(options: { id?: string; label?: string } = {}):
       // The fog is the horizon: the plateau's far edge dissolves into it.
       envelope: { fogNear: 16, fogFar: 46, cameraFar: 110 },
       post: { bloom: { strength: 0.3, radius: 0.3, threshold: 0.92 } },
-      ground: { visible: false, size: PLATEAU, color: PALETTE.joint, grid: false, gridColor: PALETTE.joint },
+      ground: { visible: false, size: PLATEAU, color: FORGE_PALETTE.joint, grid: false, gridColor: FORGE_PALETTE.joint },
     },
     entities,
   };
@@ -204,7 +205,7 @@ function lights(): AgentWorldEntityDefinition[] {
     // mask readable without flattening the key. Placed near the rest camera, above eye line.
     { id: "forge-fill", label: "Visitor Fill", type: "point-light", intensity: 7, distance: 14, marker: false, transform: { position: [3.5, 5.2, 8.5] }, material: { color: "#d9d3c8", emissive: "#d9d3c8" }, tags: ["lighting"] },
     // Copper rim from behind and above the mask. No marker: the light, not the lightbulb.
-    { id: "forge-rim", label: "Copper Rim", type: "point-light", intensity: 14, distance: 14, marker: false, transform: { position: [0, FACE_CENTER_Y + 1.4, -3.4] }, material: { color: PALETTE.amber, emissive: PALETTE.amber }, tags: ["lighting"] },
+    { id: "forge-rim", label: "Copper Rim", type: "point-light", intensity: 14, distance: 14, marker: false, transform: { position: [0, FACE_CENTER_Y + 1.4, -3.4] }, material: { color: FORGE_PALETTE.amber, emissive: FORGE_PALETTE.amber }, tags: ["lighting"] },
     // No up-light from the crown. A first version had a cyan point light at the socket that
     // reached the chin and the inside of the mouth from below — the flashlight-under-the-face
     // look. The crown's own emissive is enough of a glow at the altar.
@@ -218,7 +219,7 @@ function floor(): AgentWorldEntityDefinition[] {
     type: "box",
     transform: { position: [0, -0.3, 0] },
     geometry: { width: PLATEAU, height: 0.6, depth: PLATEAU },
-    material: { color: PALETTE.joint, roughness: 0.9, metalness: 0.2 },
+    material: { color: FORGE_PALETTE.joint, roughness: 0.9, metalness: 0.2 },
     // The single collider under the whole plateau.
     physics: { mode: "static", material: "ground" },
     castShadow: false,
@@ -255,7 +256,7 @@ function floor(): AgentWorldEntityDefinition[] {
     type: "box",
     transform: { position: [0, TILE_THICKNESS / 2, 0] },
     geometry: { width: 2 * TILE_PITCH - TILE_GAP, height: TILE_THICKNESS, depth: 2 * TILE_PITCH - TILE_GAP },
-    material: { color: PALETTE.iron, roughness: 0.5, metalness: 0.7 },
+    material: { color: FORGE_PALETTE.iron, roughness: 0.5, metalness: 0.7 },
     castShadow: false,
     receiveShadow: true,
     tags: ["floor"],
@@ -276,7 +277,7 @@ function ribs(anchors: ForgeAnchors): AgentWorldEntityDefinition[] {
       geometry: { width: alongX ? length : 0.16, height: 0.05, depth: alongX ? 0.16 : length },
       // Emissive at rest is low: the presentation layer runs its own glow along the rib during
       // the entry; the document keeps the calm state.
-      material: { color: PALETTE.copper, emissive: PALETTE.copperGlow, emissiveIntensity: 0.35, roughness: 0.35, metalness: 0.85 },
+      material: { color: FORGE_PALETTE.copper, emissive: FORGE_PALETTE.copperGlow, emissiveIntensity: 0.35, roughness: 0.35, metalness: 0.85 },
       castShadow: false,
       receiveShadow: false,
       tags: [LLMX_RIB_TAG],
@@ -292,7 +293,7 @@ function socket(): AgentWorldEntityDefinition[] {
       type: "cylinder",
       transform: { position: [0, SOCKET_HEIGHT / 2, 0] },
       geometry: { radius: SOCKET_RADIUS, height: SOCKET_HEIGHT, radialSegments: 48 },
-      material: { color: PALETTE.iron, roughness: 0.42, metalness: 0.8 },
+      material: { color: FORGE_PALETTE.iron, roughness: 0.42, metalness: 0.8 },
       physics: { mode: "static" },
       castShadow: true,
       receiveShadow: true,
@@ -304,7 +305,7 @@ function socket(): AgentWorldEntityDefinition[] {
       type: "torus",
       transform: { position: [0, SOCKET_HEIGHT + 0.02, 0], rotationDegrees: [90, 0, 0] },
       geometry: { radius: SOCKET_RADIUS - 0.08, tube: 0.09, radialSegments: 64 },
-      material: { color: PALETTE.copper, emissive: PALETTE.copperGlow, emissiveIntensity: 0.4, roughness: 0.3, metalness: 0.9 },
+      material: { color: FORGE_PALETTE.copper, emissive: FORGE_PALETTE.copperGlow, emissiveIntensity: 0.4, roughness: 0.3, metalness: 0.9 },
       castShadow: false,
       receiveShadow: true,
       tags: ["socket"],
@@ -319,7 +320,7 @@ function socket(): AgentWorldEntityDefinition[] {
       geometry: { radius: 0.95, tube: 0.045, radialSegments: 64 },
       // 1.7 pulled the eye to the ring before the face; 1.0 still crosses the bloom threshold
       // (0.9) for a soft halo and leaves the mask as the subject.
-      material: { color: PALETTE.cyanGlow, emissive: PALETTE.cyan, emissiveIntensity: 1.0, roughness: 0.2, metalness: 0.4 },
+      material: { color: FORGE_PALETTE.cyanGlow, emissive: FORGE_PALETTE.cyan, emissiveIntensity: 1.0, roughness: 0.2, metalness: 0.4 },
       behaviors: [{ type: "spin", axis: "z", speedDegrees: 9 }],
       castShadow: false,
       receiveShadow: false,
@@ -346,7 +347,7 @@ function emitters(): AgentWorldEntityDefinition[] {
       // A few slow motes drifting up the mask. Tinted copper so they sit with the rim light.
       id: "forge-motes", label: "Forge Motes", type: "emitter",
       transform: { position: [0, SOCKET_HEIGHT + 0.6, 0] },
-      emitter: { preset: "plasma-trail", rate: 4, maxParticles: 24, lifetimeSeconds: 6, speed: 0.35, sizeScale: 0.8, volumeScale: 1, color: PALETTE.amber, direction: [0, 1, 0], spread: 0.6, seed: 13 },
+      emitter: { preset: "plasma-trail", rate: 4, maxParticles: 24, lifetimeSeconds: 6, speed: 0.35, sizeScale: 0.8, volumeScale: 1, color: FORGE_PALETTE.amber, direction: [0, 1, 0], spread: 0.6, seed: 13 },
       tags: ["ambience"],
     },
   ];
