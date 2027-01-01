@@ -2,6 +2,8 @@ import { Euler, Quaternion, Vector3 } from "three";
 import { sampleKeyframeTrack, type KeyframeTrackBehavior } from "./agent-world-motion";
 import type { AgentWorldCommand, AgentWorldDefinition, AgentWorldEntityDefinition } from "./agent-world-runtime";
 import { cubzSourceTrack, sourceActorMesh, sourceActorTransform, type CubzActor } from "./cubz-menu-scene";
+import { nativeParticleId, NATIVE_PARTICLE_LIBRARY } from "./agent-world-native-particles";
+import { noteBlockEntities } from "./notes-block";
 
 type Tuple3 = [number, number, number];
 type SourceMesh = Parameters<typeof sourceActorMesh>[0];
@@ -17,6 +19,8 @@ export const ATMEL_SCALE = .03;
 export const ATMEL_MACHINE = "atmel-machine";
 export const ATMEL_INDICATOR_SLOT = "mesh:0:sphere-tvm:material:0:gold-01-jpg-source-host-override";
 export const ATMEL_WORLD = "archive-cubx-atmel";
+export const ATMEL_EXPLOSION = "atmel-explosion";
+const explosion = NATIVE_PARTICLE_LIBRARY.readable.find(preset => preset.id === "compiled-explosion1")!;
 export const ATMEL_IDLE_SECONDS = [1, 2, 5, 10, 15, 30] as const;
 
 // TV3D's additive angle has no measured frame cadence. Use five degrees per second.
@@ -46,6 +50,16 @@ export async function loadCubxAtmelSource(signal?: AbortSignal): Promise<CubxAtm
 }
 
 function sourcePosition(value: Tuple3): Tuple3 { return [value[0] * ATMEL_SCALE, value[1] * ATMEL_SCALE, -value[2] * ATMEL_SCALE]; }
+
+/** CLEffect::Start resets all three emitters together, including a second click mid-burst. */
+export function atmelExplosionCommands(document: AgentWorldDefinition): AgentWorldCommand[] {
+  const emitters = document.entities.filter(entity => entity.parentId === ATMEL_EXPLOSION && entity.emitter);
+  if (emitters.length !== explosion.emitters.length) return [];
+  return emitters.map(entity => ({
+    op: "update", id: entity.id!,
+    patch: { emitter: { preset: entity.emitter!.preset, enabled: true, seed: (entity.emitter!.seed ?? 1) % 2147483647 + 1 } },
+  }));
+}
 function model(data: CubxAtmelSource, key: string, id: string, parentId: string | undefined, position: Tuple3, scale: number, label: string): AgentWorldEntityDefinition {
   return { id, type: "model", parentId, label, asset: { id: data.models[key].id }, transform: { position: sourcePosition(position), scale: [scale * ATMEL_SCALE, scale * ATMEL_SCALE, scale * ATMEL_SCALE] }, tags: ["atmel-native-model", `source-${key}`] };
 }
@@ -58,6 +72,8 @@ export function buildCubxAtmel(data: CubxAtmelSource, capturedTime = "11:11"): A
     { id: "atmel-key", type: "directional-light", intensity: 2.3, transform: { position: [12, 45, 24] }, material: { color: "#fff0cf" } },
     { id: "atmel-main", type: "group", label: "Accueil Atmel · constellation source" },
     { id: "atmel-controls", type: "group", label: "Panneau Atmel · réglages locaux", visible: false },
+    { id: "atmel-notes", type: "group", label: "Bloc-notes · 50 plaques", transform: { scale: [3, 3, 3] } },
+    ...noteBlockEntities("atmel-notes"),
     { id: ATMEL_MACHINE, type: "group", parentId: "atmel-main", label: "CubXActor · origine et pivots natifs", transform: { position: sourcePosition([-400, 500, 0]), scale: [ATMEL_SCALE, ATMEL_SCALE, ATMEL_SCALE] }, tags: ["atmel-source-machine"] },
     { id: rig("closed"), type: "group", parentId: ATMEL_MACHINE, label: "CubXMesh · assemblage fermé" },
     { id: "atmel-closed-model", type: "model", parentId: rig("closed"), label: "CubXMesh.tvm · origine conservée", asset: { id: data.models.closed.id }, tags: ["atmel-native-model", "atmel-closed-model"] },
@@ -81,6 +97,13 @@ export function buildCubxAtmel(data: CubxAtmelSource, capturedTime = "11:11"): A
     { ...model(data, "arrow", "atmel-arrow", "atmel-main", [1000, 600, 300], 1, "Flèche · retour à l’accueil Atmel"), transform: { ...model(data, "arrow", "unused", undefined, [1000, 600, 300], 1, "").transform, rotationDegrees: [0, -180, 0] } },
     model(data, "domotics", "atmel-domotics", "atmel-controls", [-350, 250, 0], 8, "MenuDomo.TVM · panneau d’origine"),
     { id: "atmel-sun", type: "box", parentId: "atmel-main", label: "Soleil · boîte source", geometry: { width: 20 * ATMEL_SCALE, height: 20 * ATMEL_SCALE, depth: 20 * ATMEL_SCALE }, transform: { position: sourcePosition([0, 500, 0]) }, material: { color: "#ed674c", emissive: "#e3502b", emissiveIntensity: .35 }, tags: ["source-procedural-box"] },
+    { id: ATMEL_EXPLOSION, type: "group", parentId: "atmel-main", label: "SYSTEM · Explosion1.TVP",
+      transform: { position: sourcePosition([0, 500, 0]), scale: [ATMEL_SCALE, ATMEL_SCALE, ATMEL_SCALE] } },
+    ...explosion.emitters.map((emitter): AgentWorldEntityDefinition => ({
+      id: `${ATMEL_EXPLOSION}-${emitter.id}`, type: "emitter", parentId: ATMEL_EXPLOSION,
+      label: `Explosion1.TVP · émetteur ${emitter.id}`, tags: ["atmel-system-effect", "source-compiled-tvp"],
+      emitter: { preset: nativeParticleId(explosion.id, emitter.id), enabled: false, seed: 17 + emitter.id },
+    })),
   );
   for (const [channel, position] of [["light", [-1250, 800, 0]], ["fan", [-1250, 300, 0]]] as const) entities.push({ id: `atmel-${channel}-indicator`, type: "model", parentId: "atmel-controls", label: channel === "light" ? "État lumière · aperçu local" : "État ventilateur · aperçu local", asset: { id: data.models.indicator.id }, transform: { position: sourcePosition([...position]), scale: [.3 * ATMEL_SCALE, .3 * ATMEL_SCALE, .3 * ATMEL_SCALE] }, modelMaterialOverrides: { [ATMEL_INDICATOR_SLOT]: { color: "#ffdf55" } }, tags: ["atmel-local-indicator"] });
   // MenuDomo's light OFF/ON lettering is reversed relative to the C++ display names.
@@ -139,16 +162,23 @@ export function atmelSequence(data: CubxAtmelSource, document: AgentWorldDefinit
   // pose is held until the shared simulation samples the newly attached tracks.
   const commands = resetAtmel(document).filter(command => command.op !== "update" || !command.patch.transform || (command.id === ATMEL_MACHINE ? !align : mode !== "return"));
   const motion = choice === 1 ? 0 : 100 / 30, opening = 100 / 30;
-  const duration = mode === "saver" ? 360 / Math.sqrt(3 * 20 ** 2) : opening + motion + align;
+  const duration = mode === "saver" ? 360 / 20 : opening + motion + align;
   const visibility = (id: string, keys: [number, boolean][], marker = false) => {
     if (id !== ATMEL_MACHINE) commands.push({ op: "update", id, patch: { visible: keys[0][1] } });
     commands.push({ op: "attach-behavior", id, behavior: { id: marker ? `atmel-program-${mode}-${choice}-${align ? 1 : 0}` : "atmel-visibility", type: "keyframes", startSeconds: now, durationSeconds: duration, loop: mode === "saver", visibility: keys } });
   };
   visibility(ATMEL_MACHINE, [[0, true]], true);
   if (mode === "saver") {
-    const axis = new Vector3(1, 1, -1).normalize();
+    // CLAnimation adds 20 degrees per second to each Euler component.
+    // Sample the TV3D yaw/pitch/roll convention with the reflected Z basis.
+    const rotations: NonNullable<KeyframeTrackBehavior["rotations"]> = [];
+    for (let angle = 0; angle <= 360; angle += 2) {
+      const radians = angle / degrees;
+      const turn = new Quaternion().setFromEuler(new Euler(-radians, -radians, radians, "YXZ"));
+      rotations.push([angle / 20, ...base.clone().multiply(turn).toArray()]);
+    }
     commands.push({ op: "attach-behavior", id: ATMEL_MACHINE, behavior: { id: "atmel-source", type: "keyframes", startSeconds: now, durationSeconds: duration, loop: true,
-      rotations: Array.from({ length: 5 }, (_, i) => [duration * i / 4, ...base.clone().multiply(new Quaternion().setFromAxisAngle(axis, i * Math.PI / 2)).toArray()] as [number, number, number, number, number]) } });
+      rotations } });
     return commands;
   }
   if (align) commands.push({ op: "attach-behavior", id: ATMEL_MACHINE, behavior: { id: "atmel-source", type: "keyframes", startSeconds: now, durationSeconds: duration, rotations: [[0, ...from.toArray()], [align, ...base.toArray()]] } });

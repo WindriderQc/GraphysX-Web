@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2026-12-23",
+  "updated": "2027-01-01",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -44,7 +44,8 @@
         "The host also builds a ten-box column, the 21-box TrianglePile and TestKinematic as dynamic cubes. The Zack billboard and the shaded cube retain their source textures and poses.",
         "The StockRoom XML defines Airplane.x and Suzanne1.Magician. The V1_3 type table resolves both objects. The other preserved SceneBuilder version uses different numeric types.",
         "The TV3D probe supplies the extruded position text and confirms the StockRoom billboard's bottom-centre pivot. The scene preserves both panels and the measured BallZ2015 flight.",
-        "The active CLActorFactory in BallZ2015.bckup constructs Gate1.x and CubXScreensaver.tva; TV3D measures the one-shot Gate1 clip at 24 keys/s with 250 keys. The native Gate1 material, pose track and decorative CubX actor are editable in the host and Studio."
+        "The active CLActorFactory in BallZ2015.bckup constructs Gate1.x and CubXScreensaver.tva; TV3D measures the one-shot Gate1 clip at 24 keys/s with 250 keys. The native Gate1 material, pose track and decorative CubX actor are editable in the host and Studio.",
+        "The first bench loads Anneaux.xml and binds the small ball to the slider and Finish. The later snapshot loads Suzanne1.obj. Studio restores TestKinematic, the aircraft path, the 43.2 s SkyX and ClearNight cycle and Alpha. A single physical ride on an edited copy tests the pickup, lift, Finish and reset."
       ],
       "remaining": [
         "Find the runnable native slider revision and compare its full ride. Side travel and sustained rider contact still differ in the bench. Find an original BigWay recording and identify the executable that accompanied the V1_3 StockRoom XML.",
@@ -58,7 +59,9 @@
         "scripts/vendor-ballz2015-stockroom.mjs",
         "scripts/smoke-ballz2015-host.mjs",
         "scripts/smoke-ballz2015-course.mjs",
-        "scripts/vendor-ballz2015-actors.mjs"
+        "scripts/vendor-ballz2015-actors.mjs",
+        "scripts/vendor-ballz2015-early.mjs",
+        "scripts/smoke-ballz2015-early.mjs"
       ],
       "actorEvidence": "src/content/ballz2015-actors.json"
     },
@@ -112,7 +115,8 @@
         "The previous 63 decoded / 2 unsupported snapshot is superseded for these two assets; its original evidence is retained.",
         "Lamp.TVM from the C++ backup is byte-identical in the datalake. Lamp.3DS independently matches 1,875 vertices, 3,567 triangles, five material names and source bounds under the axis permutation. The native TVM origin and two material alpha values persist in the scene.",
         "MainBoard_medPoly.3ds.zip supplies a 16,135-vertex, 23,376-triangle board and two original texture files. The fountain draft (five vertices) and seven Dominus foliage instances are explicitly identified archive variants; the strict library retains the missing references.",
-        "Pipe_set_01.zip supplies valve_handle.obj (276 source vertices, 572 triangulated faces) and all three TGA maps. The GLB embeds the lossless image conversions and the original CC-BY-NC-ND-3.0 license and archangelstudio attribution."
+        "Pipe_set_01.zip supplies valve_handle.obj (276 source vertices, 572 triangulated faces) and all three TGA maps. The GLB embeds the lossless image conversions and the original CC-BY-NC-ND-3.0 license and archangelstudio attribution.",
+        "The original ObjectLibrary XML supplies a position template for all 61 pivots. Studio can reapply placements in one undoable transaction."
       ],
       "remaining": [
         "Twelve exact XML references remain unresolved. The optional variants fill ten of those positions and leave ArcheChinois and SpaceControlTower empty. The 65-model gallery remains an inspection layout of the archived assets. No distinct completed composition has been established."
@@ -144,7 +148,8 @@
         "Anneau.cpp constructs 100 yellow spheres of radius 20. Level.cpp assigns positions (10i, 100-i, 10i) in native world space. The Atmel view includes every marker, the source chase offset and the XYZ speed HUD.",
         "The legacy Slide1A host loads its own Ball.tvm at the origin and the 100 debug spheres. RacinX loads BallZTrack1, BallShell and BallCtrl at (-20,310,225), opacity 0.5, inner scale 0.8 and 100 original Ring.tvm models at y=-397. Six media pairs are byte identical across the release copies. Both source assemblies open in Studio.",
         "RacinX/3DObject.cpp uses CreateBody with a convex hull and 0.00001 linear and angular damping. Area.cpp and Global.cpp establish active gravity (-9.800908285). A separate native-unit Studio physics bench retains the two mass-50 hulls and 101 static hulls, plus the translation-only 45-degree shell camera.",
-        "Four independent Web descents on Level.Slides, Level.Steps and both Slide Bump exports use three triangle colliders and ten oriented solids for the stairs. The turn, slalom, rings and times are Web designs."
+        "Four independent Web descents on Level.Slides, Level.Steps and both Slide Bump exports use three triangle colliders and ten oriented solids for the stairs. The turn, slalom, rings and times are Web designs.",
+        "The series now covers all nine exports. Five additional Web challenges use the Atmel slope, the StockRoom pit, the lower Slide1A bends, the inside of the RacinX tube and the BallZ2015 Level1 bridges. All five use the corresponding gallery triangle mesh. No native objectives are inferred."
       ],
       "remaining": [
         "Native input is incomplete. The debug markers have no confirmed pickup or finish rule. Rapier time and camera smoothing remain current adaptations.",
@@ -179,7 +184,8 @@
         "The two Suzanne X files exist. MyWorld defaults to the C++ compatibility reading with explicitly rebased paths; its own XML table remains available.",
         "AirplaneLP and Level2 are decoded from native Float32 TVM bytes and counted MGRP materials. Their normal buffers are zero/subnormal; inspection normals are derived. All native model pivots and document units remain intact.",
         "Six alternate XML copies are byte-identical. Two relevant RAR directory listings contain neither missing exact model name.",
-        "ObjectLibrary.xml names Bushx1 as the prototype of two copies. The archived 3DScenes.cpp duplicates its exact path and scale at both TestWorld copy positions. The recovered relationship survives Studio saving alongside the original empty XML fields."
+        "ObjectLibrary.xml names Bushx1 as the prototype of two copies. The archived 3DScenes.cpp duplicates its exact path and scale at both TestWorld copy positions. The recovered relationship survives Studio saving alongside the original empty XML fields.",
+        "SceneBuilder.cpp reads the position of every record before writing the XML. Studio exports and reapplies the positions of the selected document, preserving the original action table and duplicate record order."
       ],
       "remaining": [
         "ArcheChinois.TVM and bush1.X still require source geometry. Four entities wait for those two files, including the two Bushx1 copies with recovered targets.",
@@ -275,7 +281,8 @@
         "A separate Garage visit uses 10201 heights exported from the original TV3D landscape at 25600x25600, with the measured cell diagonals, a static triangle collider and a durable Studio asset reference.",
         "The original TV3D DLL exported the signed V8U8 water DUDV with all nine mip levels and exposed the floor UV coordinates.",
         "The Web uses the exact native DUDV and UV inset with an adapted blend. The browser test verifies the separate reflection and refraction targets and visible ripples.",
-        "Atmel CAR_MODE confirms Right Control for the rear handbrake. The FlightX workbench matches the archived TV3D degree-mode quaternions at one and sixty steps."
+        "Atmel CAR_MODE confirms Right Control for the rear handbrake. The FlightX workbench matches the archived TV3D degree-mode quaternions at one and sixty steps.",
+        "Atmel Area.cpp maps pSoleil to FLIGHTX_MODE. The Studio follows the plane at the recorded offset with instant Web tracking. See src/content/flightx-source.json and scripts/smoke-cubx-atmel.mjs."
       ],
       "remaining": [
         "Newton tire and solver response, glass materials, and pixel-level TV3D water shader equivalence."
@@ -636,10 +643,11 @@
         "The sibling BallZ2015.vcxproj references the earlier active SetupScene: 8 flyers, two reference cubes, 10 column boxes and 21 pile boxes, Finish, AirplaneLP and 5 planets at their 2015 poses.",
         "The referenced BlenderRefBox3ds.TVM and RefCube.TVM bytes are identical. The finish plate and the reference model keep their native pivots and the original override textures. Corridor.TVM is a separate 12-triangle commented study.",
         "StockRoom/Galaxy/EarthCloudsLowRes.png supplies all 2048 by 1024 cloud coverage samples. The derived RGBA map restores per-pixel transparency in this composition and Voie Lactée.",
-        "3DScenes.cpp handles R by querying BallZShell's mesh position and calling XmlSplineAddNode; TV3DMoteur.cpp appends the x/y/z point under Spline. The Studio workbench captures the current live pose, makes an undoable ring entity and exports the ordered native-coordinate XML. Camera.cpp supplies the translation-only aim and 0.3/-0.15 chase offset."
+        "3DScenes.cpp handles R by querying BallZShell's mesh position and calling XmlSplineAddNode; TV3DMoteur.cpp appends the x/y/z point under Spline. The Studio workbench captures the current live pose, makes an undoable ring entity and exports the ordered native-coordinate XML. Camera.cpp supplies the translation-only aim and 0.3/-0.15 chase offset.",
+        "Anneaux.h scores one point for each spherical overlap. FinishLineContactProcess banks a lap on the solid Finish mesh and returns the ball to (0, 0.1, 0) with its score. The editable bench uses the live ring inventory, torque steering, grounded jumping and the translation-only chase camera."
       ],
       "remaining": [
-        "The source bush1.X and exact EarthCloudsMapHigh.png remain unresolved. Cloud alpha uses the recovered low-resolution coverage. The companion draft ring table, illumination, catch floor and chase interpolation are current choices. The earlier pickup, finish/lap loop and control timing remain open."
+        "The source bush1.X and exact EarthCloudsMapHigh.png remain unresolved. Cloud alpha uses the recovered low-resolution coverage. The companion draft ring table, illumination, catch floor and chase interpolation are current choices. The working Rapier trial uses a 60 Hz reference, a bounded spin, a stopped return and companion pickup and jump media. The original step, Alpha HUD and physical gamepad acceptance remain open."
       ],
       "verification": [
         "scripts/vendor-ballz2015-early.mjs",
@@ -704,7 +712,7 @@
       "id": "cubx-actor-lineage",
       "disposition": "modern-counterpart",
       "implementation": "src/cubx-workshop-scene.ts",
-      "note": "All 16 CubXActor files are playable with native ranges. Eight menu actors and eight standalone studies remain distinct. The composer reuses all 36 glyph meshes."
+      "note": "All 16 CubXActor files are playable with native ranges. Eight menu actors and eight standalone studies remain distinct. The composer reuses all 36 glyph meshes. The Atmel welcome links SYSTEM to all three Explosion1.TVP emitters and the sun anchor. The closed machine rotates at 20 degrees per second on each axis with sampled TV3D yaw, pitch and roll. The idle camera cadence remains adapted."
     },
     {
       "id": "cubz-tva-animation",
@@ -725,7 +733,7 @@
       "id": "notes-manager",
       "disposition": "partial-counterpart",
       "implementation": "src/archive-worlds.ts",
-      "note": "Source plates/addition are available. An original text editor/persistence implementation remains unestablished."
+      "note": "The standalone note block and Atmel welcome share the 50 marble plates, sequential click and Studio persistence. NoteMgrGUI.cpp names the window and quit control. The original layout and text operations remain open."
     },
     {
       "id": "object-library-catalog",

@@ -12,3 +12,13 @@ test("simple object list hides hidden archive branches and empty waypoints witho
   assert.deepEqual(visibleStudioEntities(source).map(item => item.id), ["house", "table-group", "table", "light"]);
   assert.deepEqual(source, before);
 });
+
+test("the simple object list exposes empty archival pivots with editable XML positions", () => {
+  const source = [
+    { id: "arche", type: "group", visible: true, tags: ["xml-object"] },
+    { id: "tower", type: "group", visible: true, tags: ["library:missing"] },
+    { id: "hidden", type: "group", visible: false, tags: ["xml-object"] },
+    { id: "empty", type: "group", visible: true, tags: [] },
+  ];
+  assert.deepEqual(visibleStudioEntities(source).map(item => item.id), ["arche", "tower"]);
+});

@@ -50,6 +50,7 @@ import {
 import { createAgentWorldApi } from "./agent-world-api";
 import { AgentWorldAudioLayer } from "./agent-world-audio";
 import { mountBallzPlay, type BallzPlayOptions } from "./ballz-play";
+import { BALLZ2015_LIFT } from "./ballz2015-slider";
 import { arduinoProfile } from "./arduino-profiles";
 import { registerArduinoRecord } from "./arduino-records";
 import { createOverlaySketch, type AgentWorldOverlayId, type OverlaySketch } from "./agent-world-overlay";
@@ -492,7 +493,9 @@ export class PlatformHost {
       // A world that contains something to play IS a game, however it arrived — the human Play
       // button, an agent's levels.play(), or a stored scene. Keying on content rather than on
       // the caller is what keeps those three identical.
-      if (this.api.query({ tag: "player" }).length > 0) {
+      // A bench stays in Studio during authoring. Its explicit replay keeps the play layer.
+      const replayingBench = this.currentMode === "play" && this.api.query({ tag: "early-bench-player" }).length > 0;
+      if (replayingBench || this.api.query({ tag: "player" }).length > 0) {
         this.setMode("play");
         // A newly loaded world needs a FRESH play layer. setMode early-returns when the mode
         // has not changed, so replaying a level kept the previous HUD alive and its ring count
@@ -1389,6 +1392,10 @@ export class PlatformHost {
 
     this.playLayer?.();
     this.playLayer = null;
+    if (mode === "play" && this.api.rules.get()?.presentation?.sourceId === "ballz2015-early") {
+      // Resolve the Studio's latest ring inventory and start at the authored mark.
+      this.api.rules.reset();
+    }
     if (mode === "play") this.remountPlayLayer();
     // Leaving play hands the camera back to the orbit controls from wherever the chase
     // left it; the target is already synced to the subject, so there is no snap.
@@ -1406,6 +1413,26 @@ export class PlatformHost {
           screenToGround: (clientX, clientY, groundY) => this.screenToGround(clientX, clientY, groundY),
           subscribeInputFrame: (listener) => this.subscribeFrame(delta => listener(delta, this.world.getClock().paused)),
           onCameraToggle: () => { this.presentationCameraFree = !this.presentationCameraFree; },
+          daylight: () => this.dayNightState?.daylight,
+          stageBench: id => {
+            const target = this.world.getEntityObject(id);
+            if (!target) return;
+            const box = new Box3().setFromObject(target);
+            if (box.isEmpty()) return;
+            const position = box.getCenter(new Vector3());
+            position.y = box.max.y + .035;
+            this.world.stageRunSubject(position.toArray());
+            this.presentationCameraInitialized = false;
+            // A close chase camera sees only the checkerboard on this broad platform.
+            // Offer an orbit view of the moving plate, with C returning to the source chase.
+            this.presentationCameraFree = id === BALLZ2015_LIFT;
+            if (this.presentationCameraFree) {
+              const distance = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * Math.max(1, .8 / this.camera.aspect);
+              const [x, y, z] = position.toArray();
+              // The source stack of ten cubes sits at x=2, between the positive-X view and the ball.
+              this.frameView([x - distance, y + .8 * distance, z + .65 * distance], [x, y + .1 * distance, z - .15 * distance], 0);
+            }
+          },
           isFreeCamera: () => this.presentationCameraFree,
           onRestart: () => { if (!this.presentationRestart || !this.api.rules.get()?.presentation) return false; this.presentationRestart(); return true; },
           raceActions: () => this.presentationRaceActions?.(),
@@ -1508,9 +1535,10 @@ export class PlatformHost {
       if (config.mode === "follow" && subject) scratch.desired.add(subject.getWorldPosition(scratch.velocity));
     }
     this.focusMove = null;
-    if (config.smoothing && (config.mode !== "arena-orbit" || this.presentationCameraInitialized)) this.camera.position.lerp(scratch.desired, 1 - Math.exp(-config.smoothing * delta));
+    const bench = rules?.presentation?.sourceId === "ballz2015-early";
+    if (config.smoothing && ((!bench && config.mode !== "arena-orbit") || this.presentationCameraInitialized)) this.camera.position.lerp(scratch.desired, 1 - Math.exp(-config.smoothing * delta));
     else this.camera.position.copy(scratch.desired);
-    if (config.mode === "arena-orbit") this.presentationCameraInitialized = true;
+    if (config.mode === "arena-orbit" || bench) this.presentationCameraInitialized = true;
     this.controls.target.copy(scratch.look);
     this.camera.lookAt(scratch.look);
     return true;

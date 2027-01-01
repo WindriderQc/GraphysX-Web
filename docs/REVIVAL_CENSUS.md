@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2026-12-23. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2027-01-01. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -170,13 +170,13 @@ Contrôles liés : [smoke-day-night.mjs](../scripts/smoke-day-night.mjs), [smoke
 
 Source : 3. Implemented legacy scene classes and modes, ligne 73 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les courses BallZ et la visite Atmel Slide1 sont accessibles séparément. Le premier banc C++ retrouve aussi la composition de la révision sœur, avec cubes de référence, plaque Finish, piles, avion et planètes. Le premier banc retrouve le suivi de la bille et la fonction R de relevé : ajout de son point actuel, annulation, sauvegarde Studio et export du fichier Anneaux.xml avec le repère natif.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les courses BallZ et la visite Atmel Slide1 sont accessibles séparément. Le premier banc C++ retrouve aussi la composition de la révision sœur, avec cubes de référence, plaque Finish, piles, avion et planètes. Le premier banc retrouve le suivi de la bille et la fonction R de relevé : ajout de son point actuel, annulation, sauvegarde Studio et export du fichier Anneaux.xml avec le repère natif. Le banc permet maintenant de jouer en session libre. Chaque anneau rapporte un point. Le contact avec la plaque Finish compte un tour et replace la bille au départ avec le score acquis.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-ballz-level1` ; [branchement](../src/main.ts).
 - Accueil → Archives → Pistes BallZ — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
 - Archives → BallZ2015 · le premier banc C++ → Studio — `archive-ballz2015-early` ; [branchement](../src/main.ts).
 
-À poursuivre : Ne pas confondre la classe BallZ générique, les arènes ASCII et les maquettes sans règles terminées. Le modèle bush1.X et certains callbacks spécifiques de cette première version restent à établir. Le ramassage, les tours et les commandes physiques spécifiques de ce banc restent ouverts.
+À poursuivre : Ne pas confondre la classe BallZ générique, les arènes ASCII et les maquettes sans règles terminées. Le modèle bush1.X et certains callbacks spécifiques de cette première version restent à établir. Le pas Newton, les médias propres à cette version et la réception sur manette restent à qualifier.
 
 Implémentation / données : [src/ballz-level-scene.ts](../src/ballz-level-scene.ts), [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/ballz2015-early-scene.ts](../src/ballz2015-early-scene.ts), [src/content/ballz2015-early.json](../src/content/ballz2015-early.json), [docs/BALLZ2015_EARLY_REVIVAL.md](../docs/BALLZ2015_EARLY_REVIVAL.md), [src/archive-workbench.ts](../src/archive-workbench.ts).
 
@@ -232,15 +232,15 @@ Contrôles liés : [archive-selectors.test.mjs](../test/archive-selectors.test.m
 
 Source : 3. Implemented legacy scene classes and modes, ligne 77 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel reprend l’horloge, les horaires et les voyants simulés. Un transfert Web prépare les deux horaires pour la carte RTC virtuelle. L’atelier permet de parcourir les 16 animations et de composer du texte avec les 36 caractères. Le Studio reçoit une animation, une pose ou le texte seul.
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel reprend l’horloge, les horaires et les voyants simulés. Un transfert Web prépare les deux horaires pour la carte RTC virtuelle. L’atelier permet de parcourir les 16 animations et de composer du texte avec les 36 caractères. Le Studio reçoit une animation, une pose ou le texte seul. SYSTEM lance Explosion1.TVP au soleil et le bouton en marbre ajoute les plaques dans l’accueil. La rotation d’attente suit les trois axes du constructeur. Le soleil de CubX ouvre le biplan dans le Studio avec la caméra de poursuite Atmel.
 
 - Accueil → Archives → CubZ → accueil Atmel ou Atelier CubX — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
 
 À poursuivre : Retrouver les appels des huit études et de WriteString dans un hôte. Confirmer le transport des programmes et la réception sur carte.
 
-Implémentation / données : [src/cubx-atmel-scene.ts](../src/cubx-atmel-scene.ts), [src/cubx-workshop-scene.ts](../src/cubx-workshop-scene.ts), [src/cubx-workshop-app.ts](../src/cubx-workshop-app.ts), [src/content/cubx-font.json](../src/content/cubx-font.json).
+Implémentation / données : [src/cubx-atmel-scene.ts](../src/cubx-atmel-scene.ts), [src/cubx-workshop-scene.ts](../src/cubx-workshop-scene.ts), [src/cubx-workshop-app.ts](../src/cubx-workshop-app.ts), [src/content/cubx-font.json](../src/content/cubx-font.json), [src/cubx-atmel-app.ts](../src/cubx-atmel-app.ts), [src/notes-block.ts](../src/notes-block.ts).
 
-Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [smoke-device-replay.mjs](../scripts/smoke-device-replay.mjs), [smoke-cubx-workshop.mjs](../scripts/smoke-cubx-workshop.mjs), [cubx-workshop.test.mjs](../test/cubx-workshop.test.mjs).
+Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [smoke-device-replay.mjs](../scripts/smoke-device-replay.mjs), [smoke-cubx-workshop.mjs](../scripts/smoke-cubx-workshop.mjs), [cubx-workshop.test.mjs](../test/cubx-workshop.test.mjs), [audit-atmel-welcome.mjs](../scripts/audit-atmel-welcome.mjs), [cubx-atmel.test.mjs](../test/cubx-atmel.test.mjs).
 
 <a id="archive-census-16"></a>
 ## 16. CubZ Animated Cube Menu
@@ -262,45 +262,46 @@ Contrôles liés : [smoke-cubz-menu.mjs](../scripts/smoke-cubz-menu.mjs), [smoke
 
 Source : 3. Implemented legacy scene classes and modes, ligne 79 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas. Pipe Loop restitue les 14 portes du prototype Web.
+**Aujourd’hui : destination actuelle, avec limites explicites.** FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas. Pipe Loop restitue les 14 portes du prototype Web. Le soleil de CubX ouvre le biplan dans le Studio avec la caméra de poursuite Atmel.
 
 - Accueil → Archives → FlightX — [?app=flightx](https://graphysx.specialblend.ca/?app=flightx) ; [branchement](../src/main.ts).
 
-À poursuivre : Tracés C++ non attestés, pilotage et réception humaine des modes.
+À poursuivre : Tracés C++ non attestés, temporisation TV3D de la caméra, pilotage et réception humaine des modes.
 
-Implémentation / données : [src/flightx-app.ts](../src/flightx-app.ts), [src/flightx-courses.ts](../src/flightx-courses.ts), [src/pipe-loop.ts](../src/pipe-loop.ts), [src/flightx-revival.ts](../src/flightx-revival.ts).
+Implémentation / données : [src/flightx-app.ts](../src/flightx-app.ts), [src/flightx-courses.ts](../src/flightx-courses.ts), [src/pipe-loop.ts](../src/pipe-loop.ts), [src/flightx-revival.ts](../src/flightx-revival.ts), [src/archive-workbench.ts](../src/archive-workbench.ts), [src/cubx-atmel-app.ts](../src/cubx-atmel-app.ts).
 
-Contrôles liés : [smoke-flightx.mjs](../scripts/smoke-flightx.mjs), [probe-flightx-tv3d.cs](../scripts/probe-flightx-tv3d.cs), [smoke-archive-courses.mjs](../scripts/smoke-archive-courses.mjs), [smoke-flightx-modes.mjs](../scripts/smoke-flightx-modes.mjs).
+Contrôles liés : [smoke-flightx.mjs](../scripts/smoke-flightx.mjs), [probe-flightx-tv3d.cs](../scripts/probe-flightx-tv3d.cs), [smoke-archive-courses.mjs](../scripts/smoke-archive-courses.mjs), [smoke-flightx-modes.mjs](../scripts/smoke-flightx-modes.mjs), [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [flightx-source.test.mjs](../test/flightx-source.test.mjs).
 
 <a id="archive-census-18"></a>
 ## 18. Notes Manager
 
 Source : 3. Implemented legacy scene classes and modes, ligne 80 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le bloc spatial de cinquante plaques et l’ajout séquentiel fonctionnent en v2.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le bloc spatial de cinquante plaques et l’ajout séquentiel fonctionnent en v2. Le bouton en marbre et les plaques sont aussi accessibles depuis l’accueil Atmel. Le Studio conserve leur état.
 
 - Accueil → Archives — `archive-notes` ; [branchement](../src/main.ts).
+- Accueil → Archives → CubZ → accueil Atmel → Bloc-notes — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
 
-À poursuivre : NoteMgrGUI.layout demeure introuvable dans les racines inspectées. Aucun modèle natif de texte, édition, suppression ou persistance n’a été établi.
+À poursuivre : NoteMgrGUI.cpp référence NoteWnd et QuitBtn. Retrouver la disposition CEGUI et les éventuelles opérations de texte, édition, suppression ou persistance.
 
-Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts).
+Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts), [src/notes-block.ts](../src/notes-block.ts), [src/cubx-atmel-scene.ts](../src/cubx-atmel-scene.ts), [src/cubx-atmel-app.ts](../src/cubx-atmel-app.ts).
 
-Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs).
+Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs), [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [audit-atmel-welcome.mjs](../scripts/audit-atmel-welcome.mjs), [cubx-atmel.test.mjs](../test/cubx-atmel.test.mjs).
 
 <a id="archive-census-19"></a>
 ## 19. CubX Screensaver
 
 Source : 3. Implemented legacy scene classes and modes, ligne 81 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel reprend les six délais, l’orbite caméra autour de la machine et le réveil sur mouvement. La rotation des cubes reste indépendante.
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’accueil Atmel reprend les six délais, l’orbite caméra autour de la machine et le réveil sur mouvement. La rotation des cubes reste indépendante. La rotation d’attente reprend les 20°/s par axe et les poses du calcul yaw/pitch/roll TV3D. La caméra conserve sa vitesse Web de 5°/s.
 
 - Archives → CubZ → accueil Atmel → Économiseur — [?app=cubx](https://graphysx.specialblend.ca/?app=cubx) ; [branchement](../src/main.ts).
 
-À poursuivre : Confirmer la cadence de RotateAroundMesh sur TV3D et rechercher un appel reliant CubXScreensaver.tva à cette version.
+À poursuivre : La sonde Direct3D9 échoue à l’initialisation. Mesurer RotateAroundMesh et rechercher une liaison de CubXScreensaver.tva à ce constructeur.
 
 Implémentation / données : [src/cubx-atmel-scene.ts](../src/cubx-atmel-scene.ts), [src/cubx-atmel-app.ts](../src/cubx-atmel-app.ts).
 
-Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs).
+Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [audit-atmel-welcome.mjs](../scripts/audit-atmel-welcome.mjs), [cubx-atmel.test.mjs](../test/cubx-atmel.test.mjs), [probe-flightx-tv3d.cs](../scripts/probe-flightx-tv3d.cs).
 
 <a id="archive-census-20"></a>
 ## 20. Input & Device Lab
@@ -480,17 +481,18 @@ Contrôles liés : [smoke-suzanne2.mjs](../scripts/smoke-suzanne2.mjs), [native-
 
 Source : 5. BallZ world and slide concepts, ligne 125 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Level3.TVM se partitionne exactement en cinq TVM, 528 triangles, avec les UV et quatre matériaux du maître. Les modèles physiques restituent les deux trous décalés de 11,34 unités, un ascenseur de la vraie forme et son trajet Web vers le quai du core. Les six exports source et deux images d’origine restent disponibles aux scènes sauvegardées. Les deux autres exports levelhole1/2 couvrent exactement les mêmes 528 faces. Une maquette distincte du même dépôt, Level1.TVM (BallZ2015), retrouve ses 460 sommets, 276 triangles, 23 matières et trois textures dans Pistes BallZ. Le TVM Corridor d’une étude voisine est disponible avec son origine native, 12 triangles propres et sa provenance séparée.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Level3.TVM se partitionne exactement en cinq TVM, 528 triangles, avec les UV et quatre matériaux du maître. Les modèles physiques restituent les deux trous décalés de 11,34 unités, un ascenseur de la vraie forme et son trajet Web vers le quai du core. Les six exports source et deux images d’origine restent disponibles aux scènes sauvegardées. Les deux autres exports levelhole1/2 couvrent exactement les mêmes 528 faces. Une maquette distincte du même dépôt, Level1.TVM (BallZ2015), retrouve ses 460 sommets, 276 triangles, 23 matières et trois textures dans Pistes BallZ. Le TVM Corridor d’une étude voisine est disponible avec son origine native, 12 triangles propres et sa provenance séparée. Le défi Web Les passerelles utilise cette maquette Level1.TVM et ses trois rampes.
 
 - Accueil → Jeux / BallZ / Archive Cup — `archive-world1` ; [branchement](../src/main.ts).
 - Archives → World1 · l’assemblage retrouvé → Modifier World1 — `archive-world1-studio` ; [branchement](../src/main.ts).
 - Archives → Pistes BallZ → Level 1 · BallZ2015 (étude distincte) — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
+- Archives → Pistes BallZ → Level 1 · BallZ2015 → Jouer — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
 
 À poursuivre : Les deux chargements World1LevelHole dans 3DScenes.cpp sont commentés. Les contrôleurs des autres prototypes ont un trajet carré à Y=20 ou une glissière 2:3 qui diffère de la pente mesurée du quai World1 (0,3673). Retrouver l’hôte actif, le trajet natif de World1Elevator1 et les objectifs d’époque. Les collisions et le transport jouable actuels sont documentés. La recherche complémentaire dans les copies, révisions et binaires indexés confirme les deux appels commentés et l’absence de liaison établie vers le Corridor ou le trajet de l’ascenseur.
 
-Implémentation / données : [src/archive-world1-scene.ts](../src/archive-world1-scene.ts), [src/content/world1-native-materials.json](../src/content/world1-native-materials.json), [scripts/vendor-world1-materials.mjs](../scripts/vendor-world1-materials.mjs), [docs/STOCKROOM_SCENES_REVIVAL.md](../docs/STOCKROOM_SCENES_REVIVAL.md), [src/content/world1-assembly.json](../src/content/world1-assembly.json), [docs/WORLD1_GATE_STUDIES_REVIVAL.md](../docs/WORLD1_GATE_STUDIES_REVIVAL.md), [scripts/audit-world1-gate-hosts.mjs](../scripts/audit-world1-gate-hosts.mjs), [docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md](../docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md), [src/content/ballz2015-actors.json](../src/content/ballz2015-actors.json), [public/assets/ports/archive-ballz-tracks-v2.json](../public/assets/ports/archive-ballz-tracks-v2.json), [src/content/ballz2015-early.json](../src/content/ballz2015-early.json), [docs/BALLZ2015_EARLY_REVIVAL.md](../docs/BALLZ2015_EARLY_REVIVAL.md).
+Implémentation / données : [src/archive-world1-scene.ts](../src/archive-world1-scene.ts), [src/content/world1-native-materials.json](../src/content/world1-native-materials.json), [scripts/vendor-world1-materials.mjs](../scripts/vendor-world1-materials.mjs), [docs/STOCKROOM_SCENES_REVIVAL.md](../docs/STOCKROOM_SCENES_REVIVAL.md), [src/content/world1-assembly.json](../src/content/world1-assembly.json), [docs/WORLD1_GATE_STUDIES_REVIVAL.md](../docs/WORLD1_GATE_STUDIES_REVIVAL.md), [scripts/audit-world1-gate-hosts.mjs](../scripts/audit-world1-gate-hosts.mjs), [docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md](../docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md), [src/content/ballz2015-actors.json](../src/content/ballz2015-actors.json), [public/assets/ports/archive-ballz-tracks-v2.json](../public/assets/ports/archive-ballz-tracks-v2.json), [src/content/ballz2015-early.json](../src/content/ballz2015-early.json), [docs/BALLZ2015_EARLY_REVIVAL.md](../docs/BALLZ2015_EARLY_REVIVAL.md), [src/ballz-descents.ts](../src/ballz-descents.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts), [public/assets/ports/archive-ballz-tracks-v3.json](../public/assets/ports/archive-ballz-tracks-v3.json).
 
-Contrôles liés : [smoke-world1.mjs](../scripts/smoke-world1.mjs), [smoke-world1-studio.mjs](../scripts/smoke-world1-studio.mjs), [stockroom-recovery.test.mjs](../test/stockroom-recovery.test.mjs), [gate-world1-revival.test.mjs](../test/gate-world1-revival.test.mjs), [vendor-ballz2015-actors.mjs](../scripts/vendor-ballz2015-actors.mjs), [vendor-ballz2015-level1.mjs](../scripts/vendor-ballz2015-level1.mjs), [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [vendor-ballz2015-early.mjs](../scripts/vendor-ballz2015-early.mjs).
+Contrôles liés : [smoke-world1.mjs](../scripts/smoke-world1.mjs), [smoke-world1-studio.mjs](../scripts/smoke-world1-studio.mjs), [stockroom-recovery.test.mjs](../test/stockroom-recovery.test.mjs), [gate-world1-revival.test.mjs](../test/gate-world1-revival.test.mjs), [vendor-ballz2015-actors.mjs](../scripts/vendor-ballz2015-actors.mjs), [vendor-ballz2015-level1.mjs](../scripts/vendor-ballz2015-level1.mjs), [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [vendor-ballz2015-early.mjs](../scripts/vendor-ballz2015-early.mjs), [ballz-descents.test.mjs](../test/ballz-descents.test.mjs), [smoke-ballz-descents.mjs](../scripts/smoke-ballz-descents.mjs).
 
 <a id="archive-census-32"></a>
 ## 32. Map 1 (2011)
@@ -543,30 +545,30 @@ Contrôles liés : [smoke-level1-2011.mjs](../scripts/smoke-level1-2011.mjs), [v
 
 Source : 5. BallZ world and slide concepts, ligne 129 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La révision Atmel 566/552, sa vraie balle, ses poses et 100 sphères jaunes de débogage partagent le repère source. Le suivi reprend le décalage de Area.cpp et le HUD affiche la vitesse. La révision StockRoom 282/556 reste comparée séparément.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La révision Atmel 566/552, sa vraie balle, ses poses et 100 sphères jaunes de débogage partagent le repère source. Le suivi reprend le décalage de Area.cpp et le HUD affiche la vitesse. La révision StockRoom 282/556 reste comparée séparément. Les défis Web La flèche et Le puits reprennent respectivement la pente Atmel et la rampe StockRoom avec son ouverture.
 
 - Archives → Pistes BallZ → Slide 1 — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
 
 À poursuivre : Les commandes natives étaient incomplètes et les repères temporaires. Le lissage de caméra, le maillage des sphères et le temps accéléré sous Rapier sont adaptés. Aucun objectif natif supplémentaire confirmé.
 
-Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts), [public/assets/ports/archive-ballz-tracks-v3.json](../public/assets/ports/archive-ballz-tracks-v3.json).
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts), [public/assets/ports/archive-ballz-tracks-v3.json](../public/assets/ports/archive-ballz-tracks-v3.json), [src/ballz-descents.ts](../src/ballz-descents.ts).
 
-Contrôles liés : [ballz-tracks.test.mjs](../test/ballz-tracks.test.mjs), [vendor-atmel-track-assembly.mjs](../scripts/vendor-atmel-track-assembly.mjs), [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs).
+Contrôles liés : [ballz-tracks.test.mjs](../test/ballz-tracks.test.mjs), [vendor-atmel-track-assembly.mjs](../scripts/vendor-atmel-track-assembly.mjs), [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-lifecycle.mjs](../scripts/smoke-ballz-tracks-lifecycle.mjs), [ballz-descents.test.mjs](../test/ballz-descents.test.mjs), [smoke-ballz-descents.mjs](../scripts/smoke-ballz-descents.mjs).
 
 <a id="archive-census-36"></a>
 ## 36. Slide 1A
 
 Source : 5. BallZ world and slide concepts, ligne 130 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La maquette 2271/2849 reprend son ancien constructeur, Ball.tvm à l’origine et les 100 sphères de débogage. Les deux dossiers Release confirment les octets de Slide1a.tvm et Ball.tvm. L’assemblage distinct ouvre dans le Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La maquette 2271/2849 reprend son ancien constructeur, Ball.tvm à l’origine et les 100 sphères de débogage. Les deux dossiers Release confirment les octets de Slide1a.tvm et Ball.tvm. L’assemblage distinct ouvre dans le Studio. Les lacets proposent une descente Web dans les deux virages du bas.
 
 - Archives → Pistes BallZ → Slide 1A → Assemblage d’époque — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
 
 À poursuivre : L’ancien CLBall est un objet de rendu sans contrôleur physique actif. Les repères sont temporaires et les matériaux de présentation sont adaptés.
 
-Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-legacy-ballz-hosts.ts](../src/archive-legacy-ballz-hosts.ts), [src/content/legacy-ballz-hosts.json](../src/content/legacy-ballz-hosts.json).
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-legacy-ballz-hosts.ts](../src/archive-legacy-ballz-hosts.ts), [src/content/legacy-ballz-hosts.json](../src/content/legacy-ballz-hosts.json), [src/ballz-descents.ts](../src/ballz-descents.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts), [public/assets/ports/archive-ballz-tracks-v3.json](../public/assets/ports/archive-ballz-tracks-v3.json).
 
-Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-hosts.mjs](../scripts/smoke-ballz-tracks-hosts.mjs), [vendor-legacy-ballz-hosts.mjs](../scripts/vendor-legacy-ballz-hosts.mjs).
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-hosts.mjs](../scripts/smoke-ballz-tracks-hosts.mjs), [vendor-legacy-ballz-hosts.mjs](../scripts/vendor-legacy-ballz-hosts.mjs), [ballz-descents.test.mjs](../test/ballz-descents.test.mjs), [smoke-ballz-descents.mjs](../scripts/smoke-ballz-descents.mjs).
 
 <a id="archive-census-37"></a>
 ## 37. Level.Slides
@@ -633,28 +635,28 @@ Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), 
 
 Source : 5. BallZ world and slide concepts, ligne 135 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** L’assemblage RacinX contient la piste 385/447, BallShell et BallCtrl à (-20,310,225), la coque à 50 %, l’échelle interne 0,8, les 100 Ring.tvm à y=-397 et le ciel Clearblue. Les deux copies Release des modèles concordent. Le Studio conserve tous les objets. Le banc physique ouvre une deuxième composition en unités source avec les deux masses 50, les 101 enveloppes statiques, la gravité et l’amortissement des constructeurs. Le suivi de la coque reprend son décalage et son frustum C++. Studio conserve le banc et ses colliders.
+**Aujourd’hui : destination actuelle, avec limites explicites.** L’assemblage RacinX contient la piste 385/447, BallShell et BallCtrl à (-20,310,225), la coque à 50 %, l’échelle interne 0,8, les 100 Ring.tvm à y=-397 et le ciel Clearblue. Les deux copies Release des modèles concordent. Le Studio conserve tous les objets. Le banc physique ouvre une deuxième composition en unités source avec les deux masses 50, les 101 enveloppes statiques, la gravité et l’amortissement des constructeurs. Le suivi de la coque reprend son décalage et son frustum C++. Studio conserve le banc et ses colliders. Le défi Web Le tunnel emprunte le tube intérieur sur les triangles du modèle, avec une bille et trois anneaux.
 
 - Archives → Pistes BallZ → BallZ Track 1 → Assemblage d’époque / Banc physique ↗ Studio — [?app=tracks](https://graphysx.specialblend.ca/?app=tracks) ; [branchement](../src/main.ts).
 
 À poursuivre : UpdateScene est vide et les commandes sont commentées. Rapier simule les enveloppes convexes dans le banc en unités natives. Le pas TV3D et la réponse du contact des deux corps concentriques restent à mesurer. SetRingPos écrit uniquement les meshes dans le C++; les colliders statiques du banc sont placés aux poses visuelles.
 
-Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-legacy-ballz-hosts.ts](../src/archive-legacy-ballz-hosts.ts), [src/content/legacy-ballz-hosts.json](../src/content/legacy-ballz-hosts.json), [src/archive-workbench.ts](../src/archive-workbench.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts).
+Implémentation / données : [src/archive-ballz-tracks-scene.ts](../src/archive-ballz-tracks-scene.ts), [src/archive-legacy-ballz-hosts.ts](../src/archive-legacy-ballz-hosts.ts), [src/content/legacy-ballz-hosts.json](../src/content/legacy-ballz-hosts.json), [src/archive-workbench.ts](../src/archive-workbench.ts), [src/archive-tracks-app.ts](../src/archive-tracks-app.ts), [src/ballz-descents.ts](../src/ballz-descents.ts), [public/assets/ports/archive-ballz-tracks-v3.json](../public/assets/ports/archive-ballz-tracks-v3.json).
 
-Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-hosts.mjs](../scripts/smoke-ballz-tracks-hosts.mjs), [vendor-legacy-ballz-hosts.mjs](../scripts/vendor-legacy-ballz-hosts.mjs), [ballz-tracks.test.mjs](../test/ballz-tracks.test.mjs).
+Contrôles liés : [smoke-ballz-tracks.mjs](../scripts/smoke-ballz-tracks.mjs), [smoke-ballz-tracks-hosts.mjs](../scripts/smoke-ballz-tracks-hosts.mjs), [vendor-legacy-ballz-hosts.mjs](../scripts/vendor-legacy-ballz-hosts.mjs), [ballz-tracks.test.mjs](../test/ballz-tracks.test.mjs), [ballz-descents.test.mjs](../test/ballz-descents.test.mjs), [smoke-ballz-descents.mjs](../scripts/smoke-ballz-descents.mjs).
 
 <a id="archive-census-42"></a>
 ## 42. MyWorld
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 145 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les quatre enregistrements et leurs poses sont conservés dans un monde v2. La table XML rend l’avion détaillé et le cylindre ; le dispatch C++ conservé rend aussi les deux vrais Suzanne X avec chemins rétablis. Les deux lectures restent accessibles et voyagent dans le même document Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les quatre enregistrements et leurs poses sont conservés dans un monde v2. La table XML rend l’avion détaillé et le cylindre ; le dispatch C++ conservé rend aussi les deux vrais Suzanne X avec chemins rétablis. Les deux lectures restent accessibles et voyagent dans le même document Studio. Le Studio exporte et relit les positions du XML avec annulation et rétablissement.
 
 - Archives → Mondes XML → MyWorld → Ouvrir dans le Studio — [?app=xml-worlds&world=myworld](https://graphysx.specialblend.ca/?app=xml-worlds&world=myworld) ; [branchement](../src/main.ts).
 
 À poursuivre : Établir la version exacte du chargeur associée au XML et le contexte physique d’origine. Suzanne garde sa conversion X compacte ; caméra, lumière et normales d’inspection sont adaptées.
 
-Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds-v2.json](../public/assets/ports/archive-xml-worlds-v2.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json), [src/ballz-xml-worlds-environment.ts](../src/ballz-xml-worlds-environment.ts).
+Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds-v2.json](../public/assets/ports/archive-xml-worlds-v2.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json), [src/ballz-xml-worlds-environment.ts](../src/ballz-xml-worlds-environment.ts), [src/platform-editor.ts](../src/platform-editor.ts), [src/studio-simple.ts](../src/studio-simple.ts).
 
 Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test.mjs), [smoke-xml-worlds.mjs](../scripts/smoke-xml-worlds.mjs), [smoke-xml-worlds-lifecycle.mjs](../scripts/smoke-xml-worlds-lifecycle.mjs).
 
@@ -663,13 +665,13 @@ Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 146 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les sept enregistrements du document distinct sont conservés : quatre primitives, AirplaneLP et Level2 sont visibles avec leurs unités, pivots et matériaux sources. ArcheChinois reste une référence vide conservée dans le Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les sept enregistrements du document distinct sont conservés : quatre primitives, AirplaneLP et Level2 sont visibles avec leurs unités, pivots et matériaux sources. ArcheChinois reste une référence vide conservée dans le Studio. Le Studio exporte et relit les positions du XML avec annulation et rétablissement.
 
 - Archives → Mondes XML → MyWorld Copy → Ouvrir dans le Studio — [?app=xml-worlds&world=myworld-copy](https://graphysx.specialblend.ca/?app=xml-worlds&world=myworld-copy) ; [branchement](../src/main.ts).
 
 À poursuivre : ArcheChinois.TVM demeure sans correspondance dans les index et révisions inspectés. Le contexte physique natif reste à établir.
 
-Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds-v2.json](../public/assets/ports/archive-xml-worlds-v2.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/xml-myworld-copy-scene.json](../src/content/xml-myworld-copy-scene.json), [src/xml-scene-environment.ts](../src/xml-scene-environment.ts).
+Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds-v2.json](../public/assets/ports/archive-xml-worlds-v2.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/xml-myworld-copy-scene.json](../src/content/xml-myworld-copy-scene.json), [src/xml-scene-environment.ts](../src/xml-scene-environment.ts), [src/platform-editor.ts](../src/platform-editor.ts), [src/studio-simple.ts](../src/studio-simple.ts).
 
 Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test.mjs), [smoke-xml-worlds.mjs](../scripts/smoke-xml-worlds.mjs), [smoke-xml-worlds-lifecycle.mjs](../scripts/smoke-xml-worlds-lifecycle.mjs).
 
@@ -678,13 +680,13 @@ Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 147 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les huit enregistrements sont conservés dans un monde v2. Quatre primitives et AirplaneLP sont visibles dans la vue source. Les deux entrées de type 13 gardent leur cible Bushx1. La vue facultative Buisson du Dominus utilise les trois poses dans le Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les huit enregistrements sont conservés dans un monde v2. Quatre primitives et AirplaneLP sont visibles dans la vue source. Les deux entrées de type 13 gardent leur cible Bushx1. La vue facultative Buisson du Dominus utilise les trois poses dans le Studio. Le Studio exporte et relit les positions du XML avec annulation et rétablissement.
 
 - Archives → Mondes XML → TestWorld → Ouvrir dans le Studio — [?app=xml-worlds&world=testworld](https://graphysx.specialblend.ca/?app=xml-worlds&world=testworld) ; [branchement](../src/main.ts).
 
 À poursuivre : bush1.X manque à l’entrée Bushx1 et à ses deux copies. Les champs du XML source et le contexte physique encore indéterminé restent documentés.
 
-Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds-v2.json](../public/assets/ports/archive-xml-worlds-v2.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json).
+Implémentation / données : [src/archive-xml-worlds-scene.ts](../src/archive-xml-worlds-scene.ts), [src/archive-xml-worlds-app.ts](../src/archive-xml-worlds-app.ts), [public/assets/ports/archive-xml-worlds-v2.json](../public/assets/ports/archive-xml-worlds-v2.json), [docs/XML_WORLDS_REVIVAL.md](../docs/XML_WORLDS_REVIVAL.md), [src/content/ballz-xml-worlds.json](../src/content/ballz-xml-worlds.json), [src/platform-editor.ts](../src/platform-editor.ts), [src/studio-simple.ts](../src/studio-simple.ts).
 
 Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test.mjs), [smoke-xml-worlds.mjs](../scripts/smoke-xml-worlds.mjs), [smoke-xml-worlds-lifecycle.mjs](../scripts/smoke-xml-worlds-lifecycle.mjs).
 
@@ -693,13 +695,13 @@ Contrôles liés : [archive-xml-worlds.test.mjs](../test/archive-xml-worlds.test
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 148 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les 61 entrées originales passent dans le Studio, dont les 28 placements partagés avec le port. La lampe TVM retrouvée porte ses 1 875 sommets, 3 567 triangles et cinq matériaux. La vue Bibliothèque montre 49 objets sources. Avec variantes, MainBoard 3DS (16 135 sommets, deux textures), l’étude fountain 3DS, valve_handle.obj (572 triangles et trois cartes TGA converties sans perte) et sept placements végétaux Dominus portent à 59 les emplacements visibles. Les pivots, actions, matières, licences et chemins du XML demeurent conservés.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les 61 entrées originales passent dans le Studio, dont les 28 placements partagés avec le port. La lampe TVM retrouvée porte ses 1 875 sommets, 3 567 triangles et cinq matériaux. La vue Bibliothèque montre 49 objets sources. Avec variantes, MainBoard 3DS (16 135 sommets, deux textures), l’étude fountain 3DS, valve_handle.obj (572 triangles et trois cartes TGA converties sans perte) et sept placements végétaux Dominus portent à 59 les emplacements visibles. Les pivots, actions, matières, licences et chemins du XML demeurent conservés. Le Studio exporte et relit les positions du XML avec annulation et rétablissement.
 
 - Archives → Dominus → Bibliothèque — [?app=dominus](https://graphysx.specialblend.ca/?app=dominus) ; [branchement](../src/main.ts).
 
-À poursuivre : Les fichiers exacts de douze références restent non établis. Dix ont une variante archivée identifiée. Les seuls pivots encore vides dans les deux vues sont ArcheChinois et SpaceControlTower. Retrouver les exports TVM/X exacts et une composition indépendante de la grille.
+À poursuivre : Les fichiers exacts de douze références restent non établis. Dix ont une variante archivée identifiée. Les seuls pivots encore vides dans les deux vues sont ArcheChinois et SpaceControlTower. Retrouver les exports TVM/X exacts et une composition indépendante de la grille. Les douze entrées concernées sont valve_handle, Fontaine, ArcheChinois, SpaceControlTower, MainBoard, Bushx1, Bushx1_1, Bushx1_2, Bushx2, Bushx3, Bushx4 et green01.
 
-Implémentation / données : [src/archive-dominus-scene.ts](../src/archive-dominus-scene.ts), [src/content/object-library-catalog.json](../src/content/object-library-catalog.json), [src/content/object-library-placements.json](../src/content/object-library-placements.json), [scripts/vendor-object-library.mjs](../scripts/vendor-object-library.mjs), [src/content/object-library-recovered.json](../src/content/object-library-recovered.json), [scripts/vendor-object-library-recovery.mjs](../scripts/vendor-object-library-recovery.mjs), [docs/REVIVAL_AND_UX.md](../docs/REVIVAL_AND_UX.md).
+Implémentation / données : [src/archive-dominus-scene.ts](../src/archive-dominus-scene.ts), [src/content/object-library-catalog.json](../src/content/object-library-catalog.json), [src/content/object-library-placements.json](../src/content/object-library-placements.json), [scripts/vendor-object-library.mjs](../scripts/vendor-object-library.mjs), [src/content/object-library-recovered.json](../src/content/object-library-recovered.json), [scripts/vendor-object-library-recovery.mjs](../scripts/vendor-object-library-recovery.mjs), [docs/REVIVAL_AND_UX.md](../docs/REVIVAL_AND_UX.md), [src/platform-editor.ts](../src/platform-editor.ts), [src/studio-simple.ts](../src/studio-simple.ts).
 
 Contrôles liés : [smoke-revival-dominus.mjs](../scripts/smoke-revival-dominus.mjs), [archive-revivals.test.mjs](../test/archive-revivals.test.mjs), [vendor-object-library-recovery.mjs](../scripts/vendor-object-library-recovery.mjs).
 
@@ -723,13 +725,13 @@ Contrôles liés : [archive-prototypes.test.mjs](../test/archive-prototypes.test
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 150 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les trois tracés gardent 12, 3 et 60 positions. Le parcours Suzanne combine contacts sphériques, éclat et son de pièce et fiche des quatre temps. La glissière physique, la formation, le feu, les cubes d’essai et ShadedCube rejoignent les deux panneaux Zack, l’avion StockRoom et le texte 3D TV3D. Ils sont jouables ou cadrables dans Explorer la scène et sauvegardables dans le Studio. Le panneau du feu suit la caméra depuis son pied et joue les huit JPEG d’origine à 10 images/s. BigWay enregistre les poses des huit cubes, lit et écrit le XML et transmet les pistes au Studio. Le constructeur d’acteur de la sauvegarde lance Gate1.x une fois (250 clés à 24 i/s mesurées dans TV3D) et CubXScreensaver.tva à son échelle originale. Ces deux acteurs rejoignent Explorer la scène et le Studio. Une seconde composition, celle de Archive/bckup/3DScenes.cpp, reprend les deux cubes de référence, le Finish, les 31 cubes des grandes piles et AirplaneLP avec les six rangées de poses originales. Le premier banc retrouve le suivi de la bille et la fonction R de relevé : ajout de son point actuel, annulation, sauvegarde Studio et export du fichier Anneaux.xml avec le repère natif.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les trois tracés gardent 12, 3 et 60 positions. Le parcours Suzanne combine contacts sphériques, éclat et son de pièce et fiche des quatre temps. La glissière physique, la formation, le feu, les cubes d’essai et ShadedCube rejoignent les deux panneaux Zack, l’avion StockRoom et le texte 3D TV3D. Ils sont jouables ou cadrables dans Explorer la scène et sauvegardables dans le Studio. Le panneau du feu suit la caméra depuis son pied et joue les huit JPEG d’origine à 10 images/s. BigWay enregistre les poses des huit cubes, lit et écrit le XML et transmet les pistes au Studio. Le constructeur d’acteur de la sauvegarde lance Gate1.x une fois (250 clés à 24 i/s mesurées dans TV3D) et CubXScreensaver.tva à son échelle originale. Ces deux acteurs rejoignent Explorer la scène et le Studio. Une seconde composition, celle de Archive/bckup/3DScenes.cpp, reprend les deux cubes de référence, le Finish, les 31 cubes des grandes piles et AirplaneLP avec les six rangées de poses originales. Le premier banc retrouve le suivi de la bille et la fonction R de relevé : ajout de son point actuel, annulation, sauvegarde Studio et export du fichier Anneaux.xml avec le repère natif. Le banc permet maintenant de jouer en session libre. Chaque anneau rapporte un point. Le contact avec la plaque Finish compte un tour et replace la bille au départ avec le score acquis. Le premier banc retrouve TestKinematic, le trajet blanc de l’avion, le cycle ClearNight et SkyX de 43,2 secondes et le compteur Alpha. L’essai glissière cadre le plateau et déclenche le déplacement au contact.
 
 - Accueil → Archives → Anneaux · les tracés de BallZ — [?app=ring-field](https://graphysx.specialblend.ca/?app=ring-field) ; [branchement](../src/main.ts).
 - Accueil → Archives — `archive-ppl-lab` ; [branchement](../src/main.ts).
 - Archives → BallZ2015 · le premier banc C++ → Studio — `archive-ballz2015-early` ; [branchement](../src/main.ts).
 
-À poursuivre : Retrouver l’exécutable du XML V1_3, les trajets BigWay d’époque et une révision native exécutable de la glissière. La butée basse et la coupure à la porte haute sont mesurées sur banc. Le choc latéral et le trajet complet avec la bille gardent des écarts. Mesurer l’opacité de l’éclat et comparer le détourage du feu. TV3D a redémarré pour la mesure des acteurs. L’hôte de la table StockRoom à trois points reste indéterminé. Le score et le contact Finish de la révision antérieure restent à intégrer au banc.
+À poursuivre : Retrouver l’exécutable du XML V1_3, les trajets BigWay d’époque et une révision native exécutable de la glissière. La butée basse et la coupure à la porte haute sont mesurées sur banc. Le choc latéral et le trajet complet avec la bille gardent des écarts. Mesurer l’opacité de l’éclat et comparer le détourage du feu. TV3D a redémarré pour la mesure des acteurs. L’hôte de la table StockRoom à trois points reste indéterminé. Le premier constructeur lit Anneaux.xml. La révision suivante charge Suzanne1.obj. Les 60 points du brouillon ne touchent pas le plateau. La table exacte de la première version et une éventuelle piste d’époque restent à retrouver.
 
 Implémentation / données : [src/archive-ring-field-app.ts](../src/archive-ring-field-app.ts), [src/content/ballz-ring-field.json](../src/content/ballz-ring-field.json), [server/ballz2015-pickup.json](../server/ballz2015-pickup.json), [server/ballz2015-course.json](../server/ballz2015-course.json), [src/ballz2015-course-app.ts](../src/ballz2015-course-app.ts), [server/ballz2015-host.json](../server/ballz2015-host.json), [src/content/ballz2015-stockroom.json](../src/content/ballz2015-stockroom.json), [src/ballz2015-host-scene.ts](../src/ballz2015-host-scene.ts), [src/archive-billboard-cycle.ts](../src/archive-billboard-cycle.ts), [src/ballz2015-host-explorer.ts](../src/ballz2015-host-explorer.ts), [src/ballz2015-slider.ts](../src/ballz2015-slider.ts), [src/ballz2015-bigway.ts](../src/ballz2015-bigway.ts), [src/ballz2015-bigway-panel.ts](../src/ballz2015-bigway-panel.ts), [src/archive-ppl-scene.ts](../src/archive-ppl-scene.ts), [src/archive-ppl-material.ts](../src/archive-ppl-material.ts), [docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md](../docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md), [src/content/ballz2015-actors.json](../src/content/ballz2015-actors.json), [src/scene3d-cubx-scene.ts](../src/scene3d-cubx-scene.ts), [src/ballz2015-early-scene.ts](../src/ballz2015-early-scene.ts), [src/content/ballz2015-early.json](../src/content/ballz2015-early.json), [docs/BALLZ2015_EARLY_REVIVAL.md](../docs/BALLZ2015_EARLY_REVIVAL.md), [src/archive-workbench.ts](../src/archive-workbench.ts).
 

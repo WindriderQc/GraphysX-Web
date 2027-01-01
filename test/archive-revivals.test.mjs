@@ -14,7 +14,7 @@ const read=file=>readFileSync(new URL('../'+file,import.meta.url));
 const json=file=>JSON.parse(read(file));
 const source=json('public/assets/ports/archive-playground.json'),dominus=json('public/assets/ports/archive-dominus.json');
 const {buildPlayground,playgroundTerrainCommands}=await importBrowserModule(new URL('../src/archive-playground-scene.ts',import.meta.url));
-const {buildDominus,dominusViewCommands,libraryCounts}=await importBrowserModule(new URL('../src/archive-dominus-scene.ts',import.meta.url));
+const {buildDominus,dominusViewCommands,libraryCounts,objectLibraryDocument}=await importBrowserModule(new URL('../src/archive-dominus-scene.ts',import.meta.url));
 
 test('complete Playground composition survives bounded v2 storage with original topology',()=>{
  const world=buildPlayground(source);validateStoredSceneDefinition(world);assertMeshSceneBudget(world.entities);
@@ -42,7 +42,7 @@ test('all terrain slider extremes retain the document budget and preserve user o
 });
 
 test('ObjectLibrary shares port edits and preserves all rows through Studio commands and JSON',async()=>{
- const {readXmlSourceRecord}=await importBrowserModule(new URL('../src/archive-xml-worlds-scene.ts',import.meta.url));
+ const {readXmlSourceRecord,exportXmlPositions,importXmlPositions}=await importBrowserModule(new URL('../src/archive-xml-worlds-scene.ts',import.meta.url));
  const rows=JSON.parse(read('src/content/object-library-catalog.json')).objects;
  const scene=JSON.parse(JSON.stringify(buildDominus(dominus,'library')));
  validateStoredSceneDefinition(scene);
@@ -57,6 +57,15 @@ test('ObjectLibrary shares port edits and preserves all rows through Studio comm
   if(model&&model.visible!==false)visible++;else assert.ok(group.tags.includes('library:missing'));
  }
  assert.equal(visible,49);
+ const xml=exportXmlPositions(objectLibraryDocument,scene);
+ assert.equal(createHash("sha256").update(xml).digest("hex").toUpperCase(),json('src/content/object-library-catalog.json').sourceDocument.sha256);
+ const edits=structuredClone(scene);
+ const modified=edits.entities.filter(e=>["dominus-source-archechinois","dominus-source-spacecontroltower","dominus-source-port_crateshed"].includes(e.id));
+ for(const [index,pivot] of modified.entries()) pivot.transform.position=[index,2,-3];
+ const updated=exportXmlPositions(objectLibraryDocument,edits);
+ const moves=importXmlPositions(objectLibraryDocument,scene,updated);
+ assert.equal(moves.length,3);
+ assert.equal(exportXmlPositions(objectLibraryDocument,applyCommands(scene,moves).definition),updated);
  assert.deepEqual(libraryCounts('library'),{source:49,variants:0,missing:12});
  assert.deepEqual(libraryCounts('variants'),{source:49,variants:10,missing:2});
  const lamp=get('dominus-source-lamp-model');

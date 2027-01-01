@@ -91,6 +91,21 @@ export function assertRulesDefinition(rules, knownIds) {
     if (gate.centerOnly !== undefined && typeof gate.centerOnly !== "boolean") throw new Error("Invalid gate center option");
   }
   const proximity = rules.collectibles?.proximityRadius;
+  const finish = rules.finish;
+  if (finish?.contact !== undefined && typeof finish.contact !== "boolean") throw new Error("Invalid finish contact option");
+  if (finish?.contact && (!rules.subjectId || rules.subjects?.length || finish.centerOnly || finish.triggerId === rules.subjectId)) {
+    throw new Error("Contact finish needs one subject and a separate solid");
+  }
+  if (finish?.resetPosition !== undefined && (!finish.contact || rules.completion !== "manual" || !vector(finish.resetPosition))) {
+    throw new Error("Invalid contact lap return");
+  }
+  if (rules.collectibles?.allOverlaps !== undefined && (typeof rules.collectibles.allOverlaps !== "boolean" || proximity === undefined)) {
+    throw new Error("Invalid simultaneous pickup option");
+  }
+  if (rules.collectibles?.pickupEmitterId !== undefined) {
+    require(rules.collectibles.pickupEmitterId, "pickup emitter");
+    if (proximity === undefined) throw new Error("Pickup emitter needs spherical proximity");
+  }
   if (proximity !== undefined && (!rules.subjectId || rules.subjects?.length || !Number.isFinite(proximity) || proximity <= 0 || proximity > 1000)) {
     throw new Error("Collectible proximity needs one subject and a positive radius");
   }

@@ -12,6 +12,51 @@ const browser=await launchSmokeBrowser(),errors=[],receipts=[];let active;
 const ready=p=>p.waitForFunction(()=>{const s=JSON.parse(window.render_game_to_text?.()??'{}').application;return s?.id==='xml-worlds'&&s.ready&&s.framed;});
 const state=p=>p.evaluate(()=>JSON.parse(window.render_game_to_text()).application);
 const shot=async(p,name)=>{await drawStudio(p);await p.screenshot({path:path.join(output,name+'.png')});};
+async function verifyPositions(page, source) {
+ const name = 'testworld-positions.xml';
+ const id = 'xml-testworld-object-6';
+ const original = await sceneDocument(page);
+ await page.locator('[data-studio-entity="'+id+'"]').click();
+ assert.equal(await page.locator('[data-studio-entity="'+id+'"]').textContent(),'Bushx1 · copie 1');
+ await page.getByLabel('Position Z',{exact:true}).waitFor();
+ const move = [4.25, 1.5, -7];
+ await page.evaluate(({id, move}) => {
+  const result = window.__GRAPHYSX__.update(id, {transform: {position: move}});
+  if (!result.ok) throw Error(result.error);
+ }, {id, move});
+ const edited = await sceneDocument(page);
+ const menu = page.locator('.gx-studio-file summary');
+ await menu.click();
+ await shot(page,'xml-studio-file');
+ const pending = page.waitForEvent('download');
+ await page.click('[data-studio-action="xml-positions-export"]');
+ const download = await pending;
+ assert.equal(download.suggestedFilename(),name);
+ const pathToXml = path.join(output,name);
+ await download.saveAs(pathToXml);
+ const xml = await fs.readFile(pathToXml,'utf8');
+ assert.equal((xml.match(/<Name>Bushx1<\/Name>/g) ?? []).length,3);
+ assert.match(xml,/<x>4\.25<\/x>\s*<y>1\.5<\/y>\s*<z>7<\/z>/);
+ await page.click('[data-studio-action="undo"]');
+ await same(await sceneDocument(page),original,'Undo the move before reapplying the saved positions');
+ const read = async contents => {
+  await menu.click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.click('[data-studio-action="xml-positions-import"]');
+  await (await chooser).setFiles({name,mimeType:'application/xml',buffer:Buffer.from(contents)});
+ };
+ await read(Buffer.from(source.documents.find(d=>d.id==='myworld').sourceXmlBase64,'base64'));
+ await page.locator('.gx-studio-status').filter({hasText:/Choisis le XML de TestWorld/}).waitFor();
+ await same(await sceneDocument(page),original,'An unrelated XML cannot replace the scene');
+ await read(xml);
+ await page.locator('.gx-studio-status').filter({hasText:/Positions appliquées/}).waitFor();
+ await same(await sceneDocument(page),edited,'The identified copy moves without changing unrelated records or edits');
+ await page.click('[data-studio-action="undo"]');
+ await same(await sceneDocument(page),original,'The complete XML transfer is undoable');
+ await page.click('[data-studio-action="redo"]');
+ await same(await sceneDocument(page),edited,'Redo restores the edited placement');
+ await shot(page,'xml-positions-applied');
+}
 const open=async(viewport={width:1440,height:960})=>{const context=await browser.newContext({viewport,reducedMotion:'reduce'}),page=applySmokeTimeout(await context.newPage());active=page;page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});page.on('requestfailed',r=>{if(r.failure()?.errorText!=='net::ERR_ABORTED')errors.push(r.failure()?.errorText+' '+r.url());});return {page,context};};
 const same=async(actual,expected,label)=>{if(!isDeepStrictEqual(canonicalScene(actual),canonicalScene(expected))){await fs.writeFile(path.join(output,'actual.json'),JSON.stringify(actual));await fs.writeFile(path.join(output,'expected.json'),JSON.stringify(expected));throw Error(label+'; exact documents recorded');}};
 const metadata=(definition,source)=>{
@@ -78,7 +123,10 @@ try{
  await page.click('[data-xml-dominus]');
  const expected=await sceneDocument(page);metadata(expected,source);await page.click('[data-xml-studio]');await page.locator('.gx-studio-simple:not([hidden])').waitFor();await same(await sceneDocument(page),expected,'Studio preserves every source record, repair, hidden composition and authored edit');await namedSave(page,'Mondes XML retrouvés');const raw=await readStoredScene(page,'Mondes XML retrouvés');await same(JSON.parse(raw),expected,'Named save preserves the whole document');await page.reload();
  await page.waitForFunction(target=>{const api=window.__GRAPHYSX__,m=api?.query({type:'model'})??[];return api?.state()?.world.id===target.id&&api.query().length===target.count&&m.length===target.models&&m.every(m=>m.asset?.status==='ready');},{id:expected.id,count:expected.entities.length,models:expected.entities.filter(entity=>entity.type==='model').length});
- const restored=await sceneDocument(page);await same(restored,expected,'Cold reopening preserves every source and authored field');metadata(restored,source);await shot(page,'xml-studio-cold-reopened');receipts.push({sourceVisuals:13,optionalRepairs:2,dominusBushes:restored.entities.filter(entity=>entity.visible&&entity.tags?.includes('xml-dominus-bush-alternative')).length,bounds,sourceRecordCount:19,originalXmlDownload:true,viewUndoRedo:true,savedCharacters:raw.length,fullColdReopen:true});await context.close();
+ const restored=await sceneDocument(page);await same(restored,expected,'Cold reopening preserves every source and authored field');metadata(restored,source);await shot(page,'xml-studio-cold-reopened');
+ await verifyPositions(page,source);
+ await same(JSON.parse(await readStoredScene(page,'Mondes XML retrouvés')),expected,'Position transfers do not overwrite a saved scene');
+ receipts.push({sourceVisuals:13,optionalRepairs:2,dominusBushes:restored.entities.filter(entity=>entity.visible&&entity.tags?.includes('xml-dominus-bush-alternative')).length,bounds,sourceRecordCount:19,originalXmlDownload:true,viewUndoRedo:true,savedCharacters:raw.length,fullColdReopen:true,positionTransfer:true});await context.close();
  for(const [viewport,id]of [[{width:390,height:844},'testworld'],[{width:320,height:740},'myworld-copy'],[{width:844,height:390},'myworld']]){
   const {page,context}=await open(viewport);await page.goto(new URL('?app=xml-worlds&world='+id+'&intro=0',base).href);await ready(page);assert.equal((await state(page)).selected,id);assert.equal(await page.evaluate(()=>window.__GRAPHYSX__.state().paused),true);await layout(page);await page.click('[data-xml-frame]');await shot(page,'xml-'+id+'-'+viewport.width);const q=await projection(page);assert.ok(q.min.every(n=>n> -1)&&q.max.every(n=>n<1)&&q.centerOnCanvas,id+' visible in compact layout');receipts.push({viewport,id,unobscuredGeometry:true});await context.close();
  }

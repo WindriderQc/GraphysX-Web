@@ -165,8 +165,11 @@ export type AgentWorldRulesDefinition = {
     triggerIds?: string[];
     tag?: string;
     requiredToFinish?: boolean;
-    /** Center-to-center radius. Process one pickup per simulation update. */
+    /** Center-to-center radius. Defaults to one pickup per simulation update. */
     proximityRadius?: number;
+    allOverlaps?: boolean;
+    /** A single reusable, initially disabled emitter for spherical pickups. */
+    pickupEmitterId?: string;
     /**
      * Number of pickups needed when the authored rule is a threshold rather than "all".
      * Omit to require the whole resolved inventory. A collectible-only rule completes as
@@ -175,7 +178,14 @@ export type AgentWorldRulesDefinition = {
     targetCount?: number;
   };
   /** The lap line. Crossing it with the lap's requirements met banks the lap. */
-  finish?: { triggerId: string; centerOnly?: boolean };
+  finish?: {
+    triggerId: string;
+    centerOnly?: boolean;
+    /** Use actual solid-body contact in place of a trigger volume. */
+    contact?: boolean;
+    /** A recurring lap can send the subject back without resetting its score. */
+    resetPosition?: [number, number, number];
+  };
   /** Laps required to complete. Defaults to 1, which is the plain "reach the end" case. */
   laps?: number;
   /** `limitSeconds` expires the run; absent means the clock only measures. */

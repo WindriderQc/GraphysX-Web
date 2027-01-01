@@ -34,6 +34,30 @@ export const TARGETS = [
 ] as const;
 export const TARGET_RADIUS = 0.3;
 
+/** The gong that starts a round: a disc like the others, low and close, to the player's right. */
+export const GONG = { x: 1.5, z: -1.75, post: 0.95 } as const;
+
+/**
+ * Where marmots come out during a round. Three rows up the hill; a far one is worth more. The
+ * discs and the gong go down into the hill for a round, so only the slab and the hill itself can
+ * hide a burrow from the player: none is hidden (tested).
+ */
+export const BURROWS = [
+  { x: -1.3, z: -2.6, points: 10 },
+  { x: 0.05, z: -2.85, points: 10 },
+  { x: 1.35, z: -2.7, points: 10 },
+  { x: -2.6, z: -4.1, points: 20 },
+  { x: 2.75, z: -4.1, points: 20 },
+  { x: -4.0, z: -6.1, points: 30 },
+  { x: 4.1, z: -6.3, points: 30 },
+] as const;
+
+/**
+ * A marmot that is fully out: the ball a blob has to meet, `rise` above the ground at its burrow,
+ * a little wider than the animal so a near miss counts. `depth` is how far it sinks to disappear.
+ */
+export const MARMOT = { radius: 0.29, rise: 0.3, depth: 0.7 } as const;
+
 /**
  * Flat where the player stands, then a hill rising away and to the sides: a canvas tilted to face
  * them. It levels off near eye height, so the far ground stays under the sky instead of walling it.
@@ -52,6 +76,29 @@ export function groundNormal(x: number, z: number): Vec3 {
   const nz = groundHeight(x, z - e) - groundHeight(x, z + e);
   const size = Math.hypot(nx, 2 * e, nz);
   return [nx / size, (2 * e) / size, nz / size];
+}
+
+/**
+ * Share of the way from `from` to `to` at which a point first comes within `radius` of `centre`,
+ * or null if it never does. 0 when it starts inside.
+ */
+export function sphereEntry(from: Vec3, to: Vec3, centre: Vec3, radius: number): number | null {
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const dz = to[2] - from[2];
+  const ox = from[0] - centre[0];
+  const oy = from[1] - centre[1];
+  const oz = from[2] - centre[2];
+  const c = ox * ox + oy * oy + oz * oz - radius * radius;
+  if (c <= 0) return 0;
+  const a = dx * dx + dy * dy + dz * dz;
+  const b = ox * dx + oy * dy + oz * dz;
+  // Moving away, or not moving: it can only get further.
+  if (a < 1e-12 || b >= 0) return null;
+  const root = b * b - a * c;
+  if (root < 0) return null;
+  const fraction = (-b - Math.sqrt(root)) / a;
+  return fraction <= 1 ? fraction : null;
 }
 
 /** Centre of the wall's front face, its outward normal, and its up axis. */

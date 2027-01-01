@@ -278,7 +278,7 @@ if (appParam === "quest3") {
         host.api.pause(true); host.editor?.showStudio();
       });
     };
-    const enterBrowsedEditor = (): void => {
+    const enterBrowsedEditor = (onReady?: () => void): void => {
       if (nestorBlockedByLiveSession()) {
         // A composed Browse row may have crossed the async join boundary. Restore the
         // server snapshot instead of leaving that late local composition on screen.
@@ -294,6 +294,7 @@ if (appParam === "quest3") {
         const destination = new URLSearchParams(window.location.search);
         if (destination.get("view") === "source" && !destination.has("studio")) host.editor?.setExperience("complete");
         else host.editor?.showStudio();
+        onReady?.();
       });
     };
     const frameLoadedStudio = (): void => {
@@ -937,13 +938,13 @@ if (appParam === "quest3") {
           if (!result.ok) throw new Error(result.error ?? "Could not open FlightX");
           applicationOpen = false;
           returnFromApplicationStudio = true;
-          host.applyEnvironment(); enterBrowsedEditor();
-          mountArchiveWorkbench(root, host, "flightx");
-          void host.editorReady().then(editor => {
-            if (host.mode === "editor" && host.api.query({ ids: ["flight-plane-model"] }).length) {
-              if (matchMedia("(max-width: 700px)").matches) editor?.showViewport();
-              else editor?.selectEntity("flight-plane-model");
-            }
+          host.applyEnvironment();
+          enterBrowsedEditor(() => {
+            if (host.world.getClock().worldId !== "archive-flightx") return;
+            const pilot = new URLSearchParams(location.search).get("pilot");
+            mountArchiveWorkbench(root, host, "flightx", pilot === "atmel" ? "atmel" : "visit");
+            if (pilot === "atmel" || matchMedia("(max-width: 700px)").matches) host.editor?.showViewport();
+            else host.editor?.selectEntity("flight-plane-model");
           });
         }).catch((error: unknown) => showStartupError(root, error));
         return true;
@@ -1616,7 +1617,7 @@ if (appParam === "quest3") {
               { app: "ballz18", id: "archive-ballz18-ai", label: "BallZ18 · Le circuit IA", openLabel: "Rejouer avec BallAI", summary: "Le circuit Blender, la vraie cage de bille et le rival retrouvent le moteur actuel. Boucle trois tours, puis garde ton circuit dans le Studio.", meta: "8 objets d’origine · 7 points Raceline · défi actuel de 3 tours" },
               { app: "xml-worlds", id: "archive-xml-worlds", label: "MyWorld · TestWorld · StockRoom", openLabel: "Explorer les mondes XML", summary: "Explore MyWorld, sa copie, TestWorld et les cinq scènes StockRoom, puis ouvre leurs modèles, corps physiques et animations dans le Studio.", meta: "8 documents d’origine · 47 enregistrements · placements natifs" },
               { app: "ring-field", id: "archive-ring-field", label: "Anneaux · les tracés de BallZ", openLabel: "Explorer les anneaux", summary: "Compare le tracé chargé par BallZ2015 et les deux tables XML retrouvées. Cadre chaque anneau puis ouvre le tracé dans le Studio.", meta: "12 sommets OBJ · deux tables XML · positions d’origine" },
-              { app: "tracks", id: "archive-ballz-tracks", label: "BallZ · pistes et maquettes retrouvées", openLabel: "Explorer les pistes", summary: "Quatre descentes jouables sur les maquettes retrouvées. Prends les anneaux, bats ton temps ou compose ta version dans le Studio.", meta: "TVM d’origine · poses natives conservées · défis Web" },
+              { app: "tracks", id: "archive-ballz-tracks", label: "BallZ · pistes et maquettes retrouvées", openLabel: "Explorer les pistes", summary: "Neuf descentes jouables sur les maquettes retrouvées. Prends les anneaux, bats ton temps ou compose ta version dans le Studio.", meta: "TVM d’origine · poses natives conservées · défis Web" },
               { app: "playground", id: "archive-threejs-playground", label: "Three.js Playground · la scène retrouvée", openLabel: "Explorer le Playground", summary: "L’avion GLB, trois planètes, les sphères déformées et le terrain du projet d’origine. Ajuste les réglages puis ouvre ta version dans le Studio.", meta: "9 fichiers d’origine · 16 réglages · animations et sauvegarde dans le même moteur" },
               { app: "dominus", id: "archive-dominus", label: "Dominus · les modèles retrouvés", openLabel: "Explorer Dominus", summary: "Explore le port, la bibliothèque de l’éditeur et la galerie des 65 modèles. Emporte la scène dans le Studio.", meta: "Bibliothèque de 61 entrées · 49 objets sources · 10 variantes archivées" },
             ] as const).map(entry => ({ ...entry, open: () => {
@@ -1649,7 +1650,7 @@ if (appParam === "quest3") {
             },
             ...([
               { world: "maison", id: "archive-maison", label: "Maison & Cuisine", openLabel: "Visiter les deux scènes", summary: "Les volumes Blender retrouvés : deux compositions à visiter, une balade caméra et deux ambiances. La composition brute reste accessible à côté du Studio.", meta: "100 pièces d’origine · deux scènes indépendantes · visite et éclairage actuels" },
-              { world: "ballz2015-early", id: "archive-ballz2015-early", label: "BallZ2015 · le premier banc C++", openLabel: "Explorer le banc dans le Studio", summary: "La version antérieure avec les deux cubes de référence, la plaque Finish, les grandes piles, huit flyers, les cinq corps planétaires et le vol AirplaneLP.", meta: "Positions C++ · géométrie TVM · simulation et édition" },
+              { world: "ballz2015-early", id: "archive-ballz2015-early", label: "BallZ2015 · le premier banc C++", openLabel: "Ouvrir le banc dans le Studio", summary: "Pilote la bille, ramasse les anneaux et touche la plaque Finish pour boucler un tour. Explore les piles, les huit flyers, les planètes et le vol AirplaneLP.", meta: "Prototype C++ · jeu libre et édition" },
               { world: "arena", id: "archive-unity-arena", label: "Unity Arena", summary: "L’arène octogonale et son atlas peint à la main. La scène d’origine ne contenait aucun jeu ni script.", meta: "OBJ + atlas d’origine · caméra source · aucun gameplay inventé" },
               { world: "common-room", id: "archive-common-room", label: "Common Room", summary: "La coque détaillée de room.tvm et ses textures DDS diffuse et normale. Une visite adaptée au moteur actuel.", meta: "180 sommets · 250 triangles · textures sources · caméra de visite adaptée" },
               { world: "notes", id: "archive-notes", label: "Notes 3D · CubX", summary: "Le bloc spatial de 50 plaques et son ajout séquentiel. Le gestionnaire de texte n’a jamais été retrouvé.", meta: "Composition native · 50 emplacements · ajout, annulation et reprise dans le Studio" },
@@ -1919,7 +1920,7 @@ if (appParam === "quest3") {
           void import("./archive-workbench").then(({ mountArchiveWorkbench }) => {
             if (!disposeBallWorkbench && generation === ballWorkbenchGeneration &&
               host.world.getClock().worldId === id) {
-              disposeBallWorkbench = mountArchiveWorkbench(root, host, workbenchId, false);
+              disposeBallWorkbench = mountArchiveWorkbench(root, host, workbenchId, "keep");
             }
           }).catch((error: unknown) => showStartupError(root, error));
         }
@@ -1982,7 +1983,7 @@ if (appParam === "quest3") {
         liveMission: liveMission?.state() ?? null,
         application: appSurface?.state() ?? null,
         atmosphere: host.dayNightState,
-        players: host.api.query({ tag: "player" }).map((entity) => ({
+        players: host.api.query({ tag: host.api.rules.get()?.presentation?.sourceId === "ballz2015-early" ? "early-bench-player" : "player" }).map((entity) => ({
           id: entity.id,
           position: entity.position,
           velocity: entity.physics?.linearVelocity ?? null,

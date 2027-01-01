@@ -5,7 +5,7 @@ Historical archive: `../GraphysX`, revision `f4cf357`.
 
 ## BallZ descents
 
-From Archives → Pistes BallZ, choose **Découvrir les quatre descentes** or a supported model, then **Jouer**. Each [Web route](BALLZ_DESCENTS.md) has its own record. Use Studio during a run to edit a fresh start, or return to the gallery for the original study.
+From Archives → Pistes BallZ, pick any of the nine tracks and choose **Jouer**. Start with **Les terrasses** to run the full series. Each [Web route](BALLZ_DESCENTS.md) has its own record. Use Studio during a run to edit a fresh start, or return to the gallery for the original study.
 
 ## Scene3D editing and physics inspection
 
@@ -186,6 +186,11 @@ newly decoded binary-X models that the older gallery snapshot marked unsupported
 Source presence, porting, browser qualification and deployment remain separate evidence.
 
 ### ObjectLibrary
+
+**Studio → Fichier → Exporter les positions XML** écrit les 61 pivots dans
+la grille originale. **Relire les positions XML** applique une modification
+annulable à la grille, y compris aux emplacements vides. La galerie
+d’inspection de 65 modèles reste indépendante. [Transfert des positions](XML_WORLDS_REVIVAL.md#enregistrer-les-positions-dune-composition)
 
 `scripts/vendor-object-library.mjs --archive=PATH --check` reads the pinned
 `Archive/bckup/BallZ2015.bckup/Media/ObjectLibrary.xml` action table and compares

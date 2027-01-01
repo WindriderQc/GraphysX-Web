@@ -5,6 +5,53 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Pistes BallZ · neuf descentes jouables · 1er janvier 2027
+
+**Archives → Pistes BallZ** propose un départ direct sur chaque maquette.
+**Voir le départ de la série** sélectionne les terrasses. Après la combe,
+les marches et le slalom viennent la flèche, le tunnel, le puits, les
+lacets et les passerelles. Les [neuf défis Web](BALLZ_DESCENTS.md)
+gardent chacun leur chrono et leur record. Les vues d’origine et le
+banc physique RacinX restent disponibles séparément.
+
+## Mondes XML et ObjectLibrary · 31 décembre 2026
+
+Le Studio reprend le relevé des positions de `SceneBuilder.cpp`. Les
+19 enregistrements de MyWorld, MyWorld Copy et TestWorld et les 61 de la
+grille ObjectLibrary peuvent être exportés et relus dans leurs formats.
+Chaque transfert est annulable. Les trois lignes Bushx1 conservent leurs
+positions indépendantes. Les deux modèles de bâtiment et bush1.X restent
+à retrouver. [Commandes et sources](XML_WORLDS_REVIVAL.md)
+
+## FlightX · départ depuis CubX du 30 décembre 2026
+
+Le soleil de l’accueil Atmel ouvre directement le vol du biplan dans le
+Studio. La [poursuite Atmel](FLIGHTX_REVIVAL.md) reprend la position et la
+cible relatives à l’avion. Le suivi est instantané sur le Web et le recul
+augmente en portrait. Les tracés de course C++ et la temporisation native
+de la caméra restent à confirmer.
+
+## CubX · accueil Atmel du 30 décembre 2026
+
+**L’accueil complet** relie le cube SYSTEM aux trois émetteurs
+d’Explosion1.TVP au soleil. **Bloc-notes** donne accès aux 50 plaques en
+marbre et au bouton 3D. Les plaques et les émetteurs passent au Studio.
+La rotation d’attente suit les trois axes du C++ à 20°/s. La caméra
+d’inactivité conserve son adaptation Web. [Sources, contrôles et limites](CUBX_ATMEL.md#system-et-bloc-notes).
+
+## BallZ2015 · premier banc jouable du 30 décembre 2026
+
+**Archives → BallZ2015 · le premier banc C++ → Tester le jeu** ouvre la
+session libre. Chaque anneau ramassé marque un point. La plaque Finish
+compte les tours et renvoie la bille au départ en conservant le score.
+Les anneaux ajoutés dans le Studio entrent dans le jeu au prochain départ.
+Les essais Anneau, Glissière, Finish et Bois permettent de reproduire les
+contacts. Le cube TestKinematic, le trajet blanc de l’avion et le cycle
+ClearNight / SkyX de 43,2 s sont visibles dans le Studio. Le premier
+constructeur charge Anneaux.xml et la sauvegarde suivante utilise
+Suzanne1.obj. Le tour continu de contrôle utilise un anneau et une plaque
+replacés sur une copie de travail. [Sources, commandes et adaptations](BALLZ2015_EARLY_REVIVAL.md#jeu-libre).
+
 ## Bibliothèque ObjectLibrary et banc BallZ2015 du 23 décembre 2026
 
 **Archives → Dominus → Bibliothèque** affiche 49 objets sources sur les
@@ -27,10 +74,6 @@ L’atelier orbital Scene3D et les deux Suzanne utilisent la même dérivation
 alpha des nuages StockRoom que Voie Lactée et le premier banc BallZ2015.
 Leurs planètes restent aux poses statiques du constructeur Scene3D.
 [Atelier](SCENE3D_EDITOR.md).
-
-## BallZ · quatre descentes jouables · 2026-12-23
-
-Depuis **Archives → Pistes BallZ → Découvrir les quatre descentes**, enchaîne les terrasses, la combe, les marches et le slalom. Les [défis Web](BALLZ_DESCENTS.md) reprennent les quatre maquettes #37 à #40. Les anneaux, le chrono, les records et les départs sont des adaptations. La galerie conserve ses vues et ses assemblages historiques.
 
 ## Les assemblages Slide 1A et RacinX
 

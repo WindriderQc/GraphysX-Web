@@ -32,7 +32,7 @@ import {
   type Scene,
   type ShaderMaterial,
 } from "three";
-import { FORK, POTS, POT_RADIUS, TARGETS, TARGET_RADIUS, WALL, groundHeight, wallFrame } from "./field";
+import { FORK, GONG, POTS, POT_RADIUS, TARGETS, TARGET_RADIUS, WALL, groundHeight, wallFrame } from "./field";
 import { MOON, PALETTE, TIME, blobMaterial, glowTexture, haloMaterial, potMaterial, skyMaterial } from "./shaders";
 
 export interface Pot {
@@ -62,9 +62,14 @@ export interface World {
   readonly station: Group;
   readonly pots: Pot[];
   readonly targets: Target[];
+  /** The disc that starts a round when slime lands on it, and the light that says so. */
+  readonly gong: Target;
+  readonly gongHalo: Sprite;
   /** Height of the slime in the pots, metres above the floor. */
   stationHeight: number;
   setStationHeight(height: number): void;
+  /** Lower every disc and the gong into the hill (1) or stand them back up (0): a round clears the field. */
+  tuck(share: number): void;
   update(dt: number): void;
 }
 
@@ -177,9 +182,34 @@ function bullseye(): CanvasTexture {
   return texture;
 }
 
-function target(spec: (typeof TARGETS)[number], face: CanvasTexture): { root: Group; target: Target; step(dt: number): void } {
+/** The gong's face: hammered bronze with a sun in the middle. The same from every side, as a disc's cap may be mirrored. */
+function sun(): CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const context = canvas.getContext("2d")!;
+  for (const [radius, fill] of [[64, "#5b3b14"], [59, "#d7a23f"], [46, "#a06c1c"], [42, "#e6bb58"]] as const) {
+    context.fillStyle = fill;
+    context.beginPath();
+    context.arc(64, 64, radius, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.fillStyle = "#6b4512";
+  context.beginPath();
+  for (let point = 0; point < 16; point++) {
+    const reach = point % 2 ? 11 : 27;
+    const angle = (point / 16) * Math.PI * 2;
+    context.lineTo(64 + Math.cos(angle) * reach, 64 + Math.sin(angle) * reach);
+  }
+  context.fill();
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
+
+function target(spec: { readonly x: number; readonly z: number; readonly post: number }, face: CanvasTexture): { root: Group; target: Target; tuck(share: number): void; step(dt: number): void } {
   const root = new Group();
-  root.position.set(spec.x, groundHeight(spec.x, spec.z), spec.z);
+  const foot = groundHeight(spec.x, spec.z);
+  root.position.set(spec.x, foot, spec.z);
   root.rotation.y = Math.atan2(-spec.x, -spec.z);
   const pivot = new Group();
   const wood = new MeshLambertMaterial({ color: "#4a3a34" });
@@ -210,6 +240,10 @@ function target(spec: (typeof TARGETS)[number], face: CanvasTexture): { root: Gr
   return {
     root,
     target: state,
+    tuck(share) {
+      root.position.y = foot - share * (spec.post + TARGET_RADIUS + 0.2);
+      root.visible = share < 0.999;
+    },
     step(dt) {
       swing.x += (-60 * tilt.x - 2.2 * swing.x) * dt;
       swing.y += (-60 * tilt.y - 2.2 * swing.y) * dt;
@@ -347,6 +381,12 @@ export function buildWorld(scene: Scene): World {
 
   const face = bullseye();
   const built = TARGETS.map((spec) => target(spec, face));
+  const gong = target(GONG, sun());
+  const gongHalo = new Sprite(haloMaterial(PALETTE[3], 0.4));
+  gongHalo.position.set(0, GONG.post, 0.04);
+  gongHalo.scale.setScalar(1.5);
+  gong.target.pivot.add(gongHalo);
+  built.push(gong);
   for (const { root } of built) scene.add(root);
 
   const station = new Group();
@@ -374,11 +414,16 @@ export function buildWorld(scene: Scene): World {
   const world: World = {
     station,
     pots: pots.map(({ pot: made }) => made),
-    targets: built.map(({ target: made }) => made),
+    targets: built.slice(0, TARGETS.length).map(({ target: made }) => made),
+    gong: gong.target,
+    gongHalo,
     stationHeight: 0.98,
     setStationHeight(height) {
       world.stationHeight = height;
       station.position.y = height;
+    },
+    tuck(share) {
+      for (const one of built) one.tuck(share);
     },
     update(dt) {
       for (const { step } of built) step(dt);

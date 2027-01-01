@@ -4,6 +4,8 @@ import type { AgentWorldDefinition, AgentWorldEntityDefinition, GraphysXAgentWor
 export const FLIGHTX_SOURCE = source;
 export const FLIGHTX_START: [number, number, number] = [0, source.presentation.liftY, 0];
 const scale = source.presentation.worldScale;
+const [chaseX, chaseY, chaseZ] = source.sourceCamera.offset;
+export const FLIGHTX_CHASE = [chaseX * scale, chaseY * scale, -chaseZ * scale] as const;
 // TV3DMoteur selects degrees. FlightXScene passes factor * PI / 180 * elapsed milliseconds.
 const degreesPerSecond = Math.PI / 180 * 1000;
 

@@ -25,7 +25,8 @@ import {
 import arduinoMedia from "./content/arduino-native.json";
 import { arduinoProfile } from "./arduino-profiles";
 import { arduinoRecordLabel, refreshArduinoRecord } from "./arduino-records";
-import { mountNativeBallMouseDrive } from "./native-ball-mouse-drive";
+import { advanceNativeBallThrottle, mountNativeBallMouseDrive } from "./native-ball-mouse-drive";
+import { BALLZ2015_LIFT } from "./ballz2015-slider";
 import { createScene3dProjectiles, isScene3dSuzanne, playScene3dSoundtrack, type Scene3dRaceActions } from "./scene3d-gameplay-extras";
 
 /**
@@ -50,6 +51,8 @@ import { createScene3dProjectiles, isScene3dSuzanne, playScene3dSoundtrack, type
 export type BallzPlayOptions = {
   onRestart?: () => boolean;
   onCameraToggle?: () => void;
+  stageBench?: (entityId: string) => void;
+  daylight?: () => number | undefined;
   isFreeCamera?: () => boolean;
   onStudio?: () => void;
   raceActions?: () => Scene3dRaceActions | undefined;
@@ -122,7 +125,8 @@ export function mountBallzPlay(
     container.addEventListener("pointermove", updateProjectileAim);
     container.addEventListener("pointerdown", updateProjectileAim, true);
   }
-  const useNativeMouseDrive = Boolean((recordProfile || scene3d) && ball.steering?.driveMode === "torque");
+  const earlyBench = rules?.presentation?.sourceId === "ballz2015-early";
+  const useNativeMouseDrive = Boolean((recordProfile || scene3d || earlyBench) && ball.steering?.driveMode === "torque");
   let sourceCountdownActive = Boolean(rules?.presentation?.countdown);
   const worldId = api.state()?.world.id ?? "";
   const recordId = raceRecordIdForWorld(worldId);
@@ -198,12 +202,13 @@ export function mountBallzPlay(
   actions.className = "gx-bz-hud-actions";
   const controlSelect = document.createElement("select");
   controlSelect.className = "gx-bz-control-mode";
-  controlSelect.setAttribute("aria-label", "Preferred play controls");
-  controlSelect.title = "Preferred play controls (all connected inputs remain available)";
+  controlSelect.setAttribute("aria-label", earlyBench ? "Commandes préférées" : "Preferred play controls");
+  controlSelect.title = earlyBench ? "Commandes préférées" : "Preferred play controls (all connected inputs remain available)";
+  const benchControls = { auto: "Auto", keyboard: "Clavier et souris", touch: "Tactile", gamepad: "Manette" };
   for (const [value, label] of [["auto", "Controls: Auto"], ["keyboard", "Keyboard + mouse"], ["touch", "Touch controls"], ["gamepad", "Gamepad"]] as const) {
     const option = document.createElement("option");
     option.value = value;
-    option.textContent = label;
+    option.textContent = earlyBench ? benchControls[value] : label;
     controlSelect.append(option);
   }
   controlSelect.value = controlMode;
@@ -227,6 +232,12 @@ export function mountBallzPlay(
             ? "← → aim · ↑ roll · ↓ brake · space jump"
             : "arrow keys to roll";
     const run = rules?.presentation ? api.rules.status() : null;
+    if (earlyBench) {
+      hint.textContent = options.isFreeCamera?.()
+        ? "Caméra libre · Flèches pour rouler · Espace pour sauter · C pour suivre la bille"
+        : "Flèches ou clic maintenu · Espace sur le bois ou la glissière · Manette A accélérer, B sauter, X caméra";
+      return;
+    }
     if (descent) {
       hint.textContent = "Défi Web · anneaux puis porte turquoise · ↑ avancer · ↓ freiner · ← → diriger · espace sauter";
       return;
@@ -252,11 +263,15 @@ export function mountBallzPlay(
   const fullscreenButton = document.createElement("button");
   fullscreenButton.type = "button";
   fullscreenButton.className = "gx-bz-action gx-bz-fullscreen";
-  fullscreenButton.textContent = "⛶ Fullscreen";
-  const syncFullscreen = (): void => { fullscreenButton.textContent = document.fullscreenElement ? "⛶ Window" : "⛶ Fullscreen"; };
+  const syncFullscreen = (): void => {
+    fullscreenButton.textContent = document.fullscreenElement
+      ? (earlyBench ? "Fenêtre" : "⛶ Window")
+      : (earlyBench ? "Plein écran" : "⛶ Fullscreen");
+  };
+  syncFullscreen();
   fullscreenButton.addEventListener("click", () => {
     if (document.fullscreenElement) void document.exitFullscreen();
-    else void container.requestFullscreen().catch(() => { hint.textContent = "Fullscreen is unavailable in this browser"; });
+    else void container.requestFullscreen().catch(() => { hint.textContent = earlyBench ? "Plein écran indisponible" : "Fullscreen is unavailable in this browser"; });
   });
   document.addEventListener("fullscreenchange", syncFullscreen);
   actions.append(controlSelect, pauseButton, fullscreenButton);
@@ -289,6 +304,35 @@ export function mountBallzPlay(
   }
   if (rules?.presentation) {
     hud.classList.add("gx-bz-source-hud");
+    if (earlyBench && options.stageBench) {
+      const again = document.createElement("button");
+      again.type = "button";
+      again.className = "gx-bz-action";
+      again.textContent = "Rejouer";
+      again.onclick = () => restart();
+      actions.append(again);
+      const trials = [["Essai anneau", "ring"], ["Essai glissière", BALLZ2015_LIFT], ["Essai Finish", "early-finish"], ["Essai bois", "early-flyer-0"]];
+      for (const [label, target] of trials) {
+        if (target === BALLZ2015_LIFT && !api.query({ ids: [target] }).length) continue;
+        const test = document.createElement("button");
+        test.type = "button";
+        test.className = "gx-bz-action";
+        test.dataset.gxBenchStage = target;
+        test.textContent = label;
+        test.onclick = () => {
+          const id = target === "ring"
+            ? api.query({ tag: "early-collectible" }).filter(ring => ring.visible)
+              .sort((a, b) => a.id.localeCompare(b.id, "fr", { numeric: true }))[0]?.id
+            : target;
+          if (!id) { hint.textContent = "Tous les anneaux sont ramassés. Relance la partie pour les retrouver."; return; }
+          resetMouseDrive();
+          options.stageBench?.(id);
+          lastSpeedSample = null;
+          updateHint();
+        };
+        actions.append(test);
+      }
+    }
     if (options.onStudio) {
       const studio = document.createElement("button"); studio.type = "button"; studio.className = "gx-bz-action"; studio.dataset.gxSourceStudio = ""; studio.textContent = "Studio";
       studio.onclick = () => { try { keepPresentationPoses(api); options.onStudio?.(); } catch (error) { hint.textContent = String(error); } }; actions.append(studio);
@@ -336,7 +380,7 @@ export function mountBallzPlay(
   } else if (ringTokens) hud.insertBefore(ringTokens, hint);
   // Play is a place you can leave. Without this the only way out of a game is a page reload,
   // which is the sort of dead end that makes a mode feel like a trap rather than a surface.
-  if (onExit) {
+  if (onExit && !(earlyBench && options.onStudio)) {
     const exit = document.createElement("button");
     exit.type = "button";
     exit.className = "gx-bz-exit";
@@ -355,10 +399,20 @@ export function mountBallzPlay(
     }
     if (descent) {
       const found = run.collected.length, total = run.collectibleTarget;
-      const turn = rules?.presentation?.sourceId === "descent-level-steps" && found === 2;
-      status.textContent = (found === total ? "Porte ouverte" : found + " / " + total + " anneaux") + " · " + formatClock(run.elapsedSeconds);
-      if (turn) hint.textContent = "Tourne à droite au prochain palier pour rejoindre les marches du bas.";
-      else updateHint();
+      const track = rules?.presentation?.sourceId;
+      const pit = track === "descent-slide1-stockroom-revision";
+      const target = pit ? "Puits ouvert" : "Porte ouverte";
+      status.textContent = (found === total ? target : found + " / " + total + " anneaux") + " · " + formatClock(run.elapsedSeconds);
+      if (pit) {
+        hint.textContent = found < 2 ? "Défi Web · descends la rampe puis vire à gauche sur le plateau."
+          : found < total ? "Vise le dernier anneau à gauche." : "Fais tomber la bille dans le puits turquoise.";
+      } else if (track === "descent-slide1a-legacy-active" && found > 0) {
+        hint.textContent = found === 1 ? "Suis la courbe à droite dans la gouttière." : "Encore à droite, vers la sortie.";
+      } else if (track === "descent-level1-ballz2015" && found === 2) {
+        hint.textContent = "Tourne à droite dans la pente vers la dernière passerelle.";
+      } else if (track === "descent-level-steps" && found === 2) {
+        hint.textContent = "Tourne à droite au prochain palier pour rejoindre les marches du bas.";
+      } else updateHint();
       return;
     }
     if (rules?.presentation?.hud) {
@@ -387,6 +441,8 @@ export function mountBallzPlay(
       if (position) lastSpeedSample = { at: run.elapsedSeconds, position };
       const record = recordProfile && arduinoRecordLabel(recordProfile);
       status.textContent = presentationHud(rules.presentation, sourceCountdownActive ? { ...run, elapsedSeconds: 0 } : run, speed, record).join("  ·  ");
+      const alpha = earlyBench ? options.daylight?.() : undefined;
+      if (alpha !== undefined) status.append("  ·  Alpha : " + alpha.toFixed(2));
       if (run.rescue?.active) status.append("  ·  Avion de secours en approche");
       updateHint();
       return;
@@ -430,7 +486,7 @@ export function mountBallzPlay(
     const playChrome = [hud, ...container.querySelectorAll<HTMLElement>(".gx-bz-touch")];
     for (const element of playChrome) element.inert = paused;
     pauseOverlay.hidden = !paused;
-    pauseButton.textContent = paused ? "▶ Resume" : "Ⅱ Pause";
+    pauseButton.textContent = paused ? (earlyBench ? "▶ Reprendre" : "▶ Resume") : "Ⅱ Pause";
     if (paused) {
       queueMicrotask(() => pauseOverlay.querySelector<HTMLButtonElement>('[data-gx-pause-action="resume"]')?.focus());
     } else {
@@ -452,21 +508,21 @@ export function mountBallzPlay(
     overlay.hidden = true;
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-label", "Game paused");
+    overlay.setAttribute("aria-label", earlyBench ? "Partie en pause" : "Game paused");
     const panel = document.createElement("div");
     panel.className = "gx-bz-pause-panel";
     const title = document.createElement("strong");
-    title.textContent = "Paused";
+    title.textContent = earlyBench ? "Pause" : "Paused";
     const subtitle = document.createElement("span");
-    subtitle.textContent = "The simulation and race clock are stopped.";
+    subtitle.textContent = earlyBench ? "La simulation et le chrono sont arrêtés." : "The simulation and race clock are stopped.";
     const resume = document.createElement("button");
     resume.type = "button";
-    resume.textContent = "▶ Resume";
+    resume.textContent = earlyBench ? "▶ Reprendre" : "▶ Resume";
     resume.dataset.gxPauseAction = "resume";
     resume.addEventListener("click", () => setMenuPaused(false));
     const again = document.createElement("button");
     again.type = "button";
-    again.textContent = "↻ Restart course";
+    again.textContent = earlyBench ? "↻ Rejouer" : "↻ Restart course";
     again.dataset.gxPauseAction = "restart";
     // The menu is constructed before `restart` is initialised; defer the lookup to the click.
     again.addEventListener("click", () => restart());
@@ -474,9 +530,9 @@ export function mountBallzPlay(
     if (onExit) {
       const exit = document.createElement("button");
       exit.type = "button";
-      exit.textContent = exitLabel;
+      exit.textContent = earlyBench ? "← Studio" : exitLabel;
       exit.dataset.gxPauseAction = "exit";
-      exit.addEventListener("click", onExit);
+      exit.addEventListener("click", earlyBench && options.onStudio ? () => { keepPresentationPoses(api); options.onStudio?.(); } : onExit);
       panel.append(exit);
     }
     overlay.append(panel);
@@ -497,6 +553,11 @@ export function mountBallzPlay(
   }
   pauseButton.addEventListener("click", () => setMenuPaused(!menuPaused));
   const onPauseKey = (event: KeyboardEvent): void => {
+    if (earlyBench && event.code === "KeyF" && !event.repeat && !isFormField(event.target)) {
+      fullscreenButton.click();
+      return;
+    }
+    if (earlyBench && event.key === "Escape" && document.fullscreenElement) return;
     if (event.key !== "Escape" || isFormField(event.target)) return;
     event.preventDefault();
     setMenuPaused(!menuPaused);
@@ -589,7 +650,7 @@ export function mountBallzPlay(
     window.removeEventListener("keydown", onCameraKey);
     window.removeEventListener("keydown", onShootKey);
     document.removeEventListener("fullscreenchange", syncFullscreen);
-    if (menuPaused) api.pause(false);
+    if (menuPaused && !earlyBench) api.pause(false);
     ghostSession?.dispose();
     hud.remove();
     ringDisplay?.remove();
@@ -866,9 +927,10 @@ function mountSteerControls(
     return (Math.atan2(dx, -dz) * 180) / Math.PI;
   };
   const { screenToGround, subscribeInputFrame } = options;
+  const earlyBench = api.rules.get()?.presentation?.sourceId === "ballz2015-early";
   if (useNativeMouseDrive && screenToGround && subscribeInputFrame) {
     sourceMouse = mountNativeBallMouseDrive(api, ballId, container, {
-      groundAt: (x, y) => screenToGround(x, y, 0),
+      groundAt: (x, y) => screenToGround(x, y, earlyBench ? api.query({ ids: [ballId] })[0]?.position[1] : 0),
       headingToward,
       axes: axisInputs, blocked: () => isWon() || Boolean(options.isFreeCamera?.()), subscribeFrame: subscribeInputFrame,
     });
@@ -922,13 +984,32 @@ function mountSteerControls(
     },
   });
   let gamepadJumpHeld = false;
+  let gamepadCameraHeld = false;
+  let gamepadThrottle = 0;
   let gamepadActive = false;
   const deadzone = (value: number): number => Math.abs(value) < 0.18 ? 0 : Math.max(-1, Math.min(1, value));
   const gamepadPoll = window.setInterval(() => {
     const pad = navigator.getGamepads?.().find((candidate) => candidate?.connected) ?? null;
     const turn = pad ? deadzone((pad.axes[0] ?? 0) + (pad.buttons[15]?.pressed ? 1 : 0) - (pad.buttons[14]?.pressed ? 1 : 0)) : 0;
     const thrust = pad ? deadzone(-(pad.axes[1] ?? 0) + (pad.buttons[12]?.pressed ? 1 : 0) - (pad.buttons[13]?.pressed ? 1 : 0)) : 0;
-    const jump = !!pad?.buttons[0]?.pressed;
+    const jump = !!pad?.buttons[earlyBench ? 1 : 0]?.pressed;
+    if (earlyBench && pad) {
+      const camera = !!pad.buttons[2]?.pressed;
+      if (camera && !gamepadCameraHeld && !isWon()) options.onCameraToggle?.();
+      gamepadCameraHeld = camera;
+      const previous = gamepadThrottle;
+      gamepadThrottle = advanceNativeBallThrottle(previous, !!pad.buttons[0]?.pressed && !isWon(), .05);
+      if (!isWon() && !sourceMouse?.active() && (gamepadThrottle || previous || turn || thrust)) {
+        const heading = turn || thrust ? Math.atan2(turn, thrust) * 180 / Math.PI : undefined;
+        api.steerLive(ballId, { headingDegrees: heading, thrust: gamepadThrottle, turn: 0 });
+      }
+      if (jump && !gamepadJumpHeld && !isWon()) api.steer(ballId, { jump: 1 });
+      gamepadJumpHeld = jump;
+      gamepadActive = true;
+      return;
+    }
+    gamepadCameraHeld = false;
+    gamepadThrottle = 0;
     if (turn !== gamepadTurn || thrust !== gamepadThrust || gamepadActive !== !!pad) {
       gamepadTurn = turn;
       gamepadThrust = thrust;

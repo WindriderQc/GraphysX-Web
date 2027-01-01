@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
 import {launchSmokeBrowser,applySmokeTimeout} from './smoke-harness.mjs';
@@ -151,6 +151,18 @@ export async function runRevivalSmoke(mode){
    }
    await shot(page,'dominus-archived-variants');
    const expected=await sceneDocument(page),saved=await saveAndReopen(page,'Dominus retrouvé',expected);await shot(page,'dominus-studio-reopened');
+   for(const pivot of ['archechinois','spacecontroltower']){
+    await page.locator('[data-studio-entity="dominus-source-'+pivot+'"]').click();
+    await page.getByLabel('Position Z',{exact:true}).waitFor();
+   }
+   await page.locator('.gx-studio-file summary').click();
+   const exportPending=page.waitForEvent('download');
+   await page.click('[data-studio-action="xml-positions-export"]');
+   const xml=await exportPending;
+   assert.equal(xml.suggestedFilename(),'object-library-positions.xml');
+   const xmlPath=path.join(output,xml.suggestedFilename());
+   await xml.saveAs(xmlPath);
+   assert.equal((await readFile(xmlPath,'utf8')).match(/<Object3D>/g).length,61);
    assert.equal((await sceneDocument(page)).entities.find(e=>e.id==='dominus-source-port_crateshed-model').label,'My recovered shed');receipts.push({nativePlacementBounds:bounds.length,modelCount:65,libraryEntries:61,sourceObjects:49,variants:10,unresolvedExact:12,empty:2,binaryModels:2,viewUndoRedo:true,saved});await context.close();
    for(const viewport of [{width:320,height:740},{width:844,height:390}]){
     const {page,context}=await open(viewport,'reduce');await page.goto(new URL('?app=dominus&view=models&intro=0',base).href);await ready(page);await layout(page);

@@ -14,6 +14,36 @@ Suzanne1, Suzanne2, Suzanne1bkp et l'atelier Suzanne1 V1_0 dans le Studio avec
 leurs fichiers XML originaux, les maillages X résolus et le cycle BonedGate.
 [Détails des six documents](STOCKROOM_SCENES_REVIVAL.md).
 
+## Enregistrer les positions d’une composition
+
+Choisis **MyWorld**, **MyWorld Copy** ou **TestWorld** et ouvre le Studio.
+Dans **Fichier → Exporter les positions XML**, le Studio écrit la composition
+sélectionnée avec les coordonnées actuelles de ses pivots. Dans **Dominus**,
+la même commande exporte les 61 entrées d’ObjectLibrary, y compris les pivots
+masqués et ceux qui attendent encore un modèle. En mode complet, utilise
+**Legacy XML** pour l’export et la commande **Relire les positions XML**.
+
+**Fichier → Relire les positions XML** applique les positions de la même
+composition en une seule opération annulable. L’original et les fichiers
+exportés sont acceptés. Le fichier doit conserver la table, la structure,
+l’ordre et les autres champs du document de référence. Les changements de
+ligne Windows et Unix sont acceptés. Les valeurs doivent être finies et
+comprises entre −10 000 et 10 000. Un autre document, un pivot retiré ou un
+fichier modifié hors des positions interrompt le transfert avant toute édition.
+
+Les coordonnées Z sont réfléchies dans les deux sens. Les trois lignes
+`Bushx1` sont identifiées par leur index. Le fichier conserve les chemins,
+la table Actions, les types, les textures, les masses et les liens d’origine.
+Pour sauvegarder les nouveaux objets, les matières, la rotation ou l’échelle,
+utilise **Enregistrer** ou l’export JSON. **XML d’origine** dans la visite
+donne toujours les octets archivés.
+
+`Archive/bckup/BallZ2015.bckup/MainForm.h` relie les boutons de lecture et
+d’écriture à `CSceneBuilder`. Dans `SceneBuilder.cpp`, `Serialize` actualise
+les trois coordonnées de chaque `Pos` avant d’écrire le document. Le Web
+reprend cette opération en conservant la table propre à chaque fichier.
+L’importateur vérifie les deux formats de coordonnées et la copie d’ObjectLibrary.
+
 ## Ce qui vient des sources
 
 Les trois fichiers proviennent de `GraphysX/Archive/bckup/BallZ2015.bckup/Media/`.
@@ -81,7 +111,11 @@ sont conservés. Une composition récupérée ne suffit pas à établir un petit
 
 ## Recherches encore ouvertes
 
-`ArcheChinois.TVM` et `bush1.X` restent à retrouver dans les racines parcourues.
+`ArcheChinois.TVM`, `SpaceControlTower.TVM` et `bush1.X` restent à retrouver.
+La passe du 31 décembre a vérifié les noms dans GraphysX, le Datalake,
+les sauvegardes accessibles et les références de code. `Arches.fbx` est lié
+au prefab `Environment` d’un autre projet Unity. Les quatre fichiers
+`bush_01.x` à `bush_04.x` proviennent de Dominus.
 `ObjectLibrary.xml` donne `Bushx1` comme cible de `Bushx1_1` et `Bushx1_2`.
 Dans `Archive/bckup/3DScenes.cpp`, le même `bush1.X` est chargé à l’échelle 0,1
 et dupliqué, notamment à (2, 0, 4) et (4, 0, 0). Ces deux poses sont celles des

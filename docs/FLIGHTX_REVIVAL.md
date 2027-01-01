@@ -5,9 +5,26 @@ ordinary Studio, with keyboard/touch controls, Save, Export, undo and the shared
 **Archives → FlightX · l’avion retrouvé**, or `?app=flightx`, now opens the
 [four modern training forms](FLIGHTX_MODES.md), with a separate source comparison link.
 
+## Atmel flight
+
+Click the sun or **Soleil · FlightX** in the complete CubX welcome or open
+`?app=flightx&view=source&pilot=atmel`. This starts the original plane and pipe
+in Studio with the inspection rings hidden. **Poursuite Atmel** toggles the
+chase camera. **Vue de visite** frees the camera for editing. W/S, arrows,
+Space and R use the existing source pilot controls.
+
+Atmel `Area.cpp` lines 162–174 and 249–254 link `pSoleil` to `FLIGHTX_MODE`.
+The SDK's `CTVCamera.h` identifies the end position and aim as mesh-relative.
+The source offset (0,250,−800) becomes (0,2.5,8) with the world scale and Z
+reflection. The camera looks at the plane origin. Narrow viewports increase
+the distance along that same line. Web follows the pose directly. TV3D's
+progressive speed of 1000 and its runtime smoothing remain unmeasured.
+The camera selection is transient. Save and Export keep the scene and the
+authored visibility of its markers.
+
 ## Recovered
 
-The read-only importer records **28 source hashes**: all twelve surviving
+The read-only importer records **30 source hashes**: the host and camera header, all twelve surviving
 `FlightXScene.cpp/.h` copies, the 2011 scale constructor, SDK mesh header, original
 textures and byte-identical release model copies.
 

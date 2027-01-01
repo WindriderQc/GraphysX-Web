@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { Euler, Matrix4, Quaternion, Vector3 } from "three";
 import { importBrowserModule } from "./support/import-browser-module.mjs";
 import { productAssetManifest } from "../scripts/product-assets.mjs";
+import { validateStoredSceneDefinition } from "../server/scene-commands.mjs";
 const { atmelIdleOrbit, ATMEL_IDLE_SECONDS, buildCubxAtmel, atmelSequence, atmelState, atmelStudioPose, atmelClock, updateAtmelClock, atmelPanelCommands, atmelAutomatic, ATMEL_INDICATOR_SLOT, ATMEL_MACHINE } = await importBrowserModule(new URL("../src/cubx-atmel-scene.ts", import.meta.url));
 const { sampleKeyframeTrack } = await importBrowserModule(new URL("../src/agent-world-motion.ts", import.meta.url));
 const data = JSON.parse(readFileSync(new URL("../public/assets/ports/archive-cubx-atmel.json", import.meta.url)));
@@ -128,6 +129,22 @@ test("eight complete cycles keep exactly one visible rig at switches, including 
 
 test("waiting rotates the complete closed machine and aligns from its actual pose before selecting", () => {
   const document = buildCubxAtmel(data), waiting = commandsOn(document, atmelSequence(data, document, "saver", 1, 0));
+  // TV3D65.dll, degree mode, probe-flightx-tv3d.exe atmel. Reflect the basis once.
+  for (const [angle, x, y, z, w] of [
+    [20, .1981076, .138716429, .138716429, .960348248],
+    [45, .461939752, .1913417, .1913417, .844623148],
+    [90, .70710665, -2.98023224e-8, -2.98023224e-8, .70710665],
+    [120, .5915063, -.1584937, -.1584937, .7745191],
+    [180, -4.37113847e-8, 4.37113847e-8, 4.37113847e-8, 1],
+    [240, -.1584936, .591506362, .591506362, .524518847],
+    [270, 0, .7071067, .7071067, 5.96046448e-8],
+    [360, -8.74227837e-8, -8.74227837e-8, -8.74227837e-8, -1],
+  ]) {
+    const expected = new Quaternion(-x, -y, z, w).normalize();
+    const actual = new Quaternion();
+    poses(waiting, angle / 20).get(ATMEL_MACHINE).matrix.decompose(new Vector3(), actual, new Vector3());
+    assert.ok(actual.angleTo(expected) < .0005, `rotation at ${angle}° per axis`);
+  }
   const begin = poses(waiting, 0), later = poses(waiting, 1.7);
   const native = data.clicks.map(m => new Vector3(...m.bounds.min.map((v, i) => (v + m.bounds.max[i]) / 2 * (i === 2 ? -1 : 1))));
   const a = native.map(v => v.clone().applyMatrix4(begin.get(ATMEL_MACHINE).matrix)), b = native.map(v => v.clone().applyMatrix4(later.get(ATMEL_MACHINE).matrix));
@@ -139,6 +156,24 @@ test("waiting rotates the complete closed machine and aligns from its actual pos
   assert.equal(atmelState(aligned, 1.7).phase, "aligning");
   assert.ok(matrixError(poses(aligned, 1.7).get(ATMEL_MACHINE).matrix, later.get(ATMEL_MACHINE).matrix) < 1e-8, "alignment must not snap to the default pose");
   assert.equal(atmelState(aligned, 1.7 + .45).phase, "rotating");
+});
+
+test("the Atmel welcome keeps all fifty plates and the three compiled emitters at source scale", () => {
+  const scene = buildCubxAtmel(data);
+  const ids = new Set(["atmel-main", "atmel-sun", "atmel-notes", "atmel-explosion"]);
+  validateStoredSceneDefinition({ ...scene, entities: scene.entities.filter(entity => ids.has(entity.id) || ids.has(entity.parentId) && entity.type !== "model" && entity.id !== ATMEL_MACHINE) });
+  const world = poses(scene, 0);
+  const origin = id => new Vector3().setFromMatrixPosition(world.get(id).matrix);
+  assert.ok(origin("note-add-0").distanceTo(new Vector3(0, -7.5, 0)) < 1e-8);
+  assert.ok(origin("note-plate-49").distanceTo(new Vector3(9, 1.5, -5.4)) < 1e-8);
+  assert.equal(scene.entities.filter(entity => entity.tags?.includes("note-plate")).length, 50);
+  assert.equal(scene.entities.filter(entity => entity.tags?.includes("note-add") && entity.visible).length, 1);
+  const effects = scene.entities.filter(entity => entity.tags?.includes("atmel-system-effect"));
+  assert.deepEqual(effects.map(entity => entity.emitter.preset), [0, 1, 2].map(id => "tv3d-compiled-explosion1-" + id));
+  for (const emitter of effects) {
+    assert.equal(emitter.emitter.enabled, false);
+    assert.ok(origin(emitter.id).distanceTo(origin("atmel-sun")) < 1e-8);
+  }
 });
 
 test("the Atmel idle camera uses the six source delays and follows the machine pivot", () => {
