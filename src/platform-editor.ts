@@ -738,7 +738,11 @@ export class PlatformEditor {
   private focusSelection(): void {
     const object = this.selectedObject;
     if (!object) return;
-    this.focusBounds(new Box3().setFromObject(object));
+    const bounds = new Box3().setFromObject(object);
+    if (bounds.isEmpty() && this.selectedId && this.deps.api.query({ ids: [this.selectedId] })[0]?.tags.includes("library:missing")) {
+      bounds.expandByPoint(object.getWorldPosition(new Vector3()));
+    }
+    this.focusBounds(bounds);
   }
 
   /** Frame authored subjects, retaining the environment as an unchanged backdrop. */

@@ -18,3 +18,5 @@
 @media(max-height:460px) and (min-width:741px){.gx-revival-card{max-height:calc(100dvh - 86px);bottom:12px}.gx-revival-header{top:10px}.gx-revival h1{font-size:23px}.gx-revival-lead{display:none}}
 .gx-revival :is([data-ring-pickup-controls],[data-tracks-trial-actions],[data-tracks-host-row])[hidden]{display:none}
 .gx-revival [data-dominus-license] a{color:#b2e4d5}
+.gx-revival [data-dominus-context]{overflow-wrap:anywhere}
+.gx-dominus-pivot{position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:24px;height:24px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #0b2636;background:radial-gradient(circle,#fff 0 3px,#0b2636 3px 5px,transparent 5px)}

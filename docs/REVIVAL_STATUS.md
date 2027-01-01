@@ -5,6 +5,20 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Dominus · ObjectLibrary · 1er janvier 2027
+
+Les **12 emplacements** sans export exact correspondent à **10 fichiers**.
+Dans **Archives → Dominus → Bibliothèque**, choisir ArcheChinois ou
+SpaceControlTower puis **Cadrer l’emplacement** pour repérer le pivot
+et lire le chemin, la position et l’échelle du XML. Le Studio permet
+de cadrer, modifier et sauvegarder les pivots. Les deux modèles restent
+à retrouver.
+
+TV3D confirme le seuil alpha de 128 et la duplication de Bushx1 avec
+échelle héritée et positions distinctes. Le port applique le seuil aux
+maillages XMESH d’ObjectLibrary. La galerie d’inspection garde son réglage.
+[Fichiers et contrôles](REVIVAL_AND_UX.md#objectlibrary)
+
 ## World1, Suzanne2 et Common Room · 1er janvier 2027
 
 Dans **Archives → World1 → Modifier World1**, les vues **Départ TVM** et

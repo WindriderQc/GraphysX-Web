@@ -229,6 +229,52 @@ exact exports are visible as reference records in the strict view. Two
 of these, ArcheChinois and SpaceControlTower, remain empty
 in both views. The separate 65-model gallery retains its inspection layout.
 
+#### Les dix fichiers des douze emplacements
+
+Dans **Bibliothèque · 61**, choisir une référence absente puis **Cadrer
+l’emplacement**. Le repère suit le pivot dans la vue et disparaît avec le
+changement de modèle. L’inspecteur du Studio simple affiche le chemin
+attendu. Le repère de visite reste hors de la scène et du XML. Les
+placements restent éditables même lorsque la géométrie manque.
+
+| Fichier attendu dans `C:\Media` | Position XML | Échelle XML | Source disponible |
+| --- | --- | --- | --- |
+| `Building\ArcheChinois.TVM` | (0, 0, 50) | 1 | Pivot aussi référencé dans MyWorld Copy |
+| `Building\SpaceControlTower.TVM` | (0, 50, 10) | 2 | Pivot seul |
+| `Building\Fontaine.TVM` | (0, 0, 40) | 1 | Brouillon fountain.3ds |
+| `Mainboard\Mainboard.TVM` | (−8,128361, −9,999997, 0,6957622) | 0,05 | mainboard.3DS et deux textures |
+| `PipeSet\valve_handle.X` | (0, −10, 0) | 0,1 | valve_handle.obj et trois cartes |
+| `Nature\bush1.X` | (2, 10, 9,8), (3, 10, 8,5), (4, 10, 9,5) | 0,01 | bush_01.x, trois placements |
+| `Nature\bush2.X` | (2,28151345, 10, 10,6891356) | (0,02, 0,01, 0,01) | bush_02.x |
+| `Nature\bush3.X` | (3,4, 10, 9) | 0,01 | bush_03.x |
+| `Nature\bush4.X` | (1,5, 10, 9) | 0,01 | bush_04.x |
+| `Nature\green01.X` | (−30, 0, 35) | 0,01 | tree_green01.x |
+
+La passe du 1er janvier 2027 a examiné 2 277 fichiers de modèles ou de
+données, dont 1 010 contenus distincts, ainsi que 230 index de conteneurs,
+les arbres Git des deux dépôts et les archives imbriquées pertinentes.
+Les noms de modèles et les références internes ont été comparés. Les
+en-têtes locaux de Unity Projects.zip, tronqué, donnent 14 602 entrées.
+Arches.fbx appartient à la scène Unity. Le paquet de modèles CHAYA contient
+une porte de Brandebourg. Aucun de ces fichiers ne confirme l’arche chinoise
+ou la tour. Plusieurs 3DS compressés sont endommagés. Les dix exports
+ciblés restent à retrouver.
+
+Dans `Archive/bckup/BallZ2015.bckup/MeshFactory.h`, CLMeshX active
+`SetAlphaTest(true)`. Le SDK fixe la référence à 128. CLDuplicate hérite
+du maillage et de l’échelle, puis change uniquement la position. La sonde
+[TV3D](../scripts/fixtures/object-library-bush.csv) avec le modèle archivé
+`bush_01.x` confirme les trois poses XML, le seuil de 128 et l’échelle
+0,01. Les 20 sommets, UV et 10 triangles correspondent au modèle de la
+galerie. Les copies conservent chacune leur pivot et une liaison
+`xml-duplicate-of` vers Bushx1. Le seuil 128/255 s’applique aux XMESH
+de la grille, tandis que le détourage magenta reste une adaptation Web.
+
+Pour refaire la mesure, compiler `scripts/probe-archive-host.cs` en x86
+dans un dossier temporaire avec les copies de TV3D65.dll, bush_01.x et
+bush1.tga. Exécuter `Probe.exe library-bush` puis vérifier le relevé avec
+le script ci-dessous. La mesure porte sur la variante de Dominus.
+
 The Pipe Set 01 archive supplies `valve_handle.obj` with 276 source vertices
 and 572 triangulated faces, plus the diffuse, normal and specular TGA maps.
 Its GLB retains the provided geometry and the losslessly decoded maps,

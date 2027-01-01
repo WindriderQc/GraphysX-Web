@@ -65,6 +65,14 @@ internal static class ArchiveHostProbe {
     [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
     private delegate void Pose(IntPtr actor, float x, float y, float z);
     [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate IntPtr ReadPose(IntPtr mesh, out Point result);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate IntPtr DuplicateMesh(IntPtr mesh, [MarshalAs(UnmanagedType.LPStr)] string name, [MarshalAs(UnmanagedType.I1)] bool shared);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate void SetAlphaTest(IntPtr mesh, [MarshalAs(UnmanagedType.I1)] bool enabled, int reference, [MarshalAs(UnmanagedType.I1)] bool depthWrite, int group);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
+    private delegate void GetAlphaTest(IntPtr mesh, out byte enabled, out int reference, int group);
+    [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
     private delegate void Mode(IntPtr instance, int mode);
     [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
     private delegate IntPtr Orbit(IntPtr instance, out Point result, ref Point center, float radius, float horizontal, float vertical);
@@ -89,6 +97,33 @@ internal static class ArchiveHostProbe {
         IntPtr mesh = Import<CreateActor>("?CreateMeshBuilder@CTVScene@@QAEPAVCTVMesh@@PBD@Z")(scene, name);
         if (mesh == IntPtr.Zero) throw new InvalidOperationException("Could not create " + name);
         return mesh;
+    }
+
+    private static void LibraryBush(IntPtr scene) {
+        // Use the surviving Dominus tree as the probe input. The missing
+        // bush1.X is a different path. Only the mesh factory is under test.
+        IntPtr mesh = MeshBuilder(scene, "Bushx1");
+        if (!Import<LoadActor>("?LoadXFile@CTVMesh@@QAE_NPBD_N1@Z")(mesh, "bush_01.x", true, true))
+            throw new InvalidOperationException("Cannot load bush_01.x.");
+        var setPosition = Import<Pose>("?SetPosition@CTVMesh@@QAEXMMM@Z");
+        var duplicate = Import<DuplicateMesh>("?Duplicate@CTVMesh@@QAEPAV1@PBD_N@Z");
+        Import<SetAlphaTest>("?SetAlphaTest@CTVMesh@@QAEX_NH0H@Z")(mesh, true, 128, true, -1);
+        setPosition(mesh, 2, 10, 9.8f);
+        Import<Pose>("?SetScale@CTVMesh@@QAEXMMM@Z")(mesh, .01f, .01f, .01f);
+        IntPtr first = duplicate(mesh, "Bushx1_1", true), second = duplicate(mesh, "Bushx1_2", true);
+        if (first == IntPtr.Zero || second == IntPtr.Zero) throw new InvalidOperationException("Could not duplicate the bush.");
+        setPosition(first, 3, 10, 8.5f);
+        setPosition(second, 4, 10, 9.5f);
+        foreach (IntPtr instance in new[] { mesh, first, second }) {
+            Point position, scale;
+            byte enabled;
+            int reference;
+            Import<ReadPose>("?GetPosition@CTVMesh@@QAE?AUcTV_3DVECTOR@@XZ")(instance, out position);
+            Import<ReadPose>("?GetScale@CTVMesh@@QAE?AUcTV_3DVECTOR@@XZ")(instance, out scale);
+            Import<GetAlphaTest>("?GetAlphaTest@CTVMesh@@QAEXPA_NPAHH@Z")(instance, out enabled, out reference, 0);
+            Console.WriteLine("bush,{0:R},{1:R},{2:R},{3:R},{4:R},{5:R},{6},{7}", position.X, position.Y, position.Z, scale.X, scale.Y, scale.Z, enabled, reference);
+        }
+        DumpMesh(mesh);
     }
 
     private static void Teapot(IntPtr scene) {
@@ -206,6 +241,11 @@ internal static class ArchiveHostProbe {
         try {
             if (!Import<InitWindow>("?Init3DWindowed@CTVEngine@@QAE_NPAUHWND__@@_N@Z")(engine, window, false)) throw new InvalidOperationException("Could not initialize the hidden TV3D window.");
             Import<Construct>("??0CTVScene@@QAE@XZ")(scene);
+            if (args.Length == 1 && args[0] == "library-bush") {
+                LibraryBush(scene);
+                Import<Proc>("??1CTVScene@@QAE@XZ")(scene);
+                return 0;
+            }
             if (args.Length == 1 && args[0] == "gate-mesh") {
                 // Scene3D loads a CTVMesh here. The separate actor probe plays the clip.
                 IntPtr mesh = MeshBuilder(scene, "BonedGate");

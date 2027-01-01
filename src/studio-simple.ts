@@ -1,5 +1,5 @@
 import type { AgentWorldEntityPatch, AgentWorldEntityState, AgentWorldState } from "./agent-world-runtime";
-import { supportsXmlPositions } from "./archive-xml-worlds-scene";
+import { readXmlSourceRecord, supportsXmlPositions } from "./archive-xml-worlds-scene";
 
 export type StudioAction = "undo" | "redo" | "play" | "test" | "step" | "frame" | "duplicate" | "remove" | "save" | "my-scenes" | "export" | "import" | "scene3d" | "exit" | "complete" | "xml-positions-export" | "xml-positions-import";
 export type SimpleStudioState = {
@@ -104,6 +104,19 @@ export function mountSimpleStudio(container: HTMLElement, actions: {
     if (!entity) { const note = document.createElement("p"); note.textContent = "Sélectionne-le dans la vue 3D ou dans la liste Objets."; inspector.append(note); return; }
     const name = document.createElement("input"); name.type = "text"; name.value = entity.label; name.setAttribute("aria-label", "Nom de l’objet");
     name.addEventListener("change", () => patch(entity, { label: name.value.trim() || entity.id })); inspector.append(field("Nom", name));
+    if (entity.tags?.includes("library:missing")) {
+      const record = readXmlSourceRecord(entity);
+      const targetId = entity.tags.find(tag => tag.startsWith("xml-duplicate-of:"))?.slice("xml-duplicate-of:".length);
+      const target = targetId && latest?.world?.entities.find(item => item.id === targetId);
+      const source = target ? readXmlSourceRecord(target) : record;
+      if (source?.pathToMesh) {
+        const hint = document.createElement("p");
+        hint.dataset.studioSourcePath = "";
+        hint.style.overflowWrap = "anywhere";
+        hint.textContent = (target ? "Copie de " + source.name + " · " : "") + "Fichier attendu " + source.pathToMesh.replace(/\\+/g, "\\");
+        inspector.append(hint);
+      }
+    }
     const modes = document.createElement("div"); modes.className = "gx-studio-transform-modes";
     for (const [key, label] of [["translate", "Déplacer"], ["rotate", "Tourner"], ["scale", "Taille"]] as const) {
       const button = makeButton(label, () => actions.mode(key)); button.dataset.studioMode = key; button.setAttribute("aria-pressed", String(latest?.mode === key)); modes.append(button);
