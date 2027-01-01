@@ -37,7 +37,7 @@ import { VrSessionController, type VrSessionPhase } from "../xr/vr-session";
 import { QUEST_PROFILES, negotiateQuestRate, type QuestProfile } from "../xr/quest-profile";
 import { SlimeAudio } from "./audio";
 import { DecalPool, DropletPool, ShotPool, Strand, type Shot, type SurfaceHit, type Trace } from "./effects";
-import { BURROWS, FORK, GRAVITY, MARMOT, POT_RADIUS, TARGET_RADIUS, WALL, groundHeight, groundNormal, sphereEntry, wallFrame } from "./field";
+import { BURROWS, FORK, GRAVITY, MARMOT, POT_RADIUS, TARGET_RADIUS, WALL, benchHeight, groundHeight, groundNormal, sphereEntry, wallFrame } from "./field";
 import {
   FIT_WINDOW, FLING, FlingDetector, PoseTrail, SLING, aimDirection, assistAim, clampPull, flightPoint, pouchBetween, slingshotLaunch, type Vec3,
 } from "./gesture";
@@ -525,12 +525,14 @@ function updateHand(hand: Hand, dt: number, forward: Vec3): void {
   hand.trail.push(TIME.value, asVec(hand.grip));
   const velocity = hand.trail.velocity(TIME.value);
 
-  // In a pot? The lowest fingertip decides, so a pointed finger is enough.
+  // In a pot? The lowest fingertip decides, so a pointed finger is enough. Not for a hand on the
+  // slingshot: the pouch is drawn back between the pots, low, and must not come out dripping.
+  const busy = sling.holders.some((holder) => holder.slot === hand.slot);
   let dipped = -1;
   for (let index = 0; index < world.pots.length; index++) {
     const pot = world.pots[index];
     const depth = world.stationHeight + 0.02 - hand.tip.y;
-    const inside = Math.hypot(hand.tip.x - pot.x, hand.tip.z - pot.z) < POT_RADIUS - 0.012 && depth > 0.008 && depth < 0.17;
+    const inside = !busy && Math.hypot(hand.tip.x - pot.x, hand.tip.z - pot.z) < POT_RADIUS - 0.012 && depth > 0.008 && depth < 0.17;
     if (inside) {
       dipped = index;
       hand.dipAt.set(hand.tip.x - pot.x, hand.tip.z - pot.z);
@@ -606,7 +608,7 @@ function updateHand(hand: Hand, dt: number, forward: Vec3): void {
 
 // ---------------------------------------------------------------- slingshot
 /** A ball for two hands: four times the slime of a hand's blob. */
-const AMMO = 0.08;
+const AMMO = FORK.ball;
 /** How close to a handle of the pouch a grip has to close, metres. */
 const GRIP_REACH = 0.15;
 const BAND = new Color("#7df5e6");
@@ -864,7 +866,7 @@ function update(dt: number, tracking: boolean): void {
   const forward: Vec3 = flat > 0.2 ? [look.x / flat, 0, look.z / flat] : [0, 0, -1];
   if (tracking && settle >= 0 && (settle += dt) > 0.8) {
     // Slime at a comfortable reach whatever the player's height: about 60 cm below the eyes.
-    world.setStationHeight(Math.min(1.2, Math.max(0.6, head.y - 0.6)));
+    world.setStationHeight(benchHeight(head.y));
     settle = -1;
   }
   for (const event of round.update(dt)) onRound(event);

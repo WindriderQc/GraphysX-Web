@@ -48,6 +48,11 @@ and a splat to match. A grip on the pouch outlives what the headset reports (`pi
 input rig): it ends when the fingertips have really parted, and a hand lost for less than a third
 of a second keeps its hold, because a pouch drawn to the belly is where hands are seen worst. A
 hand lost for longer is off the pouch, never a shot, and the other hand keeps the full draw.
+A hand on a handle takes no slime from a pot it passes over: the draw ends between the two pots.
+
+The fork stands low, its pouch at the height of the belly (`FORK` in `field.ts`): a test checks
+that the ball at rest never stands between the player's eyes and a marmot, at any burrow, for
+eyes from 1.25 m to 1.85 m.
 
 ## The marmot round
 

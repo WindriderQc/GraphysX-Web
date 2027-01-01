@@ -1,7 +1,7 @@
 // Slime lab: the marmot round, and where the burrows are on the hill. No browser, no headset.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BURROWS, GONG, MARMOT, POTS, TARGETS, WALL, groundHeight, sphereEntry, wallFrame } from "../src/slime-lab/field.ts";
+import { BURROWS, FORK, GONG, MARMOT, POTS, TARGETS, WALL, benchHeight, groundHeight, sphereEntry, wallFrame } from "../src/slime-lab/field.ts";
 import { MarmotRound, ROUND } from "../src/slime-lab/round.ts";
 
 const STEP = 1 / 72;
@@ -198,6 +198,25 @@ test("a whole marmot shows at every burrow, for a short player, a tall one and t
       for (const point of outline) assert.equal(hidden(eye, point), null, `burrow ${index} from an eye at ${eye.join(", ")}`);
     });
   }
+});
+
+test("the slingshot's ball at rest does not stand between the player and a marmot", () => {
+  const ballFor = (bench) => [FORK.x + FORK.pouch[0], bench + FORK.rise + FORK.pouch[1], FORK.z + FORK.pouch[2]];
+  const clear = (eye, point, bench) => sphereEntry(eye, point, ballFor(bench), FORK.ball) === null;
+  BURROWS.forEach((burrow, index) => {
+    const ground = groundHeight(burrow.x, burrow.z);
+    const reach = MARMOT.radius * 0.8;
+    // In the headset the bench follows the player: the belly, the middle and the head all show.
+    for (const height of [1.25, 1.6, 1.85]) {
+      for (const up of [MARMOT.rise - 0.15, MARMOT.rise, MARMOT.rise + reach]) {
+        assert.ok(clear([0, height, 0], [burrow.x, ground + up, burrow.z], benchHeight(height)), `burrow ${index}, ${up.toFixed(2)} m up, from eyes at ${height} m`);
+      }
+    }
+    // The desktop camera stands further back and sees lower over the bench: the middle and the head show.
+    for (const up of [MARMOT.rise, MARMOT.rise + reach]) {
+      assert.ok(clear([0, 1.66, 0.75], [burrow.x, ground + up, burrow.z], 0.98), `burrow ${index}, ${up.toFixed(2)} m up, from the desktop camera`);
+    }
+  });
 });
 
 test("burrows keep clear of each other, of the posts and of the player's bench", () => {
