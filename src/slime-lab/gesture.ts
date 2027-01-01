@@ -13,6 +13,12 @@ export const unit = (a: Vec3): Vec3 => {
   return size > 1e-9 ? scale(a, 1 / size) : [0, 0, 0];
 };
 
+/**
+ * Seconds of trail a velocity is fitted over. The fit reads as the hand's velocity half of this
+ * ago: at 72 Hz that is three frames, a throw has long since turned by then.
+ */
+export const FIT_WINDOW = 0.09;
+
 /** Recent positions of one hand, oldest first. */
 export class PoseTrail {
   private readonly samples: { t: number; p: Vec3 }[] = [];
@@ -33,7 +39,7 @@ export class PoseTrail {
    * last two: hand tracking jitters by millimetres, and one frame pair turns that into metres
    * per second.
    */
-  velocity(now: number, window = 0.09): Vec3 | null {
+  velocity(now: number, window = FIT_WINDOW): Vec3 | null {
     const recent = this.samples.filter((sample) => sample.t >= now - window);
     if (recent.length < 3 || recent[recent.length - 1].t - recent[0].t < 0.025) return null;
     let meanT = 0;
@@ -52,6 +58,20 @@ export class PoseTrail {
     }
     return [slope[0] / spread, slope[1] / spread, slope[2] / spread];
   }
+  /** Where the hand was at `t`, between the two samples around it; null for an empty trail. */
+  at(t: number): Vec3 | null {
+    const samples = this.samples;
+    if (!samples.length) return null;
+    if (t <= samples[0].t) return samples[0].p;
+    for (let index = 1; index < samples.length; index++) {
+      const before = samples[index - 1];
+      const after = samples[index];
+      if (t > after.t) continue;
+      const k = (t - before.t) / Math.max(after.t - before.t, 1e-9);
+      return [before.p[0] + (after.p[0] - before.p[0]) * k, before.p[1] + (after.p[1] - before.p[1]) * k, before.p[2] + (after.p[2] - before.p[2]) * k];
+    }
+    return samples[samples.length - 1].p;
+  }
 }
 
 export interface FlingTuning {
@@ -61,20 +81,35 @@ export interface FlingTuning {
   releaseRatio: number;
   /** Least share of the swing that must point where the player faces. Keeps back-swings in hand. */
   minForward: number;
+  /**
+   * The blob takes the direction the hand had this long before its fastest moment, seconds. An
+   * empty hand is fastest late in its arc, already turning into the follow-through: with the
+   * direction of that moment every throw lands short of where it was meant to go.
+   */
+  lead: number;
 }
-export const FLING: FlingTuning = { armSpeed: 1.5, releaseRatio: 0.85, minForward: 0.2 };
+export const FLING: FlingTuning = { armSpeed: 1.5, releaseRatio: 0.85, minForward: 0.2, lead: 0.035 };
 
 /**
  * Sticky slime leaves the hand by itself. Once the hand is fast enough the blob goes at the first
- * clear slow-down, with the fastest velocity of the swing: there is no release gesture to time,
- * which is the part bare-hand tracking does worst.
+ * clear slow-down, as fast as the fastest moment of the swing and heading where the hand was
+ * going a little before it: there is no release gesture to time, which is the part bare-hand
+ * tracking does worst.
  */
 export class FlingDetector {
   private peak: Vec3 | null = null;
   private peakSpeed = 0;
+  private peakAt = 0;
   /** After a release the same swing is still slowing down: it must end before another can arm. */
   private spent = false;
+  /** The last moments of the hand, oldest first, when the caller tells the time. */
+  private readonly swing: { t: number; velocity: Vec3; ahead: boolean }[] = [];
   private readonly tuning: FlingTuning;
+  /**
+   * After a release: seconds since the moment its direction was read. The blob left then, as far
+   * as its flight is concerned.
+   */
+  since = 0;
   constructor(tuning: FlingTuning = FLING) {
     this.tuning = tuning;
   }
@@ -86,36 +121,75 @@ export class FlingDetector {
     this.peak = null;
     this.peakSpeed = 0;
     this.spent = false;
+    this.swing.length = 0;
   }
-  private let(): Vec3 | null {
-    const out = this.peak;
+  /**
+   * The fastest velocity, turned to where the hand was heading `lead` seconds before it. Only
+   * moments of this same forward swing count: a short flick keeps the direction of its peak.
+   */
+  private aimed(now: number | undefined): Vec3 {
+    const peak = this.peak!;
+    this.since = now === undefined ? 0 : Math.max(0, now - this.peakAt);
+    if (now === undefined || this.tuning.lead <= 0) return peak;
+    const wanted = this.peakAt - this.tuning.lead;
+    let heading = peak;
+    let at = this.peakAt;
+    for (let index = this.swing.length - 1; index >= 0; index--) {
+      const moment = this.swing[index];
+      if (moment.t >= at) continue;
+      if (!moment.ahead || length(moment.velocity) < this.peakSpeed * 0.5) break;
+      if (moment.t <= wanted) {
+        // Between two frames: the share of the way from the later one to this one.
+        const k = (at - wanted) / Math.max(at - moment.t, 1e-9);
+        heading = [heading[0] + (moment.velocity[0] - heading[0]) * k, heading[1] + (moment.velocity[1] - heading[1]) * k, heading[2] + (moment.velocity[2] - heading[2]) * k];
+        at = wanted;
+        break;
+      }
+      heading = moment.velocity;
+      at = moment.t;
+    }
+    if (heading === peak) return peak;
+    this.since = Math.max(0, now - at);
+    return scale(unit(heading), this.peakSpeed);
+  }
+  private let(now?: number): Vec3 | null {
+    const out = this.peak ? this.aimed(now) : null;
     this.peak = null;
     this.peakSpeed = 0;
     this.spent = out !== null;
+    this.swing.length = 0;
     return out;
   }
   /**
    * `velocity` is null only when tracking was lost this frame. Returns the release velocity once.
    * A swing that outruns the cameras still throws: it was already past the arm speed, forward.
+   * With `now`, the time of this frame in seconds, the release is aimed by `lead`; without it
+   * the blob leaves with the velocity of the fastest moment.
    */
-  update(velocity: Vec3 | null, forward: Vec3): Vec3 | null {
-    if (!velocity) return this.let();
+  update(velocity: Vec3 | null, forward: Vec3, now?: number): Vec3 | null {
+    if (!velocity) return this.let(now);
     const speed = length(velocity);
     const ahead = speed > 1e-6 && dot(velocity, forward) / speed >= this.tuning.minForward;
+    if (now !== undefined) {
+      this.swing.push({ t: now, velocity, ahead });
+      while (this.swing.length && this.swing[0].t < now - 0.4) this.swing.shift();
+    }
     if (!this.peak) {
       if (speed < this.tuning.armSpeed) this.spent = false;
       else if (ahead && !this.spent) {
         this.peak = velocity;
         this.peakSpeed = speed;
+        this.peakAt = now ?? 0;
       }
       return null;
     }
     if (ahead && speed > this.peakSpeed) {
       this.peak = velocity;
       this.peakSpeed = speed;
+      this.peakAt = now ?? 0;
       return null;
     }
-    return speed <= this.peakSpeed * this.tuning.releaseRatio ? this.let() : null;
+    return speed <= this.peakSpeed * this.tuning.releaseRatio ? this.let(now) : null;
   }
 }
 
@@ -169,17 +243,41 @@ export function assistAim(
 
 export interface SlingTuning {
   /**
-   * Shorter pulls put the pouch back without a shot, metres from the fork. The pouch hangs 5 cm
-   * behind the fork, so this must leave room for a pinch that only twitches it.
+   * Shorter pulls put the pouch back without a shot, metres from the fork. The pouch hangs 9 cm
+   * behind the fork, so this must leave room for a grip that only twitches it.
    */
   minPull: number;
+  /** As far as two hands can draw it. */
   maxPull: number;
+  /** As far as one hand can: the bands are too stiff for more, and the shot is only a lob. */
+  soloPull: number;
   /** Speed at the shortest pull that fires, m/s. */
   minSpeed: number;
   /** Speed gained per metre of pull beyond the shortest. */
   speedPerMetre: number;
 }
-export const SLING: SlingTuning = { minPull: 0.12, maxPull: 0.5, minSpeed: 2.5, speedPerMetre: 28 };
+export const SLING: SlingTuning = { minPull: 0.16, maxPull: 0.65, soloPull: 0.21, minSpeed: 3, speedPerMetre: 22 };
+
+/**
+ * Where the pouch is, from the hands on its two handles. `side` is -1 for the left handle and 1
+ * for the right one, `half` the distance from the pouch's middle to a handle. Two hands carry it
+ * between them and turn it; one hand carries it by its handle, the pouch level.
+ */
+export function pouchBetween(grips: readonly { side: number; at: Vec3 }[], half: number): { centre: Vec3; axis: Vec3 } | null {
+  if (!grips.length) return null;
+  if (grips.length === 1) {
+    const { side, at } = grips[0];
+    return { centre: [at[0] - side * half, at[1], at[2]], axis: [1, 0, 0] };
+  }
+  const left = grips[0].side < grips[1].side ? grips[0].at : grips[1].at;
+  const right = grips[0].side < grips[1].side ? grips[1].at : grips[0].at;
+  const across = sub(right, left);
+  return {
+    centre: [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2, (left[2] + right[2]) / 2],
+    // Hands on top of each other say nothing about the way the pouch lies.
+    axis: length(across) > 0.02 ? unit(across) : [1, 0, 0],
+  };
+}
 
 /** Keep a pulled pouch within the band's reach of the fork. */
 export function clampPull(point: Vec3, fork: Vec3, maxPull: number): Vec3 {

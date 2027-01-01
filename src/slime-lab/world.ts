@@ -313,20 +313,22 @@ function pot(spec: (typeof POTS)[number]): { group: Group; pot: Pot } {
   };
 }
 
+/** A fork as wide as the player's shoulders: its pouch is drawn with both hands. */
 function fork(): Group {
   const group = new Group();
   group.position.set(FORK.x, 0, FORK.z);
   const wood = new MeshLambertMaterial({ color: "#6e4d31" });
-  const neck = FORK.rise - 0.14;
-  const post = new Mesh(new CylinderGeometry(0.02, 0.03, 1.6, 8), wood);
+  const spread = 0.3;
+  const neck = FORK.rise - spread;
+  const post = new Mesh(new CylinderGeometry(0.034, 0.05, 1.6, 10), wood);
   post.position.y = neck - 0.8;
   group.add(post);
   for (const side of [-1, 1]) {
-    const reach = Math.hypot(FORK.halfWidth, 0.14);
-    const arm = new Mesh(new CylinderGeometry(0.014, 0.02, reach, 8), wood);
-    arm.position.set((side * FORK.halfWidth) / 2, neck + 0.07, 0);
-    arm.rotation.z = -side * Math.atan2(FORK.halfWidth, 0.14);
-    const knob = new Mesh(new SphereGeometry(0.018, 10, 8), new MeshBasicMaterial({ color: "#7df5e6" }));
+    const reach = Math.hypot(FORK.halfWidth, spread);
+    const arm = new Mesh(new CylinderGeometry(0.022, 0.034, reach, 10), wood);
+    arm.position.set((side * FORK.halfWidth) / 2, neck + spread / 2, 0);
+    arm.rotation.z = -side * Math.atan2(FORK.halfWidth, spread);
+    const knob = new Mesh(new SphereGeometry(0.032, 12, 10), new MeshBasicMaterial({ color: "#7df5e6" }));
     knob.position.set(side * FORK.halfWidth, FORK.rise, 0);
     group.add(arm, knob);
   }
