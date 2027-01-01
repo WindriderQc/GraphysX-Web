@@ -102,6 +102,7 @@
         "records": 61,
         "visible": 49,
         "unresolved": 12,
+        "unresolvedDistinctFiles": 10,
         "verification": "scripts/vendor-object-library.mjs",
         "archivedVariants": 10,
         "visibleWithVariants": 59,
@@ -116,7 +117,8 @@
         "Lamp.TVM from the C++ backup is byte-identical in the datalake. Lamp.3DS independently matches 1,875 vertices, 3,567 triangles, five material names and source bounds under the axis permutation. The native TVM origin and two material alpha values persist in the scene.",
         "MainBoard_medPoly.3ds.zip supplies a 16,135-vertex, 23,376-triangle board and two original texture files. The fountain draft (five vertices) and seven Dominus foliage instances are explicitly identified archive variants; the strict library retains the missing references.",
         "Pipe_set_01.zip supplies valve_handle.obj (276 source vertices, 572 triangulated faces) and all three TGA maps. The GLB embeds the lossless image conversions and the original CC-BY-NC-ND-3.0 license and archangelstudio attribution.",
-        "The original ObjectLibrary XML supplies a position template for all 61 pivots. Studio can reapply placements in one undoable transaction."
+        "The original ObjectLibrary XML supplies a position template for all 61 pivots. Studio can reapply placements in one undoable transaction.",
+        "The TV3D duplicate probe on the archived bush_01.x variant confirms the inherited scale and alpha reference of 128. The library uses this threshold for XMESH and records each duplicate target. Missing pivots can be framed during the visit and in Studio."
       ],
       "remaining": [
         "Twelve exact XML references remain unresolved. The optional variants fill ten of those positions and leave ArcheChinois and SpaceControlTower empty. The 65-model gallery remains an inspection layout of the archived assets. No distinct completed composition has been established."
@@ -125,6 +127,8 @@
         "test/archive-revivals.test.mjs",
         "scripts/smoke-revival-dominus.mjs",
         "scripts/smoke-revival-lifecycle.mjs",
+        "scripts/fixtures/object-library-bush.csv",
+        "scripts/probe-archive-host.cs",
         "scripts/vendor-object-library-recovery.mjs"
       ]
     },

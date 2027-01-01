@@ -20,7 +20,7 @@
     },
     {
       "title": "2. Fichiers et compositions encore à retrouver",
-      "work": "Les trois mondes XML et les 61 pivots d’ObjectLibrary disposent d’un transfert de positions annulable dans le Studio. Chercher SpaceControlTower.TVM pour ObjectLibrary, ArcheChinois.TVM pour MyWorld Copy et bush1.X pour Bushx1 et ses deux copies de TestWorld. Relier chacun des trois XML à sa version de chargeur et à son contexte physique. Chercher e1impact.dds sous Resources/space_textures/Sprite, les copies Machina de clumpy_blurry.dds et flash3.dds, Metal03_normal.bmp sans suffixe pour ArduinoGUI Level 3, et NoteMgrGUI.layout avec ses éventuels callbacks, données et règles de persistance. Retrouver l’assemblage de CommonRoom1 avec sky.tvm et l’hôte de la table StockRoom à trois anneaux. Conserver les remplacements identifiés dans les visites tant que les sources correspondantes manquent. Pour ObjectLibrary, les recherches ciblées ont trouvé Lamp.TVM et dix variantes. Les deux pivots toujours vides sont ArcheChinois et SpaceControlTower. La liste exacte des douze références non établies reste consignée en fiche 45.",
+      "work": "Les trois mondes XML et les 61 pivots d’ObjectLibrary disposent d’un transfert de positions annulable dans le Studio. Chercher SpaceControlTower.TVM pour ObjectLibrary, ArcheChinois.TVM pour MyWorld Copy et bush1.X pour Bushx1 et ses deux copies de TestWorld. Relier chacun des trois XML à sa version de chargeur et à son contexte physique. Chercher e1impact.dds sous Resources/space_textures/Sprite, les copies Machina de clumpy_blurry.dds et flash3.dds, Metal03_normal.bmp sans suffixe pour ArduinoGUI Level 3, et NoteMgrGUI.layout avec ses éventuels callbacks, données et règles de persistance. Retrouver l’assemblage de CommonRoom1 avec sky.tvm et l’hôte de la table StockRoom à trois anneaux. Conserver les remplacements identifiés dans les visites tant que les sources correspondantes manquent. Pour ObjectLibrary, les recherches ciblées ont trouvé Lamp.TVM et dix variantes. Les deux pivots toujours vides sont ArcheChinois et SpaceControlTower. Les douze emplacements sans export exact correspondent à dix fichiers. Leur liste figure à la fiche 45. La visite et le Studio cadrent les pivots sans géométrie.",
       "references": [
         "XML_WORLDS_REVIVAL.md",
         "EMITTER_ANIMATION_REVIVAL.md",
@@ -2048,8 +2048,8 @@
         "datedFinding": "Dedicated catalog visit preserves all 61 serialized records/transforms: 47 recovered objects, 13 missing records and one unsupported binary X asset, with family/status filters and no invented proxies or village layout"
       },
       "disposition": "mapped-current",
-      "current": "Les 61 entrées originales passent dans le Studio, dont les 28 placements partagés avec le port. La lampe TVM retrouvée porte ses 1 875 sommets, 3 567 triangles et cinq matériaux. La vue Bibliothèque montre 49 objets sources. Avec variantes, MainBoard 3DS (16 135 sommets, deux textures), l’étude fountain 3DS, valve_handle.obj (572 triangles et trois cartes TGA converties sans perte) et sept placements végétaux Dominus portent à 59 les emplacements visibles. Les pivots, actions, matières, licences et chemins du XML demeurent conservés. Le Studio exporte et relit les positions du XML avec annulation et rétablissement.",
-      "remaining": "Les fichiers exacts de douze références restent non établis. Dix ont une variante archivée identifiée. Les seuls pivots encore vides dans les deux vues sont ArcheChinois et SpaceControlTower. Retrouver les exports TVM/X exacts et une composition indépendante de la grille. Les douze entrées concernées sont valve_handle, Fontaine, ArcheChinois, SpaceControlTower, MainBoard, Bushx1, Bushx1_1, Bushx1_2, Bushx2, Bushx3, Bushx4 et green01.",
+      "current": "Les 61 entrées originales passent dans le Studio, dont les 28 placements partagés avec le port. La lampe TVM retrouvée porte ses 1 875 sommets, 3 567 triangles et cinq matériaux. La vue Bibliothèque montre 49 objets sources. Avec variantes, MainBoard 3DS (16 135 sommets, deux textures), l’étude fountain 3DS, valve_handle.obj (572 triangles et trois cartes TGA converties sans perte) et sept placements végétaux Dominus portent à 59 les emplacements visibles. Les pivots, actions, matières, licences et chemins du XML demeurent conservés. Le Studio exporte et relit les positions du XML avec annulation et rétablissement. La visite cadre les pivots absents, indique leurs chemins et transmet les références au Studio. La duplication de Bushx1 et le seuil alpha des XMESH sont vérifiés sous TV3D.",
+      "remaining": "Dix fichiers exacts restent à retrouver pour douze emplacements. Bushx1_1 et Bushx1_2 sont deux copies de Bushx1. Dix ont une variante archivée identifiée. Les seuls pivots encore vides dans les deux vues sont ArcheChinois et SpaceControlTower. Retrouver les exports TVM/X exacts et une composition indépendante de la grille. Les douze entrées concernées sont valve_handle, Fontaine, ArcheChinois, SpaceControlTower, MainBoard, Bushx1, Bushx1_1, Bushx1_2, Bushx2, Bushx3, Bushx4 et green01.",
       "implementation": [
         "src/archive-dominus-scene.ts",
         "src/content/object-library-catalog.json",
@@ -2059,7 +2059,8 @@
         "scripts/vendor-object-library-recovery.mjs",
         "docs/REVIVAL_AND_UX.md",
         "src/platform-editor.ts",
-        "src/studio-simple.ts"
+        "src/studio-simple.ts",
+        "src/archive-revival-app.ts"
       ],
       "destinations": [
         {
@@ -2073,7 +2074,9 @@
       "verification": [
         "scripts/smoke-revival-dominus.mjs",
         "test/archive-revivals.test.mjs",
-        "scripts/vendor-object-library-recovery.mjs"
+        "scripts/vendor-object-library-recovery.mjs",
+        "scripts/fixtures/object-library-bush.csv",
+        "scripts/probe-archive-host.cs"
       ]
     },
     {
