@@ -312,6 +312,13 @@ test("the places: the way up, here, and what is inside, never more than the pane
   assert.equal(seen.size, 9);
 });
 
+test("the help sheet: six gestures, each with its own drawing", async () => {
+  const { HANDS, SHEET_ROWS } = await importBrowserModule(new URL("../src/station/help-sheet.ts", import.meta.url));
+  assert.equal(HANDS.length, SHEET_ROWS);
+  assert.equal(new Set(HANDS.map(([sign]) => sign)).size, HANDS.length);
+  assert.match(HANDS.map(([, words]) => words).join(" "), /tourner.*petits pas.*avancer.*monter, descendre, de côté.*pivoter/s);
+});
+
 test("the Earth stays quiet under the hand while it or one of its children is chosen", async () => {
   const { earthQuiet } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
   for (const kind of ["earth", "iss", "home"]) assert.ok(earthQuiet(kind, null, null) && earthQuiet("station", kind, null), kind);
@@ -1101,13 +1108,14 @@ test("gesture map: sticks start gently, buttons and keys keep one meaning each",
   assert.equal(stickValue(-1), -1);
   assert.equal(faceButton("right", 4), "hide-dashboard");
   assert.equal(faceButton("right", 5), "back");
-  assert.equal(faceButton("left", 4), "legend");
+  assert.equal(faceButton("left", 4), "help");
   assert.equal(faceButton("left", 5), "home");
   assert.equal(faceButton("right", 0), null, "the trigger stays a pinch");
   assert.equal(keyAction("Escape").kind, "close");
   assert.equal(keyAction("Backspace").kind, "back");
   assert.equal(keyAction("Home").kind, "home");
-  assert.equal(keyAction("l").kind, "legend");
+  assert.equal(keyAction("l").kind, "help");
+  assert.equal(keyAction("?").kind, "help");
   assert.equal(keyAction("Enter").kind, "dive");
   assert.equal(keyAction("ArrowLeft").yaw, -keyAction("ArrowRight").yaw);
   assert.equal(keyAction("+").factor * keyAction("-").factor, 1);

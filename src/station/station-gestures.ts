@@ -222,13 +222,13 @@ export function stickValue(value: number | undefined): number {
 export type StationKeyAction =
   | { kind: "orbit"; yaw: number; pitch: number }
   | { kind: "zoom"; factor: number }
-  | { kind: "close" | "back" | "home" | "legend" | "dive" };
+  | { kind: "close" | "back" | "home" | "help" | "dive" };
 
 /** Controller face buttons: A and B on the right, X and Y on the left (gamepad buttons 4 and 5). */
-export function faceButton(handedness: string, index: number): "hide-dashboard" | "back" | "legend" | "home" | null {
+export function faceButton(handedness: string, index: number): "hide-dashboard" | "back" | "help" | "home" | null {
   if (index !== 4 && index !== 5) return null;
   if (handedness === "right") return index === 4 ? "hide-dashboard" : "back";
-  if (handedness === "left") return index === 4 ? "legend" : "home";
+  if (handedness === "left") return index === 4 ? "help" : "home";
   return null;
 }
 
@@ -244,7 +244,7 @@ export function keyAction(key: string): StationKeyAction | null {
     case "Escape": return { kind: "close" };
     case "Backspace": return { kind: "back" };
     case "Home": return { kind: "home" };
-    case "l": case "L": return { kind: "legend" };
+    case "l": case "L": case "?": return { kind: "help" };
     case "Enter": return { kind: "dive" };
     default: return null;
   }

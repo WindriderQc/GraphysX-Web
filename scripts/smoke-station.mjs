@@ -811,11 +811,13 @@ try {
   assert.doesNotMatch(await page.evaluate(() => document.getElementById("dock-twin").textContent), /Renouveler le permis/, "no title before its card opens");
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(ART, "station-house.png") });
-  // 1 January 2027: a legend for each place, drawn; and « Maison » goes there from anywhere.
-  assert.equal(await page.evaluate(() => window.graphysxStation.legend()), true);
+  // 1 January 2027: one help, with the legend of the place the eye is in; « Maison » goes there from anywhere.
+  assert.equal(await page.evaluate(() => window.graphysxStation.help()), true);
   await page.waitForTimeout(300);
-  await page.screenshot({ path: path.join(ART, "station-house-legend.png") });
-  await page.evaluate(() => window.graphysxStation.legend());
+  const helpOff = await page.evaluate(() => window.graphysxStation.state().screenOff);
+  assert.ok(helpOff !== null && helpOff < 10, `the help opens where the eye looks, not where it was the last time: ${helpOff} degrees off`);
+  await page.screenshot({ path: path.join(ART, "station-house-help.png") });
+  await page.evaluate(() => window.graphysxStation.help());
   // A lantern's title is for the hand that points at it, and for no list.
   const pointed = await page.evaluate(() => {
     const station = window.graphysxStation, { eye } = station.state();

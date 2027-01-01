@@ -195,18 +195,18 @@ runs one round at a time, eight seconds at most a request; an inventory that sto
 after two minutes.
 
 Wrist panel (right hand reach, `PANEL_AT (0.574, -0.07, -0.091)`, above the table and 81 degrees to its right): ← Retour · Station · Terre ·
-Maison · Légende · Aide. « Terre » shows home's side; « Maison » goes home from anywhere. « Légende » speaks of the
-place the eye is in (table, station, house, sky), each line led by the sign itself, and follows the eye.
+Maison · Aide. « Terre » shows home's side; « Maison » goes home from anywhere. « Aide » is one sheet
+(`help-sheet.ts`): on the left what the place the eye is in shows (table, station, house, sky), each line led by the
+sign itself, and it follows the eye; on the right what the hands do, drawn.
 Under them, the row of places (`places.ts`): what is above (« ↑ »), where the eye is (blue), and what is inside.
 « Retour » walks back through the last views; this row goes up and down: Terre–Lune holds Terre (Maison, ISS) and
 Station (the three machines, the dock). `?panel=1` shows the panel on a screen, before the camera, to check it. Fingertip poke; as the finger nears, the button swells and tints inside a lit frame and a ring under
 the fingertip tightens, green on press (#330). Cards open near the eye once the view has moved;
-what is already selected no longer lights when pointed at (#332), nor does the Earth while the ISS or home is chosen (`earthQuiet`). « Aide » shows
-the gestures above. The seat on the Moon is the starting view; « Retour » walks back to it.
+what is already selected no longer lights when pointed at (#332), nor does the Earth while the ISS or home is chosen (`earthQuiet`). The seat on the Moon is the starting view; « Retour » walks back to it.
 
 API for tests and desktop: `window.graphysxStation` (`state()`, `dive()`, `surface()`, `back()`,
 `orbit()`, `zoom()`, `move(right, up, forward)`, `dragHand(hand, from, to)` (a made-up pinching hand), `openModule(id)`, `openSatellite(id)`, `help()`,
-`legend()`, `setOrbitState()`, `setHostInventory()`, …).
+`setOrbitState()`, `setHostInventory()`, …).
 
 ## Verification
 
