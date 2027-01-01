@@ -136,6 +136,27 @@ export function deviceState(device: HouseDevice, nowMs: number): "on" | "off" | 
   return device.state;
 }
 
+/**
+ * A reading no house can give: the sensor is broken or unplugged. 1 January 2027, in the headset: "179
+ * degrees Celsius. We have a problem". It is said as such, never shown as a measure.
+ */
+const PLAUSIBLE: [RegExp, number, number][] = [[/°\s*C/i, -50, 84], [/hPa/i, 850, 1090], [/%/, 0, 100]];
+export function sensorSuspect(device: HouseDevice): boolean {
+  if (device.kind !== "sensor" || !device.reading) return false;
+  const value = Number.parseFloat(device.reading.replace(/\u2212/g, "-").replace(/\s(?=\d)/g, "").replace(",", "."));
+  const range = PLAUSIBLE.find(([unit]) => unit.test(device.reading as string));
+  return !!range && Number.isFinite(value) && (value < range[1] || value > range[2]);
+}
+/** The sign at the door: how many tasks, and how many of them want an answer. */
+export function doorWords(house: House, nowMs: number): string[] {
+  if (!house.actions) return ["Tâches non lues"];
+  if (!house.actions.length) return ["Aucune tâche"];
+  const count = (kind: Lantern) => (house.actions ?? []).filter((action) => lanternOf(action, nowMs) === kind).length;
+  const late = count("late"), soon = count("soon"), recheck = count("recheck");
+  const said = [late ? `${late} en retard` : "", soon ? `${soon} bientôt` : "", recheck ? `${recheck} à revoir` : ""].filter(Boolean);
+  return [`${house.moreActions ? "Plus de " : ""}${plural(house.actions.length, "tâche")}`, ...(said.length ? [said.join(" · ")] : [])];
+}
+
 const dayAt = new Intl.DateTimeFormat("fr-CA", { weekday: "short", day: "numeric", month: "short", timeZone: ZONE });
 const isoDay = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: ZONE });
 const hourParts = new Intl.DateTimeFormat("en-CA", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: ZONE });
@@ -187,6 +208,8 @@ export function houseSummary(house: House | null, status: HouseStatus, nowMs: nu
   said.push(house.mailbox === null ? "boîte aux lettres non lue" : `${house.mailbox} à trier`);
   const lit = house.devices.filter((device) => device.kind !== "sensor" && deviceState(device, nowMs) === "on").length;
   said.push(plural(lit, "appareil allumé", "appareils allumés"));
+  const broken = house.devices.filter((device) => sensorSuspect(device) && deviceState(device, nowMs) !== "unknown").length;
+  if (broken) said.push(`${plural(broken, "capteur")} à vérifier`);
   return `${status === "stale" ? "Lecture ancienne : " : ""}${said.join(" · ")}`;
 }
 
@@ -222,8 +245,10 @@ export function houseItemCard(id: string, house: House | null, status: HouseStat
     if (!device) return null;
     const state = deviceState(device, nowMs);
     const room = house.rooms.find((row) => row.id === device.roomId)?.label;
+    const seen = device.reportedAt ? `Dernier signe : ${dayAt.format(Date.parse(device.reportedAt))}, ${hourWords(Date.parse(device.reportedAt))}` : "Jamais observé";
+    if (state !== "unknown" && sensorSuspect(device)) return { title: device.label, status: "Capteur à vérifier", colour: "#ffb545", lines: [...(room ? [room] : []), `Il dit ${device.reading} : valeur impossible.`, "Débranché ou brisé, probablement.", seen, read] };
     const words = state === "unknown" ? "État inconnu" : device.kind === "sensor" ? device.reading ?? "Aucune valeur" : state === "on" ? "Allumé" : "Éteint";
-    return { title: device.label, status: words, colour: state === "on" ? "#ffd27a" : GREY, lines: [...(room ? [room] : []), ...(device.kind !== "sensor" && device.reading && state !== "unknown" ? [device.reading] : []), device.reportedAt ? `Dernier signe : ${dayAt.format(Date.parse(device.reportedAt))}, ${hourWords(Date.parse(device.reportedAt))}` : "Jamais observé", read] };
+    return { title: device.label, status: words, colour: state === "on" ? "#ffd27a" : GREY, lines: [...(room ? [room] : []), ...(device.kind !== "sensor" && device.reading && state !== "unknown" ? [device.reading] : []), seen, read] };
   }
   if (id === "house:mailbox") {
     return { title: "La boîte aux lettres", status: house.mailbox === null ? "Non lue" : `${house.mailbox} à trier`, colour: house.mailbox ? "#ffb545" : GREY, lines: ["Ce que Nestor a relevé et que tu n'as pas trié.", "Un seul nombre : aucun courriel ne s'ouvre ici.", read] };

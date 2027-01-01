@@ -28,7 +28,9 @@ const RESULT_WORDS: Record<string, [string, string]> = {
 };
 
 /** What a screen shows: a title, a status word in its colour, and up to six lines. */
-export type ScreenCard = { title: string; status: string; colour: string; lines: string[] };
+export type ScreenCard = { title: string; status: string; colour: string; lines: string[]; marks?: CardMark[] };
+/** A legend's sign, drawn before its line: the thing itself, in its colour (one per line, in order). */
+export type CardMark = { shape: "dot" | "glow" | "ring" | "dashes" | "line" | "arc" | "box" | "sign"; colour: string; sign?: string };
 
 export interface SatelliteScreen {
   mesh: Mesh;
@@ -122,6 +124,36 @@ export function createSatelliteScreen(): SatelliteScreen {
     };
   }
 
+  function paintMark(at: CanvasRenderingContext2D, mark: CardMark, x: number, y: number): void {
+    at.save();
+    at.translate(x, y);
+    at.fillStyle = at.strokeStyle = mark.colour;
+    at.lineWidth = 5;
+    at.beginPath();
+    if (mark.shape === "glow") {
+      const light = at.createRadialGradient(0, 0, 4, 0, 0, 19);
+      light.addColorStop(0, mark.colour);
+      light.addColorStop(1, "rgba(0, 0, 0, 0)");
+      at.fillStyle = light;
+      at.arc(0, 0, 19, 0, Math.PI * 2);
+      at.fill();
+      at.fillStyle = mark.colour;
+      at.beginPath();
+    }
+    if (mark.shape === "dot" || mark.shape === "glow") { at.arc(0, 0, mark.shape === "dot" ? 11 : 9, 0, Math.PI * 2); at.fill(); }
+    else if (mark.shape === "box") at.fillRect(-12, -10, 24, 20);
+    else if (mark.shape === "sign") {
+      at.font = "700 32px Inter, system-ui, sans-serif";
+      at.textAlign = "center";
+      at.textBaseline = "middle";
+      at.fillText(mark.sign ?? "?", 0, 1);
+    } else {
+      if (mark.shape === "dashes") at.setLineDash([6, 5]);
+      if (mark.shape === "line") { at.moveTo(-15, 0); at.lineTo(15, 0); } else at.arc(0, mark.shape === "arc" ? 8 : 0, mark.shape === "arc" ? 15 : 11, mark.shape === "arc" ? Math.PI * 1.1 : 0, mark.shape === "arc" ? Math.PI * 1.9 : Math.PI * 2);
+      at.stroke();
+    }
+    at.restore();
+  }
   function paint(card: ScreenCard): void {
     // Rebuilt every second from the latest reading, drawn only when a word or a colour changed.
     const key = JSON.stringify(card);
@@ -157,7 +189,13 @@ export function createSatelliteScreen(): SatelliteScreen {
     context.font = "25px Inter, system-ui, sans-serif";
     // The last characters of a GPU reading carry the memory total and unit.
     const pitch = below ? 37 : 40;
-    card.lines.slice(0, 6).forEach((line, index) => context.fillText(line, 34, 172 + below + index * pitch, room));
+    const indent = card.marks ? 48 : 0;
+    card.lines.slice(0, 6).forEach((line, index) => {
+      const y = 172 + below + index * pitch;
+      const mark = card.marks?.[index];
+      if (mark) paintMark(context, mark, 52, y - 9);
+      context.fillText(line, 34 + indent, y, room - indent);
+    });
     texture.needsUpdate = true;
   }
 

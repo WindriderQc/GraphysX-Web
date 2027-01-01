@@ -33,13 +33,14 @@ export const TABLE_HEIGHT = -0.42;
 // distance". The maquettes come from 64 to 40 cm and the arc wraps round the seat instead, so
 // the four stay 25 cm apart (at 64 cm they were 15 cm apart on 20 cm pedestals: plates overlapped).
 // 24 Dec, in the headset: "the console at the seat is a little too close": 12 cm further.
-const RADIUS_IN = 0.4;
-const RADIUS_OUT = 0.69;
+// 1 January 2027, same words again: 10 cm more, and everything on it a little larger.
+const RADIUS_IN = 0.5;
+const RADIUS_OUT = 0.81;
 const HALF_ANGLE = 1.2; // The arc wraps about 140 degrees round the seat.
 const MODEL_ANGLES: Record<TableModelId, number> = { dock: -0.93, station: -0.31, house: 0.31, city: 0.93 };
-const MODEL_RADIUS = 0.55;
+const MODEL_RADIUS = 0.66;
 /** Further away, the maquettes and the ribbon grow so their words stay as large in the eye. */
-const MODEL_SCALE = 1.25;
+const MODEL_SCALE = 1.45;
 
 function canvasPlane(width: number, height: number, pixels = 512) {
   const canvas = document.createElement("canvas");
@@ -67,6 +68,8 @@ export interface StationTable {
   update(readings: TableReadings): void;
   /** `reveal` 0 to 1 lights the maquettes one by one (the entry scene). */
   tick(seconds: number, reveal: number, viewer: Vector3): void;
+  /** How much of it shows, 0 to 1: it goes out as the observer really leaves the seat. */
+  setShare(share: number): void;
   targets(): TableTarget[];
   lift(id: TableModelId | null): boolean;
   /** Turn the table to a heading (radians, 0 = −z) around a head, given in the parent's frame. */
@@ -195,10 +198,10 @@ export function createStationTable(): StationTable {
   // ---- the ribbon along the front edge
   // It hangs on the front edge, turned up toward the eyes, clear of the maquettes' name plates.
   // 24 Dec: straight, its two ends ran under the dock's and the city's plates. It follows the arc.
-  const RIBBON_WIDTH = 0.66;
+  const RIBBON_WIDTH = 0.84;
   const RIBBON_RADIUS = RADIUS_IN - 0.03;
   const RIBBON_HALF_ANGLE = RIBBON_WIDTH / 2 / RIBBON_RADIUS;
-  const ribbon = canvasPlane(RIBBON_WIDTH, 0.08, 1024);
+  const ribbon = canvasPlane(RIBBON_WIDTH, 0.1018, 1024);
   ribbon.mesh.geometry.dispose();
   const RIBBON_STEPS = 28;
   const ribbonPoints: number[] = [];
@@ -208,7 +211,7 @@ export function createStationTable(): StationTable {
     const share = step / RIBBON_STEPS;
     const angle = (share * 2 - 1) * RIBBON_HALF_ANGLE;
     // The far edge is higher and further out than the near one: a strip of a cone facing the eyes.
-    ribbonPoints.push(...place(angle, RIBBON_RADIUS + 0.0275, -0.013).toArray(), ...place(angle, RIBBON_RADIUS - 0.0275, -0.071).toArray());
+    ribbonPoints.push(...place(angle, RIBBON_RADIUS + 0.035, -0.014).toArray(), ...place(angle, RIBBON_RADIUS - 0.035, -0.088).toArray());
     ribbonUvs.push(share, 1, share, 0);
     if (step < RIBBON_STEPS) { const a = step * 2; ribbonFaces.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
   }
@@ -221,6 +224,15 @@ export function createStationTable(): StationTable {
   group.add(ribbon.mesh);
   let ribbonEntries: RibbonEntry[] = [];
   const RIBBON_ROWS = 7;
+
+  // 1 January 2027: "I just move my hands, I've done nothing yet, and hop, the console disappears". It
+  // goes out little by little: every material can fade, from the start (no shader to rebuild later).
+  let share = 1;
+  const fading = new Map<Material, number>();
+  group.traverse((part) => {
+    const look = (part as Mesh).material as Material | undefined;
+    if (look && look !== edgeMaterial) { fading.set(look, look.opacity); look.transparent = true; }
+  });
 
   let liftedId: TableModelId | null = null;
   let readings: TableReadings | null = null;
@@ -315,7 +327,7 @@ export function createStationTable(): StationTable {
     },
     tick(seconds, reveal, viewer) {
       const order: TableModelId[] = ["dock", "station", "house", "city"];
-      edgeMaterial.opacity = 0.9 * Math.min(1, reveal * 1.5);
+      edgeMaterial.opacity = 0.9 * Math.min(1, reveal * 1.5) * share;
       for (const [index, id] of order.entries()) {
         const model = models.get(id) as Model;
         // Lit one after the other, like the satellites in the entry scene.
@@ -331,6 +343,11 @@ export function createStationTable(): StationTable {
       }
       ribbon.mesh.visible = reveal > 0.6;
     },
+    setShare(next) {
+      if (next === share) return;
+      share = next;
+      for (const [look, opacity] of fading) look.opacity = opacity * share;
+    },
     targets() {
       group.updateWorldMatrix(true, true);
       const list: TableTarget[] = [];
@@ -344,7 +361,7 @@ export function createStationTable(): StationTable {
         // decision opened a neighbour, and the ends could not be reached.
         const cell = (RIBBON_HALF_ANGLE * 2) / RIBBON_ROWS;
         ribbonEntries.forEach((entry, index) => {
-          list.push({ id: entry.id, kind: "ribbon", name: entry.text, position: ribbon.mesh.localToWorld(place(cell * (index + 0.5) - RIBBON_HALF_ANGLE, RIBBON_RADIUS, -0.042)), size: 0.065 });
+          list.push({ id: entry.id, kind: "ribbon", name: entry.text, position: ribbon.mesh.localToWorld(place(cell * (index + 0.5) - RIBBON_HALF_ANGLE, RIBBON_RADIUS, -0.051)), size: 0.08 });
         });
       }
       return list;
@@ -360,7 +377,7 @@ export function createStationTable(): StationTable {
       group.position.set(head.x, 0, head.z);
     },
     summary: () => ({
-      visible: group.visible, lifted: liftedId, ribbon: ribbonEntries.map((entry) => entry.text),
+      visible: group.visible, share: Number(share.toFixed(2)), lifted: liftedId, ribbon: ribbonEntries.map((entry) => entry.text),
       models: [...models.values()].map((model) => ({ id: model.id, shown: model.root.visible })),
       dock: readings?.dock ?? null,
       house: readings?.house ?? null,
