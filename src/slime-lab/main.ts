@@ -39,6 +39,7 @@ import { QUEST_PROFILES, negotiateQuestRate, type QuestProfile } from "../xr/que
 import { SlimeAudio } from "./audio";
 import { DecalPool, DropletPool, ShotPool, Strand, type Shot, type SurfaceHit, type Trace } from "./effects";
 import { BURROWS, FORK, GRAVITY, MARMOT, POT_RADIUS, TARGET_RADIUS, WALL, benchHeight, groundHeight, groundNormal, sphereEntry, wallFrame } from "./field";
+import { FLOW_LEVELS, describeFlow } from "./flow";
 import {
   FIT_WINDOW, FLING, FlingDetector, PoseTrail, SLING, aimDirection, assistAim, clampPull, flightPoint, pouchBetween, slingshotLaunch, type Vec3,
 } from "./gesture";
@@ -70,6 +71,8 @@ const tuning = {
   lead: setting("avance", FLING.lead * 1000, 0, 120) / 1000,
   /** Length of each of a night's rounds, seconds. */
   round: Math.round(setting("manche", NIGHT.seconds, 10, 180)),
+  /** How much slime goes on flowing on the slab and the discs: 0 not at all, 1 a little, 2 plainly (flow.ts). */
+  flow: Math.round(setting("coule", 1, 0, 2)),
 };
 /** Half-angle within which a throw is bent toward a target, degrees. */
 const cone = (): number => 6 + 12 * tuning.assist;
@@ -105,12 +108,12 @@ const audio = new SlimeAudio();
 const shots = new ShotPool(20);
 const droplets = new DropletPool(160);
 // Slime has thickness: a splat is a grid whose vertices rise, finer where the headset can afford it.
-const splatLook = splatMaterial(true, 1, 0.18);
+const splatLook = splatMaterial(true, 1, 0.18, FLOW_LEVELS[tuning.flow]);
 const speckLook = splatMaterial(false, 0.45, 0.3);
 const SPLAT_GRID = { quality: 36, balanced: 28, economy: 18 }[PROFILE];
 const splats = new DecalPool(new PlaneGeometry(2, 2, SPLAT_GRID, SPLAT_GRID), splatLook, 110);
 const specks = new DecalPool(new PlaneGeometry(2, 2, 6, 6), speckLook, 160);
-const drips = new DecalPool(new PlaneGeometry(1, 1, 1, 6).translate(0, -0.5, 0), dripMaterial(), 150);
+const drips = new DecalPool(new PlaneGeometry(1, 1, 1, 6).translate(0, -0.5, 0), dripMaterial(FLOW_LEVELS[tuning.flow]), 150);
 // Small drops under the big splats, drips over both.
 specks.mesh.renderOrder = 1;
 drips.mesh.renderOrder = 3;
@@ -1092,6 +1095,14 @@ const lab = {
   },
   slingAt(x: number, y: number, z: number): void {
     slingAt(goal.set(x, y, z));
+  },
+  /** A piece of slime as its pool holds it, 0 being the oldest. */
+  piece(pool: "splats" | "specks" | "drips", index: number) {
+    return { splats, specks, drips }[pool].piece(index);
+  },
+  /** Where the flow of a splat has got to, in metres, or will have `ahead` seconds from now (flow.ts). */
+  flowOf(index: number, ahead = 0) {
+    return describeFlow(FLOW_LEVELS[tuning.flow], splats.piece(index), TIME.value + ahead, { centre: wall.centre, up: wall.up, half: WALL.height / 2 });
   },
   state() {
     return {

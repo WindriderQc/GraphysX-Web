@@ -16,6 +16,7 @@ import {
   Vector3,
   Vector4,
 } from "three";
+import { FLOW, type FlowLevel } from "./flow";
 
 /** One clock for every slime shader, in seconds. */
 export const TIME = { value: 0 };
@@ -300,7 +301,56 @@ const SPLAT_FIELD = /* glsl */ `
   float splatSettle(float age) {
     return 1.0 + 1.3 * exp(-age * 9.0) + 0.14 * exp(-age * 3.5) * sin(age * 17.0);
   }
+  #ifdef FLOW
+    // On a steep surface slime goes on flowing. Worked out once per splat (flowSetup, in the
+    // vertex shader) and the same for all its vertices and pixels: down along the surface in the
+    // quad's axes (x, y), the quad's length over its width, how far the lower half of the body
+    // has slid; then each run down from the body (where across it, how long, how thick at its
+    // tip) and the later drop on each (how far along, how much it adds to the thread).
+    flat varying vec4 vFlow;
+    flat varying vec4 vDrop;
+    flat varying vec3 vRunA;
+    #if FLOW_RUNS > 1
+      flat varying vec3 vRunB;
+    #endif
+    // Where the slime now at q landed: the top of the body holds and its lower half has slid. Only
+    // where it is thick: the tips of the arms and the drops beyond them are too thin to move.
+    vec2 splatSag(vec2 q) {
+      // On the ground, or before anything has slid: the same answer for every pixel of the splat.
+      if (vFlow.w <= 0.0) return q;
+      vec2 p = vec2(q.x * vFlow.z, q.y);
+      float slid = vFlow.w * smoothstep(-0.25, 0.45, dot(p, vFlow.xy)) * (1.0 - smoothstep(0.6, 1.1, length(p)));
+      return q - vec2(vFlow.x / vFlow.z, vFlow.y) * slid;
+    }
+    // What splatSag made of the point splatField was last asked about, for what the gel carries.
+    vec2 splatLanded;
+    // A run: a thread from inside the body to a drop at its tip, joined to what is already there.
+    // p is the point in units that are as long across the quad as along it.
+    void splatRun(vec3 run, vec2 drop, vec2 p, inout float d, inout vec2 g) {
+      if (run.z <= 0.0) return;
+      vec2 fall = vFlow.xy;
+      vec2 rel = p - vec2(-fall.y, fall.x) * run.x - fall * (FLOW_ROOT + vFlow.w);
+      float along = clamp(dot(rel, fall), 0.0, run.y);
+      vec2 da = rel - fall * along;
+      // The thread thins once the drop is away, and fattens again into the drop.
+      float thin = mix(1.0, FLOW_NECK, smoothstep(FLOW_OUT, FLOW_OUT + 0.4, run.y));
+      float radius = run.z * mix(thin, 1.0, smoothstep(run.y - 2.5 * run.z, run.y, along));
+      float ds = (along - drop.x) / (2.2 * run.z);
+      float bulge = max(1.0 - ds * ds, 0.0);
+      radius += drop.y * bulge * bulge;
+      float across = length(da);
+      float thread = radius - across;
+      float blend = clamp(0.5 + 0.5 * (thread - d) / 0.09, 0.0, 1.0);
+      d = mix(d, thread, blend) + 0.09 * blend * (1.0 - blend);
+      g = normalize(mix(g, -da / max(across, 1e-4), blend) + 1e-5);
+    }
+  #endif
   float splatField(vec2 q, float seed, out vec2 g) {
+    #ifdef FLOW
+      vec2 spot = vec2(q.x * vFlow.z, q.y);
+      q = splatSag(q);
+      splatLanded = q;
+    #endif
     float r = length(q);
     float a = atan(q.y, q.x);
     float lobes = 0.09 * sin(a * 3.0 + seed * 6.1) + 0.06 * sin(a * 5.0 + seed * 11.3) + 0.03 * sin(a * 8.0 + seed * 3.7);
@@ -330,6 +380,12 @@ const SPLAT_FIELD = /* glsl */ `
         if (drop > d) { d = drop; g = -dd / max(length(dd), 1e-4); }
       }
     #endif
+    #ifdef FLOW
+      splatRun(vRunA, vDrop.xy, spot, d, g);
+      #if FLOW_RUNS > 1
+        splatRun(vRunB, vDrop.zw, spot, d, g);
+      #endif
+    #endif
     return d;
   }
   float splatRise(float d) {
@@ -337,6 +393,119 @@ const SPLAT_FIELD = /* glsl */ `
     float m = 1.0 - clamp(d / SPLAT_BODY, 0.0, 1.0);
     return 0.42 * sqrt(t * (2.0 - t)) + 0.58 * (1.0 - m * m);
   }
+`;
+
+const glsl = (value: number): string => (Number.isInteger(value) ? value.toFixed(1) : String(value));
+const pair = (values: readonly [number, number]): string => `vec2(${glsl(values[0])}, ${glsl(values[1])})`;
+
+/** The numbers of flow.ts for one level, ahead of `SPLAT_FIELD` in both shaders of a splat that flows. */
+function flowNumbers(level: FlowLevel): string {
+  return /* glsl */ `
+    const vec2 FLOW_STEEP = ${pair(FLOW.steep)};
+    const float FLOW_ROOT = ${glsl(FLOW.root)};
+    const float FLOW_OUT = ${glsl(FLOW.out)};
+    const float FLOW_SWELL = ${glsl(FLOW.swell)};
+    const float FLOW_NECK = ${glsl(FLOW.neck)};
+    const float FLOW_SAG_AFTER = ${glsl(FLOW.sagAfter)};
+    const float FLOW_SAG_TIME = ${glsl(FLOW.sagTime)};
+    const float FLOW_SAG_LEAST = ${glsl(FLOW.sagLeast)};
+    const vec2 FLOW_PACE = ${pair(FLOW.pace)};
+    const float FLOW_LIMIT = ${glsl(FLOW.limit)};
+    const float FLOW_MARGIN = ${glsl(FLOW.margin)};
+    const vec2 FLOW_DROP_TIME = ${pair(FLOW.dropTime)};
+    const float FLOW_DROP_SIZE = ${glsl(FLOW.dropSize)};
+    const float FLOW_SAG = ${glsl(level.sag)};
+    const float FLOW_CHANCE = ${glsl(level.chance)};
+    const vec2 FLOW_WAIT = ${pair(level.wait)};
+    const vec2 FLOW_REACH = ${pair(level.reach)};
+    const vec2 FLOW_BEAD = ${pair(level.bead)};
+    const vec2 FLOW_AGAIN = ${pair(level.again)};
+    const float FLOW_OFTEN = ${glsl(level.often)};
+  `;
+}
+
+/**
+ * `flowFollow` of flow.ts, for the vertices of anything a later drop can come down: how far along
+ * the thread it is and how full, both 0 to 1.
+ */
+const FLOW_FOLLOW = /* glsl */ `
+  #ifdef FLOW
+    float flowEase(float x) { return 1.0 - exp(-x * x / (0.35 + x)); }
+    vec2 flowFollow(float key, float later, float metres) {
+      if (later <= 0.0) return vec2(0.0);
+      float period = FLOW_AGAIN.x + FLOW_AGAIN.y * fract(key * 5.57);
+      float turn = floor(later / period);
+      if (fract(key * 1.91 + (turn + 1.0) * 0.618034) >= FLOW_OFTEN) return vec2(0.0);
+      float phase = later - turn * period;
+      float share = flowEase(phase / (FLOW_DROP_TIME.x + FLOW_DROP_TIME.y * metres));
+      return vec2(share, smoothstep(0.0, 0.2, share) * (1.0 - smoothstep(0.7, 0.97, share)) * (1.0 - smoothstep(0.85, 1.0, phase / period)));
+    }
+  #endif
+`;
+
+/**
+ * Where a splat's flow has got to, once per vertex and the same for all of them: `flowSteep`,
+ * `flowSag`, `flowRun` and `roomOnDisc` of flow.ts, from what the instance already carries (its
+ * matrix, seed, birth, kind and disc) and the slab's frame. Nothing is stored between frames.
+ */
+const FLOW_SETUP = /* glsl */ `
+  #ifdef FLOW
+    uniform vec3 uWallCentre, uWallUp, uWallHalf;
+    vec3 flowRun(float index, float seed, float age, float steep, float sagEnd, float unit, vec2 fall, out vec2 drop) {
+      drop = vec2(0.0);
+      if (fract(seed * (1.37 + index * 2.11)) >= FLOW_CHANCE) return vec3(0.0);
+      float since = age - (FLOW_WAIT.x + FLOW_WAIT.y * fract(seed * (4.71 + index * 1.53)));
+      if (since <= 0.0) return vec3(0.0);
+      float side = (fract(seed * (2.93 + index * 3.37)) - 0.5) * 0.7;
+      // Metres the surface goes on below the middle of the splat, under this run.
+      float room = dot(instanceMatrix[3].xyz - uWallCentre, uWallUp) + uWallHalf.y;
+      if (aData.z > 2.5) {
+        vec2 from = vec2(-fall.y, fall.x) * (side * unit) - aClip.xy;
+        float b = dot(from, fall);
+        float inside = b * b - dot(from, from) + aClip.z * aClip.z;
+        room = inside > 0.0 ? sqrt(inside) - b : 0.0;
+      }
+      float bead = (FLOW_BEAD.x + FLOW_BEAD.y * fract(seed * (8.23 + index * 0.71))) * steep;
+      float spare = min(room / unit - FLOW_MARGIN, FLOW_LIMIT) - (FLOW_ROOT + sagEnd + FLOW_OUT + bead);
+      if (spare < 0.0) return vec3(0.0);
+      float swell = smoothstep(0.0, FLOW_SWELL, since);
+      float pace = FLOW_PACE.x + FLOW_PACE.y * fract(seed * (3.31 + index * 2.47));
+      float reach = min((FLOW_REACH.x + FLOW_REACH.y * fract(seed * (6.19 + index * 1.29))) * steep, spare);
+      float run = FLOW_OUT * swell + reach * flowEase(max(since - 0.8 * FLOW_SWELL, 0.0) / pace);
+      vec2 follow = flowFollow(seed + index * 2.39, since - FLOW_SWELL - 3.0 * pace, run * unit);
+      drop = vec2(follow.x * run, bead * FLOW_DROP_SIZE * follow.y);
+      return vec3(side, run, bead * swell);
+    }
+    void flowSetup(float age, float grow) {
+      vFlow = vec4(0.0, 0.0, 1.0, 0.0);
+      vDrop = vec4(0.0);
+      vRunA = vec3(0.0);
+      #if FLOW_RUNS > 1
+        vRunB = vec3(0.0);
+      #endif
+      vec3 n = normalize(instanceMatrix[2].xyz);
+      // The slab and the discs, never the ground: see the DECAL_ constants.
+      float steep = step(1.5, aData.z) * (1.0 - smoothstep(FLOW_STEEP.x, FLOW_STEEP.y, n.y));
+      if (steep <= 0.0) return;
+      float width = length(instanceMatrix[0].xyz);
+      float height = length(instanceMatrix[1].xyz);
+      // Gravity along the surface, then in the quad's own axes.
+      vec3 down = n * n.y - vec3(0.0, 1.0, 0.0);
+      vec2 fall = normalize(vec2(dot(down, instanceMatrix[0].xyz) / width, dot(down, instanceMatrix[1].xyz) / height));
+      float seed = aData.x;
+      float sagEnd = FLOW_SAG * steep * mix(FLOW_SAG_LEAST, 1.0, fract(seed * 7.77));
+      vFlow = vec4(fall, width / height, sagEnd * (1.0 - exp(-max(age - FLOW_SAG_AFTER, 0.0) / FLOW_SAG_TIME)));
+      // Metres for one unit of the field down the splat.
+      float unit = 0.5 * grow * height;
+      vec2 drop;
+      vRunA = flowRun(0.0, seed, age, steep, sagEnd, unit, fall, drop);
+      vDrop.xy = drop;
+      #if FLOW_RUNS > 1
+        vRunB = flowRun(1.0, seed, age, steep, sagEnd, unit, fall, drop);
+        vDrop.zw = drop;
+      #endif
+    }
+  #endif
 `;
 
 /**
@@ -348,11 +517,14 @@ const SPLAT_FIELD = /* glsl */ `
  * line where it meets the surface, a soft light around it.
  * Instances carry colour, (seed, birth time, one of the DECAL_ constants) and, on a disc, the
  * disc's centre and radius in the quad's own metres so nothing hangs past its edge.
+ * With `flow` the slime goes on moving on the slab and the discs (flow.ts): the shape function
+ * itself sags and sends runs down, so the relief, the outline and the shading move together.
  */
-export function splatMaterial(fingers: boolean, glow: number, height: number): ShaderMaterial {
+export function splatMaterial(fingers: boolean, glow: number, height: number, flow: FlowLevel | null = null): ShaderMaterial {
+  const numbers = flow ? flowNumbers(flow) : "";
   return new ShaderMaterial({
     ...DECAL_BLEND,
-    defines: fingers ? { FINGERS: 1 } : {},
+    defines: { ...(fingers ? { FINGERS: 1 } : {}), ...(flow ? { FLOW: 1, FLOW_RUNS: flow.runs } : {}) },
     uniforms: {
       uTime: TIME,
       uGlow: { value: glow },
@@ -363,15 +535,21 @@ export function splatMaterial(fingers: boolean, glow: number, height: number): S
     },
     vertexShader: /* glsl */ `
       ${DECAL_VERTEX}
+      ${numbers}
       ${SPLAT_FIELD}
       uniform float uHeight;
       attribute vec3 aClip;
       varying vec2 vUv, vLocal;
       varying vec3 vWorld;
       flat varying vec3 vClip;
+      ${FLOW_FOLLOW}
+      ${FLOW_SETUP}
       void main() {
         float age = uTime - aData.y;
         float grow = splatGrow(age);
+        #ifdef FLOW
+          flowSetup(age, grow);
+        #endif
         vec2 g;
         float d = splatField(position.xy * 2.0 / grow, aData.x, g);
         // Metres for one unit of the field: it grows with the splat.
@@ -396,6 +574,7 @@ export function splatMaterial(fingers: boolean, glow: number, height: number): S
       flat varying vec3 vData, vClip;
       varying vec2 vUv, vLocal;
       ${DECAL_SHADE}
+      ${numbers}
       ${SPLAT_FIELD}
       void main() {
         if (vData.z > 2.5) {
@@ -419,7 +598,12 @@ export function splatMaterial(fingers: boolean, glow: number, height: number): S
         vec3 col = decalShade(vColor, n, height, age);
         // Bubbles held inside the gel: seen through its surface, so shifted by how it is looked at.
         vec3 v = normalize(vView);
-        vec2 sunk = q - v.xy / max(v.z, 0.3) * tall * height * 0.7;
+        #ifdef FLOW
+          // They are carried down with the gel that holds them.
+          vec2 sunk = splatLanded - v.xy / max(v.z, 0.3) * tall * height * 0.7;
+        #else
+          vec2 sunk = q - v.xy / max(v.z, 0.3) * tall * height * 0.7;
+        #endif
         vec2 cell = floor(sunk * 9.0 + seed * 3.0);
         float pick = h1(cell.x * 7.13 + cell.y * 3.71 + seed);
         float size = 0.12 + 0.2 * h1(pick * 9.7);
@@ -438,15 +622,24 @@ export function splatMaterial(fingers: boolean, glow: number, height: number): S
 /**
  * A drip running down from a splat, on a quad x from -0.5 to 0.5, y from 0 down to -1. The quad's
  * y axis is the full run; the drip grows into it, slower and slower, a bead at its tip.
+ * With `flow`, once it has all but stopped a drop comes down it now and then (flow.ts).
  */
-export function dripMaterial(): ShaderMaterial {
+export function dripMaterial(flow: FlowLevel | null = null): ShaderMaterial {
+  const numbers = flow ? flowNumbers(flow) : "";
   return new ShaderMaterial({
     ...DECAL_BLEND,
+    defines: flow ? { FLOW: 1 } : {},
     uniforms: { uTime: TIME },
     vertexShader: /* glsl */ `
       ${DECAL_VERTEX}
+      ${numbers}
+      ${FLOW_FOLLOW}
       varying vec2 vP;
       varying vec2 vSize;
+      #ifdef FLOW
+        // The later drop: metres down the drip, and how full it is.
+        flat varying vec2 vFollow;
+      #endif
       void main() {
         float age = max(uTime - aData.y - 0.15, 0.0);
         float run = max(1.0 - exp(-age * (0.25 + 0.35 * fract(aData.x * 7.3))), 0.02);
@@ -454,6 +647,11 @@ export function dripMaterial(): ShaderMaterial {
         decalFrame(world.xyz);
         float width = length(instanceMatrix[0].xyz);
         float reach = length(instanceMatrix[1].xyz);
+        #ifdef FLOW
+          // Once the drip has all but stopped: three of its own time constants.
+          vec2 follow = flowFollow(aData.x, age - 3.0 / (0.25 + 0.35 * fract(aData.x * 7.3)), reach);
+          vFollow = vec2(follow.x * max(run * reach - 0.3 * width, 0.0), follow.y);
+        #endif
         vP = vec2(position.x * width, -position.y * run * reach);
         vSize = vec2(width, run * reach);
         gl_Position = projectionMatrix * viewMatrix * world;
@@ -465,6 +663,9 @@ export function dripMaterial(): ShaderMaterial {
       flat varying vec3 vData;
       varying vec2 vP;
       varying vec2 vSize;
+      #ifdef FLOW
+        flat varying vec2 vFollow;
+      #endif
       ${DECAL_SHADE}
       void main() {
         float bead = vSize.x * 0.3;
@@ -472,6 +673,12 @@ export function dripMaterial(): ShaderMaterial {
         float tip = max(vSize.y - bead, 0.0);
         float radius = mix(neck, bead, smoothstep(tip - bead * 3.0, tip, vP.y));
         radius = mix(bead * 0.9, radius, smoothstep(0.0, bead * 2.0, vP.y));
+        #ifdef FLOW
+          // A drop on its way down: the thread swells to the size of its bead where the drop is.
+          float ds = (vP.y - vFollow.x) / (2.2 * bead);
+          float bulge = max(1.0 - ds * ds, 0.0);
+          radius = mix(radius, max(radius, bead), vFollow.y * bulge * bulge);
+        #endif
         vec2 fromTip = vec2(vP.x, vP.y - tip);
         bool body = vP.y <= tip;
         float d = body ? radius - abs(vP.x) : bead - length(fromTip);
