@@ -29,6 +29,8 @@ export interface DockTwinApi {
 export interface DockTwin {
   root: HTMLElement;
   render(dock: Dock | null, status: DockStatus, targets: DockTarget[], nowMs: number): void;
+  /** The house on the Earth, when it has something to say: its one line, and its objects by category (never a title). */
+  renderHouse(summary: string | null, targets: { id: string; name: string }[]): void;
   /** Show a fiche as text, with its link into Core when it has one. Null hides it. */
   showCard(card: ScreenCard | null, reference?: string | null): void;
   focusRibbon(): boolean;
@@ -82,6 +84,11 @@ export function createDockTwin(api: DockTwinApi, options: { reducedMotion: boole
     <ol id="dock-ribbon" aria-labelledby="dock-ribbon-title"></ol>
     <h3 id="dock-objects-title">Objets du quai</h3>
     <ul id="dock-objects" aria-labelledby="dock-objects-title"></ul>
+    <section id="house-twin" aria-label="La maison" hidden>
+      <h3 id="house-title">La maison</h3>
+      <p id="house-summary"></p>
+      <ul id="house-objects" aria-labelledby="house-title"></ul>
+    </section>
     <label><input type="checkbox" id="dock-reduced"> Mouvement réduit</label>
     <p class="keys">Tab : objet suivant · Entrée : ouvrir · Échap : fermer, retour · flèches : tourner · + − : zoomer · R : ruban · ? : aide</p>
     <details><summary>Lire sans la couleur</summary>
@@ -175,6 +182,10 @@ export function createDockTwin(api: DockTwinApi, options: { reducedMotion: boole
   }
 
   let shownCard = "";
+  let houseKey = "";
+  const houseNode = root.querySelector("#house-twin") as HTMLElement;
+  const houseSummaryNode = root.querySelector("#house-summary") as HTMLElement;
+  const houseObjects = root.querySelector("#house-objects") as HTMLElement;
   return {
     root,
     render(dock, status, targets, nowMs) {
@@ -219,6 +230,17 @@ export function createDockTwin(api: DockTwinApi, options: { reducedMotion: boole
       buttons = listed.length;
       // A refresh keeps the keyboard where it was.
       if (inside && focused) (objectsNode.querySelector(`button[data-id="${CSS.escape(focused)}"]`) as HTMLButtonElement | null)?.focus();
+    },
+    renderHouse(summary, houseTargets) {
+      const key = JSON.stringify([summary, houseTargets.map((target) => [target.id, target.name])]);
+      if (key === houseKey) return;
+      houseKey = key;
+      houseNode.hidden = summary === null;
+      houseSummaryNode.textContent = summary ?? "";
+      const focused = houseObjects.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.id : undefined;
+      houseObjects.replaceChildren();
+      for (const target of houseTargets) item(target.id, target.name, "other", houseObjects);
+      if (focused) (houseObjects.querySelector(`button[data-id="${CSS.escape(focused)}"]`) as HTMLButtonElement | null)?.focus();
     },
     showCard(card, reference) {
       // The same words again: nothing to redraw, and the keyboard's place on its link is kept.

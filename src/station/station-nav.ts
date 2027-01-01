@@ -1,4 +1,4 @@
-import { Euler, Quaternion, Vector3 } from "three";
+import { Euler, Matrix4, Quaternion, Vector3 } from "three";
 import { ease } from "./station-gestures";
 
 /**
@@ -211,6 +211,11 @@ export function createNavigator(options: {
    * where it is seen while the eye goes round it, over the top and on. A jump levels the view again.
    */
   let free: { out: Vector3; turn: Quaternion; reach: number; outside: boolean } | null = null;
+  /**
+   * A jump that lands upright on the ground it goes to, not on the scene's horizon: home leans with the
+   * Earth, by another angle at every hour. It becomes a free view as it arrives.
+   */
+  let stance: { out: Vector3; turn: Quaternion } | null = null;
   /** Where the view turned about on the last update. */
   const lastPoint = new Vector3();
   const level = new Euler(0, 0, 0, "YXZ");
@@ -246,6 +251,7 @@ export function createNavigator(options: {
     }
     transition = { from: pose.position.clone(), fromTurn: pose.turn.clone(), elapsed: 0 };
     free = null;
+    stance = null;
     approached = false;
   }
   /** Seen from beyond the subject, away from the Earth: the Earth stays in the frame behind it. */
@@ -307,6 +313,7 @@ export function createNavigator(options: {
 
   function place(focusPoint: Vector3): void {
     lastPoint.copy(focusPoint);
+    if (stance) { eye.copy(stance.out).multiplyScalar(distance).add(focusPoint); return; }
     if (free) { eye.copy(free.out).multiplyScalar(free.reach).add(focusPoint); return; }
     eye.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(distance).add(focusPoint);
   }
@@ -383,15 +390,21 @@ export function createNavigator(options: {
       return true;
     },
     /** Fly down to home: above it, along the ground's upward direction as far as pitch allows. */
-    focusHome(homeCentre: Vector3): boolean {
+    focusHome(homeCentre: Vector3, view?: { from: Vector3; up: Vector3; metres: number } | null): boolean {
       if (focus === "home" && !free) return false;
       begin();
-      const angles = anglesOf(homeCentre.clone().multiplyScalar(2).sub(earthCentre), homeCentre);
+      // Straight above it, or from the side its house is best seen from.
+      const angles = anglesOf(view ? homeCentre.clone().add(view.from) : homeCentre.clone().multiplyScalar(2).sub(earthCentre), homeCentre);
       focus = "home";
       atHome = false;
       yaw = angles.yaw;
       pitch = clamp(angles.pitch, PITCH_MIN, PITCH_MAX);
-      distance = homeDistance.start;
+      if (view) {
+        const out = view.from.clone().normalize();
+        const right = new Vector3().crossVectors(view.up, out).normalize();
+        stance = { out, turn: new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, new Vector3().crossVectors(out, right), out)) };
+      }
+      distance = view ? clamp(view.metres, homeDistance.min, homeDistance.max) : homeDistance.start;
       return true;
     },
     /** Back to where the observer was before the last jump. */
@@ -598,9 +611,10 @@ export function createNavigator(options: {
         if (fromEarth.length() < clearance) pose.position.copy(earthCentre).addScaledVector(fromEarth.normalize(), clearance);
         // The way the chair faces, at the start and on the way, not the rig's own front.
         level.setFromQuaternion(over.copy(transition.fromTurn).multiply(chair(facing).invert()));
-        if (Math.abs(level.z) > 1e-3) {
-          // Left upside down or leaning: straight from that orientation to the level one.
-          pose.turn.copy(step.copy(transition.fromTurn).slerp(framed(targetTilt, targetYaw), p));
+        if (stance || Math.abs(level.z) > 1e-3) {
+          // Left upside down or leaning, or landing so: straight from one orientation to the other.
+          const landing = stance ? framedTurn.copy(stance.turn).multiply(chair(facing)) : framed(targetTilt, targetYaw);
+          pose.turn.copy(step.copy(transition.fromTurn).slerp(landing, p));
         } else pose.turn.copy(framed(level.x + (targetTilt - level.x) * p, lerpAngle(level.y, targetYaw, p)));
         level.setFromQuaternion(pose.turn);
         pose.yaw = level.y + 0; // Never -0.
@@ -610,6 +624,10 @@ export function createNavigator(options: {
       } else {
         pose.position.copy(target);
         if (seated) facing = 0;
+        if (stance) {
+          free = { out: stance.out, turn: stance.turn.clone().multiply(chair(facing)), reach: distance, outside: false };
+          stance = null;
+        }
         pose.turn.copy(free ? free.turn : framed(targetTilt, targetYaw));
         level.setFromQuaternion(pose.turn);
         pose.yaw = level.y + 0; // Never -0.
