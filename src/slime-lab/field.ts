@@ -16,10 +16,12 @@ export const POTS = [
 export const POT_RADIUS = 0.15;
 
 /**
- * The slingshot stands between the pots, a little further. Heights are relative to the pots' slime.
- * `pouch` is where the loaded pouch hangs, from the middle of the fork.
+ * The slingshot stands between the pots, a little further: a big one, drawn with both hands.
+ * Heights are relative to the pots' slime. `pouch` is where the loaded pouch hangs, from the
+ * middle of the fork; `grip` is how far each of its two handles is from its middle. It stays low:
+ * the ball at rest must not hide the burrow straight ahead.
  */
-export const FORK = { x: 0, z: -0.58, rise: 0.3, halfWidth: 0.09, pouch: [0, -0.02, 0.05] } as const;
+export const FORK = { x: 0, z: -0.7, rise: 0.26, halfWidth: 0.24, pouch: [0, -0.04, 0.08], grip: 0.14 } as const;
 
 /** A slate slab to paint, leaning back. `x`, `z` are the foot of its front face. */
 export const WALL = { x: 0, z: -3.3, width: 2.8, height: 1.9, tilt: 0.14 } as const;

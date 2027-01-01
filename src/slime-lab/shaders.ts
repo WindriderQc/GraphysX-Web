@@ -251,7 +251,13 @@ const DECAL_SHADE = /* glsl */ `
     float ndv = clamp(dot(n, v), 0.0, 1.0);
     vec3 hot = mix(base, vec3(1.0), 0.2);
     vec3 col = mix(base * 0.5, hot, height * (0.55 + 0.45 * ndv));
-    col += 0.9 * pow(max(dot(n, normalize(normalize(vMoon) + v)), 0.0), 60.0);
+    // Gel seen edge-on lights up: the slopes of a mound that face away from the eye.
+    col += base * pow(1.0 - ndv, 2.6) * 0.7;
+    // One side of a mound is lit and the other is not: that, more than a highlight, is what says
+    // it has a thickness. The light comes from the moon's side of the surface, whatever it faces.
+    vec3 key = normalize(vec3(normalize(vMoon.xy + vec2(1e-4)) * 0.75, 0.66));
+    col *= 0.6 + 0.64 * clamp(dot(n, key), 0.0, 1.0);
+    col += 0.9 * pow(max(dot(n, normalize(key + v)), 0.0), 60.0);
     col += 0.5 * pow(max(dot(n, normalize(vec3(-0.3, 0.5, 0.8) + v)), 0.0), 30.0);
     return col * (1.0 + 1.6 * exp(-age * 6.0));
   }
@@ -272,31 +278,108 @@ export const DECAL_ON_WALL = 2;
 export const DECAL_ON_DISC = 3;
 
 /**
- * A splat on a quad from -1 to 1: a lobed body, and with `fingers` five tapering arms thrown
- * mostly toward +x, each with a drop beyond its tip. A thick rounded rim, a soft light around it.
+ * The shape of a splat, for the vertices that raise it and the pixels that shade it. `q` runs
+ * from -2 to 2 across the quad. `splatField` says how far inside the slime a point is (negative
+ * outside) and, in `g`, the way deeper in; `splatRise` turns that into a thickness from 0 to 1:
+ * a steep wet rim, then a mound.
+ */
+const SPLAT_FIELD = /* glsl */ `
+  #ifdef FINGERS
+    const float SPLAT_BODY = 0.56;
+  #else
+    const float SPLAT_BODY = 0.8;
+  #endif
+  float h1(float n) { return fract(sin(n * 91.345) * 47453.5453); }
+  // It spreads in a fifth of a second, overshoots a little, then creeps.
+  float splatGrow(float age) {
+    float k = clamp(age / 0.18, 0.0, 1.0);
+    float grow = mix(0.3, 1.0, 1.0 - pow(1.0 - k, 3.0)) * (1.0 + 0.1 * sin(k * 3.14159));
+    return grow * (1.0 + 0.05 * (1.0 - exp(-age * 0.8)));
+  }
+  // Small and tall as it lands, wide and low once spread, with a shiver on the way.
+  float splatSettle(float age) {
+    return 1.0 + 1.3 * exp(-age * 9.0) + 0.14 * exp(-age * 3.5) * sin(age * 17.0);
+  }
+  float splatField(vec2 q, float seed, out vec2 g) {
+    float r = length(q);
+    float a = atan(q.y, q.x);
+    float lobes = 0.09 * sin(a * 3.0 + seed * 6.1) + 0.06 * sin(a * 5.0 + seed * 11.3) + 0.03 * sin(a * 8.0 + seed * 3.7);
+    #ifdef FINGERS
+      float d = SPLAT_BODY + lobes - r;
+    #else
+      float d = SPLAT_BODY + lobes * 0.7 - r;
+    #endif
+    g = -q / max(r, 1e-4);
+    #ifdef FINGERS
+      for (int i = 0; i < 5; i++) {
+        float fi = float(i) + seed * 7.0;
+        float fa = (float(i) + 0.75 * h1(fi)) * 1.2566 + seed;
+        vec2 dir = vec2(cos(fa), sin(fa));
+        float reach = 0.62 + 0.33 * h1(fi + 3.1) + 0.3 * max(dir.x, 0.0);
+        // An arm: thick where it leaves the body, thin at its tip.
+        float t = clamp(dot(q, dir) / reach, 0.0, 1.0);
+        vec2 da = q - dir * (t * reach);
+        float arm = mix(0.17, 0.05, t) - length(da);
+        // Gooey join with what is already there.
+        float blend = clamp(0.5 + 0.5 * (arm - d) / 0.09, 0.0, 1.0);
+        d = mix(d, arm, blend) + 0.09 * blend * (1.0 - blend);
+        g = normalize(mix(g, -da / max(length(da), 1e-4), blend) + 1e-5);
+        // The drop that left the tip.
+        vec2 dd = q - dir * reach * (1.2 + 0.2 * h1(fi + 5.7));
+        float drop = 0.045 + 0.055 * h1(fi + 9.2) - length(dd);
+        if (drop > d) { d = drop; g = -dd / max(length(dd), 1e-4); }
+      }
+    #endif
+    return d;
+  }
+  float splatRise(float d) {
+    float t = clamp(d / 0.1, 0.0, 1.0);
+    float m = 1.0 - clamp(d / SPLAT_BODY, 0.0, 1.0);
+    return 0.42 * sqrt(t * (2.0 - t)) + 0.58 * (1.0 - m * m);
+  }
+`;
+
+/**
+ * A splat on a grid from -1 to 1: a lobed body, and with `fingers` five tapering arms thrown
+ * mostly toward +x, each with a drop beyond its tip. It is not a sticker: the grid's vertices
+ * rise with the thickness of the slime, `height` of the quad's half-width at the thickest (in the
+ * headset a flat shape stays flat whatever its shading says), and what glitters inside it is
+ * drawn where it would be seen through the gel, so each eye finds it at its own place. A dark
+ * line where it meets the surface, a soft light around it.
  * Instances carry colour, (seed, birth time, one of the DECAL_ constants) and, on a disc, the
  * disc's centre and radius in the quad's own metres so nothing hangs past its edge.
  */
-export function splatMaterial(fingers: boolean, glow: number): ShaderMaterial {
+export function splatMaterial(fingers: boolean, glow: number, height: number): ShaderMaterial {
   return new ShaderMaterial({
     ...DECAL_BLEND,
     defines: fingers ? { FINGERS: 1 } : {},
     uniforms: {
       uTime: TIME,
       uGlow: { value: glow },
+      uHeight: { value: height },
       uWallCentre: { value: new Vector3() },
       uWallUp: { value: new Vector3(0, 1, 0) },
       uWallHalf: { value: new Vector3(1, 1, 0) },
     },
     vertexShader: /* glsl */ `
       ${DECAL_VERTEX}
+      ${SPLAT_FIELD}
+      uniform float uHeight;
       attribute vec3 aClip;
       varying vec2 vUv, vLocal;
       varying vec3 vWorld;
       flat varying vec3 vClip;
       void main() {
+        float age = uTime - aData.y;
+        float grow = splatGrow(age);
+        vec2 g;
+        float d = splatField(position.xy * 2.0 / grow, aData.x, g);
+        // Metres for one unit of the field: it grows with the splat.
+        float span = 0.5 * grow * min(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
+        float lift = uHeight * splatRise(max(d, 0.0)) * splatSettle(age) * span;
         vec4 world = instanceMatrix * vec4(position.xy, 0.0, 1.0);
         if (abs(aData.z - 1.0) < 0.5) world.y = groundHeight(world.xz) + 0.008;
+        world.xyz += normalize(instanceMatrix[2].xyz) * lift;
         decalFrame(world.xyz);
         vUv = position.xy * 2.0;
         vLocal = position.xy * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
@@ -306,14 +389,14 @@ export function splatMaterial(fingers: boolean, glow: number): ShaderMaterial {
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform float uTime, uGlow;
+      uniform float uTime, uGlow, uHeight;
       uniform vec3 uWallCentre, uWallUp, uWallHalf;
       varying vec3 vColor, vView, vMoon, vWorld;
       // Flat: a seed that drifts by one bit across a quad would redraw the splat on every line.
       flat varying vec3 vData, vClip;
       varying vec2 vUv, vLocal;
       ${DECAL_SHADE}
-      float h1(float n) { return fract(sin(n * 91.345) * 47453.5453); }
+      ${SPLAT_FIELD}
       void main() {
         if (vData.z > 2.5) {
           if (distance(vLocal, vClip.xy) > vClip.z) discard;
@@ -323,46 +406,29 @@ export function splatMaterial(fingers: boolean, glow: number): ShaderMaterial {
         }
         float seed = vData.x;
         float age = uTime - vData.y;
-        float k = clamp(age / 0.18, 0.0, 1.0);
-        float grow = mix(0.3, 1.0, 1.0 - pow(1.0 - k, 3.0)) * (1.0 + 0.1 * sin(k * 3.14159));
-        grow *= 1.0 + 0.05 * (1.0 - exp(-age * 0.8));
-        vec2 q = vUv / grow;
-        float r = length(q);
-        float a = atan(q.y, q.x);
-        float lobes = 0.09 * sin(a * 3.0 + seed * 6.1) + 0.06 * sin(a * 5.0 + seed * 11.3) + 0.03 * sin(a * 8.0 + seed * 3.7);
-        #ifdef FINGERS
-          float d = 0.56 + lobes - r;
-        #else
-          float d = 0.8 + lobes * 0.7 - r;
-        #endif
-        vec2 g = -q / max(r, 1e-4);
-        #ifdef FINGERS
-          for (int i = 0; i < 5; i++) {
-            float fi = float(i) + seed * 7.0;
-            float fa = (float(i) + 0.75 * h1(fi)) * 1.2566 + seed;
-            vec2 dir = vec2(cos(fa), sin(fa));
-            float reach = 0.62 + 0.33 * h1(fi + 3.1) + 0.3 * max(dir.x, 0.0);
-            // An arm: thick where it leaves the body, thin at its tip.
-            float t = clamp(dot(q, dir) / reach, 0.0, 1.0);
-            vec2 da = q - dir * (t * reach);
-            float arm = mix(0.17, 0.05, t) - length(da);
-            // Gooey join with what is already there.
-            float blend = clamp(0.5 + 0.5 * (arm - d) / 0.09, 0.0, 1.0);
-            d = mix(d, arm, blend) + 0.09 * blend * (1.0 - blend);
-            g = normalize(mix(g, -da / max(length(da), 1e-4), blend) + 1e-5);
-            // The drop that left the tip.
-            vec2 dd = q - dir * reach * (1.2 + 0.2 * h1(fi + 5.7));
-            float drop = 0.045 + 0.055 * h1(fi + 9.2) - length(dd);
-            if (drop > d) { d = drop; g = -dd / max(length(dd), 1e-4); }
-          }
-        #endif
+        vec2 q = vUv / splatGrow(age);
+        vec2 g;
+        float d = splatField(q, seed, g);
         float cover = smoothstep(0.0, 0.035, d);
-        float e = clamp(d / 0.2, 0.0, 1.0);
-        float height = e * e * (3.0 - 2.0 * e);
-        vec3 n = normalize(vec3(-g * 6.0 * e * (1.0 - e) * 1.2, 1.0));
+        float inside = max(d, 0.0);
+        float height = splatRise(inside);
+        // The slope the vertices cannot show between them, a little overstated so it reads from afar.
+        float tall = uHeight * splatSettle(age);
+        float slope = (splatRise(inside + 0.012) - splatRise(max(inside - 0.012, 0.0))) / 0.024;
+        vec3 n = normalize(vec3(-g * slope * tall * 1.8, 1.0));
         vec3 col = decalShade(vColor, n, height, age);
-        float glow = uGlow * exp(-r * r * 1.6) * (0.2 + 0.5 * exp(-age * 4.0));
-        gl_FragColor = vec4(col * cover + vColor * glow * (1.0 - cover), cover);
+        // Bubbles held inside the gel: seen through its surface, so shifted by how it is looked at.
+        vec3 v = normalize(vView);
+        vec2 sunk = q - v.xy / max(v.z, 0.3) * tall * height * 0.7;
+        vec2 cell = floor(sunk * 9.0 + seed * 3.0);
+        float pick = h1(cell.x * 7.13 + cell.y * 3.71 + seed);
+        float size = 0.12 + 0.2 * h1(pick * 9.7);
+        float bubble = step(0.72, pick) * (1.0 - smoothstep(size * 0.4, size, length(fract(sunk * 9.0 + seed * 3.0) - 0.5)));
+        col += mix(vColor, vec3(1.0), 0.35) * bubble * 0.45 * height;
+        float glow = uGlow * exp(-dot(q, q) * 1.6) * (0.2 + 0.5 * exp(-age * 4.0));
+        // Where it meets the surface the slime keeps its own light off it: a thin dark line.
+        float shade = 0.4 * smoothstep(-0.07, 0.0, d) * (1.0 - cover);
+        gl_FragColor = vec4(col * cover + vColor * glow * (1.0 - cover) * (1.0 - shade), cover + shade);
         #include <colorspace_fragment>
       }
     `,

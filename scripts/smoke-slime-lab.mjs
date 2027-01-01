@@ -68,11 +68,13 @@ try {
     enterHidden: document.querySelector("#enter").hidden,
     assist: [...document.querySelectorAll('nav a[data-param="aide"]')].map((link) => [link.textContent, link.getAttribute("aria-current"), new URL(link.href).searchParams.get("aide")]),
     round: [...document.querySelectorAll('nav a[data-param="manche"]')].map((link) => [link.textContent, link.getAttribute("aria-current"), new URL(link.href).searchParams.get("manche")]),
+    release: [...document.querySelectorAll('nav a[data-param="avance"]')].map((link) => [link.textContent, link.getAttribute("aria-current"), new URL(link.href).searchParams.get("avance")]),
   }));
   assert.match(out.chrome.status, /Pas de VR ici/);
   assert.equal(out.chrome.enterHidden, true, "no Enter button where VR cannot start");
   assert.deepEqual(out.chrome.assist, [["aucune", "false", "0"], ["légère", "true", "0.5"], ["forte", "false", "1"]]);
   assert.deepEqual(out.chrome.round, [["30 s", "false", "30"], ["60 s", "true", "60"], ["90 s", "false", "90"]]);
+  assert.deepEqual(out.chrome.release, [["tard", "false", "0"], ["tôt", "true", "35"], ["très tôt", "false", "70"]]);
   const idle = await state();
   assert.equal(idle.mode, "desktop");
   assert.equal(idle.splats + idle.flying + idle.thrown, 0, "nothing thrown before the player does anything");
@@ -177,9 +179,26 @@ try {
         lab.step(1 / 72);
       }
     };
-    window.pinch = (index, start) => {
+    // Both hands at once, for the slingshot.
+    window.moveBoth = (from, to, seconds, pinch = true) => {
+      const frames = Math.round(seconds * 72);
+      for (let frame = 1; frame <= frames; frame++) {
+        for (const index of [0, 1]) window.pose(index, from[index].map((value, axis) => value + (to[index][axis] - value) * (frame / frames)), pinch);
+        lab.step(1 / 72);
+      }
+    };
+    // A grip closes the fingertips on a point; it ends once they have parted, as in the headset.
+    window.grip = (index, point) => {
       const slot = lab.input.slots[index];
-      slot.ray.dispatchEvent({ type: start ? "selectstart" : "selectend", data: slot.source });
+      window.pose(index, point, true);
+      lab.step(1 / 72);
+      slot.ray.dispatchEvent({ type: "selectstart", data: slot.source });
+      lab.step(1 / 72);
+    };
+    window.open = (index, point) => {
+      const slot = lab.input.slots[index];
+      slot.ray.dispatchEvent({ type: "selectend", data: slot.source });
+      window.pose(index, point);
       lab.step(1 / 72);
     };
     window.hand(1, "right");
@@ -240,66 +259,100 @@ try {
   const hidden = await state();
   assert.deepEqual([hidden.hands[1].tracked, hidden.hands[1].color, hidden.thrown], [false, 1, 1], "tracking lost at rest: still holding");
 
-  // ---- slingshot with the other hand: pinch the pouch, pull, release
+  // ---- the big slingshot: one hand only lobs, two hands draw it
   const pouch = await page.evaluate(() => {
     const lab = window.__SLIME_LAB__;
     window.hand(0, "left");
-    const at = lab.sling.pouch.toArray();
-    window.pose(0, at, true);
-    lab.step(1 / 72);
-    // A pinch away from the pouch takes nothing.
-    window.pose(0, [at[0] - 0.3, at[1], at[2]], true);
-    lab.step(1 / 72);
-    window.pinch(0, true);
-    const far = lab.sling.holder !== null;
-    window.pinch(0, false);
-    window.pose(0, at, true);
-    lab.step(1 / 72);
-    window.pinch(0, true);
-    return { at, far, held: lab.sling.holder !== null };
+    const handles = lab.sling.handles.map((handle) => handle.position.toArray());
+    // A grip away from the handles takes nothing.
+    window.grip(0, [handles[0][0] - 0.3, handles[0][1], handles[0][2]]);
+    const far = lab.sling.holders.length;
+    window.open(0, [handles[0][0] - 0.3, handles[0][1], handles[0][2]]);
+    window.grip(0, handles[0]);
+    return { at: lab.sling.pouch.toArray(), handles, far, held: lab.sling.holders.length };
   });
-  assert.deepEqual([pouch.far, pouch.held], [false, true], "only a pinch on the pouch takes it");
-  const back = [pouch.at[0] + 0.02, pouch.at[1] - 0.12, pouch.at[2] + 0.3];
-  await play(0, pouch.at, back, 0.5, true);
-  const pulled = await state();
-  assert.ok(pulled.sling.held && pulled.sling.pull > 0.3 && pulled.sling.path > 8, `the pouch follows the pinch: ${JSON.stringify(pulled.sling)}`);
-  await view([0.7, 1.55, 0.35], [0, 1.2, -0.6]);
-  await shot("slime-lab-pinch.png");
-  await page.evaluate(() => window.pinch(0, false));
-  const fired = await state();
-  assert.equal(fired.thrown, 2, "releasing the pinch fires");
-  out.slingShot = fired.last;
-  assert.match(fired.last, /^lance-pierre · \d/);
-  assert.equal(fired.sling.ready, false, "the pouch is empty until it reloads");
+  assert.deepEqual([pouch.far, pouch.held], [0, 1], "only a grip on a handle takes the pouch");
+  assert.ok(pouch.handles[1][0] - pouch.handles[0][0] > 0.2, "the handles are a hand's width apart and more");
+  // Where each hand ends with the pouch drawn back and down, toward the belly.
+  const drawnTo = [pouch.at[0], pouch.at[1] - 0.14, pouch.at[2] + 0.42];
+  const back = pouch.handles.map((handle) => [handle[0] - pouch.at[0] + drawnTo[0], drawnTo[1], drawnTo[2]]);
+  await play(0, pouch.handles[0], back[0], 0.5, true);
+  const alone = await state();
+  assert.deepEqual([alone.sling.held, alone.sling.hands], [true, 1]);
+  assert.ok(alone.sling.pull > 0.2 && alone.sling.pull < 0.22, `one hand cannot draw it past a short pull: ${alone.sling.pull}`);
+  await page.evaluate((to) => window.open(0, to), back[0]);
+  const lobbed = await state();
+  assert.equal(lobbed.thrown, 2, "one hand letting go is a shot all the same");
+  out.lob = Number(/^lance-pierre · ([\d.]+) m\/s$/.exec(lobbed.last)?.[1]);
+  assert.ok(out.lob > 3 && out.lob < 4.5, `but only a lob: ${lobbed.last}`);
+  assert.equal(lobbed.sling.ready, false, "the pouch is empty until it reloads");
   await page.evaluate(() => { for (let frame = 0; frame < 170; frame++) window.__SLIME_LAB__.step(1 / 72); });
   const reloaded = await state();
-  assert.ok(reloaded.sling.ready && reloaded.splats === 2 && reloaded.sling.pull < 0.08, "it landed, the pouch is back and loaded");
+  assert.ok(reloaded.sling.ready && reloaded.splats === 2 && reloaded.sling.pull < 0.1, "it landed, the pouch is back and loaded");
 
-  // A pull cut short by lost tracking is never a shot; a twitch is not one either.
+  // Both hands: the right one comes back into view, still holding its blob, and takes the other handle.
+  const taken = await page.evaluate(([leftAt, rightAt]) => {
+    const lab = window.__SLIME_LAB__;
+    lab.input.slots[1].hand.visible = true;
+    const handles = lab.sling.handles.map((handle) => handle.position.toArray());
+    window.moveBoth([leftAt, rightAt], handles, 0.6, false);
+    window.grip(0, handles[0]);
+    window.grip(1, handles[1]);
+    return { handles, hands: lab.sling.holders.length };
+  }, [back[0], lifted]);
+  assert.equal(taken.hands, 2, "a hand on each handle");
+  await page.evaluate(([from, to]) => window.moveBoth(from, to, 0.6), [taken.handles, back]);
+  const pulled = await state();
+  assert.deepEqual([pulled.sling.held, pulled.sling.hands], [true, 2]);
+  assert.ok(pulled.sling.pull > 0.4 && pulled.sling.path > 8, `two hands draw it, and the path shows: ${JSON.stringify(pulled.sling)}`);
+  assert.equal(pulled.thrown, 2, "the right hand kept its blob: drawing is not a throw");
+  await view([0.75, 1.55, 0.45], [0, 1.12, -0.45]);
+  await shot("slime-lab-pinch.png");
+  // One hand opening is enough to let it go; the other then opens on nothing.
+  await page.evaluate((to) => window.open(0, to), back[0]);
+  const fired = await state();
+  assert.deepEqual([fired.thrown, fired.sling.hands, fired.sling.ready], [3, 0, false], "opening one hand fires");
+  out.slingShot = fired.last;
+  const fullDraw = Number(/^lance-pierre · ([\d.]+) m\/s$/.exec(fired.last)?.[1]);
+  assert.ok(fullDraw > out.lob * 2, `a two-hand draw is another shot altogether: ${fired.last} against ${out.lob}`);
+  await page.evaluate((to) => window.open(1, to), back[1]);
+  assert.equal((await state()).thrown, 3);
+  await page.evaluate(() => { for (let frame = 0; frame < 200; frame++) window.__SLIME_LAB__.step(1 / 72); });
+  assert.equal((await state()).splats, 3, "the big ball landed");
+
+  // A hand the headset loses is never a shot, and the other hand keeps the draw; a twitch is not a shot either.
   out.cancelled = await page.evaluate((to) => {
     const lab = window.__SLIME_LAB__;
-    const at = lab.sling.pouch.toArray();
-    window.pose(0, at, true);
-    lab.step(1 / 72);
-    window.pinch(0, true);
-    window.move(0, at, to, 0.3, true);
-    const held = lab.sling.holder !== null;
+    const handles = lab.sling.handles.map((handle) => handle.position.toArray());
+    window.moveBoth(to, handles, 0.6, false);
+    window.grip(0, handles[0]);
+    window.grip(1, handles[1]);
+    window.moveBoth(handles, to, 0.6);
+    const held = lab.sling.holders.length;
+    const full = lab.sling.pouch.distanceTo(lab.sling.centre);
+    // The left hand drops out of sight for a moment: its grip holds.
     lab.input.slots[0].hand.visible = false;
-    lab.step(1 / 72);
-    lab.step(1 / 72);
-    const dropped = lab.sling.holder === null;
-    lab.input.slots[0].hand.visible = true;
+    for (let frame = 0; frame < 10; frame++) lab.step(1 / 72);
+    const blink = lab.sling.holders.length;
+    // Then for good: it is off the pouch, which stays drawn in the right hand.
+    for (let frame = 0; frame < 30; frame++) lab.step(1 / 72);
+    const kept = lab.sling.holders.length;
+    const still = lab.sling.pouch.distanceTo(lab.sling.centre);
+    lab.input.slots[1].hand.visible = false;
+    for (let frame = 0; frame < 40; frame++) lab.step(1 / 72);
+    const dropped = lab.sling.holders.length;
+    lab.input.slots[0].hand.visible = lab.input.slots[1].hand.visible = true;
+    window.pose(0, to[0]);
+    window.pose(1, to[1]);
     for (let frame = 0; frame < 60; frame++) lab.step(1 / 72);
-    const rest = lab.sling.pouch.toArray();
-    window.pose(0, rest, true);
-    lab.step(1 / 72);
-    window.pinch(0, true);
+    const rest = lab.sling.handles[0].position.toArray();
+    window.grip(0, rest);
     window.move(0, rest, [rest[0], rest[1], rest[2] + 0.02], 0.1, true);
-    window.pinch(0, false);
-    return { held, dropped };
+    window.open(0, [rest[0], rest[1], rest[2] + 0.02]);
+    return { held, blink, kept, dropped, drawn: full > 0.4 && Math.abs(still - full) < 0.02 };
   }, back);
-  assert.deepEqual(out.cancelled, { held: true, dropped: true });
-  assert.equal((await state()).thrown, 2, "neither a lost pull nor a 2 cm tug fired");
+  assert.deepEqual(out.cancelled, { held: 2, blink: 2, kept: 1, dropped: 0, drawn: true });
+  assert.equal((await state()).thrown, 3, "neither lost hands nor a 2 cm tug fired");
 
   // ---- a round of marmots, from the gong to the record
   // Frames are stepped by hand (72 a second) and the round is seeded, so the same marmots come out every run.
