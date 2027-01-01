@@ -27,6 +27,44 @@ Dans le dépôt historique du Datalake à la révision `e113a1a`,
 crée un cube de 0,9 unité sur chaque axe et applique `RGBA256(c, 0, 255 - c, 255)`.
 Les rangées 0 et 99 portent les couleurs RGB `[0,0,255]` et `[252,0,3]` dans la source.
 
+## Accueil ArduinoGUI
+
+Dans **Archives → ArduinoGUI · Intro Physics**, les flèches font défiler les
+trois captures de `FormLevels.cs` en boucle. La capture ou le bouton lance la
+partie. **Z** change de destination entre BallZ et Math C#. La capture ouvre
+alors les paramètres de la formule. **N** ramène au sélecteur depuis la partie
+ou la démonstration. À l’entrée, N attend une sélection comme dans
+`IntroScreen.cs`. L’accueil réutilise quatre des neuf profils existants.
+
+Le dépôt historique `Tech/Repos/GraphysX` à `e113a1a` fournit les sources.
+Les 13 médias du produit correspondent octet pour octet aux fichiers Git de
+StockRoom. Ce sont les six JPEG de `Sky/SkyX`, les deux BMP Alien, `COKE.jpg`,
+`ball_Normal.png` et les trois captures du XML. Les captures et les textures
+Arduino sont répertoriées dans `src/content/arduino-arenas.json` et
+`src/content/arduino-native.json`.
+
+- `IntroScreen.cs`, `Mesh.cpp` et `PhysGeom.cpp` donnent deux piles de dix
+  cylindres à huit côtés. Le cuivre a un rayon de 0,5, une hauteur de 0,25 et
+  une masse de 0,1. Les canettes ont un rayon de 0,2, une hauteur de 0,5 et
+  une masse de 0,05. Le sol de 40 × 40 a son sommet à zéro et une épaisseur
+  physique de 2. Les deux lampes ont une portée de 40. La vue de bureau va
+  de (0, 10, −10) à (10, 5, 10).
+- `MeshSprite.cpp` place le coin du panneau en (20, 2, 20) et le tourne de
+  30° autour de Z. La bande de 5,5 × 3,25 unités forme deux triangles. Le
+  rouge aux sommets 0 et 3 et l’aqua aux sommets 1 et 2 alimentent les trois
+  cosinus de `StockRoom/shaders/funky.shade` (SHA-256
+  `aa5d91ceb3306d1db29c1f5f81e5fa5f6bc7b80410ac277373c28b0cb187b2ac`).
+  Le temps vaut zéro dans le fichier. Avec une diffuse vide, le Web prend
+  le blanc et calcule la couleur sur 32 × 32 pixels. Le relief de
+  `ball_Normal.png` se répète deux fois sur chaque axe. L’éclairage et la
+  parallaxe du moteur original restent à comparer.
+- Le Studio conserve les poses, le maillage et la texture du panneau au
+  moment du transfert. Le cadrage mobile, les matériaux, la poussée au clic
+  et les contacts Rapier sont adaptés. La préférence de mouvement réduit
+  suspend la chute à l’ouverture. Les contrôles `smoke-revival.mjs` et
+  `smoke-arduino-intro.mjs` couvrent l’accès depuis Archives, les trois
+  parties, la formule, la sauvegarde et la réouverture après redémarrage.
+
 ## Le tracé du dernier tour dans Suzanne
 
 `GamePlayScreen.cpp` transmet la position de la bille à `LapChecker` à chaque mise à

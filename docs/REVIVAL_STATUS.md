@@ -5,6 +5,16 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Accueil ArduinoGUI · 1er janvier 2027
+
+La [fiche 7](REVIVAL_CENSUS.md#archive-census-07) retrouve son sélecteur,
+SkyX, les dix canettes texturées, les dix disques de cuivre et le panneau
+incliné. Les trois captures lancent BallZ. Z bascule vers Math C# et N
+revient à l’accueil. Le Studio conserve les poses et les deux triangles du
+panneau. La [fiche 8](REVIVAL_CENSUS.md#archive-census-08) tient désormais
+compte du constructeur MoleculeNET déjà retrouvé. Les [sources et adaptations](NATIVE_GAMEPLAY_REVIVAL.md#accueil-arduinogui)
+détaillent les différences de rendu et de physique qui restent à mesurer.
+
 ## CubX, Les cinq ciels et FlightX · 1er janvier 2027
 
 Les [54 fiches](REVIVAL_CENSUS.md) ont 85 liens vers le produit, soit 100 %
@@ -277,6 +287,19 @@ les 200 clés de la porte BonedGate. Les six TVM de World1 retrouvent leurs
 neuf groupes de matériaux, ainsi que les images wood.jpg et Slide3.png du terrain.
 Le modèle visible de l’ascenseur suit son déplacement physique.
 [Sources, adaptations et reproduction](STOCKROOM_SCENES_REVIVAL.md).
+
+## Impact · La table Alien
+
+[Les tours](https://graphysx.specialblend.ca/?app=impact&table=towers) gardent
+les deux piles de l’accueil ArduinoGUI. Éjecte six pièces en une minute.
+[Les bandes](https://graphysx.specialblend.ca/?app=impact&table=banks)
+ajoutent deux rebords et demandent dix sorties en une minute. Sur
+[Le pont](https://graphysx.specialblend.ca/?app=impact&table=bridge), vise
+douze sorties en 75 secondes. Une chute de la bille termine la manche.
+
+Ces [défis Web](REVIVAL_AND_UX.md#impact) ont chacun leur record local.
+Les flèches dirigent la bille et Espace déclenche le choc. Le mode Test
+du Studio rejoue la copie modifiée sans inscrire de record.
 
 ## Duels du garage
 

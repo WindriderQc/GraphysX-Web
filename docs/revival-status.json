@@ -478,7 +478,8 @@
         "The three ArduinoGUI profiles restore six repeats per floor axis, source red and blue marker colors, the Wood03 normal map and the Two Way diffuse on all Level 3 platform faces. Eight byte-identical texture maps are listed in public/assets/ports/arduino-native/materials-v1.json.",
         "The three ArduinoGUI profiles restore mouse aim on a flat plane, click-held torque and a ten-update throttle ramp. The C# serial pane sends commands to a separate PhysXRobot. Its existing simulation is linked from the source details.",
         "Valid completed laps update a single-precision personal best per ArduinoGUI level. IndexedDB keeps the record across retries, browser restarts and concurrent tabs. The StockRoom scores are separate references.",
-        "Native molecule fields use raw integer-domain equations; X is read but unused. C# form scales A/B and has no M control.",
+        "ArduinoGUI IntroScreen and FormLevels link the three BallZ captures to play and Z to Math C#. The SkyX faces, Alien floor, Coke, ball normal and captures match 13 Git blobs at e113a1a. MeshSprite.cpp supplies the tilted strip and funky.shade the static color terms.",
+        "Native molecule fields use raw integer-domain equations; X is read but unused. C# form scales A/B and has no M control. MoleculeNET.cpp and Molecule.cpp confirm the 0.9 cube and row colors.",
         "Both Scene3D profiles bind B to a transient metal13 projectile with the source force and 1,000-update lifetime. The result reports time, collected/total rings, Next Level and Main Menu.",
         "Both Scene3D profiles restore pointer-directed rolling, the 0.05-to-0.5 source torque ramp, the SuperCage mesh and the ground-contact jump. The scaled torque and jump impulse persist in Studio.",
         "A Newton 3.14 probe verifies the material group order, the resulting ball/floor elasticity override and the ball/wall friction. Both Scene3D profiles use fixed ASCII walls and authored ball inertia. Matched Rapier probes show closer normal rebound and oblique spin, including Studio-reopened scenes.",
@@ -487,9 +488,11 @@
         "Newton can spin witnesses now retain the full rotation basis. Rapier applies the limited angular displacement to the tagged cylinder pose when its rotation is reduced. Free-spin pose RMS drops from 43.88 to 0.073 degrees. Six fast strikes reduce mean pose orientation RMS from 52.94 to 37.04 degrees and mean position RMS from 0.643 to 0.436. The recorded and immediate game laps retain their gate and contact results.",
         "Level 3 detailed Newton witnesses record six coupled tests and four native-pose course windows. The kinetic ramp now covers established, simultaneously supported and sliding ball/can pairs with the same authored partner friction. The immediate complete-board race gains 36 to 148 active contact ticks and 32 to 146 loaded supported ticks; Newton has 181 and 143 before the final crossing. The 1626-pick replay gains 123 to 127 contact ticks and 36 to 40 matches for can 8. All reload histories complete.",
         "Impulse-weighted can slip improves the twelve-drop height RMS from 0.290 to 0.241. The Suzanne five-second drop reduces sampled position RMS from 1.218 to 0.193, while angular velocity RMS grows from 3.427 to 3.758.",
-        "Both Suzanne compositions and the Scene3D orbital editor now use the pinned StockRoom grayscale-derived cloud alpha texture. The source positions, tilt and static scene behavior remain the same."
+        "Both Suzanne compositions and the Scene3D orbital editor now use the pinned StockRoom grayscale-derived cloud alpha texture. The source positions, tilt and static scene behavior remain the same.",
+        "Impact (?app=impact) reuses the ArduinoGUI intro cylinder families in three separate Web challenges. Only Towers retains the original poses. The driver, table borders, goals, times and records are Web designs."
       ],
       "remaining": [
+        "The ArduinoGUI welcome adapts shader sampling, lighting, contact dynamics and mobile framing. The Math C# camera toggle remains open.",
         "No launch into 999, Map1 or Level1 loader, hardware controller trace or native camera and Newton parity recording has been verified for 2011.",
         "Metal03_normal.bmp remains unlocated after checking working copies, Git objects and 153 archive containers. The three StockRoom variants are selectable. TV3D height offset, PBR exposure and the shape of the range falloff differ.",
         "The transient grounded multi-human spin differs from Newton. The staggered second response is one tick early. Wall response can be one tick early and spin depends on body order. Escapes, sleep, final positions, in-step rotation and simultaneous platform impulses still differ. The 1626-pick can-loaded lap reaches 401/1013/1502 vs Newton 401/992/1526 with 0.834 sparse position RMS. Contact ticks rise from 3 in #247 and 123 in #248 to 127 vs 209 Newton ticks; 40 coincide on can 8. Loaded support ticks are 124 vs 162. The four source-pose windows differ by 4.25 active contact ticks on average. Push duration, the extreme rim strike angular velocity and collapse placement still diverge. Slow upright and end pushes have position RMS 0.067 and 0.152; keep the validated race behavior while prioritizing other archive features. The 60 Hz input clock, ground contact gate, camera smoothing, calibrated human friction, effective Level 3 can mass and finite rescue depth are documented adaptations.",
@@ -503,6 +506,9 @@
         "test/native-gameplay.test.mjs",
         "scripts/smoke-native-gameplay.mjs",
         "scripts/smoke-native-gameplay-lifecycle.mjs",
+        "scripts/smoke-arduino-intro.mjs",
+        "scripts/smoke-revival.mjs",
+        "test/revival.test.mjs",
         "scripts/smoke-native-gameplay-arduino-effects.mjs",
         "scripts/vendor-native-gameplay.mjs",
         "scripts/vendor-arduino-native.py",
@@ -539,7 +545,9 @@
         "scripts/probe-suzanne-extremes.mjs",
         "scripts/smoke-suzanne-contacts.mjs",
         "test/native-gameplay-composition.test.mjs",
-        "scripts/vendor-scene3d-assets.mjs"
+        "scripts/vendor-scene3d-assets.mjs",
+        "scripts/smoke-impact.mjs",
+        "test/impact.test.mjs"
       ],
       "documentation": "docs/NATIVE_GAMEPLAY_REVIVAL.md",
       "hostEvidence": "public/assets/ports/scene3d-finish.json"

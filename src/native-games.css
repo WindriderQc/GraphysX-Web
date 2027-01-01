@@ -24,3 +24,22 @@
 @media(max-width:739px){.gx-ng-header{inset:8px 8px auto;justify-content:space-between}.gx-ng-header span{display:none}.gx-ng-header button{font-size:12px;padding:8px}.gx-ng-card{left:8px;right:8px;bottom:50px;top:auto;width:auto;height:48%;padding:20px}.gx-ng-card h1{font-size:28px}.gx-ng-playbar{top:auto;bottom:118px;right:8px;flex-direction:row}}
 @media(max-height:500px) and (min-width:740px){.gx-ng-header{inset:8px 12px auto}.gx-ng-card{left:12px;top:68px;bottom:12px;width:330px;padding:16px}.gx-ng-card h1{font-size:26px}.gx-ng-card>.gx-ng-kicker,.gx-ng-card>h1+p{display:none}}
 @media(prefers-reduced-motion:reduce){.gx-native-games *{scroll-behavior:auto!important}}
+.gx-ng-intro h1{margin:0 0 18px}
+.gx-ng-level{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.gx-ng-level button{font-size:24px;line-height:1;padding:0;width:44px}
+.gx-ng-intro [data-capture]{width:100%;margin-top:12px;padding:0;overflow:hidden;background:#0c202c}
+.gx-ng-intro img{display:block;width:100%;aspect-ratio:784/562;object-fit:contain}
+.gx-ng-intro [data-stats]{font-size:13px;color:#bce6db;margin:12px 0}
+.gx-ng-intro [data-switch]{margin-top:8px;width:100%}
+.gx-ng-intro [data-status]:empty{display:none}
+@media(max-width:739px),(max-height:500px){
+  .gx-ng-intro h1{display:none}
+  .gx-ng-card:has(.gx-ng-intro:not([hidden])){padding:12px}
+  .gx-ng-intro img{max-height:17dvh}
+  .gx-ng-intro [data-stats]{margin:8px 0;font-size:12px}
+  .gx-ng-intro [data-capture]{margin-top:8px}
+}
+@media(max-width:450px){
+  .gx-ng-header:has([data-ng-intro]:not([hidden])){gap:4px}
+  .gx-ng-header:has([data-ng-intro]:not([hidden])) button{padding:5px;font-size:11px}
+}

@@ -112,17 +112,30 @@ try {
   await page.click(".gx-go-archive");
   await page.click('[data-scene-id="archive-native-intro"]');
   await page.waitForFunction(() => window.__GRAPHYSX__.state().world.id === "archive-native-intro");
+  await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).application?.ready);
+  await page.waitForFunction(() => {
+    const world = window.__GRAPHYSX_HOST__.world;
+    const coke = world.getEntityObject("intro-cylinder-1-0").material;
+    const panel = world.getEntityObject("intro-sprite").material[0];
+    return coke.map?.image?.width > 0 && panel.map?.image?.width === 32 && panel.normalMap?.image?.width > 0;
+  });
+  await page.locator(".gx-ng-intro img").evaluate(img => img.decode());
+  await page.screenshot({ path: path.join(artifacts, "arduino-landing.png") });
   const native = await state();
   check("native C# intro contains two ten-body cylinder families", native.entities.filter((entity) => entity.id.startsWith("intro-cylinder-")).length === 20);
   const fallen = await page.evaluate(() => {
     const api = window.__GRAPHYSX__;
     api.pause(true);
-    const before = api.query({ ids: ["intro-cylinder-0-9"] })[0].position[1];
     api.step(0.5);
     const after = api.query({ ids: ["intro-cylinder-0-9"] })[0].position[1];
-    return after < before - 0.3;
+    // The live intro may already have settled while its textures were loading.
+    return after < 9.5 - 0.3;
   });
   check("recovered cylinders participate in actual physics", fallen);
+  await page.click("[data-ng-studio]");
+  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  check("Studio keeps the fallen poses", await page.evaluate(() =>
+    window.__GRAPHYSX__.exportDocument().entities.find(e => e.id === "intro-cylinder-0-9").transform.position[1] < 9.2));
   await page.waitForFunction(() => !window.__GRAPHYSX_HOST__.focusing);
   await page.screenshot({ path: path.join(artifacts, "native-intro.png") });
   await captureScenePreview("native-intro-preview.jpg");

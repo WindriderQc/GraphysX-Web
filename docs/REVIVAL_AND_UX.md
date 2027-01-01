@@ -113,15 +113,51 @@ node scripts/vendor-archive-arena.mjs C:\Users\Yanik\codes\GraphysX
 node scripts/build-asset-catalog.mjs
 ```
 
-**Intro Physics / ArduinoGUI.** `GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/IntroScreen.cs`
-provides two ten-cylinder families. Positions, radii/heights, 0.1/0.05 masses, the 40-unit
-Alien floor, two point-light positions and source camera are recovered. The C++
-`MeshPrimitive.cpp` confirms that cylinder X/Y mean radius/height; scale Z is not an
-eight-unit cylinder height. Rapier, copper shading, light intensity, sky and click impulses
-are explicit adapters. The empty-texture vertex strip, Coke.jpg binding and native level
-picker remain absent. Real falling bodies are checked, not just entity counts.
-The native coordinates and camera are reused numerically; exact TV3D screen handedness
-and historical rendered appearance have not been certified.
+**Intro Physics / ArduinoGUI.** [The ArduinoGUI welcome](NATIVE_GAMEPLAY_REVIVAL.md#accueil-arduinogui)
+restores the two stacks, the Coke texture, the Alien floor, the SkyX panorama and the
+four-vertex panel. Use the original captures to launch BallZ, switch to Math with Z
+or keep the scene in Studio. The Web port adapts the shader, lighting, mobile framing,
+click impulses and physics. The desktop view uses the source camera coordinates.
+
+### Impact
+
+[Impact · La table Alien](https://graphysx.specialblend.ca/?app=impact) is a Web
+game derived from the ArduinoGUI welcome (census 7). The historical screen
+remains available separately. Both use `buildNativeIntro` for the cylinder
+families and Alien maps. No additional media conversion is involved.
+
+The ArduinoGUI checkout in Tech/Repos/GraphysX at
+`e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d` supplies these Git blobs.
+
+| Source | Evidence | SHA-256 |
+| --- | --- | --- |
+| `ArduinoGUI/ArduinoGUI/ScreenSys/IntroScreen.cs` 81–95 | Two calls to `addMeshPhys` per index i = 0…9. Copper at (10, 0.5+i, 10), mass 0.1. Coke at (5, 0.5+0.75i, 7.5), mass 0.05. | `ad6e514615196d5fe60a011ec795c4ad6b2891e89c57623e3de5c5e06b85e3b0` |
+| `GraphysX/Mesh.cpp` 122–123 | `CreateCylinder` uses all three scale components. The third gives eight sides. | `e5caa023ec509ceaf7183a0896be124b438bc618d699753c3a1d91b2a678de3b` |
+| `GraphysX/PhysGeom.cpp` 111–112 | `NewtonCreateCylinder` receives radius twice and height once. Radius/height pairs are 0.5/0.25 and 0.2/0.5. | `7a52ad88ab02fc61f0b8154508d2f8f662e8e11ab672889ec2d8836e19c204c7` |
+
+The Coke map matches `StockRoom/COKE.jpg` at the same revision byte for byte
+(SHA-256 `753ee6c45f64d690d1e0ef0da4a21c3fc67e40691f9b956e1b82c07b74f621a4`).
+The other checkout at `f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25` also
+contains the two poses in `GraphysX/ArduinoGUI/ArduinoGUI/ScreenSys/IntroScreen.cs`.
+Its separate `GraphysX_1/MeshPrimitive.cpp` hardcodes 24 segments. The
+ArduinoGUI version above takes precedence here.
+
+`src/impact-scene.ts` keeps both poses on Towers. Banks and Bridge use four
+piles of five. The 15 × 14 play area, rails, gaps, colors, fixed camera,
+Rapier damping and blue ball are Web choices. Extra damping on the small
+Towers cylinders prevents unassisted scoring during the initial drop.
+Movement uses force 22, speed cap 6 and a kick impulse of 6 every 1.4 s.
+These values serve gameplay and have no measured Newton equivalence.
+
+Each of the 21 subjects can cross the same center-only sensor once, one
+unit below the surface. The sixth, tenth or twelfth target crossing wins
+within 60, 60 or 75 seconds respectively. A simultaneous player fall loses.
+`src/impact-app.ts` uses event times for the result and saves clean wins
+per board in local storage. Studio Test uses the authored document and its
+timer, with campaign records disabled. `test/impact.test.mjs` checks
+scoring and source isolation. `scripts/smoke-impact.mjs` checks all three
+idle timeouts and keyboard wins, touch, editing, export, cold replay and
+import.
 
 **Unity Arena.** All 92 triangles from the original OBJ, its UVs/normals and painted
 atlas load through the ordinary model API. Its source camera placement is available;
