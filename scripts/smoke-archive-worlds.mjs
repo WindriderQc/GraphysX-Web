@@ -179,7 +179,9 @@ try {
   await page.waitForFunction(() => {
     const {world, camera} = window.__GRAPHYSX_HOST__;
     const dome = world.getEntityObject("common-sky");
-    return dome?.visible && camera.position.distanceTo(dome.position) < .01 && dome.material.every(material => material.map?.image?.width);
+    const shell = world.getEntityObject("common-room-shell");
+    return dome?.visible && shell?.visible && Math.abs(camera.position.y - 20.5) < .01 &&
+      dome.material.every(material => material.map?.image?.width);
   });
   await drawStudio(page);
   await capture("common-sky-reopened");

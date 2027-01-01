@@ -58,8 +58,13 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
       const dome = host.api.query({ ids: ["common-sky"] })[0];
       if (dome?.visible) {
         const [x, y, z] = dome.position;
-        const together = commonView() === "together";
-        host.frameView([x, y, z], [x, y + (together ? 1 : 0), z - 1], 0);
+        if (commonView() === "together") {
+          // Look through the opening from just below the rim, where the
+          // sky's side panels are visible above the wall instead of only the pole.
+          const shell = host.api.query({ ids: ["common-room-shell"] })[0];
+          const eye = shell.position[1] + 20.5 * shell.scale[1];
+          host.frameView([x, eye, z], [x, eye + .36, z - 1], 0);
+        } else host.frameView([x, y, z], [x, y, z - 1], 0);
       } else host.frameView([0, 11, 8], [0, 10, -8], 0);
     }
     if (id === "world1") frameWorld1Station(host, "low");
