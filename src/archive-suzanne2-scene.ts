@@ -18,8 +18,7 @@
  * - exposure, neutral background and lights are modern because no Suzanne 2 screenshot or
  *   archived sky binding survives. A selectable Web study plays BonedGate's X clip;
  *   the original Scene3D mesh loader has no actor playback call for it.
- * - the 29,298-vertex airplane exceeds v2's safe dynamic convex-hull ceiling; its authored
- *   mass-1 motion uses the exact recovered mesh with a source-bounds box collider.
+ * - the optional mass-one study uses a bounds collider for the dense airplane.
  *
  * Explicitly absent:
  * - Rotator/RotatorCube have no Suzanne 2 call site. They are already faithfully vendored
@@ -41,6 +40,7 @@ import { SCENE3D_DAMPING } from "./scene3d-contacts";
 const S = 2.4;
 const CENTER = 20;
 const gate = suzanne2.xmlObjects[1];
+export type Suzanne2GateMode = "source" | "xml" | "animated";
 // PhysGeom::matrix_setMass uses the XML dimensions, not the hull extents.
 // Convert the moments from the source board to the 2.4× Web board.
 const [sx, sy, sz] = gate.scale.map(axis => axis * S);
@@ -86,15 +86,21 @@ const gateEntities = (
   }];
 };
 
-function buildEntities(animatedGate: boolean): AgentWorldEntityDefinition[] {
+function buildEntities(gateMode: Suzanne2GateMode): AgentWorldEntityDefinition[] {
   const data = suzanne2 as Record<string, any>;
   const defaults = data.sceneDefaults;
+  // Obj3D.Masse defaults to zero. XmlSerializer ignores the lowercase "masse"
+  // in the V1_3 XML, so both PHYSICCUSTOM objects use the static tree path.
+  const sourceLoader = gateMode === "source";
+  const animatedGate = gateMode === "animated";
+  const floorHeight = sourceLoader ? 2 : defaults.floor.size[1];
+  const floorCenter = defaults.floor.center as Tuple3;
   const entities: AgentWorldEntityDefinition[] = [{
     id: "suzanne2-floor",
     type: "box",
     label: "Grass Arena Floor",
-    transform: { position: world(defaults.floor.center as Tuple3) },
-    geometry: { width: defaults.floor.size[0] * S, height: defaults.floor.size[1] * S, depth: defaults.floor.size[2] * S },
+    transform: { position: world(sourceLoader ? [floorCenter[0], -.05 - floorHeight / 2, floorCenter[2]] : floorCenter) },
+    geometry: { width: defaults.floor.size[0] * S, height: floorHeight * S, depth: defaults.floor.size[2] * S },
     material: { color: "#ffffff", roughness: 0.9, metalness: 0, texture: { id: "grass-sample", repeat: [16, 16] } },
     physics: { mode: "static", material: "ground" },
     castShadow: false,
@@ -269,7 +275,8 @@ function buildEntities(animatedGate: boolean): AgentWorldEntityDefinition[] {
       id: "suzanne2-airplane", type: "model", label: "Recovered XML Airplane", transform: { position: world(airplane.position) },
       geometry: { width: 5.49649 * S, height: 1.65191 * S, depth: 4.84245 * S },
       asset: { id: "archive-suzanne2-airplane", fitSize: 5.49649 * S },
-      physics: { mode: "dynamic", mass: airplane.mass, collider: "auto" }, tags: ["suzanne2", "xml-object", "recovered-mesh", "source-bounds-collider"],
+      physics: sourceLoader ? { mode: "static", collider: "trimesh" } : { mode: "dynamic", mass: airplane.mass, collider: "auto" },
+      tags: ["suzanne2", "xml-object", "recovered-mesh", sourceLoader ? "v1-3-static-tree" : "source-bounds-collider"],
     },
     {
       id: "suzanne2-boned-gate", type: "model", label: "BonedGate · Suzanne2.xml",
@@ -277,7 +284,7 @@ function buildEntities(animatedGate: boolean): AgentWorldEntityDefinition[] {
       // The X mesh has a real authored offset around its origin. The earlier
       // fitted asset centered it on the XML translation and lost that offset.
       asset: { id: "scene3d-boned-gate" },
-      physics: animatedGate
+      physics: sourceLoader ? { mode: "static", collider: "trimesh" } : animatedGate
         ? { mode: "kinematic", collider: "convex-hull" }
         : {
           mode: "dynamic", mass: gate.mass, collider: "convex-hull",
@@ -285,7 +292,8 @@ function buildEntities(animatedGate: boolean): AgentWorldEntityDefinition[] {
           linearDamping: SCENE3D_DAMPING, angularDamping: SCENE3D_DAMPING,
         },
       ...(animatedGate ? { behaviors: [bonedGateTrack(gateOrigin, [sx, sy, sz])] } : {}),
-      tags: ["suzanne2", "xml-object", "recovered-mesh", animatedGate ? "animation-web-study" : "animation-recorded-not-played"],
+      tags: ["suzanne2", "xml-object", "recovered-mesh", animatedGate ? "animation-web-study" : "animation-recorded-not-played",
+        sourceLoader ? "v1-3-static-tree" : "xml-mass-study"],
     },
     {
       id: "suzanne2-magician-billboard", type: "plane", label: "Suzanne Magician", transform: { position: world(magician.position), rotationDegrees: [0, 180, 0] },
@@ -308,7 +316,7 @@ export const SUZANNE2_PROVENANCE = {
   rotators: "absent from Suzanne 2 call sites; retained under the Suzanne 1 machinery assets",
 } as const;
 
-export function composeSuzanne2(api: GraphysXAgentWorldApi, animatedGate = false) {
+export function composeSuzanne2(api: GraphysXAgentWorldApi, gateMode: Suzanne2GateMode = "source") {
   const data = suzanne2 as Record<string, any>;
   const created = api.create({
     schema: GRAPHYSX_AGENT_WORLD_SCHEMA,
@@ -327,7 +335,7 @@ export function composeSuzanne2(api: GraphysXAgentWorldApi, animatedGate = false
       ground: { visible: false, size: 120, color: "#294b34", grid: false, gridColor: "#7fa465" },
       physics: { gravity: [0, -9.81, 0] },
     },
-    entities: buildEntities(animatedGate),
+    entities: buildEntities(gateMode),
   });
   if (!created.ok) return created;
   // During bulk creation the physics census can observe dynamic wall/ring overlaps before

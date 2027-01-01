@@ -116,6 +116,26 @@ try {
 
   await page.goto(new URL("?app=native-games&profile=scene3d-suzanne2",base).href);
   await page.waitForFunction(()=>JSON.parse(window.render_game_to_text?.()??"{}").application?.ready);
+  assert.equal(await page.locator("[data-ng-gate-mode]").inputValue(),"source");
+  await page.waitForFunction(()=>window.__GRAPHYSX__.query({ids:["suzanne2-boned-gate","suzanne2-airplane"]})
+    .every(e=>e.physics?.collider?.effective==="trimesh"));
+  const loader = await page.evaluate(()=>{
+    const api=window.__GRAPHYSX__, ids=["suzanne2-boned-gate","suzanne2-airplane"];
+    const read=()=>api.query({ids}).map(e=>({id:e.id,pose:e.position,mode:e.physics.mode,collider:e.physics.collider.effective}));
+    const before=read();
+    api.pause(true);
+    for (let i=0;i<120;i++) api.step(1/60);
+    return {before,after:read()};
+  });
+  assert.equal(loader.before.length,2);
+  assert.ok(loader.before.every(body=>body.mode==="static"&&body.collider==="trimesh"));
+  assert.deepEqual(loader.after,loader.before);
+  assert.deepEqual(loader.before.find(e=>e.id==="suzanne2-boned-gate").pose,[-48,12,-12]);
+  receipts.push({study:"suzanne2-loader-v1-3",...loader});
+  await page.selectOption("[data-ng-gate-mode]","xml");
+  await page.waitForFunction(()=>JSON.parse(window.render_game_to_text?.()??"{}").application?.ready &&
+    window.__GRAPHYSX__.query({ids:["suzanne2-boned-gate"]})[0]?.physics?.mode==="dynamic");
+  assert.equal(new URL(page.url()).searchParams.get("gate"),"xml");
   const original=await page.evaluate(()=>window.__GRAPHYSX__.exportDocument().entities.find(e=>e.id==="suzanne2-boned-gate"));
   assert.equal(original.physics.mode,"dynamic");
   assert.equal(original.physics.mass,1);
@@ -145,7 +165,7 @@ try {
   assert.equal(sourceGate.vertices,296);
   assert.ok(sourceGate.center.every((value, axis) => Math.abs(value - [-2.5, .2, -3.5][axis]) < .002), JSON.stringify(sourceGate));
   assert.ok(sourceGate.fall > .5, JSON.stringify(sourceGate));
-  receipts.push({study:"suzanne2-source-mesh", inertia:original.physics.principalInertia, ...sourceGate});
+  receipts.push({study:"suzanne2-xml-mass-1", inertia:original.physics.principalInertia, ...sourceGate});
   await page.selectOption("[data-ng-gate-mode]","animated");
   const animatedReady=()=>page.waitForFunction(()=>{
     const api=window.__GRAPHYSX__,gate=api?.query({ids:["suzanne2-boned-gate"]})[0];

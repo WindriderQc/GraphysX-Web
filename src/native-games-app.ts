@@ -2,6 +2,7 @@ import { Box3, Vector3 } from "three";
 import type { PlatformHost } from "./platform-host";
 import type { AgentWorldVector3 } from "./agent-world-runtime";
 import { fromTV3D } from "./ballz-2011-scene";
+import type { Suzanne2GateMode } from "./archive-suzanne2-scene";
 import { keepPresentationPoses } from "./game-presentation";
 import { visibleSceneBounds } from "./visible-scene-bounds";
 import { composeNativeGame, NATIVE_GAMES_SOURCE, type NativeGameProfile, type NativeGamesSource } from "./native-games-scene";
@@ -24,13 +25,14 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
   const ephemeralEntities = new Set<string>();
   const previous = { title: document.title, orbit: host.orbitEnabled };
   let flightView = false, cubxView: number | null = null, playAfterLoad = false;
-  let animatedGate = new URLSearchParams(location.search).get("gate") === "animated";
+  const requestedGate = new URLSearchParams(location.search).get("gate");
+  let gateMode: Suzanne2GateMode = requestedGate === "animated" || requestedGate === "xml" ? requestedGate : "source";
   const surface = document.createElement("section"); surface.className = "gx-native-games"; surface.setAttribute("aria-label", "Petits jeux d’origine");
   surface.innerHTML = `<header class="gx-ng-header"><button data-ng-home>← Accueil</button><span>Archives / Jeux d’origine</span><button data-ng-studio>Ouvrir dans le Studio ↗</button></header>
     <article class="gx-ng-card"><p class="gx-ng-kicker">LES COMPORTEMENTS RETROUVÉS</p><h1>Rejoue les sources.</h1><p>Choisis une version, explore ses règles et sa caméra, puis conserve ta scène dans le Studio.</p>
     <label>Version retrouvée<select data-ng-profile aria-label="Version d’origine"></select></label>
     <label data-ng-race hidden>Défi<select data-ng-race-option>${SCENE3D_RACE_OPTIONS.map(option => `<option value="${option.id}">${option.label}</option>`).join("")}</select></label>
-    <label data-ng-gate hidden>BonedGate<select data-ng-gate-mode aria-label="Mouvement de BonedGate"><option value="source">Corps physique · source C++</option><option value="animated">Animation X · cadence TV3D</option></select></label>
+    <label data-ng-gate hidden>BonedGate<select data-ng-gate-mode aria-label="Mouvement de BonedGate"><option value="source">Chargeur V1_3 · porte fixe</option><option value="xml">Masse XML · chute libre</option><option value="animated">Animation X · cadence TV3D</option></select></label>
     <button data-ng-arena hidden title="Jouer la source" aria-label="Jouer depuis la capture d’origine">
       <img alt="" width="784" height="562"><span><b></b><span data-ng-counts></span><span data-ng-archived-record></span></span>
     </button>
@@ -99,10 +101,10 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     el("[data-ng-race]").hidden = p?.kind !== "collection";
     race.disabled = !owned() || !ready || authored;
     race.value = raceOption;
-    const gateMode = el<HTMLSelectElement>("[data-ng-gate-mode]");
+    const gateSelect = el<HTMLSelectElement>("[data-ng-gate-mode]");
     el("[data-ng-gate]").hidden = p?.base !== "suzanne2";
-    gateMode.disabled = !owned() || !ready || authored;
-    gateMode.value = animatedGate ? "animated" : "source";
+    gateSelect.disabled = !owned() || !ready || authored;
+    gateSelect.value = gateMode;
     let summary = p?.summary ?? "Les sources sont en cours de lecture.";
     if (p?.base === "ballz18") summary += " Ethan retrouve sa marche et le trajet de navigation d’origine. Sa capsule peut déclencher le repère BallAI.";
     if (p?.kind === "collection") {
@@ -112,9 +114,11 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
         : raceOption === "source" ? "Maintiens le clic pour rouler vers le pointeur. Deux anneaux terminent le niveau. Après un tour valide, le trajet de ta bille s’affiche."
         : "Variante Web du sélecteur CEGUI retrouvé. La scène et les zones de passage proviennent de Suzanne.";
     }
-    if (p?.base === "suzanne2") summary += animatedGate
-      ? " BonedGate joue ses 200 clés à 24 i/s, déclenchées au départ par le Web."
-      : " BonedGate tombe sous la gravité dès le départ. Le C++ lui donne une masse de 1 et calcule son inertie à partir de l’échelle XML.";
+    if (p?.base === "suzanne2") summary += {
+      source: " Le chargeur V1_3 lit une masse de zéro. La porte et l’avion du XML restent fixes.",
+      xml: " Cette variante lit la masse de 1 inscrite dans le XML. La porte et l’avion tombent sous la gravité.",
+      animated: " BonedGate joue ses 200 clés à 24 i/s, déclenchées au départ par le Web.",
+    }[gateMode];
     el("[data-ng-summary]").textContent = summary;
     const entry = el<HTMLButtonElement>("[data-ng-entry]");
     entry.hidden = p?.base !== "level0";
@@ -177,7 +181,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     api.pause(false);
     render();
   };
-  const choose = async (id: string, raceOption = "source", startWhenReady = false, gateAnimation = id === selected && animatedGate) => {
+  const choose = async (id: string, raceOption = "source", startWhenReady = false, gate: Suzanne2GateMode = id === selected ? gateMode : "source") => {
     if (!source || disposed || foreign || authored) return render();
     const p = source.profiles.find(p => p.id === id); if (!p) return;
     leaveEntry();
@@ -188,7 +192,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
       if (foreign || authored || host.world.getClock().revision !== revision) { foreign = true; busy = false; return render(); }
       creating = true;
       try {
-        composeNativeGame(api, source, p, unity, p.base === "suzanne2" && gateAnimation);
+        composeNativeGame(api, source, p, unity, gate);
         const current = api.rules.get();
         if (current && p.kind === "collection" && raceOption !== "source") {
           const rules = scene3dRaceRules(current, raceOption);
@@ -198,11 +202,11 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
           }
         }
       } finally { creating = false; }
-      selected = id; animatedGate = p.base === "suzanne2" && gateAnimation; flightView = false; cubxView = null; created = true; authored = false; busy = false; notice = ""; ephemeralEntities.clear(); el("[data-ng-retry]").hidden = true;
+      selected = id; gateMode = p.base === "suzanne2" ? gate : "source"; flightView = false; cubxView = null; created = true; authored = false; busy = false; notice = ""; ephemeralEntities.clear(); el("[data-ng-retry]").hidden = true;
       playAfterLoad = startWhenReady;
       host.setMode("scene"); host.setOrbitEnabled(true); api.pause(true);
       const url = new URL(location.href); url.searchParams.set("profile", id);
-      if (animatedGate) url.searchParams.set("gate", "animated"); else url.searchParams.delete("gate");
+      if (gateMode !== "source") url.searchParams.set("gate", gateMode); else url.searchParams.delete("gate");
       history.replaceState(null, "", url.pathname + url.search);
       frame(); render();
       const localProfile = arduinoProfile(id);
@@ -262,7 +266,8 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
   };
   el<HTMLSelectElement>("[data-ng-gate-mode]").onchange = e => {
     if (!owned() || !ready || authored || profile()?.base !== "suzanne2") return;
-    void choose(selected, scene3dRaceOption(api.rules.get()), false, (e.target as HTMLSelectElement).value === "animated");
+    const gate = (e.target as HTMLSelectElement).value;
+    if (gate === "source" || gate === "xml" || gate === "animated") void choose(selected, scene3dRaceOption(api.rules.get()), false, gate);
   };
   el<HTMLSelectElement>("[data-ng-metal03]").onchange = e => {
     if (!owned() || !ready || selected !== "arduino-level3") return;

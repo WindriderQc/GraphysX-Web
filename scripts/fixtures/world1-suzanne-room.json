@@ -1,0 +1,280 @@
+{
+  "archiveRevision": "f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25",
+  "sources": [
+    {
+      "path": "datalake/Codes/BallZ2015/StockRoom/Suzanne2.xml",
+      "sha256": "70140ab60681df7281f9f23a65079edb2fe9ed80f037ea3963939fcf5e6a1b52"
+    },
+    {
+      "path": "archive/common/sky.tvm",
+      "sha256": "30c9bd089817741d8f27f01f3efe6343e4b25e7401f1bbff0273936c94f80977"
+    },
+    {
+      "path": "archive/common/room.tvm",
+      "sha256": "7f929eeb285b8dce89e95cf8cf46a327ab7a02a0e730b620fa40120fa8cdc8f2"
+    },
+    {
+      "path": "archive/Archive/bckup/BallZ2015.bckup/Media/World1Elevator1.TVM",
+      "sha256": "f8e2a40a5f14e22513d0d8d966d682bc67f64c5a9f155126344b6698fd08e79e"
+    },
+    {
+      "path": "archive/common/TV3D65.dll",
+      "sha256": "6ff85701fda2a3bda6ef7abd8e907368e846e99546847606833f3bcd7df69463"
+    },
+    {
+      "path": "datalake/bckup/Code/Scene3D/GamePlayScreen.cpp",
+      "sha256": "018cddbce2033ade43c9b3ace6ae3283258faa612a13b2921ade75925df8471b"
+    },
+    {
+      "path": "datalake/bckup/Code/Scene3D/SceneBuilder.cpp",
+      "sha256": "d541bdb2802c2f7addf6d2d964017e99258cb2de1229bf4bb0a1cbb1a50d3ef4"
+    },
+    {
+      "path": "datalake/bckup/Code/Scene3D/Scene3D.vcxproj",
+      "sha256": "a9494f77e688a730abe9634c22bf4b1d21c5391a8ca49045ba71e2414b82ad05"
+    },
+    {
+      "path": "datalake/bckup/Code/Scene3D/Obj3D.h",
+      "sha256": "1ce8301cc77b6469f5bf8b6d2b1e0e6cd802d84fa6045f3beb773d9ff9e06ce7"
+    },
+    {
+      "path": "datalake/bckup/Code/Scene3D/Scene3D.h",
+      "sha256": "67a14a0501e2ed9a44f1697ecc5e359b780ce323ee1ecbb652bb17ed1541d445"
+    },
+    {
+      "path": "datalake/bckup/Code/Scene3D/Scene3D.cpp",
+      "sha256": "ff39abb67c77e4155c0a0835b9799af9f870c80541709b5679eb8d6e34bc00ef"
+    },
+    {
+      "path": "datalake/bckup/Code/Scene3D/Vector3.h",
+      "sha256": "fc128724321c75f649e0d391b5e3b1a284e36e1f6db51f6df8e267761e60a197"
+    },
+    {
+      "path": "datalake/bckup/Code/GraphysX/PhysGeom.cpp",
+      "sha256": "6c437975c5306cfbe8722df0db2b67fd205c8a197528bb372e89eddc983ea1ea"
+    },
+    {
+      "path": "datalake/bckup/Code/GraphysX/DynamicMesh.cpp",
+      "sha256": "eb61993901affd0c01d881adb1459dacc5ede037fbe01b9fe90edefbb843b5cc"
+    },
+    {
+      "path": "datalake/bckup/Code/GraphysX/Scene.cpp",
+      "sha256": "ca067ed8c6f1fd4f33171af5878a25ec776a8f7595b31daf1f90d7a4cfa3feaf"
+    },
+    {
+      "path": "datalake/bckup/Code/GraphysX/GraphysXdef.h",
+      "sha256": "9104791e4c252fe6e835b1b4a13d7eebf5f5cb5465f0a8c4934f9d9b2d9a7f9d"
+    },
+    {
+      "path": "datalake/bckup/Code/GraphysX/MeshPrimitive.cpp",
+      "sha256": "c0873c83764c8ba069feb9bd3593511ffda5e1602647b4019f0b1217caa7c19a"
+    },
+    {
+      "path": "datalake/bckup/Code/GraphysX/PhysMatCache.h",
+      "sha256": "8d7dce261cfe801b674b3eabf61238115b436d9ad4ad59487ec8e2f9058de11a"
+    },
+    {
+      "path": "datalake/bckup/Code/GraphysX/ActorFactory.cpp",
+      "sha256": "2c002ef6b0631a6cb887675b80dd69057b02e26cf46c394870b7d04e7e540916"
+    },
+    {
+      "path": "datalake/bckup/Code/bckup/3DScenes.cpp",
+      "sha256": "2fb0a6388d1275c4ac545cf38a47e1086ee38bfaf6f656ea98cdea761f68e445"
+    },
+    {
+      "path": "datalake/Codes/Scene3D/SceneBuilder.cpp",
+      "sha256": "d541bdb2802c2f7addf6d2d964017e99258cb2de1229bf4bb0a1cbb1a50d3ef4"
+    },
+    {
+      "path": "datalake/Codes/Scene3D/GamePlayScreen.cpp",
+      "sha256": "018cddbce2033ade43c9b3ace6ae3283258faa612a13b2921ade75925df8471b"
+    },
+    {
+      "path": "datalake/Tech/Repos/GraphysX/Deps/Lib/newton_d.dll",
+      "sha256": "49fdf2624411d06bd76beff4684987b918ec683e3cc50f7702bf488c4421e7dd"
+    },
+    {
+      "path": "datalake/Codes/BallZ2015/Debug/newton_d.dll",
+      "sha256": "bc32a3cd2b1162df555dba6df0966719f13ab36dbb6ea1c3633142ce8dfde310"
+    },
+    {
+      "path": "datalake/Codes/BallZ2015/GfxNet/EntityNET.h",
+      "sha256": "0b55b980aecfac00145a0fa550dbeeb5b38c4d2b109649ba3b9b835735c5685c"
+    },
+    {
+      "path": "datalake/Tech/StockRoom/World1Elevator1.TVM",
+      "sha256": "f8e2a40a5f14e22513d0d8d966d682bc67f64c5a9f155126344b6698fd08e79e"
+    },
+    {
+      "path": "datalake/Tech/Repos/GraphysX/StockRoom/World1Elevator1.TVM",
+      "sha256": "f8e2a40a5f14e22513d0d8d966d682bc67f64c5a9f155126344b6698fd08e79e"
+    },
+    {
+      "path": "datalake/StockRoom/World1Elevator1.TVM",
+      "sha256": "f8e2a40a5f14e22513d0d8d966d682bc67f64c5a9f155126344b6698fd08e79e"
+    },
+    {
+      "path": "datalake/Codes/BallZ2015/StockRoom/World1Elevator1.TVM",
+      "sha256": "f8e2a40a5f14e22513d0d8d966d682bc67f64c5a9f155126344b6698fd08e79e"
+    },
+    {
+      "path": "datalake/dump/BallZ2015/StockRoom/World1Elevator1.TVM",
+      "sha256": "f8e2a40a5f14e22513d0d8d966d682bc67f64c5a9f155126344b6698fd08e79e"
+    },
+    {
+      "path": "datalake/dump/BallZ2015/Archive/bckup/BallZ2015.bckup/Media/World1Elevator1.TVM",
+      "sha256": "f8e2a40a5f14e22513d0d8d966d682bc67f64c5a9f155126344b6698fd08e79e"
+    },
+    {
+      "path": "datalake/Codes/BallZ2015/Archive/bckup/BallZ2015.bckup/Media/World1Elevator1.TVM",
+      "sha256": "f8e2a40a5f14e22513d0d8d966d682bc67f64c5a9f155126344b6698fd08e79e"
+    }
+  ],
+  "tvm": [
+    {
+      "file": "World1Core.TVM",
+      "position": [0,0,0],
+      "rotation": [0,0,0],
+      "scale": [1,1,1],
+      "vertices": 116,
+      "triangles": 216,
+      "bounds": [
+        [-12.5226517,35.8666344],
+        [-27.03691,2.9813323],
+        [-6.32299376,67.03984]
+      ]
+    },
+    {
+      "file": "World1Elevator1.TVM",
+      "position": [0,0,0],
+      "rotation": [0,0,0],
+      "scale": [1,1,1],
+      "vertices": 8,
+      "triangles": 12,
+      "bounds": [
+        [-4.6943903,4.97641659],
+        [-13.9073944,-13.4775524],
+        [8.145281,14.7176495]
+      ]
+    },
+    {
+      "file": "World1LevelHole1.TVM",
+      "position": [0,0,0],
+      "rotation": [0,0,0],
+      "scale": [1,1,1],
+      "vertices": 72,
+      "triangles": 144,
+      "bounds": [
+        [-3.92184258,14.3739386],
+        [-0.854362547,-0.5499228],
+        [7.620469,14.6343079]
+      ]
+    },
+    {
+      "file": "World1LevelHole2.TVM",
+      "position": [0,0,0],
+      "rotation": [0,0,0],
+      "scale": [1,1,1],
+      "vertices": 72,
+      "triangles": 144,
+      "bounds": [
+        [-4.275051,14.0242233],
+        [-5.27568531,-4.971246],
+        [8.029553,15.0525093]
+      ]
+    },
+    {
+      "file": "World1Finish.TVM",
+      "position": [0,0,0],
+      "rotation": [0,0,0],
+      "scale": [1,1,1],
+      "vertices": 8,
+      "triangles": 12,
+      "bounds": [
+        [34.105278,43.4712563],
+        [-8.027235,-7.58308363],
+        [42.546402,55.6732559]
+      ]
+    },
+    {
+      "file": "Level3.TVM",
+      "position": [0,0,0],
+      "rotation": [0,0,0],
+      "scale": [1,1,1],
+      "vertices": 518,
+      "triangles": 528,
+      "bounds": [
+        [-12.5226517,43.4712563],
+        [-27.03691,2.9813323],
+        [-6.32299376,67.03984]
+      ]
+    },
+    {
+      "file": "room.tvm",
+      "position": [0,0,0],
+      "rotation": [0,0,0],
+      "scale": [1,1,1],
+      "vertices": 180,
+      "triangles": 250,
+      "bounds": [
+        [-12.499999,12.499999],
+        [
+          -3.55271347e-15,
+          24.9999981
+        ],
+        [-12.499999,12.499999]
+      ]
+    },
+    {
+      "file": "sky.tvm",
+      "position": [0,0,0],
+      "rotation": [0,0,0],
+      "scale": [1,1,1],
+      "vertices": 726,
+      "triangles": 1200,
+      "bounds": [
+        [-0.99999696,1.00000286],
+        [-0.9999989,1.00000083],
+        [-0.999995947,1.00000393]
+      ]
+    }
+  ],
+  "loader": {
+    "type": 5,
+    "xmlGeom": 6,
+    "loaderGeom": 7,
+    "xmlMass": 1,
+    "loadedMass": 0,
+    "upperCaseControlMass": 1,
+    "airplaneMass": 0,
+    "gatePosition": [0,5,15],
+    "floorCenter": [20,-1.05,20],
+    "floorSize": [40,2,40]
+  },
+  "newton": {
+    "version": 314,
+    "tickHz": 60,
+    "staticSamples": [
+      [0,0,5,15],
+      [15,0,5,15],
+      [30,0,5,15],
+      [45,0,5,15],
+      [60,0,5,15],
+      [75,0,5,15],
+      [90,0,5,15],
+      [105,0,5,15],
+      [120,0,5,15]
+    ],
+    "controlSamples": [
+      [0,0,5,15],
+      [15,0,4.67616749,15],
+      [30,0,3.75810456,15],
+      [45,0,2.26416922,15],
+      [60,0,0.212154076,15],
+      [75,0,-2.38069916,15],
+      [90,0,-5.497681,15],
+      [105,0,-9.122599,15],
+      [120,0,-13.2397575,15]
+    ]
+  }
+}

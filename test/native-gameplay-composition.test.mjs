@@ -1527,6 +1527,27 @@ test('saved followers without chord pacing keep the arc-length loop across a fre
   }
 });
 
+test('Suzanne2 uses the V1_3 reader mass and its original static trees', async () => {
+  const evidence = JSON.parse(await fs.readFile('scripts/fixtures/world1-suzanne-room.json', 'utf8'));
+  const scene = compose('scene3d-suzanne2');
+  const entity = id => scene.entities.find(item => item.id === 'suzanne2-' + id);
+  const gate = entity('boned-gate');
+  assert.equal(evidence.loader.xmlMass, 1);
+  assert.equal(evidence.loader.loadedMass, 0);
+  assert.equal(evidence.loader.upperCaseControlMass, 1);
+  assert.equal(evidence.loader.airplaneMass, 0);
+  for (const object of [gate, entity('airplane')]) {
+    assert.equal(object.physics.mode, 'static');
+    assert.equal(object.physics.collider, 'trimesh');
+    assert.ok(!object.behaviors?.length);
+  }
+  assert.deepEqual(gate.transform.position, [-48,12,-12]);
+  assert.equal(entity('floor').geometry.height, 2 * 2.4);
+  assert.equal(entity('floor').transform.position[1], -1.05 * 2.4);
+  assert.ok(evidence.newton.staticSamples.every(([,x,y,z]) => x === 0 && y === 5 && z === 15));
+  assert.ok(evidence.newton.controlSamples.at(-1)[2] < 0);
+});
+
 test('the StockRoom follower matches TV3D positions and heading through the loop and uses edited nodes', () => {
   const scene = compose('scene3d-suzanne2');
   const spline = scene.entities.find(entity => entity.id === 'native-suzanne-airplane-path');

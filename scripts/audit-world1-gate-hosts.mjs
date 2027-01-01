@@ -63,7 +63,45 @@ assert.match(texts.enum2016,/TEAPOT, PLANE, NON_PRIMITIVE, CUSTOM_MESH/);
 assert.match(texts.factory2016,/^\s*\/\/CreateActor\("Gate",.*Suzanne1\.DoorGate\.x/m);
 const corridor = texts.world.split(/\r?\n/).find(line => line.includes("Corridor.TVM"));
 assert.ok(corridor?.trim().startsWith("//"));
-console.log("Confirmed 13 source files: mass-one physics mesh and gravity/transform callbacks, both enum revisions, the two commented World1 holes and Corridor study.");
+console.log("Confirmed 13 source files: XML mass field, physics callbacks, enum revisions and the commented World1 holes and Corridor study.");
+
+const evidence = JSON.parse(await fs.readFile(new URL("./fixtures/world1-suzanne-room.json", import.meta.url)));
+const datalake = arg("datalake") ?? "E:/Media/Datalake";
+const archiveFiles = new Map();
+for (const pin of evidence.sources) {
+  const [root, ...parts] = pin.path.split("/");
+  const bytes = await fs.readFile(path.join(root === "archive" ? archive : datalake, ...parts));
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), pin.sha256, pin.path);
+  archiveFiles.set(pin.path, bytes.toString("latin1"));
+}
+const older = file => archiveFiles.get("datalake/bckup/Code/" + file);
+const screen = older("Scene3D/GamePlayScreen.cpp");
+const loader = older("Scene3D/SceneBuilder.cpp");
+const object = older("Scene3D/Obj3D.h");
+const physics = older("GraphysX/PhysGeom.cpp");
+assert.match(older("Scene3D/Scene3D.vcxproj"), /ClCompile Include="SceneBuilder.cpp"/);
+assert.match(screen, /vecLevels\.push_back\(BallZLevel\("[^"]*Suzanne2\.xml", "[^"]*Suzanne2\.ASCII", true/);
+assert.match(screen, /currentScene3D = Builder.Deserialized\(vecLevels\[iCurrentLevel\]\.XMLFile\);[^\n]*\s*Builder.BuildXMLScene\(currentScene3D/);
+assert.match(loader, /serializer->Deserialize\(reader\)/);
+assert.match(loader, /case eObjet::PHYSICCUSTOM:\s*\{\s*newMesh = m_graphysX->pActiveScene->addDynamicMesh\(\s*xmlToParam\(eGeometry::CUSTOM_MESH, Obj\),\s*\(ePHYSMAT\)Obj->physMat,texName, Obj->Masse\)/);
+assert.match(object, /\[XmlAttribute\]\s*float Masse;/);
+assert.match(object, /Masse = NULL;/);
+assert.match(older("GraphysX/GraphysXdef.h"), /VERTEXSTRIP, V1_3/);
+assert.match(older("GraphysX/GraphysXdef.h"), /MAX_PHYSICS_FPS\s+60\.0f/);
+assert.match(older("GraphysX/Scene.cpp"), /new CLDynamicMesh\(World, stGeom, physMat, masse\)/);
+assert.match(older("GraphysX/MeshPrimitive.cpp"), /case eGeometry::CUSTOM_MESH:\s*res = mesh->LoadXFile/);
+assert.match(physics, /if \(masse != 0\)[^\n]*\s*\{\s*matrix_setMass\(\);/);
+assert.match(physics, /BuildCustomBody\(mesh, !fMasse, m_World\)/);
+assert.match(physics, /if \(isStatic\)\s*\{\s*MeshCollision = NewtonCreateTreeCollision\(World, 666\)/);
+assert.match(physics, /mat.m42 = stParam.pos.y-stParam.scale.y\/2/);
+assert.match(physics, /NewtonCreateBox\(m_World, stParam.scale.x\*2, stParam.scale.y, stParam.scale.z\*2/);
+assert.match(loader, /float\(Scene2Build->mapSize \/ 2\), -0.05f/);
+assert.match(loader, /float\(Scene2Build->mapSize \/ 2\),\s+2.0f/);
+assert.match(older("GraphysX/ActorFactory.cpp"), /^\s*\/\/CreateActor\("Gate",.*Suzanne1\.DoorGate\.x/m);
+assert.equal(archiveFiles.get("datalake/Codes/Scene3D/SceneBuilder.cpp"), loader);
+assert.equal(archiveFiles.get("datalake/Codes/Scene3D/GamePlayScreen.cpp"), screen);
+assert.equal(new Set(evidence.sources.filter(pin => pin.path.endsWith("/World1Elevator1.TVM")).map(pin => pin.sha256)).size, 1);
+console.log("Confirmed V1_3 loader, case-sensitive Masse, static collision tree, floor dimensions and the identical World1 elevator copies.");
 
 const common = JSON.parse(await fs.readFile(new URL("../src/content/common-scenes.json", import.meta.url)));
 for (const file of ["room.tvm", "sky.tvm"]) {
