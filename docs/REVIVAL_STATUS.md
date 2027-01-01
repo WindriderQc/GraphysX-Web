@@ -23,6 +23,9 @@ au panorama intervient à l’entrée dans la boîte du cube. Depuis la vue
 initiale C++ vers ClearBlue, le contact survient après 1,490 s et 1,484 s
 sur les deux relevés. Le départ Web dépend du cadrage actuel. La balade
 cumule l’angle de CubXSolution. [Versions du sélecteur](SELECTORS_REVIVAL.md#les-cinq-ciels)
+Le manifeste v3 porte les mesures. La publication de la première révision
+a été interrompue avant activation car elle modifiait les octets de v2.
+Le produit conserve désormais les deux adresses.
 
 **FlightX** suit déjà l’avion comme TV3D à vitesse 1000. Les seize poses
 mesurées confirment un suivi immédiat. [Mesures et empreintes](../test/fixtures/revival/tv3d-camera.json)

@@ -1,5 +1,5 @@
 import type { ImprezaSource, ImprezaVector } from "./impreza-source";
-export const SELECTORS_SOURCE_URL = "/assets/ports/archive-selectors-v2.json";
+export const SELECTORS_SOURCE_URL = "/assets/ports/archive-selectors-v3.json";
 export const SELECTOR_TV3D_TERRAIN_URL = "/assets/ports/impreza/models/garage-tv3d-terrain.json";
 export const SELECTOR_TV3D_TERRAIN = { origin: -50, step: 256, samples: 101 } as const;
 export const SELECTOR_SKY_IDS = ["clearblue", "skyx", "clearnight", "lostvalley", "winter"] as const;
