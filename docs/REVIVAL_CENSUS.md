@@ -262,15 +262,15 @@ Contrôles liés : [smoke-cubz-menu.mjs](../scripts/smoke-cubz-menu.mjs), [smoke
 
 Source : 3. Implemented legacy scene classes and modes, ligne 79 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas. Pipe Loop restitue les 14 portes du prototype Web. Le soleil de CubX ouvre le biplan dans le Studio avec la caméra de poursuite Atmel. À la vitesse 1000, TV3D rejoint le nouvel offset dès le premier appel sur les seize poses observées.
+**Aujourd’hui : destination actuelle, avec limites explicites.** FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas. Pipe Loop restitue les 14 portes du prototype Web. Le soleil de CubX ouvre le biplan dans le Studio avec la caméra de poursuite Atmel. À la vitesse 1000, TV3D rejoint le nouvel offset dès le premier appel sur les seize poses observées. Deux courses Web font survoler les tremplins de terrain.dbo et les crêtes de RecTrack5.dds avec 10 et 13 portes. Les parcours sont éditables et rejouables depuis le Studio.
 
 - Accueil → Archives → FlightX — [?app=flightx](https://graphysx.specialblend.ca/?app=flightx) ; [branchement](../src/main.ts).
 
 À poursuivre : Tracés C++ non attestés, pilotage et réception humaine des modes. Le cadrage mobile éloigne la caméra le long du même axe.
 
-Implémentation / données : [src/flightx-app.ts](../src/flightx-app.ts), [src/flightx-courses.ts](../src/flightx-courses.ts), [src/pipe-loop.ts](../src/pipe-loop.ts), [src/flightx-revival.ts](../src/flightx-revival.ts), [src/archive-workbench.ts](../src/archive-workbench.ts), [src/cubx-atmel-app.ts](../src/cubx-atmel-app.ts).
+Implémentation / données : [src/flightx-app.ts](../src/flightx-app.ts), [src/flightx-courses.ts](../src/flightx-courses.ts), [src/pipe-loop.ts](../src/pipe-loop.ts), [src/flightx-revival.ts](../src/flightx-revival.ts), [src/archive-workbench.ts](../src/archive-workbench.ts), [src/cubx-atmel-app.ts](../src/cubx-atmel-app.ts), [src/flightx-landscapes.ts](../src/flightx-landscapes.ts), [src/flightx-records.ts](../src/flightx-records.ts).
 
-Contrôles liés : [smoke-flightx.mjs](../scripts/smoke-flightx.mjs), [probe-flightx-tv3d.cs](../scripts/probe-flightx-tv3d.cs), [smoke-archive-courses.mjs](../scripts/smoke-archive-courses.mjs), [smoke-flightx-modes.mjs](../scripts/smoke-flightx-modes.mjs), [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [flightx-source.test.mjs](../test/flightx-source.test.mjs), [probe-archive-host.cs](../scripts/probe-archive-host.cs), [tv3d-camera.json](../test/fixtures/revival/tv3d-camera.json).
+Contrôles liés : [smoke-flightx.mjs](../scripts/smoke-flightx.mjs), [probe-flightx-tv3d.cs](../scripts/probe-flightx-tv3d.cs), [smoke-archive-courses.mjs](../scripts/smoke-archive-courses.mjs), [smoke-flightx-modes.mjs](../scripts/smoke-flightx-modes.mjs), [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [flightx-source.test.mjs](../test/flightx-source.test.mjs), [probe-archive-host.cs](../scripts/probe-archive-host.cs), [tv3d-camera.json](../test/fixtures/revival/tv3d-camera.json), [smoke-flightx-landscapes.mjs](../scripts/smoke-flightx-landscapes.mjs), [agent-world-bridge-live.test.mjs](../test/agent-world-bridge-live.test.mjs).
 
 <a id="archive-census-18"></a>
 ## 18. Notes Manager
