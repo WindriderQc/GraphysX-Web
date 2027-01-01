@@ -83,11 +83,13 @@ try {
   await open();
   await page.goto(new URL("?app=impreza",base).href);
   await ready();
+  assert.equal(await page.locator(".gx-racinx-link").isVisible(), false);
   for(const world of ["ramps","valley"]) {
     if (world==="valley") await page.goto(new URL("?app=impreza&world=valley&vehicle=jeep",base).href);
     else await page.click('[data-impreza-world="ramps"]');
     await ready();
     assert.equal((await read()).world,world);
+    assert.equal(await page.locator(".gx-racinx-link").isVisible(), false);
     assert.equal((await read()).parkVehicle,world==="ramps"?"truck":"jeep");
     assert.equal(await page.evaluate(()=>window.__GRAPHYSX__.query({tag:"park-surface"}).length),world==="ramps"?6:1);
     for(const car of ["truck","jeep","primera","gt4"]) {

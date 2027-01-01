@@ -1,13 +1,32 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { Matrix4 } from "three";
 import { importBrowserModule } from "./support/import-browser-module.mjs";
 import { assertWorldDefinition } from "../server/scene-document.mjs";
 import { sceneCollection } from "../src/content-collections.ts";
 import { validateStoredSceneDefinition, SceneCommandError } from "../server/scene-commands.mjs";
 
 const { buildImprezaWorld, imprezaVehicle, IMPREZA_PLAYER } = await importBrowserModule(new URL("../src/impreza-scene.ts", import.meta.url));
+const { racinxGreeting, racinxMatrix } = await importBrowserModule(new URL("../src/racinx-link.ts", import.meta.url));
 const source = JSON.parse(readFileSync(new URL("../public/assets/ports/impreza/manifest-v2.json", import.meta.url), "utf8"));
+
+test("RacinX sends the eight unpadded ASCII bytes and a separate 64-byte TV3D chassis matrix", () => {
+  assert.deepEqual(Array.from(racinxGreeting()), [65, 108, 111, 117, 101, 116, 116, 101]);
+  const pose = new Matrix4().makeRotationY(Math.PI / 2).setPosition(50, 50.25, -7);
+  const bytes = racinxMatrix(pose);
+  assert.equal(bytes.length, 64);
+  const matrix = new DataView(bytes.buffer);
+  const actual = Array.from({ length: 16 }, (_, i) => Math.round(matrix.getFloat32(4 * i, true) * 100) / 100 || 0);
+  assert.deepEqual(actual, [
+    0, 0, 1, 0,
+    0, 1, 0, 0,
+    -1, 0, 0, 0,
+    50, -349.75, 7, 1,
+  ]);
+  assert.deepEqual(Array.from(bytes.slice(48, 52)), [0, 0, 72, 66]);
+  assert.equal(pose.elements[13], 50.25);
+});
 test("two native CarScene generations remain distinct, portable archive worlds", () => {
   for (const id of ["atmel", "racinx"]) {
     const world = buildImprezaWorld(source, id); assertWorldDefinition(world);

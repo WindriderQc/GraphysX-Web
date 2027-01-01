@@ -22,3 +22,9 @@ body.gx-impreza-active .gx-display-settings{display:none!important}
 .gx-duel-board span{padding:10px 18px;background:#10231ef5;border-bottom:3px solid var(--accent);border-radius:8px 2px 2px 8px;color:var(--accent)}
 .gx-duel-board [data-duel-rival]{color:#ffc0a7;border-color:#ff673d;border-radius:2px 8px 8px 2px}
 @media(max-width:740px){.gx-duel-board{top:58px;font-size:12px}}
+.gx-racinx-link{border-top:1px solid #ffffff20;padding-top:12px;font-size:13px;line-height:1.5;color:var(--muted)}
+.gx-racinx-link summary{cursor:pointer;color:var(--accent)}
+.gx-racinx-link button{width:100%;margin-bottom:6px}
+.gx-racinx-link output{display:block;white-space:pre;font:12px/1.6 monospace;color:var(--accent);overflow:auto}
+.gx-racinx-link output:empty{display:none}
+.gx-impreza [data-carx-launch]{font-size:14px;color:var(--accent)}
