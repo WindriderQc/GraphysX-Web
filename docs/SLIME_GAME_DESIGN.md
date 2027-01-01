@@ -149,8 +149,10 @@ des émojis dessinés sur la pancarte, sans fichier d'image à fournir.
 ## Plan de construction
 
 Chaque étape se termine par quelque chose qu'on joue dans le casque. Le code est dans
-`src/slime-lab/`. La branche `codex/slime-feel` est fusionnée (PR 370) et l'étape 1 est faite
-(PR 374). Les règles restent dans des fichiers purs et testés, comme `round.ts`.
+`src/slime-lab/`. La branche `codex/slime-feel` est fusionnée (PR 370). Les étapes 1 (PR 374) et
+2 (PR 387) sont faites et jouées dans le labo. L'étape 3 est construite : le jeu a sa page,
+`/slime-et-marmottes.html`, décrite dans [SLIME_GAME.md](SLIME_GAME.md) avec ses choix à
+confirmer. Les règles restent dans des fichiers purs et testés, comme `round.ts`.
 
 | Étape | Ce qu'on joue à la fin | Ce que ça touche |
 | --- | --- | --- |
@@ -164,9 +166,9 @@ Chaque étape se termine par quelque chose qu'on joue dans le casque. Le code es
 | 8. La Fête des Lueurs | Troisième saison jouable, parade | Couleur réclamée, mélanges |
 | 9. Learning, formats suivants | La bonne marmotte, puis le labo du lance-pierre | Nouveaux types de leçon |
 
-Validation à chaque étape : tests Node pour les règles, smoke `slime-lab` ciblé pour le parcours,
-captures inspectées pour tout ce qui se voit, un seul gate à la fois sur la machine. Le rythme, la
-lisibilité et le ressenti ne se vérifient que dans le casque.
+Validation à chaque étape : tests Node pour les règles, smokes `slime-lab` et `slime-game` ciblés
+pour les parcours du labo et du jeu, captures inspectées pour tout ce qui se voit, un seul gate à
+la fois sur la machine. Le rythme, la lisibilité et le ressenti ne se vérifient que dans le casque.
 
 ## Ce qui reste ouvert
 

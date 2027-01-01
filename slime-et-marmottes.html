@@ -1,0 +1,114 @@
+<!doctype html>
+<!-- The game's page. `data-page="jeu"` tells src/slime-lab/main.ts to open the clearing: the lab's page has none. -->
+<html lang="fr-CA" data-page="jeu">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Slime et Marmottes · GraphysX</title>
+    <style>
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #03040c;
+        color: #e6ebff;
+        font:
+          16px/1.45 system-ui,
+          "Segoe UI",
+          sans-serif;
+      }
+      canvas#lab {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+      #panel {
+        position: fixed;
+        left: 16px;
+        bottom: 16px;
+        width: min(360px, calc(100% - 32px));
+        /* Never taller than the window: the title and the button to enter stay on screen, the rest scrolls. */
+        max-height: calc(100% - 32px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #2c3a7a transparent;
+        box-sizing: border-box;
+        padding: 18px 20px;
+        border-radius: 18px;
+        background: #0a0f2bd9;
+        border: 1px solid #2c3a7a;
+      }
+      #panel.quiet {
+        opacity: 0.35;
+      }
+      h1 {
+        margin: 0;
+        font-size: 26px;
+        font-weight: 800;
+        line-height: 1.15;
+        color: #b6ff3d;
+        text-shadow: 0 0 18px #b6ff3d66;
+      }
+      .season {
+        margin: 2px 0 10px;
+        font:
+          italic 600 18px Georgia,
+          "Times New Roman",
+          serif;
+        color: #eef2ff;
+      }
+      p {
+        margin: 6px 0;
+        color: #b9c4ee;
+        font-size: 14px;
+      }
+      .mouse {
+        margin-top: 10px;
+        color: #8f9bd0;
+        font-size: 13px;
+      }
+      button {
+        margin: 8px 0 6px;
+        padding: 12px 22px;
+        border: 0;
+        border-radius: 999px;
+        background: #b6ff3d;
+        color: #10210a;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.5;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="lab"></canvas>
+    <section id="panel">
+      <h1>Slime et Marmottes</h1>
+      <p class="season">La Veillée</p>
+      <p id="status">Vérification de la réalité virtuelle…</p>
+      <button id="enter" hidden>Entrer en VR</button>
+      <p>
+        La colline s’est éteinte. Tu es le Veilleur&nbsp;: ta slime est de la lumière, et les marmottes viennent en
+        chercher pour rallumer leurs galeries.
+      </p>
+      <p>
+        Dans le casque, mains nues&nbsp;: trempe une main dans un pot, referme-la sur la slime, lance le bras et ouvre
+        la main. Ou tire le lance-pierre à deux mains, par les poignées de sa grosse boule.
+      </p>
+      <p>
+        Aucun menu&nbsp;: lance de la slime sur le gong doré, à droite, et la nuit commence. Une nuit, c’est trois
+        manches, du pied de la colline jusqu’à la crête. Au pied de l’ardoise, sept pierres de lune gardent tes
+        nuits&nbsp;: lance sur une pierre éveillée pour rejouer la sienne.
+      </p>
+      <p class="mouse">Sans casque&nbsp;: clic pour lancer, Maj+clic pour le lance-pierre, Entrée pour le gong.</p>
+    </section>
+    <script type="module" src="/src/slime-lab/main.ts"></script>
+  </body>
+</html>
