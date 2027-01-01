@@ -131,6 +131,15 @@ scene provides no gameplay scripts: this destination is an environment, not a ne
 **Common Room.** The decoded `room.tvm` shell (180 vertices, 250 triangles) uses an inline
 `mesh` entity with the original DDS diffuse and normal textures. The visit camera and
 lighting are adapted because the mesh record supplies no authored scene composition.
+The **Ciel · sky.tvm** button adds the original inward dome as a separate
+editable mesh and hides the shell in one undoable operation. The six groups
+of 200 triangles use four mid_day.dds bindings, top_pole.dds and bottom_pole.dds.
+The source radius is one. The visit uses a scale of 25 and a camera at the
+centre of the room. **Zénith** looks up at the top cap. The room and sky
+files establish their own geometry and textures. Their original joint host
+remains unknown. The original shadow demo loads room2.tvm. Run
+`node scripts/audit-world1-gate-hosts.mjs` to compare the two TVM files,
+their UV coordinates, indices and groups, and all five DDS byte streams.
 
 **CubX notes.** Fifty source-positioned plates, their source `marble10.jpg` and the add
 button form a normal editable world. Adding one plate is a v2 visibility interaction,
@@ -243,7 +252,7 @@ It is a current creation experience, separate from the source-fidelity work belo
 | CubX/CubZ actors and native MenuManager | CubZ's three full actors remain in Archives and its old study in Lab. The distinct [CubX/Atmel welcome](CUBX_ATMEL.md) restores Get2..8, opening, eight original outer selection meshes, Earth/grid, System/Tools, arrow, MenuDomo, source glyphs and sampled terrain. The [CubX workshop](CUBX_ATMEL.md#cubx-actor-and-lettering-workshop) exposes the eight menu actors and eight studies, plus 36 mesh glyphs for editable Studio compositions. CubZ's separate 32 internal keys and common exit are now [explicitly reconstructed](CUBZ_BUTTONS.md) with source numbering and current destinations. Their historical models/destinations, hardware transport and native rendering/solver parity remain unestablished. |
 | `FlightXScene.cpp`, pipe1, Airplane | Original TVMs, all 51 surface groups, six BMPs, native pipe placement and Atmel/2011 poses are recovered. SDK forward semantics replace the inferred X-coordinate mapping. Four modern training forms and the 14-gate Web prototype [Pipe Loop](FLIGHTX_MODES.md) use shared rules. Native solver/timing/material parity and historical gate/lap layouts remain unproven. |
 | Maison, Kitchen, Unity Arena and Common Room | Recovered mesh geometry is reachable, and Cuisine offers the original reference image. Historical lighting and render parity remain open. |
-| `CarScene.cpp`, `Vehicule.cpp`, heightmaps and orphan car packs | Atmel and later RacinX are now distinct editable worlds with original TVM parts, source heightfields, 100 later rings and an explicitly adapted Rapier drive. The garage also offers the timed Piste Ovale from the Web prototype, the DBO assembly, a separate OBJ valley, and four recovered vehicles in two explicitly adapted driving modes. See [IMPREZA_REVIVAL.md](IMPREZA_REVIVAL.md). Native tire/network/audio parity and bindings for orphan cars remain unproven. |
+| `CarScene.cpp`, `Vehicule.cpp`, heightmaps and orphan car packs | Atmel and later RacinX are now distinct editable worlds with original TVM parts, source heightfields, 100 later rings and an explicitly adapted Rapier drive. The garage also offers the timed Piste Ovale from the Web prototype, the DBO assembly, a separate OBJ valley, and four recovered vehicles with free driving and two Web time trials (a six-gate jump and an eleven-gate loop). See [IMPREZA_REVIVAL.md](IMPREZA_REVIVAL.md). Native tire/network/audio parity and bindings for orphan cars remain unproven. |
 | Serial/Arduino, TCP, NotesManager | The [device lab](REVIVAL_DEVICE_LAB.md) replays local serial exchanges and CubX programs. Studio retains visual snapshots. Physical device, network and legacy persistence verification remain open. |
 | Native shaders, sky and animated menus | Keep source contracts and exact assets. Distinguish modern PBR/JPEG/curve adapters from source parity; avoid promoting every shader study to a game. |
 

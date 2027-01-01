@@ -1,4 +1,4 @@
-import { enterCompleteStudio } from "./studio-smoke-helpers.mjs";
+import { canonicalScene, drawStudio, enterCompleteStudio, namedSave, sceneDocument } from "./studio-smoke-helpers.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -67,6 +67,30 @@ try {
     return object.geometry.getAttribute("position").count === 180 && object.geometry.index.count === 750;
   }));
   await capture("common-room");
+  const sky = page.locator('[data-archive-action="sky"]');
+  await sky.click();
+  await page.waitForFunction(() => {
+    const object = window.__GRAPHYSX_HOST__.world.getEntityObject("common-sky");
+    return object?.visible && object.material.every(material => material.map?.image?.width);
+  });
+  const skyData = await page.evaluate(() => {
+    const {world, api} = window.__GRAPHYSX_HOST__;
+    const object = world.getEntityObject("common-sky");
+    return { vertices:object.geometry.getAttribute("position").count, triangles:object.geometry.index.count / 3,
+      groups:object.geometry.groups.map(group=>group.count / 3),
+      maps:object.material.map(material=>material.map.name), shell:api.query({ids:["common-room-shell"]})[0].visible };
+  });
+  assert.deepEqual(skyData,{vertices:726,triangles:1200,groups:Array(6).fill(200),
+    maps:["common-mid-day","common-mid-day","common-mid-day","common-mid-day","common-top-pole","common-bottom-pole"].map(id=>"GraphysXTexture:"+id),shell:false});
+  await capture("common-sky");
+  await page.click('[data-archive-action="overview"]');
+  await capture("common-sky-pole");
+  await page.click('[data-archive-action="room"]');
+  await page.evaluate(()=>window.__GRAPHYSX__.undo());
+  await page.waitForFunction(()=>window.__GRAPHYSX__.query({ids:["common-sky"]})[0].visible);
+  await page.evaluate(()=>window.__GRAPHYSX__.redo());
+  await page.waitForFunction(()=>window.__GRAPHYSX__.query({ids:["common-room-shell"]})[0].visible);
+  check("Common sky preserves six material groups and three DDS maps with undoable views",true);
 
   await open("archive-notes", "archive-notes");
   for (let i = 0; i < 3; i++) await page.click('[data-archive-action="add-note"]');
@@ -125,6 +149,32 @@ try {
   }));
   await page.click(".gx-ed-exit");
   check("leaving an archive world disposes its controls", await page.locator(".gx-archive-workbench").count() === 0);
+  await page.goto(new URL("?intro=0", base).href);
+  await page.click(".gx-go-archive");
+  await page.click('[data-scene-id="archive-common-room"]');
+  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  const panel = page.locator(".gx-archive-workbench");
+  await panel.locator("summary").click();
+  await sky.click();
+  await page.waitForFunction(() => window.__GRAPHYSX__?.query({ids:["common-sky"]})[0]?.visible);
+  check("Mobile sky controls sit below the Studio toolbar",await page.evaluate(() =>
+    document.querySelector(".gx-archive-workbench").getBoundingClientRect().top >= document.querySelector(".gx-studio-tools").getBoundingClientRect().bottom));
+  await namedSave(page,"Mon ciel");
+  const savedSky = await sceneDocument(page);
+  await page.reload();
+  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  await page.waitForFunction(() => {
+    const {world, camera} = window.__GRAPHYSX_HOST__;
+    const dome = world.getEntityObject("common-sky");
+    return dome?.visible && camera.position.distanceTo(dome.position) < .01 && dome.material.every(material => material.map?.image?.width);
+  });
+  await drawStudio(page);
+  await capture("common-sky-reopened");
+  assert.deepEqual(canonicalScene(await sceneDocument(page)),canonicalScene(savedSky));
+  await panel.locator("summary").click();
+  await page.click('[data-archive-action="room"]');
+  await page.waitForFunction(() => window.__GRAPHYSX__?.query({ids:["common-room-shell"]})[0]?.visible);
+  check("The saved dome reopens from inside with the room available",true);
   check("no browser or asset failures", errors.length === 0 && failed.length === 0 && responses.length === 0);
   console.log("Archive worlds smoke passed");
 } finally {

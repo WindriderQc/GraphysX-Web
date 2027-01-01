@@ -2,8 +2,9 @@ import { Vector3 } from "three";
 import type { PlatformHost } from "./platform-host";
 import { buildImprezaWorld, IMPREZA_PLAYER } from "./impreza-scene";
 import { loadImprezaSource, type ImprezaWorldId } from "./impreza-source";
-import { buildMotorPark, isPark, vehicleFor, vehicles, type ParkWorld } from "./motor-park";
-import { buildRacinxOval, readOvalBest, saveOvalBest } from "./racinx-oval";
+import { buildMotorPark, isPark, parkId, vehicleFor, vehicles, type ParkWorld } from "./motor-park";
+import { garageRecords } from "./garage-records";
+import { buildRacinxOval } from "./racinx-oval";
 import "./impreza.css";
 
 export type ImprezaApplication = { state: () => unknown; advanceTime: (milliseconds: number) => unknown; dispose: () => void };
@@ -22,7 +23,11 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
   const previousBodyClass = document.body.classList.contains("gx-impreza-active"); document.body.classList.add("gx-impreza-active");
   const params = new URLSearchParams(location.search), initial = params.get("world") ?? "";
   let world: ImprezaWorldId | ParkWorld | "oval" = isPark(initial) || initial === "oval" || initial === "racinx" ? initial : "atmel";
-  let best = readOvalBest(), finished = false;
+  const records = garageRecords();
+  let best: number | null = null, finished = false;
+  let rally = isPark(world) && params.get("mode") === "rally";
+  const worldId = () => isPark(world) ? parkId(world,vehicle,rally) : `archive-impreza-${world}`;
+  const recordKey = () => world === "oval" ? "graphysx.racinx.oval.v1" : "graphysx.park.rally.v1." + world + "." + vehicle;
   const time = (seconds: number) => seconds.toFixed(2).replace(".", ",") + " s";
   let vehicle = vehicleFor(params.get("vehicle"));
   let mode: "inspect" | "drive" = "inspect", disposed = false, ready = false, pendingDrive = false, notice = "", modelReady = 0, modelTotal = 0;
@@ -34,24 +39,28 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
     <section class="gx-impreza-card" aria-labelledby="gx-impreza-title">
       <div class="gx-impreza-kicker">ARCHIVES / GARAGE <span>TVM · X · OBJ</span></div>
       <h1 id="gx-impreza-title">Le garage <br>des archives</h1>
-      <p class="gx-impreza-intro">Retrouve les deux scènes C++ de l’Impreza et la Piste Ovale du prototype Web ou essaie les véhicules du dépôt sur deux parcours libres.</p>
+      <p class="gx-impreza-intro">Retrouve les deux scènes C++ de l’Impreza et la Piste Ovale. Sur les deux terrains du dépôt, choisis la balade ou le chrono.</p>
       <fieldset class="gx-impreza-worlds"><legend>Quel chapitre explorer ?</legend>
         <button type="button" data-impreza-world="atmel" aria-pressed="false"><small>01 / ATMEL</small><b>Le premier terrain</b><span>Sol plat · quatre voitures</span></button>
         <button type="button" data-impreza-world="racinx" aria-pressed="false"><small>02 / RACINX</small><b>Le relief retrouvé</b><span>RecTrack5 · cent anneaux</span></button>
-        <button type="button" data-impreza-world="ramps" aria-pressed="false"><small>03 / DÉPÔT</small><b>Les tremplins</b><span>Terrain DBO · 5 pièces</span></button>
-        <button type="button" data-impreza-world="valley" aria-pressed="false"><small>04 / DÉPÔT</small><b>La vallée</b><span>Relief OBJ · essai Web</span></button>
+        <button type="button" data-impreza-world="ramps" aria-pressed="false"><small>03 / DÉPÔT</small><b>Les tremplins</b><span>Saut · 6 portes</span></button>
+        <button type="button" data-impreza-world="valley" aria-pressed="false"><small>04 / DÉPÔT</small><b>La vallée</b><span>Boucle · 11 portes</span></button>
         <button type="button" data-impreza-world="oval" aria-pressed="false"><small>05 / RACINX · PROTOTYPE WEB</small><b>Piste Ovale · contre-la-montre</b></button>
       </fieldset>
       <label class="gx-park-picker" hidden>Véhicule
         <select data-park-vehicle>${Object.entries(vehicles).map(([key,name]) => `<option value="${key}">${name}</option>`).join("")}</select>
       </label>
+      <div class="gx-park-mode" role="group" aria-label="Mode de conduite" hidden>
+        <button type="button" data-park-mode="free">Balade</button>
+        <button type="button" data-park-mode="rally">Contre-la-montre</button>
+      </div>
       <p class="gx-impreza-source-caption" data-impreza-caption></p>
       <button class="gx-impreza-primary" type="button" data-impreza-drive disabled>Prendre le volant →</button>
       <div class="gx-impreza-secondary"><button type="button" data-impreza-frame>Voir la voiture</button><button type="button" data-impreza-overview>Explorer le terrain</button></div>
       <p class="gx-impreza-status" role="status" data-impreza-status></p>
       <details class="gx-impreza-provenance"><summary>Retrouvé, adapté, encore absent</summary>
         <p><b>Piste Ovale</b> — PisteOvale.tvm à mi-échelle et départ du prototype Web, avec l’Impreza TVM. Les dix portiques en ordre et le record local sont une adaptation.</p>
-        <p><b>Dépôt · adaptation Web</b> — Le fichier terrain.dbo assemble la vallée et les cinq pièces des tremplins. La vallée seule reprend le relief OBJ sans agrandissement. Le camion utilise truck.x et tire.x. La Jeep emprunte ses pneus. FreeCar reprend la Primera. Ses roues et celles de la GT4 proviennent des groupes TVM. Les positions de départ, les véhicules exposés sans collision, les couleurs du terrain et la conduite sont des choix Web. Aucun menu historique pour ces essais n’a été retrouvé.</p>
+        <p><b>Dépôt · adaptation Web</b> — Le fichier terrain.dbo assemble la vallée et les cinq pièces des tremplins. La vallée seule reprend le relief OBJ sans agrandissement. Le camion utilise truck.x et tire.x. La Jeep emprunte ses pneus. FreeCar reprend la Primera. Ses roues et celles de la GT4 proviennent des groupes TVM. Les positions de départ, les véhicules exposés sans collision, les couleurs du terrain, les parcours chronométrés, les records par véhicule et la conduite sont des choix Web. Aucun menu historique pour ces essais n’a été retrouvé.</p>
         <p><b>Retrouvé :</b> chassis.TVM, wheel_l.TVM, wheel_r.TVM et leurs textures. Les deux terrains, les quatre placements de roues et les 100 anneaux de RacinX proviennent du C++.</p>
         <p><b>Adapté :</b> conduite Rapier, suspension, éclairage et caméra. La propulsion arrière et la direction avant suivent le code source; leur réponse physique n’est pas certifiée identique. Tous les objets sont remontés de 400 m ensemble. Le départ courant évite la longue chute native; une commande permet de la rejouer.</p>
         <p>Dans Atmel, le témoin 0 est décalé de 6 m pour éviter son chevauchement natif avec le joueur. Les trois témoins sont sans IA. Dans RacinX, les adversaires étaient commentés. Beaucoup d’anneaux dépassent le terrain : ce tracé n’est pas une course terminée.</p>
@@ -101,9 +110,11 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
   const rebuild = (nextWorld: ImprezaWorldId | ParkWorld | "oval" = world, drop = false, drive = false) => {
     if (foreign) { refresh(); return; }
     release(); world = nextWorld; finished = false; sourceDrop = drop; mode = "inspect"; ready = false; modelReady = 0; pendingDrive = drive; notice = "";
+    rally = rally && isPark(world);
+    best = rally || world === "oval" ? records.read(recordKey()) : null;
     composing = true;
     try {
-      const result = api.create(world === "oval" ? buildRacinxOval(source) : isPark(world) ? buildMotorPark(source, world, vehicle) : buildImprezaWorld(source, world, drop));
+      const result = api.create(world === "oval" ? buildRacinxOval(source) : isPark(world) ? buildMotorPark(source, world, vehicle, rally) : buildImprezaWorld(source, world, drop));
       if (!result.ok) throw new Error(result.error ?? "Could not compose Impreza world");
     } finally { composing = false; }
     api.pause(true); host.applyEnvironment(); host.setOrbitEnabled(previousControls);
@@ -111,12 +122,14 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
     const url = new URL(location.href); url.searchParams.set("world", world);
     if (isPark(world)) url.searchParams.set("vehicle", vehicle);
     else url.searchParams.delete("vehicle");
+    if (rally) url.searchParams.set("mode","rally");
+    else if (url.searchParams.get("mode") === "rally") url.searchParams.delete("mode");
     history.replaceState(null, "", url.pathname + url.search);
   };
   const refresh = () => {
     if (disposed) return;
     const car = player(), paused = clock().paused;
-    const changedWorld = foreign || clock().worldId !== `archive-impreza-${world}`;
+    const changedWorld = foreign || clock().worldId !== worldId();
     if (changedWorld) { held.clear(); Object.assign(controls, { thrust: 0, turn: 0, brake: 0 }); ready = false; pendingDrive = false; mode = "inspect"; host.setOrbitEnabled(previousControls); notice = "La scène a changé. Continue dans le Studio pour la conserver."; }
     if (!ready && !changedWorld) {
       const models = api.query({ type: "model" }); modelReady = models.filter(e => e.asset?.status === "ready").length;
@@ -125,16 +138,16 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
       if (failed) { pendingDrive = false; notice = "Une pièce n’a pas pu être chargée. Rechoisis ce chapitre pour réessayer."; }
       if (ready && pendingDrive) { pendingDrive = false; startDrive(); return; }
     }
-    const run = !changedWorld && world === "oval" ? api.rules.status() : null;
+    const run = !changedWorld && (world === "oval" || rally) ? api.rules.status() : null;
     if (run?.phase === "complete" && !finished) {
       finished = true; release(); api.pause(true);
-      notice = "Arrivée · 10/10 · " + time(run.elapsedSeconds);
+      notice = `Arrivée · ${run.checkpointCount + 1}/${run.checkpointCount + 1} · ` + time(run.elapsedSeconds);
       if (!run.desynced && run.elapsedSeconds > 0) {
-        best = Math.min(best ?? Infinity, run.elapsedSeconds);
-        if (!saveOvalBest(best)) notice += " · session seulement";
+        if (!records.save(recordKey(), run.elapsedSeconds)) notice += " · session seulement";
+        best = records.read(recordKey());
       }
     }
-    const ui = JSON.stringify([world, mode, ready, paused, notice, modelReady, finished]);
+    const ui = JSON.stringify([world, vehicle, rally, mode, ready, paused, notice, modelReady, finished]);
     if (ui !== lastUi) {
       lastUi = ui; surface.dataset.mode = mode; surface.dataset.ready = String(ready);
       surface.querySelectorAll<HTMLButtonElement>("[data-impreza-world]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.imprezaWorld === world)));
@@ -143,7 +156,12 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
       find<HTMLButtonElement>("[data-impreza-drop]").disabled = !ready || isPark(world) || world === "oval";
       find("[data-impreza-drop]").hidden = isPark(world) || world === "oval";
       find<HTMLButtonElement>("[data-impreza-pause]").disabled = finished;
-      find("[data-impreza-drive]").textContent = finished ? "Rejouer →" : "Prendre le volant →";
+      find("[data-impreza-drive]").textContent = finished ? "Rejouer →" : rally ? "Lancer le chrono →" : "Prendre le volant →";
+      find(".gx-park-mode").hidden = !isPark(world);
+      surface.querySelectorAll<HTMLButtonElement>("[data-park-mode]").forEach(button => {
+        button.setAttribute("aria-pressed", String((button.dataset.parkMode === "rally") === rally));
+        button.disabled = changedWorld;
+      });
       find(".gx-park-picker").hidden = !isPark(world);
       find("[data-park-name]").textContent = isPark(world) ? vehicles[vehicle] : "IMPREZA STi";
       picker.disabled = changedWorld;
@@ -151,6 +169,8 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
       find<HTMLButtonElement>("[data-impreza-frame]").disabled = changedWorld;
       surface.querySelectorAll<HTMLButtonElement>("[data-impreza-world]").forEach(button => button.disabled = changedWorld);
       find("[data-impreza-caption]").textContent = world === "oval" ? "Un tour vers la gauche. Passe sous les neuf portiques bleus, puis le doré." + (best ? " Record · " + time(best) : "") :
+        rally ? (world === "ramps" ? "Garde le cap à fond. Vise les cinq portes bleues et saute vers la dorée." :
+          "Boucle à gauche. Suis les dix portes bleues et reviens sous la dorée.") + (best ? " Record · " + time(best) : "") :
         world === "ramps" ? "terrain.dbo · Descends la grande rampe ou explore les chemins de traverse." :
         world === "valley" ? "terrainbase.obj · Parcours libre sur les 1 922 triangles du relief." : world === "atmel" ? "CarScene / AtmelCubx · le terrain de 512 × 512 m était entièrement plat." : "CarScene / RacinX · le relief RecTrack5 et le tracé diagonal des anneaux.";
       find("[data-impreza-status]").textContent = notice || (ready ? "Les pièces d’origine sont chargées. À toi de conduire." : `Chargement des pièces : ${modelReady} / ${modelTotal}…`);
@@ -159,7 +179,19 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
       find("[data-impreza-drive-status]").textContent = notice || (paused ? "En pause. Reprends quand tu veux." : "Exploration libre · aucun chronomètre ni adversaire actif.");
     }
     if (run && mode === "drive") {
-      find("[data-impreza-drive-status]").textContent = (notice || ((paused ? "Pause · " : "") + "Portes " + run.checkpointIndex + " / 10 · " + time(run.elapsedSeconds))) + (best ? " · Record " + time(best) : "");
+      let progress = `Portes ${run.checkpointIndex} / ${run.checkpointCount + 1}`;
+      if (rally && !finished && car) {
+        const next = run.checkpointIndex + 1;
+        const target = host.world.getEntityObject("rally-gate-" + next);
+        if (target) {
+          const dx = target.position.x - car.position[0], dz = target.position.z - car.position[2];
+          // Camera direction points backwards from the chassis.
+          const angle = Math.atan2(dx * direction.z - dz * direction.x, -dx * direction.x - dz * direction.z);
+          const arrow = ["↑","↗","→","↘","↓","↙","←","↖"][(Math.round(angle * 4 / Math.PI) + 8) % 8];
+          progress = `Porte ${next}/${run.checkpointCount + 1} · ${arrow} ${Math.round(Math.hypot(dx,dz))} m`;
+        }
+      }
+      find("[data-impreza-drive-status]").textContent = (notice || ((paused ? "Pause · " : "") + progress + " · " + time(run.elapsedSeconds))) + (best ? " · Record " + time(best) : "");
     }
     find("[data-impreza-speed]").textContent = Math.round(Math.abs(car?.steering?.vehicle?.speed ?? 0) * 3.6).toString();
     find("[data-impreza-contact]").textContent = `${car?.steering?.vehicle?.wheels.filter(w => w.contact).length ?? 0} roues au sol`;
@@ -174,7 +206,7 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
   find("[data-impreza-overview]").addEventListener("click", () => { release(); api.pause(true); if (world === "oval") host.frameView([0, 105, 28], [0, 0, 0], 0); else if (isPark(world)) host.frameView([145, 165, 170], [0,0,0], 0); else host.frameView([180, 170, 180], [world === "racinx" ? 70 : 0, 0, world === "racinx" ? -70 : 0], 0); });
   find("[data-impreza-exit]").addEventListener("click", () => { release(); api.pause(true); onExit(); });
   find("[data-impreza-studio]").addEventListener("click", () => {
-    if (foreign || clock().worldId !== `archive-impreza-${world}`) { release(); api.pause(true); onStudio(); return; }
+    if (foreign || clock().worldId !== worldId()) { release(); api.pause(true); onStudio(); return; }
     if (!ready) return;
     const authored = api.exportDocument(); if (!authored) return;
     release(); api.pause(true);
@@ -185,6 +217,11 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
     api.pause(true); frame(); api.select([IMPREZA_PLAYER]); onStudio();
   });
   surface.querySelectorAll<HTMLButtonElement>("[data-impreza-world]").forEach(button => button.addEventListener("click", () => rebuild(button.dataset.imprezaWorld as ImprezaWorldId | ParkWorld | "oval")));
+  surface.querySelectorAll<HTMLButtonElement>("[data-park-mode]").forEach(button => button.onclick = () => {
+    if (button.disabled || !isPark(world) || button.getAttribute("aria-pressed") === "true") return;
+    rally = button.dataset.parkMode === "rally";
+    rebuild();
+  });
   picker.onchange = () => {
     if (isPark(world) && !picker.disabled) { vehicle = vehicleFor(picker.value); rebuild(); }
   };
@@ -227,7 +264,7 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
         direction.set(0, 0, 1).applyQuaternion(object.quaternion); direction.y = 0; direction.normalize();
         desired.set(x + direction.x * (compact.matches ? 10 : 11), y + (compact.matches ? 6.5 : 4.8), z + direction.z * (compact.matches ? 10 : 11));
         const blend = 1 - Math.exp(-5 * Math.min(delta, .05)); position.lerp(desired, blend);
-        if (world === "oval" && compact.matches) look.lerp(desired.set(x - direction.x * 2, y - .35, z - direction.z * 2), blend);
+        if ((world === "oval" || rally) && compact.matches) look.lerp(desired.set(x - direction.x * 2, y - .35, z - direction.z * 2), blend);
         else look.lerp(compact.matches ? desired.set(x, y - 2.5, z) : desired.set(x - direction.x * 3, y + .65, z - direction.z * 3), blend);
         host.frameView(position.toArray(), look.toArray(), 0);
       }
@@ -237,6 +274,7 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
   rebuild();
   const state = () => ({ id: "impreza", world, mode, ready, sourceDrop, paused: clock().paused, controls: { ...controls }, loadedModels: modelReady, models: modelTotal,
     player: player()?.position, vehicle: player()?.steering?.vehicle, parkVehicle: isPark(world) ? vehicle : null,
+    rally: rally ? { run: api.rules.status(), best } : null,
     oval: world === "oval" ? { run: api.rules.status(), best } : null,
     sourceRings: world === "oval" || isPark(world) ? 0 : source.worlds[world].rings?.length ?? 0,
     sourceOpponents: world === "oval" || isPark(world) ? 0 : source.worlds[world].opponents.length,

@@ -5,6 +5,21 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## World1, Suzanne2 et Common Room · 1er janvier 2027
+
+Dans **Archives → World1 → Modifier World1**, les vues **Départ TVM** et
+**Quai** cadrent les deux extrémités sans modifier la scène. La première
+reprend la pose du plateau, la seconde le bord de Level3.TVM. Le trajet
+entre les deux reste une adaptation. Dans Suzanne2, le maillage TV3D de
+BonedGate retrouve ses 296 sommets, ses normales et son décalage local
+Z de −3,5. Le corps dynamique reprend le calcul d’inertie du C++. Le
+déclenchement du cycle X reste une option Web. [Sources et contrôles](WORLD1_GATE_STUDIES_REVIVAL.md)
+
+**Archives → Common Room → Ciel** ouvre les six groupes de sky.tvm avec
+leurs trois DDS. Le Studio conserve les deux composants et la vue choisie.
+La salle et le ciel ont leurs propres fichiers. Leur assemblage historique
+reste à retrouver. [Géométrie et contrôles](REVIVAL_AND_UX.md)
+
 ## Pistes BallZ · neuf descentes jouables · 1er janvier 2027
 
 **Archives → Pistes BallZ** propose un départ direct sur chaque maquette.
@@ -199,8 +214,13 @@ essais du dépôt. [Les tremplins](https://graphysx.specialblend.ca/?app=impreza
 reprennent les deux cadres de terrain.dbo et la carte d’éclairage.
 [La vallée](https://graphysx.specialblend.ca/?app=impreza&world=valley) ouvre le relief OBJ
 à sa taille initiale. Camion, Jeep, Primera et GT4 se conduisent sur les
-deux parcours. Le Studio conserve le véhicule choisi, ses roues, les
-modèles exposés et les surfaces de collision. Les départs et les réglages
+deux parcours. La balade reste accessible à côté du contre-la-montre Web.
+[Le saut](https://graphysx.specialblend.ca/?app=impreza&world=ramps&mode=rally)
+se termine en vol à la sixième porte.
+[La boucle](https://graphysx.specialblend.ca/?app=impreza&world=valley&mode=rally)
+ramène à la onzième porte au fond du bassin. Chaque véhicule garde son
+record local par parcours. Le Studio conserve le véhicule, ses roues,
+les modèles exposés, les collisions et les règles de course. Les départs et les réglages
 Rapier relèvent du portage Web. Le lancement d’époque reste inconnu.
 [Provenance du garage](IMPREZA_REVIVAL.md) · [Empreintes](../src/content/motor-park.json)
 

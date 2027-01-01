@@ -1,4 +1,5 @@
-import { buildArchiveWorld, ARCHIVE_WORLD_LABELS, MAISON_VIEWS, maisonSourceView, type ArchiveWorldId, type MaisonView } from "./archive-worlds";
+import { buildArchiveWorld, commonSky, ARCHIVE_WORLD_LABELS, MAISON_VIEWS, maisonSourceView, type ArchiveWorldId, type MaisonView } from "./archive-worlds";
+import { frameWorld1Station } from "./archive-world1-scene";
 import type { PlatformHost } from "./platform-host";
 import { playCubzTrack } from "./archive-world-motion";
 import type { CubzRotationSelection } from "./cubz-tva-animation";
@@ -9,12 +10,12 @@ import { BALLZ2015_LIFT_TEST_DRIVER } from "./ballz2015-slider";
 import { RACINX_CHASE, RACINX_SHELL } from "./archive-legacy-ballz-hosts";
 
 /** Views and source interactions use normal scene commands; the panel owns no world state. */
-export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost, id: ArchiveWorldId | "racinx-physics", initialView: "visit" | "keep" | "atmel" = "visit"): () => void {
+export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost, id: ArchiveWorldId | "racinx-physics" | "world1", initialView: "visit" | "keep" | "atmel" = "visit"): () => void {
   const worldId = host.api.state()?.world.id;
   const panel = document.createElement("details");
   panel.className = "gx-archive-workbench" + (id === "ballz2015-early" ? " gx-archive-workbench--early" : id === "racinx-physics" ? " gx-archive-workbench--racinx" : "");
   panel.open = innerWidth > 760;
-  const summary = document.createElement("summary"); summary.textContent = `${id === "racinx-physics" ? "RacinX · banc physique" : ARCHIVE_WORLD_LABELS[id]} · vues et provenance`;
+  const summary = document.createElement("summary"); summary.textContent = `${id === "world1" ? "World1 · ascenseur" : id === "racinx-physics" ? "RacinX · banc physique" : ARCHIVE_WORLD_LABELS[id]} · vues et provenance`;
   const controls = document.createElement("div"); controls.className = "gx-archive-controls";
   const note = document.createElement("p"); note.className = "gx-archive-evidence"; note.setAttribute("role", "status");
   const cleanups: (() => void)[] = [];
@@ -24,6 +25,21 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
     element.addEventListener("click", action); controls.append(element); return element;
   };
   const view = (): MaisonView => MAISON_VIEWS.find((candidate) => host.api.query({ ids: [`maison-${candidate}`] })[0]?.visible) ?? "house";
+  const skyVisible = () => host.api.query({ ids: ["common-sky"] })[0]?.visible;
+  const showCommon = (sky: boolean) => {
+    const shell = host.api.query({ ids: ["common-room-shell"] })[0];
+    const dome = host.api.query({ ids: ["common-sky"] })[0];
+    if (!shell) return;
+    if (shell.visible === sky || Boolean(dome?.visible) !== sky) {
+      const result = host.api.transaction([
+        { op: "update", id: shell.id, patch: { visible: !sky } },
+        ...(dome ? [{ op: "update" as const, id: dome.id, patch: { visible: sky } }]
+          : sky ? [{ op: "spawn" as const, entity: commonSky() }] : []),
+      ]);
+      if (!result.ok) { note.textContent = result.error ?? "Impossible de changer de vue."; return; }
+    }
+    sourceCamera();
+  };
   const sourceCamera = (): void => {
     stopBallFollow();
     if (id === "maison") { const camera = maisonSourceView(view()); host.frameView(camera.position, camera.target, 0); }
@@ -33,7 +49,14 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
       const ball = host.world.getEntityObject(RACINX_SHELL);
       if (ball) host.frameView(RACINX_CHASE.initial, ball.getWorldPosition(new Vector3()).toArray(), 0);
     }
-    if (id === "common-room") host.frameView([0, 11, 8], [0, 10, -8], 0);
+    if (id === "common-room") {
+      const dome = host.api.query({ ids: ["common-sky"] })[0];
+      if (dome?.visible) {
+        const [x, y, z] = dome.position;
+        host.frameView([x, y, z], [x, y, z - 1], 0);
+      } else host.frameView([0, 11, 8], [0, 10, -8], 0);
+    }
+    if (id === "world1") frameWorld1Station(host, "low");
     if (id === "notes") host.frameView([3, 2, 4], [0.9, -0.5, -0.6], 0);
     if (id === "cubz") host.frameView(host.camera.aspect < 0.8 ? [20, 18, 33] : [12, 10, 17], [0, 3.5, 0], 0);
     if (id === "flightx") host.frameView([-16, 23, 15], [0, 16, host.camera.aspect < 0.8 ? 0 : -6], 0);
@@ -43,7 +66,14 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
     const result = host.api.transaction(MAISON_VIEWS.map((candidate) => ({ op: "update" as const, id: `maison-${candidate}`, patch: { visible: candidate === choice } })));
     if (result.ok) sourceCamera(); else note.textContent = result.error ?? "Impossible de changer de vue.";
   }, choice);
-  button(["common-room", "notes", "cubz", "flightx", "ballz2015-early"].includes(id) ? "Vue de visite" : "Caméra source", sourceCamera, "source-camera");
+  if (id === "common-room") {
+    button("Salle · room.tvm", () => showCommon(false), "room");
+    button("Ciel · sky.tvm", () => showCommon(true), "sky");
+  }
+  if (id === "world1") {
+    button("Départ TVM", sourceCamera, "source-camera");
+    button("Quai", () => frameWorld1Station(host, "dock"), "dock");
+  } else button(["common-room", "notes", "cubz", "flightx", "ballz2015-early"].includes(id) ? "Vue de visite" : "Caméra source", sourceCamera, "source-camera");
   button("Vue d’ensemble", () => {
     stopBallFollow();
     if (id === "maison") {
@@ -51,12 +81,23 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
       else if (view() === "massing") host.frameView([0, 24, 34], [0, 3, 0], 0);
       else host.frameView([17, 12, 22], [-2.8, 2, -0.7], 0);
     } else if (id === "arena") host.frameView([35, 32, 35], [1.4, 0.7, -1.65], 0);
+    else if (id === "common-room" && skyVisible()) {
+      const [x, y, z] = host.api.query({ ids: ["common-sky"] })[0].position;
+      host.frameView([x, y, z], [x, y + 1, z - .01], 0);
+    }
     else if (id === "common-room") host.frameView([0, 21, 10], [0, 8, -8], 0);
+    else if (id === "world1") host.editor?.frameVisibleWorld();
     else if (id === "ballz2015-early") frameBallz2015Early(host);
     else if (id === "racinx-physics") host.editor?.frameVisibleWorld();
     else sourceCamera();
   }, "overview");
   if (id === "ballz2015-early") button("Planètes", () => { stopBallFollow(); frameBallz2015Early(host, "planets"); }, "early-planets");
+  if (id === "world1" || id === "common-room") {
+    panel.hidden = host.mode !== "editor";
+    cleanups.push(host.subscribeFrame(() => {
+      if (panel.hidden === (host.mode === "editor")) panel.hidden = host.mode !== "editor";
+    }));
+  }
   if (id === "ballz2015-early" || id === "racinx-physics") {
     const early = id === "ballz2015-early", ballId = early ? BALLZ2015_LIFT_TEST_DRIVER : RACINX_SHELL;
     const target = new Vector3(), smoothed = new Vector3(), offset = new Vector3(...(early ? earlyChaseOffset : RACINX_CHASE.offset)), eye = new Vector3();
@@ -274,7 +315,15 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
         : selected === "house" ? "24 maillages sources. La maison et la cuisine gardent leurs propres compositions et caméras."
           : "Étude de volumes adaptée conservée pour comparaison. Les deux vues sources restent disponibles.";
     } else if (id === "arena") note.textContent = "Géométrie OBJ et atlas d’origine. Éclairage adapté ; aucun jeu n’est inventé pour cette scène sans scripts.";
-    else if (id === "common-room") note.textContent = "Coque exacte de room.tvm et diffuse/normal DDS d’origine. Caméra et éclairage de visite adaptés : aucune composition de scène ne les impose.";
+    else if (id === "common-room") {
+      const sky = skyVisible();
+      controls.querySelector('[data-archive-action="room"]')!.setAttribute("aria-pressed", String(!sky));
+      controls.querySelector('[data-archive-action="sky"]')!.setAttribute("aria-pressed", String(Boolean(sky)));
+      controls.querySelector('[data-archive-action="overview"]')!.textContent = sky ? "Zénith" : "Vue d’ensemble";
+      note.textContent = sky ? "Six groupes, trois textures DDS. Le dôme est agrandi pour la visite. Le lien avec la salle reste à retrouver."
+        : "Salle et ciel sont deux composants d’origine. La caméra et l’éclairage sont adaptés pour la visite.";
+    }
+    else if (id === "world1") note.textContent = "Départ dans World1Elevator1.TVM. Quai mesuré sur Level3.TVM. Le trajet et la cadence sont adaptés. Simule pour voir le plateau se déplacer.";
     else if (id === "cubz") note.textContent = "Clés et plages TVA d’origine à 30 images/s. À gauche : rotation de l’ensemble. À droite : étude d’ouverture. Géométrie et pivots adaptés ; menu acteur complet encore incomplet. Retour = même plage lue à l’envers.";
     else if (id === "flightx") note.textContent = "W/S pour avancer ou reculer, flèches pour incliner l’avion, Espace pour piquer davantage, R pour revenir au départ. Poursuite Atmel reprend le point de vue de l’original. Les poses C++ masquent les repères. L’avion 2011 est dix fois plus petit. Airplane.tvm, ses six textures et pipe1.tvm sont à l’échelle 1/100, remontés de 16 unités. Vitesse et éclairage adaptés.";
     else if (id === "racinx-physics") {
@@ -296,6 +345,19 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
   };
   const style = document.createElement("style");
   style.textContent = `.gx-archive-workbench{position:fixed;z-index:35;top:78px;left:260px;width:min(620px,calc(100vw - 590px));box-sizing:border-box;padding:9px 12px;border:1px solid #9dc6cf66;border-radius:12px;background:#0b1e2ded;color:#e0ebef;font:12px/1.45 var(--gx-font)}.gx-archive-workbench--early,.gx-archive-workbench--racinx{top:170px;width:min(480px,calc(100vw - 590px))}.gx-archive-workbench summary{cursor:pointer;min-height:28px;font-weight:700}.gx-archive-controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.gx-archive-controls button{min-height:38px;border:1px solid #8ebbbf66;border-radius:7px;padding:6px 10px;background:#183746;color:#e0f5f1;font:inherit;cursor:pointer}.gx-archive-controls button[aria-pressed=true]{background:#b0e9d7;color:#143233}.gx-archive-controls button:disabled{opacity:.4}.gx-archive-controls button:focus-visible{outline:2px solid white}.gx-archive-evidence{margin:8px 0 0;color:#b8cbd0}@media(max-width:900px){.gx-archive-controls button{min-height:44px;min-width:44px}.gx-archive-workbench{left:12px;right:12px;top:76px;width:auto;max-height:32dvh;overflow:auto}.gx-archive-workbench--early,.gx-archive-workbench--racinx{top:152px}}`;
+  if (id === "world1" || id === "common-room") style.textContent += `
+    html[data-gx-studio=simple] .gx-archive-workbench {top:170px}
+    @media(max-width:1000px) {
+      html[data-gx-studio=simple] .gx-archive-workbench {top:195px;left:228px;width:calc(100vw - 516px)}
+    }
+    @media(max-width:760px) {
+      html[data-gx-studio=simple] .gx-archive-workbench {top:220px;left:12px;width:auto}
+      html:has(.gx-studio-simple:not([hidden])[data-pane]:not([data-pane="viewport"])) .gx-archive-workbench {display:none}
+    }
+    @media(max-width:1000px) and (max-height:540px) {
+      html[data-gx-studio=simple] .gx-archive-workbench {top:126px;left:12px;right:12px;width:auto;max-height:calc(100dvh - 200px);overflow:auto}
+    }
+  `;
   const dispose = (): void => { if (disposed) return; disposed = true; unsubscribe(); cleanups.forEach(cleanup => cleanup()); panel.remove(); style.remove(); };
   const unsubscribe = host.world.subscribeEvents(refresh);
   panel.append(summary, controls, note); container.append(style, panel); refresh(); if (initialView !== "keep") startView();

@@ -51,7 +51,7 @@
     },
     {
       "title": "5. Impreza, RacinX et FlightX",
-      "work": "Le frein arrière et les priorités clavier Atmel sont repris. Les rotations combinées de la visite FlightX sont mesurées dans TV3D. Le soleil de CubX déclenche le vol avec la position de poursuite Atmel. Mesurer pneus, adhérence, suspensions et vitres, rechercher les branchements historiques des véhicules du dépôt et qualifier les entrées audio et réseau de RacinX. La vallée et les tremplins du DBO sont accessibles avec le camion, la Jeep, la Primera et la GT4. Retrouver et qualifier les tracés FlightX, le pilotage et les quatre formes de vol avec une réception humaine. Le relief et l’eau du Garage disposent déjà de mesures TV3D. Le mélange optique Web, les matériaux et les écarts de conduite restent à qualifier. Le banc RacinX Track 1 retrouve les deux corps et les 101 enveloppes du constructeur. Qualifier les contacts et le temps de simulation TV3D selon les besoins.",
+      "work": "Le frein arrière et les priorités clavier Atmel sont repris. Les rotations combinées de la visite FlightX sont mesurées dans TV3D. Le soleil de CubX déclenche le vol avec la position de poursuite Atmel. Mesurer pneus, adhérence, suspensions et vitres, rechercher les branchements historiques des véhicules du dépôt et qualifier les entrées audio et réseau de RacinX. Le camion, la Jeep, la Primera et la GT4 roulent en balade et en contre-la-montre Web sur les tremplins DBO et dans la vallée OBJ. Retrouver et qualifier les tracés FlightX, le pilotage et les quatre formes de vol avec une réception humaine. Le relief et l’eau du Garage disposent déjà de mesures TV3D. Le mélange optique Web, les matériaux et les écarts de conduite restent à qualifier. Le banc RacinX Track 1 retrouve les deux corps et les 101 enveloppes du constructeur. Qualifier les contacts et le temps de simulation TV3D selon les besoins.",
       "references": [
         "IMPREZA_REVIVAL.md",
         "SELECTORS_REVIVAL.md",
@@ -61,7 +61,7 @@
     },
     {
       "title": "6. Scènes, éditeurs et fidélité visuelle",
-      "work": "Six XML StockRoom et BallZ2015 et les 36 objets actifs ouvrent dans le Studio, dont le cycle BonedGate et la composition Suzanne1 V1_0. Level1.TVM de BallZ2015 rejoint la galerie avec ses 23 groupes et ses trois textures d’origine. World1 retrouve l’assemblage exact des 528 triangles, les deux ouvertures décalées et un ascenseur dont le trajet est adapté. Trois maquettes Blender de Suzanne sont de nouveau accessibles. Les deux contrôleurs d’ascenseur retrouvés appartiennent à d’autres maquettes. La fabrique Gate1 est active dans la sauvegarde et la cadence de BonedGate est vérifiée dans TV3D. Retrouver l’hôte de World1 et le lien entre le cycle BonedGate et Suzanne2. L’atelier Scene3D retrouve la composition C++, le relief PPL et l’assemblage XML. Les axes et les formes Rapier reprennent deux commandes GfxNet. Comparer les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus indépendante du catalogue. Les 61 entrées de la grille sont éditables, dont les 28 poses du port. La bibliothèque exacte affiche 49 objets et la vue étendue 59, avec dix variantes identifiées. Douze références attendent leurs exports exacts, dont deux sans géométrie de remplacement. Les nuages des cinq compositions retrouvent leur transparence à partir des pixels StockRoom. Le premier banc BallZ2015 ajoute les deux cubes de référence, Finish, les grandes piles, les planètes aux poses de 2015 et AirplaneLP. Corridor.TVM est une étude distincte. Suzanne2 restitue l’origine effective du maillage; le déclencheur natif et le trajet World1 ne sont toujours pas établis.",
+      "work": "Six XML StockRoom et BallZ2015 et les 36 objets actifs ouvrent dans le Studio, dont le cycle BonedGate et la composition Suzanne1 V1_0. Level1.TVM de BallZ2015 rejoint la galerie avec ses 23 groupes et ses trois textures d’origine. World1 retrouve l’assemblage exact des 528 triangles, les deux ouvertures décalées et un ascenseur dont le trajet est adapté. Les vues Départ TVM et Quai cadrent les deux extrémités. Trois maquettes Blender de Suzanne sont de nouveau accessibles. Les deux contrôleurs d’ascenseur retrouvés appartiennent à d’autres maquettes. La fabrique Gate1 est active dans la sauvegarde et la cadence de BonedGate est vérifiée dans TV3D. Retrouver l’hôte de World1 et le lien entre le cycle BonedGate et Suzanne2. L’atelier Scene3D retrouve la composition C++, le relief PPL et l’assemblage XML. Les axes et les formes Rapier reprennent deux commandes GfxNet. Comparer les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus indépendante du catalogue. Les 61 entrées de la grille sont éditables, dont les 28 poses du port. La bibliothèque exacte affiche 49 objets et la vue étendue 59, avec dix variantes identifiées. Douze références attendent leurs exports exacts, dont deux sans géométrie de remplacement. Les nuages des cinq compositions retrouvent leur transparence à partir des pixels StockRoom. Le premier banc BallZ2015 ajoute les deux cubes de référence, Finish, les grandes piles, les planètes aux poses de 2015 et AirplaneLP. Corridor.TVM est une étude distincte. Suzanne2 reprend les 296 sommets et les normales mesurés dans TV3D, le décalage local Z de −3,5 et l’inertie du C++. Le ciel sky.tvm et ses six groupes sont éditables séparément dans Common Room. Pour Suzanne2, le déclencheur natif et le trajet World1 ne sont toujours pas établis.",
       "references": [
         "REVIVAL_AND_UX.md",
         "PROTOTYPES_REVIVAL.md",
@@ -585,7 +585,7 @@
         "datedFinding": "One Impreza/Piste trial works. First-person intent confirms more cars and eventual vehicle/BallZ multiplayer were planned evolution, not completed features missing from this scene; terrain/opponents/network remain unfinished"
       },
       "disposition": "mapped-current",
-      "current": "Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D. Les commandes donnent priorité à ↑ et ← et reprennent le frein arrière Ctrl droit d’Atmel. Dans le dépôt, quatre autres véhicules roulent sur les cinq modules et le terrain de terrain.dbo ou sur le relief OBJ seul. Les 661 triangles de FreeCar correspondent à la Primera. Le Garage propose aussi le tour chronométré sur la Piste Ovale du prototype Web.",
+      "current": "Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D. Les commandes donnent priorité à ↑ et ← et reprennent le frein arrière Ctrl droit d’Atmel. Dans le dépôt, quatre autres véhicules roulent sur les cinq modules et le terrain de terrain.dbo ou sur le relief OBJ seul. Les 661 triangles de FreeCar correspondent à la Primera. Le Garage propose aussi le tour chronométré sur la Piste Ovale du prototype Web. Sur les tremplins et dans la vallée, la balade libre côtoie deux contre-la-montre Web avec six et onze portes, huit records locaux et reprise des parcours dans le Studio.",
       "remaining": "Le réglage du solveur et des pneus reste adapté à Rapier. InitSound est un stub dans les sources retrouvées. Le lancement historique du DBO et des quatre véhicules du dépôt reste à établir. Leur conduite est une adaptation Web. Le réseau reste incomplet.",
       "implementation": [
         "src/impreza-scene.ts",
@@ -594,7 +594,8 @@
         "src/motor-park.ts",
         "src/content/motor-park.json",
         "scripts/vendor-motor-park.mjs",
-        "scripts/motor-park-dbo.mjs"
+        "scripts/motor-park-dbo.mjs",
+        "src/garage-records.ts"
       ],
       "destinations": [
         {
@@ -609,7 +610,8 @@
         "scripts/smoke-impreza.mjs",
         "scripts/smoke-archive-courses.mjs",
         "scripts/smoke-motor-park.mjs",
-        "test/motor-park.test.mjs"
+        "test/motor-park.test.mjs",
+        "scripts/smoke-motor-rally.mjs"
       ]
     },
     {
@@ -1361,7 +1363,7 @@
         "datedFinding": "Dedicated visit preserves the exact 40×40 composition, 315 collision cubes, 15 rings, chains, pistons, gates, effects, SuperCage player, Airplane, BonedGate and billboard; it exposes the shipped two-pickup/no-lap-target rule conflict without inventing corrected play"
       },
       "disposition": "mapped-current",
-      "current": "Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes. La chute sur cinq secondes est mesurée. Suzanne2.xml est accessible dans une étude Studio avec les trois objets d’origine. BonedGate rejoue son cycle Global à 24 Hz sur un corps cinématique. Le profil Suzanne2 peut également jouer le cycle X pendant la partie. Trois études Blender apparentées, Scene1.blend1, Scene1.blend et Scene2.blend, restaurent 32 placements, 15 médias, les caméras et 552 positions animées. Le banc TV3D confirme directement la cadence de BonedGate et la correspondance de ses 200 positions. Gate1 et DoorGate partagent ses 96 sommets locaux avec leur propre clip de 250 clés. Le profil Suzanne2 utilise maintenant le maillage BonedGate à son origine native et à l’échelle 2,4, avec l’offset du GateBlock et son collider. La couche de nuages des cinq planètes Scene3D utilise désormais la couverture alpha issue de la carte StockRoom.",
+      "current": "Le profil Scene3D de Suzanne 2 retrouve le seuil de deux anneaux, le dernier tour, la bille sur B et les résultats. SuperCage roule au clic maintenu et saute depuis le sol. Les rebonds et le glissement sur les murs fixes suivent les mesures du moteur archivé. AirplaneLP suit la spline StockRoom à 5 unités source/s. Le Studio conserve le trajet, le pilotage et les contacts. Deux acteurs CubX retrouvent leurs cases ASCII et leur boucle TVA mesurée. L’enveloppe physique issue des 9 202 triangles, le sol épais et la limite de rotation du Newton archivé sont vérifiés sur les contacts extrêmes. La chute sur cinq secondes est mesurée. Suzanne2.xml est accessible dans une étude Studio avec les trois objets d’origine. BonedGate rejoue son cycle Global à 24 Hz sur un corps cinématique. Le profil Suzanne2 peut également jouer le cycle X pendant la partie. Trois études Blender apparentées, Scene1.blend1, Scene1.blend et Scene2.blend, restaurent 32 placements, 15 médias, les caméras et 552 positions animées. Le banc TV3D confirme directement la cadence de BonedGate et la correspondance de ses 200 positions. Gate1 et DoorGate partagent ses 96 sommets locaux avec leur propre clip de 250 clés. Le profil Suzanne2 utilise maintenant le maillage BonedGate à son origine native et à l’échelle 2,4, avec l’offset du GateBlock et son collider. La couche de nuages des cinq planètes Scene3D utilise désormais la couverture alpha issue de la carte StockRoom. Le chargement TV3D de BonedGate.x fournit 296 sommets, leurs normales et 188 triangles. La porte reprend le décalage local Z de −3,5 et l’inertie de 0,672 par axe sur le plateau.",
       "remaining": "Les contacts de l’avion conservent des écarts mesurés. Les deux copies de l’enum placent NON_PRIMITIVE à 6. La chaîne source du maillage physique de masse 1 applique gravité et transformation par Newton et la fabrique de porte est commentée. La lecture animée reste une option Web. Le déclencheur natif de ce clip et l’hôte XML V1_3 demeurent indéterminés.",
       "implementation": [
         "src/archive-suzanne2-scene.ts",
@@ -1387,7 +1389,9 @@
         "src/content/ballz2015-actors.json",
         "docs/BALLZ2015_EARLY_REVIVAL.md",
         "src/scene3d-planets.ts",
-        "scripts/fixtures/prototypes/archive-cloud-alpha.json"
+        "scripts/fixtures/prototypes/archive-cloud-alpha.json",
+        "public/assets/ports/suzanne2-boned-gate-tv3d-v1.json",
+        "scripts/vendor-suzanne2-gate.mjs"
       ],
       "destinations": [
         {
@@ -1437,7 +1441,8 @@
         "scripts/smoke-scenenet-xml.mjs",
         "scripts/smoke-blender-gates.mjs",
         "test/gate-world1-revival.test.mjs",
-        "scripts/vendor-ballz2015-actors.mjs"
+        "scripts/vendor-ballz2015-actors.mjs",
+        "scripts/fixtures/suzanne2-gate-mesh.csv"
       ]
     },
     {
@@ -1453,7 +1458,7 @@
         "datedFinding": "Decoded geometry is visitable with a prototype ring trial; materials/original intent remain"
       },
       "disposition": "mapped-current",
-      "current": "Level3.TVM se partitionne exactement en cinq TVM, 528 triangles, avec les UV et quatre matériaux du maître. Les modèles physiques restituent les deux trous décalés de 11,34 unités, un ascenseur de la vraie forme et son trajet Web vers le quai du core. Les six exports source et deux images d’origine restent disponibles aux scènes sauvegardées. Les deux autres exports levelhole1/2 couvrent exactement les mêmes 528 faces. Une maquette distincte du même dépôt, Level1.TVM (BallZ2015), retrouve ses 460 sommets, 276 triangles, 23 matières et trois textures dans Pistes BallZ. Le TVM Corridor d’une étude voisine est disponible avec son origine native, 12 triangles propres et sa provenance séparée. Le défi Web Les passerelles utilise cette maquette Level1.TVM et ses trois rampes.",
+      "current": "Level3.TVM se partitionne exactement en cinq TVM, 528 triangles, avec les UV et quatre matériaux du maître. Les modèles physiques restituent les deux trous décalés de 11,34 unités, un ascenseur de la vraie forme et son trajet Web vers le quai du core. Les six exports source et deux images d’origine restent disponibles aux scènes sauvegardées. Les deux autres exports levelhole1/2 couvrent exactement les mêmes 528 faces. Une maquette distincte du même dépôt, Level1.TVM (BallZ2015), retrouve ses 460 sommets, 276 triangles, 23 matières et trois textures dans Pistes BallZ. Le TVM Corridor d’une étude voisine est disponible avec son origine native, 12 triangles propres et sa provenance séparée. Le défi Web Les passerelles utilise cette maquette Level1.TVM et ses trois rampes. Le Studio cadre séparément la position source et le quai du trajet Web.",
       "remaining": "Les deux chargements World1LevelHole dans 3DScenes.cpp sont commentés. Les contrôleurs des autres prototypes ont un trajet carré à Y=20 ou une glissière 2:3 qui diffère de la pente mesurée du quai World1 (0,3673). Retrouver l’hôte actif, le trajet natif de World1Elevator1 et les objectifs d’époque. Les collisions et le transport jouable actuels sont documentés. La recherche complémentaire dans les copies, révisions et binaires indexés confirme les deux appels commentés et l’absence de liaison établie vers le Corridor ou le trajet de l’ascenseur.",
       "implementation": [
         "src/archive-world1-scene.ts",
@@ -1468,6 +1473,7 @@
         "public/assets/ports/archive-ballz-tracks-v2.json",
         "src/content/ballz2015-early.json",
         "docs/BALLZ2015_EARLY_REVIVAL.md",
+        "src/archive-workbench.ts",
         "src/ballz-descents.ts",
         "src/archive-tracks-app.ts",
         "public/assets/ports/archive-ballz-tracks-v3.json"
@@ -2248,11 +2254,14 @@
         "datedFinding": "Dedicated standalone visit preserves the exact 180-vertex/250-triangle inward shell and logo DDS pair; no authored host assembly survives, so its camera/light remain explicitly inferred"
       },
       "disposition": "mapped-current",
-      "current": "La coque room.tvm et ses cartes DDS diffuse/normale sont accessibles.",
+      "current": "La coque room.tvm et ses cartes DDS diffuse et normale sont accessibles. Le Studio ouvre aussi le dôme sky.tvm, ses six groupes et ses trois textures DDS. Le changement de vue est annulable.",
       "remaining": "L’hôte CommonRoom1/sky.tvm et son assemblage restent indéterminés après la recherche ciblée des sources C++, XML et listings des sauvegardes.",
       "implementation": [
         "src/archive-worlds.ts",
-        "docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md"
+        "docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md",
+        "src/archive-workbench.ts",
+        "src/content/common-scenes.json",
+        "docs/REVIVAL_AND_UX.md"
       ],
       "destinations": [
         {
@@ -2264,7 +2273,8 @@
         }
       ],
       "verification": [
-        "scripts/smoke-archive-worlds.mjs"
+        "scripts/smoke-archive-worlds.mjs",
+        "scripts/audit-world1-gate-hosts.mjs"
       ]
     },
     {
@@ -2280,12 +2290,13 @@
         "datedFinding": "Room 2 remains a dedicated shadow-mapping visit; the exact 726-vertex/1,200-triangle sky.tvm skydome is separately inspectable and correctly classified as a component rather than a distinct scene; exact HLSL fidelity remains"
       },
       "disposition": "mapped-current",
-      "current": "La salle et la théière d’origine reprennent leurs échelles, cartes et lumière. Le filtre Web à 25 échantillons suit le démonstrateur #23. Les deux effets et les six faces HDR du cube ont été exécutés dans TV3D 6.5, avec des captures de contrôle.",
+      "current": "La salle et la théière d’origine reprennent leurs échelles, cartes et lumière. Le filtre Web à 25 échantillons suit le démonstrateur #23. Les deux effets et les six faces HDR du cube ont été exécutés dans TV3D 6.5, avec des captures de contrôle. Le dôme sky.tvm est accessible séparément dans Common Room.",
       "remaining": "Le stockage de profondeur WebGL et l’éclairage du matériau restent adaptés. Le composant sky.tvm garde sa provenance séparée.",
       "implementation": [
         "src/archive-meshlight-scene.ts",
         "src/archive-meshlight-material.ts",
-        "src/archive-shadow-room2-scene.ts"
+        "src/archive-shadow-room2-scene.ts",
+        "src/archive-worlds.ts"
       ],
       "destinations": [
         {
@@ -2301,11 +2312,19 @@
           "entry": "Accueil → Archives",
           "file": "src/main.ts",
           "token": "\"archive-meshlight-lab\""
+        },
+        {
+          "kind": "shelf-scene",
+          "id": "archive-common-room",
+          "entry": "Accueil → Archives → Common Room → Ciel · sky.tvm",
+          "file": "src/main.ts",
+          "token": "\"archive-common-room\""
         }
       ],
       "verification": [
         "scripts/smoke-meshlight.mjs",
-        "scripts/smoke-archive-host-recovery.mjs"
+        "scripts/smoke-archive-host-recovery.mjs",
+        "scripts/smoke-archive-worlds.mjs"
       ]
     },
     {

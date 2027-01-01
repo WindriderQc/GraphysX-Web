@@ -52,9 +52,7 @@ export const WORLD1_PROVENANCE = {
   absent: "no recorded spawn, camera, timer or rings — spawn is the column above hole-1, and none of the rest is imitated",
 } as const;
 
-function buildDefinition(): AgentWorldDefinition {
-  const entities: AgentWorldEntityDefinition[] = [];
-  const holes = [record("hole-1"), record("hole-2")];
+function elevatorStations() {
   const elevator = record("elevator");
   const [ex, ey, ez] = centre(elevator);
   const [,, deckZ] = assembly.dock;
@@ -62,6 +60,21 @@ function buildDefinition(): AgentWorldDefinition {
   const dockZ = deckZ - elevator.bounds.size[2] / 2;
   const low: AgentWorldVector3 = [ex, ey, flipZ(ez)];
   const dock: AgentWorldVector3 = [ex, dockY, flipZ(dockZ)];
+  return { low, dock };
+}
+
+/** Inspect the two ends without moving the platform or editing the saved scene. */
+export function frameWorld1Station(host: PlatformHost, station: "low" | "dock"): void {
+  const target = elevatorStations()[station];
+  const distance = Math.max(1, 1 / host.camera.aspect);
+  const [x, y, z] = target;
+  host.frameView([x + 10 * distance, y + 5 * distance, z - 9 * distance], target, 0);
+}
+
+function buildDefinition(): AgentWorldDefinition {
+  const entities: AgentWorldEntityDefinition[] = [];
+  const holes = [record("hole-1"), record("hole-2")];
+  const { low, dock } = elevatorStations();
   // Dwell at the two stations. The timing and ride are current gameplay,
   // anchored to the two native pieces, and live in the scene document.
   const elevatorMotion = {
@@ -209,7 +222,7 @@ function buildDefinition(): AgentWorldDefinition {
   entities.push(
     { id: "world1-ambient", type: "ambient-light", intensity: 0.6, material: { color: "#bcd4e8" } },
     { id: "world1-sun", type: "directional-light", intensity: 2.4, transform: { position: [-20, 26, -14] }, material: { color: "#fff0d0" }, castShadow: true },
-    { id: "world1-depth-glow", type: "point-light", intensity: 6, distance: 40, marker: false, transform: { position: [ex, ey + 4, flipZ(ez)] }, material: { color: "#78f0d0", emissive: "#78f0d0" } },
+    { id: "world1-depth-glow", type: "point-light", intensity: 6, distance: 40, marker: false, transform: { position: [low[0], low[1] + 4, low[2]] }, material: { color: "#78f0d0", emissive: "#78f0d0" } },
   );
 
   return {

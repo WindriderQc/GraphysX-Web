@@ -11,3 +11,8 @@ body.gx-impreza-active .gx-display-settings{display:none!important}
 @media(max-width:740px){.gx-impreza .gx-impreza-intro,.gx-impreza .gx-impreza-worlds span{display:none}.gx-impreza .gx-impreza-worlds button{padding:8px}.gx-impreza .gx-impreza-card{padding:12px}.gx-impreza .gx-impreza-card h1{font-size:22px;margin:7px 0}}
 
 .gx-impreza-worlds [data-impreza-world=oval]{grid-column:1/-1;min-height:auto}
+
+.gx-park-mode:not([hidden]){display:grid;grid-template-columns:2fr 3fr;gap:6px;margin-top:10px;font-size:13px}
+.gx-park-mode button{padding:6px}
+.gx-park-mode [aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:#30432c}
+.gx-impreza-dashboard p[data-impreza-drive-status]{color:var(--accent);font-variant-numeric:tabular-nums;font-size:13px}

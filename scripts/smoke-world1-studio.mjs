@@ -30,6 +30,22 @@ try {
   await page.click(".gx-go-archive");
   await page.click('[data-scene-id="archive-world1-studio"]');
   await ready();
+  await page.locator('[data-archive-action="dock"]').waitFor();
+  assert.ok(await page.evaluate(()=>document.querySelector(".gx-archive-workbench").getBoundingClientRect().top >= document.querySelector(".gx-studio-tools").getBoundingClientRect().bottom));
+  const original = await sceneDocument(page);
+  const stops = original.entities.find(entity=>entity.id==="world1-elevator").behaviors[0].positions;
+  for (const [action, index] of [["source-camera",0],["dock",2]]) {
+    await page.click(`[data-archive-action="${action}"]`);
+    await drawStudio(page);
+    const distance = await page.evaluate(target=>{
+      const camera=window.__GRAPHYSX_HOST__.camera;
+      const direction=camera.getWorldDirection(camera.position.clone());
+      return direction.distanceTo(camera.position.clone().fromArray(target).sub(camera.position).normalize());
+    },stops[index].slice(1));
+    assert.ok(distance<.001,action+" camera faces the station");
+    await page.screenshot({path:path.join(output,`world1-${action}.png`)});
+  }
+  assert.deepEqual(canonicalScene(await sceneDocument(page)),canonicalScene(original));
   await selectStudioObject(page,"world1-elevator");
   await page.getByLabel("Nom de l’objet",{exact:true}).fill("Ascenseur · ma version");
   await page.getByLabel("Nom de l’objet",{exact:true}).press("Tab");
@@ -41,6 +57,7 @@ try {
   await namedSave(page,"Mon World1");
   assert.deepEqual(canonicalScene(JSON.parse(await readStoredScene(page,"Mon World1"))),canonicalScene(document));
   const url=page.url();await context.close();await open(url);await ready();
+  await page.locator('[data-archive-action="dock"]').waitFor();
   assert.deepEqual(canonicalScene(await sceneDocument(page)),canonicalScene(document));
   const moved=await page.evaluate(()=>{
     const api=window.__GRAPHYSX__;
