@@ -67,6 +67,19 @@ try {
     return object.geometry.getAttribute("position").count === 180 && object.geometry.index.count === 750;
   }));
   await capture("common-room");
+  await page.click('[data-archive-action="together"]');
+  await page.waitForFunction(() => {
+    const world = window.__GRAPHYSX_HOST__.world;
+    return world.getEntityObject("common-room-shell")?.visible && world.getEntityObject("common-sky")?.material.every(m=>m.map?.image?.width);
+  });
+  const joined = await sceneDocument(page);
+  assert.ok(joined.entities.filter(e=>["common-sky","common-room-shell"].includes(e.id)).every(e=>e.visible!==false));
+  await drawStudio(page);
+  await capture("common-room-with-sky");
+  await page.evaluate(()=>window.__GRAPHYSX__.undo());
+  await page.waitForFunction(()=>window.__GRAPHYSX__.query({ids:["common-sky"]}).length===0);
+  await page.evaluate(()=>window.__GRAPHYSX__.redo());
+  assert.deepEqual(canonicalScene(await sceneDocument(page)),canonicalScene(joined));
   const sky = page.locator('[data-archive-action="sky"]');
   await sky.click();
   await page.waitForFunction(() => {
@@ -155,7 +168,7 @@ try {
   await page.locator(".gx-studio-simple:not([hidden])").waitFor();
   const panel = page.locator(".gx-archive-workbench");
   await panel.locator("summary").click();
-  await sky.click();
+  await page.click('[data-archive-action="together"]');
   await page.waitForFunction(() => window.__GRAPHYSX__?.query({ids:["common-sky"]})[0]?.visible);
   check("Mobile sky controls sit below the Studio toolbar",await page.evaluate(() =>
     document.querySelector(".gx-archive-workbench").getBoundingClientRect().top >= document.querySelector(".gx-studio-tools").getBoundingClientRect().bottom));
@@ -166,12 +179,17 @@ try {
   await page.waitForFunction(() => {
     const {world, camera} = window.__GRAPHYSX_HOST__;
     const dome = world.getEntityObject("common-sky");
-    return dome?.visible && camera.position.distanceTo(dome.position) < .01 && dome.material.every(material => material.map?.image?.width);
+    const shell = world.getEntityObject("common-room-shell");
+    return dome?.visible && shell?.visible && Math.abs(camera.position.y - 20.5) < .01 &&
+      dome.material.every(material => material.map?.image?.width);
   });
   await drawStudio(page);
   await capture("common-sky-reopened");
   assert.deepEqual(canonicalScene(await sceneDocument(page)),canonicalScene(savedSky));
+  assert.equal(await page.evaluate(()=>window.__GRAPHYSX__.query({ids:["common-room-shell"]})[0]?.visible),true);
   await panel.locator("summary").click();
+  await page.click('[data-archive-action="sky"]');
+  await page.waitForFunction(() => !window.__GRAPHYSX__?.query({ids:["common-room-shell"]})[0]?.visible);
   await page.click('[data-archive-action="room"]');
   await page.waitForFunction(() => window.__GRAPHYSX__?.query({ids:["common-room-shell"]})[0]?.visible);
   check("The saved dome reopens from inside with the room available",true);

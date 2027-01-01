@@ -28,6 +28,42 @@ async function ready() {
 try {
   await open(new URL("?intro=0",base).href);
   await page.click(".gx-go-archive");
+  await page.click('[data-scene-id="archive-world1-tvm"]');
+  await page.locator(".gx-studio-simple:not([hidden])").waitFor();
+  await page.waitForFunction(()=>{
+    const models=window.__GRAPHYSX__.query({tag:"archive-mesh"});
+    return models.length===5 && models.every(m=>m.asset?.status==="ready");
+  });
+  const native=await sceneDocument(page);
+  assert.equal(native.id,"archive-world1-tvm");
+  assert.equal(native.rules,undefined);
+  assert.equal(native.entities.filter(e=>e.type==="model").length,5);
+  assert.ok(native.entities.every(e=>!e.behaviors?.length&&!e.physics));
+  const lift=await page.evaluate(()=>{
+    const h=window.__GRAPHYSX_HOST__;
+    const o=h.world.getEntityObject("world1-elevator");
+    const bounds=[];
+    o.traverse(node=>{
+      if(!node.isMesh)return;
+      node.geometry.computeBoundingBox();
+      const box=node.geometry.boundingBox.clone().applyMatrix4(node.matrixWorld);
+      bounds.push([box.min.toArray(),box.max.toArray()]);
+    });
+    return bounds;
+  });
+  assert.equal(lift.length,1);
+  const expected=[[-4.69439,-13.907394,-14.71765],[4.976417,-13.477552,-8.145281]];
+  assert.ok(lift[0].every((corner,i)=>corner.every((v,j)=>Math.abs(v-expected[i][j])<.0001)),JSON.stringify(lift));
+  await drawStudio(page);
+  await page.screenshot({path:path.join(output,"world1-tvm.png")});
+  await page.click('[data-archive-action="source-camera"]');
+  const target=await page.evaluate(()=>window.__GRAPHYSX_HOST__.orbitTarget.toArray());
+  assert.ok(target.every((v,j)=>Math.abs(v-(expected[0][j]+expected[1][j])/2)<.0001));
+  await drawStudio(page);
+  await page.screenshot({path:path.join(output,"world1-tvm-lift.png")});
+  assert.deepEqual(canonicalScene(await sceneDocument(page)),canonicalScene(native));
+  await page.goto(new URL("?intro=0",base).href);
+  await page.click(".gx-go-archive");
   await page.click('[data-scene-id="archive-world1-studio"]');
   await ready();
   await page.locator('[data-archive-action="dock"]').waitFor();

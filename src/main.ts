@@ -1606,6 +1606,22 @@ if (appParam === "quest3") {
                 enterBrowsedEditor(); frameLoadedStudio();
               },
             },
+            {
+              id: "archive-world1-tvm",
+              label: "World1 · les cinq pièces TVM",
+              openLabel: "Voir les poses TVM",
+              summary: "Inspecte les cinq pièces à leur emplacement d’origine, avec l’ascenseur à sa pose de départ. Pour essayer le trajet Web, ouvre Modifier World1.",
+              meta: "528 triangles · positions TV3D · scène éditable",
+              open: async () => {
+                const { buildWorld1TvmAssembly } = await import("./archive-world1-scene");
+                assertLocalWorldAuthority();
+                showroomEnvironment?.(); showroomEnvironment = null;
+                const result = host.api.create(buildWorld1TvmAssembly());
+                if (!result.ok) throw new Error(result.error ?? "Could not open World1 TVMs");
+                host.api.pause(true); host.applyEnvironment();
+                enterBrowsedEditor(); frameLoadedStudio();
+              },
+            },
             // Complete source-backed archive applications share the Studio world.
             ...([
               { app: "sky-selector", id: "archive-sky-selector", label: "Les cinq ciels · le sélecteur retrouvé", openLabel: "Choisir un ciel", summary: "Cinq cubes tournants et leurs panoramas d’origine. Entre dans un ciel, retrouve le garage sous cette ambiance puis conserve ta scène dans le Studio.", meta: "Clear Blue · SkyX · Clear Night · Lost Valley · Winter" },
@@ -1912,7 +1928,7 @@ if (appParam === "quest3") {
       if (event.type === "world.loaded") {
         const workbenchId = event.data.worldId === "archive-ballz2015-early" ? "ballz2015-early"
           : event.data.worldId === "archive-racinx-ballz-physics" ? "racinx-physics"
-          : event.data.worldId === "archive-world1" ? "world1"
+          : event.data.worldId === "archive-world1" || event.data.worldId === "archive-world1-tvm" ? "world1"
           : event.data.worldId === "archive-common-room" ? "common-room" : null;
         if (ballWorkbenchRequested !== workbenchId || event.data.reason === "replace") {
           ballWorkbenchGeneration++;

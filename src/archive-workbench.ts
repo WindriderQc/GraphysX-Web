@@ -1,5 +1,5 @@
 import { buildArchiveWorld, commonSky, ARCHIVE_WORLD_LABELS, MAISON_VIEWS, maisonSourceView, type ArchiveWorldId, type MaisonView } from "./archive-worlds";
-import { frameWorld1Station } from "./archive-world1-scene";
+import { frameWorld1Station, WORLD1_TVM_ID } from "./archive-world1-scene";
 import type { PlatformHost } from "./platform-host";
 import { playCubzTrack } from "./archive-world-motion";
 import type { CubzRotationSelection } from "./cubz-tva-animation";
@@ -25,14 +25,19 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
     element.addEventListener("click", action); controls.append(element); return element;
   };
   const view = (): MaisonView => MAISON_VIEWS.find((candidate) => host.api.query({ ids: [`maison-${candidate}`] })[0]?.visible) ?? "house";
-  const skyVisible = () => host.api.query({ ids: ["common-sky"] })[0]?.visible;
-  const showCommon = (sky: boolean) => {
+  const commonView = () => {
+    const [shell] = host.api.query({ ids: ["common-room-shell"] });
+    const [dome] = host.api.query({ ids: ["common-sky"] });
+    return !dome?.visible ? "room" : shell?.visible ? "together" : "sky";
+  };
+  const showCommon = (mode: "room" | "sky" | "together") => {
     const shell = host.api.query({ ids: ["common-room-shell"] })[0];
     const dome = host.api.query({ ids: ["common-sky"] })[0];
     if (!shell) return;
-    if (shell.visible === sky || Boolean(dome?.visible) !== sky) {
+    const sky = mode !== "room", room = mode !== "sky";
+    if (shell.visible !== room || Boolean(dome?.visible) !== sky) {
       const result = host.api.transaction([
-        { op: "update", id: shell.id, patch: { visible: !sky } },
+        { op: "update", id: shell.id, patch: { visible: room } },
         ...(dome ? [{ op: "update" as const, id: dome.id, patch: { visible: sky } }]
           : sky ? [{ op: "spawn" as const, entity: commonSky() }] : []),
       ]);
@@ -53,7 +58,13 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
       const dome = host.api.query({ ids: ["common-sky"] })[0];
       if (dome?.visible) {
         const [x, y, z] = dome.position;
-        host.frameView([x, y, z], [x, y, z - 1], 0);
+        if (commonView() === "together") {
+          // Look through the opening from just below the rim, where the
+          // sky's side panels are visible above the wall instead of only the pole.
+          const shell = host.api.query({ ids: ["common-room-shell"] })[0];
+          const eye = shell.position[1] + 20.5 * shell.scale[1];
+          host.frameView([x, eye, z], [x, eye + .36, z - 1], 0);
+        } else host.frameView([x, y, z], [x, y, z - 1], 0);
       } else host.frameView([0, 11, 8], [0, 10, -8], 0);
     }
     if (id === "world1") frameWorld1Station(host, "low");
@@ -67,12 +78,13 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
     if (result.ok) sourceCamera(); else note.textContent = result.error ?? "Impossible de changer de vue.";
   }, choice);
   if (id === "common-room") {
-    button("Salle · room.tvm", () => showCommon(false), "room");
-    button("Ciel · sky.tvm", () => showCommon(true), "sky");
+    button("Salle · room.tvm", () => showCommon("room"), "room");
+    button("Salle + ciel", () => showCommon("together"), "together");
+    button("Ciel · sky.tvm", () => showCommon("sky"), "sky");
   }
   if (id === "world1") {
     button("Départ TVM", sourceCamera, "source-camera");
-    button("Quai", () => frameWorld1Station(host, "dock"), "dock");
+    if (worldId !== WORLD1_TVM_ID) button("Quai", () => frameWorld1Station(host, "dock"), "dock");
   } else button(["common-room", "notes", "cubz", "flightx", "ballz2015-early"].includes(id) ? "Vue de visite" : "Caméra source", sourceCamera, "source-camera");
   button("Vue d’ensemble", () => {
     stopBallFollow();
@@ -81,7 +93,7 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
       else if (view() === "massing") host.frameView([0, 24, 34], [0, 3, 0], 0);
       else host.frameView([17, 12, 22], [-2.8, 2, -0.7], 0);
     } else if (id === "arena") host.frameView([35, 32, 35], [1.4, 0.7, -1.65], 0);
-    else if (id === "common-room" && skyVisible()) {
+    else if (id === "common-room" && commonView() !== "room") {
       const [x, y, z] = host.api.query({ ids: ["common-sky"] })[0].position;
       host.frameView([x, y, z], [x, y + 1, z - .01], 0);
     }
@@ -316,14 +328,18 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
           : "Étude de volumes adaptée conservée pour comparaison. Les deux vues sources restent disponibles.";
     } else if (id === "arena") note.textContent = "Géométrie OBJ et atlas d’origine. Éclairage adapté ; aucun jeu n’est inventé pour cette scène sans scripts.";
     else if (id === "common-room") {
-      const sky = skyVisible();
-      controls.querySelector('[data-archive-action="room"]')!.setAttribute("aria-pressed", String(!sky));
-      controls.querySelector('[data-archive-action="sky"]')!.setAttribute("aria-pressed", String(Boolean(sky)));
-      controls.querySelector('[data-archive-action="overview"]')!.textContent = sky ? "Zénith" : "Vue d’ensemble";
-      note.textContent = sky ? "Six groupes, trois textures DDS. Le dôme est agrandi pour la visite. Le lien avec la salle reste à retrouver."
+      const mode = commonView();
+      for (const key of ["room", "sky", "together"]) {
+        controls.querySelector(`[data-archive-action="${key}"]`)!.setAttribute("aria-pressed", String(key === mode));
+      }
+      controls.querySelector('[data-archive-action="overview"]')!.textContent = mode === "room" ? "Vue d’ensemble" : "Zénith";
+      note.textContent = mode === "together" ? "La salle est ouverte au plafond. Cette vue Web centre le dôme autour des cinq faces."
+        : mode === "sky" ? "Six groupes, trois textures DDS. Le dôme est agrandi pour la visite."
         : "Salle et ciel sont deux composants d’origine. La caméra et l’éclairage sont adaptés pour la visite.";
     }
-    else if (id === "world1") note.textContent = "Départ dans World1Elevator1.TVM. Quai mesuré sur Level3.TVM. Le trajet et la cadence sont adaptés. Simule pour voir le plateau se déplacer.";
+    else if (id === "world1") note.textContent = worldId === WORLD1_TVM_ID
+      ? "Les cinq pièces gardent les positions mesurées dans TV3D. Départ TVM cadre le plateau à sa pose d’origine."
+      : "Départ dans World1Elevator1.TVM. Quai mesuré sur Level3.TVM. Le trajet et la cadence sont adaptés. Simule pour voir le plateau se déplacer.";
     else if (id === "cubz") note.textContent = "Clés et plages TVA d’origine à 30 images/s. À gauche : rotation de l’ensemble. À droite : étude d’ouverture. Géométrie et pivots adaptés ; menu acteur complet encore incomplet. Retour = même plage lue à l’envers.";
     else if (id === "flightx") note.textContent = "W/S pour avancer ou reculer, flèches pour incliner l’avion, Espace pour piquer davantage, R pour revenir au départ. Poursuite Atmel reprend le point de vue de l’original. Les poses C++ masquent les repères. L’avion 2011 est dix fois plus petit. Airplane.tvm, ses six textures et pipe1.tvm sont à l’échelle 1/100, remontés de 16 unités. Vitesse et éclairage adaptés.";
     else if (id === "racinx-physics") {

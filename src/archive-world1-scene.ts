@@ -22,6 +22,7 @@ import nativeMaterials from "./content/world1-native-materials.json";
 import assembly from "./content/world1-assembly.json";
 
 export const WORLD1_SCENE_ID = "archive-world1";
+export const WORLD1_TVM_ID = "archive-world1-tvm";
 
 const BALL_RADIUS = 0.42;
 
@@ -65,10 +66,47 @@ function elevatorStations() {
 
 /** Inspect the two ends without moving the platform or editing the saved scene. */
 export function frameWorld1Station(host: PlatformHost, station: "low" | "dock"): void {
-  const target = elevatorStations()[station];
+  const target = host.world.getClock().worldId === WORLD1_TVM_ID
+    ? host.world.getEntityObject("world1-elevator")?.getWorldPosition(new Vector3()).toArray()
+    : elevatorStations()[station];
+  if (!target) return;
   const distance = Math.max(1, 1 / host.camera.aspect);
   const [x, y, z] = target;
   host.frameView([x + 10 * distance, y + 5 * distance, z - 9 * distance], target, 0);
+}
+
+function world1Pieces(sourceOnly: boolean): AgentWorldEntityDefinition[] {
+  return assembly.parts.map(mesh => {
+    const [x, y, z] = centre(mesh);
+    // The loader recentres each payload. Restore its original offset with
+    // a single TV3D-to-Web Z reflection, without the course translation.
+    return {
+      id: "world1-" + mesh.role,
+      type: "model",
+      label: mesh.source,
+      transform: { position: [x, y, sourceOnly ? -z : flipZ(z)] },
+      asset: { id: "world1-" + mesh.role, url: mesh.url, format: "graphysx-mesh-json", fitSize: mesh.nativeFitSize },
+      tags: ["world1", "archive-mesh", mesh.role],
+    };
+  });
+}
+
+export function buildWorld1TvmAssembly(): AgentWorldDefinition {
+  return {
+    schema: GRAPHYSX_AGENT_WORLD_SCHEMA,
+    id: WORLD1_TVM_ID,
+    label: "World1 · cinq pièces TVM",
+    environment: {
+      background: "#102131",
+      envelope: { fogNear: 150, fogFar: 320, cameraFar: 420 },
+      ground: { visible: false, grid: false, size: 80, color: "#102131", gridColor: "#1d6f8a" },
+    },
+    entities: [
+      ...world1Pieces(true),
+      { id: "world1-ambient", type: "ambient-light", intensity: .8, material: { color: "#dbeaff" } },
+      { id: "world1-sun", type: "directional-light", intensity: 2.4, transform: { position: [-20, 26, -14] }, material: { color: "#fff0d0" } },
+    ],
+  };
 }
 
 function buildDefinition(): AgentWorldDefinition {
@@ -86,20 +124,14 @@ function buildDefinition(): AgentWorldDefinition {
 
   // The five visible pieces are the entire original master geometry once.
   // The older master and part URLs still serve previously saved documents.
-  for (const mesh of assembly.parts) {
-    const [cx, cy, cz] = centre(mesh);
-    const moving = mesh.role === "elevator";
+  for (const mesh of world1Pieces(false)) {
+    const moving = mesh.id === "world1-elevator";
     entities.push({
-      id: "world1-" + mesh.role,
-      type: "model",
-      label: `${mesh.role} (${mesh.source})`,
-      transform: { position: [cx, cy, flipZ(cz)] },
-      asset: { id: "world1-" + mesh.role, url: mesh.url, format: "graphysx-mesh-json", fitSize: mesh.nativeFitSize },
+      ...mesh,
       physics: moving
         ? { mode: "kinematic", collider: "convex-hull", material: "ground", friction: 1 }
         : { mode: "static", collider: "trimesh", material: "ground" },
       ...(moving ? { behaviors: [elevatorMotion] } : {}),
-      tags: ["world1", "archive-mesh", mesh.role],
     });
   }
 

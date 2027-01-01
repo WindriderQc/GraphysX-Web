@@ -41,7 +41,47 @@ de World1. Le quai du parcours Web reprend le sommet de bord mesuré du core
 les capteurs de descente et l'arrivée sont des choix du portage Web. Un hôte
 exécutable et la commande native de ce parcours restent à retrouver.
 
+**Archives → World1 · les cinq pièces TVM** ouvre une composition indépendante
+du parcours. La sonde TV3D a chargé le maître et les cinq pièces. Chaque
+maillage sort de `LoadTVM` avec position et rotation nulles et échelle unitaire.
+Le décalage de l’ascenseur est dans ses huit sommets. Son centre est
+(0,141013, −13,692473, 11,431465). Les huit fichiers World1Elevator1.TVM
+comparés ont la même empreinte. Le Studio conserve la pose, avec une seule
+réflexion de Z. **Départ TVM** cadre le plateau et **Vue d’ensemble** montre
+les cinq pièces. Pour essayer le transport Web, ouvrir **Modifier World1**.
+
 ## Le déclenchement de BonedGate
+
+Le constructeur retrouvé dans `E:/Media/Datalake/bckup/Code` explique le
+comportement de Suzanne2. La copie de `Scene3D` sous `Codes` contient les
+mêmes fichiers `GamePlayScreen.cpp` et `SceneBuilder.cpp`.
+
+1. `GamePlayScreen.cpp` (328, 346–349) choisit Suzanne2.xml et son ASCII.
+   Le projet compile `SceneBuilder.cpp`. `BuildXMLScene` (221–224) impose
+   CUSTOM_MESH pour le type PHYSICCUSTOM. Il passe `Obj->Masse` et le nom
+   de l’objet à `addDynamicMesh`. Le constructeur charge le fichier X.
+2. `Obj3D.h` (25–26, 44) expose l’attribut `Masse` et l’initialise à zéro.
+   Le XML écrit `masse="1"` pour l’avion et la porte. La [sonde .NET](../scripts/probe-suzanne-loader.cs)
+   reproduit les champs du chargeur. `XmlSerializer` donne zéro pour les deux
+   objets. Le contrôle avec `Masse="1"` en mémoire donne 1. Le fichier original
+   reste intact.
+3. `PhysGeom.cpp` (30–41, 116–118, 341–373) réserve les callbacks de
+   gravité et de transformation aux masses non nulles. Une masse nulle
+   passe les triangles au constructeur statique de Newton. La [sonde Newton](../scripts/probe-suzanne-gate-newton.cs)
+   conserve la porte à (0, 5, 15) pendant 120 pas à 60 Hz. La variante de
+   masse 1 tombe. Cet essai isolé utilise le sol C++ de 40 × 2 × 40 centré
+   à (20, −1,05, 20). La porte dépasse le bord de ce sol vers X négatif.
+   La sonde utilise la copie Newton 3.14 de `Tech/Repos/GraphysX` et son API
+   par sommet pour le contrôle de masse 1.
+
+Le profil [Suzanne2](https://graphysx.specialblend.ca/?app=native-games&profile=scene3d-suzanne2)
+utilise désormais les deux maillages fixes par défaut. [Masse XML](https://graphysx.specialblend.ca/?app=native-games&profile=scene3d-suzanne2&gate=xml)
+conserve l’essai de chute. La révision du chargeur et le déclenchement de
+l’animation restent deux questions distinctes. Les fichiers retrouvés
+établissent le comportement de la lecture XML. L’exécutable exact de cette
+révision et un éventuel appel du clip restent à retrouver.
+
+### Comparaison avec la révision plus récente
 
 La copie `E:/Media/Datalake/Codes/BallZ2015` contient la chaîne complète de
 sélection et de lecture des scènes.
@@ -74,18 +114,22 @@ disponibles pour les scènes déjà enregistrées.
 Le calcul de `matrix_setMass` donne 0,7 × masse × (a² + b²) / 12, où a et b
 sont les deux dimensions XML perpendiculaires à l’axe. Avec la masse 1 et
 l’échelle (1, 1, 1), chaque moment vaut 0,116667 en unités source et 0,672
-sur le plateau agrandi 2,4 fois. La gravité déclenche la chute du maillage.
-Le déclenchement d’un clip par le jeu reste à établir.
+sur le plateau agrandi 2,4 fois. La variante **Masse XML** applique cette inertie.
 
 Pour reproduire le contrôle, compiler la sonde x86 dans un dossier temporaire
 avec les copies de TV3D65.dll et de BonedGate.x. Exécuter `Probe.exe gate-mesh`
 et `Probe.exe gate-actor BonedGate.x`. La commande
 `node scripts/vendor-suzanne2-gate.mjs --check` vérifie le relevé et l’asset.
+Compiler les deux sondes C# en x86. Exécuter `Loader.exe Suzanne2.xml` puis
+`Gate.exe gate-mesh.csv` avec le relevé de `Probe.exe gate-mesh`. Pour les
+poses de World1 et Common Room, exécuter `Probe.exe tvm-pose` suivi du nom de
+chaque TVM, avec les textures dans le répertoire temporaire. Les [empreintes
+et résultats](../scripts/fixtures/world1-suzanne-room.json) couvrent les
+versions utilisées.
 
 Dans le profil [Suzanne2](https://graphysx.specialblend.ca/?app=native-games&profile=scene3d-suzanne2),
 le choix **BonedGate → Animation X · cadence TV3D** lance le cycle Global d'origine
-sur un collider cinématique au début de la partie. Le [lien direct avec animation](https://graphysx.specialblend.ca/?app=native-games&profile=scene3d-suzanne2&gate=animated) restaure aussi ce choix après rechargement. Le choix Maillage de la
-course garde le comportement précédent. Le cycle conserve ses 200 positions
+sur un collider cinématique au début de la partie. Le [lien direct avec animation](https://graphysx.specialblend.ca/?app=native-games&profile=scene3d-suzanne2&gate=animated) restaure aussi ce choix après rechargement. Le cycle conserve ses 200 positions
 à 24 Hz et le seuil de deux anneaux, y compris dans le Studio.
 
 Une autre sauvegarde a ensuite révélé la fabrique active de Gate1.x, le même

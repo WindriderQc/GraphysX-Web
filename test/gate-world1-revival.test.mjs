@@ -10,6 +10,7 @@ const read = file => fs.readFileSync(new URL("../" + file, import.meta.url));
 const json = file => JSON.parse(read(file));
 const assembly = json("src/content/world1-assembly.json");
 const world1 = json("src/content/world1-native-materials.json");
+const evidence = json("scripts/fixtures/world1-suzanne-room.json");
 const {buildGateStudy, GATE_STUDIES, GATE_STUDY_MOVER} = await importBrowserModule(new URL("../src/archive-gate-studies.ts", import.meta.url));
 
 test("World1 is a disjoint exact-coordinate partition of the master triangles and UV slots", async () => {
@@ -44,6 +45,26 @@ test("World1 is a disjoint exact-coordinate partition of the master triangles an
   assert.equal(lower.rim.length,32);
   assert.ok(upper.center[0] - lower.center[0] > 11);
   assert.ok(assembly.dock[2] > 33 && assembly.dock[2] < 34);
+});
+
+test("Common Room has five complete faces, with the entire top open to the sky", () => {
+  const scenes = json("src/content/common-scenes.json").scenes;
+  const shell = scenes.find(s => s.source === "common/room.tvm");
+  const sky = scenes.find(s => s.source === "common/sky.tvm");
+  const counts = [0,0,0,0,0];
+  const planes = [[0,-12.5],[0,12.5],[1,0],[2,-12.5],[2,12.5]];
+  for (let i=0; i<shell.indices.length; i+=3) {
+    const face = shell.indices.slice(i,i+3);
+    const side = planes.findIndex(([axis, offset]) => face.every(n => Math.abs(shell.positions[3*n+axis] - offset) < .00001));
+    assert.ok(side >= 0);
+    counts[side]++;
+  }
+  assert.deepEqual(counts, [50,50,50,50,50]);
+  assert.equal(evidence.tvm.find(t => t.file === "room.tvm").triangles, shell.indices.length / 3);
+  assert.equal(evidence.tvm.find(t => t.file === "sky.tvm").triangles, sky.indices.length / 3);
+  for (let i = 0; i < sky.positions.length; i+=3) {
+    assert.ok(Math.abs(Math.hypot(...sky.positions.slice(i,i+3)) - 1) < .00001);
+  }
 });
 
 test("the three recovered Blender studies retain source pivots, keyed motion and every published model", async () => {

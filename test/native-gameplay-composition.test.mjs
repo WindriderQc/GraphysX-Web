@@ -19,7 +19,7 @@ import { measureResponse, prepareResponse, responseErrors, responses } from '../
 import { canRotationError, canPlatformContacts, canPlatformErrors, checkCanLanding, checkImpact, checkCanSpin, cokeContacts, impacts, measureImpact, prepareImpact, summarizeCanSpin } from '../scripts/arduino-impact-replay.mjs';
 const out=await fs.mkdtemp(path.join(tmpdir(),'graphysx-native-gameplay-contract-'));
 await build({configFile:false,publicDir:false,logLevel:'silent',ssr:{noExternal:true},build:{ssr:true,outDir:out,minify:false,rollupOptions:{input:{contract:'test/fixtures/native-gameplay-contract-entry.ts'},output:{format:'es',entryFileNames:'[name].mjs'}}}});
-const {composeNativeGame,parseLevelAscii,AgentWorldRuntime,createAgentWorldApi,PathRescue,sampleRescuePath,advanceNativeBallThrottle}=await import(pathToFileURL(path.join(out,'contract.mjs')).href);
+const {buildWorld1TvmAssembly,composeNativeGame,parseLevelAscii,AgentWorldRuntime,createAgentWorldApi,PathRescue,sampleRescuePath,advanceNativeBallThrottle}=await import(pathToFileURL(path.join(out,'contract.mjs')).href);
 after(async()=>{const relative=path.relative(path.resolve(tmpdir()),path.resolve(out));assert.ok(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative)&&path.basename(out).startsWith('graphysx-native-gameplay-contract-'));await fs.rm(out,{recursive:true,force:true});});
 const source=JSON.parse(await fs.readFile('public/assets/ports/native-gameplay-v6.json')),unity=JSON.parse(await fs.readFile('public/assets/ports/archive-ballz18.json'));
 const fullLaps = JSON.parse(await fs.readFile('scripts/fixtures/arduino-full-laps.json', 'utf8'));
@@ -1525,6 +1525,46 @@ test('saved followers without chord pacing keep the arc-length loop across a fre
   } finally {
     runtime.dispose();
   }
+});
+
+test("the World1 TVM composition keeps all five loaded poses independent of the Web ride", async () => {
+  const evidence = JSON.parse(await fs.readFile("scripts/fixtures/world1-suzanne-room.json", "utf8"));
+  const view = buildWorld1TvmAssembly();
+  const models = view.entities.filter(entity => entity.type === "model");
+  assert.equal(models.length, 5);
+  assert.equal(view.rules, undefined);
+  for (const entity of models) {
+    const pose = evidence.tvm.find(item => item.file === entity.label);
+    assert.deepEqual(pose.position, [0, 0, 0]);
+    assert.deepEqual(pose.rotation, [0, 0, 0]);
+    assert.deepEqual(pose.scale, [1, 1, 1]);
+    const center = pose.bounds.map(([min,max], axis) => (min+max)/2 * (axis === 2 ? -1 : 1));
+    assert.ok(new Vector3(...center).distanceTo(new Vector3(...entity.transform.position)) < .00001);
+    assert.equal(entity.behaviors, undefined);
+    assert.equal(entity.physics, undefined);
+  }
+  assert.equal(models.reduce((sum, entity) => sum + evidence.tvm.find(t => t.file === entity.label).triangles, 0), 528);
+});
+
+test('Suzanne2 uses the V1_3 reader mass and its original static trees', async () => {
+  const evidence = JSON.parse(await fs.readFile('scripts/fixtures/world1-suzanne-room.json', 'utf8'));
+  const scene = compose('scene3d-suzanne2');
+  const entity = id => scene.entities.find(item => item.id === 'suzanne2-' + id);
+  const gate = entity('boned-gate');
+  assert.equal(evidence.loader.xmlMass, 1);
+  assert.equal(evidence.loader.loadedMass, 0);
+  assert.equal(evidence.loader.upperCaseControlMass, 1);
+  assert.equal(evidence.loader.airplaneMass, 0);
+  for (const object of [gate, entity('airplane')]) {
+    assert.equal(object.physics.mode, 'static');
+    assert.equal(object.physics.collider, 'trimesh');
+    assert.ok(!object.behaviors?.length);
+  }
+  assert.deepEqual(gate.transform.position, [-48,12,-12]);
+  assert.equal(entity('floor').geometry.height, 2 * 2.4);
+  assert.equal(entity('floor').transform.position[1], -1.05 * 2.4);
+  assert.ok(evidence.newton.staticSamples.every(([,x,y,z]) => x === 0 && y === 5 && z === 15));
+  assert.ok(evidence.newton.controlSamples.at(-1)[2] < 0);
 });
 
 test('the StockRoom follower matches TV3D positions and heading through the loop and uses edited nodes', () => {

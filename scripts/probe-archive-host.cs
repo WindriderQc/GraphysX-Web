@@ -202,6 +202,19 @@ internal static class ArchiveHostProbe {
         }
     }
 
+    private static void TvmPose(IntPtr scene, string filename) {
+        var mesh = MeshBuilder(scene, filename);
+        if (!Import<LoadActor>("?LoadTVM@CTVMesh@@QAE_NPBD_N1@Z")(mesh, filename, true, true))
+            throw new InvalidOperationException("Could not load " + filename);
+        Point position, rotation, scale;
+        Import<ReadPose>("?GetPosition@CTVMesh@@QAE?AUcTV_3DVECTOR@@XZ")(mesh, out position);
+        Import<ReadPose>("?GetRotation@CTVMesh@@QAE?AUcTV_3DVECTOR@@XZ")(mesh, out rotation);
+        Import<ReadPose>("?GetScale@CTVMesh@@QAE?AUcTV_3DVECTOR@@XZ")(mesh, out scale);
+        Console.WriteLine("pose,{0},{1:R},{2:R},{3:R},{4:R},{5:R},{6:R},{7:R},{8:R},{9:R}", filename,
+            position.X, position.Y, position.Z, rotation.X, rotation.Y, rotation.Z, scale.X, scale.Y, scale.Z);
+        DumpMesh(mesh);
+    }
+
     private static void Room2Camera() {
         IntPtr engine = Marshal.AllocHGlobal(4), math = Marshal.AllocHGlobal(4);
         Import<Construct>("??0CTVEngine@@QAE@XZ")(engine);
@@ -336,6 +349,11 @@ internal static class ArchiveHostProbe {
             if (args.Length == 2 && (args[0] == "cubx-camera" || args[0] == "sky-camera" || args[0] == "sky-zoom" || args[0] == "sky-tour" || args[0] == "atmel-flight")) {
                 Import<Mode>("?SetAngleSystem@CTVEngine@@QAEXW4cCONST_TV_ANGLE@@@Z")(engine, 1);
                 CameraProbe(engine, scene, args[0], int.Parse(args[1]));
+                Import<Proc>("??1CTVScene@@QAE@XZ")(scene);
+                return 0;
+            }
+            if (args.Length == 2 && args[0] == "tvm-pose") {
+                TvmPose(scene, args[1]);
                 Import<Proc>("??1CTVScene@@QAE@XZ")(scene);
                 return 0;
             }
