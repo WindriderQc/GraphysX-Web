@@ -6,8 +6,8 @@ throwing it. Since the first headset session had not yet chosen between them, th
 built on both: timed rounds of marmots popping out of burrows, started from inside the lab and
 played with either gesture, so the choice can be made in the game it is for. That game is becoming
 "Slime et Marmottes": its design and its building plan are in
-[SLIME_GAME_DESIGN.md](SLIME_GAME_DESIGN.md). The lab now plays the first step of that plan, a
-night of three rounds.
+[SLIME_GAME_DESIGN.md](SLIME_GAME_DESIGN.md). The lab now plays the first two steps of that plan:
+a night of three rounds, and a hill that lights up with every marmot hit and stays lit.
 
 It is a **separate page**, not part of the GraphysX runtime: `slime-lab.html` with its code in
 `src/slime-lab/`, its own three.js renderer and frame loop, on the shared WebXR pieces in
@@ -16,7 +16,8 @@ It is a **separate page**, not part of the GraphysX runtime: `slime-lab.html` wi
 
 ## What is there
 
-A night hill, a moon, fireflies and glowing mushrooms. In front of the player: two pots of
+A night hill covered with sleeping mushrooms, a moon, fireflies, and four glowing mushrooms round
+the bench. In front of the player: two pots of
 glowing slime on stumps (lime, magenta) and a big slingshot between them. To paint: a slate slab at
 3.3 m, five bullseye discs on springy posts between 3.5 m and 7.2 m, and the ground itself. The
 bench follows the player's height when the session starts. To the right, low and close, a golden
@@ -33,6 +34,9 @@ controller whose trigger or squeeze is held is a closed hand.
 The page has no switch between the two: the headset decides. Put the controllers down and it
 passes to hand tracking after a moment; pick one up and it is a controller again. If it does not,
 hand tracking or its automatic switch is off in the headset's settings.
+
+The panel of the page is never taller than the window: its title and the button to enter stay on
+screen, and the rest scrolls.
 
 ### Why the blob follows the grip
 
@@ -115,8 +119,8 @@ eyes from 1.25 m to 1.85 m.
 
 A blob on the gong starts a night: hands only, no menu. A night is three short rounds, each
 opening more of the hill, with a pause between two rounds that only the gong ends. This is step 1
-of the plan in `docs/SLIME_GAME_DESIGN.md`. Nothing new is drawn for it: the hill does not light
-up yet, the moons are words on the banner.
+of the plan in `docs/SLIME_GAME_DESIGN.md`; step 2, what a night leaves on the hill, is the next
+section. The moons a night earns are still words on the banner.
 
 | Round | Burrows open | Marmots out together | A marmot stays | A free place waits | Golden marmot |
 | --- | --- | --- | --- | --- | --- |
@@ -164,6 +168,87 @@ needs no map of the hill. A seeded night replays the same three rounds
 (`__SLIME_LAB__.seedRounds(7)` in the page: the rounds take seeds 7, 8 and 9). Tests are in
 `test/slime-lab-night.test.mjs`.
 
+## The hill lights up
+
+Step 2 of the plan. A marmot that is hit carries the light down into its galleries, and the hill
+keeps it: every night adds to what the last one left.
+
+| What | How it behaves |
+| --- | --- |
+| A touch | A marmot that is hit lights one mushroom by its burrow, and the stretch of gallery that leads to it shows through the ground. The light runs down the gallery from the burrow, then the mushroom swells and comes on. It takes the colour of the slime the marmot received: lime or magenta from the pots, any of the five from the slingshot. |
+| The golden marmot | Three lights at once instead of one, in the colour she received, and marked as hers for good: a cap 1.4 times as wide with golden spots and a golden rim, and a golden ring on the ground. |
+| Where | Four galleries leave each burrow, each with room for six mushrooms: 24 lights a burrow, 168 on the hill. The four grow together, a mushroom each in turn, from the burrow outward. A burrow that is fully lit takes no more: a hit there still scores. Mushrooms grow with the distance, so the far zones read from the bench: a cap about 10 cm across at 3 m, 25 cm at 10 m. None stands between a player and a marmot, from eye heights of 1.25 m to 1.85 m. |
+| It stays | Nothing is ever put out: not by a miss, not by a night cut short, not by a new night. The hill is written to the device at every touch and read back when the page opens. |
+| Zone by zone | A round opens only some burrows, so the foot of the hill lights up first, then its sides, then the ridge, and the far zones fill more slowly: fewer marmots come out there. Until then their mushrooms stand asleep, dark and cold. |
+| Between two rounds | What is lit pulses gently, and the pulse travels outward from each burrow along its galleries. During a round nothing pulses: the eyes stay on the marmots. |
+| The moon | It is the round's clock. It leaves the left ridge as the round starts, passes above the banner at half-time and reaches the right ridge when the time is up; the banner keeps the figures. Between two rounds it goes round out of sight and waits on the left ridge. |
+| The dawn | After the third round, or after the silent minute: the moon goes down, the sky warms from the ridges up (peach, then rose, the night still overhead), the stars fade and everything that is lit pulses at full strength. The banner gives the result as before and the gong is back. Six seconds to come, two to leave when the gong starts another night. |
+
+How fast the hill fills is arithmetic, like the moons: the same crude player as above, forty
+seeded nights each, on a dark hill.
+
+| That player | Lights in a night, per burrow: foot, side, ridge | On the whole hill | Nights to fill the foot, the side, the ridge |
+| --- | --- | --- | --- |
+| A blob every 3 s, 60 % on target | 5.0, 2.2, 1.2 | 22 of 168 | about 5, 11, 20 |
+| Every 2 s, 80 % on target | 11.1, 5.1, 2.4 | 48 | about 3, 5, 10 |
+| Every 1.5 s, 85 % on target | 16.4, 7.8, 3.4 | 72 | about 2, 4, 8 |
+| Every 1.2 s, 90 % on target | 21.2, 11.9, 5.0 | 97 | about 2, 3, 5 |
+
+It says that with 24 lights a burrow the hill is neither full after a night nor out of reach: the
+slowest player sees the foot of the hill whole within a week of one night a day, and the ridge is
+a matter of weeks. It says nothing about real arms, like the table of moons. The numbers are `HILL`
+in `hill.ts` (galleries, lights along each, lights for a marmot and for the golden one) and `SKY`
+in `sky.ts` (the moon's way, the dawn, the pulses): all proposals to settle in the headset.
+
+### What the device keeps
+
+One hill per device, whatever the length of the rounds, under its own key in the browser's
+storage, apart from the record's: `graphysx.slime-lab.hill`. Its value looks like
+`{"v":1,"lit":["0110","","b1","","","",""]}`: one string per burrow, one character per light in
+the order they came on. A digit is the colour of the slime (0 lime, 1 magenta, 2 cyan, 3 amber,
+4 violet); a letter is the same colour brought by the golden marmot (`a` for 0, `b` for 1, and so
+on). Where each light stands is not stored: it is worked out again from a seeded layout
+(`hillLayout` in `hill.ts`), so a later change of layout moves the lights and loses none.
+
+Reading is tolerant (`Hill.read`): nothing stored, text that is not JSON or a hill of another
+version gives a dark hill; a damaged one keeps every light that can be read, and never more than a
+burrow holds. The page cannot fail on what it finds there. The version number is there so that a
+later format can be told from this one. A hill of another version is not converted: it is left
+dark, and the first touch writes over it. The step that changes the format has to write the
+conversion.
+
+| Address | What it does |
+| --- | --- |
+| nothing, or `colline=garde` | The device's hill: read when the page opens, written at every touch. "gardée" on the page. |
+| `colline=essai` | A trial hill: it starts dark and lights up as usual, and nothing is read from the device nor written to it. The kept hill is as it was at the next visit. "essai" on the page. |
+| `colline=pleine` | A trial hill with all its 168 lights on, to see where the hill is going and what it costs in frames. Nothing is read nor written. "pleine" on the page. |
+| `colline=neuve` | Puts the device's hill out, for good, once: the setting then leaves the address, so that neither a reload nor a link of the panel does it again. The record stays. Not offered on the page, on purpose: one stray pinch would cost weeks of nights. |
+
+### Proposals made while building it
+
+None of these was decided beforehand; each is a small change if the answer is no.
+
+1. The golden marmot gives three lights, marked as hers (`HILL.elder`).
+2. A fully lit burrow takes no more. Its light does not go to a neighbour.
+3. A light keeps the colour of the slime whatever threw it, so the slingshot's cyan, amber and
+   violet are on the hill before the third pot exists.
+4. The moon crosses the whole sky in each round, three times a night, rather than once for the
+   night. Only the disc in the sky moves: the light on the scene and the highlights on the slime
+   stay where they were.
+5. The ten always-lit mushrooms that decorated the hill are gone; the four round the bench stay.
+   Where a lit mushroom means a marmot was hit, lit ones that mean nothing would lie.
+6. The banner says nothing about the hill: the hill is its own display.
+7. The hill is written at every touch, not at the end of a night: a headset taken off in the
+   middle of a round loses nothing.
+8. Marmots do not salute at dawn. A marmot's pose belongs to the round, which is over by then:
+   not simple enough to be part of this step.
+
+The rules are in `hill.ts` and `sky.ts`, pure and import-free like `round.ts` and `night.ts`:
+what is lit round each burrow and in which colour, what a touch adds, the text that is kept and
+how it is read back, where each light stands, and where the moon is. `glow.ts` draws the lights,
+`world.ts` the sky (`setSky`), and `hillside.ts` holds them together for the page and is the only
+one to touch the browser's storage. Tests are in `test/slime-lab-hill.test.mjs`.
+
 ## A round
 
 Three beats, during which the five discs and the gong go down into the hill so that nothing but
@@ -192,6 +277,7 @@ them from eye heights of 1.25 m to 1.85 m and from the desktop camera.
 | --- | --- | --- |
 | `aide` | `0`, `0.5` (default), `1` | Aim assist: bends a near miss toward a disc, the gong or a marmot that is out, keeping its speed. The slingshot gets 60 % of it. |
 | `avance` | milliseconds, `0` to `120`, default `35` | How long before the hand's fastest moment a thrown blob takes its direction, with either release. The page offers 0 ("tard"), 35 ("tôt") and 70 ("très tôt"). Raise it if throws still land low, lower it if they fly high. |
+| `colline` | `garde` (default), `essai`, `pleine`, `neuve` | Which hill is played: the device's own, a trial one that starts dark, a trial one fully lit, or the device's own put out first. See "What the device keeps". |
 | `coule` | `0`, `1` (default), `2` | How much slime goes on flowing once it is down on the slab or a disc: not at all ("aucune", slime stays as it landed, as before), a little ("légère"), plainly ("marquée"). See "Slime that goes on flowing". |
 | `gain` | number, default `1.3` | Hand speed to launch speed. Raise it if throws fall short. |
 | `manche` | seconds, `10` to `180`, default `45` | Length of each of the night's three rounds. The page offers 30, 45 and 60. |
@@ -226,9 +312,21 @@ join showed in the headset (2027-01-01). The price: a drip that runs down across
 passes under it, whichever of the two landed first.
 Marmots are two meshes each (a vertex-coloured body and the eyes), all seven burrows two meshes
 in total, and at most three marmots are drawn at once.
-`field.ts`, `gesture.ts`, `round.ts`, `night.ts` and `flow.ts` are plain maths with no imports,
-tested in `test/slime-lab.test.mjs`, `test/slime-lab-round.test.mjs`,
-`test/slime-lab-night.test.mjs` and `test/slime-lab-flow.test.mjs`.
+The lights of the hill are four draw calls whatever is lit (`glow.ts`), and no light is added to
+the scene. One instanced mesh holds the 168 mushrooms, asleep or lit: a stem, a cap and its gills,
+92 triangles each, glowing by their own shading. Two instanced sheets stand for what a real light
+would do round a lit one: a pool on the ground that follows the hill (72 triangles) and a halo
+that faces the eye (2). One ribbon is all the galleries, and the part of it that is drawn grows
+with the hill (12 triangles a stretch). When a light comes on and how it pulses are formulas of the
+shared clock, so nothing is worked out per frame. A dark hill draws its mushrooms only, 15,456
+triangles; fully lit it is three draw calls and 14,448 triangles more, as the smoke counts them
+(`__SLIME_LAB__.cost()`, the renderer's own figures for a frame, read on a dark hill and on a
+full one from the same place). Pools, halos and galleries are
+added to the picture and overlap near the burrows: what that costs a Quest in pixels is not known.
+The sky is the dome it was, with the moon's place and the dawn as two uniforms.
+`field.ts`, `gesture.ts`, `round.ts`, `night.ts`, `flow.ts`, `hill.ts` and `sky.ts` are plain maths
+with no imports, tested in `test/slime-lab.test.mjs`, `test/slime-lab-round.test.mjs`,
+`test/slime-lab-night.test.mjs`, `test/slime-lab-flow.test.mjs` and `test/slime-lab-hill.test.mjs`.
 The hill is written twice, in `field.ts` and in `GROUND_GLSL` (`shaders.ts`): change both.
 
 ### Slime that goes on flowing
@@ -311,13 +409,28 @@ escape, never three marmots out; the pause with its banner, a blob on the slab t
 past the minute, the gong for the second round on five burrows, the keyboard stand-in for the third
 on all seven with three marmots out together; the dawn with glows added up, moons worked out again
 by the smoke, the record kept; then a second night where nothing is thrown, ended by the silent
-minute, which leaves the record alone. Last, on a page of its own opened with `?prise=fouet`, the
+minute, which leaves the record alone. Through that night the hill is read at each step: dark
+before it, one light at the burrow of the first marmot hit, in a pot's colour, and the device
+holding it at once; the slingshot's ball giving its own colour; after each round a light for every
+marmot the round counts as hit, three for a golden one, round the burrows that round had open and
+nowhere else; the moon as far on its way as the round is through its time, back on the left ridge
+in the pause; the dawn at 1 after twenty seconds with the moon down and the pulse at full; nothing
+changed by the night without a throw. Then the same device again: a reload finds the hill as the
+night left it; a hill with all its lights, written by hand as the page writes it, is read back
+whole and costs three draw calls more than a dark one; `?colline=essai` starts dark, lights up and
+leaves the device alone; `?colline=pleine` shows every light and leaves it alone too;
+`?colline=neuve` puts the device's hill out once and keeps the record; storage cut short, of
+another version or damaged still gives a hill to play. Last, on a page of its own opened with `?prise=fouet`, the
 first lab's release: a back-swing neither throws nor arms, one release per forward swing as the hand
 slows, the same out of a fist, blob kept through lost tracking. Its captures are in
 `output/smoke/slime-lab-*.png` (`slime-lab-stuck.png` and `slime-lab-grip.png` for the same blob on
 an open hand and in a closed one, `slime-lab-handles.png` and `slime-lab-draw.png` for the handles
 on the ball as the player sees them, at rest and drawn; `slime-lab-pause.png`, `slime-lab-night.png`
-and `slime-lab-night-banner.png` for the night's banners); it waits for a live WebGL context before
+and `slime-lab-night-banner.png` for the night's banners; `slime-lab-hill-dark.png`,
+`slime-lab-hill-half.png`, `slime-lab-hill-dawn.png`, `slime-lab-hill-kept.png`,
+`slime-lab-hill-full.png` and `slime-lab-hill-trial.png` for the hill before its first night, after
+two rounds, at dawn, found again after a reload, with every light on, and dark again as a trial);
+it waits for a live WebGL context before
 each one, because a headless browser can lose and restore the context just after load (the page
 recovers).
 
@@ -347,7 +460,13 @@ with real arms (the smoke's throws are aimed by arithmetic and leave the instant
 whether the far burrows are in reach, and whether the banner sits where the eyes want it. For the
 night: the rhythm of three rounds in a row, how tired the arms are by the third, whether 45 s and a
 one-minute pause are the right lengths, whether the moon thresholds are fair for real throws, and
-whether three lines of result can be read on the banner from where the player stands.
+whether three lines of result can be read on the banner from where the player stands. For the
+hill: everything that is a matter of eyes. Whether a sleeping mushroom reads as dark and a lit one
+as lit through the lenses, whether the far zones read from the bench, whether a light coming on
+is noticed while aiming at the next marmot, whether the golden marmot's are told apart, whether
+the pools on the ground are a glow or a stain, whether the moon can be read as a clock without
+looking for it, whether the dawn is seen coming. And the frame rate with the hill lit: the checks
+count draw calls and triangles, which say nothing of the pixels a Quest has to blend.
 
 ## What the first headset session said (2027-01-01)
 
@@ -395,3 +514,16 @@ since, and neither has been tried in the headset yet.
 11. Cover the slab (forty blobs or more, both gestures) under each of the three and read the
    frames per second on the board. If "légère" costs frames that "aucune" does not, say so: the
    flow can be kept to the newest splats, or left out of the light image profile.
+12. Before a first night, look at the hill. Are the sleeping mushrooms seen, and do they say
+   "asleep"? Then hit a marmot: did you see its mushroom come on, and its gallery, in the colour
+   you threw? Or were you already looking at the next marmot?
+13. During a round, does the moon tell you how much time is left without the banner? Is it ever
+   in the way, or out of sight while you aim?
+14. After a whole night: does the hill look as if it were coming back to life, or like decoration?
+   Is a golden marmot's mushroom told from the others? In the pause and at dawn, is the pulse a
+   pleasure or too much? Is the dawn seen coming?
+15. Take the headset off, come back later and open the page again: is the hill as you left it?
+16. "pleine" under Colline on the page: the hill with every light on. Is it where you want the
+   game to go? Read the frames per second on the board, and compare with "essai" (a dark hill).
+   If it drops: the pools on the ground are the first thing to make smaller or to leave out of
+   the light image profile.

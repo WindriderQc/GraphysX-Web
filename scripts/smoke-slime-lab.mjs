@@ -201,6 +201,7 @@ try {
     release: [...document.querySelectorAll('nav a[data-param="avance"]')].map((link) => [link.textContent, link.getAttribute("aria-current"), new URL(link.href).searchParams.get("avance")]),
     flow: [...document.querySelectorAll('nav a[data-param="coule"]')].map((link) => [link.textContent, link.getAttribute("aria-current"), new URL(link.href).searchParams.get("coule")]),
     grip: [...document.querySelectorAll('nav a[data-param="prise"]')].map((link) => [link.textContent, link.getAttribute("aria-current"), new URL(link.href).searchParams.get("prise")]),
+    hill: [...document.querySelectorAll('nav a[data-param="colline"]')].map((link) => [link.textContent, link.getAttribute("aria-current"), new URL(link.href).searchParams.get("colline")]),
   }));
   assert.match(out.chrome.status, /Pas de VR ici/);
   assert.equal(out.chrome.enterHidden, true, "no Enter button where VR cannot start");
@@ -209,6 +210,7 @@ try {
   assert.deepEqual(out.chrome.release, [["tard", "false", "0"], ["tôt", "true", "35"], ["très tôt", "false", "70"]]);
   assert.deepEqual(out.chrome.flow, [["aucune", "false", "0"], ["légère", "true", "1"], ["marquée", "false", "2"]]);
   assert.deepEqual(out.chrome.grip, [["main fermée", "true", "main"], ["fouetté", "false", "fouet"]], "the blob follows the grip unless the address says otherwise");
+  assert.deepEqual(out.chrome.hill, [["gardée", "true", "garde"], ["essai", "false", "essai"], ["pleine", "false", "pleine"]], "the hill is the device's own unless the address says otherwise");
   const idle = await state();
   assert.equal(idle.mode, "desktop");
   assert.equal(idle.hold, "main");
@@ -216,6 +218,10 @@ try {
   assert.ok(idle.sling.ready && !idle.sling.held);
   assert.deepEqual([idle.night.phase, idle.round.phase, idle.round.fieldClear, idle.round.out.length], ["idle", "idle", false, 0], "no night, no round and no marmot until the gong is struck");
   assert.equal(idle.round.banner, "Lance de la slime sur le gong doré\nUne nuit : 3 manches de 45 s");
+  // A device that has never played has a dark hill: 24 lights to light round each of its 7 burrows.
+  assert.deepEqual([idle.hill.lit, idle.hill.drawn, idle.hill.room, idle.hill.zones, idle.hill.kept], [0, 0, 168, [0, 0, 0], true]);
+  assert.deepEqual([idle.hill.moon, idle.hill.dawn], [0, 0], "a night sky, and the moon waits where it rises");
+  assert.ok(idle.hill.toMoon[0] < -0.5 && idle.hill.toMoon[1] > 0.1 && idle.hill.toMoon[2] < -0.5, `on the left ridge, ahead of the player: ${idle.hill.toMoon}`);
 
   // ---- mouse stand-in: a click throws, slime lands, runs and stays
   await page.mouse.click(640, 250);
@@ -811,8 +817,41 @@ try {
     return seen;
   }, [aim, crowd]);
   const stored = () => page.evaluate(() => window.localStorage.getItem("graphysx.slime-lab.night.45"));
+  /** The hill as the device keeps it, apart from the record. */
+  const kept = () => page.evaluate(() => window.localStorage.getItem("graphysx.slime-lab.hill"));
+  /** The lights round each burrow, whatever their colour: "o" is one, "O" one of the golden marmot's. */
+  const signs = (hill) => hill.lights.map((lights) => lights.replace(/./g, (sign) => (/[0-9]/.test(sign) ? "o" : "O")));
+  /**
+   * What the hill owes the marmots hit so far, in the same signs: a light for each, three for the
+   * golden one, and never more than 24 round a burrow.
+   */
+  const owed = () => page.evaluate(() => {
+    const around = Array.from({ length: 7 }, () => "");
+    for (const [burrow, golden] of window.__touched) around[burrow] = (around[burrow] + (golden ? "OOO" : "o")).slice(0, 24);
+    return around;
+  });
+  const noted = () => page.evaluate(() => window.__touched.length);
+  /** The standing player's view of the hill, and a view from above and behind, for the captures. */
+  const STANDING = [[0, 1.6, 0], [0, 1.0, -4.5]];
+  const ABOVE = [[0, 2.6, 1.6], [0, 0.9, -4.2]];
 
   await page.keyboard.press("KeyR");
+  // All the slime thrown so far went on the slab, the discs and the ground: only a marmot lights the hill.
+  assert.deepEqual([(await state()).hill.lit, await kept()], [0, null], "the hill is still dark, and nothing is kept yet");
+  await view(...STANDING);
+  await shot("slime-lab-hill-dark.png");
+  // From here on every marmot hit is noted as the round counts it: its burrow, and whether it was the golden one.
+  await page.evaluate(() => {
+    const { round } = window.__SLIME_LAB__;
+    const hit = round.hit.bind(round);
+    window.__touched = [];
+    round.hit = (burrow) => {
+      const golden = round.marmots[burrow].golden;
+      const points = hit(burrow);
+      if (points > 0) window.__touched.push([burrow, golden]);
+      return points;
+    };
+  });
   const disc = await page.evaluate(() => {
     const lab = window.__SLIME_LAB__;
     const at = lab.world.targets[0].centre.toArray();
@@ -834,6 +873,9 @@ try {
   assert.ok(await stepUntil("round.phase", { is: "playing" }, 160) > 0);
   const begun = await state();
   assert.deepEqual([begun.round.banner, begun.round.out.length, begun.hits], ["Manche 1 sur 3 · le pied\n0:45   ·   0 lueur", 0, 0]);
+  /** The moon is the round's clock: as far on its way as the round is through its 45 seconds. */
+  const moonTells = (now) => Math.abs(now.hill.moon - (1 - now.round.left / 45)) < 1e-9;
+  assert.ok(moonTells(begun) && begun.hill.moon < 0.001, `the moon sets off as the round does: ${begun.hill.moon}`);
 
   // A marmot comes out; a blob thrown at it as it rises lands, scores its burrow and leaves it dizzy.
   assert.ok(await stepUntil("round.out", { has: "rising" }, 200) > 0, "the first marmot comes out");
@@ -848,6 +890,12 @@ try {
   assert.deepEqual([bonked.round.hits, bonked.round.floating, bonked.round.out[0].phase, bonked.hits], [1, 1, "stunned", 0]);
   const seconds = Math.ceil(bonked.round.left);
   assert.equal(bonked.round.banner, `Manche 1 sur 3 · le pied\n0:${String(seconds).padStart(2, "0")}   ·   ${plural(bonked.round.score, "lueur")}`);
+  // The marmot took the light down with it: one mushroom is lit by its burrow, in the colour of the
+  // slime (the mouse throws from one pot then the other), and the device keeps it at once.
+  assert.deepEqual([bonked.hill.lit, bonked.hill.drawn, signs(bonked.hill)], [1, 1, await owed()], "one marmot hit, one light, at its burrow");
+  assert.match(bonked.hill.lights[first.burrow], /^[01]$/, "lime or magenta, as the pots are");
+  assert.deepEqual(JSON.parse(await kept()), { v: 1, lit: bonked.hill.lights }, "the hill is written to the device at every touch");
+  assert.ok(moonTells(bonked) && bonked.hill.moon > 0.01 && bonked.hill.toMoon[1] > idle.hill.toMoon[1], `the moon is on its way, and climbing: ${bonked.hill.moon}`);
   out.firstMarmot = { burrow: first.burrow, points: bonked.round.score };
   const hill = await page.evaluate((burrow) => window.__SLIME_LAB__.marmotAt(burrow), first.burrow);
   await view([hill[0] * 0.4, hill[1] + 1.1, hill[2] + 2.6], [hill[0], hill[1] + 0.25, hill[2]]);
@@ -860,11 +908,20 @@ try {
   // The slingshot plays the round too.
   assert.ok(await stepUntil("round.out", { has: "rising" }, 300) >= 0);
   const second = (await state()).round.out.find((marmot) => marmot.phase === "rising");
+  const loaded = (await state()).sling.color;
   await page.evaluate((burrow) => { const lab = window.__SLIME_LAB__; lab.slingAt(...lab.marmotAt(burrow)); }, second.burrow);
   assert.ok(await stepUntil("round.hits", { is: 2 }, 260) > 0, "a slingshot ball meets a marmot");
   const slung = await state();
   assert.match(slung.last, /^lance-pierre · \d/);
   assert.equal(slung.round.score, bonked.round.score + (second.golden ? 50 : POINTS[second.burrow]));
+  // The light takes the colour of the slime whatever it is, the slingshot's here. The golden marmot's
+  // three are kept as letters: a for the first colour, b for the second, and so on.
+  assert.equal(
+    slung.hill.lights[second.burrow].slice(second.burrow === first.burrow ? 1 : 0),
+    second.golden ? String.fromCharCode(97 + loaded).repeat(3) : String(loaded),
+    `the slingshot's ball was of colour ${loaded}: ${JSON.stringify(slung.hill.lights)}`,
+  );
+  assert.deepEqual([slung.hill.lit, signs(slung.hill)], [second.golden ? 4 : 2, await owed()]);
 
   // The rest of the round, a blob at every marmot: only the near burrows, two marmots at most.
   const foot = await playRound(true);
@@ -876,6 +933,14 @@ try {
   assert.deepEqual([rested.night.glows, rested.night.hits, rested.night.out], [footRound.score, footRound.hits, footRound.came]);
   assert.equal(rested.round.banner, `Le pied : ${plural(footRound.score, "lueur")}\n${plural(footRound.hits, "marmotte")} sur ${footRound.came}\nLance sur le gong : manche 2, le flanc`);
   assert.equal(await stored(), null, "a round is not a night: no record yet");
+  // The hill after the first round: a light for every marmot hit, three for a golden one, and only
+  // round the three near burrows, where the round was played.
+  assert.equal(await noted(), footRound.hits, "every marmot the round counts as hit was noted");
+  assert.deepEqual(signs(rested.hill), await owed(), "a light for each marmot hit, three for the golden one");
+  assert.deepEqual([rested.hill.lit, rested.hill.drawn], [(await owed()).join("").length, rested.hill.lit], "and the page draws them all");
+  assert.ok(rested.hill.zones[0] > 0 && rested.hill.zones[1] === 0 && rested.hill.zones[2] === 0, `the foot of the hill lights up first: ${rested.hill.zones}`);
+  assert.ok(rested.hill.moon > 0.999 && rested.hill.moon < 1.01, `the moon reaches the right ridge as the round ends: ${rested.hill.moon}`);
+  assert.ok(rested.hill.pulse < 0.02, `nothing pulses during a round: ${rested.hill.pulse}`);
 
   // The pause: the discs and the gong are back, and the slab is there to paint for as long as one likes.
   await steps(72);
@@ -890,6 +955,8 @@ try {
   const painting = await state();
   assert.deepEqual([painting.night.phase, painting.night.stage], ["pause", 0], "seventy seconds in, a blob on the slab has kept the night going");
   assert.ok(painting.night.quiet > 34.9 && painting.night.quiet < 35.1, `the minute starts again at each throw: ${painting.night.quiet}`);
+  assert.deepEqual([painting.hill.moon, painting.hill.dawn, painting.hill.lights], [0, 0, rested.hill.lights], "between two rounds the moon waits where it rises, and the hill stays as the round left it");
+  assert.ok(Math.abs(painting.hill.pulse - 0.55) < 0.01, `what is lit pulses gently while the gong is awaited: ${painting.hill.pulse}`);
 
   // A blob on the gong starts the second round: the sides of the hill open.
   await page.evaluate(() => { const lab = window.__SLIME_LAB__; lab.throwAt(...lab.world.gong.centre.toArray()); });
@@ -906,9 +973,14 @@ try {
   const sideRound = { score: flank.round.score, hits: flank.round.hits, came: flank.round.hits + flank.round.escaped };
   assert.deepEqual([flank.night.phase, flank.night.glows], ["pause", footRound.score + sideRound.score]);
   assert.equal(flank.round.banner, `Le flanc : ${plural(sideRound.score, "lueur")}\n${plural(sideRound.hits, "marmotte")} sur ${sideRound.came} · ${plural(flank.night.glows, "lueur")} cette nuit\nLance sur le gong : manche 3, la crête`);
+  assert.equal(await noted(), footRound.hits + sideRound.hits);
+  assert.deepEqual(signs(flank.hill), await owed(), "the second round adds to what the first one lit");
+  assert.ok(flank.hill.zones[0] > rested.hill.zones[0] && flank.hill.zones[1] > 0 && flank.hill.zones[2] === 0, `the side of the hill lights up in its turn, the ridge is still dark: ${flank.hill.zones}`);
 
   // Enter is the gong's stand-in on a keyboard: the third round opens the whole hill.
   await steps(72 * 2);
+  await view(...ABOVE);
+  await shot("slime-lab-hill-half.png");
   await page.keyboard.press("Enter");
   // One frame, for the banner to say it.
   await steps(1);
@@ -939,6 +1011,13 @@ try {
   assert.deepEqual([dawn.night.record, dawn.night.fresh], [total.glows, true]);
   assert.equal(dawn.round.banner, `L’aube ! ${plural(total.glows, "lueur")}\n${plural(dawn.night.moons, "lune")} sur 3 · ${plural(total.hits, "marmotte")} sur ${total.came}\nNouveau record ! Encore une nuit ?`);
   assert.equal(await stored(), String(total.glows), "the best night is kept on the device");
+  // The hill at dawn: all three zones have lights, every marmot hit has its own, and the sky begins to warm.
+  assert.equal(await noted(), total.hits);
+  assert.deepEqual(signs(dawn.hill), await owed(), "the hill holds the whole night");
+  assert.deepEqual([dawn.hill.lit, dawn.hill.drawn], [(await owed()).join("").length, dawn.hill.lit]);
+  assert.ok(dawn.hill.zones.every((share) => share > 0) && dawn.hill.lit < dawn.hill.room, `lights from the foot to the ridge after one night, and room for more: ${dawn.hill.zones}`);
+  assert.deepEqual(JSON.parse(await kept()), { v: 1, lit: dawn.hill.lights });
+  assert.ok(dawn.hill.dawn > 0.1 && dawn.hill.dawn < 0.25, `a second into the dawn, the sky has begun to warm: ${dawn.hill.dawn}`);
   out.night = { rounds: [footRound, sideRound, ridgeRound], ...total, moons: dawn.night.moons };
   await shot("slime-lab-night.png");
   // The banner as a standing player sees it: the result has to be read from there.
@@ -948,6 +1027,11 @@ try {
   await steps(72 * 20);
   const waiting = await state();
   assert.deepEqual([waiting.night.phase, waiting.round.phase, waiting.round.banner], ["dawn", "idle", dawn.round.banner]);
+  // The dawn has come: the moon has set behind the right ridge, and everything that is lit pulses.
+  assert.deepEqual([waiting.hill.dawn, waiting.hill.moon, waiting.hill.lights], [1, 1 + 0.12, dawn.hill.lights]);
+  assert.ok(waiting.hill.toMoon[1] < 0 && waiting.hill.pulse > 0.99, `the moon is down and the hill pulses: ${waiting.hill.toMoon}, ${waiting.hill.pulse}`);
+  await view(...STANDING);
+  await shot("slime-lab-hill-dawn.png");
 
   // Another night from the gong's stand-in. Nothing is thrown: a minute of pause ends it where it is.
   await page.keyboard.press("Enter");
@@ -961,6 +1045,7 @@ try {
   const left = await state();
   assert.deepEqual([left.night.phase, left.round.score, left.round.hits], ["pause", 0, 0]);
   assert.equal(left.round.banner, `Le pied : 0 lueur\n0 marmotte sur ${left.round.escaped}\nLance sur le gong : manche 2, le flanc`);
+  assert.deepEqual([left.hill.dawn, left.hill.lights], [0, dawn.hill.lights], "the night is back, and a round without a throw puts nothing out");
   await steps(72 * 59);
   assert.equal((await state()).night.phase, "pause", "fifty-nine seconds without a throw: still waiting");
   await steps(72 * 1.5);
@@ -968,12 +1053,102 @@ try {
   assert.deepEqual([ended.night.phase, ended.night.short, ended.night.stage, ended.night.moons], ["dawn", true, 0, 0], "a minute without a throw ends the night");
   assert.equal(ended.round.banner, `La nuit s’achève : 0 lueur\n0 lune sur 3 · 0 marmotte sur ${left.round.escaped}\nRecord ${plural(total.glows, "lueur")} · encore une nuit ?`);
   assert.deepEqual([ended.night.record, await stored()], [total.glows, String(total.glows)], "a lesser night leaves the record alone");
+  assert.ok(ended.hill.dawn > 0 && ended.hill.dawn < 0.2 && ended.hill.moon < 0, `a short night has its dawn too, and its moon goes down where it waited: ${ended.hill.dawn}, ${ended.hill.moon}`);
+  assert.deepEqual(ended.hill.lights, dawn.hill.lights, "nothing is ever taken from the hill");
   // And the gong is there for the next one.
   await page.keyboard.press("Enter");
   assert.deepEqual([(await state()).round.phase, (await state()).night.phase], ["countdown", "round"]);
 
   out.state = await state();
   out.contextLosses = (await drawing()).losses;
+
+  // ---- the hill is kept on the device: a reload finds what was lit
+  const lastNight = out.state.hill;
+  assert.deepEqual(JSON.parse(await kept()), { v: 1, lit: lastNight.lights }, "the device holds the hill as the page shows it");
+  /** Open the lab again on this device, with these settings in its address. */
+  const reopen = async (query = "") => {
+    await page.goto(`${BASE}slime-lab.html${query}`, { waitUntil: "domcontentloaded", timeout: SMOKE_TIMEOUT });
+    await page.waitForFunction(() => !!window.__SLIME_LAB__ && JSON.parse(window.render_game_to_text()).time > 0.3, null, { timeout: SMOKE_TIMEOUT });
+    return state();
+  };
+  /** What the page's last frame cost, drawn from above with the whole hill in view. */
+  const costFromAbove = async (capture) => {
+    await view(...ABOVE);
+    await shot(capture);
+    return page.evaluate(() => window.__SLIME_LAB__.cost());
+  };
+  const found = await reopen();
+  assert.deepEqual([found.hill.lights, found.hill.lit, found.hill.drawn, found.hill.zones], [lastNight.lights, lastNight.lit, lastNight.lit, lastNight.zones], "after a reload the hill is as the night left it");
+  assert.deepEqual([found.night.phase, found.round.phase, found.night.record, found.hill.moon, found.hill.dawn], ["idle", "idle", total.glows, 0, 0], "no night is under way: the hill and the record are what is kept");
+  await view(...STANDING);
+  await shot("slime-lab-hill-kept.png");
+
+  // A hill with every light on, written as the page writes it: what many nights lead to.
+  const everyLight = ["011100111011020110000a1b", "b00b1111110010001b111001", "00000020b011000112a20011", "01000a101100a11110211a11", "00111000001b101110000000", "0aa000010120010100012001", "0b1100b0020b1b1111a101b0"];
+  await page.evaluate((lit) => window.localStorage.setItem("graphysx.slime-lab.hill", JSON.stringify({ v: 1, lit })), everyLight);
+  const full = await reopen();
+  assert.deepEqual([full.hill.lights, full.hill.lit, full.hill.drawn, full.hill.zones], [everyLight, 168, 168, [1, 1, 1]], "a full hill is read back whole");
+  const fullCost = await costFromAbove("slime-lab-hill-full.png");
+
+  // A trial hill (?colline=essai) starts dark whatever the device holds, lights up like the other,
+  // and leaves the device's hill alone.
+  const trial = await reopen("?colline=essai");
+  assert.deepEqual([trial.hill.kept, trial.hill.lit, trial.hill.drawn], [false, 0, 0], "a trial hill starts dark");
+  out.trialChrome = await page.evaluate(() => ({
+    hill: [...document.querySelectorAll('nav a[data-param="colline"]')].map((link) => [link.textContent, link.getAttribute("aria-current")]),
+    other: [...new URL(document.querySelector('nav a[data-param="aide"][data-value="1"]').href).searchParams.entries()],
+  }));
+  assert.deepEqual(out.trialChrome, { hill: [["gardée", "false"], ["essai", "true"], ["pleine", "false"]], other: [["colline", "essai"], ["aide", "1"]] }, "the panel says so, and its other links keep the trial");
+  const darkCost = await costFromAbove("slime-lab-hill-trial.png");
+  // What a hill with all its 168 lights on adds to a frame, next to a dark one: the pools of light
+  // on the ground, the halos and the galleries. The mushrooms are drawn lit or not.
+  out.hillCost = { dark: darkCost, full: fullCost };
+  assert.ok(fullCost.calls - darkCost.calls <= 3, `a lit hill is three draw calls more at most: ${JSON.stringify(out.hillCost)}`);
+  assert.ok(fullCost.triangles - darkCost.triangles < 60_000, `and a few tens of thousands of triangles: ${JSON.stringify(out.hillCost)}`);
+  await page.evaluate(() => {
+    const lab = window.__SLIME_LAB__;
+    lab.manual(true);
+    lab.seedRounds(7);
+    lab.strikeGong();
+  });
+  assert.ok(await stepUntil("round.phase", { is: "playing" }, 72 * 5) > 0);
+  assert.ok(await stepUntil("round.out", { has: "rising" }, 200) > 0);
+  const riser = (await state()).round.out[0];
+  await page.evaluate((burrow) => { const lab = window.__SLIME_LAB__; lab.throwAt(...lab.marmotAt(burrow)); }, riser.burrow);
+  assert.ok(await stepUntil("round.score", { above: 0 }, 200) > 0);
+  const tried = await state();
+  assert.deepEqual([tried.hill.lit, tried.hill.lights[riser.burrow].length], [riser.golden ? 3 : 1, riser.golden ? 3 : 1], "a marmot hit lights the trial hill as it does the kept one");
+  assert.deepEqual(JSON.parse(await kept()), { v: 1, lit: everyLight }, "and nothing of it reaches the device");
+
+  // ?colline=pleine is a trial hill too, with every light on: where the hill is going, and the
+  // worst case to read the frame rate on in the headset.
+  const whole = await reopen("?colline=pleine");
+  assert.deepEqual([whole.hill.kept, whole.hill.lit, whole.hill.drawn, whole.hill.zones], [false, 168, 168, [1, 1, 1]], "every light is on");
+  assert.ok(whole.hill.lights.every((lights) => /^[012abc]{24}$/.test(lights) && /[a-c]/.test(lights)), `in the pots' colours for the most part, with golden ones round every burrow: ${JSON.stringify(whole.hill.lights)}`);
+  assert.deepEqual(JSON.parse(await kept()), { v: 1, lit: everyLight }, "and the device's hill is as it was");
+
+  // ?colline=neuve puts the device's hill out, once: the setting then leaves the address, so that
+  // neither a reload nor one of the panel's links does it again. The record is another matter.
+  const fresh = await reopen("?colline=neuve&manche=30");
+  assert.deepEqual([fresh.hill.kept, fresh.hill.lit, fresh.hill.drawn, await kept()], [true, 0, 0, null], "the device's hill is dark again");
+  out.freshChrome = await page.evaluate(() => ({
+    address: window.location.search,
+    hill: [...document.querySelectorAll('nav a[data-param="colline"]')].map((link) => [link.textContent, link.getAttribute("aria-current")]),
+    other: [...new URL(document.querySelector('nav a[data-param="aide"][data-value="1"]').href).searchParams.entries()],
+  }));
+  assert.deepEqual(out.freshChrome, { address: "?manche=30", hill: [["gardée", "true"], ["essai", "false"], ["pleine", "false"]], other: [["manche", "30"], ["aide", "1"]] });
+  assert.equal(await stored(), String(total.glows), "the record of the 45-second nights is still there");
+
+  // Whatever the device holds, the page gives a hill that can be played: what it cannot read is
+  // left dark, what it can read is lit.
+  await page.evaluate(() => window.localStorage.setItem("graphysx.slime-lab.hill", '{"v":1,"lit":["0110",'));
+  assert.equal((await reopen()).hill.lit, 0, "a hill cut short in the writing is a dark hill");
+  await page.evaluate(() => window.localStorage.setItem("graphysx.slime-lab.hill", JSON.stringify({ v: 0, lit: ["0110"] })));
+  assert.equal((await reopen()).hill.lit, 0, "so is one written in a form this page does not know");
+  await page.evaluate(() => window.localStorage.setItem("graphysx.slime-lab.hill", JSON.stringify({ v: 1, lit: ["01?1", 7, "b", null] })));
+  const mended = await reopen();
+  assert.deepEqual([mended.hill.lights, mended.hill.drawn], [["011", "", "b", "", "", "", ""], 4], "a damaged one keeps the lights that can be read");
+  out.hill = { night: lastNight.lights, lit: lastNight.lit, zones: lastNight.zones };
   await page.close();
 
   // ---- the first lab's release, kept to compare: ?prise=fouet
@@ -1052,7 +1227,7 @@ try {
   assert.deepEqual(outside, [], `no outside requests: ${outside.join(", ")}`);
   assert.deepEqual(errors, [], `no console errors: ${errors.join(" | ")}`);
   writeFileSync(path.join(ART, "slime-lab.json"), JSON.stringify(out, null, 2));
-  console.log("slime lab smoke OK", JSON.stringify({ hand: out.handThrow, late: out.lateThrow, whip: out.whipThrow, sling: out.slingShot, night: `${out.night.glows} lueurs, ${out.night.moons} lune(s), ${out.night.hits}/${out.night.came}` }));
+  console.log("slime lab smoke OK", JSON.stringify({ hand: out.handThrow, late: out.lateThrow, whip: out.whipThrow, sling: out.slingShot, night: `${out.night.glows} lueurs, ${out.night.moons} lune(s), ${out.night.hits}/${out.night.came}`, hill: `${out.hill.lit}/168 lumières, +${out.hillCost.full.calls - out.hillCost.dark.calls} appels et +${out.hillCost.full.triangles - out.hillCost.dark.triangles} triangles allumée` }));
 } finally {
   await browser.close();
 }

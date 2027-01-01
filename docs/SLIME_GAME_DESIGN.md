@@ -149,9 +149,8 @@ des émojis dessinés sur la pancarte, sans fichier d'image à fournir.
 ## Plan de construction
 
 Chaque étape se termine par quelque chose qu'on joue dans le casque. Le code est dans
-`src/slime-lab/` ; il est réservé à la branche `codex/slime-feel` tant qu'elle n'est pas fusionnée,
-donc l'étape 1 commence après elle. Les règles restent dans des fichiers purs et testés, comme
-`round.ts`.
+`src/slime-lab/`. La branche `codex/slime-feel` est fusionnée (PR 370) et l'étape 1 est faite
+(PR 374). Les règles restent dans des fichiers purs et testés, comme `round.ts`.
 
 | Étape | Ce qu'on joue à la fin | Ce que ça touche |
 | --- | --- | --- |

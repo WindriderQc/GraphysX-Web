@@ -46,6 +46,7 @@ import {
   FIT_WINDOW, FLING, FlingDetector, GripThrow, HandGrip, PoseTrail, SLING, aimDirection, assistAim, clampPull, flightPoint, handOpenness, pouchBetween,
   slingshotLaunch, type Vec3,
 } from "./gesture";
+import { Hillside } from "./hillside";
 import { Marmots } from "./marmots";
 import { NIGHT, Night, nightStages } from "./night";
 import { MarmotRound, type RoundEvent } from "./round";
@@ -112,6 +113,8 @@ const round = new MarmotRound(BURROWS);
 const night = new Night(nightStages(BURROWS, tuning.round));
 const marmots = new Marmots();
 scene.add(marmots.group);
+// What earlier nights lit on this hill, and the sky that tells a round's time.
+const hillside = new Hillside(scene, world, params);
 const audio = new SlimeAudio();
 const shots = new ShotPool(20);
 const droplets = new DropletPool(160);
@@ -344,6 +347,8 @@ const lie = new Vector3();
 function bonk(shot: Shot, hit: SurfaceHit, burrow: number, speed: number): void {
   const color = PALETTE[shot.color];
   const points = round.hit(burrow);
+  // It carries the light down into its galleries: the hill lights up around its burrow, and stays lit.
+  if (points > 0) hillside.touch(burrow, shot.color, round.marmots[burrow].golden);
   marmots.slime(burrow, hit.point, color);
   droplets.burst(hit.point, hit.normal, travel, color, Math.round(12 + speed), Math.max(2.5, speed * 0.5), shot.radius * 0.32);
   // What did not stay on the fur lands around the burrow, thrown on past it.
@@ -1004,6 +1009,7 @@ function update(dt: number, tracking: boolean): void {
   world.tuck(game.tucked * game.tucked * (3 - 2 * game.tucked));
   world.update(dt);
   marmots.update(dt, round);
+  hillside.update(dt, night.phase, round);
   // The gong glows for a blob while nothing is being played.
   world.gongHalo.material.opacity = clear ? 0.06 : 0.3 + 0.16 * Math.sin(TIME.value * 3);
   for (const hand of hands) updateHand(hand, dt, forward);
@@ -1208,6 +1214,10 @@ const lab = {
   flowOf(index: number, ahead = 0) {
     return describeFlow(FLOW_LEVELS[tuning.flow], splats.piece(index), TIME.value + ahead, { centre: wall.centre, up: wall.up, half: WALL.height / 2 });
   },
+  /** What the last frame cost to draw: for reading what a lit hill adds. */
+  cost() {
+    return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+  },
   state() {
     return {
       mode: renderer.xr.isPresenting ? "vr" : "desktop",
@@ -1261,6 +1271,8 @@ const lab = {
         record: game.record,
         fresh: game.fresh,
       },
+      /** What is lit on the hill and kept on this device, and the sky: the moon as a round's clock, the dawn. */
+      hill: hillside.state(),
       axes: "metres, +x right, +y up, -z forward, player at the origin",
     };
   },

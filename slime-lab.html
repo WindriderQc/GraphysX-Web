@@ -30,6 +30,11 @@
         left: 16px;
         bottom: 16px;
         width: min(380px, calc(100% - 32px));
+        /* Never taller than the window: the title and the button to enter stay on screen, the rest scrolls. */
+        max-height: calc(100% - 32px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #2c3a7a transparent;
         box-sizing: border-box;
         padding: 16px 18px;
         border-radius: 18px;
@@ -102,7 +107,8 @@
       <p>
         Pour jouer&nbsp;: lance de la slime sur le gong doré, à droite. Une nuit se joue en trois manches, du pied de
         la colline jusqu’à la crête&nbsp;; entre deux manches, un lancer sur le gong commence la suivante. Les marmottes
-        les plus loin valent plus.
+        les plus loin valent plus. Chaque marmotte touchée rallume un champignon de la colline, qui reste allumé
+        d’une nuit à l’autre sur cet appareil. La lune traverse le ciel le temps d’une manche.
       </p>
       <p>
         À la souris&nbsp;: clic pour lancer, Maj+clic pour le lance-pierre, Espace pour une rafale, Entrée pour le
@@ -130,6 +136,12 @@
         <a data-param="manche" data-value="30" data-default="45">30 s</a>
         <a data-param="manche" data-value="45" data-default="45">45 s</a>
         <a data-param="manche" data-value="60" data-default="45">60 s</a>
+      </nav>
+      <nav aria-label="Colline gardée sur cet appareil, ou colline d’essai : éteinte ou toute allumée">
+        Colline
+        <a data-param="colline" data-value="garde" data-default="garde">gardée</a>
+        <a data-param="colline" data-value="essai" data-default="garde">essai</a>
+        <a data-param="colline" data-value="pleine" data-default="garde">pleine</a>
       </nav>
       <nav aria-label="Slime qui coule sur l’ardoise et les disques">
         Coulées
