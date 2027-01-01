@@ -162,6 +162,13 @@ and a thin dark line marks where it meets the surface. The shape is one GLSL fun
 (`SPLAT_FIELD` in `shaders.ts`) shared by the vertices and the pixels. The grid is 28 cells a side
 on the balanced profile, 36 on the fine one and 18 on the light one: up to 110 splats of about
 1,600 triangles each when the pool is full. Drips and the small stains of droplets stay cheap.
+A drip is a flat piece of its own, drawn under the splats. It starts well inside the body it
+leaves, so the body covers its top and the drip comes out from under the body's own edge, lobes,
+arms and relief included. It is widest where that edge is expected (`bodyEdgeBelow` in
+`flow.ts`, plus the slide of the body where slime flows) and thins below: the thread has a root.
+Drawn over the splat, as it first was, it lay on the mound as a tube with a flat top, and that
+join showed in the headset (2027-01-01). The price: a drip that runs down across another splat
+passes under it, whichever of the two landed first.
 Marmots are two meshes each (a vertex-coloured body and the eyes), all seven burrows two meshes
 in total, and at most three marmots are drawn at once.
 `field.ts`, `gesture.ts`, `round.ts`, `night.ts` and `flow.ts` are plain maths with no imports,
@@ -199,16 +206,16 @@ it, from the slab's frame or from the disc's centre and radius, and it stops a c
 drop included. Past the edge everything is cut as before, so a body that sags into the foot of the
 slab simply goes behind it.
 
-`coule=0` is not a branch in the shader: the flow is left out of the program, which is then the
-one that shipped before.
+`coule=0` is not a branch in the shader: the flow is left out of the programs, and a splat's is
+then the one that shipped before the flow.
 
 Left out on purpose: a shimmer to make old slime look wet. The landing already has its shiver,
 and at the slab's distance what a shimmer would move (the bubbles, the highlights) is one to four
 pixels wide in the headset, where it would read as noise; it would also be paid in every pixel of
 every splat. It was reasoned about, not prototyped.
 
-Known limits: a run and a drip of the impact leave from the same place under the body and are
-drawn on two layers, so one can hide the other; when a disc is struck hard from the side its runs
+Known limits: a run and a drip of the impact can leave the body at the same place, and the run,
+which is part of the splat, is then drawn over the drip; when a disc is struck hard from the side its runs
 swing with it for a second, because down is taken from where the disc is now; a run is thinner
 than a cell of the splat's grid, so from a metre away and nearly edge-on its thread is seen to
 waver by a few millimetres (its outline, drawn per pixel, is right; the vertices under it are
@@ -234,7 +241,9 @@ and the draw stays, a twitch fires nothing. Before the hands, the flow: chance i
 part, a blob lands on the slab, and 42 s later the picture is read back where `flow.ts` says its
 drop has got to: slime inside the drop, bare slab a centimetre under it and beside it, so the
 shader and the formulas cannot drift apart unnoticed; no piece of slime was added for it, a splat
-on the ground does not flow and one on a disc keeps its drop inside the rim. Then one seeded
+on the ground does not flow and one on a disc keeps its drop inside the rim. The same picture is
+read once more without the drips: nothing changes where the blob's drip starts, inside the body,
+and the drop at its tip is gone, so the splat does cover the top of its drip. Then one seeded
 night, stepped frame by frame: a blob on the gong, the countdown, the discs going down, a first
 round on the three near burrows with a marmot hit by a throw and another by the slingshot, an
 escape, never three marmots out; the pause with its banner, a blob on the slab that keeps it
@@ -290,7 +299,7 @@ slingshot was too small and should be drawn with both hands; splats looked far t
 5. Read the board: frames per second while slime is flying and after about fifty splats. If it
    drops, compare "légère" under Image.
 6. Look at a splat from the side, on the ground near you and on the slab. Thick, or still a
-   sticker?
+   sticker? On the slab, look at where a drip leaves it: out of the body, or still stuck on?
 7. Throw five blobs at the slab and watch them for a minute without throwing. Does the slime look
    alive: a body that hangs a little lower, a drop that lets go here and there? Then "marquée"
    and "aucune" under Coulées on the page, same test. Which of the three is the slime you want?
