@@ -70,6 +70,8 @@ export interface World {
   setStationHeight(height: number): void;
   /** Lower every disc and the gong into the hill (1) or stand them back up (0): a round clears the field. */
   tuck(share: number): void;
+  /** Where the moon is in the sky (a unit vector) and how far the dawn has come, 0 to 1 (sky.ts). */
+  setSky(moon: readonly [number, number, number], dawn: number): void;
   update(dt: number): void;
 }
 
@@ -117,7 +119,7 @@ function ground(): Mesh {
   return mesh;
 }
 
-function sky(): Group {
+function sky(): { group: Group; dome: Mesh<SphereGeometry, ShaderMaterial>; stars: Points<BufferGeometry, PointsMaterial> } {
   const group = new Group();
   const dome = new Mesh(new SphereGeometry(150, 32, 16), skyMaterial());
   dome.frustumCulled = false;
@@ -133,10 +135,11 @@ function sky(): Group {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
   geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
-  const stars = new Points(geometry, new PointsMaterial({ size: 1.8, sizeAttenuation: false, vertexColors: true, depthWrite: false }));
+  // Drawn over the sky rather than in it, so that they can fade with the dawn.
+  const stars = new Points(geometry, new PointsMaterial({ size: 1.8, sizeAttenuation: false, vertexColors: true, depthWrite: false, transparent: true }));
   stars.frustumCulled = false;
   group.add(dome, stars);
-  return group;
+  return { group, dome, stars };
 }
 
 /** Slate: a blue-grey stone with speckles and a few faint beds, so the slab is not a flat colour. */
@@ -335,16 +338,16 @@ function fork(): Group {
   return group;
 }
 
+/**
+ * The Watcher's own mushrooms, round the bench: the only ones that glow before a night is played.
+ * The hill's are asleep until a marmot brings them light (glow.ts).
+ */
 function mushrooms(): Group {
   const group = new Group();
   const cap = new SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
   const stem = new CylinderGeometry(0.22, 0.3, 1, 6);
   const pale = new MeshLambertMaterial({ color: "#8d8fc0" });
-  const places: [number, number, number, number][] = [
-    [-0.95, -0.9, 0.05, 2], [1.05, -1.1, 0.04, 4], [-1.6, -1.9, 0.07, 3], [1.7, -1.7, 0.06, 2], [-0.5, -2.2, 0.045, 4],
-    [0.7, -2.4, 0.05, 3], [-3.6, -3.4, 0.09, 2], [3.7, -3.6, 0.08, 4], [-1.5, -5.6, 0.1, 3], [1.8, -5.9, 0.09, 2],
-    [-4.6, -6.6, 0.12, 4], [4.4, -7.2, 0.12, 3], [-1.2, 0.6, 0.05, 2], [1.4, 0.5, 0.05, 4],
-  ];
+  const places: [number, number, number, number][] = [[-0.95, -0.9, 0.05, 2], [1.05, -1.1, 0.04, 4], [-1.2, 0.6, 0.05, 2], [1.4, 0.5, 0.05, 4]];
   for (const [x, z, size, color] of places) {
     const y = groundHeight(x, z);
     const foot = new Mesh(stem, pale);
@@ -362,13 +365,17 @@ function mushrooms(): Group {
 }
 
 export function buildWorld(scene: Scene): World {
-  scene.add(new HemisphereLight("#6f82d8", "#0d1020", 1.5));
+  const ambient = new HemisphereLight("#6f82d8", "#0d1020", 1.5);
+  const night = ambient.color.clone();
+  const morning = new Color("#d79aa8");
+  const heavens = sky();
+  scene.add(ambient);
   const moon = new DirectionalLight("#aebcff", 1.4);
   moon.position.copy(MOON).multiplyScalar(50);
   // The moon is behind what the player paints: a soft light from their side keeps it readable.
   const fill = new DirectionalLight("#8a9cf0", 1.1);
   fill.position.set(-0.42, 0.72, 0.55).multiplyScalar(50);
-  scene.add(moon, fill, sky(), ground(), mushrooms());
+  scene.add(moon, fill, heavens.group, ground(), mushrooms());
 
   const frame = wallFrame();
   const slab = new Mesh(new BoxGeometry(WALL.width, WALL.height, 0.24), new MeshLambertMaterial({ map: slate() }));
@@ -426,6 +433,14 @@ export function buildWorld(scene: Scene): World {
     },
     tuck(share) {
       for (const one of built) one.tuck(share);
+    },
+    setSky(direction, dawn) {
+      (heavens.dome.material.uniforms.uMoon.value as Vector3).set(...direction);
+      heavens.dome.material.uniforms.uDawn.value = dawn;
+      // First light: the stars go out, and what the sky gives the hill warms a little.
+      heavens.stars.material.opacity = 1 - 0.92 * dawn;
+      ambient.color.copy(night).lerp(morning, dawn * 0.6);
+      ambient.intensity = 1.5 + 0.25 * dawn;
     },
     update(dt) {
       for (const { step } of built) step(dt);

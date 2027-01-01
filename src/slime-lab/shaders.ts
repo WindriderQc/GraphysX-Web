@@ -53,7 +53,7 @@ const SLIME_GLSL = /* glsl */ `
 `;
 
 /** Same hill as `groundHeight` in field.ts. Change both together. */
-const GROUND_GLSL = /* glsl */ `
+export const GROUND_GLSL = /* glsl */ `
   float groundHeight(vec2 p) {
     float d = max(0.0, -p.y - 1.4);
     float ramp = 1.9 * (1.0 - exp(-(sqrt(d * d + 0.64) - 0.8) / 5.0));
@@ -709,11 +709,16 @@ export function dripMaterial(flow: FlowLevel | null = null): ShaderMaterial {
   });
 }
 
-/** Night sky on the inside of a sphere: zenith to horizon, the moon and its halo, two far ridges. */
+/**
+ * Night sky on the inside of a sphere: zenith to horizon, the moon and its halo, two far ridges.
+ * `uMoon` is where the moon is now: it crosses the sky as a round's clock (sky.ts), while the light
+ * it gives the scene stays where `MOON` says. `uDawn` warms the sky from the ridges up, 0 to 1.
+ */
 export function skyMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     side: BackSide,
     depthWrite: false,
+    uniforms: { uMoon: { value: MOON.clone() }, uDawn: { value: 0 } },
     vertexShader: /* glsl */ `
       varying vec3 vDir;
       void main() {
@@ -722,21 +727,28 @@ export function skyMaterial(): ShaderMaterial {
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform vec3 uMoon;
+      uniform float uDawn;
       varying vec3 vDir;
-      ${LIGHTS}
       void main() {
         vec3 dir = normalize(vDir);
         float el = dir.y;
+        float az = atan(dir.x, -dir.z);
         vec3 col = mix(vec3(0.05, 0.035, 0.16), vec3(0.012, 0.014, 0.06), smoothstep(0.1, 0.8, el));
         col = mix(vec3(0.05, 0.16, 0.2), col, smoothstep(-0.02, 0.28, el));
-        float m = max(dot(dir, MOON), 0.0);
+        // First light: peach along the ridges, rose above it, the top of the sky still the night's.
+        // Warmest ahead and to the left, where the moon rises: the east of this hill.
+        float east = 0.5 + 0.5 * cos(az + 0.5);
+        vec3 warm = mix(vec3(1.0, 0.42, 0.16), vec3(0.62, 0.17, 0.3), smoothstep(0.0, 0.3, el));
+        warm = mix(warm, vec3(0.1, 0.09, 0.3), smoothstep(0.18, 0.75, el)) * (0.45 + 0.55 * east * east);
+        col = mix(col, warm, uDawn * (1.0 - 0.35 * smoothstep(0.3, 0.9, el)));
+        float m = max(dot(dir, uMoon), 0.0);
         col += vec3(0.5, 0.55, 0.8) * (pow(m, 64.0) * 0.35 + pow(m, 8.0) * 0.08);
         col = mix(col, vec3(0.93, 0.94, 1.0), smoothstep(0.9990, 0.9994, m));
-        float az = atan(dir.x, -dir.z);
         float far = 0.05 + 0.03 * sin(az * 3.0 + 1.0) + 0.02 * sin(az * 7.0 + 2.0) + 0.012 * sin(az * 13.0);
         float near = 0.02 + 0.02 * sin(az * 5.0 + 4.0) + 0.012 * sin(az * 11.0 + 1.0);
-        col = mix(col, vec3(0.02, 0.03, 0.07), 1.0 - smoothstep(far - 0.004, far + 0.004, el));
-        col = mix(col, vec3(0.012, 0.018, 0.045), 1.0 - smoothstep(near - 0.004, near + 0.004, el));
+        col = mix(col, mix(vec3(0.02, 0.03, 0.07), vec3(0.11, 0.05, 0.12), uDawn), 1.0 - smoothstep(far - 0.004, far + 0.004, el));
+        col = mix(col, mix(vec3(0.012, 0.018, 0.045), vec3(0.05, 0.03, 0.08), uDawn), 1.0 - smoothstep(near - 0.004, near + 0.004, el));
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
       }
