@@ -53,6 +53,7 @@ import { createEarthMoon, moonShares, MOON_CHANGE_SECONDS } from "./earth-moon";
 import { createEarth } from "./earth";
 import { FrameMeter } from "./frame-meter";
 import type { MicTrial } from "./mic-trial";
+import { createNestor } from "./nestor-voice";
 import { earthFixedVector, earthOrientation, subsolarPoint, type SubsolarPoint } from "./sun-position";
 import { createStationModel, STATION_GPUS } from "./station-model";
 import { cadenceShort, createOrbitLiveState, gpuFor, stationLiveCatalog, parseCloudMeta, parseGpuStatus, reactorLook, unwrapCoreEnvelope, type GpuStatus } from "./station-data";
@@ -789,7 +790,11 @@ function placePanel(heading: number, head: Vector3): void {
   panel.rotation.set(Math.atan2(PANEL_AT.y, Math.hypot(PANEL_AT.x, PANEL_AT.z)), Math.atan2(-panel.position.x, -panel.position.z), 0, "YXZ");
   panel.position.x += head.x;
   panel.position.z += head.z;
+  nestor?.face(heading, head);
 }
+/** Nestor, only where Core serves this page: his own page is on the same origin (nestor-voice.ts). */
+const nestor = pollCore && !micWanted ? createNestor() : null;
+if (nestor) rig.add(nestor.group);
 placePanel(0, new Vector3());
 rig.add(panel);
 /**
@@ -823,7 +828,7 @@ const panelHead = new Vector3();
 // 23 Dec: « Poste » and « Station » felt like the same thing: one « Station » button (the seat
 // stays the starting view, and « Retour » walks back to it); its place goes to « Aide », the gestures.
 type PlaceSlot = `place:${number}`;
-type NavButton = { id: "back" | "station" | "earth" | "house" | "help" | PlaceSlot; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean; glow: MeshBasicMaterial; pressedUntil: number; near: number; paint(label: string, role?: Place["role"]): void };
+type NavButton = { id: "back" | "station" | "earth" | "house" | "help" | "nestor" | PlaceSlot; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean; glow: MeshBasicMaterial; pressedUntil: number; near: number; paint(label: string, role?: Place["role"]): void };
 // 24 Dec: "no feedback at all when we touch or come near" (the halo behind the buttons did not show).
 // Now a lit frame drawn over the button (never hidden by the panel), the button swelling toward
 // the finger, and a ring under the fingertip on the panel that tightens as the finger comes in.
@@ -839,6 +844,8 @@ const FIXED_BUTTONS = 5;
 const navButtons: NavButton[] = ([
   ["back", "← Retour"], ["station", "Station"], ["earth", "Terre"], ["house", "Maison"], ["help", "Aide"],
   ...Array.from({ length: PLACE_SLOTS }, (_, slot): [PlaceSlot, string] => [`place:${slot}`, ""]),
+  // Under them, alone: it opens the microphone, and no finger on its way elsewhere should meet it.
+  ...(nestor ? [["nestor", "Nestor"]] : []),
 ] as [NavButton["id"], string][]).map(([id, label], index) => {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
@@ -872,7 +879,8 @@ const navButtons: NavButton[] = ([
   const mesh = new Mesh(new PlaneGeometry(0.088, 0.036), material);
   mesh.name = `Station.NavButton:${id}`;
   const ofPlaces = index >= FIXED_BUTTONS;
-  mesh.position.set(-0.235 + (ofPlaces ? index - FIXED_BUTTONS : index) * 0.094, ofPlaces ? -0.186 : -0.14, 0.002);
+  if (id === "nestor") mesh.position.set(-0.235, -0.24, 0.002);
+  else mesh.position.set(-0.235 + (ofPlaces ? index - FIXED_BUTTONS : index) * 0.094, ofPlaces ? -0.186 : -0.14, 0.002);
   panel.add(mesh);
   // 23 Dec: "a feedback when the finger reaches the button": a halo behind it that brightens as the
   // fingertip comes near, and turns green when it presses.
@@ -929,7 +937,7 @@ function pokeNavButtons(): void {
     if (fingerRing) {
       panelLocal.copy(touchTip);
       panel.worldToLocal(panelLocal);
-      const overPanel = Math.abs(panelLocal.x) < 0.3 && panelLocal.y > -0.226 && panelLocal.y < 0.12;
+      const overPanel = Math.abs(panelLocal.x) < 0.3 && panelLocal.y > -0.28 && panelLocal.y < 0.12;
       if (overPanel && panelLocal.z < 0.12 && panelLocal.z > -0.03) {
         const closeness = 1 - Math.min(1, Math.max(0, panelLocal.z) / 0.12);
         fingerRing.visible = true;
@@ -1004,6 +1012,11 @@ function refreshNavButtons(): void {
       button.material.opacity = 1;
       continue;
     }
+    if (button.id === "nestor") {
+      const open = !["off", "failed"].includes(nestor?.view().mood ?? "off");
+      button.paint(open ? "Pause Nestor" : "Nestor", open ? "here" : undefined);
+      continue;
+    }
     button.enabled = button.id === "help" ? true : button.id === "back" ? nav.canGoBack()
       : button.id === "station" ? !nav.overview() : button.id === "house" ? nav.focus() !== "home" : true;
     // Already at the Earth, its button goes on to the Earth and the Moon together.
@@ -1022,6 +1035,7 @@ function pressNavButton(id: NavButton["id"] | "home"): boolean {
   if (id === "station") return nav.dive(stationCentre);
   // 1 January 2027: "my house, my house… where am I?": straight to it, from anywhere.
   if (id === "house") return focusHome();
+  if (id === "nestor") { nestor?.toggle(); return !!nestor; }
   if (id === "help") {
     if (screen.shown() === "help") closeSatellite(); else openHelp("api");
     return true;
@@ -2002,10 +2016,15 @@ const xrSession = new VrSessionController({
     xrInput.setActive(session.visibilityState === "visible");
   },
   // Not the microphone's trial: the permission it may ask for covers the scene too.
-  onInterrupted: () => xrInput.setActive(false),
+  onInterrupted: () => {
+    xrInput.setActive(false);
+    // The headset came off: nobody is there to talk. Its own menu, over the scene, leaves him listening.
+    if (xrSession.session?.visibilityState === "hidden") nestor?.pause();
+  },
   onEnded: () => {
     xrInput.setActive(false);
     micTrial?.stop();
+    nestor?.pause();
     meter.reset();
     hands = 0;
     controllers = 0;
@@ -2052,6 +2071,23 @@ xrSession.subscribe((snapshot) => {
 });
 enterButton.addEventListener("click", () => { void xrSession.enter(); });
 void xrSession.checkSupport();
+// Nestor, before the headset: the browser asks for the microphone here, where its question can be read.
+if (nestor) {
+  const talk = document.createElement("button");
+  talk.type = "button";
+  talk.id = "station-nestor";
+  talk.addEventListener("click", () => nestor.toggle());
+  enterButton.after(talk);
+  const say = () => {
+    const { mood, words, detail } = nestor.view();
+    const text = mood === "off" ? "Parler à Nestor" : mood === "failed" ? `${words}. ${detail} Réessayer` : `${words} · fermer le micro`;
+    if (talk.textContent !== text) talk.textContent = text;
+  };
+  say();
+  window.setInterval(say, 250);
+  // On a screen, a hidden page is nobody listening; in the headset, the session itself tells.
+  document.addEventListener("visibilitychange", () => { if (document.hidden && !renderer.xr.isPresenting) nestor.pause(); });
+}
 
 // ---------------------------------------------------------------- the microphone's trial (`?mic=1`)
 // Its own chunk: nobody else loads it. To remove once the headset has answered (docs, « Essai du micro »).
@@ -2621,6 +2657,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
   camera.getWorldPosition(viewerPoint);
   // The sky is around the observer wherever they go: never a ball seen from outside (ninth test).
   realSky.group.position.copy(viewerPoint);
+  nestor?.tick(seconds);
   station.setSun(sunNow);
   station.tick(elapsed, viewerPoint, selected?.id?.startsWith("module:") ? selected.id.slice(7) : null);
   satellites.tick(seconds, Date.now());
@@ -2821,6 +2858,7 @@ declare global {
 window.graphysxStation = {
   state: () => ({
     lot: "NVR-C7",
+    nestor: nestor && { ...nestor.view(), shown: nestor.group.visible },
     mic: micTrial && { step: micTrial.step(), result: micTrial.result() },
     xr: xrSession.snapshot.phase,
     frames: meter.reading().frames,

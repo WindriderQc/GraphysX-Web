@@ -6126,3 +6126,9 @@ Original prompt: Continue avec les prochains gros morceaux jouables du backlog, 
 - The three machines of `/station` stand on one spine, larger, with one pair of solar wings; each keeps its name, colour and shape.
 - The Coding Team's dock became a bridge one goes into, from the middle of the clock, in the Nocturnal Forge's metals, with a board at each place. It no longer hangs beside UGAlien.
 - Not tried in the headset: the walk down the bridge, and the picture rate inside it.
+
+## 2027-01-01 — Nestor speaks in the station
+
+- `/station` opens Nestor's own page out of sight and presses its button: same voice, same conversation, no second loop. A ball and a few words tell what he is doing.
+- The owner tried the throwaway microphone trial in the headset: the sound works.
+- Not tried in the headset with the real Nestor.
