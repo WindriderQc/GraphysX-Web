@@ -4,6 +4,51 @@ Entrées : **Jeux → Tous → ZombieKiller**, **Archives → ZombieKiller**, ou
 `?app=zombiekiller`. La visite, le jeu et le Studio utilisent le même monde v2.
 L’archive est lue uniquement ; cette livraison n’autorise aucune suppression.
 
+## Trois chasses Web
+
+**Les cryptes** garde la cour, les 14 humains, les dix infectés et les trois
+secondes avant contagion de la première reprise. Ses identifiants restent
+inchangés. Deux défis utilisent le décor de la fiche 24 dans des documents
+distincts. La visite Unity Arena reste sans jeu.
+
+- [La percée](https://graphysx.specialblend.ca/?app=zombiekiller&hunt=breach)
+  place dix humains derrière deux abris. Deux groupes de trois infectés
+  progressent sur les côtés. La contagion commence après huit secondes.
+- [Le siège](https://graphysx.specialblend.ca/?app=zombiekiller&hunt=siege)
+  place quatorze humains à six mètres du centre et douze infectés à quinze
+  mètres. La bille part près du pilier. Le délai tombe à quatre secondes.
+
+Le bouton **Chasses** ramène au choix du terrain et réinitialise la partie.
+Le record du jeu privilégie le nombre de survivants puis le temps le plus
+court. Il reste local au navigateur sous `graphysx.zombiekiller.v1.<chasse>`.
+Le Studio conserve les règles et les acteurs. Son écran de test utilise
+son propre chronométrage.
+
+### Origine et placement du terrain
+
+Dans `E:/Media/Datalake/bckup/Unity Projects/Arena/Assets`, les empreintes de
+`Arena.unity`, `Models/Arena.obj`, `Models/Arena.mtl` et `Textures/arena.png`
+correspondent à [la fiche Unity](../src/arena-archive-environment.ts).
+Le même OBJ est présent sous `web-prototype/public/assets/arena-archive`
+à la révision `f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25`.
+[La conversion](../scripts/vendor-archive-arena.mjs) conserve les 92 triangles
+et l’atlas. Le modèle mesure 40 unités. Le chargeur centre les bornes Y
+−1 et 1,046725. Une translation de 0,9147285 place le sol intérieur
+(Y source −0,731366) à 0,16 comme dans la cour. Le sol, le pilier et les
+parois utilisent le maillage triangulé. Huit limites invisibles prolongent
+les parois au-dessus du rebord pour retenir la bille lors des sauts.
+
+Les formations, les abris, les délais, la position des acteurs, ces limites
+et le classement sont des choix Web dans [le constructeur](../src/zombiekiller-scene.ts).
+Le prototype `race-scene.ts` pilote la poursuite et la contagion autour de
+4182–4200, les impacts vers 5138 et la fin vers 9819–9822. Aucun lien
+historique entre cette chasse et Arena.unity n’est établi.
+
+Le contrôle `octagon-hunts` termine chaque chasse par la conduite et les
+tirs. Il vérifie aussi le tactile, les records, la reprise et la victoire
+depuis les deux scènes modifiées dans le Studio, sauvegardées, exportées,
+rouvertes après redémarrage du navigateur puis réimportées.
+
 ## Ce qui vient des sources
 
 Le [manifeste publié](../public/assets/ports/archive-zombiekiller-v2.json) et la

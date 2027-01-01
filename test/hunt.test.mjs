@@ -3,7 +3,7 @@ import { it } from "node:test";
 import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { huntSteering, huntContacts, huntShotHit, huntCounts } from "../src/agent-world-hunt.ts";
-import { buildZombieKiller } from "../src/zombiekiller-scene.ts";
+import { buildZombieKiller, huntMap, bestRescue } from "../src/zombiekiller-scene.ts";
 import { assertRulesDefinition } from "../server/scene-document.mjs";
 import { validateStoredSceneDefinition, applyCommands } from "../server/scene-commands.mjs";
 import { findHostOnlyEntityIdInWorld } from "../server/host-entity-id-policy.mjs";
@@ -83,4 +83,40 @@ it("provenance distinguishes empty native Zombie stubs from the earlier web reco
 });
 it("the published manifest reproduces from pinned provenance and media on either Git line ending", () => {
   assert.match(execFileSync(process.execPath, ["scripts/vendor-zombiekiller.mjs", "--check"], { cwd: new URL("..", import.meta.url), encoding: "utf8" }), /PASS ZombieKiller provenance/);
+});
+
+it("two optional Unity hunts keep the classic arena and fit every spawn inside the mesh", async () => {
+  assert.equal(huntMap("constructor"),"classic");
+  assert.deepEqual(buildZombieKiller(manifest,"classic"),document());
+  assert.ok(!document().entities.some(e=>e.id==="zk-octagon"));
+  const mesh=JSON.parse(await readFile(new URL("../public/assets/ports/archive-unity-arena.json",import.meta.url),"utf8"));
+  const floor=mesh.meshes[0].positions.filter((_,i)=>i%3===1).find(y=>y>-.8 && y<-.7);
+  for (const [map,humans,zombies,grace] of [["breach",10,6,8],["siege",14,12,4]]) {
+    const scene=buildZombieKiller(manifest,map), hunt=scene.rules.hunt;
+    validateStoredSceneDefinition(scene);
+    assert.equal(scene.id,"archive-zombiekiller-"+map);
+    const arena=scene.entities.find(e=>e.id==="zk-octagon");
+    assert.equal(arena.physics.collider,"trimesh");
+    assert.equal(arena.asset.fitSize,mesh.bounds.size[0]);
+    assert.ok(Math.abs(arena.transform.position[1]+floor-(mesh.bounds.min[1]+mesh.bounds.max[1])/2-.16)<1e-6);
+    assert.equal(hunt.actors.filter(a=>a.role==="human").length,humans);
+    assert.equal(hunt.actors.filter(a=>a.role==="zombie").length,zombies);
+    assert.equal(hunt.infectionGraceSeconds,grace);
+    assert.equal(scene.entities.filter(e=>e.id.startsWith("zk-rim-")).length,8);
+    const positions=[scene.rules.spawn.position,...hunt.actors.map(a=>a.spawn)];
+    for(const [i,[x,,z]] of positions.entries()) {
+      assert.ok(Math.hypot(x,z)>2.4 && Math.hypot(x,z)<17);
+      assert.ok(positions.slice(i+1).every(([u,,v])=>Math.hypot(u-x,v-z)>1.25));
+    }
+  }
+});
+
+it("rescues rank survivors before time and reject impossible stored results", () => {
+  const best={saved:9,seconds:15};
+  for(const score of [{saved:8,seconds:3},{saved:9,seconds:16},{saved:11,seconds:4},
+    {saved:9,seconds:NaN},{saved:-1,seconds:5},{saved:9,seconds:0}]) {
+    assert.deepEqual(bestRescue("breach",best,score),best);
+  }
+  assert.equal(bestRescue("breach",best,{saved:10,seconds:25}).saved,10);
+  assert.equal(bestRescue("breach",best,{saved:9,seconds:8}).seconds,8);
 });

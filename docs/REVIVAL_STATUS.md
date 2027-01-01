@@ -299,7 +299,7 @@ restent adaptés et mesurés.
 - [ArduinoGUI](NATIVE_GAMEPLAY_REVIVAL.md#reprise-des-contacts-bille-canettes-après-la-pr-247) retrouve 123 pas de contact sur le tour enregistré, contre 3 dans la PR #247 et 209 dans Newton. Les douze chutes passent de 0,290 à 0,241 unité d’écart RMS des hauteurs.
 - [Suzanne](NATIVE_GAMEPLAY_REVIVAL.md#rebond-de-lavion-sur-cinq-secondes) réduit l’écart de position pendant la chute. La vitesse angulaire et la séquence des rebonds divergent encore.
 - [BallZ18](BALLZ18_REVIVAL.md) couvre 22 essais PhysX. Le personnage sur NavMesh est revenu et la comparaison exacte avec Unity demeure ouverte.
-- [ZombieKiller](ZOMBIEKILLER_REVIVAL.md) reprend le cycle de 21 appels de Human. La chasse reste une création Web.
+- [ZombieKiller](ZOMBIEKILLER_REVIVAL.md) reprend le cycle de 21 appels de Human. La chasse reste une création Web. Deux missions jouables dans l’octogone Unity s’ajoutent aux cryptes, avec un record par mission.
 - [Impreza](IMPREZA_REVIVAL.md) retrouve Ctrl droit et les priorités des touches. [FlightX](FLIGHTX_REVIVAL.md) reproduit les quaternions TV3D de la visite source. Les quatre modes modernes conservent leur pilotage.
 
 ## Contacts des canettes et plateformes du 18 décembre 2026

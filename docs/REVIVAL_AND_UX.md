@@ -126,7 +126,9 @@ and historical rendered appearance have not been certified.
 **Unity Arena.** All 92 triangles from the original OBJ, its UVs/normals and painted
 atlas load through the ordinary model API. Its source camera placement is available;
 lighting, handedness/presentation and material translation remain adapters. The original
-scene provides no gameplay scripts: this destination is an environment, not a new game.
+scene provides no gameplay scripts. The archive visit remains an environment.
+Two [ZombieKiller](ZOMBIEKILLER_REVIVAL.md) missions reuse its geometry and atlas
+in separate, explicitly Web-authored playable scenes.
 
 **Common Room.** The decoded `room.tvm` shell (180 vertices, 250 triangles) uses an inline
 `mesh` entity with the original DDS diffuse and normal textures. The visit camera and
