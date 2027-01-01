@@ -258,7 +258,12 @@ internal static class ArchiveHostProbe {
         bool movingSky = mode == "sky-tour";
         bool cubx = mode == "cubx-camera";
         bool zoom = mode == "sky-zoom";
-        if (cubx) {
+        bool flight = mode == "atmel-flight";
+        if (flight) {
+            if (!Import<LoadActor>("?LoadTVM@CTVMesh@@QAE_NPBD_N1@Z")(mesh, "Airplane.tvm", false, false)) throw new InvalidOperationException("Missing FlightX mesh.");
+            set(camera, 400, 250, -2000);
+            aim(camera, 0, 200, 0);
+        } else if (cubx) {
             if (!Import<LoadActor>("?LoadTVM@CTVMesh@@QAE_NPBD_N1@Z")(mesh, "CubXMesh.tvm", false, false)) throw new InvalidOperationException("Missing CubX mesh.");
             place(mesh, -400, 500, 0);
             set(camera, 400, 250, -2000);
@@ -282,7 +287,8 @@ internal static class ArchiveHostProbe {
         Console.WriteLine("frame,ms,angle,x,y,z,ax,ay,az");
         var zero = new Point();
         float skyAngle = 0;
-        for (int i = 0; i <= (zoom ? 240 : 72); i++) {
+        var planeOffset = new Point { Y = 250, Z = -800 };
+        for (int i = 0; i <= (zoom ? 240 : flight ? 8 : 72); i++) {
             System.Threading.Thread.Sleep(delay);
             clear(engine, false);
             float ms = elapsed(engine);
@@ -292,7 +298,12 @@ internal static class ArchiveHostProbe {
                 degrees = skyAngle;
             }
             if (i > 0) {
-                if (zoom) chase(camera, mesh, ref zero, ref zero, 2, true, -1, -1, true, true);
+                if (flight) {
+                    place(mesh, 10 * i, 50, 120 * i);
+                    degrees = (i - 1) * 15;
+                    Import<Pose>("?SetRotation@CTVMesh@@QAEXMMM@Z")(mesh, 0, degrees, 0);
+                    chase(camera, mesh, ref planeOffset, ref zero, 1000, true, -1, -1, true, true);
+                } else if (zoom) chase(camera, mesh, ref zero, ref zero, 2, true, -1, -1, true, true);
                 else move(camera, mesh, true, degrees, cubx ? 1000 : 500, cubx ? 500 : 0);
             }
             Point eye, look;
@@ -322,7 +333,7 @@ internal static class ArchiveHostProbe {
         try {
             if (!Import<InitWindow>("?Init3DWindowed@CTVEngine@@QAE_NPAUHWND__@@_N@Z")(engine, window, false)) throw new InvalidOperationException("Could not initialize the hidden TV3D window.");
             Import<Construct>("??0CTVScene@@QAE@XZ")(scene);
-            if (args.Length == 2 && (args[0] == "cubx-camera" || args[0] == "sky-camera" || args[0] == "sky-zoom" || args[0] == "sky-tour")) {
+            if (args.Length == 2 && (args[0] == "cubx-camera" || args[0] == "sky-camera" || args[0] == "sky-zoom" || args[0] == "sky-tour" || args[0] == "atmel-flight")) {
                 Import<Mode>("?SetAngleSystem@CTVEngine@@QAEXW4cCONST_TV_ANGLE@@@Z")(engine, 1);
                 CameraProbe(engine, scene, args[0], int.Parse(args[1]));
                 Import<Proc>("??1CTVScene@@QAE@XZ")(scene);

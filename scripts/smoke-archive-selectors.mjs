@@ -118,12 +118,13 @@ try{
  // Click a rendered cube, then trace consecutive rendered frames during the real zoom.
  const id='selector-icon-clearblue';const point=await page.evaluate(id=>{const h=window.__GRAPHYSX_HOST__,o=h.world.getEntityObject(id),v=h.camera.position.clone();o.getWorldPosition(v);v.project(h.camera);return {x:(v.x+1)*innerWidth/2,y:(1-v.y)*innerHeight/2};},id);
  await page.mouse.click(point.x,point.y);assert.equal((await state()).pendingSky,'clearblue');const stopped=(await state()).entities.find(e=>e.id===id).rotationDegrees;
+ const clicked=models.find(model=>model.id===id);
  const start=(await state()).camera.position;
  await step(200);
  const firstChase=(await state()).camera;
- assert.ok(distance(firstChase.target,models[0].position)<.001);
+ assert.ok(distance(firstChase.target,clicked.position)<.001);
  const factor=(1-2/60)**12;
- assert.ok(distance(firstChase.position,start.map((v,i)=>models[0].position[i]+(v-models[0].position[i])*factor))<.001);
+ assert.ok(distance(firstChase.position,start.map((v,i)=>clicked.position[i]+(v-clicked.position[i])*factor))<.001);
  assert.deepEqual((await state()).entities.find(e=>e.id===id).rotationDegrees,stopped,'cubes stop while entering the selected sky');
  await page.evaluate(()=>{window.__selectorZoom=[];const h=window.__GRAPHYSX_HOST__,stop=h.subscribeAfterRender(delta=>{const a=JSON.parse(window.render_game_to_text()).application;window.__selectorZoom.push({delta,phase:a.phase,camera:h.camera.position.toArray()});if(a.phase==='panorama')stop();});});await live();await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).application.phase==='panorama');
  const trace=await page.evaluate(()=>window.__selectorZoom);await fs.writeFile(path.join(output,'zoom-frames.json'),JSON.stringify(trace));const zoom=trace.filter(s=>s.phase==='zooming');assert.ok(zoom.length>=3,'zoom is sampled in the actual render loop');assert.ok(zoom.slice(1).every((s,i)=>distance(s.camera,zoom[i].camera)>.00001),'zoom advances every rendered frame');

@@ -42,7 +42,7 @@ it('replays the measured TV3D camera poses and first icon contact at both render
  const vector=([x,y,z])=>new Vector3(x,y,-z);
  const center=vector(panorama.aim);
  for (const trace of traces) {
-  if (trace.mode==='cubx-camera') continue;
+  if (!trace.mode.startsWith('sky-')) continue;
   if (trace.mode==='sky-zoom') {
    const eye=vector(trace.eye), aim=vector(trace.target);
    const bounds=new Box3().setFromCenterAndSize(aim,new Vector3().setScalar(source.sky.iconSize));

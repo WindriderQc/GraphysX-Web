@@ -5,6 +5,36 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## CubX, Les cinq ciels et FlightX · 1er janvier 2027
+
+Les [54 fiches](REVIVAL_CENSUS.md) ont 85 liens vers le produit, soit 100 %
+de couverture du catalogue. Chaque fiche garde au moins un écart, une
+recherche ou une validation ouverte. Le [suivi des huit chantiers](REVIVAL_BACKLOG.md)
+détaille le travail restant. Les lignes de ce registre ont des tailles très
+différentes, du réglage d’un matériau à la recherche d’un exécutable.
+
+**Accueil CubX Atmel → Économiseur** donne le choix entre la vue fixe du
+constructeur et la balade Web. La caméra d’origine garde son angle de 5°
+sur 72 appels à chacune des deux cadences testées. La rotation des cubes
+reste une commande séparée. [Sources Atmel](CUBX_ATMEL.md#idle-camera)
+
+**Les cinq ciels** reprend l’approche progressive à vitesse 2. Le passage
+au panorama intervient à l’entrée dans la boîte du cube. Depuis la vue
+initiale C++ vers ClearBlue, le contact survient après 1,490 s et 1,484 s
+sur les deux relevés. Le départ Web dépend du cadrage actuel. La balade
+cumule l’angle de CubXSolution. [Versions du sélecteur](SELECTORS_REVIVAL.md#les-cinq-ciels)
+
+**FlightX** suit déjà l’avion comme TV3D à vitesse 1000. Les seize poses
+mesurées confirment un suivi immédiat. [Mesures et empreintes](../test/fixtures/revival/tv3d-camera.json)
+
+Pour reproduire les relevés, compiler [la sonde](../scripts/probe-archive-host.cs)
+en x86 dans un dossier temporaire, avec les copies de `TV3D65.dll`,
+`CubXMesh.tvm`, `Airplane.tvm` et les dépendances Direct3D9. Exécuter
+`Camera.exe` avec `cubx-camera`, `sky-camera`, `sky-tour`, `sky-zoom` ou
+`atmel-flight` suivi de `8` ou `28` pour la pause demandée en ms. Les tests
+rejouent les temps mesurés dans le moteur. Pour le zoom, la sonde relève
+les poses jusqu’à l’entrée dans la boîte de 50 unités du premier cube.
+
 ## Dominus · ObjectLibrary · 1er janvier 2027
 
 Les **12 emplacements** sans export exact correspondent à **10 fichiers**.
@@ -57,8 +87,7 @@ positions indépendantes. Les deux modèles de bâtiment et bush1.X restent
 Le soleil de l’accueil Atmel ouvre directement le vol du biplan dans le
 Studio. La [poursuite Atmel](FLIGHTX_REVIVAL.md) reprend la position et la
 cible relatives à l’avion. Le suivi est instantané sur le Web et le recul
-augmente en portrait. Les tracés de course C++ et la temporisation native
-de la caméra restent à confirmer.
+augmente en portrait. Les tracés de course C++ restent à confirmer.
 
 ## CubX · accueil Atmel du 30 décembre 2026
 
@@ -66,7 +95,7 @@ de la caméra restent à confirmer.
 d’Explosion1.TVP au soleil. **Bloc-notes** donne accès aux 50 plaques en
 marbre et au bouton 3D. Les plaques et les émetteurs passent au Studio.
 La rotation d’attente suit les trois axes du C++ à 20°/s. La caméra
-d’inactivité conserve son adaptation Web. [Sources, contrôles et limites](CUBX_ATMEL.md#system-et-bloc-notes).
+d’inactivité propose aussi une balade Web. [Sources, contrôles et limites](CUBX_ATMEL.md#system-et-bloc-notes).
 
 ## BallZ2015 · premier banc jouable du 30 décembre 2026
 

@@ -17,8 +17,10 @@ Atmel `Area.cpp` lines 162–174 and 249–254 link `pSoleil` to `FLIGHTX_MODE`.
 The SDK's `CTVCamera.h` identifies the end position and aim as mesh-relative.
 The source offset (0,250,−800) becomes (0,2.5,8) with the world scale and Z
 reflection. The camera looks at the plane origin. Narrow viewports increase
-the distance along that same line. Web follows the pose directly. TV3D's
-progressive speed of 1000 and its runtime smoothing remain unmeasured.
+the distance along that same line. With the original Airplane.tvm, TV3D's
+progressive speed of 1000 reached the moving target and rotated offset on
+the first update at both measured rates. The direct Web follow agrees within
+0.00001 Web units on all sixteen poses. See the [camera traces](../test/fixtures/revival/tv3d-camera.json).
 The camera selection is transient. Save and Export keep the scene and the
 authored visibility of its markers.
 
