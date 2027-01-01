@@ -13,8 +13,9 @@ const { buildDescent, nextDescent } = await import("data:text/javascript;base64,
 const data = url => JSON.parse(readFileSync(new URL("../public"+url,import.meta.url),"utf8"));
 const source = data("/assets/ports/archive-ballz-tracks-v3.json");
 
-test("four independent Web routes use the archived exports and require three rings", () => {
-  const tracks = ["level-slides","slide-bump","level-steps","slide-bump-gridtex"];
+test("nine independent Web routes use the archived exports and require three rings", () => {
+  const tracks = ["level-slides","slide-bump","level-steps","slide-bump-gridtex",
+    "slide1-atmel-active","ballz-track1","slide1-stockroom-revision","slide1a-legacy-active","level1-ballz2015"];
   for (const [i,id] of tracks.entries()) {
     const doc = buildDescent(source,id);
     validateStoredSceneDefinition(JSON.parse(JSON.stringify(doc)));
@@ -27,7 +28,9 @@ test("four independent Web routes use the archived exports and require three rin
     assert.equal(slope.physics?.collider,id==="level-steps"?undefined:"trimesh");
     assert.equal(nextDescent(id),tracks[i+1]);
   }
-  assert.throws(()=>buildDescent(source,source.ids[0]),/Unknown descent/);
+  assert.deepEqual(new Set(tracks),new Set([...source.ids,"slide1-stockroom-revision"]));
+  assert.equal(nextDescent("missing"),undefined);
+  assert.throws(()=>buildDescent(source,"ball-tvm-atmel"),/Unknown descent/);
 });
 
 test("all 200 Level.Steps vertices lie on the corners of their oriented solid", () => {

@@ -399,10 +399,20 @@ export function mountBallzPlay(
     }
     if (descent) {
       const found = run.collected.length, total = run.collectibleTarget;
-      const turn = rules?.presentation?.sourceId === "descent-level-steps" && found === 2;
-      status.textContent = (found === total ? "Porte ouverte" : found + " / " + total + " anneaux") + " · " + formatClock(run.elapsedSeconds);
-      if (turn) hint.textContent = "Tourne à droite au prochain palier pour rejoindre les marches du bas.";
-      else updateHint();
+      const track = rules?.presentation?.sourceId;
+      const pit = track === "descent-slide1-stockroom-revision";
+      const target = pit ? "Puits ouvert" : "Porte ouverte";
+      status.textContent = (found === total ? target : found + " / " + total + " anneaux") + " · " + formatClock(run.elapsedSeconds);
+      if (pit) {
+        hint.textContent = found < 2 ? "Défi Web · descends la rampe puis vire à gauche sur le plateau."
+          : found < total ? "Vise le dernier anneau à gauche." : "Fais tomber la bille dans le puits turquoise.";
+      } else if (track === "descent-slide1a-legacy-active" && found > 0) {
+        hint.textContent = found === 1 ? "Suis la courbe à droite dans la gouttière." : "Encore à droite, vers la sortie.";
+      } else if (track === "descent-level1-ballz2015" && found === 2) {
+        hint.textContent = "Tourne à droite dans la pente vers la dernière passerelle.";
+      } else if (track === "descent-level-steps" && found === 2) {
+        hint.textContent = "Tourne à droite au prochain palier pour rejoindre les marches du bas.";
+      } else updateHint();
       return;
     }
     if (rules?.presentation?.hud) {

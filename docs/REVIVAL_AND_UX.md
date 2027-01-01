@@ -5,7 +5,7 @@ Historical archive: `../GraphysX`, revision `f4cf357`.
 
 ## BallZ descents
 
-From Archives → Pistes BallZ, choose **Découvrir les quatre descentes** or a supported model, then **Jouer**. Each [Web route](BALLZ_DESCENTS.md) has its own record. Use Studio during a run to edit a fresh start, or return to the gallery for the original study.
+From Archives → Pistes BallZ, pick any of the nine tracks and choose **Jouer**. Start with **Les terrasses** to run the full series. Each [Web route](BALLZ_DESCENTS.md) has its own record. Use Studio during a run to edit a fresh start, or return to the gallery for the original study.
 
 ## Scene3D editing and physics inspection
 

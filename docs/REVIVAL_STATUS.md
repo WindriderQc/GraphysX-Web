@@ -20,6 +20,15 @@ leurs trois DDS. Le Studio conserve les deux composants et la vue choisie.
 La salle et le ciel ont leurs propres fichiers. Leur assemblage historique
 reste à retrouver. [Géométrie et contrôles](REVIVAL_AND_UX.md)
 
+## Pistes BallZ · neuf descentes jouables · 1er janvier 2027
+
+**Archives → Pistes BallZ** propose un départ direct sur chaque maquette.
+**Voir le départ de la série** sélectionne les terrasses. Après la combe,
+les marches et le slalom viennent la flèche, le tunnel, le puits, les
+lacets et les passerelles. Les [neuf défis Web](BALLZ_DESCENTS.md)
+gardent chacun leur chrono et leur record. Les vues d’origine et le
+banc physique RacinX restent disponibles séparément.
+
 ## Mondes XML et ObjectLibrary · 31 décembre 2026
 
 Le Studio reprend le relevé des positions de `SceneBuilder.cpp`. Les
@@ -80,10 +89,6 @@ L’atelier orbital Scene3D et les deux Suzanne utilisent la même dérivation
 alpha des nuages StockRoom que Voie Lactée et le premier banc BallZ2015.
 Leurs planètes restent aux poses statiques du constructeur Scene3D.
 [Atelier](SCENE3D_EDITOR.md).
-
-## BallZ · quatre descentes jouables · 2026-12-23
-
-Depuis **Archives → Pistes BallZ → Découvrir les quatre descentes**, enchaîne les terrasses, la combe, les marches et le slalom. Les [défis Web](BALLZ_DESCENTS.md) reprennent les quatre maquettes #37 à #40. Les anneaux, le chrono, les records et les départs sont des adaptations. La galerie conserve ses vues et ses assemblages historiques.
 
 ## Les assemblages Slide 1A et RacinX
 

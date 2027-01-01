@@ -41,7 +41,7 @@
     },
     {
       "title": "4. Règles, HUD, caméras et petits jeux",
-      "work": "Quatre défis Web relient les maquettes #37 à #40 dans Pistes BallZ. Retrouver les chargeurs et objectifs natifs de ces quatre modèles. Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Pour Suzanne, rapprocher les six reprises de contact des huit reprises Newton et réduire la dérive de rotation. BallZ18 retrouve Ethan, ses animations, le NavMesh et le changement de cible par sa capsule dans le profil Unity. La comparaison du mouvement racine et des contacts PhysX demeure ouverte. Les chocs simultanés et en chaîne du Level 2 ainsi que deux sauvetages successifs sont mesurés. Le banc couvre aussi le choc triple, seize chocs de canettes, la chute sur 180 pas et un tour avec les dix canettes au Level 3. La réduction angulaire Newton des canettes est intégrée. Trois vitesses au mur, six contacts canette-plateforme et trois chutes de 60 secondes sont mesurés. Le rebond des canettes sur un bloc et proche du bord est rétabli. Le glissement pondéré et l’ordre stable améliorent l’effondrement. Six essais simultanés et quatre extraits du tour mesurent la durée des contacts porteurs. La rampe de glissement est étendue aux contacts simultanés chargés. Le tour enregistré retrouve 127 des 209 pas de contact. La pose des canettes lors des rotations rapides est désormais limitée avec la vitesse de rotation. Les six chocs rapides rapprochent l’orientation et la position. Les impulsions, certaines poussées et les poses, sorties et endormissements individuels restent des différences de solveur documentées. Les deux premiers Levels reprennent les sorties de jonction mesurées sur Newton. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. La chaîne Scene3D confirme dix Human et leur cadence. Chercher une autre version contenant une chasse et des zombies aboutis.",
+      "work": "Neuf descentes Web couvrent Pistes BallZ, dont les deux versions de Slide 1, Slide 1A, le tube de BallZ Track 1 et Level1.TVM de BallZ2015. Retrouver les règles natives des maquettes et distinguer les repères temporaires des objectifs Web. Le sélecteur Suzanne propose trois variantes Web. ArduinoGUI retrouve les compteurs et la caméra des trois arènes ASCII. La branche 999 de BallZ 2011 relie Level 0 à sa station dans Petits jeux. Chercher un lancement natif de cette branche, les chargeurs de Map1 et Level1 et les commandes matérielles. Pour Suzanne, rapprocher les six reprises de contact des huit reprises Newton et réduire la dérive de rotation. BallZ18 retrouve Ethan, ses animations, le NavMesh et le changement de cible par sa capsule dans le profil Unity. La comparaison du mouvement racine et des contacts PhysX demeure ouverte. Les chocs simultanés et en chaîne du Level 2 ainsi que deux sauvetages successifs sont mesurés. Le banc couvre aussi le choc triple, seize chocs de canettes, la chute sur 180 pas et un tour avec les dix canettes au Level 3. La réduction angulaire Newton des canettes est intégrée. Trois vitesses au mur, six contacts canette-plateforme et trois chutes de 60 secondes sont mesurés. Le rebond des canettes sur un bloc et proche du bord est rétabli. Le glissement pondéré et l’ordre stable améliorent l’effondrement. Six essais simultanés et quatre extraits du tour mesurent la durée des contacts porteurs. La rampe de glissement est étendue aux contacts simultanés chargés. Le tour enregistré retrouve 127 des 209 pas de contact. La pose des canettes lors des rotations rapides est désormais limitée avec la vitesse de rotation. Les six chocs rapides rapprochent l’orientation et la position. Les impulsions, certaines poussées et les poses, sorties et endormissements individuels restent des différences de solveur documentées. Les deux premiers Levels reprennent les sorties de jonction mesurées sur Newton. Le banc TV3D a mesuré les lampes du Level 3. Le relief exact dépend encore du BMP sans suffixe. La chaîne Scene3D confirme dix Human et leur cadence. Chercher une autre version contenant une chasse et des zombies aboutis.",
       "references": [
         "NATIVE_GAMEPLAY_REVIVAL.md",
         "BALLZ18_REVIVAL.md",
@@ -1456,7 +1456,7 @@
         "datedFinding": "Decoded geometry is visitable with a prototype ring trial; materials/original intent remain"
       },
       "disposition": "mapped-current",
-      "current": "Level3.TVM se partitionne exactement en cinq TVM, 528 triangles, avec les UV et quatre matériaux du maître. Les modèles physiques restituent les deux trous décalés de 11,34 unités, un ascenseur de la vraie forme et son trajet Web vers le quai du core. Les six exports source et deux images d’origine restent disponibles aux scènes sauvegardées. Les deux autres exports levelhole1/2 couvrent exactement les mêmes 528 faces. Une maquette distincte du même dépôt, Level1.TVM (BallZ2015), retrouve ses 460 sommets, 276 triangles, 23 matières et trois textures dans Pistes BallZ. Le TVM Corridor d’une étude voisine est disponible avec son origine native, 12 triangles propres et sa provenance séparée. Le Studio cadre séparément la position source et le quai du trajet Web.",
+      "current": "Level3.TVM se partitionne exactement en cinq TVM, 528 triangles, avec les UV et quatre matériaux du maître. Les modèles physiques restituent les deux trous décalés de 11,34 unités, un ascenseur de la vraie forme et son trajet Web vers le quai du core. Les six exports source et deux images d’origine restent disponibles aux scènes sauvegardées. Les deux autres exports levelhole1/2 couvrent exactement les mêmes 528 faces. Une maquette distincte du même dépôt, Level1.TVM (BallZ2015), retrouve ses 460 sommets, 276 triangles, 23 matières et trois textures dans Pistes BallZ. Le TVM Corridor d’une étude voisine est disponible avec son origine native, 12 triangles propres et sa provenance séparée. Le défi Web Les passerelles utilise cette maquette Level1.TVM et ses trois rampes. Le Studio cadre séparément la position source et le quai du trajet Web.",
       "remaining": "Les deux chargements World1LevelHole dans 3DScenes.cpp sont commentés. Les contrôleurs des autres prototypes ont un trajet carré à Y=20 ou une glissière 2:3 qui diffère de la pente mesurée du quai World1 (0,3673). Retrouver l’hôte actif, le trajet natif de World1Elevator1 et les objectifs d’époque. Les collisions et le transport jouable actuels sont documentés. La recherche complémentaire dans les copies, révisions et binaires indexés confirme les deux appels commentés et l’absence de liaison établie vers le Corridor ou le trajet de l’ascenseur.",
       "implementation": [
         "src/archive-world1-scene.ts",
@@ -1471,7 +1471,10 @@
         "public/assets/ports/archive-ballz-tracks-v2.json",
         "src/content/ballz2015-early.json",
         "docs/BALLZ2015_EARLY_REVIVAL.md",
-        "src/archive-workbench.ts"
+        "src/archive-workbench.ts",
+        "src/ballz-descents.ts",
+        "src/archive-tracks-app.ts",
+        "public/assets/ports/archive-ballz-tracks-v3.json"
       ],
       "destinations": [
         {
@@ -1495,6 +1498,14 @@
           "file": "src/main.ts",
           "token": "id === \"tracks\"",
           "asset": "level1-ballz2015"
+        },
+        {
+          "kind": "route",
+          "id": "?app=tracks",
+          "entry": "Archives → Pistes BallZ → Level 1 · BallZ2015 → Jouer",
+          "file": "src/main.ts",
+          "token": "id === \"tracks\"",
+          "asset": "level1-ballz2015"
         }
       ],
       "verification": [
@@ -1505,7 +1516,9 @@
         "scripts/vendor-ballz2015-actors.mjs",
         "scripts/vendor-ballz2015-level1.mjs",
         "scripts/smoke-ballz-tracks.mjs",
-        "scripts/vendor-ballz2015-early.mjs"
+        "scripts/vendor-ballz2015-early.mjs",
+        "test/ballz-descents.test.mjs",
+        "scripts/smoke-ballz-descents.mjs"
       ]
     },
     {
@@ -1639,12 +1652,13 @@
         "datedFinding": "Dedicated non-race visit preserves the correct 566v/552t revision, exact slide/Ball transforms, mass, chase offset, gravity, material and contact constants; incomplete input and explicitly temporary rings remain disclosed"
       },
       "disposition": "mapped-current",
-      "current": "La révision Atmel 566/552, sa vraie balle, ses poses et 100 sphères jaunes de débogage partagent le repère source. Le suivi reprend le décalage de Area.cpp et le HUD affiche la vitesse. La révision StockRoom 282/556 reste comparée séparément.",
+      "current": "La révision Atmel 566/552, sa vraie balle, ses poses et 100 sphères jaunes de débogage partagent le repère source. Le suivi reprend le décalage de Area.cpp et le HUD affiche la vitesse. La révision StockRoom 282/556 reste comparée séparément. Les défis Web La flèche et Le puits reprennent respectivement la pente Atmel et la rampe StockRoom avec son ouverture.",
       "remaining": "Les commandes natives étaient incomplètes et les repères temporaires. Le lissage de caméra, le maillage des sphères et le temps accéléré sous Rapier sont adaptés. Aucun objectif natif supplémentaire confirmé.",
       "implementation": [
         "src/archive-ballz-tracks-scene.ts",
         "src/archive-tracks-app.ts",
-        "public/assets/ports/archive-ballz-tracks-v3.json"
+        "public/assets/ports/archive-ballz-tracks-v3.json",
+        "src/ballz-descents.ts"
       ],
       "destinations": [
         {
@@ -1659,7 +1673,9 @@
         "test/ballz-tracks.test.mjs",
         "scripts/vendor-atmel-track-assembly.mjs",
         "scripts/smoke-ballz-tracks.mjs",
-        "scripts/smoke-ballz-tracks-lifecycle.mjs"
+        "scripts/smoke-ballz-tracks-lifecycle.mjs",
+        "test/ballz-descents.test.mjs",
+        "scripts/smoke-ballz-descents.mjs"
       ]
     },
     {
@@ -1675,12 +1691,15 @@
         "datedFinding": "Exact 2,271v/2,849t legacy slide is visitable in the six-source gallery with older static-host transform/StdMat evidence; the later Ball assembly is not borrowed"
       },
       "disposition": "mapped-current",
-      "current": "La maquette 2271/2849 reprend son ancien constructeur, Ball.tvm à l’origine et les 100 sphères de débogage. Les deux dossiers Release confirment les octets de Slide1a.tvm et Ball.tvm. L’assemblage distinct ouvre dans le Studio.",
+      "current": "La maquette 2271/2849 reprend son ancien constructeur, Ball.tvm à l’origine et les 100 sphères de débogage. Les deux dossiers Release confirment les octets de Slide1a.tvm et Ball.tvm. L’assemblage distinct ouvre dans le Studio. Les lacets proposent une descente Web dans les deux virages du bas.",
       "remaining": "L’ancien CLBall est un objet de rendu sans contrôleur physique actif. Les repères sont temporaires et les matériaux de présentation sont adaptés.",
       "implementation": [
         "src/archive-ballz-tracks-scene.ts",
         "src/archive-legacy-ballz-hosts.ts",
-        "src/content/legacy-ballz-hosts.json"
+        "src/content/legacy-ballz-hosts.json",
+        "src/ballz-descents.ts",
+        "src/archive-tracks-app.ts",
+        "public/assets/ports/archive-ballz-tracks-v3.json"
       ],
       "destinations": [
         {
@@ -1695,7 +1714,9 @@
       "verification": [
         "scripts/smoke-ballz-tracks.mjs",
         "scripts/smoke-ballz-tracks-hosts.mjs",
-        "scripts/vendor-legacy-ballz-hosts.mjs"
+        "scripts/vendor-legacy-ballz-hosts.mjs",
+        "test/ballz-descents.test.mjs",
+        "scripts/smoke-ballz-descents.mjs"
       ]
     },
     {
@@ -1863,14 +1884,16 @@
         "datedFinding": "Exact 385v/447t hosted track is visitable with source transform, Ball spawn and camera/chase evidence; commented input and temporary rings are not promoted into gameplay"
       },
       "disposition": "mapped-current",
-      "current": "L’assemblage RacinX contient la piste 385/447, BallShell et BallCtrl à (-20,310,225), la coque à 50 %, l’échelle interne 0,8, les 100 Ring.tvm à y=-397 et le ciel Clearblue. Les deux copies Release des modèles concordent. Le Studio conserve tous les objets. Le banc physique ouvre une deuxième composition en unités source avec les deux masses 50, les 101 enveloppes statiques, la gravité et l’amortissement des constructeurs. Le suivi de la coque reprend son décalage et son frustum C++. Studio conserve le banc et ses colliders.",
+      "current": "L’assemblage RacinX contient la piste 385/447, BallShell et BallCtrl à (-20,310,225), la coque à 50 %, l’échelle interne 0,8, les 100 Ring.tvm à y=-397 et le ciel Clearblue. Les deux copies Release des modèles concordent. Le Studio conserve tous les objets. Le banc physique ouvre une deuxième composition en unités source avec les deux masses 50, les 101 enveloppes statiques, la gravité et l’amortissement des constructeurs. Le suivi de la coque reprend son décalage et son frustum C++. Studio conserve le banc et ses colliders. Le défi Web Le tunnel emprunte le tube intérieur sur les triangles du modèle, avec une bille et trois anneaux.",
       "remaining": "UpdateScene est vide et les commandes sont commentées. Rapier simule les enveloppes convexes dans le banc en unités natives. Le pas TV3D et la réponse du contact des deux corps concentriques restent à mesurer. SetRingPos écrit uniquement les meshes dans le C++; les colliders statiques du banc sont placés aux poses visuelles.",
       "implementation": [
         "src/archive-ballz-tracks-scene.ts",
         "src/archive-legacy-ballz-hosts.ts",
         "src/content/legacy-ballz-hosts.json",
         "src/archive-workbench.ts",
-        "src/archive-tracks-app.ts"
+        "src/archive-tracks-app.ts",
+        "src/ballz-descents.ts",
+        "public/assets/ports/archive-ballz-tracks-v3.json"
       ],
       "destinations": [
         {
@@ -1886,7 +1909,9 @@
         "scripts/smoke-ballz-tracks.mjs",
         "scripts/smoke-ballz-tracks-hosts.mjs",
         "scripts/vendor-legacy-ballz-hosts.mjs",
-        "test/ballz-tracks.test.mjs"
+        "test/ballz-tracks.test.mjs",
+        "test/ballz-descents.test.mjs",
+        "scripts/smoke-ballz-descents.mjs"
       ]
     },
     {
