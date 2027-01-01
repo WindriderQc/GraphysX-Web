@@ -162,6 +162,40 @@ The park test drives all eight combinations, updates both scenes through
 Studio, exports and reopens them across process restarts and exercises
 touch and reimport. The original Impreza asset IDs and URLs are unchanged.
 
+### Two Web time trials
+
+Choose **Contre-la-montre** after choosing the ramps or valley. Existing
+links still open free driving. The four rigs, wheel mounts and terrain
+colliders are unchanged. The race layouts, starting positions, non-blocking
+arches, clock and records are Web designs. The source search above establishes
+neither a period race nor a vehicle binding for these assets.
+
+- [Jump](https://graphysx.specialblend.ca/?app=impreza&world=ramps&mode=rally&vehicle=jeep)
+  starts on Duplicate01 at X 5, Z −22 (surface Y −7.93), below the Box01
+  drop. In a straight full-throttle pilot from the free start, the truck,
+  GT4 and Primera lost their line on landing. Starting on the slope lets
+  all four climb. Five controls lead to an airborne finish at Z −161,
+  beyond the end of the deck at −151.79.
+- [Valley](https://graphysx.specialblend.ca/?app=impreza&world=valley&mode=rally&vehicle=gt4)
+  starts at the basin origin and returns through the same spot after ten
+  controls. Turn left, follow the western ridge via X −125, descend to
+  the basin and turn back under the gold arch. Parked vehicles move east
+  of the racing line. The initial overlap with the finish cannot score.
+
+The course tables in [motor-park.ts](../src/motor-park.ts) use metres
+in the registered Web frame. Heights are vertical triangle intersections
+at gate centres rounded to 0.01 m, except for the airborne arch. The
+sixth ramp and eleventh valley volumes end their respective single laps.
+The dashboard shows the next bearing relative to the car and horizontal
+distance. The Garage stores best times by route and vehicle outside the
+scene. Piste Ovale keeps its original storage key.
+
+The locked **motor-rally** journey drives all eight through the actual
+vehicle controller, observes ordered progress and checks for wheel lift
+beyond the ramp lip. It edits and exports both starting grids in Studio,
+restarts the browser, drives both stored copies and reimports the exports.
+The smoke also covers keyboard, two-finger input, restart and record isolation.
+
 ## Shared vehicle vocabulary and validation
 
 ### Piste Ovale display model

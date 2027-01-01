@@ -1639,7 +1639,7 @@ if (appParam === "quest3") {
             {
               id: "archive-impreza-worlds", label: "Impreza · les mondes retrouvés",
               openLabel: "Prendre le volant",
-              summary: "Conduis l’Impreza dans Atmel et RacinX, chronomètre un tour sur la Piste Ovale ou essaie la Jeep, la Primera, la GT4 et le camion sur les tremplins et dans la vallée.",
+              summary: "Conduis l’Impreza dans Atmel et RacinX, chronomètre un tour sur la Piste Ovale ou défie le chrono sur les tremplins et dans la vallée en Jeep, Primera, GT4 ou camion.",
               meta: "2 CarScene C++ · 3 parcours Web · 5 véhicules · Studio",
               open: () => {
                 const destination = new URL(import.meta.env.BASE_URL, window.location.href);

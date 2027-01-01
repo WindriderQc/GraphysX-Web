@@ -51,7 +51,7 @@
     },
     {
       "title": "5. Impreza, RacinX et FlightX",
-      "work": "Le frein arrière et les priorités clavier Atmel sont repris. Les rotations combinées de la visite FlightX sont mesurées dans TV3D. Le soleil de CubX déclenche le vol avec la position de poursuite Atmel. Mesurer pneus, adhérence, suspensions et vitres, rechercher les branchements historiques des véhicules du dépôt et qualifier les entrées audio et réseau de RacinX. La vallée et les tremplins du DBO sont accessibles avec le camion, la Jeep, la Primera et la GT4. Retrouver et qualifier les tracés FlightX, le pilotage et les quatre formes de vol avec une réception humaine. Le relief et l’eau du Garage disposent déjà de mesures TV3D. Le mélange optique Web, les matériaux et les écarts de conduite restent à qualifier. Le banc RacinX Track 1 retrouve les deux corps et les 101 enveloppes du constructeur. Qualifier les contacts et le temps de simulation TV3D selon les besoins.",
+      "work": "Le frein arrière et les priorités clavier Atmel sont repris. Les rotations combinées de la visite FlightX sont mesurées dans TV3D. Le soleil de CubX déclenche le vol avec la position de poursuite Atmel. Mesurer pneus, adhérence, suspensions et vitres, rechercher les branchements historiques des véhicules du dépôt et qualifier les entrées audio et réseau de RacinX. Le camion, la Jeep, la Primera et la GT4 roulent en balade et en contre-la-montre Web sur les tremplins DBO et dans la vallée OBJ. Retrouver et qualifier les tracés FlightX, le pilotage et les quatre formes de vol avec une réception humaine. Le relief et l’eau du Garage disposent déjà de mesures TV3D. Le mélange optique Web, les matériaux et les écarts de conduite restent à qualifier. Le banc RacinX Track 1 retrouve les deux corps et les 101 enveloppes du constructeur. Qualifier les contacts et le temps de simulation TV3D selon les besoins.",
       "references": [
         "IMPREZA_REVIVAL.md",
         "SELECTORS_REVIVAL.md",
@@ -585,7 +585,7 @@
         "datedFinding": "One Impreza/Piste trial works. First-person intent confirms more cars and eventual vehicle/BallZ multiplayer were planned evolution, not completed features missing from this scene; terrain/opponents/network remain unfinished"
       },
       "disposition": "mapped-current",
-      "current": "Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D. Les commandes donnent priorité à ↑ et ← et reprennent le frein arrière Ctrl droit d’Atmel. Dans le dépôt, quatre autres véhicules roulent sur les cinq modules et le terrain de terrain.dbo ou sur le relief OBJ seul. Les 661 triangles de FreeCar correspondent à la Primera. Le Garage propose aussi le tour chronométré sur la Piste Ovale du prototype Web.",
+      "current": "Les mondes Atmel/RacinX et l’Impreza TVM à quatre roues sont accessibles et éditables. L’eau de RacinX retrouve son plan de 4 096 unités et la carte DUDV mesurée dans TV3D. Les commandes donnent priorité à ↑ et ← et reprennent le frein arrière Ctrl droit d’Atmel. Dans le dépôt, quatre autres véhicules roulent sur les cinq modules et le terrain de terrain.dbo ou sur le relief OBJ seul. Les 661 triangles de FreeCar correspondent à la Primera. Le Garage propose aussi le tour chronométré sur la Piste Ovale du prototype Web. Sur les tremplins et dans la vallée, la balade libre côtoie deux contre-la-montre Web avec six et onze portes, huit records locaux et reprise des parcours dans le Studio.",
       "remaining": "Le réglage du solveur et des pneus reste adapté à Rapier. InitSound est un stub dans les sources retrouvées. Le lancement historique du DBO et des quatre véhicules du dépôt reste à établir. Leur conduite est une adaptation Web. Le réseau reste incomplet.",
       "implementation": [
         "src/impreza-scene.ts",
@@ -594,7 +594,8 @@
         "src/motor-park.ts",
         "src/content/motor-park.json",
         "scripts/vendor-motor-park.mjs",
-        "scripts/motor-park-dbo.mjs"
+        "scripts/motor-park-dbo.mjs",
+        "src/garage-records.ts"
       ],
       "destinations": [
         {
@@ -609,7 +610,8 @@
         "scripts/smoke-impreza.mjs",
         "scripts/smoke-archive-courses.mjs",
         "scripts/smoke-motor-park.mjs",
-        "test/motor-park.test.mjs"
+        "test/motor-park.test.mjs",
+        "scripts/smoke-motor-rally.mjs"
       ]
     },
     {

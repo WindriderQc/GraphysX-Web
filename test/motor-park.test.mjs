@@ -69,3 +69,39 @@ test("all eight vehicle and composition choices are editable v2 scenes with a si
     }
   }
 });
+
+test("both time trials preserve the source colliders, ordered gates and authored rig for each vehicle",()=>{
+  const ids=new Set();
+  for(const world of ["ramps","valley"]) for(const car of Object.keys(vehicles)) {
+    const free=buildMotorPark(source,world,car);
+    const scene=buildMotorPark(source,world,car,true);
+    validateStoredSceneDefinition(scene);
+    assert.equal(free.rules,undefined);
+    assert.equal(free.id,"archive-impreza-"+world);
+    assert.equal(sceneCollection(scene.id),"archive");
+    ids.add(scene.id);
+    const surfaces = s=>s.entities.filter(e=>e.tags?.includes("park-surface"));
+    assert.deepEqual(surfaces(scene),surfaces(free));
+    const driver=scene.entities.find(e=>e.steering);
+    assert.deepEqual(driver.steering,free.entities.find(e=>e.steering).steering);
+    assert.equal(scene.rules.subjectId,driver.id);
+    assert.deepEqual(scene.rules.spawn,{entityId:driver.id,position:driver.transform.position});
+    const order=[...scene.rules.checkpoints,scene.rules.finish].map(g=>g.triggerId);
+    assert.equal(order.length,world==="ramps"?6:11);
+    assert.deepEqual(scene.entities.filter(e=>e.physics?.mode==="trigger").map(e=>e.id),order);
+    assert.equal(scene.entities.filter(e=>e.tags?.includes("rally-arch")).length,order.length);
+  }
+  assert.equal(ids.size,8);
+});
+
+test("garage records survive slower retries and remain separate without persistent storage",async()=>{
+  const {garageRecords}=await importBrowserModule(new URL("../src/garage-records.ts",import.meta.url));
+  const records=garageRecords();
+  records.save("valley.jeep",44);
+  records.save("valley.jeep",58);
+  assert.equal(records.read("valley.jeep"),44);
+  assert.equal(records.read("valley.truck"),null);
+  assert.equal(records.read("ramps.jeep"),null);
+  records.save("valley.jeep",40);
+  assert.equal(records.read("valley.jeep"),40);
+});
