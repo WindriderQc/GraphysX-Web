@@ -63,6 +63,9 @@ try {
   await page.waitForFunction(() => !!window.__SLIME_LAB__ && JSON.parse(window.render_game_to_text()).time > 0.3, null, { timeout: SMOKE_TIMEOUT });
 
   // ---- the page, off the headset
+  // The browser answers the VR question in its own time, later than the first frames on a busy
+  // machine: wait for the answer itself before reading it.
+  await page.waitForFunction(() => !/^Vérification/.test(document.querySelector("#status").textContent), null, { timeout: SMOKE_TIMEOUT });
   out.chrome = await page.evaluate(() => ({
     status: document.querySelector("#status").textContent,
     enterHidden: document.querySelector("#enter").hidden,
