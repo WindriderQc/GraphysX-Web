@@ -117,6 +117,35 @@ test("vehicle controls, four wheel projections, export/reload and paused telepor
   } finally {runtime.dispose();}
 });
 
+test("vehicle recovery stops the chassis and resets its wheels without moving the authored start", () => {
+  const runtime = new AgentWorldRuntime(vehicleScene());
+  try {
+    runtime.step(1);
+    runtime.steerLive("chassis", { thrust: 1, turn: .4, brake: 0 });
+    runtime.step(1);
+    const before = runtime.getClock();
+    const start = runtime.exportDocument().entities.find(e => e.id === "chassis").transform;
+    assert.equal(runtime.resetVehiclePose("ground", [2, 3, 4]), false);
+    assert.equal(runtime.resetVehiclePose("chassis", [2, NaN, 4]), false);
+    assert.equal(runtime.resetVehiclePose("chassis", [2, 3, 4]), true);
+    const car = runtime.query({ ids: ["chassis"] })[0];
+    assert.deepEqual(car.position, [2, 3, 4]);
+    assert.deepEqual(car.rotationDegrees, [0, 0, 0]);
+    assert.deepEqual(car.physics.linearVelocity, [0, 0, 0]);
+    assert.deepEqual(car.physics.angularVelocity, [0, 0, 0]);
+    assert.equal(car.steering.vehicle.speed, 0);
+    assert.ok(car.steering.vehicle.wheels.every(wheel => !wheel.contact && wheel.rotation === 0));
+    assert.equal(car.steering.thrust, 0);
+    assert.equal(car.steering.turn, 0);
+    assert.deepEqual(runtime.getClock(), before);
+    assert.deepEqual(runtime.exportDocument().entities.find(e => e.id === "chassis").transform, start);
+    runtime.step(.1);
+    assert.ok(runtime.query({ ids: ["chassis"] })[0].position[1] < 3);
+  } finally {
+    runtime.dispose();
+  }
+});
+
 test("vehicle wheel references cannot cross the host transient boundary", () => {
   const runtime=new AgentWorldRuntime(scene()), config=vehicle();
   config.wheels[0].entityId="live-agent:protected";

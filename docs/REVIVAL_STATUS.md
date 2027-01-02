@@ -5,6 +5,14 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Atmel et RacinX · 2 janvier 2027
+
+Sur les deux terrains de l’Impreza, P redresse la voiture sur place
+et O rejoue la chute depuis l’origine. C active la poursuite du châssis.
+Les [commandes et mesures](IMPREZA_REVIVAL.md#redressement-et-poursuite-des-deux-carscene)
+précisent les paramètres du C++, le décalage vertical et la limite du
+banc Direct3D 9. Le départ éditable reste disponible dans le Studio.
+
 ## RacinX et CarX · 1er janvier 2027
 
 La [fiche 12](REVIVAL_CENSUS.md#archive-census-12) distingue le lancement
