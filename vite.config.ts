@@ -132,6 +132,8 @@ export default defineConfig(({ command, mode }) => {
           station: path.resolve("station.html"),
           // Slime lab: bare-hand throws and a slingshot on a night hill (docs/SLIME_LAB.md).
           "slime-lab": path.resolve("slime-lab.html"),
+          // Slime et Marmottes: the game built on the lab's hill, with its own page (docs/SLIME_GAME.md).
+          "slime-et-marmottes": path.resolve("slime-et-marmottes.html"),
         },
       },
     },

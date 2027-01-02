@@ -60,6 +60,31 @@ export const BURROWS = [
 ] as const;
 
 /**
+ * The game's seven moon stones, one a night of its season (season.ts): round flat stones standing
+ * on their rim in a row, leaning back against the foot of the slab. `radius` is the face slime
+ * lands on, `gap` the distance from the middle of one stone to the next, `thick` how thick a
+ * stone is, `rest` the space left between its back and the slate, `sunk` how deep its rim is in
+ * the ground. They slide down along the slab into the hill for a night. The lab has none.
+ */
+export const STONES = { count: 7, radius: 0.19, gap: 0.42, thick: 0.09, rest: 0.012, sunk: 0.03 } as const;
+
+/** Stone `index` of the row, 0 on the left: the middle of its face, the way the face looks and its up axis, which are the slab's. */
+export function stoneFrame(index: number): { centre: Vec3; normal: Vec3; up: Vec3 } {
+  const { normal, up } = wallFrame();
+  const x = WALL.x + (index - (STONES.count - 1) / 2) * STONES.gap;
+  const out = STONES.rest + STONES.thick;
+  // How far up the slate the ground is under the middle of this stone: the hill is not level along the slab.
+  const ground = (groundHeight(x, WALL.z + normal[2] * (out - STONES.thick / 2)) - groundHeight(WALL.x, WALL.z)) / up[1];
+  // From the foot of the slate up to the middle of the stone, then out to its face.
+  const rise = ground - STONES.sunk + STONES.radius;
+  return {
+    centre: [x, groundHeight(WALL.x, WALL.z) + up[1] * rise + normal[1] * out, WALL.z + up[2] * rise + normal[2] * out],
+    normal,
+    up,
+  };
+}
+
+/**
  * A marmot that is fully out: the ball a blob has to meet, `rise` above the ground at its burrow,
  * a little wider than the animal so a near miss counts. `depth` is how far it sinks to disappear.
  */
