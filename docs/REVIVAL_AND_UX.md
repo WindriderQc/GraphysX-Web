@@ -159,6 +159,28 @@ scoring and source isolation. `scripts/smoke-impact.mjs` checks all three
 idle timeouts and keyboard wins, touch, editing, export, cold replay and
 import.
 
+**[Tour arcade](https://graphysx.specialblend.ca/?app=arcade).** The three cups are an original
+Web campaign. The seven separate games and the historical Archive Cup remain available.
+`src/arcade-tour.ts` maps each cup to an existing variant or a solo winning margin.
+
+| Game | Découverte | Adresse | Maîtrise |
+| --- | --- | --- | --- |
+| Sillage | Flight 1 | Flight 2 | Flight 3 |
+| Décale | Board 1 | Board 5 | Board 10 |
+| Impact | Towers | Banks | Bridge |
+| Duo | Port, solo | Camp, solo | Village, solo |
+| Fronde | Moon | Earth | Trio |
+| Courrier du port | Bay | Wreck | Convoy |
+| Rebond | Solo win | Win by ≥2 | Win by ≥3 |
+
+Each cup requires all seven results in any order. One qualifying margin can satisfy
+multiple cups. Existing valid personal bests are credited. Older Rebond saves
+only tracked rally length, including losses, so only new solo wins establish
+the margin stored in `graphysx.rebond.solo-margin.v1`. Studio trials cannot
+set it. No account or server is required. Progress belongs to the local browser.
+`scripts/smoke-arcade-tour.mjs` drives all three cups through normal game controls,
+including a browser restart and a Studio handoff.
+
 **Three.js Playground · [Sillage](https://graphysx.specialblend.ca/?app=sillage).**
 The SBQC copy under `E:/Media/Datalake/Codes/SBQC/public/Projects/3D Playground`
 provides `scene/airplane.js` (`Airplane` loads the GLB at scale 10, then

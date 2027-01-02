@@ -164,6 +164,16 @@ async function capture(id, shelf, selector) {
  * page rather than the platform canvas: the film's green tunnel with Peter just ahead of Jobe,
  * HUD hidden. Everything on screen is the game's own procedural rendering.
  */
+// Three real course covers identify the relay without altering any game asset.
+async function captureArcadeTour() {
+  const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
+  await page.setContent('<style>body{margin:0;background:#8af3db;display:flex;gap:4px}img{width:calc((100vw - 8px)/3);height:100vh;object-fit:cover}</style>' +
+    ["sillage", "rebond", "decale"].map(id => `<img src="http://127.0.0.1:${PORT}/assets/shelf-thumbnails/archive-${id}.jpg">`).join(""));
+  await page.evaluate(() => Promise.all([...document.images].map(image => image.decode())));
+  await page.screenshot({ path: path.join(OUTPUT, "arcade-tour.jpg"), quality: 91 });
+  await page.close();
+}
+
 async function captureCyberRace() {
   const id = "cyber-race-1992";
   const page = await browser.newPage({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
@@ -234,6 +244,7 @@ async function captureNacre() {
 
 try {
   if (shouldCapture("nacre-quest3")) await captureNacre();
+  if (shouldCapture("arcade-tour")) await captureArcadeTour();
   if (shouldCapture("cyber-race-1992")) await captureCyberRace();
   if (shouldCapture("math-lab")) await captureMathLab();
   for (const id of BROWSE_IDS) {

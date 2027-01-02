@@ -1,6 +1,7 @@
 import type { PlatformHost } from "./platform-host";
 import type { AgentWorldEntityState as Piece, AgentWorldHostPose } from "./agent-world-runtime";
 import { buildRebond, match, target, tick, type Control } from "./rebond-scene";
+import { recordMargin } from "./arcade-tour";
 import "./rebond.css";
 
 export function mountRebond(
@@ -175,6 +176,7 @@ export function mountRebond(
     const s = game.state();
     if (s.done) {
       phase = "end";
+      if (!duel && !replay && s.score[0] === target) recordMargin(target - s.score[1]);
       if (!duel && !replay && s.longest > best) {
         best = s.longest;
         try {
