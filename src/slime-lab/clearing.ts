@@ -4,11 +4,14 @@
  * the game's name and its season, then what to do or how the night went (writing.ts); seven moon
  * stones at its foot show the season's nights and the moons each has earned, and slime on one
  * plays its night again (stones.ts); the gong starts the next night. Which night that is, which
- * stones answer and what a night leaves are the season's rules (season.ts).
+ * stones answer and what a night leaves are the season's rules (season.ts). What each night has of
+ * its own is its trait (traits.ts): the slab names the one of the night that comes, each stone
+ * carries its emblem, and each round of a night is set up with it.
  *
  * The season is read from this device when the page opens and written back at every dawn: this
  * file is the only one to touch the browser's storage for it. main.ts says when a night starts and
- * ends and lets time pass.
+ * ends and lets time pass. A trial night (`?nuit=3` in the address) is played on a season that
+ * lasts as long as the page: nothing is read from the device and nothing is written to it.
  */
 import type { Scene, Vector3 } from "three";
 import type { Night } from "./night";
@@ -16,6 +19,7 @@ import type { MarmotRound } from "./round";
 import type { Welcome } from "./scoreboard";
 import { SEASON_NAME, Season, TITLE, nightSetup } from "./season";
 import { Stones, type StoneFace } from "./stones";
+import { NIGHTS, traitOf, traitSetup, type Trait, type TraitTuning } from "./traits";
 import { SlateWriting, type SlateLine } from "./writing";
 
 const LIME = "#b6ff3d";
@@ -24,6 +28,10 @@ const SOFT = "#b9c4ee";
 const MOONLIT = "#eef2ff";
 
 const plural = (count: number, word: string): string => `${count} ${word}${count > 1 ? "s" : ""}`;
+/** A night's name as it follows other words: "Les jumelles" after a colon is "les jumelles". */
+const inLine = (name: string): string => name.charAt(0).toLowerCase() + name.slice(1);
+/** What a night has of its own, as a line of the slab: its emblem, its name, and what happens in it. */
+const told = (trait: Trait, size: number): SlateLine => ({ emblem: trait.kind, text: `${trait.name} : ${trait.note}`, size, color: MOONLIT });
 
 /** The slab as the night class uses it: what it writes there, and whether the stones go down for it. */
 export interface Blackboard {
@@ -58,22 +66,55 @@ export class Clearing {
   readonly writing = new SlateWriting();
   /** The night of the season being played, or the last one played since the page opened; -1 before any. */
   night = -1;
-  /** How the last night played since the page opened ended, until another one starts. */
-  private ended: { moons: number; first: boolean; better: boolean } | null = null;
+  /**
+   * The night asked for as a trial, 0 being the first, or null for the device's own season. A trial
+   * season has every night before that one played, without a moon, so that the gong leads to it;
+   * the device's season is neither read nor written.
+   */
+  readonly trial: number | null;
+  /** The nights' settings: the season's, with what the address changed in them. */
+  readonly nights: TraitTuning;
+  /** How the last night played since the page opened ended, until another one starts. `gift`: it earned the third pot. */
+  private ended: { moons: number; first: boolean; better: boolean; gift: boolean } | null = null;
   private readonly key: string;
 
-  /** `key` is where the season is kept on this device. */
-  constructor(scene: Scene, key: string) {
+  /** `key` is where the season is kept on this device; `trial` the night asked for as a trial, if any. */
+  constructor(scene: Scene, key: string, trial: number | null = null, nights: TraitTuning = NIGHTS) {
     this.key = key;
-    let stored: string | null = null;
-    try {
-      stored = window.localStorage.getItem(key);
-    } catch {
-      // A browser that keeps nothing still plays: the season lasts as long as the page.
+    this.trial = trial;
+    this.nights = nights;
+    if (trial === null) {
+      let stored: string | null = null;
+      try {
+        stored = window.localStorage.getItem(key);
+      } catch {
+        // A browser that keeps nothing still plays: the season lasts as long as the page.
+      }
+      this.season = Season.read(stored);
+    } else {
+      this.season = new Season();
+      for (let night = 0; night < trial; night++) this.season.finish(night, 0);
     }
-    this.season = Season.read(stored);
     this.stones.show(this.season);
     scene.add(this.stones.group, this.writing.mesh);
+  }
+
+  /**
+   * True once the first night has been played through: the third pot, cyan, is on the bench
+   * (traits.ts, THIRD_COLOR). Nothing more is kept for it than the season itself.
+   */
+  get third(): boolean {
+    return this.season.played(0);
+  }
+
+  /** True from the dawn that earned the third pot until another night starts: the pot grows then, and the slab says so. */
+  get gifted(): boolean {
+    return !!this.ended?.gift;
+  }
+
+  /** What the night being played, or last played, has of its own; null before any. */
+  get trait(): Trait | null {
+    return this.night >= 0 ? traitOf(this.night) : null;
   }
 
   /** The stones as slime meets them, while they stand. */
@@ -101,16 +142,26 @@ export class Clearing {
     return this.night;
   }
 
-  /** The setup of round `stage` of the night being played: the plain night's, and what this night adds. */
-  setup<Plain extends { readonly tuning: object }>(stage: number, plain: Plain): Plain {
-    return nightSetup(this.night, stage, plain);
+  /**
+   * The setup of round `stage` of the night being played, out of `stages`: the plain night's, what
+   * the first night adds to its first round (season.ts), and what this night has of its own
+   * (traits.ts).
+   */
+  setup<Plain extends Parameters<typeof traitSetup>[3]>(stage: number, stages: number, plain: Plain): Plain {
+    return traitSetup(this.night, stage, stages, nightSetup(this.night, stage, plain), this.nights);
   }
 
-  /** The night being played reached its dawn with this many moons: its stone keeps its best, and the device the season. */
+  /**
+   * The night being played reached its dawn with this many moons: its stone keeps its best, and the
+   * device the season. A trial night is kept nowhere.
+   */
   dawn(moons: number): void {
     if (this.night < 0) return;
-    this.ended = { moons, ...this.season.finish(this.night, moons) };
+    const had = this.third;
+    this.ended = { moons, ...this.season.finish(this.night, moons), gift: false };
+    this.ended.gift = !had && this.third;
     this.stones.show(this.season);
+    if (this.trial !== null) return;
     try {
       window.localStorage.setItem(this.key, this.season.write());
     } catch {
@@ -120,7 +171,11 @@ export class Clearing {
 
   /** What the banner needs of the game (scoreboard.ts). */
   welcome(round: MarmotRound): Welcome {
-    return { title: TITLE, night: this.night + 1, next: this.season.next + 1, again: this.season.played(this.season.next), waiting: round.waiting };
+    return {
+      title: TITLE, night: this.night + 1, next: this.season.next + 1, again: this.season.played(this.season.next), waiting: round.waiting,
+      // The one that waits at the end of the seventh night is the Doyenne, and the banner calls her so.
+      doyenne: round.waiting && round.marmots.some((marmot) => marmot.bow > 0 && marmot.phase !== "hidden"),
+    };
   }
 
   /** What the slab says at this moment of the night. */
@@ -128,44 +183,66 @@ export class Clearing {
     const { season } = this;
     const nights = season.best.length;
     const head: SlateLine[] = [{ text: TITLE, size: 136, color: LIME, hand: "title" }, { text: SEASON_NAME, size: 86, color: MOONLIT, hand: "season" }, { rule: true }];
-    const gong = `Le gong ${season.played(season.next) ? "rejoue" : "ouvre"} la nuit ${season.next + 1}`;
+    const gong = `e gong ${season.played(season.next) ? "rejoue" : "ouvre"} la nuit ${season.next + 1}`;
+    // The night the gong leads to, and the one being played: each has something of its own.
+    const comes = traitOf(season.next);
+    const trial = "Nuit d’essai : rien n’est gardé sur cet appareil";
     if (night.phase === "pause") {
       return [
         ...head,
         { text: `Nuit ${this.night + 1} sur ${nights} · manche ${night.stage + 2} sur ${night.stages.length} : ${night.next?.name}`, size: 60, color: CYAN },
+        // The first night's own is its first marmot, which has been hit by now: nothing to recall.
+        ...(this.night > 0 ? [told(traitOf(this.night), 50)] : []),
         { text: "Lance sur le gong pour continuer", size: 48, color: SOFT },
       ];
     }
     if (night.phase === "dawn" && this.ended) {
-      const { moons, first, better } = this.ended;
+      const { moons, first, better, gift } = this.ended;
       const kept = season.best[this.night];
-      const told = better ? " · mieux qu’avant !" : !first && kept > moons ? ` · sa pierre garde ${plural(kept, "lune")}` : "";
+      const said = better ? " · mieux qu’avant !" : !first && kept > moons ? ` · sa pierre garde ${plural(kept, "lune")}` : "";
+      const result = `Nuit ${this.night + 1} : ${plural(moons, "lune")} sur ${season.tuning.moons}${said}`;
+      const tally = `${plural(night.glows, "lueur")} · ${plural(night.hits, "marmotte")} sur ${night.out}`;
+      const next = `${gong} : ${inLine(comes.name)}`;
+      // The dawn of the first night played through: the third pot grows on the bench. One line more, each a little smaller.
+      if (gift) {
+        return [
+          ...head,
+          { moons, size: 88 },
+          { text: result, size: 56, color: LIME },
+          { text: tally, size: 42, color: SOFT },
+          { text: "Un pot de plus s’allume : la slime bleue !", size: 46, color: CYAN },
+          { text: `L${next}`, size: 42, color: CYAN },
+        ];
+      }
       return [
         ...head,
         { moons, size: 112 },
-        { text: `Nuit ${this.night + 1} : ${plural(moons, "lune")} sur ${season.tuning.moons}${told}`, size: 64, color: LIME },
-        { text: `${plural(night.glows, "lueur")} · ${plural(night.hits, "marmotte")} sur ${night.out}`, size: 46, color: SOFT },
-        { text: season.complete ? `Les sept nuits sont veillées · ${gong.toLowerCase()}` : `${gong} · une pierre de lune rejoue sa nuit`, size: 46, color: CYAN },
+        { text: result, size: 64, color: LIME },
+        { text: tally, size: 46, color: SOFT },
+        // The night the gong leads to, with its emblem: what comes next can be seen without reading.
+        season.complete ? { text: `Les sept nuits sont veillées · l${gong}`, size: 46, color: CYAN } : { emblem: comes.kind, text: `L${next}`, size: 42, color: CYAN },
       ];
     }
     if (season.complete) {
       return [
         ...head,
         { text: `Les sept nuits sont veillées : ${plural(season.moons, "lune")} sur ${season.room}`, size: 58, color: CYAN },
-        { text: `${gong} · une pierre de lune rejoue la sienne`, size: 46, color: SOFT },
+        told(comes, 50),
+        { text: `L${gong} · une pierre de lune rejoue la sienne`, size: 46, color: SOFT },
       ];
     }
     if (season.count === 0) {
       return [
         ...head,
         { text: "Lance de la slime sur le gong doré", size: 62, color: CYAN },
-        { text: `La première des ${nights} nuits commence`, size: 48, color: SOFT },
+        { text: this.trial === null ? `La première des ${nights} nuits commence` : trial, size: 48, color: SOFT },
       ];
     }
     return [
       ...head,
       { text: `Lance sur le gong : nuit ${season.next + 1} sur ${nights}`, size: 62, color: CYAN },
-      { text: `${plural(season.moons, "lune")} sur ${season.room} · une pierre de lune rejoue sa nuit`, size: 46, color: SOFT },
+      told(comes, 52),
+      { text: this.trial === null ? `${plural(season.moons, "lune")} sur ${season.room} · une pierre de lune rejoue sa nuit` : trial, size: 46, color: SOFT },
     ];
   }
 
@@ -200,6 +277,14 @@ export class Clearing {
       /** The night the gong starts, and the one being played or last played since the page opened (-1 for none): places in the season, 0 being the first night. */
       next: season.next,
       night: this.night,
+      /** What the night being played or last played has of its own, and the night the gong starts: "twins", "mist"… (traits.ts); null before any night. */
+      trait: this.trait?.kind ?? null,
+      coming: traitOf(season.next).kind,
+      /** True once the first night has been played: the third pot is earned. `gifted`: by the dawn the slab still shows. */
+      third: this.third,
+      gifted: this.gifted,
+      /** The night asked for as a trial, 0 being the first, or null: a trial keeps nothing on the device. */
+      trial: this.trial,
       /** The stones slime would start a night from, by place; false for all of them while they are down. */
       answers: season.best.map((_, stone) => this.answers(stone)),
       stones: {

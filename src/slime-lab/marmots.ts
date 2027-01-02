@@ -6,9 +6,15 @@
  *
  * The same marmots sit in the game's night class (lesson.ts), as young ones: smaller, they shake
  * their head at a wrong colour and dance at the right one instead of being dizzy.
+ *
+ * And the nights of the game's season show on them (traits.ts): twins move as one and share a pale
+ * light, a shy one peeks over the edge of its burrow with wide eyes, one that asks for a colour
+ * carries a drop of it over its head and dances when it is given, and the Doyenne at her farewell
+ * is a little bigger than anyone.
  */
 import {
   BoxGeometry,
+  CanvasTexture,
   CircleGeometry,
   Color,
   Float32BufferAttribute,
@@ -21,6 +27,7 @@ import {
   Quaternion,
   SphereGeometry,
   Sprite,
+  SpriteMaterial,
   TorusGeometry,
   Vector3,
   type BufferGeometry,
@@ -38,6 +45,53 @@ const PLAIN = new Color("#ffffff");
 const FUR_GLOW = new Color("#3a2618");
 const GOLD = new Color("#ffcf4a");
 const GOLD_GLOW = new Color("#c98a12");
+/** The pale light two twins share until they are hit. */
+const TWIN = new Color("#cfe0ff");
+/** The Doyenne at her farewell, against any other marmot. */
+const ELDER = 1.16;
+/** The drop of colour a marmot asks for: how big its picture is, and how high over the burrow its middle floats, metres. */
+const WISH = { size: 0.44, high: 0.93 } as const;
+
+let drop: CanvasTexture | null = null;
+/**
+ * A drop of slime, drawn once and tinted by whoever shows it: white inside a dark rim, so that it
+ * reads as a drop of one colour over a hill lit in all three, with a soft light of that colour
+ * round it.
+ */
+function dropTexture(): CanvasTexture {
+  if (drop) return drop;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const context = canvas.getContext("2d")!;
+  const light = context.createRadialGradient(64, 74, 8, 64, 74, 62);
+  light.addColorStop(0, "rgba(255,255,255,0.5)");
+  light.addColorStop(0.6, "rgba(255,255,255,0.14)");
+  light.addColorStop(1, "rgba(255,255,255,0)");
+  context.fillStyle = light;
+  context.fillRect(0, 0, 128, 128);
+  // Pointed at the top, round at the bottom.
+  context.beginPath();
+  context.moveTo(64, 20);
+  context.bezierCurveTo(70, 44, 94, 58, 94, 80);
+  context.arc(64, 80, 30, 0, Math.PI);
+  context.bezierCurveTo(34, 58, 58, 44, 64, 20);
+  context.closePath();
+  context.lineJoin = "round";
+  context.lineWidth = 9;
+  context.strokeStyle = "rgba(6, 6, 26, 0.9)";
+  context.stroke();
+  context.fillStyle = "#ffffff";
+  context.fill();
+  // A darker crescent low on one side gives it its roundness.
+  context.beginPath();
+  context.arc(64, 80, 21, 0.25, 1.75);
+  context.lineWidth = 6;
+  context.lineCap = "round";
+  context.strokeStyle = "rgba(6, 6, 26, 0.22)";
+  context.stroke();
+  drop = new CanvasTexture(canvas);
+  return drop;
+}
 const AHEAD = new Vector3(0, 0, 1);
 /** The marmot as a rough egg, feet at the origin: where a gob of slime can sit on its fur. */
 const CORE = new Vector3(0, 0.27, 0.03);
@@ -118,6 +172,15 @@ export interface MarmotLook {
   readonly golden: boolean;
   readonly patient?: boolean;
   readonly no?: number;
+  /** The burrow of its twin, or -1 (round.ts). */
+  readonly twin?: number;
+  /** Seconds it still peeks before coming out. */
+  readonly peek?: number;
+  /** The colour it asks for, an index in the palette, or -1; and whether it was given it. */
+  readonly wish?: number;
+  readonly granted?: boolean;
+  /** Which of the Doyenne's farewells it is, 0 for any other marmot. */
+  readonly bow?: number;
 }
 
 /** A young marmot's size, against a grown one's. The ball a blob has to meet stays the same. */
@@ -129,6 +192,8 @@ interface View {
   readonly eyes: Mesh;
   readonly gob: Mesh<IcosahedronGeometry, ShaderMaterial>;
   readonly halo: Sprite;
+  /** The drop of colour a marmot asks for, over its head. */
+  readonly wish: Sprite;
   readonly tint: Color;
   readonly ground: number;
   readonly facing: number;
@@ -168,6 +233,7 @@ export class Marmots {
         eyes: new Mesh(eyes, gaze),
         gob: new Mesh(gob, blobMaterial(PALETTE[0], 0.08)),
         halo: new Sprite(haloMaterial(GOLD, 0.45)),
+        wish: new Sprite(new SpriteMaterial({ map: dropTexture(), color: PALETTE[0].clone(), transparent: true, depthWrite: false })),
         tint: new Color(),
         ground,
         facing,
@@ -179,8 +245,9 @@ export class Marmots {
       view.eyes.position.set(...EYES);
       view.halo.position.set(0, 0.32, 0.05);
       view.halo.scale.setScalar(1.25);
-      view.gob.visible = view.halo.visible = false;
-      root.add(view.body, view.eyes, view.gob, view.halo);
+      view.wish.position.set(0, WISH.high, 0);
+      view.gob.visible = view.halo.visible = view.wish.visible = false;
+      root.add(view.body, view.eyes, view.gob, view.halo, view.wish);
       this.group.add(root);
       return view;
     });
@@ -233,19 +300,24 @@ export class Marmots {
       const shown = marmot.out > 0.001;
       view.root.visible = shown;
       if (!shown) {
-        view.slimed = view.gob.visible = false;
+        view.slimed = view.gob.visible = view.wish.visible = false;
         view.squash = 0;
         return;
       }
-      const out = marmot.phase === "rising" ? spring(marmot.out) : marmot.out;
+      // A shy one comes up slowly to look over the edge, without the spring of the others.
+      const peeking = (marmot.peek ?? 0) > 0 && marmot.phase === "rising";
+      const out = marmot.phase === "rising" && !peeking ? spring(marmot.out) : marmot.out;
       view.root.position.y = view.ground + (out - 1) * MARMOT.depth;
       // A pupil of the class: a young one, glad where a marmot of the night is dizzy.
       const pupil = marmot.no !== undefined;
-      const glad = pupil && marmot.phase === "stunned";
+      // Given the colour it asked for, a marmot of the night is as glad as a pupil with the right answer.
+      const glad = marmot.phase === "stunned" && (pupil || !!marmot.granted);
       const no = pupil && (marmot.no ?? 0) > 0 && !glad;
-      const dizzy = !pupil && marmot.phase === "stunned";
-      const own = TIME.value + burrow * 1.7;
-      view.root.scale.setScalar(pupil ? YOUNG : 1);
+      const dizzy = !pupil && marmot.phase === "stunned" && !glad;
+      // Twins move as one: they look left and right together.
+      const twin = marmot.twin !== undefined && marmot.twin >= 0;
+      const own = TIME.value + (twin ? Math.min(burrow, marmot.twin ?? burrow) : burrow) * 1.7;
+      view.root.scale.setScalar(pupil ? YOUNG : (marmot.bow ?? 0) > 0 ? ELDER : 1);
       // The right colour: it hops on the spot, turning from side to side.
       if (glad) view.root.position.y += 0.1 * Math.abs(Math.sin(TIME.value * 8.5));
       // One that waits to be hit (the first night's first marmot) hops on the spot: look at me.
@@ -259,19 +331,32 @@ export class Marmots {
       view.body.scale.set(wide, (1 + 0.025 * Math.sin(own * 3.1)) / wide, wide);
       // Out and watching: it looks left and right. Hit: it sways on the spot. In class, a wrong
       // colour makes it shake its head, quick and small, and the right one makes it dance.
-      const turn = dizzy ? 0.5 * Math.sin(TIME.value * 13) : glad ? 0.75 * Math.sin(TIME.value * 6.5) : no ? 0.5 * Math.sin(TIME.value * 19) : 0.3 * Math.sin(own * 1.3);
+      const turn = dizzy ? 0.5 * Math.sin(TIME.value * 13) : glad ? 0.75 * Math.sin(TIME.value * 6.5) : no ? 0.5 * Math.sin(TIME.value * 19) : peeking ? 0.55 * Math.sin(own * 4.2) : 0.3 * Math.sin(own * 1.3);
       view.root.rotation.y = view.facing + turn;
       view.root.rotation.z = dizzy ? 0.17 * Math.sin(TIME.value * 11) : glad ? 0.1 * Math.sin(TIME.value * 8.5) : 0;
-      view.eyes.scale.y = dizzy ? 0.16 : own % 2.3 < 0.09 ? 0.1 : 1;
+      // Peeking, its eyes are wide open and do not blink.
+      view.eyes.scale.y = dizzy ? 0.16 : peeking ? 1.25 : own % 2.3 < 0.09 ? 0.1 : 1;
       const slimed = view.slimed ? 1 : 0;
       const look = view.body.material;
       look.color.copy(marmot.golden ? GOLD : PLAIN).lerp(view.tint, slimed * 0.7);
       // Enough glow to read as slimed from across the hill, not so much that the shape goes flat.
       look.emissive.copy(marmot.golden ? GOLD_GLOW : FUR_GLOW).lerp(view.tint, slimed * 0.6);
       look.emissiveIntensity = (marmot.golden ? 0.6 : 0.4) + 0.25 * slimed;
-      view.halo.visible = marmot.golden || view.slimed;
-      if (!view.slimed) view.halo.material.color.copy(GOLD);
-      view.halo.material.opacity = 0.34 + 0.12 * Math.sin(own * 6);
+      view.halo.visible = marmot.golden || view.slimed || twin;
+      if (!view.slimed) view.halo.material.color.copy(marmot.golden ? GOLD : TWIN);
+      // The twins' own light is wider and steadier than the golden one's: it is how a pair is told
+      // from two marmots that happen to be out together, and the body hides the middle of it.
+      const paired = twin && !view.slimed && !marmot.golden;
+      view.halo.scale.setScalar(paired ? 1.6 : 1.25);
+      view.halo.material.opacity = (paired ? 0.6 : 0.34) + 0.12 * Math.sin(own * 6);
+      // The colour it asks for, in a drop of light over its head, until slime of any colour meets it.
+      const asks = (marmot.wish ?? -1) >= 0 && !view.slimed && marmot.phase !== "stunned";
+      view.wish.visible = asks;
+      if (asks) {
+        view.wish.material.color.copy(PALETTE[marmot.wish ?? 0] ?? PLAIN);
+        view.wish.scale.setScalar(WISH.size * (1 + 0.07 * Math.sin(own * 5)));
+        view.wish.position.y = WISH.high + 0.03 * Math.sin(own * 2.4);
+      }
     });
   }
 }

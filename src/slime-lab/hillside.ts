@@ -38,13 +38,15 @@ export class Hillside {
    * `params` is the page's address. `colline=essai` and `colline=pleine` play on a trial hill.
    * `colline=neuve` puts the device's hill out, once: the setting is then taken off the address and
    * off `params`, so that neither a reload nor one of the page's links does it again. `key` is
-   * where this page keeps its hill on the device.
+   * where this page keeps its hill on the device. `trial` asks for a trial hill whatever `colline`
+   * says: nothing read from the device, nothing written to it.
    */
-  constructor(scene: Scene, world: World, params: URLSearchParams, key: string = HILL_KEY) {
+  constructor(scene: Scene, world: World, params: URLSearchParams, key: string = HILL_KEY, trial = false) {
     this.world = world;
     this.key = key;
     const wish = params.get("colline");
-    this.kept = wish !== "essai" && wish !== "pleine";
+    // The game's trial night (`?nuit=`) is played on a trial hill too, dark unless the address fills it.
+    this.kept = !trial && wish !== "essai" && wish !== "pleine";
     if (wish === "neuve") {
       try {
         window.localStorage.removeItem(key);

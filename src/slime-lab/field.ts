@@ -14,6 +14,14 @@ export const POTS = [
   { x: 0.3, z: -0.42, color: 1 },
 ] as const;
 export const POT_RADIUS = 0.15;
+/** A pot's bowl at its widest, for slime of radius 1: what two pots need between their middles not to touch (world.ts). */
+export const POT_GIRTH = 0.188 / POT_RADIUS;
+/**
+ * The game's third pot, cyan, earned by playing the first night through (traits.ts): a smaller one
+ * that grows between the two others, a little nearer, within reach of either hand. It is clear of
+ * the slingshot's ball at rest and of its two handles. The lab has none.
+ */
+export const THIRD_POT = { x: 0, z: -0.3, color: 2, radius: 0.095 } as const;
 
 /**
  * The slingshot stands between the pots, a little further: a big one, drawn with both hands.

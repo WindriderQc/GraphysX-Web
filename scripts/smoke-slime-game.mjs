@@ -326,7 +326,7 @@ try {
   assert.deepEqual([dawn.season.kept, await kept(SEASON_KEY)], [written, written], "the season is written to the device at dawn");
   assert.equal(await kept(RECORD_KEY), String(total.glows), "and the night's glows as its record, under the game's key");
   assert.equal(dawn.round.banner, `L’aube ! ${plural(total.glows, "lueur")}\n${plural(total.moons, "lune")} sur 3 · ${plural(total.hits, "marmotte")} sur ${total.came}\nNouveau record ! Le gong ouvre la nuit 2`);
-  assert.equal(dawn.season.slate, `${HEAD}[${plural(total.moons, "lune")} sur 3]\nNuit 1 : ${plural(total.moons, "lune")} sur 3\n${plural(total.glows, "lueur")} · ${plural(total.hits, "marmotte")} sur ${total.came}\nLe gong ouvre la nuit 2 · une pierre de lune rejoue sa nuit`, "the slab gives the night's result");
+  assert.equal(dawn.season.slate, `${HEAD}[${plural(total.moons, "lune")} sur 3]\nNuit 1 : ${plural(total.moons, "lune")} sur 3\n${plural(total.glows, "lueur")} · ${plural(total.hits, "marmotte")} sur ${total.came}\nUn pot de plus s’allume : la slime bleue !\nLe gong ouvre la nuit 2 : les jumelles`, "the slab gives the night's result, the third pot it earned and the night that comes");
   await steps(72 * 2);
   const risen = await state();
   assert.deepEqual([risen.season.stones.standing, risen.season.stones.tucked, risen.season.answers], [true, 0, [true, true, false, false, false, false, false]], "the stones are back: the first can be played again, the second started");
@@ -344,7 +344,7 @@ try {
   assert.deepEqual([found.hill.lights, found.hill.lit, found.night.record], [dawn.hill.lights, dawn.hill.lit, total.glows], "and so are the hill and the record");
   assert.deepEqual([found.night.phase, found.round.phase], ["idle", "idle"], "no night is under way");
   assert.equal(found.round.banner, "Slime et Marmottes\nLance sur le gong pour veiller");
-  assert.equal(found.season.slate, `${HEAD}Lance sur le gong : nuit 2 sur 7\n${plural(total.moons, "lune")} sur 21 · une pierre de lune rejoue sa nuit`);
+  assert.equal(found.season.slate, `${HEAD}Lance sur le gong : nuit 2 sur 7\nLes jumelles : elles sortent à deux\n${plural(total.moons, "lune")} sur 21 · une pierre de lune rejoue sa nuit`);
   await view(...STANDING);
   await shot("slime-game-kept.png", true);
   await view(...DESK);
@@ -374,11 +374,11 @@ try {
   assert.deepEqual([lesser.season.nights, lesser.season.next, await kept(SEASON_KEY)], [after, 1, written], "the stone keeps its best, and the gong still leads to the second night");
   assert.equal(
     lesser.season.slate,
-    `${HEAD}[${plural(lesser.night.moons, "lune")} sur 3]\nNuit 1 : ${plural(lesser.night.moons, "lune")} sur 3 · sa pierre garde ${plural(total.moons, "lune")}\n${plural(lesser.night.glows, "lueur")} · 1 marmotte sur ${lesser.night.out}\nLe gong ouvre la nuit 2 · une pierre de lune rejoue sa nuit`,
+    `${HEAD}[${plural(lesser.night.moons, "lune")} sur 3]\nNuit 1 : ${plural(lesser.night.moons, "lune")} sur 3 · sa pierre garde ${plural(total.moons, "lune")}\n${plural(lesser.night.glows, "lueur")} · 1 marmotte sur ${lesser.night.out}\nLe gong ouvre la nuit 2 : les jumelles`,
   );
   assert.equal(lesser.round.banner.split("\n")[2], `Record ${plural(total.glows, "lueur")} · le gong ouvre la nuit 2`);
 
-  // The gong then opens the second night, which plays the plain night: its first marmot leaves by itself.
+  // The gong then opens the second night, the twins' (scripts/smoke-slime-nights.mjs): nobody waits in it, and a marmot left alone leaves by itself.
   await page.keyboard.press("Enter");
   await steps(1);
   const onward = await state();
@@ -394,7 +394,7 @@ try {
   assert.equal(whole.season.next, 4, "the gong leads to the night with the fewest moons: the fifth");
   assert.deepEqual(whole.season.answers, [true, true, true, true, true, true, true], "every stone plays its night again");
   assert.equal(whole.season.stones.signs, "4:played2,played1,played3,played1,played0,played2,played1");
-  assert.equal(whole.season.slate, `${HEAD}Les sept nuits sont veillées : 10 lunes sur 21\nLe gong rejoue la nuit 5 · une pierre de lune rejoue la sienne`);
+  assert.equal(whole.season.slate, `${HEAD}Les sept nuits sont veillées : 10 lunes sur 21\nLes timides : elles regardent avant de sortir\nLe gong rejoue la nuit 5 · une pierre de lune rejoue la sienne`);
   assert.equal(whole.round.banner, "Slime et Marmottes\nLance sur le gong pour veiller");
   await view(...STANDING);
   await shot("slime-game-season.png", true);
@@ -460,13 +460,16 @@ try {
   // What the game adds to a frame, both pages under the same fully lit hill, with the board of
   // measures and from the same place. The clearing: the stones, their faces, the light round one of
   // them, the writing. The night class, closed: its lantern's post, its paper and its light
-  // (scripts/smoke-slime-lesson.mjs plays the class itself).
+  // (scripts/smoke-slime-lesson.mjs plays the class itself). The third pot, which this season has
+  // earned: seven draw calls when it is looked at (scripts/smoke-slime-nights.mjs counts them), of
+  // which one is within the bounds of this view, the bench being under it. The mist and the wind
+  // are not drawn outside their nights.
   await open("slime-lab.html?colline=pleine");
   await view(...STANDING);
   await steps(2);
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   out.cost.lab = await page.evaluate(() => window.__SLIME_LAB__.cost());
-  assert.equal(out.cost.game.calls - out.cost.lab.calls, 4 + 3, `the clearing costs four draw calls and the lantern of the class three: ${JSON.stringify(out.cost)}`);
+  assert.equal(out.cost.game.calls - out.cost.lab.calls, 4 + 3 + 1, `the clearing costs four draw calls, the lantern of the class three and the third pot one from here: ${JSON.stringify(out.cost)}`);
 
   out.state = dawn;
   out.contextLosses = (await drawing()).losses;

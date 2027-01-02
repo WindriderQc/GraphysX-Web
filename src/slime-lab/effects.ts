@@ -324,12 +324,14 @@ export class ShotPool {
     shot.halo.scale.setScalar(shot.radius * 7);
   }
 
-  update(dt: number, gravity: number, trace: Trace, onImpact: (shot: Shot, hit: SurfaceHit) => void, onShed: (shot: Shot) => void): void {
+  /** `push`: a sideways push on every blob in flight, m/s², above 0 toward +x: the wind of the game's fourth night (traits.ts). */
+  update(dt: number, gravity: number, trace: Trace, onImpact: (shot: Shot, hit: SurfaceHit) => void, onShed: (shot: Shot) => void, push = 0): void {
     for (const shot of this.shots) {
       if (!shot.active) continue;
       shot.age += dt;
       shot.previous.copy(shot.position);
       shot.velocity.y -= gravity * dt;
+      shot.velocity.x += push * dt;
       shot.position.addScaledVector(shot.velocity, dt);
       const hit = trace(shot.previous, shot.position, shot.radius);
       if (hit) onImpact(shot, hit);
