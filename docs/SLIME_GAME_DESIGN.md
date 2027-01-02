@@ -160,7 +160,13 @@ français se jouent par listes avec des pancartes de mots et d'images, les réus
 étoiles gardées sur l'appareil et dessinées en constellations, et la page hors casque a un mot
 pour le parent (même note, « The four subjects », avec ses choix à confirmer). Le contenu des
 listes reste à relire par Yanik dans [SLIME_LISTS_REVIEW.md](SLIME_LISTS_REVIEW.md), avec trois
-points ouverts. Les règles restent dans des fichiers purs et testés, comme `round.ts`.
+points ouverts. L'étape 6 est construite, pas encore jouée dans le casque : chacune des sept nuits
+a sa particularité (jumelles, brume, vent, timides, couleurs, nuit de la Doyenne), la première
+nuit jouée jusqu'à l'aube fait pousser un troisième pot, cyan, et l'ardoise comme les pierres de
+lune annoncent la nuit qui vient (même note, « The seven nights », avec ses choix à confirmer).
+`?nuit=2` à `?nuit=7` jouent une nuit à l'essai sans rien garder sur l'appareil. La règle des
+« petits joueurs » ci-dessus n'existe pas dans le code, et l'étape 6 ne l'a pas construite. Les
+règles restent dans des fichiers purs et testés, comme `round.ts`.
 
 | Étape | Ce qu'on joue à la fin | Ce que ça touche |
 | --- | --- | --- |
@@ -169,13 +175,13 @@ points ouverts. Les règles restent dans des fichiers purs et testés, comme `ro
 | 3. L'accueil sans menu | Titre, gong pour la prochaine nuit, sept pierres de lune, première nuit-tutoriel. Le jeu prend sa propre page ; le labo reste l'établi de réglage | Nouvelle page qui réutilise les modules du labo |
 | 4. Learning, maths | Lanterne du savoir, pancartes, règle sur l'ardoise, erreurs sans pénalité, deux niveaux. Règles de maths seulement | Un nouveau `lesson.ts` pur, pancartes (`placard.ts`), décor et façade de la classe (`classroom.ts`, `school.ts`), tests Node, smoke `slime-lesson` |
 | 5. Learning, les trois autres matières | Sciences, anglais, français par listes. Constellations. Récapitulatif pour le parent sur la page hors casque | Listes de contenu (`lists.ts`), étoiles et ciel (`constellations.ts`, `starsky.ts`), mot du parent (`recap.ts`), quatre lanternes et pancartes de mots et d'images, un carnet par matière, tests Node, smoke `slime-subjects` |
-| 6. Les sept nuits de la Veillée | Une particularité par nuit, la nuit de la Doyenne, la troisième couleur | Réglages par nuit |
+| 6. Les sept nuits de la Veillée | Une particularité par nuit, la nuit de la Doyenne, la troisième couleur | Un nouveau `traits.ts` pur (réglages par nuit, brume, vent, nuit d'essai), réglages de manche en plus dans `round.ts`, brume et vent dessinés (`weather.ts`), emblèmes des nuits (`emblems.ts`), troisième pot, tests Node, smoke `slime-nights` |
 | 7. Le Potager de minuit | Deuxième saison jouable | Nouvelles règles de manche, nouvelles marmottes |
 | 8. La Fête des Lueurs | Troisième saison jouable, parade | Couleur réclamée, mélanges |
 | 9. Learning, formats suivants | La bonne marmotte, puis le labo du lance-pierre | Nouveaux types de leçon |
 
 Validation à chaque étape : tests Node pour les règles, smokes `slime-lab`, `slime-game`,
-`slime-lesson` et `slime-subjects` ciblés pour les parcours du labo, du jeu, de la classe et des quatre matières, captures inspectées pour tout ce qui se voit, un seul gate à
+`slime-lesson`, `slime-subjects` et `slime-nights` ciblés pour les parcours du labo, du jeu, de la classe, des quatre matières et des sept nuits, captures inspectées pour tout ce qui se voit, un seul gate à
 la fois sur la machine. Le rythme, la lisibilité et le ressenti ne se vérifient que dans le casque.
 
 ## Ce qui reste ouvert
@@ -195,6 +201,11 @@ la fois sur la machine. Le rythme, la lisibilité et le ressenti ne se vérifien
 - Voix : pour les petits qui ne lisent pas, dire la pancarte à voix haute serait mieux que
   l'écrire. À essayer avec la synthèse vocale du navigateur ; sinon, sons enregistrés.
 - Fréquence d'image avec une colline entièrement allumée.
+- Les sept nuits : si un enfant de 5 ans comprend chaque particularité sans lire ; si deux mains
+  suivent les jumelles ; si la brume cache trop ou pas assez ; si on vise dans le vent ou si on
+  attend l'accalmie ; si le coup d'œil des timides se voit du banc ; si la goutte de couleur se lit
+  sur les terriers du fond ; si les trois adieux de la Doyenne font une fin ; si le troisième pot
+  est à portée sans gêner le lance-pierre (`?pot3=`).
 
 ## Hors périmètre
 
