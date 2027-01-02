@@ -5,6 +5,18 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## ArduinoGUI · Math et PhysX Robot
+
+Dans [Math C#](https://graphysx.specialblend.ca/?app=native-games&profile=math-csharp), choisis **Explorer la formule**. Les curseurs A, B, C et X agissent directement sur les 10 000 cubes. **C** active le déplacement libre. **N** revient aux paramètres si la formule a changé. **Studio** conserve les coefficients. [Sources de la caméra et du formulaire](NATIVE_GAMEPLAY_REVIVAL.md#formmath-et-caméra-libre)
+
+Dans le [laboratoire PhysX Robot](https://graphysx.specialblend.ca/?app=device-lab&profile=physx-robot), **Armer la simulation** donne accès à l’angle du sonar. Le témoin A5 et le servo suivent leurs trames d’origine. Le Studio garde leur état visuel. [Broches et trames](REVIVAL_DEVICE_LAB.md#physx-robot)
+
+## Vérification des modèles et des hôtes historiques
+
+La recherche ciblée dans le Datalake a recensé 433 conteneurs, dont 11 avec une erreur de lecture, et 59 173 entrées dans les index lus. Les noms recherchés ont donné 20 fichiers sur disque et un membre de RAR. Le bouton `CubXBtn1.tvm` est celui de la façade. Les deux ZIP CHAYA en erreur exposent les noms `tkb00.3ds` et `tog00.3ds`. Ces résultats laissent les 33 touches internes et de sortie CubZ, les deux pivots vides de Dominus, `bush1.X` et les textures exactes dans le [registre des références ouvertes](REVIVAL_BACKLOG.md).
+
+Les deux historiques Git locaux et la vérification des 13 sources du chargeur confirment les composants de World1, les maillages de Suzanne2 et les fichiers de Common Room. Les appels actifs recherchés restent à établir. La glissière de World1 garde sa trajectoire Web, le cycle X de BonedGate reste une étude au choix et Salle + ciel conserve son assemblage Web. [Détail des mesures et des sources](WORLD1_GATE_STUDIES_REVIVAL.md)
+
 ## CubX Atmel · réglage des horaires en 3D
 
 [Le panneau Atmel](https://graphysx.specialblend.ca/?app=cubx&view=atmel)

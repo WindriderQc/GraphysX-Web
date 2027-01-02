@@ -124,14 +124,14 @@ Contrôles liés : [smoke-revival.mjs](../scripts/smoke-revival.mjs), [revival.t
 
 Source : 2. ArduinoGUI screen flow, ligne 62 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La grille C# retrouve les cubes de 0,9 unité et le dégradé RVB par rangée confirmés par MoleculeNET.cpp et Molecule.cpp. Caméra, conversions FormMath A/B/C, M à 1 et X sans effet. L’accueil ArduinoGUI donne accès à Math par Z.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La grille C# retrouve les cubes de 0,9 unité et le dégradé RVB par rangée confirmés par MoleculeNET.cpp et Molecule.cpp. Caméra, conversions FormMath A/B/C, M à 1 et X sans effet. L’accueil ArduinoGUI donne accès à Math par Z. Les curseurs A, B, C et X sont actifs pendant la démonstration. C bascule entre la vue fixe et le déplacement au clavier et à la souris. Le Studio conserve les coefficients.
 
 - Accueil → Math Lab — [math-lab.html](https://graphysx.specialblend.ca/math-lab.html) ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Éclairage et matériaux du dégradé adaptés au Web. La présentation du formulaire et la commande de caméra C restent à comparer à l’original.
+À poursuivre : Éclairage et matériaux du dégradé adaptés au Web. La pose de départ en caméra libre, le lissage à 60 Hz et les gestes de visée sont des adaptations documentées.
 
-Implémentation / données : [src/math-lab-page.ts](../src/math-lab-page.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v6.json](../public/assets/ports/native-gameplay-v6.json).
+Implémentation / données : [src/math-lab-page.ts](../src/math-lab-page.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v6.json](../public/assets/ports/native-gameplay-v6.json), [src/native-games-math.ts](../src/native-games-math.ts).
 
 Contrôles liés : [smoke-math-lab.mjs](../scripts/smoke-math-lab.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-arduino-intro.mjs](../scripts/smoke-arduino-intro.mjs).
 
@@ -310,7 +310,7 @@ Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [aud
 
 Source : 3. Implemented legacy scene classes and modes, ligne 90 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les six profils du laboratoire sont accessibles en simulation dans Archives. SerialComm et ArduinoCtrl rejouent des échanges importables pas à pas. La carte RTC rejoue le ping et les huit alarmes du firmware retrouvé avec les horaires de CubX en option. Le banc 3D conserve un instantané éditable et sauvegardable dans le Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les six profils du laboratoire sont accessibles en simulation dans Archives. SerialComm et ArduinoCtrl rejouent des échanges importables pas à pas. La carte RTC rejoue le ping et les huit alarmes du firmware retrouvé avec les horaires de CubX en option. Le banc 3D conserve un instantané éditable et sauvegardable dans le Studio. PhysX Robot simule la sortie de test A5 et le servo du sonar (commande 11). La scène conserve l’angle et la couleur du témoin.
 
 - Accueil → Archives → Laboratoire · entrées et appareils → Studio — [?app=device-lab](https://graphysx.specialblend.ca/?app=device-lab) ; [branchement](../src/main.ts).
 

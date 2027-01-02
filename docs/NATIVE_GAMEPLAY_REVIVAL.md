@@ -27,6 +27,36 @@ Dans le dépôt historique du Datalake à la révision `e113a1a`,
 crée un cube de 0,9 unité sur chaque axe et applique `RGBA256(c, 0, 255 - c, 255)`.
 Les rangées 0 et 99 portent les couleurs RGB `[0,0,255]` et `[252,0,3]` dans la source.
 
+## FormMath et caméra libre
+
+Dans **Math · ArduinoGUI C# → Explorer la formule**, les quatre curseurs
+parcourent les entiers de −10 à 10. Le formulaire affiche la valeur utilisée
+dans l’équation. **A** divise par 100, **B** par 10, **C** garde la valeur
+brute. **X** reste mémorisé sans déplacer les cubes. La pente utilise M = 1
+et B. La parabole est le choix initial. Le choix de la pente reste une option
+Web. Le Studio conserve la formule, y compris X.
+
+`FormMath.Designer.cs:43–103` et `FormMath.cs` relient A à `trackBar1.Scroll`,
+B et X à `ValueChanged` et C à `Scroll`. Le gestionnaire de changement de
+valeur du premier ascenseur A est vide. `ScreenSys/MathScreen.cs:61–72,94–115`
+montre le formulaire à l’entrée, lit les valeurs et appelle
+`Cam_SwitchCtrlMode` sur C. Les trois fichiers C# concordent dans les deux
+copies de GraphysX.
+
+Dans `Tech/Repos/GraphysX` à `e113a1a`, `GfxNet/scEditor.cpp:59–61`
+inverse `bKeyboardNMouseCtrl`. `GraphysX/SceneEditor.cpp:193` appelle
+`clCam.update()`. `Camera.cpp:89–141` et `Camera.h:11–34` établissent
+les flèches pour avancer, reculer et glisser, Maj droite pour monter et Ctrl
+droite pour descendre. Le déplacement horizontal vaut 0,04 moins 0,01 par
+milliseconde sous pression. La vitesse verticale est divisée par dix.
+
+Le Web part du cadrage affiché et y revient sur C. Le moteur d’époque
+modifie la caméra TV3D dans `PosLookAt` tout en conservant ses coordonnées
+internes. Le Web garde la pose affichée pour éviter un saut au premier
+mouvement. La visée demande un glissement, avec 1/100 radian par pixel et
+une limite de ±1,3 radian. Le ralentissement utilise 60 Hz comme référence.
+Sur écran étroit, toucher l’équation déplie les curseurs.
+
 ## Accueil ArduinoGUI
 
 Dans **Archives → ArduinoGUI · Intro Physics**, les flèches font défiler les
