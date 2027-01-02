@@ -159,6 +159,34 @@ scoring and source isolation. `scripts/smoke-impact.mjs` checks all three
 idle timeouts and keyboard wins, touch, editing, export, cold replay and
 import.
 
+**Three.js Playground · [Sillage](https://graphysx.specialblend.ca/?app=sillage).**
+The SBQC copy under `E:/Media/Datalake/Codes/SBQC/public/Projects/3D Playground`
+provides `scene/airplane.js` (`Airplane` loads the GLB at scale 10, then
+`update` flies a radius-five circle around [5, 10, 5]) and `scene/world.js`
+(`World.skybox` selects asteroids). The separate Playground retains that orbit.
+`Media/Airplane.glb` has SHA-256
+`2f9a5382e70bdbef5d54024c6846a3a53389b889d73121159fb335352d311388`.
+The six JPEG sky faces, the Earth diffuse map, aircraft and 12 source file
+hashes are recorded in [the manifest](../public/assets/ports/archive-playground.json).
+Check with `scripts/vendor-playground-dominus.mjs --archive=… --check` on an LF checkout.
+
+The flight controls, presentation and rules in `src/sillage-scene.ts` and
+`src/sillage-app.ts` are original Web choices. Fit the span to 3.2, yaw 90°
+and start at [0, 10, 0] facing −Z. The camera follows without rolling.
+The 8/12/16 gates sit 24 units apart. Speeds are 11/14/17 units per second,
+multiplied by 1.5 during boost. Every other gate in Tempête moves along X by
+1.9 sin(1.8t + i), with t in seconds and i the zero-based index.
+The 120 Hz simulation splits a tick at each gate plane. Score the aircraft centre
+inside the radius (4/3.6/3.3), with a precision zone at 32%. Award 100 per
+pass, 50 for precision, 20 per preceding consecutive pass up to 100, and
+100 per second saved at the finish. Three misses end a run. The rings, Earth
+and asteroid sky have no solid collisions.
+
+Studio replay sorts saved gates by descending Z. Keep them upright and unscaled
+at X ±10, Y 4–16, Z −10 to −600 with at least eight units between planes.
+The animated offset follows the edited X. Arbitrary edits may make a route
+impossible. Host poses are temporary and Studio trials leave records alone.
+
 **Unity Arena.** All 92 triangles from the original OBJ, its UVs/normals and painted
 atlas load through the ordinary model API. Its source camera placement is available;
 lighting, handedness/presentation and material translation remain adapters. The original

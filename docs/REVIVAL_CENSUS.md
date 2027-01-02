@@ -325,15 +325,17 @@ Contrôles liés : [device-lab.test.mjs](../test/device-lab.test.mjs), [device-r
 
 Source : 3. Implemented legacy scene classes and modes, ligne 96 du recensement. État daté : `RESTORED`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La composition Playground, ses vrais modèles, textures, déformations et animations est un document v2.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La composition Playground, ses vrais modèles, textures, déformations et animations est un document v2. Sillage est un jeu Web indépendant avec le biplan, le ciel et la Terre du Playground. Ses trois parcours ont 8, 12 et 16 portes modifiables dans le Studio.
 
 - Accueil → Archives → Playground — [?app=playground](https://graphysx.specialblend.ca/?app=playground) ; [branchement](../src/main.ts).
+- Jeux → Sillage · Playground — [?app=sillage](https://graphysx.specialblend.ca/?app=sillage) ; [branchement](../src/main.ts).
+- Accueil → Jeux — `archive-sillage` ; [branchement](../src/main.ts).
 
 À poursuivre : Rendu historique pixel pour pixel non certifié ; les adaptations caméra/lumière et contrôles optionnels sont documentées.
 
-Implémentation / données : [src/archive-playground-scene.ts](../src/archive-playground-scene.ts).
+Implémentation / données : [src/archive-playground-scene.ts](../src/archive-playground-scene.ts), [src/sillage-scene.ts](../src/sillage-scene.ts), [src/sillage-app.ts](../src/sillage-app.ts).
 
-Contrôles liés : [smoke-revival-playground.mjs](../scripts/smoke-revival-playground.mjs), [smoke-revival-lifecycle.mjs](../scripts/smoke-revival-lifecycle.mjs).
+Contrôles liés : [smoke-revival-playground.mjs](../scripts/smoke-revival-playground.mjs), [smoke-revival-lifecycle.mjs](../scripts/smoke-revival-lifecycle.mjs), [sillage.test.mjs](../test/sillage.test.mjs), [smoke-sillage.mjs](../scripts/smoke-sillage.mjs).
 
 <a id="archive-census-22"></a>
 ## 22. BallZ / Blender Level 1 Prototype

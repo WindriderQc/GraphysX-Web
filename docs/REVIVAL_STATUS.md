@@ -325,6 +325,15 @@ neuf groupes de matériaux, ainsi que les images wood.jpg et Slide3.png du terra
 Le modèle visible de l’ascenseur suit son déplacement physique.
 [Sources, adaptations et reproduction](STOCKROOM_SCENES_REVIVAL.md).
 
+## Three.js Playground · Sillage
+
+[Sillage](https://graphysx.specialblend.ca/?app=sillage) propose trois vols de difficulté croissante.
+Dirige le biplan avec les flèches ou glisse sur le ciel. Vise le centre des portes et maintiens
+Maj ou Turbo pour gagner du temps. Les portes roses bougent. Chaque parcours a son record.
+Le Studio sauvegarde les portes déplacées. Les essais y restent hors classement.
+Le [Playground](https://graphysx.specialblend.ca/?app=playground) garde sa démonstration d’origine.
+Voir [les sources et les règles Web](REVIVAL_AND_UX.md), `test/sillage.test.mjs` et `scripts/smoke-sillage.mjs`.
+
 ## Unity Arena · Rebond
 
 [Rebond](https://graphysx.specialblend.ca/?app=rebond) se joue en cinq buts
