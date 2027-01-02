@@ -17,6 +17,7 @@ import {
   Vector4,
 } from "three";
 import { FLOW, SPLAT_BODY, type FlowLevel } from "./flow";
+import { MARK } from "./splash";
 
 /** One clock for every slime shader, in seconds. */
 export const TIME = { value: 0 };
@@ -288,7 +289,7 @@ const SPLAT_FIELD = /* glsl */ `
   #ifdef FINGERS
     const float SPLAT_BODY = ${SPLAT_BODY};
   #else
-    const float SPLAT_BODY = 0.8;
+    const float SPLAT_BODY = ${MARK.body};
   #endif
   float h1(float n) { return fract(sin(n * 91.345) * 47453.5453); }
   // It spreads in a fifth of a second, overshoots a little, then creeps.

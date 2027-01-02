@@ -63,6 +63,7 @@ import { NIGHT, Night, nightStages } from "./night";
 import { MarmotRound, type RoundEvent } from "./round";
 import { School } from "./school";
 import { Scoreboard } from "./scoreboard";
+import { MARK, MARK_SHARE, SKIM, SPLAT_SHARE, crownDrops, leavesMark } from "./splash";
 import {
   DECAL_FREE, DECAL_ON_DISC, DECAL_ON_GROUND, DECAL_ON_WALL, PALETTE, TIME, blobMaterial, dripMaterial, haloMaterial, splatMaterial,
 } from "./shaders";
@@ -271,8 +272,12 @@ const clipAt = new Vector3();
 const bodyX = new Vector3();
 const bodyY = new Vector3();
 
-/** Leave slime on a surface: one splat stretched the way it was travelling, and drips where it is steep. */
-function stick(pool: DecalPool, hit: SurfaceHit, travel: Vector3, body: number, color: Color, runs: boolean): void {
+/**
+ * Leave slime on a surface: one splat stretched the way it was travelling, and drips where it is
+ * steep. `body` is the radius of its body once it has spread, metres; `share`, how much of its
+ * quad's half-width that body fills (a splat with arms, or the mark of a drop: splash.ts).
+ */
+function stick(pool: DecalPool, hit: SurfaceHit, travel: Vector3, body: number, color: Color, runs: boolean, share: number = SPLAT_SHARE): void {
   const normal = hit.normal;
   axisX.copy(travel).addScaledVector(normal, -travel.dot(normal));
   const skim = Math.min(1, axisX.length());
@@ -281,10 +286,9 @@ function stick(pool: DecalPool, hit: SurfaceHit, travel: Vector3, body: number, 
   axisX.normalize();
   axisY.crossVectors(normal, axisX);
   const clip = hit.disc ? clipAt.set(off.copy(hit.disc.centre).sub(hit.point).dot(axisX), off.dot(axisY), hit.disc.radius) : null;
-  // The splat's body is 0.3 of the quad's half-width (see splatMaterial).
-  const reach = body / 0.3;
+  const reach = body / share;
   start.copy(hit.point).addScaledVector(normal, 0.006);
-  placed.makeBasis(axisX.multiplyScalar(reach * (1 + 0.45 * skim)), axisY.multiplyScalar(reach), normal).setPosition(start);
+  placed.makeBasis(axisX.multiplyScalar(reach * (1 + SKIM * skim)), axisY.multiplyScalar(reach), normal).setPosition(start);
   const seed = Math.random() * 10;
   pool.add(placed, color, seed, hit.kind, hit.parent, clip);
   if (!runs || normal.y > 0.6 || hit.room < 0.1) return;
@@ -439,8 +443,8 @@ function bonk(shot: Shot, hit: SurfaceHit, burrow: number, speed: number): void 
   const points = round.hit(burrow);
   // It carries the light down into its galleries: the hill lights up around its burrow, and stays lit.
   if (points > 0) hillside.touch(burrow, shot.color, round.marmots[burrow].golden);
-  marmots.slime(burrow, hit.point, color);
-  droplets.burst(hit.point, hit.normal, travel, color, Math.round(12 + speed), Math.max(2.5, speed * 0.5), shot.radius * 0.32);
+  marmots.slime(burrow, hit.point, color, shot.radius);
+  droplets.burst(hit.point, hit.normal, travel, color, crownDrops(speed, "marmot"), Math.max(2.5, speed * 0.5), shot.radius * 0.32);
   // What did not stay on the fur lands around the burrow, thrown on past it.
   const place = BURROWS[burrow];
   spot.set(place.x + travel.x * 0.16, 0, place.z + travel.z * 0.16);
@@ -463,8 +467,8 @@ function answer(shot: Shot, hit: SurfaceHit, burrow: number, speed: number): voi
   audio.splat(hit.point, shot.radius);
   stats.splats++;
   if (school?.answer(burrow, shot.color)?.right) {
-    marmots.slime(burrow, hit.point, color);
-    droplets.burst(hit.point, hit.normal, travel, color, Math.round(12 + speed), Math.max(2.5, speed * 0.5), shot.radius * 0.32);
+    marmots.slime(burrow, hit.point, color, shot.radius);
+    droplets.burst(hit.point, hit.normal, travel, color, crownDrops(speed, "marmot"), Math.max(2.5, speed * 0.5), shot.radius * 0.32);
     audio.squeak(hit.point);
     audio.pop(hit.point, true);
     // A star of the rule's constellation has just come on, up in the sky.
@@ -473,7 +477,7 @@ function answer(shot: Shot, hit: SurfaceHit, burrow: number, speed: number): voi
   }
   for (let drop = 0; drop < 12; drop++) {
     lie.set((Math.random() - 0.5) * 1.1, -0.2 - 0.9 * Math.random(), (Math.random() - 0.5) * 1.1);
-    droplets.emit(spot.copy(hit.point).addScaledVector(lie, 0.08), lie, color, shot.radius * (0.16 + 0.22 * Math.random()), 1.8);
+    droplets.emit(spot.copy(hit.point).addScaledVector(lie, 0.08), lie, color, shot.radius * (0.16 + 0.22 * Math.random()), 1.8, leavesMark(drop));
   }
   audio.plip(hit.point);
 }
@@ -481,7 +485,7 @@ function answer(shot: Shot, hit: SurfaceHit, burrow: number, speed: number): voi
 /** A blob met one of the two mushrooms that ask the class's level: its cap takes the slime's colour, and the first lesson starts. */
 function choose(shot: Shot, hit: SurfaceHit, sprout: number, speed: number): void {
   const color = PALETTE[shot.color];
-  droplets.burst(hit.point, hit.normal, travel, color, Math.round(10 + speed), Math.max(2.5, speed * 0.5), shot.radius * 0.32);
+  droplets.burst(hit.point, hit.normal, travel, color, crownDrops(speed, "marmot"), Math.max(2.5, speed * 0.5), shot.radius * 0.32);
   audio.splat(hit.point, shot.radius);
   stats.splats++;
   if (school?.pick(sprout, color, game.seed)) audio.chime(hit.point);
@@ -499,7 +503,7 @@ function impact(shot: Shot, hit: SurfaceHit): void {
   }
   const color = PALETTE[shot.color];
   stick(splats, hit, travel, shot.radius * (1.9 + 0.12 * Math.min(speed, 12)), color, true);
-  droplets.burst(hit.point, hit.normal, travel, color, Math.round(7 + speed * 0.9), Math.max(2, speed * 0.55), shot.radius * 0.3);
+  droplets.burst(hit.point, hit.normal, travel, color, crownDrops(speed, "world"), Math.max(2, speed * 0.55), shot.radius * 0.3);
   const lamp = hit.target - discs.length - stones.length;
   if (lamp >= 0 && lamps[lamp]) {
     lamps[lamp].kick(travel, Math.min(4, speed * 0.35) * (shot.radius / 0.05));
@@ -524,9 +528,10 @@ function shed(shot: Shot): void {
 }
 
 function land(hit: SurfaceHit, drop: { size: number; color: Color; velocity: Vector3; stains: boolean }): void {
-  if (!drop.stains || drop.size < 0.007 || Math.random() > 0.6) return;
+  if (!drop.stains || drop.size < MARK.least) return;
   travel.copy(drop.velocity).normalize();
-  stick(specks, hit, travel, drop.size * 2, drop.color, false);
+  // A drop leaves a mark hardly wider than itself.
+  stick(specks, hit, travel, drop.size * MARK.spread, drop.color, false, MARK_SHARE);
   if (Math.random() < 0.25) audio.plip(hit.point);
 }
 
@@ -865,7 +870,7 @@ function updateHand(hand: Hand, dt: number, forward: Vec3): void {
     if (hand.dripIn <= 0) {
       hand.dripIn = 0.18 + Math.random() * 0.2;
       hand.dripsLeft--;
-      droplets.emit(hand.grip, wobble.set((Math.random() - 0.5) * 0.4, -0.2, (Math.random() - 0.5) * 0.4), hand.slimeColor, 0.011, 1.5);
+      droplets.emit(hand.grip, wobble.set((Math.random() - 0.5) * 0.4, -0.2, (Math.random() - 0.5) * 0.4), hand.slimeColor, 0.011, 1.5, leavesMark(hand.dripsLeft));
     }
   }
 
@@ -1409,6 +1414,10 @@ const lab = {
   /** Nights started from now on replay the same marmots; no argument gives chance back its say. */
   seedRounds(seed?: number): void {
     game.seed = seed;
+  },
+  /** The gob on this burrow's marmot: its half-widths across the fur and out of it, metres. Null when it has none. */
+  gobOf(burrow: number) {
+    return marmots.gob(burrow);
   },
   /** Middle of the ball a blob has to meet to hit the marmot of this burrow, once it is fully out. */
   marmotAt(burrow: number): number[] {
