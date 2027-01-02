@@ -745,6 +745,7 @@ test("FlightX native pose is undoable and preserves authored edits while stoppin
   const w = world(t), definition = flightx.buildRecoveredFlightX();
   validateStoredSceneDefinition(definition); accepted(w.api.create(definition)); accepted(w.api.pause(true));
   accepted(w.api.update("flight-plane-model", { label: "My restored airplane" }));
+  accepted(w.api.attachBehavior("flight-plane", { id: "my-bank", type: "spin", speedDegrees: 0 }));
   accepted(w.api.spawn({ id: "my-flight-marker", type: "box", material: { color: "#f5f4f0" }, transform: { position: [3, 8, 2] } }));
   const authored = w.api.exportDocument();
   accepted(w.api.pilotLive("flight-plane", { thrust: 1 })); accepted(w.api.step(.5));
@@ -752,6 +753,9 @@ test("FlightX native pose is undoable and preserves authored edits while stoppin
   accepted(flightx.applyFlightxPose(w.api, true));
   assert.deepEqual(w.api.query({ ids: ["flight-plane"] })[0].position, [0, 16, 0]);
   const native = w.api.exportDocument(), model = native.entities.find(e => e.id === "flight-plane-model");
+  const controls = doc => doc.entities.find(e => e.id === "flight-plane").behaviors;
+  assert.equal(controls(native).find(b => b.id === "flight-control").speed, 10);
+  assert.deepEqual(controls(native).find(b => b.id === "my-bank"), controls(authored).find(b => b.id === "my-bank"));
   assert.deepEqual(model.transform.rotationDegrees, [0, 0, 0]);
   assert.equal(model.label, "My restored airplane");
   assert.equal(native.entities.find(e => e.id === "my-flight-marker").material.color, "#f5f4f0");
@@ -762,12 +766,31 @@ test("FlightX native pose is undoable and preserves authored edits while stoppin
   accepted(w.api.undo()); assert.deepEqual(canonical(w.api.exportDocument()), canonical(authored));
   accepted(w.api.redo()); assert.deepEqual(canonical(w.api.exportDocument()), canonical(native));
   accepted(flightx.applyFlightxPose(w.api, false));
+  assert.equal(controls(w.api.exportDocument()).find(b => b.id === "flight-control").speed, 18);
   assert.deepEqual(w.api.exportDocument().entities.find(e => e.id === "flight-plane-model").transform.rotationDegrees, [0, 0, 0]);
   assert.equal(w.api.query({ tag: "adapted-inspection-marker" }).every(e => e.visible), true);
   assert.equal(w.api.query({ ids: ["my-flight-marker"] }).length, 1);
   accepted(flightx.applyFlightxPose(w.api, true, "ballz2011"));
+  assert.equal(controls(w.api.exportDocument()).find(b => b.id === "flight-control").speed, 10);
   assert.deepEqual(w.api.exportDocument().entities.find(e => e.id === "flight-plane-model").transform.scale, [.001, .001, .001]);
   assert.deepEqual(w.api.exportDocument().entities.find(e => e.id === "flight-source-pipe").transform.scale, [.05, .05, .05]);
+});
+
+test("FlightX source poses cover the same distance at different frame rates, in both directions and at both mesh scales", t => {
+  const { api } = world(t);
+  accepted(api.create(flightx.buildRecoveredFlightX()));
+  accepted(api.pause(true));
+  for (const variant of ["atmel", "ballz2011"]) {
+    accepted(flightx.applyFlightxPose(api, true, variant));
+    for (const steps of [1, 30, 60]) {
+      for (const thrust of [1, -1]) {
+        accepted(api.pilotLive("flight-plane", { thrust }));
+        for (let i = 0; i < steps; i++) accepted(api.step(1 / steps));
+        const [x, y, z] = api.query({ ids: ["flight-plane"] })[0].position;
+        assert.ok(Math.hypot(x, y - 16, z - (thrust === 1 ? -10 : 0)) < 1e-5, JSON.stringify({ variant, steps, thrust, x, y, z }));
+      }
+    }
+  }
 });
 
 test("FlightX source pipe composition retains its exported offset, source scale ratio and non-racing status", () => {

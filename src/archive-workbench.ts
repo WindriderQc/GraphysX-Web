@@ -234,7 +234,7 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
     const visibility = (): void => { if (document.hidden) clear(); };
     window.addEventListener("keydown", key); window.addEventListener("keyup", key); window.addEventListener("blur", clear); document.addEventListener("visibilitychange", visibility);
     cleanups.push(() => { clear(); window.removeEventListener("keydown", key); window.removeEventListener("keyup", key); window.removeEventListener("blur", clear); document.removeEventListener("visibilitychange", visibility); });
-    for (const [text, code] of [["W · avancer", "KeyW"], ["S · reculer", "KeyS"], ["←", "ArrowLeft"], ["→", "ArrowRight"], ["↑", "ArrowUp"], ["↓", "ArrowDown"]]) {
+    for (const [text, code] of [["W · avancer", "KeyW"], ["S · reculer", "KeyS"], ["←", "ArrowLeft"], ["→", "ArrowRight"], ["↑", "ArrowUp"], ["↓", "ArrowDown"], ["Espace · piqué", "Space"]]) {
       const control = button(text, () => {}, code); control.style.touchAction = "none";
       control.setAttribute("aria-label", `Maintenir ${text}`);
       control.addEventListener("pointerdown", event => { event.preventDefault(); control.setPointerCapture(event.pointerId); held.add(code); pilot(); });
@@ -278,14 +278,19 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
       if (!result.ok) { note.textContent = result.error ?? "Impossible d’ouvrir la pose de vol."; return; }
       setFollow("visit"); host.api.pause(false);
     }, "flight-pose");
-    if (initialView === "atmel") startView = () => {
+    const viewport = host.renderer.domElement;
+    const previousTabIndex = viewport.getAttribute("tabindex");
+    cleanups.push(() => {
+      if (previousTabIndex === null) viewport.removeAttribute("tabindex");
+      else viewport.setAttribute("tabindex", previousTabIndex);
+    });
+    const flyAtmel = (): void => {
+      clear();
       const result = applyFlightxPose(host.api, true);
       if (!result.ok) { note.textContent = result.error ?? "Impossible d’ouvrir le vol Atmel."; return; }
       panel.open = false;
       summary.textContent = "FlightX · W/S · Flèches · R · Commandes";
       host.editor?.selectEntity(null);
-      const viewport = host.renderer.domElement;
-      const previousTabIndex = viewport.getAttribute("tabindex");
       viewport.tabIndex = -1;
       // Studio queues its toolbar focus when it selects the editor experience.
       queueMicrotask(() => {
@@ -293,13 +298,11 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
           viewport.focus({ preventScroll: true });
         }
       });
-      cleanups.push(() => {
-        if (previousTabIndex === null) viewport.removeAttribute("tabindex");
-        else viewport.setAttribute("tabindex", previousTabIndex);
-      });
       setFollow("atmel");
       host.api.pause(false);
     };
+    button("Piloter · Atmel", flyAtmel, "atmel-flight");
+    if (initialView === "atmel") startView = flyAtmel;
     const position = new Vector3(), behind = new Vector3(), ahead = new Vector3();
     cleanups.push(host.subscribeFrame(() => {
       if (!following) return;
@@ -341,7 +344,7 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
       ? "Les cinq pièces gardent les positions mesurées dans TV3D. Départ TVM cadre le plateau à sa pose d’origine."
       : "Départ dans World1Elevator1.TVM. Quai mesuré sur Level3.TVM. Le trajet et la cadence sont adaptés. Simule pour voir le plateau se déplacer.";
     else if (id === "cubz") note.textContent = "Clés et plages TVA d’origine à 30 images/s. À gauche : rotation de l’ensemble. À droite : étude d’ouverture. Géométrie et pivots adaptés ; menu acteur complet encore incomplet. Retour = même plage lue à l’envers.";
-    else if (id === "flightx") note.textContent = "W/S pour avancer ou reculer, flèches pour incliner l’avion, Espace pour piquer davantage, R pour revenir au départ. Poursuite Atmel reprend le point de vue de l’original. Les poses C++ masquent les repères. L’avion 2011 est dix fois plus petit. Airplane.tvm, ses six textures et pipe1.tvm sont à l’échelle 1/100, remontés de 16 unités. Vitesse et éclairage adaptés.";
+    else if (id === "flightx") note.textContent = "Piloter · Atmel démarre le vol d’origine en vue de poursuite. Les poses C++ et le vol Atmel utilisent 10 unités/s à l’échelle du Studio. La visite avec repères utilise 18 unités/s. Maintiens ↓ et Espace pour accentuer le piqué. R ramène l’avion au départ. La pose 2011 réduit l’avion au dixième.";
     else if (id === "racinx-physics") {
       controls.querySelector<HTMLButtonElement>('[data-archive-action="racinx-follow"]')!.disabled = !host.world.getEntityObject(RACINX_SHELL);
       note.textContent = "RacinX C++ : deux corps de masse 50, 101 enveloppes statiques, gravité et amortissement sources, positions natives. Utilise Simuler pour lâcher les deux corps et observer la piste. Les contacts et la durée sous Rapier sont adaptés.";
