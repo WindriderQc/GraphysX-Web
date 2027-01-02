@@ -61,7 +61,7 @@
     },
     {
       "title": "6. Scènes, éditeurs et fidélité visuelle",
-      "work": "Le sol de Common Room accueille les dix casse-têtes de Décale. L’hôte TV3D qui réunissait éventuellement la salle et le ciel reste à établir. Fronde rend les astres de Voie Lactée jouables dans cinq missions Web distinctes de la scène historique. Dominus propose trois tournées de livraison Web construites avec neuf modèles du port. Conserver séparément les 28 placements de catalogue et poursuivre la recherche d’une composition d’époque. Six XML StockRoom et BallZ2015 et les 36 objets actifs ouvrent dans le Studio, dont le cycle BonedGate et la composition Suzanne1 V1_0. Level1.TVM de BallZ2015 rejoint la galerie avec ses 23 groupes et ses trois textures d’origine. World1 retrouve l’assemblage exact des 528 triangles, les deux ouvertures décalées et un ascenseur dont le trajet est adapté. Les vues Départ TVM et Quai cadrent les deux extrémités. Trois maquettes Blender de Suzanne sont de nouveau accessibles. Les deux contrôleurs d’ascenseur retrouvés appartiennent à d’autres maquettes. La fabrique Gate1 est active dans la sauvegarde et la cadence de BonedGate est vérifiée dans TV3D. Retrouver l’hôte de World1 et un éventuel appel de l’animation BonedGate. Les cinq pièces de World1 ont une composition TVM fixe dans le Studio. L’atelier Scene3D retrouve la composition C++, le relief PPL et l’assemblage XML. Les axes et les formes Rapier reprennent deux commandes GfxNet. Comparer les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus indépendante du catalogue. Les 61 entrées de la grille sont éditables, dont les 28 poses du port. La bibliothèque exacte affiche 49 objets et la vue étendue 59, avec dix variantes identifiées. Douze références attendent leurs exports exacts, dont deux sans géométrie de remplacement. Les nuages des cinq compositions retrouvent leur transparence à partir des pixels StockRoom. Le premier banc BallZ2015 ajoute les deux cubes de référence, Finish, les grandes piles, les planètes aux poses de 2015 et AirplaneLP. Corridor.TVM est une étude distincte. Suzanne2 reprend les 296 sommets et les normales mesurés dans TV3D, le décalage local Z de −3,5 et l’inertie du C++. Le ciel sky.tvm et ses six groupes sont éditables seuls ou avec la salle ouverte au plafond dans Common Room. Le chargeur V1_3 de Suzanne2 lit une masse nulle pour BonedGate et l’avion. La chute et le cycle X restent des options Web.",
+      "work": "Duo reprend 18 modèles d’ObjectLibrary dans trois jeux de mémoire en solo ou à deux. Les variantes et les références absentes restent distinctes. Le sol de Common Room accueille les dix casse-têtes de Décale. L’hôte TV3D qui réunissait éventuellement la salle et le ciel reste à établir. Fronde rend les astres de Voie Lactée jouables dans cinq missions Web distinctes de la scène historique. Dominus propose trois tournées de livraison Web construites avec neuf modèles du port. Conserver séparément les 28 placements de catalogue et poursuivre la recherche d’une composition d’époque. Six XML StockRoom et BallZ2015 et les 36 objets actifs ouvrent dans le Studio, dont le cycle BonedGate et la composition Suzanne1 V1_0. Level1.TVM de BallZ2015 rejoint la galerie avec ses 23 groupes et ses trois textures d’origine. World1 retrouve l’assemblage exact des 528 triangles, les deux ouvertures décalées et un ascenseur dont le trajet est adapté. Les vues Départ TVM et Quai cadrent les deux extrémités. Trois maquettes Blender de Suzanne sont de nouveau accessibles. Les deux contrôleurs d’ascenseur retrouvés appartiennent à d’autres maquettes. La fabrique Gate1 est active dans la sauvegarde et la cadence de BonedGate est vérifiée dans TV3D. Retrouver l’hôte de World1 et un éventuel appel de l’animation BonedGate. Les cinq pièces de World1 ont une composition TVM fixe dans le Studio. L’atelier Scene3D retrouve la composition C++, le relief PPL et l’assemblage XML. Les axes et les formes Rapier reprennent deux commandes GfxNet. Comparer les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus indépendante du catalogue. Les 61 entrées de la grille sont éditables, dont les 28 poses du port. La bibliothèque exacte affiche 49 objets et la vue étendue 59, avec dix variantes identifiées. Douze références attendent leurs exports exacts, dont deux sans géométrie de remplacement. Les nuages des cinq compositions retrouvent leur transparence à partir des pixels StockRoom. Le premier banc BallZ2015 ajoute les deux cubes de référence, Finish, les grandes piles, les planètes aux poses de 2015 et AirplaneLP. Corridor.TVM est une étude distincte. Suzanne2 reprend les 296 sommets et les normales mesurés dans TV3D, le décalage local Z de −3,5 et l’inertie du C++. Le ciel sky.tvm et ses six groupes sont éditables seuls ou avec la salle ouverte au plafond dans Common Room. Le chargeur V1_3 de Suzanne2 lit une masse nulle pour BonedGate et l’avion. La chute et le cycle X restent des options Web.",
       "references": [
         "REVIVAL_AND_UX.md",
         "PROTOTYPES_REVIVAL.md",
@@ -2114,7 +2114,7 @@
         "datedFinding": "Dedicated catalog visit preserves all 61 serialized records/transforms: 47 recovered objects, 13 missing records and one unsupported binary X asset, with family/status filters and no invented proxies or village layout"
       },
       "disposition": "mapped-current",
-      "current": "Les 61 entrées originales passent dans le Studio, dont les 28 placements partagés avec le port. La lampe TVM retrouvée porte ses 1 875 sommets, 3 567 triangles et cinq matériaux. La vue Bibliothèque montre 49 objets sources. Avec variantes, MainBoard 3DS (16 135 sommets, deux textures), l’étude fountain 3DS, valve_handle.obj (572 triangles et trois cartes TGA converties sans perte) et sept placements végétaux Dominus portent à 59 les emplacements visibles. Les pivots, actions, matières, licences et chemins du XML demeurent conservés. Le Studio exporte et relit les positions du XML avec annulation et rétablissement. La visite cadre les pivots absents, indique leurs chemins et transmet les références au Studio. La duplication de Bushx1 et le seuil alpha des XMESH sont vérifiés sous TV3D.",
+      "current": "Les 61 entrées originales passent dans le Studio, dont les 28 placements partagés avec le port. La lampe TVM retrouvée porte ses 1 875 sommets, 3 567 triangles et cinq matériaux. La vue Bibliothèque montre 49 objets sources. Avec variantes, MainBoard 3DS (16 135 sommets, deux textures), l’étude fountain 3DS, valve_handle.obj (572 triangles et trois cartes TGA converties sans perte) et sept placements végétaux Dominus portent à 59 les emplacements visibles. Les pivots, actions, matières, licences et chemins du XML demeurent conservés. Le Studio exporte et relit les positions du XML avec annulation et rétablissement. La visite cadre les pivots absents, indique leurs chemins et transmet les références au Studio. La duplication de Bushx1 et le seuil alpha des XMESH sont vérifiés sous TV3D. Duo propose trois jeux de mémoire avec 18 modèles Dominus de cette grille. Le mode solo conserve les records et le duel se joue à deux sur le même écran. Les cartes et les règles sont des créations Web.",
       "remaining": "Dix fichiers exacts restent à retrouver pour douze emplacements. Bushx1_1 et Bushx1_2 sont deux copies de Bushx1. Dix ont une variante archivée identifiée. Les seuls pivots encore vides dans les deux vues sont ArcheChinois et SpaceControlTower. Retrouver les exports TVM/X exacts et une composition indépendante de la grille. Les douze entrées concernées sont valve_handle, Fontaine, ArcheChinois, SpaceControlTower, MainBoard, Bushx1, Bushx1_1, Bushx1_2, Bushx2, Bushx3, Bushx4 et green01.",
       "implementation": [
         "src/archive-dominus-scene.ts",
@@ -2126,7 +2126,9 @@
         "docs/REVIVAL_AND_UX.md",
         "src/platform-editor.ts",
         "src/studio-simple.ts",
-        "src/archive-revival-app.ts"
+        "src/archive-revival-app.ts",
+        "src/duo-scene.ts",
+        "src/duo-app.ts"
       ],
       "destinations": [
         {
@@ -2135,6 +2137,20 @@
           "entry": "Archives → Dominus → Bibliothèque",
           "file": "src/main.ts",
           "token": "id === \"dominus\""
+        },
+        {
+          "kind": "route",
+          "id": "?app=duo",
+          "entry": "Duo → Dominus",
+          "file": "src/main.ts",
+          "token": "mountDuo"
+        },
+        {
+          "kind": "game",
+          "id": "archive-duo",
+          "entry": "Jeux → Tous → Duo · Dominus",
+          "file": "src/main.ts",
+          "token": "archive-duo"
         }
       ],
       "verification": [
@@ -2142,7 +2158,9 @@
         "test/archive-revivals.test.mjs",
         "scripts/vendor-object-library-recovery.mjs",
         "scripts/fixtures/object-library-bush.csv",
-        "scripts/probe-archive-host.cs"
+        "scripts/probe-archive-host.cs",
+        "test/duo.test.mjs",
+        "scripts/smoke-duo.mjs"
       ]
     },
     {

@@ -6179,3 +6179,9 @@ Physical touchscreen acceptance remains open.
 - His newest picture stands over him in the station. A command that waits for a yes comes within the finger's reach, in full, over as many pages as it needs.
 - « Refuser » and « Autoriser une fois » take a finger kept two seconds. A hand lost for one frame, a finger let go early, or a request that expired or was settled elsewhere sends nothing. AgentX keeps the request and its button.
 - Checked end to end with an emulated hand on AgentX's real page (`stationNestorJourney.cjs`). Not tried in the headset: whether the board is at the right distance and height.
+
+## 2027-01-02 · Duo
+
+- Added a three-board memory game with solo records and local two-player turns. The 18 models are bound to exact Dominus catalog references. See REVIVAL_AND_UX for custody.
+- Played every board by clicking the real controls and replayed each after changing a caption in Studio, saving, exporting and restarting the browser. Verified import and solo record isolation. Exercised a missed pair, a turn handoff, keyboard navigation and touch at 320, 390 and 844 pixels.
+- Repeated activation of an open card is checked with Enter because the open card is deliberately aria-disabled. The Studio uses saved poses, so keep the faces apart and save two of each model. Physical touch testing remains open.
