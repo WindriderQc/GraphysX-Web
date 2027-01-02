@@ -53,7 +53,8 @@ import { createEarthMoon, moonShares, MOON_CHANGE_SECONDS } from "./earth-moon";
 import { createEarth } from "./earth";
 import { FrameMeter } from "./frame-meter";
 import { createNestorBoard } from "./nestor-board";
-import { createNestor } from "./nestor-voice";
+import { createNestor, type StationGuide } from "./nestor-voice";
+import { placeNamed, spokenWay, type SpokenWay } from "./spoken-places";
 import { earthFixedVector, earthOrientation, subsolarPoint, type SubsolarPoint } from "./sun-position";
 import { createStationModel, STATION_GPUS } from "./station-model";
 import { cadenceShort, createOrbitLiveState, gpuFor, stationLiveCatalog, parseCloudMeta, parseGpuStatus, reactorLook, unwrapCoreEnvelope, type GpuStatus } from "./station-data";
@@ -74,7 +75,7 @@ import { clockTime, archivesCard, armCard, armLoads, containerCard, convoyCard, 
 import { demoDock } from "./dock-demo";
 import { createDockModel } from "./dock-model";
 import { createDockTwin } from "./dock-twin";
-import { PLACE_SLOTS, placeRow, type Place, type PlaceId } from "./places";
+import { PLACES, PLACE_SLOTS, placeLabel, placeRow, type Place, type PlaceId } from "./places";
 import { createStationTable, type TableModelId } from "./station-table";
 
 const PROFILE = "quality" as const;
@@ -795,8 +796,14 @@ function placePanel(heading: number, head: Vector3): void {
   nestor?.face(heading, head);
   nestorBoard?.face(heading, head);
 }
+/** What Nestor may ask of the view: where the visitor is, a place by its name, a whole spoken order. */
+const guide: StationGuide = {
+  here: () => { const here = placeHere(); return { here: here ? placeLabel(here) : "vue de départ", places: PLACES.filter(placeThere).map(placeLabel) }; },
+  go: (name) => { const place = placeNamed(name); return !!place && follow(place); },
+  hear: (words) => { const way = spokenWay(words); return !!way && follow(way); },
+};
 /** Nestor, only where Core serves this page: his own page is on the same origin (nestor-voice.ts). */
-const nestor = pollCore ? createNestor() : null;
+const nestor = pollCore ? createNestor(undefined, guide) : null;
 if (nestor) rig.add(nestor.group);
 /** What he shows and what he asks, in the headset only (nestor-board.ts). */
 const nestorBoard = nestor ? createNestorBoard() : null;
@@ -848,7 +855,7 @@ const panelHead = new Vector3();
 // 23 Dec: « Poste » and « Station » felt like the same thing: one « Station » button (the seat
 // stays the starting view, and « Retour » walks back to it); its place goes to « Aide », the gestures.
 type PlaceSlot = `place:${number}`;
-type NavButton = { id: "back" | "station" | "earth" | "house" | "help" | "nestor" | "upright" | PlaceSlot; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean; glow: MeshBasicMaterial; pressedUntil: number; near: number; paint(label: string, role?: Place["role"]): void };
+type NavButton = { id: "back" | "station" | "earth" | "house" | "help" | "nestor" | "hermes" | "upright" | PlaceSlot; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean; glow: MeshBasicMaterial; pressedUntil: number; near: number; paint(label: string, role?: Place["role"]): void };
 // 24 Dec: "no feedback at all when we touch or come near" (the halo behind the buttons did not show).
 // Now a lit frame drawn over the button (never hidden by the panel), the button swelling toward
 // the finger, and a ring under the fingertip on the panel that tightens as the finger comes in.
@@ -865,7 +872,7 @@ const navButtons: NavButton[] = ([
   ["back", "← Retour"], ["station", "Station"], ["earth", "Terre"], ["house", "Maison"], ["help", "Aide"],
   ...Array.from({ length: PLACE_SLOTS }, (_, slot): [PlaceSlot, string] => [`place:${slot}`, ""]),
   // Under them, alone: it opens the microphone, and no finger on its way elsewhere should meet it.
-  ...(nestor ? [["nestor", "Nestor"]] : []),
+  ...(nestor ? [["nestor", "Nestor"], ["hermes", "Vers Hermes"]] : []),
   ["upright", "Redresser"],
 ] as [NavButton["id"], string][]).map(([id, label], index) => {
   const canvas = document.createElement("canvas");
@@ -900,7 +907,8 @@ const navButtons: NavButton[] = ([
   const mesh = new Mesh(new PlaneGeometry(0.088, 0.036), material);
   mesh.name = `Station.NavButton:${id}`;
   const ofPlaces = index >= FIXED_BUTTONS;
-  if (id === "nestor" || id === "upright") mesh.position.set(id === "nestor" ? -0.235 : -0.235 + 5 * 0.094, -0.24, 0.002);
+  const under = id === "nestor" ? 0 : id === "hermes" ? 2 : id === "upright" ? 5 : null;
+  if (under !== null) mesh.position.set(-0.235 + under * 0.094, -0.24, 0.002);
   else mesh.position.set(-0.235 + (ofPlaces ? index - FIXED_BUTTONS : index) * 0.094, ofPlaces ? -0.186 : -0.14, 0.002);
   panel.add(mesh);
   // 23 Dec: "a feedback when the finger reaches the button": a halo behind it that brightens as the
@@ -1018,6 +1026,22 @@ function goToPlace(id: PlaceId): boolean {
   if (id === "iss") { refreshNavTargets(); return !!navInputs.issCentre && nav.focusIss(rig.position, navInputs.issCentre) && openIssCard("api"); }
   return approachMachine(id);
 }
+/** A place from anywhere: a button offers only what is near, words name all of them. */
+function goAnywhere(id: PlaceId): boolean {
+  const anchor = nav.focus() === "station" ? null : station.anchorOf(id);
+  if (!anchor || STATION_GPUS[id] === undefined) return goToPlace(id);
+  const face = new Vector3(0, 1, 0).transformDirection(anchor.matrixWorld);
+  return approach(anchor.getWorldPosition(new Vector3()), 0.8 * anchor.getWorldScale(new Vector3()).x, `module:${id}`, face, true);
+}
+/** An order given by voice: known is enough to have been heard, even when the eye is there already. */
+function follow(way: SpokenWay): boolean {
+  if (way !== "back" && way !== "upright" && !placeThere(way)) return false;
+  if (way === "back") nestor?.note(nav.back() ? "Vue précédente" : "Pas de vue avant celle-ci");
+  else if (way === "upright") { straighten(); nestor?.note("Vue droite"); }
+  else nestor?.note(goAnywhere(way) || placeHere() === way ? placeLabel(way) : `${placeLabel(way)} : pas tout de suite`);
+  refreshNavButtons();
+  return true;
+}
 let places: Place[] = [];
 const placeThere = (id: PlaceId) => id !== "iss" || !!navInputs.issCentre;
 function refreshNavButtons(): void {
@@ -1036,6 +1060,10 @@ function refreshNavButtons(): void {
     if (button.id === "nestor") {
       const open = !["off", "failed"].includes(nestor?.view().mood ?? "off");
       button.paint(open ? "Pause Nestor" : "Nestor", open ? "here" : undefined);
+      continue;
+    }
+    if (button.id === "hermes") {
+      button.enabled = button.mesh.visible = nestor?.canUseHermes() === true; // There only while he speaks with another engine.
       continue;
     }
     if (button.id === "upright") {
@@ -1061,6 +1089,7 @@ function pressNavButton(id: NavButton["id"] | "home"): boolean {
   // 1 January 2027: "my house, my house… where am I?": straight to it, from anywhere.
   if (id === "house") return focusHome();
   if (id === "nestor") { nestor?.toggle(); return !!nestor; }
+  if (id === "hermes") return nestor?.useHermes() === true;
   if (id === "upright") return straighten();
   if (id === "help") {
     if (screen.shown() === "help") closeSatellite(); else openHelp("api");
@@ -2114,10 +2143,18 @@ if (nestor) {
   talk.id = "station-nestor";
   talk.addEventListener("click", () => nestor.toggle());
   enterButton.after(talk);
+  const hermes = document.createElement("button");
+  hermes.type = "button";
+  hermes.id = "station-hermes";
+  hermes.hidden = true;
+  hermes.textContent = "Passer à Hermes : CloudX y répond (nouvelle conversation)";
+  hermes.addEventListener("click", () => nestor.useHermes());
+  talk.after(hermes);
   const say = () => {
     const { mood, words, detail } = nestor.view();
     const text = mood === "off" ? "Parler à Nestor" : mood === "failed" ? `${words}. ${detail} Réessayer` : nestor.voice()?.approval?.()?.answered === false ? "Nestor attend ton accord : réponds dans le casque" : `${words} · fermer le micro`;
     if (talk.textContent !== text) talk.textContent = text;
+    hermes.hidden = !nestor.canUseHermes();
   };
   say();
   window.setInterval(say, 250);

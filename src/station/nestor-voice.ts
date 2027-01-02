@@ -25,7 +25,10 @@ export type VoiceApproval = { id: string; title: string; reason: string; command
 export type VoicePicture = { key: string; title: string; url: string; words: string };
 export type VoiceBridge = { version: number; read(): VoiceReading; start(): boolean; pause(): boolean;
   /** Missing on a Core that does not offer them yet. */
-  approval?(): VoiceApproval | null; answer?(id: string, choice: string): boolean; picture?(): VoicePicture | null };
+  approval?(): VoiceApproval | null; answer?(id: string, choice: string): boolean; picture?(): VoicePicture | null;
+  steer?(guide: StationGuide | null): void; canUseHermes?(): boolean; useHermes?(): boolean };
+/** What the station lends him: where the visitor is, and how to take them elsewhere, by name or by a whole spoken order. */
+export type StationGuide = { here(): { here: string; places: string[] }; go(name: string): boolean; hear(words: string): boolean };
 
 export type NestorMood = "off" | "coming" | "asleep" | "listening" | "hearing" | "thinking" | "speaking" | "failed";
 export type NestorView = { mood: NestorMood; words: string; detail: string; level: number };
@@ -82,6 +85,12 @@ export type Nestor = {
   view(): NestorView;
   /** His page's bridge, once it is there. */
   voice(): VoiceBridge | null;
+  /** A few words in place of his own for a moment: what an order just did. */
+  note(words: string): void;
+  /** His conversation is with another engine, and Hermes is there: speaking to CloudX needs it. */
+  canUseHermes(): boolean;
+  /** A new conversation with Hermes; if he was listening, or had failed, he listens again. */
+  useHermes(): boolean;
   /** Before the eyes, whichever way the chair faces (rig frame). */
   face(heading: number, head: { x: number; z: number }): void;
   tick(seconds: number): void;
@@ -90,7 +99,10 @@ export type Nestor = {
 /** What went wrong is read whole in the headset: there is no other screen there to read it on. */
 const DETAIL_LINES = 8, DETAIL_FONT = "400 28px system-ui, sans-serif", PLATE_HEIGHT = 352;
 
-export function createNestor(open: () => ReturnType<typeof openNestorPage> = () => openNestorPage(document)): Nestor {
+/** How long the words of an order stay, in seconds. */
+const NOTE_SECONDS = 3;
+
+export function createNestor(open: () => ReturnType<typeof openNestorPage> = () => openNestorPage(document), guide: StationGuide | null = null): Nestor {
   const group = new Group();
   group.name = "Station.Nestor";
   group.visible = false;
@@ -114,6 +126,7 @@ export function createNestor(open: () => ReturnType<typeof openNestorPage> = () 
   let page: ReturnType<typeof openNestorPage> | null = null;
   let now: NestorView = { mood: "off", words: "Micro fermé", detail: "", level: 0 };
   let painted = "", closedFor = GOODBYE_SECONDS, turned = 0, level = 0;
+  let noted = { words: "", left: 0 };
   /** What was asked while his page was still coming. */
   let wanted = false;
 
@@ -152,6 +165,7 @@ export function createNestor(open: () => ReturnType<typeof openNestorPage> = () 
     void opening.bridge.then((found) => {
       if (page !== opening) return;
       bridge = found;
+      if (guide) found?.steer?.(guide);
       if (!found) { page = null; opening.remove(); }
       if (!wanted) return;
       wanted = false;
@@ -171,6 +185,14 @@ export function createNestor(open: () => ReturnType<typeof openNestorPage> = () 
     pause() { wanted = false; if (bridge?.read().active) bridge.pause(); },
     view: () => now,
     voice: () => bridge,
+    note(words) { noted = { words, left: NOTE_SECONDS }; },
+    canUseHermes: () => bridge?.canUseHermes?.() === true,
+    useHermes() {
+      const reading = bridge?.read();
+      if (!bridge?.useHermes?.()) return false;
+      if (reading?.active || reading?.state === "error") bridge.start();
+      return true;
+    },
     face(heading, head) {
       // A little left of straight ahead, just over the horizon: the table and the panel keep their places.
       const x = -0.38, z = -0.86;
@@ -178,7 +200,11 @@ export function createNestor(open: () => ReturnType<typeof openNestorPage> = () 
       group.rotation.set(0, Math.atan2(head.x - group.position.x, head.z - group.position.z), 0);
     },
     tick(seconds) {
-      if (bridge && !wanted) show(nestorView(bridge.read(), bridge.approval?.()?.answered === false));
+      noted.left = Math.max(0, noted.left - seconds);
+      if (bridge && !wanted) {
+        const view = nestorView(bridge.read(), bridge.approval?.()?.answered === false);
+        show(noted.left && view.mood !== "failed" && view.mood !== "off" ? { ...view, words: noted.words } : view);
+      }
       closedFor = now.mood === "off" ? closedFor + seconds : 0;
       group.visible = closedFor < GOODBYE_SECONDS;
       if (!group.visible) return;
