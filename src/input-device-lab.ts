@@ -20,6 +20,7 @@ export type DeviceLabState = {
   robotCommand: RobotCommand;
   pin: number;
   pinOn: boolean;
+  sonarAngle: number;
   sonarDistanceCm: number;
   radar: Array<{ angle: number; radius: number; pass: "forward" | "reverse" }>;
   io: boolean[];
@@ -38,6 +39,8 @@ export const DEVICE_PROFILES: ReadonlyArray<{ id: DeviceProfileId; label: string
 ];
 
 const clampByte = (value: number): number => Math.max(0, Math.min(255, Math.round(value)));
+// PhysXRobot.ino names A5. The simulated Uno maps A5 to digital pin 19.
+const UNO_A5 = 19;
 const hex = (bytes: number[]): string => bytes.map((value) => clampByte(value).toString(16).padStart(2, "0").toUpperCase()).join(" ");
 const asciiHex = (value: string): string => hex(Array.from(value, (character) => character.charCodeAt(0)));
 
@@ -50,8 +53,9 @@ export class InputDeviceLab {
     baud: 9600,
     armed: false,
     robotCommand: 2,
-    pin: 8,
+    pin: UNO_A5,
     pinOn: false,
+    sonarAngle: 90,
     sonarDistanceCm: 64,
     radar: [],
     io: Array.from({ length: 8 }, () => false),
@@ -86,6 +90,12 @@ export class InputDeviceLab {
     if (!DEVICE_PROFILES.some((candidate) => candidate.id === profile)) return;
     this.setArmed(false);
     this.state.meArm.started = false;
+    if (profile !== this.state.profile) {
+      this.state.pinOn = false;
+      this.state.sonarAngle = 90;
+      this.state.radar = [];
+    }
+    this.state.pin = profile === "physx-robot" ? UNO_A5 : 8;
     this.state.profile = profile;
     this.info(`${DEVICE_PROFILES.find((candidate) => candidate.id === profile)?.label ?? profile} selected · 9600 baud simulation`);
   }
@@ -103,14 +113,25 @@ export class InputDeviceLab {
       return false;
     }
     this.state.robotCommand = command;
-    this.transact(this.robotFrame(command, 0, 0), `robot command ${command}`, command === 2 ? "STOP-Ok" : `${command}-Ok`);
+    const response = this.state.profile === "physx-robot" ? "-Ok" : command === 2 ? "STOP-Ok" : `${command}-Ok`;
+    this.transact(this.robotFrame(command, 0, 0), `robot command ${command}`, response);
     return true;
   }
 
   setPin(on: boolean): void {
     if (!this.robotProfile()) { this.block("Pin command unavailable for this profile"); return; }
     this.state.pinOn = on;
-    this.transact(this.robotFrame(127, this.state.pin, on ? 1 : 0), `pin ${this.state.pin} ${on ? "ON" : "OFF"}`, "-Ok");
+    const physx = this.state.profile === "physx-robot";
+    const value = on ? (physx ? 255 : 1) : 0;
+    this.transact(this.robotFrame(127, this.state.pin, value), `pin ${this.state.pin} ${on ? "ON" : "OFF"}`, physx && on ? "TEST pin Set-Ok" : "-Ok");
+  }
+
+  setSonarAngle(angle: number): boolean {
+    if (this.state.profile !== "physx-robot" || !Number.isInteger(angle) || angle < 0 || angle > 180) return false;
+    if (!this.state.armed) return this.block("Sonar servo requires ARM");
+    this.state.sonarAngle = angle;
+    this.transact(this.robotFrame(127, 11, angle), `sonar ${angle}°`, "Sonic Sensor Servo Set-Ok");
+    return true;
   }
 
   identify(): void {
@@ -144,6 +165,7 @@ export class InputDeviceLab {
       return { angle, radius: this.radarRadius(angle, 1), pass: "reverse" as const };
     });
     this.state.radar = [...forward, ...reverse];
+    this.state.sonarAngle = 90;
     const response = `${this.state.radar.map((point) => `${point.angle}:${point.radius};`).join("")}-Ok`;
     this.transact(this.robotFrame(130, 0, 0), "sonar sweep · 182 source points", response);
   }

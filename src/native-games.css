@@ -43,3 +43,31 @@
   .gx-ng-header:has([data-ng-intro]:not([hidden])){gap:4px}
   .gx-ng-header:has([data-ng-intro]:not([hidden])) button{padding:5px;font-size:11px}
 }
+.gx-ng-math-live {
+  position:absolute;
+  left:14px;
+  bottom:14px;
+  z-index:6;
+  width:min(300px,calc(100% - 28px));
+  max-height:45dvh;
+  overflow:auto;
+  box-sizing:border-box;
+  padding:0 14px;
+  background:#102b3af5;
+  color:#e6f2ee;
+  border:1px solid #486b73;
+  border-radius:14px;
+  font:14px/1.4 var(--gx-font);
+  pointer-events:auto;
+}
+.gx-ng-math-live summary { cursor:pointer; padding:12px 0; font-weight:650; }
+.gx-ng-math-live label { display:grid; grid-template-columns:1fr 1.4fr 4em; align-items:center; gap:8px; min-height:44px; }
+.gx-ng-math-live input { min-width:0; width:100%; accent-color:#8bdcc4; }
+.gx-ng-math-live output { text-align:right; font-variant-numeric:tabular-nums; }
+.gx-bz-source-hud button[aria-pressed="true"] { background:#a8dfce; color:#12333a; }
+@media(max-width:739px) {
+  .gx-native-games:has([data-ng-math]:not([hidden])) .gx-ng-playbar { top:114px; bottom:auto; }
+}
+@media(max-height:490px) {
+  .gx-ng-math-live { max-height:55dvh; }
+}
