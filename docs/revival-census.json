@@ -12,7 +12,7 @@
   "backlog": [
     {
       "title": "1. CubZ et lignée CubX",
-      "work": "Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. CubZ est resté une maquette avec des touches sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Les seize animations CubX et les 36 caractères sont disponibles dans l’atelier. Rechercher un hôte pour les sept études Rot et l’ouverture isolée. L’horloge locale fonctionne et les horaires agissent sur les voyants simulés. La liaison matérielle reste à établir. Le clic SYSTEM déclenche les trois émetteurs et le bloc-notes rejoint l’accueil Atmel. Les trois axes de la rotation d’attente suivent le code C++. L’économiseur retrouve la vue fixe à 5° du moteur TV3D et propose aussi la balade Web.",
+      "work": "Chercher les 32 TVM internes et BtnExit.tvm, leurs pivots et leurs éventuels liens de clic. La version Web a déjà 32 touches montées sur les panneaux et une sortie partagée. CubZ est resté une maquette avec des touches sans action. Garder les raccourcis Web identifiés comme tels et porter les actions d’origine quand un lien est établi. Les seize animations CubX et les 36 caractères sont disponibles dans l’atelier. Rechercher un hôte pour les sept études Rot et l’ouverture isolée. L’horloge locale fonctionne et les horaires agissent sur les voyants simulés. La liaison matérielle reste à établir. Le clic SYSTEM déclenche les trois émetteurs et le bloc-notes rejoint l’accueil Atmel. Les trois axes de la rotation d’attente suivent le code C++. L’économiseur retrouve la vue fixe à 5° du moteur TV3D et propose aussi la balade Web. L’accueil complet reprend la journée de 43,2 secondes et la surface d’eau. Comparer les transitions du ciel, l’orbite solaire et les réflexions au rendu TV3D.",
       "references": [
         "CUBZ_BUTTONS.md",
         "CUBX_ATMEL.md"
@@ -733,15 +733,16 @@
         "datedFinding": "CubX/Earth/clock/domotic composition has a browser preview; the older 16-TVA CubXActor family now has a separate exact-geometry/timing inspector with all eight click meshes and the broken eighth actor slot preserved"
       },
       "disposition": "mapped-current",
-      "current": "L’accueil Atmel reprend l’horloge, les horaires et les voyants simulés. Un transfert Web prépare les deux horaires pour la carte RTC virtuelle. L’atelier permet de parcourir les 16 animations et de composer du texte avec les 36 caractères. Le Studio reçoit une animation, une pose ou le texte seul. SYSTEM lance Explosion1.TVP au soleil et le bouton en marbre ajoute les plaques dans l’accueil. La rotation d’attente suit les trois axes du constructeur. Le soleil de CubX ouvre le biplan dans le Studio avec la caméra de poursuite Atmel.",
-      "remaining": "Retrouver les appels des huit études et de WriteString dans un hôte. Confirmer le transport des programmes et la réception sur carte.",
+      "current": "L’accueil Atmel reprend l’horloge, les horaires et les voyants simulés. Un transfert Web prépare les deux horaires pour la carte RTC virtuelle. L’atelier permet de parcourir les 16 animations et de composer du texte avec les 36 caractères. Le Studio reçoit une animation, une pose ou le texte seul. SYSTEM lance Explosion1.TVP au soleil et le bouton en marbre ajoute les plaques dans l’accueil. La rotation d’attente suit les trois axes du constructeur. Le soleil de CubX ouvre le biplan dans le Studio avec la caméra de poursuite Atmel. L’accueil complet retrouve Clear Night, Lost Valley et le cycle de 43,2 secondes. L’eau occupe le terrain à Y=2,55 avec les reflets et la réfraction. Le Studio conserve la phase au transfert.",
+      "remaining": "Retrouver les appels des huit études et de WriteString dans un hôte. Confirmer le transport des programmes et la réception sur carte. Comparer le mélange des deux ciels, l’orbite solaire et les reflets de CubX avec TV3D.",
       "implementation": [
         "src/cubx-atmel-scene.ts",
         "src/cubx-workshop-scene.ts",
         "src/cubx-workshop-app.ts",
         "src/content/cubx-font.json",
         "src/cubx-atmel-app.ts",
-        "src/notes-block.ts"
+        "src/notes-block.ts",
+        "src/atmel-atmosphere.ts"
       ],
       "destinations": [
         {
@@ -809,7 +810,7 @@
         "datedFinding": "Decoded pipe1 and archive airplane are playable with source-derived roll/pitch/thrust/airbrake/reset controls, HUD, and a verified 14-gate recovery route. Intended scope is now known—free flight, gates, timed loop and laps/race—but only the current recovery run is implemented and exact authored layouts remain unproven"
       },
       "disposition": "mapped-current",
-      "current": "FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas. Pipe Loop restitue les 14 portes du prototype Web. Le soleil de CubX et Piloter · Atmel ouvrent le biplan dans le Studio avec la caméra de poursuite Atmel. Les deux poses C++ et le vol Atmel appliquent les 10 unités/s déduites de MoveRelative et de l’échelle 1/100. La visite guidée conserve 18 unités/s. Le piqué accentué est disponible au toucher. À la vitesse 1000, TV3D rejoint le nouvel offset dès le premier appel sur les seize poses observées. Deux courses Web font survoler les tremplins de terrain.dbo et les crêtes de RecTrack5.dds avec 10 et 13 portes. Les parcours sont éditables et rejouables depuis le Studio.",
+      "current": "FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas. Pipe Loop restitue les 14 portes du prototype Web. Le soleil de CubX et Piloter · Atmel ouvrent le biplan dans le Studio avec la caméra de poursuite Atmel. Les deux poses C++ et le vol Atmel appliquent les 10 unités/s déduites de MoveRelative et de l’échelle 1/100. La visite guidée conserve 18 unités/s. Le piqué accentué est disponible au toucher. À la vitesse 1000, TV3D rejoint le nouvel offset dès le premier appel sur les seize poses observées. Deux courses Web font survoler les tremplins de terrain.dbo et les crêtes de RecTrack5.dds avec 10 et 13 portes. Les parcours sont éditables et rejouables depuis le Studio. Le vol Atmel reprend la phase du ciel de CubX et poursuit le cycle de 43,2 secondes.",
       "remaining": "Tracés C++ non attestés, pilotage et réception humaine des modes. Le cadrage mobile éloigne la caméra le long du même axe. Mesurer directement le déplacement du maillage TV3D aux deux échelles sur un appareil Direct3D 9 fonctionnel.",
       "implementation": [
         "src/flightx-app.ts",
@@ -819,7 +820,8 @@
         "src/archive-workbench.ts",
         "src/cubx-atmel-app.ts",
         "src/flightx-landscapes.ts",
-        "src/flightx-records.ts"
+        "src/flightx-records.ts",
+        "src/atmel-atmosphere.ts"
       ],
       "destinations": [
         {

@@ -14,6 +14,12 @@ chase camera. **Vue de visite** frees the camera for editing. W/S, arrows,
 Space and R use the existing source pilot controls. On touch, hold **↓** and
 **Espace · piqué** together for the stronger downward pitch.
 
+The Atmel pose uses the [CubX atmosphere](CUBX_ATMEL.md#ciel-et-eau-de-laccueil).
+A launch from CubX carries the current phase into the 43.2-second cycle.
+Direct launch starts at midnight. `Area.cpp` updates the sky in FLIGHTX_MODE
+and comments out the water draw. The Atmel pose hides the Web ground and
+guide rings. The 2011 pose and guided visit retain their inspection lighting.
+
 Atmel `Area.cpp` lines 162–174 and 249–254 link `pSoleil` to `FLIGHTX_MODE`.
 The SDK's `CTVCamera.h` identifies the end position and aim as mesh-relative.
 The source offset (0,250,−800) becomes (0,2.5,8) with the world scale and Z

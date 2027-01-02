@@ -12,12 +12,42 @@ four source-font time displays, with undo/redo through ordinary world commands. 
 indicators are local previews. **Emporter cette scène dans le Studio** freezes the visible
 pose, keeping hidden source actors and user edits for normal save, reopen and JSON export.
 
+## Ciel et eau de l’accueil
+
+Dans **L’accueil complet**, **Minuit** et **Midi** figent la scène pour
+comparer les deux ciels. **Cycle · 43,2 s** reprend l’animation et
+**Figer le ciel** la suspend. Le cycle utilise le temps de simulation.
+Les chiffres de l’horloge locale et les horaires Atmel restent indépendants.
+Avec la préférence de mouvement réduit, le cycle démarre sur demande.
+
+Dans `AtmelCubx/AtmelCubx`, `Global.cpp` active le chargement et le rendu
+de l’atmosphère. `Clock.h` définit 86 400 000 ms par journée. `Clock.cpp`
+part de zéro et multiplie le temps écoulé par 2 000. Une journée dure donc
+43,2 secondes, avec midi à 21,6 s. `Atmosphere.cpp` dessine Clear Night puis
+Lost Valley, avec une opacité de jour plafonnée à 1. Le soleil suit un
+cercle de rayon 1 000 décalé de 200 en hauteur. La scène Web utilise les
+[faces déjà vérifiées](SELECTORS_REVIVAL.md), le soleil original et le
+cycle du Studio. Le moteur Web change de ciel près de l’horizon et fait
+varier la luminosité en continu. Le mélange des textures, la direction
+du soleil et la lumière de remplissage restent des adaptations.
+
+`Area.cpp` appelle les passes de réflexion et de réfraction puis le rendu
+de l’eau dans CUBX_MODE. `CLWater` dans `Atmosphere.cpp` place la surface
+à Y=85, sur ±2 048 en X et Z. Avec l’échelle 0,03 de CubX, la hauteur
+est 2,55 et le côté 122,88. Le profil d’eau du Garage réutilise le DUDV
+du même DDS, avec 16 répétitions par axe et une vitesse de 0,5. Le mélange
+optique, la coupure des reflets et la résolution sont adaptés. L’eau
+fait partie du groupe de l’accueil. Le Studio conserve la surface et
+transfère la phase du ciel au moment de la copie.
+
 ## Du soleil à FlightX
 
 Dans **L’accueil complet**, clique sur le soleil ou sur **Soleil · FlightX** pour piloter le biplan
 dans le Studio. Le branchement `pSoleil → FLIGHTX_MODE` vient d’`Area.cpp`.
 Le vol démarre avec la [caméra de poursuite Atmel](FLIGHTX_REVIVAL.md)
-et les repères de visite masqués. Les entraînements restent accessibles
+et les repères de visite masqués. Le ciel reprend la phase de CubX.
+Dans FLIGHTX_MODE, `Area.cpp` actualise l’atmosphère et commente
+l’appel à l’eau. Les entraînements restent accessibles
 depuis **Archives → FlightX**.
 
 ## SYSTEM et bloc-notes
