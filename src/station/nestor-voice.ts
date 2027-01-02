@@ -87,6 +87,9 @@ export type Nestor = {
   tick(seconds: number): void;
 };
 
+/** What went wrong is read whole in the headset: there is no other screen there to read it on. */
+const DETAIL_LINES = 8, DETAIL_FONT = "400 28px system-ui, sans-serif", PLATE_HEIGHT = 352;
+
 export function createNestor(open: () => ReturnType<typeof openNestorPage> = () => openNestorPage(document)): Nestor {
   const group = new Group();
   group.name = "Station.Nestor";
@@ -100,11 +103,11 @@ export function createNestor(open: () => ReturnType<typeof openNestorPage> = () 
   const runner = new Mesh(new TorusGeometry(0.044, 0.003, 8, 24, Math.PI / 2), new MeshBasicMaterial({ ...look }));
   const canvas = document.createElement("canvas");
   canvas.width = 640;
-  canvas.height = 160;
+  canvas.height = PLATE_HEIGHT;
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  const plate = new Mesh(new PlaneGeometry(0.24, 0.06), new MeshBasicMaterial({ map: texture, ...look }));
-  plate.position.set(0, -0.085, 0);
+  const plate = new Mesh(new PlaneGeometry(0.24, 0.24 * PLATE_HEIGHT / 640), new MeshBasicMaterial({ map: texture, ...look }));
+  plate.position.set(0, -0.055 - 0.12 * PLATE_HEIGHT / 640, 0); // Hung from its top: a long message grows downward.
   [halo, ball, runner, plate].forEach((mesh, index) => { mesh.renderOrder = 30 + index; group.add(mesh); });
 
   let bridge: VoiceBridge | null = null;
@@ -117,20 +120,22 @@ export function createNestor(open: () => ReturnType<typeof openNestorPage> = () 
   function paint(view: NestorView): void {
     const context = canvas.getContext("2d");
     if (!context) return;
-    context.clearRect(0, 0, 640, 160);
+    context.clearRect(0, 0, 640, PLATE_HEIGHT);
+    context.font = DETAIL_FONT;
+    const lines = view.detail ? fitLines((text) => context.measureText(text).width, view.detail, 600, DETAIL_LINES) : [];
     context.fillStyle = "rgba(6, 12, 26, 0.86)";
     context.beginPath();
-    context.roundRect(4, 4, 632, view.detail ? 152 : 92, 36);
+    context.roundRect(4, 4, 632, lines.length ? 88 + lines.length * 32 : 92, 36);
     context.fill();
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.fillStyle = "#f2f6ff";
     context.font = "600 46px system-ui, sans-serif";
     context.fillText(view.words, 320, 52, 600);
-    if (view.detail) {
+    if (lines.length) {
       context.fillStyle = "#c9d3ee";
-      context.font = "400 28px system-ui, sans-serif";
-      fitLines((text) => context.measureText(text).width, view.detail, 600, 2).forEach((line, index) => context.fillText(line, 320, 98 + index * 32));
+      context.font = DETAIL_FONT;
+      lines.forEach((line, index) => context.fillText(line, 320, 98 + index * 32));
     }
     texture.needsUpdate = true;
   }
