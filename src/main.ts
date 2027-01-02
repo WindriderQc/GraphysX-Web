@@ -2,6 +2,7 @@ import { mountImpact } from "./impact-app";
 import "./impact.css";
 import { mountHarbor } from "./harbor-app";
 import "./harbor.css";
+import { mountRebond } from "./rebond-app";
 import { mountDuo } from "./duo-app";
 import { mountDecale } from "./decale-app";
 import { mountOrbitalShot } from "./orbital-shot-app";
@@ -601,7 +602,7 @@ if (appParam === "quest3") {
     let returnFromApplicationStudio = false;
     let sceneBrowser: SceneBrowser | null = null;
     const openApplication = (id: string, initialProfile?: string): boolean => {
-      if (id !== "make-ten" && id !== "ev3-lab" && id !== "llmx" && id !== "diskx" && id !== "ecosystem" && id !== "netx" && id !== "island" && id !== "creation" && id !== "dna" && id !== "cubx" && id !== "impreza" && id !== "flightx" && id !== "maison" && id !== "playground" && id !== "dominus" && id !== "tracks" && id !== "ring-field" && id !== "xml-worlds" && id !== "ballz18" && id !== "impact" && id !== "harbor" && id !== "fronde" && id !== "decale" && id !== "duo" && id !== "zombiekiller" && id !== "sky-selector" && id !== "car-selector" && id !== "blender-level1" && id !== "spline-flight" && id !== "gate-studies" && id !== "device-lab" && id !== "native-particles" && id !== "native-games") return false;
+      if (id !== "make-ten" && id !== "ev3-lab" && id !== "llmx" && id !== "diskx" && id !== "ecosystem" && id !== "netx" && id !== "island" && id !== "creation" && id !== "dna" && id !== "cubx" && id !== "impreza" && id !== "flightx" && id !== "maison" && id !== "playground" && id !== "dominus" && id !== "tracks" && id !== "ring-field" && id !== "xml-worlds" && id !== "ballz18" && id !== "impact" && id !== "harbor" && id !== "fronde" && id !== "decale" && id !== "rebond" && id !== "duo" && id !== "zombiekiller" && id !== "sky-selector" && id !== "car-selector" && id !== "blender-level1" && id !== "spline-flight" && id !== "gate-studies" && id !== "device-lab" && id !== "native-particles" && id !== "native-games") return false;
       if (applicationOpen) return true;
       applicationOpen = true;
       requestShowroomInteraction(false);
@@ -737,7 +738,7 @@ if (appParam === "quest3") {
         }).catch((error: unknown) => showStartupError(root, error));
         return true;
       }
-      if (id === "impact" || id === "harbor" || id === "fronde" || id === "decale" || id === "duo") {
+      if (id === "impact" || id === "harbor" || id === "fronde" || id === "decale" || id === "rebond" || id === "duo") {
         showroomEnvironment?.(); showroomEnvironment = null;
         const destination = new URL(import.meta.env.BASE_URL, location.href); destination.searchParams.set("app", id);
         const table = new URLSearchParams(location.search).get("table");
@@ -755,7 +756,7 @@ if (appParam === "quest3") {
         if (explicitStore) destination.searchParams.set("store", explicitStore);
         history.replaceState(null, "", destination.pathname + destination.search);
         try {
-          const mount = id === "duo" ? mountDuo : id === "decale" ? mountDecale : id === "fronde" ? mountOrbitalShot : id === "impact" ? mountImpact : mountHarbor;
+          const mount = id === "rebond" ? mountRebond : id === "duo" ? mountDuo : id === "decale" ? mountDecale : id === "fronde" ? mountOrbitalShot : id === "impact" ? mountImpact : mountHarbor;
           appSurface = mount(root, host, () => {
             appSurface?.dispose(); appSurface = null; applicationOpen = false; window.location.assign(import.meta.env.BASE_URL);
           }, () => {
@@ -1285,6 +1286,7 @@ if (appParam === "quest3") {
         }
         const composed = [
           { id: "archive-native-games", label: "Petits jeux · les versions d’origine", meta: "9 profils C++/C#/Unity · objectifs, HUD et caméras · accès au Studio", play: (): Promise<void> => { openApplication("native-games"); return Promise.resolve(); } },
+          { id: "archive-rebond", label: "Rebond · Unity Arena", meta: "Palet · solo ou à deux · Studio", play: (): Promise<void> => { openApplication("rebond"); return Promise.resolve(); } },
           { id: "archive-duo", label: "Duo · Dominus", meta: "Jeu de mémoire · solo ou à deux · Studio", play: (): Promise<void> => { openApplication("duo"); return Promise.resolve(); } },
           { id: "archive-decale", label: "Décale · Common Room", meta: "10 casse-têtes · records · Studio", play: (): Promise<void> => { openApplication("decale"); return Promise.resolve(); } },
           { id: "archive-fronde", label: "Fronde · Voie Lactée", meta: "5 missions orbitales · records · Studio", play: (): Promise<void> => { openApplication("fronde"); return Promise.resolve(); } },
@@ -1671,6 +1673,7 @@ if (appParam === "quest3") {
               { app: "device-lab", id: "archive-device-lab", label: "Laboratoire · entrées et appareils", openLabel: "Explorer les commandes", summary: "Rejoue un échange série dans les deux scènes Unity ou essaie les huit alarmes Atmel. Six profils simulés et un banc 3D à conserver dans le Studio.", meta: "PhysX Robot · BallZ18 · Scene3D · MeArm · AtmelCubx · simulation" },
               { app: "native-games", id: "archive-native-games", label: "Petits jeux · règles et caméras d’origine", openLabel: "Rejouer les sources", summary: "Retrouve les versions C++, C# et Unity : objectifs, compteurs, caméras et formules. Compare les comportements attestés, puis garde ta scène dans le Studio.", meta: "9 profils sources · règles et caméra sauvegardées · adaptations signalées" },
               { app: "native-particles", id: "archive-native-particles", label: "Effets TV3D · la bibliothèque retrouvée", openLabel: "Explorer les effets", summary: "Explosions, traces et animation des émetteurs : compare les sources et les reconstructions, puis conserve tes effets dans le Studio.", meta: "34 variantes · 64 émetteurs · 14 images d’origine · 3 reconstructions explicites" },
+              { app: "rebond", id: "archive-rebond", label: "Rebond · Unity Arena", openLabel: "Jouer à Rebond", summary: "Défends ta ligne et dévie le palet autour du pilier. Marque cinq buts contre la machine ou un ami sur le même écran.", meta: "Octogone Unity · jeu Web · Studio" },
               { app: "duo", id: "archive-duo", label: "Duo · Dominus", openLabel: "Jouer à Duo", summary: "Retrouve deux vues du même modèle 3D du port, du camp ou du village. Joue en solo ou à deux sur le même écran.", meta: "18 modèles · 3 plateaux Web · Studio" },
               { app: "decale", id: "archive-decale", label: "Décale · Common Room", openLabel: "Jouer à Décale", summary: "Guide le robot et pousse chaque caisse sur un cercle vert. Trouve le chemin le plus court sur le sol de la salle TV3D.", meta: "10 casse-têtes Web · indices · Studio" },
               { app: "fronde", id: "archive-fronde", label: "Fronde · Voie Lactée", openLabel: "Jouer à Fronde", summary: "Règle l’angle et la puissance de la sonde. Sers-toi de la gravité pour franchir les balises et rejoindre le portail.", meta: "5 missions Web · cartes planétaires d’origine · Studio" },
@@ -1837,7 +1840,7 @@ if (appParam === "quest3") {
     };
     // These applications own their scene from the first frame. Avoid booting the showroom
     // and its cubemap only to discard them when the app mounts.
-    const directSceneApp = (appParam === "make-ten" || appParam === "ev3-lab" || appParam === "creation" || appParam === "dna" || appParam === "cubx" || appParam === "impact" || appParam === "harbor" || appParam === "fronde" || appParam === "decale" || appParam === "duo" || appParam === "impreza" || appParam === "flightx" || appParam === "maison" || appParam === "sky-selector" || appParam === "car-selector" || appParam === "blender-level1" || appParam === "spline-flight" || appParam === "gate-studies" || appParam === "device-lab" || appParam === "native-particles" || appParam === "native-games" || appParam === "ring-field") && !editorFirst && !storeScene && !liveSessionRequested;
+    const directSceneApp = (appParam === "make-ten" || appParam === "ev3-lab" || appParam === "creation" || appParam === "dna" || appParam === "cubx" || appParam === "impact" || appParam === "harbor" || appParam === "fronde" || appParam === "decale" || appParam === "rebond" || appParam === "duo" || appParam === "impreza" || appParam === "flightx" || appParam === "maison" || appParam === "sky-selector" || appParam === "car-selector" || appParam === "blender-level1" || appParam === "spline-flight" || appParam === "gate-studies" || appParam === "device-lab" || appParam === "native-particles" || appParam === "native-games" || appParam === "ring-field") && !editorFirst && !storeScene && !liveSessionRequested;
     const atelier = editorFirst && params.get("atelier") === "scene3d" && !appParam && !localScene && !localDraft && !localVersion && !storeScene && !liveSessionRequested
       ? await import("./scene3d-editor") : null;
     const host = new PlatformHost(root, {
@@ -1845,7 +1848,7 @@ if (appParam === "quest3") {
         schema: "graphysx.agent-world/v2", id: appParam + "-startup", label: appParam === "make-ten" || appParam === "ev3-lab" ? "KidX" : "GraphysX",
         environment: { background: "#142d38", sky: null }, entities: [],
       } : undefined,
-      autoOrbit: appParam !== "impact" && appParam !== "harbor" && appParam !== "fronde" && appParam !== "decale" && appParam !== "duo" && appParam !== "maison" && appParam !== "flightx" && appParam !== "impreza" && appParam !== "cubx" && appParam !== "make-ten" && !motionIsReduced() && !editorFirst && appParam !== "creation" && appParam !== "dna" && appParam !== "ev3-lab" && appParam !== "llmx" && appParam !== "diskx" && appParam !== "ecosystem" && appParam !== "netx",
+      autoOrbit: appParam !== "impact" && appParam !== "harbor" && appParam !== "fronde" && appParam !== "decale" && appParam !== "rebond" && appParam !== "duo" && appParam !== "maison" && appParam !== "flightx" && appParam !== "impreza" && appParam !== "cubx" && appParam !== "make-ten" && !motionIsReduced() && !editorFirst && appParam !== "creation" && appParam !== "dna" && appParam !== "ev3-lab" && appParam !== "llmx" && appParam !== "diskx" && appParam !== "ecosystem" && appParam !== "netx",
       autoOrbitSpeed: 0.2,
       editorVisible: editorFirst,
       editorExperience: editorFirst && params.get("studio") !== "simple" ? "complete" : "simple",
@@ -1857,7 +1860,7 @@ if (appParam === "quest3") {
       // screenshot harness should put you where you asked to be, immediately. `?intro=0`
       // opts out. The default welcome approaches slowly; application entry keeps its
       // existing short move. Both use the host's interruptible focus mechanism.
-      intro: appParam !== "impact" && appParam !== "harbor" && appParam !== "fronde" && appParam !== "decale" && appParam !== "duo" && appParam !== "maison" && appParam !== "flightx" && appParam !== "impreza" && appParam !== "cubx" && appParam !== "make-ten" && !motionIsReduced() && !editorFirst && appParam !== "creation" && appParam !== "dna" && appParam !== "llmx" && appParam !== "diskx" && appParam !== "ecosystem" && appParam !== "netx" && new URLSearchParams(window.location.search).get("intro") !== "0"
+      intro: appParam !== "impact" && appParam !== "harbor" && appParam !== "fronde" && appParam !== "decale" && appParam !== "rebond" && appParam !== "duo" && appParam !== "maison" && appParam !== "flightx" && appParam !== "impreza" && appParam !== "cubx" && appParam !== "make-ten" && !motionIsReduced() && !editorFirst && appParam !== "creation" && appParam !== "dna" && appParam !== "llmx" && appParam !== "diskx" && appParam !== "ecosystem" && appParam !== "netx" && new URLSearchParams(window.location.search).get("intro") !== "0"
         ? appParam ? true : { durationSeconds: 10, distanceScale: 2.15, azimuthDegrees: 18 }
         : false,
       // `?post=bloom` turns the demo post stack on for any route (bloom + SMAA through the

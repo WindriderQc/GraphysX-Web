@@ -1,0 +1,188 @@
+body:has(.gx-rebond:not([hidden])) :is(.gx-display-settings, .gx-sb) {
+  display: none !important;
+}
+.gx-rebond {
+  --ice: #5dfbe7;
+  --coral: #ff8b70;
+  --ink: #0a1022;
+  position: absolute;
+  inset: 0;
+  z-index: 41;
+  color: #fbf7ef;
+  font: 600 15px/1.4 system-ui;
+  background: radial-gradient(ellipse at center, transparent 65%, #02051580 100%);
+  user-select: none;
+}
+.gx-rebond .rb-court {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.gx-rebond header,
+.gx-rebond footer,
+.gx-rebond .rb-score {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  z-index: 1;
+  gap: 10px;
+}
+.gx-rebond header {
+  top: 12px;
+  width: min(94%, 860px);
+  justify-content: space-between;
+}
+.gx-rebond strong {
+  font: italic 950 clamp(17px, 3vw, 24px)/1 system-ui;
+  letter-spacing: 0.05em;
+}
+.gx-rebond small {
+  display: block;
+  letter-spacing: 0.2em;
+  font: 800 10px/1.5 system-ui;
+  text-align: center;
+  color: #a0b4d0;
+}
+.gx-rebond button {
+  color: inherit;
+  border: 1px solid #9ab1da52;
+  border-radius: 24px;
+  background: #172642;
+  min-height: 44px;
+  cursor: pointer;
+  padding: 10px 17px;
+  font: inherit;
+}
+.gx-rebond button:not(:disabled):hover {
+  border-color: var(--ice);
+  background: #235064;
+}
+.gx-rebond button:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+.gx-rebond .rb-score {
+  top: 57px;
+  font-weight: 800;
+  pointer-events: none;
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+}
+.gx-rebond .rb-score b {
+  font-size: 27px;
+}
+.gx-rebond .rb-score small {
+  padding: 3px 12px;
+  border-inline: 1px solid #a4c0db45;
+  white-space: nowrap;
+}
+.gx-rebond .rb-score b:last-of-type,
+.gx-rebond .rb-score span:last-child {
+  color: var(--coral);
+}
+.gx-rebond footer {
+  bottom: max(14px, env(safe-area-inset-bottom));
+  width: 96%;
+  flex-direction: column;
+  text-align: center;
+  pointer-events: none;
+}
+.gx-rebond .rb-actions {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+.gx-rebond [data-rb-start],
+.gx-rebond [data-rb-close] {
+  background: var(--ice);
+  font-weight: 900;
+  color: var(--ink);
+  min-width: 115px;
+}
+.gx-rebond [data-rb-start]:not(:disabled):hover,
+.gx-rebond [data-rb-close]:not(:disabled):hover {
+  background: white;
+}
+.gx-rebond[data-phase="end"] [role="status"] {
+  color: #ffe881;
+}
+.gx-rebond dialog {
+  background: #14203a;
+  color: white;
+  padding: 24px;
+  border: 1px solid #819bbe66;
+  border-radius: 21px;
+  width: min(350px, 75vw);
+  font-weight: 500;
+}
+.gx-rebond dialog::backdrop {
+  background: #010413cb;
+}
+.gx-rebond dialog h2 {
+  color: var(--ice);
+  margin: 0;
+}
+@media (max-width: 550px), (max-height: 519px) {
+  .gx-rebond {
+    font-size: 13px;
+  }
+  .gx-rebond button {
+    padding: 10px 12px;
+  }
+  .gx-rebond [data-rb-start] {
+    min-width: 99px;
+  }
+}
+@media (max-height: 519px) and (orientation: landscape) {
+  .gx-rebond header,
+  .gx-rebond .rb-score,
+  .gx-rebond footer {
+    left: 1%;
+    width: 142px;
+    transform: none;
+    flex-direction: column;
+    text-align: center;
+  }
+  .gx-rebond .rb-score {
+    left: auto;
+    right: 1%;
+    top: 50%;
+    transform: translateY(-50%);
+    gap: 4px;
+  }
+  .gx-rebond footer {
+    left: auto;
+    right: 1%;
+    width: 142px;
+    display: contents;
+  }
+  .gx-rebond [role="status"] {
+    position: absolute;
+    left: 1%;
+    width: 142px;
+    bottom: 12px;
+  }
+  .gx-rebond .rb-actions {
+    position: absolute;
+    right: 1%;
+    width: 142px;
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column;
+  }
+  .gx-rebond .rb-score {
+    left: 1%;
+    right: auto;
+    top: 61%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .gx-rebond .rb-score small {
+    display: none;
+  }
+  .gx-rebond .rb-score span:last-child {
+    grid-area: 2/1;
+  }
+}
