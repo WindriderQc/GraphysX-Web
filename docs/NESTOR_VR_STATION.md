@@ -132,8 +132,8 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
   (`tankerBerth`), amber and first when the operator must act, what runs before it; 5. « De côté »; 6. past the
   last arch, the deliveries as stars. Silent source: all grey, "Données de 14 h 05". No bare line. From the front
   of the station, and beyond 8 m, only its sign reads ("4 t'attendent").
-- **The table** stands at the seat, its edge 50 cm away and its maquettes 66, its arc wrapping the seat: the dock and the station as maquettes, the house and the city
-  announced « pas encore construite », the ribbon of action along its front edge (the sas's first
+- **The table** stands at the seat, its edge 50 cm away and its maquettes 66, its arc wrapping the seat: the dock, the station and the house as maquettes (the
+  house grey until it is read, and it says so), the city announced « à venir », the ribbon of action along its front edge (the sas's first
   seven, verb, object, age). In the headset it turns once to the head's heading, 0.6 s after
   sitting down or coming back, then stays put. Pinch a maquette to lift it, pull it toward you to dive; on a screen `1`–`4`
   lift, `Entrée` dives. On a screen the table is the default view and the ribbon is an HTML list.
@@ -153,7 +153,7 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
 `house-data.ts` (reading and words, pure), `house-model.ts` (the doll's house), `house-demo.ts` (made up, `?demo=1`).
 
 - It floats over home's light, roof off, its north to the north, and opens as the eye comes within 16 m. Without data
-  nothing changes: home stays a light and the table says « pas encore construite ».
+  nothing changes: home stays a light and the table's house is grey: « lecture en cours », then « Core non lu » if Core does not give it.
 - The data is Core's `GET /owner/work/data/house` (AgentX `work-cockpit/house.js`), read every ten seconds on the same
   origin as `/station`. A source Core could not read is null and said « non lu », never shown as empty.
 - Core's judgement wins over the date: an old or passed one is « à revoir » (unlit), not late. A whole-day event has no
@@ -178,7 +178,9 @@ Design and lots: agentx-home `backlog/architecture/2026-12-21-vues-3d/`. Files: 
 | Two hands, pull both in or push both out | Flies ahead or back, where the eyes look, past things |
 | Two hands, both up, down or sideways | Moves the observer: the hands hold the universe and pull themselves along it |
 | Two hands, turned like a wheel lying flat | Turns around what the eyes are on |
-| Two hands, one up and the other down | Goes over what the eyes are on, or under it, over the poles and on; right hand down = seen from above. 15 cm each way make about 50 degrees (`TIP_GAIN`) |
+| Two hands, like a steering wheel (one up, the other down) | Leans the view about what the eyes are on, one for one with the hands (`WHEEL_GAIN`). The eye does not move, the edges darken meanwhile. Let go within 8 degrees of upright, it straightens |
+| Two hands, like a motorcycle's grips (both wrists rolled) | Goes over what the eyes are on, or under it, over the poles and on; rolled back toward you = seen from above (`GRIPS_GAIN`). Only when the arms themselves stay still: read at the wrists |
+| « Redresser », under the panel | There only while the view leans: head up again, without leaving the place. The jumps also level |
 | Two hands, spread or close | Comes closer to what the eyes are on, or backs off |
 | Push past the limit of the ISS or home | Steps back to the whole Earth |
 | Grab an object and pull | Brings it closer (reframes on it); 20 cm of pull bring it about twice closer |
@@ -253,15 +255,18 @@ API for tests and desktop: `window.graphysxStation` (`state()`, `dive()`, `surfa
 
 The relay of the Milky Way and of the 8K/4K Earth maps is served since 24 Dec (AgentX #1984).
 
-## The microphone trial (throwaway)
+## The microphone trial (removed)
 
-`station.html?mic=1`, opened from GraphysX itself (Core's relay refuses the parameter). Step 2 of the handoff, « Nestor
-in the headset », needs four answers only the headset has: does the microphone open in VR, how the permission shows, how
-much of its own speaker it hears, and what it costs in frames. Seated, the view never moves: a pinch anywhere means
-« next ». It measures the frames for ten seconds with the microphone closed, opens it, listens to the silence for ten
-seconds, then to the voice for five, and plays that back while listening. Nothing leaves the headset. The results stay
-on the page once out of VR. It uses AgentX's capture settings, not its voice loop: `src/station/mic-trial.ts`, its block
-in `station-main.ts` and its test go once the answers are in.
+The owner ran it in the headset on 1 January 2027: the sound works. Its code went on 2 January. Its four measures were
+not kept.
+
+## Open after the 2 Jan 2027 headset session
+
+- « I see nothing to talk to Nestor, and AgentX's data look disconnected »: most likely the public address, which has
+  neither and did not say so. It now says it, and links to the station Core serves. To confirm with the owner.
+- « The new axis of rotation is the wrong one; we must think rotation in the three axes »: the wheel and the grips above.
+  To confirm in the headset, comfort first.
+- Asked for: the images and the approvals of Nestor's page, in the headset.
 
 ## Open after the 1 Jan 2027 headset session
 

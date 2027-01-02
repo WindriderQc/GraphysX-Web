@@ -6154,3 +6154,11 @@ existing attractor, steering and checkpoint APIs. The archive route is
 unchanged. See REVIVAL_AND_UX for custody. The fronde browser journey
 checks five clean wins and five cold Studio replays, file round trips,
 collision, missed shots, pause, records and touch layouts.
+
+## 2027-01-02 — Rotation on three axes, and a public page that says what it is
+
+- Two hands turn the station view on three axes: a wheel lying flat goes round, a steering wheel leans, a motorcycle's grips go over. « Redresser » brings the head up again.
+- The public station page says it is not connected to AgentX, and links to the one Core serves.
+- The table's house says it is being read, or that Core did not give it, instead of « pas encore construite ». Same walls, in warmer colours once read.
+- The throwaway microphone trial is gone.
+- Emulated tracked hands showed that the grips gesture did nothing: closing fingers counted as a spread and barred it. Wrists and arms are now told apart continuously. Not tried in the headset: how leaning feels.

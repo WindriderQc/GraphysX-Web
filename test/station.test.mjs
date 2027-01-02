@@ -203,7 +203,7 @@ test("Core endpoint labels cannot invalidate the other hosts' GPU readings", () 
 });
 
 // ---------------------------------------------------------------- NVR-C6/C7: gestures and navigation
-const { pinchScale, pickByAngle, ease, relativeWords, cadenceWords, stepGain, pairMotion, pairTwist, palmFacesHead, sharedStep } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
+const { pinchScale, pickByAngle, ease, relativeWords, cadenceWords, stepGain, pairMotion, wristsLead, wristsTip, pairTwist, palmFacesHead, sharedStep } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
 const { createNavigator, BLINK, BLINK_SECONDS, DIVE_SECONDS, ISS_START, STATION_DISTANCE, STATION_VIEW, PITCH_MAX, ORBIT_PITCH_LIMIT, TILT_FROM } = await importBrowserModule(new URL("../src/station/station-nav.ts", import.meta.url));
 
 test("two-hand zoom is the spread ratio, neutral when the start is degenerate", () => {
@@ -302,11 +302,11 @@ test("the places: the way up, here, and what is inside, never more than the pane
   assert.equal(seen.size, 9);
 });
 
-test("the help sheet: six gestures, each with its own drawing", async () => {
+test("the help sheet: seven gestures, each with its own drawing", async () => {
   const { HANDS, SHEET_ROWS } = await importBrowserModule(new URL("../src/station/help-sheet.ts", import.meta.url));
   assert.equal(HANDS.length, SHEET_ROWS);
   assert.equal(new Set(HANDS.map(([sign]) => sign)).size, HANDS.length);
-  assert.match(HANDS.map(([, name, words]) => `${name} ${words}`).join(" "), /Une main avancer.*Deux mains vers toi.*monter, descendre, de côté.*tourner autour.*de dessus ou de dessous/s);
+  assert.match(HANDS.map(([, name, words]) => `${name} ${words}`).join(" "), /Une main avancer.*Deux mains vers toi.*monter, descendre, de côté.*tourner autour.*incliner la vue.*poignets : de dessus, de dessous/s);
 });
 
 test("the Earth stays quiet under the hand while it or one of its children is chosen", async () => {
@@ -319,7 +319,7 @@ test("the Earth stays quiet under the hand while it or one of its children is ch
 
 test("one hand moving the observer follows one direction at a time", async () => {
   const { createHandRail, followRail } = await importBrowserModule(new URL("../src/station/station-gestures.ts", import.meta.url));
-  const step = (pull, rise, side) => ({ spread: 0, twist: 0, tip: 0, pull, rise, side, right: new Vector3(1, 0, 0) });
+  const step = (pull, rise, side) => ({ spread: 0, twist: 0, roll: 0, pull, rise, side, right: new Vector3(1, 0, 0) });
   const sum = (rail, steps, now) => {
     const total = { pull: 0, rise: 0, side: 0 };
     for (let index = 0; index < steps; index += 1) { const kept = followRail(rail, now); for (const axis of Object.keys(total)) total[axis] += kept[axis]; }
@@ -809,15 +809,82 @@ test("one hand only moves the observer, finer than both, at a pace set by what i
   assert.ok(stepGain(0).side > 0 && stepGain(0).pull > 0, "never stuck against a thing");
 });
 
-test("one hand up and the other down tips the view, and nothing else", () => {
+test("hands on a steering wheel lean the view, and nothing else", () => {
   const head = new Vector3(0, 1.3, 0), left = new Vector3(-0.2, 1, -0.4), right = new Vector3(0.2, 1, -0.4);
   const move = (a, b) => pairMotion(left, right, left.clone().add(new Vector3(...a)), right.clone().add(new Vector3(...b)), head);
-  const tipped = move([0, 0.1, 0], [0, -0.1, 0]);
-  assert.ok(Math.abs(tipped.tip - 0.1) < 1e-9, "the right hand down: over the top");
-  for (const other of ["spread", "pull", "rise", "side", "twist"]) assert.ok(Math.abs(tipped[other]) < 1e-9, other);
-  assert.ok(Math.abs(move([0, -0.1, 0], [0, 0.1, 0]).tip + 0.1) < 1e-9, "and back under");
-  for (const [name, a, b] of [["raised together", [0, 0.1, 0], [0, 0.06, 0]], ["one hand alone", [0, 0.1, 0], [0, 0, 0]], ["a wheel lying flat", [0, 0, 0.1], [0, 0, -0.1]], ["spread along a slant", [-0.1, 0.06, 0], [0.1, -0.06, 0]]]) assert.ok(Math.abs(move(a, b).tip) < 1e-9, name);
+  const turned = move([0, 0.1, 0], [0, -0.1, 0]);
+  assert.ok(Math.abs(turned.roll - 0.5) < 1e-9, "the right hand down: clockwise, 10 cm on a 20 cm wheel");
+  for (const other of ["spread", "pull", "rise", "side", "twist"]) assert.ok(Math.abs(turned[other]) < 1e-9, other);
+  assert.ok(Math.abs(move([0, -0.1, 0], [0, 0.1, 0]).roll + 0.5) < 1e-9, "and back");
+  for (const [name, a, b] of [["raised together", [0, 0.1, 0], [0, 0.06, 0]], ["one hand alone", [0, 0.1, 0], [0, 0, 0]], ["a wheel lying flat", [0, 0, 0.1], [0, 0, -0.1]], ["spread along a slant", [-0.1, 0.06, 0], [0.1, -0.06, 0]]]) assert.ok(Math.abs(move(a, b).roll) < 1e-9, name);
   assert.ok(move([-0.1, 0.06, 0], [0.1, -0.06, 0]).spread > 0.3, "a slanted spread still zooms");
+  // All the way round a real circle: one turn, no zoom, no slide.
+  const sum = { roll: 0, spread: 0, rise: 0, side: 0 };
+  const at = (angle) => [new Vector3(-0.2 * Math.cos(angle), 1 + 0.2 * Math.sin(angle), -0.4), new Vector3(0.2 * Math.cos(angle), 1 - 0.2 * Math.sin(angle), -0.4)];
+  for (let degree = 0; degree < 180; degree += 1) {
+    const now = pairMotion(...at(degree * Math.PI / 180), ...at((degree + 1) * Math.PI / 180), head);
+    for (const part of Object.keys(sum)) sum[part] += now[part];
+  }
+  assert.ok(Math.abs(sum.roll - Math.PI) < 0.01, `half a turn: ${sum.roll}`);
+  assert.ok(Math.abs(sum.spread) < 1e-6 && Math.abs(sum.rise) < 1e-6 && Math.abs(sum.side) < 1e-6);
+});
+
+test("both wrists rolled back tip the view; one alone, or another axis, does not", () => {
+  const still = new Quaternion(), x = new Vector3(1, 0, 0);
+  const about = (axis, angle) => new Quaternion().setFromAxisAngle(new Vector3(...axis), angle);
+  assert.ok(Math.abs(wristsTip(still, still, about([1, 0, 0], 0.3), about([1, 0, 0], 0.2), x) - 0.2) < 1e-9, "what both do");
+  assert.ok(Math.abs(wristsTip(still, still, about([1, 0, 0], -0.3), about([1, 0, 0], -0.3), x) + 0.3) < 1e-9);
+  assert.equal(wristsTip(still, still, about([1, 0, 0], 0.3), still, x), 0);
+  assert.equal(wristsTip(still, still, about([1, 0, 0], 0.3), about([1, 0, 0], -0.3), x), 0);
+  assert.ok(Math.abs(wristsTip(still, still, about([0, 1, 0], 0.3), about([0, 1, 0], 0.3), x)) < 1e-9);
+  // However the hands are held to start with, and across the quaternion's two signs.
+  const held = about([0.3, 0.5, 0.8124038404635961], 2.9), turned = about([1, 0, 0], 0.25).multiply(held);
+  assert.ok(Math.abs(wristsTip(held, held, turned, turned.clone().set(-turned.x, -turned.y, -turned.z, -turned.w), x) - 0.25) < 1e-6);
+});
+
+test("a throttle is told from arms that rise, and from a hand that trembles", () => {
+  const run = (turn, arm, frames = 30) => { const lead = { turn: 0, arm: 0 }; let last; for (let i = 0; i < frames; i += 1) last = wristsLead(lead, turn / frames, arm / frames, 1 / 72); return last; };
+  assert.equal(run(0.5, 0), true, "wrists alone");
+  assert.equal(run(0.5, 0.02), true, "hands are never quite still");
+  assert.equal(run(0.35, 0.12), false, "arms raised 12 cm turn the wrists 20 degrees");
+  assert.equal(run(0.7, 0.2), false, "both pulled in");
+  assert.equal(run(0.6, 0.02, 250), true, "a slow, careful roll");
+  assert.equal(run(0.015, 0), false, "a tremble");
+  const lead = { turn: 0, arm: 0 };
+  for (let i = 0; i < 30; i += 1) wristsLead(lead, 0, 0.01, 1 / 72);
+  let after = 0;
+  while (!wristsLead(lead, 0.02, 0, 1 / 72) && after < 200) after += 1;
+  assert.ok(after / 72 < 0.8, `once the arms stop, the wrists take over: ${(after / 72).toFixed(2)} s`);
+});
+
+test("leaning turns the view about its subject alone, and straightens exactly", () => {
+  const nav = createNavigator({ earthCentre: new Vector3(0, 0, -100), earthRadius: 24 });
+  const subject = new Vector3(0, 0, -100), inputs = { stationCentre: new Vector3(3, 4, -9) };
+  assert.equal(nav.roll(0.5), false, "only a free view leans");
+  nav.focusEarth(new Vector3());
+  nav.settle();
+  nav.update(0.016, inputs);
+  nav.turnAbout("earth", subject);
+  nav.orbit(0.8, 0.5);
+  const seen = (pose) => subject.clone().sub(pose.position).applyQuaternion(pose.turn.clone().invert());
+  const before = nav.update(0.016, inputs), eye = before.position.clone(), turn = before.turn.clone(), view = seen(before);
+  const level = nav.lean();
+  assert.ok(Math.abs(level) < 0.35, `hardly leaning to start with: ${level}`);
+  for (const angle of [0.4, -1.3, 2.5]) {
+    const was = nav.lean();
+    assert.equal(nav.roll(angle), true);
+    const pose = nav.update(0.016, inputs);
+    assert.ok(pose.position.distanceTo(eye) < 1e-9 && seen(pose).distanceTo(view) < 1e-9, "the eye stays, and what it looks at");
+    const went = nav.lean() - was - angle;
+    assert.ok(Math.abs(Math.atan2(Math.sin(went), Math.cos(went))) < 1e-9, `leans by ${angle}`);
+  }
+  // Clockwise for the observer: what was up goes to the right.
+  const up = new Vector3(0, 1, 0).applyQuaternion(turn);
+  nav.roll(-nav.lean() + level + 0.3);
+  assert.ok(up.applyQuaternion(nav.update(0.016, inputs).turn.clone().invert()).x > 0.25);
+  nav.roll(-nav.lean());
+  assert.ok(Math.abs(nav.lean()) < 1e-9, "upright");
+  assert.ok(new Vector3(0, 1, 0).applyQuaternion(nav.update(0.016, inputs).turn).y > 0, "head up");
 });
 
 test("the observer goes round the Earth like a station in orbit: over the pole and on, the Earth never moving in the view", () => {
@@ -1489,8 +1556,12 @@ test("the seat table: each decision is pinched where it is written, and the tabl
     const { createStationTable } = await importBrowserModule(new URL("../src/station/station-table.ts", import.meta.url));
     const table = createStationTable();
     const entries = Array.from({ length: 7 }, (_, index) => ({ id: `dock:task:${index}`, verb: "Débloquer", object: String(index), age: "3 j", tone: "blocked", reference: null, text: `Débloquer ${index} · 3 j` }));
-    table.update({ dock: { waiting: 7, armBusy: false, demo: false, stale: false }, station: { halos: [null, null, null], reactorsLit: 0, reactors: 4, failed: 0, demo: false }, ribbon: entries });
+    table.update({ dock: { waiting: 7, armBusy: false, demo: false, stale: false }, station: { halos: [null, null, null], reactorsLit: 0, reactors: 4, failed: 0, demo: false }, house: null, houseUnread: "lecture en cours", ribbon: entries });
     const head = new Vector3();
+    // 2 January 2027: an unread house was announced as unbuilt. It is built; only its reading is missing.
+    table.tick(0.1, 1, head);
+    const named = Object.fromEntries(table.targets().filter((target) => target.kind === "model").map((target) => [target.id, target.name]));
+    assert.deepEqual([named["table:house"], named["table:city"]], ["La maison · lecture en cours", "La ville · à venir"]);
     table.tick(0.1, 1, head);
     const ribbon = () => table.targets().filter((target) => target.kind === "ribbon").map((target) => target.position);
     // Seven cells over the drawn strip, from its first corner to its last.

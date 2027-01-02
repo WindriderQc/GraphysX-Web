@@ -541,6 +541,24 @@ export function createNavigator(options: {
       yaw += deltaYaw;
       pitch = clamp(pitch + deltaPitch, -ORBIT_PITCH_LIMIT, ORBIT_PITCH_LIMIT);
     },
+    /**
+     * Lean about the line of sight to what the view turns about: it stays where it is seen, as far, and
+     * everything else turns round it. Above zero, the scene goes clockwise. Only a free view leans.
+     */
+    roll(angle: number): boolean {
+      if (transition || !free || !Number.isFinite(angle)) return false;
+      if (angle !== 0) free.turn.premultiply(step.setFromAxisAngle(free.out, angle)).normalize();
+      return true;
+    },
+    /** How far from upright the view leans (radians), about that same line; what `roll` must undo. */
+    lean(): number {
+      if (!free) return 0;
+      upAxis.set(0, 1, 0).applyQuaternion(free.turn);
+      const along = upAxis.dot(free.out) * free.out.y;
+      const upright = upAxis.y - along;
+      const aside = sideAxis.crossVectors(free.out, upAxis).y;
+      return Math.hypot(upright, aside) < 1e-6 ? 0 : -Math.atan2(aside, upright) + 0;
+    },
     /** The seat's view becomes a free one, without moving (the left hand is about to move it). */
     leaveSeat() { if (!transition) atHome = false; },
     /** Above 1 brings the focus closer, below 1 steps back; capped both ways. */
