@@ -13,6 +13,7 @@ const BROWSE_IDS = [
   "archive-spline-flight",
   "archive-sky-selector",
   "archive-car-selector",
+  "archive-fronde",
   "archive-harbor",
   "archive-impact",
   "archive-zombiekiller",
@@ -64,7 +65,7 @@ const browser = await chromium.launch({ headless: true, args: ["--use-angle=swif
 async function capture(id, shelf, selector) {
   const page = await browser.newPage({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
   const directFlight = id === "archive-flightx";
-  const revival = id === "archive-device-lab" ? "device-lab" : id === "archive-blender-level1" ? "blender-level1" : id === "archive-spline-flight" ? "spline-flight" : id === "archive-sky-selector" ? "sky-selector" : id === "archive-car-selector" ? "car-selector" : id === "archive-harbor" ? "harbor" : id === "archive-impact" ? "impact" : id === "archive-zombiekiller" ? "zombiekiller" : id === "archive-ballz18-ai" ? "ballz18" : id === "archive-xml-worlds" ? "xml-worlds" : id === "archive-ballz-tracks" ? "tracks" : id === "archive-threejs-playground" ? "playground" : id === "archive-dominus" ? "dominus" : null;
+  const revival = id === "archive-device-lab" ? "device-lab" : id === "archive-blender-level1" ? "blender-level1" : id === "archive-spline-flight" ? "spline-flight" : id === "archive-sky-selector" ? "sky-selector" : id === "archive-car-selector" ? "car-selector" : id === "archive-fronde" ? "fronde" : id === "archive-harbor" ? "harbor" : id === "archive-impact" ? "impact" : id === "archive-zombiekiller" ? "zombiekiller" : id === "archive-ballz18-ai" ? "ballz18" : id === "archive-xml-worlds" ? "xml-worlds" : id === "archive-ballz-tracks" ? "tracks" : id === "archive-threejs-playground" ? "playground" : id === "archive-dominus" ? "dominus" : null;
   await page.goto(revival ? new URL(`?app=${revival}&view=models&intro=0`, BASE).href : directFlight ? new URL("?app=flightx&view=source&intro=0", BASE).href : BASE, { waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.waitForFunction(() => Boolean(window.__GRAPHYSX_HOST__), null, { timeout: 60_000 });
   if (!directFlight && !revival) {
@@ -80,10 +81,12 @@ async function capture(id, shelf, selector) {
   await page.waitForFunction(() => (window.__GRAPHYSX__?.query({}).length ?? 0) > 0, null, { timeout: 60_000 });
   if (revival) {
     await page.waitForFunction(() => JSON.parse(window.render_game_to_text?.() || "{}").application?.ready, null, { timeout: 60000 });
+    if (revival === "fronde") await page.click("[data-mission=trio]");
     await page.evaluate(kind => {
       window.__GRAPHYSX__.pause(true);
       window.__GRAPHYSX__.step(2);
       window.__GRAPHYSX_HOST__.frameView(kind === "car-selector" ? [34.7, 407, -5.3] : kind === "sky-selector" ? [100, 180, -340] : kind === "zombiekiller" ? [25, 27, 30] : kind === "ballz18" ? [35, 46, -30] : kind === "playground" ? [68, 58, 72] : [55, 65, 80], kind === "car-selector" ? [30, 404, 0] : kind === "sky-selector" ? [0, 0, 0] : kind === "ballz18" ? [-12, 2, 32] : kind === "playground" ? [15, 14, 5] : [0, 2, 3], 0);
+      if (kind === "fronde") window.__GRAPHYSX_HOST__.frameView([0, 17, 7], [0, 0, 1], 0);
       if (kind === "harbor") window.__GRAPHYSX_HOST__.frameView([15, 23, 31], [0, 1, 0], 0);
       if (kind === "impact") window.__GRAPHYSX_HOST__.frameView([14, 8, 19], [7.5, 1, 9], 0);
       if (kind === "device-lab") window.__GRAPHYSX_HOST__.frameView([5, 5, 7], [0, .4, 0], 0);

@@ -49,6 +49,8 @@ import {
 } from "./agent-world-runtime";
 import { createAgentWorldApi } from "./agent-world-api";
 import { AgentWorldAudioLayer } from "./agent-world-audio";
+import { mountOrbitalShot } from "./orbital-shot-app";
+import { routes as orbitalRoutes, orbitalId, probeId } from "./orbital-shot-scene";
 import { mountHarbor } from "./harbor-app";
 import { tug, voyages, voyageId, type Voyage } from "./harbor-scene";
 import { mountImpact } from "./impact-app";
@@ -1418,21 +1420,29 @@ export class PlatformHost {
       const voyage = rules?.subjectId === tug && rules.finish && rules.timer?.limitSeconds
         ? (Object.keys(voyages) as Voyage[]).find(key => voyageId(key) === source)
         : undefined;
-      if (table || voyage) {
+      const probe = rules?.subjectId === probeId ? this.api.query({ ids: [probeId] })[0] : undefined;
+      const route = probe?.steering && probe.physics?.mode === "dynamic" && rules?.finish && rules.timer?.limitSeconds
+        ? orbitalRoutes.find(id => orbitalId(id) === source)
+        : undefined;
+      if (table || voyage || route) {
         this.chaseTargetId = null;
         const back = () => this.exitPlay();
         // Rebuild the authored poses, including overturned cylinders. Keep
         // this play layer mounted during its own synchronous document reload.
         // The steering visual tracks the live boat, so capture its original
         // pose before the first frame of this Studio test.
-        const harborDocument = voyage ? this.api.exportDocument() : null;
+        const startingDocument = voyage || route ? this.api.exportDocument() : null;
         const reload = () => {
-          const document = harborDocument ?? this.api.exportDocument();
+          const document = startingDocument ?? this.api.exportDocument();
           if (!document) throw Error("Missing challenge scene");
           this.restartingChallenge = true;
           try { return this.api.create(document); }
           finally { this.restartingChallenge = false; }
         };
+        if (route) {
+          this.playLayer = mountOrbitalShot(this.container, this, back, back, { route, reload }).dispose;
+          return;
+        }
         this.playLayer = voyage
           ? mountHarbor(this.container, this, back, back, { voyage, reload }).dispose
           : mountImpact(this.container, this, back, back, { table: table!, reload }).dispose;

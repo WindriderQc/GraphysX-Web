@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-status/v1",
-  "updated": "2027-01-01",
+  "updated": "2027-01-02",
   "scope": "Product reconciliation and source-linked recovery. Not an exhaustive certification or archive deletion clearance.",
   "historicalCensus": {
     "source": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
@@ -676,7 +676,8 @@
         "The referenced BlenderRefBox3ds.TVM and RefCube.TVM bytes are identical. The finish plate and the reference model keep their native pivots and the original override textures. Corridor.TVM is a separate 12-triangle commented study.",
         "StockRoom/Galaxy/EarthCloudsLowRes.png supplies all 2048 by 1024 cloud coverage samples. The derived RGBA map restores per-pixel transparency in this composition and Voie Lactée.",
         "3DScenes.cpp handles R by querying BallZShell's mesh position and calling XmlSplineAddNode; TV3DMoteur.cpp appends the x/y/z point under Spline. The Studio workbench captures the current live pose, makes an undoable ring entity and exports the ordered native-coordinate XML. Camera.cpp supplies the translation-only aim and 0.3/-0.15 chase offset.",
-        "Anneaux.h scores one point for each spherical overlap. FinishLineContactProcess banks a lap on the solid Finish mesh and returns the ball to (0, 0.1, 0) with its score. The editable bench uses the live ring inventory, torque steering, grounded jumping and the translation-only chase camera."
+        "Anneaux.h scores one point for each spherical overlap. FinishLineContactProcess banks a lap on the solid Finish mesh and returns the ball to (0, 0.1, 0) with its score. The editable bench uses the live ring inventory, torque steering, grounded jumping and the translation-only chase camera.",
+        "The same StockRoom cloud coverage and Voie Lactée maps also appear in Fronde (?app=fronde, census 48). Its five editable gravity shots are a separate Web game and leave the early bench unchanged."
       ],
       "remaining": [
         "The source bush1.X and exact EarthCloudsMapHigh.png remain unresolved. Cloud alpha uses the recovered low-resolution coverage. The companion draft ring table, illumination, catch floor and chase interpolation are current choices. The working Rapier trial uses a 60 Hz reference, a bounded spin, a stopped return and companion pickup and jump media. The original step, Alpha HUD and physical gamepad acceptance remain open."

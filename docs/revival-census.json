@@ -1,6 +1,6 @@
 {
   "schema": "graphysx.revival-census/v1",
-  "reviewed": "2027-01-01",
+  "reviewed": "2027-01-02",
   "source": {
     "path": "GraphysX/ARCHIVE_SCENE_CENSUS.md",
     "date": "2026-07-18",
@@ -61,7 +61,7 @@
     },
     {
       "title": "6. Scènes, éditeurs et fidélité visuelle",
-      "work": "Dominus propose trois tournées de livraison Web construites avec neuf modèles du port. Conserver séparément les 28 placements de catalogue et poursuivre la recherche d’une composition d’époque. Six XML StockRoom et BallZ2015 et les 36 objets actifs ouvrent dans le Studio, dont le cycle BonedGate et la composition Suzanne1 V1_0. Level1.TVM de BallZ2015 rejoint la galerie avec ses 23 groupes et ses trois textures d’origine. World1 retrouve l’assemblage exact des 528 triangles, les deux ouvertures décalées et un ascenseur dont le trajet est adapté. Les vues Départ TVM et Quai cadrent les deux extrémités. Trois maquettes Blender de Suzanne sont de nouveau accessibles. Les deux contrôleurs d’ascenseur retrouvés appartiennent à d’autres maquettes. La fabrique Gate1 est active dans la sauvegarde et la cadence de BonedGate est vérifiée dans TV3D. Retrouver l’hôte de World1 et un éventuel appel de l’animation BonedGate. Les cinq pièces de World1 ont une composition TVM fixe dans le Studio. L’atelier Scene3D retrouve la composition C++, le relief PPL et l’assemblage XML. Les axes et les formes Rapier reprennent deux commandes GfxNet. Comparer les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus indépendante du catalogue. Les 61 entrées de la grille sont éditables, dont les 28 poses du port. La bibliothèque exacte affiche 49 objets et la vue étendue 59, avec dix variantes identifiées. Douze références attendent leurs exports exacts, dont deux sans géométrie de remplacement. Les nuages des cinq compositions retrouvent leur transparence à partir des pixels StockRoom. Le premier banc BallZ2015 ajoute les deux cubes de référence, Finish, les grandes piles, les planètes aux poses de 2015 et AirplaneLP. Corridor.TVM est une étude distincte. Suzanne2 reprend les 296 sommets et les normales mesurés dans TV3D, le décalage local Z de −3,5 et l’inertie du C++. Le ciel sky.tvm et ses six groupes sont éditables seuls ou avec la salle ouverte au plafond dans Common Room. Le chargeur V1_3 de Suzanne2 lit une masse nulle pour BonedGate et l’avion. La chute et le cycle X restent des options Web.",
+      "work": "Fronde rend les astres de Voie Lactée jouables dans cinq missions Web distinctes de la scène historique. Dominus propose trois tournées de livraison Web construites avec neuf modèles du port. Conserver séparément les 28 placements de catalogue et poursuivre la recherche d’une composition d’époque. Six XML StockRoom et BallZ2015 et les 36 objets actifs ouvrent dans le Studio, dont le cycle BonedGate et la composition Suzanne1 V1_0. Level1.TVM de BallZ2015 rejoint la galerie avec ses 23 groupes et ses trois textures d’origine. World1 retrouve l’assemblage exact des 528 triangles, les deux ouvertures décalées et un ascenseur dont le trajet est adapté. Les vues Départ TVM et Quai cadrent les deux extrémités. Trois maquettes Blender de Suzanne sont de nouveau accessibles. Les deux contrôleurs d’ascenseur retrouvés appartiennent à d’autres maquettes. La fabrique Gate1 est active dans la sauvegarde et la cadence de BonedGate est vérifiée dans TV3D. Retrouver l’hôte de World1 et un éventuel appel de l’animation BonedGate. Les cinq pièces de World1 ont une composition TVM fixe dans le Studio. L’atelier Scene3D retrouve la composition C++, le relief PPL et l’assemblage XML. Les axes et les formes Rapier reprennent deux commandes GfxNet. Comparer les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus indépendante du catalogue. Les 61 entrées de la grille sont éditables, dont les 28 poses du port. La bibliothèque exacte affiche 49 objets et la vue étendue 59, avec dix variantes identifiées. Douze références attendent leurs exports exacts, dont deux sans géométrie de remplacement. Les nuages des cinq compositions retrouvent leur transparence à partir des pixels StockRoom. Le premier banc BallZ2015 ajoute les deux cubes de référence, Finish, les grandes piles, les planètes aux poses de 2015 et AirplaneLP. Corridor.TVM est une étude distincte. Suzanne2 reprend les 296 sommets et les normales mesurés dans TV3D, le décalage local Z de −3,5 et l’inertie du C++. Le ciel sky.tvm et ses six groupes sont éditables seuls ou avec la salle ouverte au plafond dans Common Room. Le chargeur V1_3 de Suzanne2 lit une masse nulle pour BonedGate et l’avion. La chute et le cycle X restent des options Web.",
       "references": [
         "REVIVAL_AND_UX.md",
         "PROTOTYPES_REVIVAL.md",
@@ -2273,7 +2273,7 @@
         "datedFinding": "Corrected classification: five-body planetary vignette, not a star field. Exact later assets/transforms and the partial older rotation/orbit profile are directly inspectable; authored host camera/scene remains unknown"
       },
       "disposition": "mapped-current",
-      "current": "Voie Lactée et le premier banc BallZ2015 conservent leurs cinq corps et leurs poses distinctes. L’atelier Scene3D et les deux Suzanne partagent aussi la couche nuageuse issue des 2 048 × 1 024 valeurs de luminance de EarthCloudsLowRes.png sous forme d'alpha. Au total, cinq compositions offrent les ouvertures transparentes sur la Terre. Les trois compositions Scene3D restent statiques.",
+      "current": "Voie Lactée et le premier banc BallZ2015 conservent leurs cinq corps et leurs poses distinctes. L’atelier Scene3D et les deux Suzanne partagent aussi la couche nuageuse issue des 2 048 × 1 024 valeurs de luminance de EarthCloudsLowRes.png sous forme d'alpha. Au total, cinq compositions offrent les ouvertures transparentes sur la Terre. Les trois compositions Scene3D restent statiques. Fronde décline ces cartes et proportions dans cinq missions Web de tir orbital avec des champs de gravité éditables. La scène historique conserve ses poses et son orbite.",
       "remaining": "EarthCloudsMapHigh.png reste à retrouver. Le mélange alpha Web approxime le mélange couleur TV3D de 2017. Matériaux, lumière et cadrage sont adaptés.",
       "implementation": [
         "src/archive-milkyway.ts",
@@ -2282,7 +2282,10 @@
         "src/content/ballz2015-early.json",
         "docs/BALLZ2015_EARLY_REVIVAL.md",
         "src/scene3d-planets.ts",
-        "docs/SCENE3D_EDITOR.md"
+        "docs/SCENE3D_EDITOR.md",
+        "src/orbital-shot-scene.ts",
+        "src/orbital-shot-app.ts",
+        "docs/REVIVAL_AND_UX.md"
       ],
       "destinations": [
         {
@@ -2298,6 +2301,20 @@
           "entry": "Archives → BallZ2015 · le premier banc C++ → Studio",
           "file": "src/main.ts",
           "token": "\"archive-ballz2015-early\""
+        },
+        {
+          "kind": "route",
+          "id": "?app=fronde",
+          "entry": "Fronde → Voie Lactée",
+          "file": "src/main.ts",
+          "token": "mountOrbitalShot"
+        },
+        {
+          "kind": "game",
+          "id": "archive-fronde",
+          "entry": "Jeux → Tous → Fronde · Voie Lactée",
+          "file": "src/main.ts",
+          "token": "archive-fronde"
         }
       ],
       "verification": [
@@ -2307,7 +2324,9 @@
         "scripts/vendor-ballz2015-early.mjs",
         "test/scene3d-editor.test.mjs",
         "test/native-gameplay-composition.test.mjs",
-        "scripts/smoke-scene3d-editor.mjs"
+        "scripts/smoke-scene3d-editor.mjs",
+        "test/orbital-shot.test.mjs",
+        "scripts/smoke-fronde.mjs"
       ]
     },
     {

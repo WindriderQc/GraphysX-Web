@@ -1,6 +1,6 @@
 # Les 54 fiches historiques, rapprochées du produit actuel
 
-Rapprochement du 2027-01-01. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
+Rapprochement du 2027-01-02. **54 fiches ont une destination ou un sous-ensemble actuel ; 0 restent sans accès produit établi.** Ces nombres mesurent des liens documentés, pas une restauration complète ni 54 réceptions navigateur.
 
 Le recensement du 18 juillet est conservé dans une fixture et identifié par empreinte. Ses anciens états ne sont jamais réutilisés comme note d’achèvement. Les écrans, les jeux et les maquettes restent des catégories distinctes ; les alias ne créent pas de scènes supplémentaires.
 
@@ -746,16 +746,18 @@ Contrôles liés : [vendor-ballz-ring-field.mjs](../scripts/vendor-ballz-ring-fi
 
 Source : 6. Archived XML scene documents and sub-scenes, ligne 151 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Voie Lactée et le premier banc BallZ2015 conservent leurs cinq corps et leurs poses distinctes. L’atelier Scene3D et les deux Suzanne partagent aussi la couche nuageuse issue des 2 048 × 1 024 valeurs de luminance de EarthCloudsLowRes.png sous forme d'alpha. Au total, cinq compositions offrent les ouvertures transparentes sur la Terre. Les trois compositions Scene3D restent statiques.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Voie Lactée et le premier banc BallZ2015 conservent leurs cinq corps et leurs poses distinctes. L’atelier Scene3D et les deux Suzanne partagent aussi la couche nuageuse issue des 2 048 × 1 024 valeurs de luminance de EarthCloudsLowRes.png sous forme d'alpha. Au total, cinq compositions offrent les ouvertures transparentes sur la Terre. Les trois compositions Scene3D restent statiques. Fronde décline ces cartes et proportions dans cinq missions Web de tir orbital avec des champs de gravité éditables. La scène historique conserve ses poses et son orbite.
 
 - Accueil → Archives — `archive-voie-lactee` ; [branchement](../src/archive-milkyway.ts).
 - Archives → BallZ2015 · le premier banc C++ → Studio — `archive-ballz2015-early` ; [branchement](../src/main.ts).
+- Fronde → Voie Lactée — [?app=fronde](https://graphysx.specialblend.ca/?app=fronde) ; [branchement](../src/main.ts).
+- Jeux → Tous → Fronde · Voie Lactée — `archive-fronde` ; [branchement](../src/main.ts).
 
 À poursuivre : EarthCloudsMapHigh.png reste à retrouver. Le mélange alpha Web approxime le mélange couleur TV3D de 2017. Matériaux, lumière et cadrage sont adaptés.
 
-Implémentation / données : [src/archive-milkyway.ts](../src/archive-milkyway.ts), [src/ballz2015-early-scene.ts](../src/ballz2015-early-scene.ts), [scripts/fixtures/prototypes/archive-cloud-alpha.json](../scripts/fixtures/prototypes/archive-cloud-alpha.json), [src/content/ballz2015-early.json](../src/content/ballz2015-early.json), [docs/BALLZ2015_EARLY_REVIVAL.md](../docs/BALLZ2015_EARLY_REVIVAL.md), [src/scene3d-planets.ts](../src/scene3d-planets.ts), [docs/SCENE3D_EDITOR.md](../docs/SCENE3D_EDITOR.md).
+Implémentation / données : [src/archive-milkyway.ts](../src/archive-milkyway.ts), [src/ballz2015-early-scene.ts](../src/ballz2015-early-scene.ts), [scripts/fixtures/prototypes/archive-cloud-alpha.json](../scripts/fixtures/prototypes/archive-cloud-alpha.json), [src/content/ballz2015-early.json](../src/content/ballz2015-early.json), [docs/BALLZ2015_EARLY_REVIVAL.md](../docs/BALLZ2015_EARLY_REVIVAL.md), [src/scene3d-planets.ts](../src/scene3d-planets.ts), [docs/SCENE3D_EDITOR.md](../docs/SCENE3D_EDITOR.md), [src/orbital-shot-scene.ts](../src/orbital-shot-scene.ts), [src/orbital-shot-app.ts](../src/orbital-shot-app.ts), [docs/REVIVAL_AND_UX.md](../docs/REVIVAL_AND_UX.md).
 
-Contrôles liés : [smoke-milkyway.mjs](../scripts/smoke-milkyway.mjs), [smoke-ballz2015-early.mjs](../scripts/smoke-ballz2015-early.mjs), [vendor-archive-cloud-alpha.py](../scripts/vendor-archive-cloud-alpha.py), [vendor-ballz2015-early.mjs](../scripts/vendor-ballz2015-early.mjs), [scene3d-editor.test.mjs](../test/scene3d-editor.test.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs), [smoke-scene3d-editor.mjs](../scripts/smoke-scene3d-editor.mjs).
+Contrôles liés : [smoke-milkyway.mjs](../scripts/smoke-milkyway.mjs), [smoke-ballz2015-early.mjs](../scripts/smoke-ballz2015-early.mjs), [vendor-archive-cloud-alpha.py](../scripts/vendor-archive-cloud-alpha.py), [vendor-ballz2015-early.mjs](../scripts/vendor-ballz2015-early.mjs), [scene3d-editor.test.mjs](../test/scene3d-editor.test.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs), [smoke-scene3d-editor.mjs](../scripts/smoke-scene3d-editor.mjs), [orbital-shot.test.mjs](../test/orbital-shot.test.mjs), [smoke-fronde.mjs](../scripts/smoke-fronde.mjs).
 
 <a id="archive-census-49"></a>
 ## 49. Common Room
