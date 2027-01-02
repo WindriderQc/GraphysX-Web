@@ -39,6 +39,8 @@ du même DDS, avec 16 répétitions par axe et une vitesse de 0,5. Le mélange
 optique, la coupure des reflets et la résolution sont adaptés. L’eau
 fait partie du groupe de l’accueil. Le Studio conserve la surface et
 transfère la phase du ciel au moment de la copie.
+Dans l’inspecteur complet, **Sky** affiche la durée du cycle. Choisir un
+ciel fixe remplace le cycle en une commande. Annuler rétablit les deux ciels.
 
 ## Du soleil à FlightX
 

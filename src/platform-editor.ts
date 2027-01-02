@@ -36,6 +36,7 @@ import type { MapEditorTile } from "./map-editor-tiles";
 import { GRAPHYSX_AGENT_WORLD_HDRIS, resolveAgentWorldHdri } from "./agent-world-hdris";
 
 type AgentWorldEnvironmentDefinition = NonNullable<AgentWorldDefinition["environment"]>;
+const cycleSkyOption = ":day-night";
 
 export interface PlatformEditorDeps {
   renderer: WebGLRenderer;
@@ -1051,8 +1052,7 @@ export class PlatformEditor {
     // Read the world's sky back into the dropdown. Skipped while it has focus, so re-syncing
     // never yanks the list out from under someone mid-selection.
     if (this.skySelect && document.activeElement !== this.skySelect) {
-      this.syncSkyOptions();
-      this.skySelect.value = state?.environment?.sky ?? "";
+      this.syncSkyOptions(state?.environment);
     }
     if (this.overlaySelect && document.activeElement !== this.overlaySelect) {
       this.overlaySelect.value = state?.environment?.overlay ?? "";
@@ -2330,15 +2330,27 @@ export class PlatformEditor {
    * the same desk. Guarded by an id signature because `refresh()` runs constantly — a
    * select rebuilt every frame cannot be clicked.
    */
-  private syncSkyOptions(): void {
+  private syncSkyOptions(environment?: AgentWorldEnvironmentDefinition): void {
     if (!this.skySelect) return;
     const skies = this.deps.api.skies();
-    const signature = skies.map((sky) => sky.id).join("|");
-    if (signature === this.skyOptionSignature) return;
+    const cycle = environment?.dayNight;
+    const signature = [cycle?.cycleSeconds, ...skies.map((sky) => sky.id)].join("|");
+    if (this.lightingControls) this.lightingControls.hidden = !!cycle;
+    const selected = cycle ? cycleSkyOption : environment?.sky ?? "";
+    if (signature === this.skyOptionSignature) {
+      if (this.skySelect.value !== selected) this.skySelect.value = selected;
+      return;
+    }
     this.skyOptionSignature = signature;
 
-    const previous = this.skySelect.value;
     this.skySelect.replaceChildren();
+    if (cycle) {
+      const option = document.createElement("option");
+      option.value = cycleSkyOption;
+      option.textContent = `Day / night · ${cycle.cycleSeconds} s`;
+      option.disabled = true;
+      this.skySelect.append(option);
+    }
     const none = document.createElement("option");
     none.value = "";
     none.textContent = "No sky (flat colour)";
@@ -2350,13 +2362,16 @@ export class PlatformEditor {
       option.title = sky.description;
       this.skySelect.append(option);
     }
-    this.skySelect.value = previous;
+    this.skySelect.value = selected;
   }
 
   /** Scene-scoped environment: the recovered skybox sets, selectable per scene. */
   private buildEnvironment(): HTMLElement {
     const select = document.createElement("select");
-    select.addEventListener("change", () => this.setSky(select.value || null));
+    select.addEventListener("change", () => {
+      if (select.value !== cycleSkyOption) this.setSky(select.value || null);
+    });
+    select.addEventListener("blur", () => this.syncSkyOptions(this.deps.world.getEnvironment()));
     // Held so `refresh()` can re-sync it. This panel is built exactly once, at construction,
     // which made the control write-only: it pushed a sky into the world and then never read one
     // back, so it went stale the moment anything *else* set the sky — a starter, a stored scene,
@@ -2364,8 +2379,7 @@ export class PlatformEditor {
     // viewport plainly rendering one.
     this.skySelect = select;
     // Assigned first: the option list comes from the live registry, not a snapshot.
-    this.syncSkyOptions();
-    select.value = this.deps.world.getEnvironment().sky ?? "";
+    this.syncSkyOptions(this.deps.world.getEnvironment());
 
     // The 2D overlay, alongside the sky: both are scene-declared layers the host renders.
     const overlay = document.createElement("select");
@@ -2651,6 +2665,7 @@ export class PlatformEditor {
       });
     });
     this.lightingControls = lightingWrap;
+    lightingWrap.hidden = !!this.deps.world.getEnvironment().dayNight;
     syncLightingUi();
 
     // Post/bloom is scene vocabulary, not a hidden route flag. The original control was a
@@ -2782,7 +2797,7 @@ export class PlatformEditor {
   }
 
   private setSky(skyId: string | null): void {
-    this.patchEnvironment({ sky: skyId });
+    this.patchEnvironment({ sky: skyId, dayNight: null });
   }
 
   private setOverlay(overlayId: string | null): void {
@@ -4578,6 +4593,7 @@ const EDITOR_CSS = `
 .gx-ed-ibl-grid select{width:100%;padding:3px 4px}
 .gx-ed-ibl-detail{display:flex;flex-direction:column;gap:3px;padding:5px 6px;border-left:2px solid rgba(35,225,183,.45);background:rgba(3,12,18,.28);font-size:9.5px;line-height:1.35;color:#8eb5c0;overflow-wrap:anywhere}
 .gx-ed-ibl-detail[hidden]{display:none}
+.gx-ed-ibl[hidden]{display:none}
 .gx-ed-ibl-detail>a{color:#68d8c3;text-decoration:none}
 .gx-ed-ibl-detail>a:hover,.gx-ed-ibl-detail>a:focus{text-decoration:underline}
 .gx-ed-vec{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
