@@ -6173,3 +6173,9 @@ Chromium dropped the click after a swipe despite delivering touchend.
 The panel now commits a tap once on release inside the same button.
 The phone journey covers single taps, undo and swipe followed by tap.
 Physical touchscreen acceptance remains open.
+
+## 2027-01-02 — What Nestor shows and asks, in the headset
+
+- His newest picture stands over him in the station. A command that waits for a yes comes within the finger's reach, in full, over as many pages as it needs.
+- « Refuser » and « Autoriser une fois » take a finger kept two seconds. A hand lost for one frame, a finger let go early, or a request that expired or was settled elsewhere sends nothing. AgentX keeps the request and its button.
+- Checked end to end with an emulated hand on AgentX's real page (`stationNestorJourney.cjs`). Not tried in the headset: whether the board is at the right distance and height.
