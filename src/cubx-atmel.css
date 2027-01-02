@@ -23,6 +23,7 @@
 .gx-atmel-panel p { color: var(--cubz-muted); font-size: 11px; line-height: 1.6; }
 .gx-atmel-panel > div:not(.gx-atmel-indicators, [hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .gx-atmel-panel [data-atmel-edit] { width: 100%; min-height: 44px; font-size: 12px; margin-top: 4px; }
+.gx-atmel-panel a { display: block; color: var(--cubz-accent); padding: 10px 0; font-size: 13px; line-height: 1.45; }
 .gx-atmel-panel > [data-atmel-dial]:not([hidden]) { grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .gx-atmel-panel [data-atmel-dial] output, .gx-atmel-panel [data-atmel-action="accept"] { grid-column: 1 / -1; }
 .gx-atmel-panel [data-atmel-dial] output { font-size: 16px; font-variant-numeric: tabular-nums; text-align: center; }

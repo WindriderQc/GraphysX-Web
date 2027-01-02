@@ -58,6 +58,8 @@ Dans **Le panneau Atmel**, clique sur un horaire dans la scène ou sur
 **Régler en 3D**. Les flèches déplacent le curseur vert d’un chiffre
 à la fois. **+** et **−** modifient le chiffre sélectionné. Le bouton
 de validation referme le réglage et revient à la vue du panneau.
+Le réglage isole l’horaire actif et renforce le bleu des flèches sur
+le ciel nocturne. Les autres éléments retrouvent leur visibilité ensuite.
 Les mêmes commandes sont accessibles au clavier et au toucher dans
 la carte. Les changements sont immédiats. Le Studio conserve les
 chiffres, les modèles, la position du curseur et la visibilité des commandes.

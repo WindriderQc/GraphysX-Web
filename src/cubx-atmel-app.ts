@@ -2,7 +2,7 @@ import { Raycaster, Vector2, Vector3 } from "three";
 import type { PlatformHost } from "./platform-host";
 import type { AgentWorldCommand } from "./agent-world-runtime";
 import { atmelAtmosphere } from "./atmel-atmosphere";
-import { clockActions, clockDigit, dialId, moveClockDigit, stepClockDigit, type ClockAction, type ScheduleClock } from "./cubx-clock-controls";
+import { clockActions, clockDigit, dialId, focusClock, moveClockDigit, stepClockDigit, type ClockAction, type ScheduleClock } from "./cubx-clock-controls";
 import { ATMEL_SCALE, ATMEL_IDLE_SECONDS, atmelIdleCamera, ATMEL_CLOCKS, ATMEL_MACHINE, atmelClock, atmelSequence, atmelState, atmelStudioPose, buildCubxAtmel, loadCubxAtmelSource, resetAtmel, atmelAutomatic, atmelPanelCommands, atmelExplosionCommands, ATMEL_EXPLOSION, type AtmelClockId } from "./cubx-atmel-scene";
 import "./cubz-menu.css";
 import "./cubx-atmel.css";
@@ -201,7 +201,7 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
     observe(); if (state().phase === "unavailable") return;
     const dial = activeDial();
     if (apply([
-      ...(dial ? [{ op: "update" as const, id: dialId(dial), patch: { visible: false } }] : []),
+      ...(dial ? focusClock(snapshot, dial, false) : []),
       { op: "update", id: "atmel-main", patch: { visible: next === "menu" || next === "overview" } },
       { op: "update", id: "atmel-controls", patch: { visible: next === "panel" } },
       { op: "update", id: "atmel-notes", patch: { visible: next !== "panel" } },
@@ -223,7 +223,7 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
   const openDial = (clock: ScheduleClock) => {
     observe();
     if (view !== "panel" || activeDial() || state().phase === "unavailable") return;
-    if (apply([{ op: "update", id: dialId(clock), patch: { visible: true } }])) {
+    if (apply(focusClock(snapshot, clock, true))) {
       frame();
       find("[data-atmel-dial]").scrollIntoView({ block: "nearest" });
     }
@@ -233,7 +233,7 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
     const clock = activeDial();
     if (!clock || view !== "panel" || state().phase === "unavailable") return;
     if (action === "accept") {
-      if (apply([{ op: "update", id: dialId(clock), patch: { visible: false } }])) frame();
+      if (apply(focusClock(snapshot, clock, false))) frame();
       return;
     }
     if (action === "left" || action === "right") {

@@ -1,5 +1,6 @@
 import type { AgentWorldCommand, AgentWorldDefinition, AgentWorldEntityDefinition, AgentWorldVector3 } from "./agent-world-runtime";
 import type { AtmelClockId } from "./cubx-atmel-scene";
+import { modelMaterialSlotId } from "./agent-world-model-materials";
 
 export type ScheduleClock = Exclude<AtmelClockId, "main">;
 export type ClockAction = "left" | "right" | "plus" | "minus" | "accept";
@@ -19,6 +20,8 @@ export function clockControls(clock: ScheduleClock, origin: AgentWorldVector3, s
   const cursor = model("cursor", "selector", "Curseur · NumSelect.tvm", 0, 25, 1.25);
   cursor.transform!.scale![2] = 1.75 * scale;
   cursor.tags!.push("atmel-digit-index-0");
+  const arrowSlot = modelMaterialSlotId("fleche.TVM", 0, "ClockDisplay · SetColor", 0);
+  const arrowFinish = { [arrowSlot]: { emissive: "#338aff", emissiveIntensity: .8 } };
   return [
     { id, parentId: `atmel-time-${clock}`, type: "group", label: "Réglage de l’heure", visible: false, transform: { position: origin } },
     // The source box is transparent. Only the panel's picking code tests it.
@@ -26,8 +29,8 @@ export function clockControls(clock: ScheduleClock, origin: AgentWorldVector3, s
       geometry: { width: 300 * scale, height: 125 * scale, depth: 10 * scale },
       transform: { position: [origin[0] + 125 * scale, origin[1] + 35 * scale, origin[2] + 25 * scale] },
       tags: ["atmel-clock-hit-volume"] },
-    model("left", "arrow", "Chiffre précédent", 25, 150, .6, 90),
-    model("right", "arrow", "Chiffre suivant", 175, 150, .6, 270),
+    { ...model("left", "arrow", "Chiffre précédent", 25, 150, .6, 90), modelMaterialOverrides: arrowFinish },
+    { ...model("right", "arrow", "Chiffre suivant", 175, 150, .6, 270), modelMaterialOverrides: arrowFinish },
     model("plus", "plus", "Augmenter", 350, 75, 5),
     { id: id + "-minus", type: "box", parentId: id, label: "Diminuer", transform: { position: position(350, -25) },
       geometry: { width: 80 * scale, height: 15 * scale, depth: 10 * scale },
@@ -35,6 +38,22 @@ export function clockControls(clock: ScheduleClock, origin: AgentWorldVector3, s
     cursor,
     model("accept", "accept", "Valider", 500, 25, .8),
   ];
+}
+
+/** The 150-unit button offset overlaps the next display. Isolate only the visible panel siblings. */
+export function focusClock(scene: AgentWorldDefinition, clock: ScheduleClock, editing: boolean): AgentWorldCommand[] {
+  const commands: AgentWorldCommand[] = [{ op: "update", id: dialId(clock), patch: { visible: editing } }];
+  const hidden = "atmel-clock-hidden-during-edit";
+  for (const entity of scene.entities) {
+    if (entity.parentId !== "atmel-controls" || entity.id === `atmel-time-${clock}` || !entity.id) continue;
+    const tags = entity.tags ?? [];
+    if (editing && entity.visible !== false) {
+      commands.push({ op: "update", id: entity.id, patch: { visible: false, tags: [...tags, hidden] } });
+    } else if (!editing && tags.includes(hidden)) {
+      commands.push({ op: "update", id: entity.id, patch: { visible: true, tags: tags.filter(tag => tag !== hidden) } });
+    }
+  }
+  return commands;
 }
 
 export function clockDigit(scene: AgentWorldDefinition, clock: ScheduleClock): number {

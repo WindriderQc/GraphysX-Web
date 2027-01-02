@@ -243,6 +243,7 @@ try {
   };
   await hit(dial + "-select");
   assert.equal((await state(page)).dial, "light-on");
+  assert.equal(await page.evaluate(() => window.__GRAPHYSX__.query({ ids: ["atmel-time-light-off"] })[0].visible), false);
   assertUnobscured(await frameBounds(page, [dial]), "clock controls");
   await capture(page, "native-clock-controls");
   await hit(dial + "-right", [0, 90, 0]);
@@ -254,6 +255,15 @@ try {
   await hit(dial + "-left", [0, 90, 0]);
   await hit(dial + "-accept");
   assert.equal((await state(page)).dial, undefined);
+  assert.equal(await page.evaluate(() => window.__GRAPHYSX__.query({ ids: ["atmel-time-light-off"] })[0].visible), true);
+  for (const key of ["light-off", "fan-on", "fan-off"]) {
+    await page.click(`[data-atmel-edit="${key}"]`);
+    await page.click('[data-atmel-action="plus"]');
+    assert.equal((await state(page)).clocks[key], "21:11");
+    await page.click('[data-atmel-action="minus"]');
+    await page.click('[data-atmel-action="accept"]');
+    assert.equal((await state(page)).clocks[key], "11:11");
+  }
   const time = page.locator('[data-atmel-time="light-on"]'); await time.fill("06:45"); await time.press("Tab"); await draw(page);
   assert.equal((await state(page)).clocks["light-on"], "06:45");
   assert.equal(await page.evaluate(() => window.__GRAPHYSX__.undo().ok), true); await draw(page); assert.equal((await state(page)).clocks["light-on"], "11:11");
