@@ -6204,3 +6204,8 @@ Physical touchscreen acceptance remains open.
 ## 2027-01-02 — Nestor's error messages are whole in the headset
 
 - First real headset visit with his voice and a picture: both work. An error message was cut after two lines; its plate now grows downward, up to eight lines.
+
+## 2027-01-02 — Going somewhere by voice, and CloudX in the station
+
+- CloudX refused to answer in the headset: the Quest's browser kept an engine other than Hermes, and nothing in the station could change it. « Vers Hermes », under the panel and on the page, starts a new conversation with it.
+- « Montre-moi UGAlien », « va à la maison », « retour » move the view at once, from anywhere. Freer words go through Nestor's own tool (AgentX #2025). Checked in an emulated headset with made-up answers; a real voice and a real headset remain open.

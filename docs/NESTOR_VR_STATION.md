@@ -130,7 +130,18 @@ voice loop here, and no sound passes through this code.
 - The answer presses the button of the card on his page: AgentX keeps the request, its deadline and its token. A
   request that expired, or was settled elsewhere, says so and sends nothing.
 - Speaking stops his turn, which withdraws the request: answer before talking.
-- Not yet: pages, lists and videos he shows, and asking him to move the view.
+- Not yet: pages, lists and videos he shows.
+
+### Going somewhere by voice, and CloudX (2 January 2027)
+
+- **A whole order moves the view at once** (`spoken-places.ts`): « montre-moi UGAlien », « va à la maison », « retour »,
+  « redresse ». AgentX hands the words to the station before any model turn. Every place is reachable from anywhere, a
+  machine included; the plate shows where the eye went. Anything longer (« montre-moi une photo de castor ») goes to Nestor.
+- **His own tool does the same** from freer words (`control_presentation`, `go`): the station resolves the name he gives.
+  With AgentX's own engine he also knows where the visitor is; Hermes receives only what was said.
+- **« Vers Hermes »**, under the panel and on the page: there only while the conversation uses another engine and Hermes
+  is offered. CloudX answers a direct call only there. It starts a new conversation, and the browser keeps the choice.
+- Needs the AgentX bridge with `steer`; with an older one, orders go to Nestor and the button stays away.
 
 ## The bridge and the table (vues 3D, lots V3D-C1 to C5)
 

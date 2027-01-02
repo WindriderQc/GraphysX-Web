@@ -65,3 +65,27 @@ test("a page that never comes, refuses, or speaks another version gives nothing"
   for (const contentWindow of [{}, null, { AgentXStationVoice: silent }, refused, { AgentXStationVoice: { version: 1, read: () => reading("idle", { ready: false }) } }])
     assert.equal(await openNestorPage(page(contentWindow).doc, NESTOR_PAGE, 0.2).bridge, null);
 });
+
+test("the station lends its view, says what an order did, and passes to Hermes only when it is offered", async () => {
+  const calls = [], saved = globalThis.document;
+  const context = { clearRect() {}, beginPath() {}, fill() {}, measureText: () => ({ width: 10 }), fillText() {}, roundRect() {} };
+  globalThis.document = { createElement: () => ({ getContext: () => context }) };
+  try {
+    let state = "error", offered = true;
+    const guide = { here: () => ({ here: "Station", places: ["Terre"] }), go: () => true, hear: () => false };
+    const bridge = { version: 1, read: () => reading(state), start: () => { calls.push("start"); return true; }, pause: () => true, steer: (given) => calls.push(given === guide ? "steer" : "?"),
+      canUseHermes: () => offered, useHermes: () => { calls.push("hermes"); return offered; } };
+    const nestor = createNestor(() => ({ bridge: Promise.resolve(bridge), remove() {} }), guide);
+    assert.equal(nestor.canUseHermes(), false, "his page is not there yet");
+    assert.equal(nestor.useHermes(), false);
+    nestor.toggle();
+    await new Promise((done) => setTimeout(done));
+    assert.deepEqual(calls.splice(0), ["steer", "start"]);
+    assert.equal(nestor.useHermes(), true); assert.deepEqual(calls.splice(0), ["hermes", "start"], "he had failed: he listens again");
+    state = "idle"; nestor.useHermes(); assert.deepEqual(calls.splice(0), ["hermes"], "a closed microphone stays closed");
+    offered = false; assert.equal(nestor.canUseHermes(), false); state = "listening"; assert.equal(nestor.useHermes(), false); assert.deepEqual(calls.splice(0), ["hermes"]);
+    nestor.note("UGAlien"); nestor.tick(0.1); assert.equal(nestor.view().words, "UGAlien");
+    state = "error"; nestor.tick(0.1); assert.notEqual(nestor.view().words, "UGAlien", "a failure is never covered");
+    state = "listening"; nestor.tick(4); assert.equal(nestor.view().words, "Je t'écoute");
+  } finally { globalThis.document = saved; }
+});

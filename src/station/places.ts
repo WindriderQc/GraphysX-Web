@@ -16,6 +16,8 @@ const LABEL: Record<PlaceId, string> = {
   system: "Terre–Lune", earth: "Terre", station: "Station", home: "Maison", iss: "ISS",
   ugbrutal: "UGBrutal", ugfrank: "UGFrank", ugalien: "UGAlien", dock: "Pont",
 };
+export const placeLabel = (id: PlaceId): string => LABEL[id];
+export const PLACES = Object.keys(LABEL) as PlaceId[];
 /** The station, three machines and the dock, and what holds them: the longest row. */
 export const PLACE_SLOTS = 6;
 
