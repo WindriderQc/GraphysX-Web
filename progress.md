@@ -6191,6 +6191,11 @@ Physical touchscreen acceptance remains open.
 - Added a separate five-goal Web match on the preserved Unity mesh. Solo and two local players share the same fixed-step simulation. Play with arrows, A/D or Q/D, or drag on each half.
 - Checked the source conversion and atlas, played through the games shelf, then changed J1 X in Studio, saved, exported, closed Chromium, played the saved duel and imported the document again. Touch at 320, 390 and 844 pixels is emulated. Physical two-player touch remains open.
 
+## 2027-01-02 · Tour arcade
+
+- Added one game entry for a three-cup campaign across seven existing games. The dedicated menu work remains separate. The Tour button returns from each leg. Credits use existing local records and a new solo win margin for Rebond.
+- Played all 21 legs in Chromium, including a cold restart after two wins, three emulated touch sizes and a Sillage handoff to Studio. The Impact and Harbor smokes share the same route drivers as the campaign. A physical touch test remains open.
+
 ## 2027-01-02 · Sillage in Three.js Playground
 
 - Added three flights alongside the original orbit. Steer with arrows or a drag, hold Shift or Turbo, and line up the cross with the next ring. The game reads the saved gate positions on each Studio replay.

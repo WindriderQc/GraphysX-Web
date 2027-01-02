@@ -117,21 +117,21 @@ Source : 2. ArduinoGUI screen flow, ligne 61 du recensement. État daté : `PART
 
 Implémentation / données : [src/archive-revival-scenes.ts](../src/archive-revival-scenes.ts), [src/arduino-intro-picker.ts](../src/arduino-intro-picker.ts), [src/native-games-app.ts](../src/native-games-app.ts), [src/impact-scene.ts](../src/impact-scene.ts), [src/impact-app.ts](../src/impact-app.ts).
 
-Contrôles liés : [smoke-revival.mjs](../scripts/smoke-revival.mjs), [revival.test.mjs](../test/revival.test.mjs), [smoke-arduino-intro.mjs](../scripts/smoke-arduino-intro.mjs), [smoke-impact.mjs](../scripts/smoke-impact.mjs), [impact.test.mjs](../test/impact.test.mjs).
+Contrôles liés : [smoke-revival.mjs](../scripts/smoke-revival.mjs), [revival.test.mjs](../test/revival.test.mjs), [smoke-arduino-intro.mjs](../scripts/smoke-arduino-intro.mjs), [smoke-impact.mjs](../scripts/smoke-impact.mjs), [impact.test.mjs](../test/impact.test.mjs), [smoke-arcade-tour.mjs](../scripts/smoke-arcade-tour.mjs).
 
 <a id="archive-census-08"></a>
 ## 8. Arduino Math Screen
 
 Source : 2. ArduinoGUI screen flow, ligne 62 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La grille C# retrouve les cubes de 0,9 unité et le dégradé RVB par rangée confirmés par MoleculeNET.cpp et Molecule.cpp. Caméra, conversions FormMath A/B/C, M à 1 et X sans effet. L’accueil ArduinoGUI donne accès à Math par Z.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La grille C# retrouve les cubes de 0,9 unité et le dégradé RVB par rangée confirmés par MoleculeNET.cpp et Molecule.cpp. Caméra, conversions FormMath A/B/C, M à 1 et X sans effet. L’accueil ArduinoGUI donne accès à Math par Z. Les curseurs A, B, C et X sont actifs pendant la démonstration. C bascule entre la vue fixe et le déplacement au clavier et à la souris. Le Studio conserve les coefficients.
 
 - Accueil → Math Lab — [math-lab.html](https://graphysx.specialblend.ca/math-lab.html) ; [branchement](../src/main.ts).
 - Jeux ou Archives → Petits jeux · les versions d’origine — [?app=native-games](https://graphysx.specialblend.ca/?app=native-games) ; [branchement](../src/main.ts).
 
-À poursuivre : Éclairage et matériaux du dégradé adaptés au Web. La présentation du formulaire et la commande de caméra C restent à comparer à l’original.
+À poursuivre : Éclairage et matériaux du dégradé adaptés au Web. La pose de départ en caméra libre, le lissage à 60 Hz et les gestes de visée sont des adaptations documentées.
 
-Implémentation / données : [src/math-lab-page.ts](../src/math-lab-page.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v6.json](../public/assets/ports/native-gameplay-v6.json).
+Implémentation / données : [src/math-lab-page.ts](../src/math-lab-page.ts), [src/native-games-scene.ts](../src/native-games-scene.ts), [public/assets/ports/native-gameplay-v6.json](../public/assets/ports/native-gameplay-v6.json), [src/native-games-math.ts](../src/native-games-math.ts).
 
 Contrôles liés : [smoke-math-lab.mjs](../scripts/smoke-math-lab.mjs), [native-gameplay.test.mjs](../test/native-gameplay.test.mjs), [smoke-native-gameplay.mjs](../scripts/smoke-native-gameplay.mjs), [smoke-native-gameplay-lifecycle.mjs](../scripts/smoke-native-gameplay-lifecycle.mjs), [smoke-arduino-intro.mjs](../scripts/smoke-arduino-intro.mjs).
 
@@ -310,7 +310,7 @@ Contrôles liés : [smoke-cubx-atmel.mjs](../scripts/smoke-cubx-atmel.mjs), [aud
 
 Source : 3. Implemented legacy scene classes and modes, ligne 90 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les six profils du laboratoire sont accessibles en simulation dans Archives. SerialComm et ArduinoCtrl rejouent des échanges importables pas à pas. La carte RTC rejoue le ping et les huit alarmes du firmware retrouvé avec les horaires de CubX en option. Le banc 3D conserve un instantané éditable et sauvegardable dans le Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les six profils du laboratoire sont accessibles en simulation dans Archives. SerialComm et ArduinoCtrl rejouent des échanges importables pas à pas. La carte RTC rejoue le ping et les huit alarmes du firmware retrouvé avec les horaires de CubX en option. Le banc 3D conserve un instantané éditable et sauvegardable dans le Studio. PhysX Robot simule la sortie de test A5 et le servo du sonar (commande 11). La scène conserve l’angle et la couleur du témoin.
 
 - Accueil → Archives → Laboratoire · entrées et appareils → Studio — [?app=device-lab](https://graphysx.specialblend.ca/?app=device-lab) ; [branchement](../src/main.ts).
 
@@ -335,7 +335,7 @@ Source : 3. Implemented legacy scene classes and modes, ligne 96 du recensement.
 
 Implémentation / données : [src/archive-playground-scene.ts](../src/archive-playground-scene.ts), [src/sillage-scene.ts](../src/sillage-scene.ts), [src/sillage-app.ts](../src/sillage-app.ts).
 
-Contrôles liés : [smoke-revival-playground.mjs](../scripts/smoke-revival-playground.mjs), [smoke-revival-lifecycle.mjs](../scripts/smoke-revival-lifecycle.mjs), [sillage.test.mjs](../test/sillage.test.mjs), [smoke-sillage.mjs](../scripts/smoke-sillage.mjs).
+Contrôles liés : [smoke-revival-playground.mjs](../scripts/smoke-revival-playground.mjs), [smoke-revival-lifecycle.mjs](../scripts/smoke-revival-lifecycle.mjs), [sillage.test.mjs](../test/sillage.test.mjs), [smoke-sillage.mjs](../scripts/smoke-sillage.mjs), [smoke-arcade-tour.mjs](../scripts/smoke-arcade-tour.mjs).
 
 <a id="archive-census-22"></a>
 ## 22. BallZ / Blender Level 1 Prototype
@@ -382,7 +382,7 @@ Source : 3. Implemented legacy scene classes and modes, ligne 99 du recensement.
 
 Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts), [src/zombiekiller-scene.ts](../src/zombiekiller-scene.ts), [src/zombiekiller-app.ts](../src/zombiekiller-app.ts), [src/rebond-scene.ts](../src/rebond-scene.ts), [src/rebond-app.ts](../src/rebond-app.ts).
 
-Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs), [smoke-octagon-hunts.mjs](../scripts/smoke-octagon-hunts.mjs), [hunt.test.mjs](../test/hunt.test.mjs), [rebond.test.mjs](../test/rebond.test.mjs), [smoke-rebond.mjs](../scripts/smoke-rebond.mjs).
+Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs), [smoke-octagon-hunts.mjs](../scripts/smoke-octagon-hunts.mjs), [hunt.test.mjs](../test/hunt.test.mjs), [rebond.test.mjs](../test/rebond.test.mjs), [smoke-rebond.mjs](../scripts/smoke-rebond.mjs), [smoke-arcade-tour.mjs](../scripts/smoke-arcade-tour.mjs).
 
 <a id="archive-census-25"></a>
 ## 25. Archive Level 1 — ASCII
@@ -712,7 +712,7 @@ Source : 6. Archived XML scene documents and sub-scenes, ligne 148 du recensemen
 
 Implémentation / données : [src/archive-dominus-scene.ts](../src/archive-dominus-scene.ts), [src/content/object-library-catalog.json](../src/content/object-library-catalog.json), [src/content/object-library-placements.json](../src/content/object-library-placements.json), [scripts/vendor-object-library.mjs](../scripts/vendor-object-library.mjs), [src/content/object-library-recovered.json](../src/content/object-library-recovered.json), [scripts/vendor-object-library-recovery.mjs](../scripts/vendor-object-library-recovery.mjs), [docs/REVIVAL_AND_UX.md](../docs/REVIVAL_AND_UX.md), [src/platform-editor.ts](../src/platform-editor.ts), [src/studio-simple.ts](../src/studio-simple.ts), [src/archive-revival-app.ts](../src/archive-revival-app.ts), [src/duo-scene.ts](../src/duo-scene.ts), [src/duo-app.ts](../src/duo-app.ts).
 
-Contrôles liés : [smoke-revival-dominus.mjs](../scripts/smoke-revival-dominus.mjs), [archive-revivals.test.mjs](../test/archive-revivals.test.mjs), [vendor-object-library-recovery.mjs](../scripts/vendor-object-library-recovery.mjs), [object-library-bush.csv](../scripts/fixtures/object-library-bush.csv), [probe-archive-host.cs](../scripts/probe-archive-host.cs), [duo.test.mjs](../test/duo.test.mjs), [smoke-duo.mjs](../scripts/smoke-duo.mjs).
+Contrôles liés : [smoke-revival-dominus.mjs](../scripts/smoke-revival-dominus.mjs), [archive-revivals.test.mjs](../test/archive-revivals.test.mjs), [vendor-object-library-recovery.mjs](../scripts/vendor-object-library-recovery.mjs), [object-library-bush.csv](../scripts/fixtures/object-library-bush.csv), [probe-archive-host.cs](../scripts/probe-archive-host.cs), [duo.test.mjs](../test/duo.test.mjs), [smoke-duo.mjs](../scripts/smoke-duo.mjs), [smoke-arcade-tour.mjs](../scripts/smoke-arcade-tour.mjs).
 
 <a id="archive-census-46"></a>
 ## 46. Spline Flight Path
@@ -762,7 +762,7 @@ Source : 6. Archived XML scene documents and sub-scenes, ligne 151 du recensemen
 
 Implémentation / données : [src/archive-milkyway.ts](../src/archive-milkyway.ts), [src/ballz2015-early-scene.ts](../src/ballz2015-early-scene.ts), [scripts/fixtures/prototypes/archive-cloud-alpha.json](../scripts/fixtures/prototypes/archive-cloud-alpha.json), [src/content/ballz2015-early.json](../src/content/ballz2015-early.json), [docs/BALLZ2015_EARLY_REVIVAL.md](../docs/BALLZ2015_EARLY_REVIVAL.md), [src/scene3d-planets.ts](../src/scene3d-planets.ts), [docs/SCENE3D_EDITOR.md](../docs/SCENE3D_EDITOR.md), [src/orbital-shot-scene.ts](../src/orbital-shot-scene.ts), [src/orbital-shot-app.ts](../src/orbital-shot-app.ts), [docs/REVIVAL_AND_UX.md](../docs/REVIVAL_AND_UX.md).
 
-Contrôles liés : [smoke-milkyway.mjs](../scripts/smoke-milkyway.mjs), [smoke-ballz2015-early.mjs](../scripts/smoke-ballz2015-early.mjs), [vendor-archive-cloud-alpha.py](../scripts/vendor-archive-cloud-alpha.py), [vendor-ballz2015-early.mjs](../scripts/vendor-ballz2015-early.mjs), [scene3d-editor.test.mjs](../test/scene3d-editor.test.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs), [smoke-scene3d-editor.mjs](../scripts/smoke-scene3d-editor.mjs), [orbital-shot.test.mjs](../test/orbital-shot.test.mjs), [smoke-fronde.mjs](../scripts/smoke-fronde.mjs).
+Contrôles liés : [smoke-milkyway.mjs](../scripts/smoke-milkyway.mjs), [smoke-ballz2015-early.mjs](../scripts/smoke-ballz2015-early.mjs), [vendor-archive-cloud-alpha.py](../scripts/vendor-archive-cloud-alpha.py), [vendor-ballz2015-early.mjs](../scripts/vendor-ballz2015-early.mjs), [scene3d-editor.test.mjs](../test/scene3d-editor.test.mjs), [native-gameplay-composition.test.mjs](../test/native-gameplay-composition.test.mjs), [smoke-scene3d-editor.mjs](../scripts/smoke-scene3d-editor.mjs), [orbital-shot.test.mjs](../test/orbital-shot.test.mjs), [smoke-fronde.mjs](../scripts/smoke-fronde.mjs), [smoke-arcade-tour.mjs](../scripts/smoke-arcade-tour.mjs).
 
 <a id="archive-census-49"></a>
 ## 49. Common Room
@@ -779,7 +779,7 @@ Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 164 du
 
 Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts), [docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md](../docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md), [src/archive-workbench.ts](../src/archive-workbench.ts), [src/content/common-scenes.json](../src/content/common-scenes.json), [docs/REVIVAL_AND_UX.md](../docs/REVIVAL_AND_UX.md), [src/decale-scene.ts](../src/decale-scene.ts), [src/decale-puzzle.ts](../src/decale-puzzle.ts), [src/decale-app.ts](../src/decale-app.ts), [docs/REVIVAL_AND_UX.md](../docs/REVIVAL_AND_UX.md).
 
-Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs), [audit-world1-gate-hosts.mjs](../scripts/audit-world1-gate-hosts.mjs), [probe-archive-host.cs](../scripts/probe-archive-host.cs), [world1-suzanne-room.json](../scripts/fixtures/world1-suzanne-room.json), [gate-world1-revival.test.mjs](../test/gate-world1-revival.test.mjs), [decale.test.mjs](../test/decale.test.mjs), [smoke-decale.mjs](../scripts/smoke-decale.mjs).
+Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs), [audit-world1-gate-hosts.mjs](../scripts/audit-world1-gate-hosts.mjs), [probe-archive-host.cs](../scripts/probe-archive-host.cs), [world1-suzanne-room.json](../scripts/fixtures/world1-suzanne-room.json), [gate-world1-revival.test.mjs](../test/gate-world1-revival.test.mjs), [decale.test.mjs](../test/decale.test.mjs), [smoke-decale.mjs](../scripts/smoke-decale.mjs), [smoke-arcade-tour.mjs](../scripts/smoke-arcade-tour.mjs).
 
 <a id="archive-census-50"></a>
 ## 50. Common Room 2 / Sky Space
@@ -813,7 +813,7 @@ Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 166 du
 
 Implémentation / données : [src/archive-dominus-scene.ts](../src/archive-dominus-scene.ts), [src/content/object-library-recovered.json](../src/content/object-library-recovered.json), [scripts/vendor-object-library-recovery.mjs](../scripts/vendor-object-library-recovery.mjs), [src/harbor-scene.ts](../src/harbor-scene.ts), [src/harbor-app.ts](../src/harbor-app.ts).
 
-Contrôles liés : [smoke-revival-dominus.mjs](../scripts/smoke-revival-dominus.mjs), [smoke-revival-lifecycle.mjs](../scripts/smoke-revival-lifecycle.mjs), [archive-revivals.test.mjs](../test/archive-revivals.test.mjs), [smoke-harbor.mjs](../scripts/smoke-harbor.mjs), [harbor.test.mjs](../test/harbor.test.mjs).
+Contrôles liés : [smoke-revival-dominus.mjs](../scripts/smoke-revival-dominus.mjs), [smoke-revival-lifecycle.mjs](../scripts/smoke-revival-lifecycle.mjs), [archive-revivals.test.mjs](../test/archive-revivals.test.mjs), [smoke-harbor.mjs](../scripts/smoke-harbor.mjs), [harbor.test.mjs](../test/harbor.test.mjs), [smoke-arcade-tour.mjs](../scripts/smoke-arcade-tour.mjs).
 
 <a id="archive-census-52"></a>
 ## 52. Piste Ovale / Impreza

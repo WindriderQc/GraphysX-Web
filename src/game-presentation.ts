@@ -2,6 +2,8 @@ import type { Vector3 } from "three";
 import type { AgentWorldRulesDefinition, AgentWorldRunStatus, ArenaCameraOrbit } from "./agent-world-rules";
 import type { GraphysXAgentWorldApi } from "./agent-world-runtime";
 import { BALLZ18_CHARACTER_TAG } from "./ballz18-character";
+import { mountArduinoMath } from "./native-games-math";
+import type { BallzPlayOptions } from "./ballz-play";
 
 export type GamePresentation = NonNullable<AgentWorldRulesDefinition["presentation"]>;
 
@@ -48,18 +50,24 @@ export function keepPresentationPoses(api: GraphysXAgentWorldApi): void {
 }
 
 /** A formula demonstration has controls and a return path, without inventing a player. */
-export function mountPresentationViewer(api: GraphysXAgentWorldApi, container: HTMLElement, onExit: (() => void) | undefined, options: { onStudio?: () => void; onCameraToggle?: () => void; exitLabel?: string }): () => void {
+export function mountPresentationViewer(api: GraphysXAgentWorldApi, container: HTMLElement, onExit: (() => void) | undefined, options: BallzPlayOptions): () => void {
   const hud = document.createElement("div"); hud.className = "gx-bz-hud gx-bz-source-hud";
   const title = document.createElement("strong"); title.textContent = api.state()?.world.label ?? "Étude retrouvée";
   const actions = document.createElement("div"); actions.className = "gx-bz-hud-actions";
   const button = (label: string, action: () => void) => { const b = document.createElement("button"); b.className = "gx-bz-action"; b.textContent = label; b.onclick = action; actions.append(b); return b; };
   const pause = button("Pause", () => { api.pause(!api.state()?.paused); refresh(); });
-  button("Caméra · C", () => options.onCameraToggle?.());
+  const camera = button("Caméra · C", () => options.onCameraToggle?.());
   if (options.onStudio) button("Studio", options.onStudio).dataset.gxSourceStudio = "";
   if (onExit) button(options.exitLabel ?? "Retour", onExit);
   hud.append(title, actions); container.append(hud);
+  const unmountMath = options.mathHost && mountArduinoMath(options.mathHost, container, camera, options.isFreeCamera);
   const refresh = () => { pause.textContent = api.state()?.paused ? "Simuler" : "Pause"; };
-  const key = (e: KeyboardEvent) => { if (e.repeat || e.target instanceof HTMLElement && e.target.closest("input,select,textarea,[contenteditable=true]")) return; if (e.code === "KeyC") { e.preventDefault(); options.onCameraToggle?.(); } else if (e.code === "Escape") { e.preventDefault(); onExit?.(); } };
+  const key = (e: KeyboardEvent) => {
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.target instanceof HTMLElement && e.target.closest("input,select,textarea,[contenteditable=true]") && !e.target.closest(".gx-ng-math-live")) return;
+    if (e.code === "KeyC") { e.preventDefault(); camera.click(); }
+    else if (e.code === "Escape") { e.preventDefault(); onExit?.(); }
+  };
   window.addEventListener("keydown", key); const timer = window.setInterval(refresh, 200); refresh();
-  return () => { window.clearInterval(timer); window.removeEventListener("keydown", key); hud.remove(); };
+  return () => { unmountMath?.(); window.clearInterval(timer); window.removeEventListener("keydown", key); hud.remove(); };
 }

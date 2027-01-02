@@ -48,7 +48,9 @@ export function buildDeviceBench(): AgentWorldDefinition {
     { id: "lab-robot", parentId: BENCH_BODY, label: "Indicateur robot · simulation", type: "group", transform: { position: [0, .1, 1.2] }, tags: ["device-indicator"] },
     { id: "lab-chassis", parentId: "lab-robot", type: "box", geometry: { width: 1.6, height: .5, depth: 1.5 }, transform: { position: [0, .3, 0] }, material: { color: "#58dcc4" } },
     { id: "lab-front", parentId: "lab-robot", type: "cone", geometry: { radius: .3, height: .7 }, transform: { position: [0, .65, -.7], rotationDegrees: [-90, 0, 0] }, material: { color: "#ffd179" } },
-    { id: "lab-pin", parentId: BENCH_BODY, label: "Broche 8 · intention du prototype Web", type: "sphere", geometry: { radius: .22 }, transform: { position: [0, .8, 1.2] }, material: { color: "#46556c" }, tags: ["device-indicator"] },
+    { id: "lab-pin", parentId: BENCH_BODY, label: "Sortie de test", type: "sphere", geometry: { radius: .22 }, transform: { position: [0, .8, 1.2] }, material: { color: "#46556c" }, tags: ["device-indicator"] },
+    { id: "lab-sonar", parentId: "lab-robot", label: "Sonar · servo A2", type: "group", transform: { position: [0, .7, .25] }, tags: ["device-indicator"] },
+    { id: "lab-sonar-arm", parentId: "lab-sonar", label: "Direction du sonar", type: "box", geometry: { width: .15, height: .14, depth: 1.25 }, transform: { position: [0, .12, -.6] }, material: { color: "#7ae6ef" } },
   ];
   for (let i = 0; i < 8; i++) entities.push({ id: `lab-io-${i}`, parentId: BENCH_BODY, label: `Sortie Atmel ${i}`, type: "cylinder", geometry: { radius: .24, height: .18 }, transform: { position: [-3.5 + i, .12, -2.2] }, material: { color: "#46556c" }, tags: ["device-indicator"] });
   for (const [i, id] of ["middle", "left", "right", "claw"].entries()) entities.push(
@@ -67,10 +69,13 @@ export function deviceBenchCommands(state: DeviceLabState): AgentWorldCommand[] 
   const color = (id: string, on: boolean): AgentWorldCommand => ({ op: "update", id, patch: { material: { color: on ? "#58f1bb" : "#46556c" } } });
   const visibility = (id: string, visible: boolean): AgentWorldCommand => ({ op: "update", id, patch: { visible } });
   const atmel = state.profile === "atmel-cubx";
+  const physx = state.profile === "physx-robot";
+  const heading = { 2: 0, 4: 90, 6: physx ? 90 : -90, 8: 180 }[state.robotCommand];
   const commands: AgentWorldCommand[] = [
     ...state.io.map((on, i) => color(`lab-io-${i}`, on)),
     color("lab-pin", state.pinOn),
-    { op: "update", id: "lab-robot", patch: { transform: { rotationDegrees: [0, ({ 2: 0, 4: 90, 6: -90, 8: 180 })[state.robotCommand], 0] } } },
+    { op: "update", id: "lab-robot", patch: { transform: { rotationDegrees: [0, heading, 0] } } },
+    { op: "update", id: "lab-sonar", patch: { visible: physx, transform: { rotationDegrees: [0, state.sonarAngle - 90, 0] } } },
     ...(["middle", "left", "right", "claw"] as const).map(id => ({
       op: "update" as const, id: `lab-servo-${id}`, patch: { transform: { rotationDegrees: [0, state.meArm[id], 0] as [number, number, number] } },
     })),

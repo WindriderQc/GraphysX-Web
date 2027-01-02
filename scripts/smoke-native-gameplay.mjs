@@ -379,6 +379,28 @@ try{
    receipts.push({actualKeyboardMove:true,blurReleased:true,savedCameraAndFreeToggle:true,pauseRestartUsesSourceComposer:true});
   }
   if(id.startsWith('math')){assert.equal(await page.locator('.gx-bz-source-hud').count(),1);assert.equal((await state()).run.phase,'running');await page.evaluate(()=>window.__GRAPHYSX__.step(1));assert.equal((await state()).run.phase,'running');}
+  if (id === 'math-cpp') assert.equal(await page.locator('.gx-ng-math-live').count(), 0);
+  if (id === 'math-csharp') {
+   const panel = page.locator('.gx-ng-math-live');
+   for (const [label, key, expected] of [['A','a',.01],['B','b',.1],['C','c',1],['X · sans effet','xOffset',1]]) {
+    await panel.getByLabel(label, {exact:true}).press('ArrowRight');
+    const field = (await sceneDocument(page)).entities.find(e => e.id === 'native-molecules').formula;
+    assert.equal(field[key], expected);
+    assert.equal(field.m, 1);
+   }
+   await shot('math-live');
+   await page.keyboard.press('c');
+   assert.equal(await page.locator('.gx-bz-source-hud [aria-pressed]').getAttribute('aria-pressed'), 'true');
+   await page.keyboard.down('ArrowUp');
+   await page.waitForFunction(() => window.__GRAPHYSX_HOST__.camera.position.z > -249);
+   await page.keyboard.up('ArrowUp');
+   assert.equal(await panel.getByLabel('X · sans effet').inputValue(), '1');
+   await page.keyboard.press('c');
+   await page.keyboard.press('n');
+   await page.waitForFunction(() => document.querySelector('[aria-label="Paramètre source a"]').value === '0.01');
+   assert.equal(await panel.count(), 0);
+   receipts.push({mathLiveSliders:true,mathMenuSynced:true});
+  }
   if (id.startsWith('scene3d')) {
    await probeAirplaneFlight(id + '-airplane');
    await probeSuzanneMouseDrive(id + '-mouse-drive');
@@ -389,7 +411,7 @@ try{
    await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).application.phase==='menu');
    await settle();
    assert.equal(await page.locator('.gx-bz-arduino').count(),0);
-  } else await page.click('[data-ng-menu]');
+  } else if (id !== 'math-csharp') await page.click('[data-ng-menu]');
   await drawStudio(page);assert.equal((await state()).phase,'menu');
   if (id.startsWith('scene3d')) assert.deepEqual((await state()).run.lastLapTrace, { lap: 1, samples: 4, visible: false });
   receipts.push({profile:id,completion:d.rules.completion,camera:p.actual,sourceFov:p.fov});

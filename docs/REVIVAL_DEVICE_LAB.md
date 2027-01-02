@@ -6,13 +6,35 @@ Le **Banc actuel** porte le laboratoire 2D du prototype Web dans une présentati
 
 | Profil | Sources et comportement retrouvé | Limites explicites |
 | --- | --- | --- |
-| PhysX Robot | ArduinoGUI et firmware PhysXRobot, quatre octets `10 cmd pin valeur`, commandes 2/4/6/8, identification 128, sonar 129/130 | Broche 8 et valeurs 0/1 du prototype Web diffèrent du firmware retrouvé : pin 11/A5, valeur 255 pour HIGH. |
+| PhysX Robot | ArduinoGUI et firmware PhysXRobot, quatre octets `10 cmd pin valeur`, commandes 2/4/6/8, identification 128, test A5 et servo 127, sonar 129/130 | Numérotation Uno, distances synthétiques et pose du banc adaptée. |
 | BallZ18 COMOK | `ArduinoComm.cs`, requête d’identification quatre octets, attente COMOK puis lecture CSV | Firmware COMOK exact non établi. `SerialComm.cs` est un stub, pas un pilote complet. |
 | Scene3D | `ArduinoCtrl.h`, cinq octets avec terminaison 04 | Aucun scan COM ni transport de l’ancien constructeur n’est exécuté. |
 | MeArm | `MeArmUnity.ino`, H/A/a/z/x/c/v, angles initiaux 90/90/90/25 | x/c/v ne réaffectaient pas les valeurs dans le firmware. La simulation corrige cette intention. A/a agit sur la LED; potentiomètre, timing et mécanique ne sont pas reproduits. |
 | AtmelCubx | `MainCubx.cpp`, extrait en lecture seule de `AtmelCubx63_2003.rar`, D/E + index brut, S + HHMM, C + adresse ASCII + début/fin HHMM + état | Quatre paires d’alarmes et valeurs initiales viennent du prototype Web; le dialogue natif expose huit alarmes. `AtmelCard.cpp` est un stub. L’exécution électronique reste ouverte. |
 
 Le sonar conserve les **182 angles natifs** (91 aller + 91 retour, pas de 2°), avec des distances synthétiques. Les profils historiques de simulation émettent des réponses RX synthétiques, et la carte RTC rejoue le ping défini dans son firmware. L’historique est borné à 20 lignes. Les mouvements du robot et la lampe MeArm demandent d’armer la simulation. Une perte de focus désarme et libère les entrées. Le clavier est ignoré dans les champs de saisie et les contrôles usuels.
+
+## PhysX Robot
+
+Dans **Banc actuel → PhysX Robot**, le témoin A5 reçoit `10 7F 13 FF`
+pour l’allumage et `10 7F 13 00` pour l’arrêt. Le banc prend une Arduino
+Uno comme référence, avec A5 = 19. `ArduinoGUI.cs` envoie 255 pour HIGH.
+`PhysXRobot.ino:67–106` imprime `TEST pin Set-Ok` à l’allumage et `-Ok`
+à l’arrêt.
+
+Après **Armer la simulation**, le curseur du sonar envoie `10 7F 0B angle`
+de 0 à 180°. Le sélecteur 11 désigne la commande du servo. `SonicSensor.h`
+attache le servo à A2 et le recentre à 90° au démarrage et après le balayage.
+Le Studio garde l’orientation de la flèche et la couleur du témoin. Les deux
+commandes de virage 4 et 6 appellent `turn()` dans `Robot.h`. `Vehicule.h`
+donne les mêmes vitesses +255 et −255 aux moteurs pour les deux commandes.
+Les réponses du banc sont simulées.
+
+Les empreintes de la [publication v2](../public/assets/ports/device-lab-v2.json)
+fixent le firmware et le sonar. Dans `GraphysX/ArduinoGUI/ArduinoCode/PhysXRobot`,
+les deux fichiers complémentaires `Robot.h` et `Vehicule.h` ont respectivement
+les SHA-256 `73a2212ee4a47c92680abb2d1c148b69c501d7133c90d761c34c330df4d9bb98`
+et `6f68492269916e511fcd7edccfffed841f6d73fc8dbce8571860d95c4c464b57`.
 
 ## Commandes 3D Atmel de 2003
 
