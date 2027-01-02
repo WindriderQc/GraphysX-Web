@@ -114,10 +114,13 @@ try {
     }
     return -1;
   }, [phase, most]);
-  /** A blob from a pot to the lantern, to a mushroom of the level, or to a far corner of the hill where it answers nothing. */
+  /**
+   * A blob from a pot to the lantern, to a mushroom of the level, or to the far right of the hill,
+   * clear of the slab and of every burrow, where it answers nothing.
+   */
   const throwAtLantern = (pot = GREEN) => page.evaluate((from) => { const lab = window.__SLIME_LAB__; lab.throwAt(...lab.school.lantern.face.centre.toArray(), from); }, pot);
   const throwAtSprout = (sprout, pot) => page.evaluate(([index, from]) => { const lab = window.__SLIME_LAB__; lab.throwAt(...lab.school.sprouts.ball(index).centre.toArray(), from); }, [sprout, pot]);
-  const throwAway = (pot) => page.evaluate((from) => window.__SLIME_LAB__.throwAt(3.4, 0.4, -7.5, from), pot);
+  const throwAway = (pot) => page.evaluate((from) => window.__SLIME_LAB__.throwAt(4.6, 0.3, -5.2, from), pot);
   /**
    * Step until a young marmot waits with its placard, and return it as the state tells it. Null if
    * the lesson ended first; `skip` is a burrow to leave alone.
