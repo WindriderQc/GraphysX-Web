@@ -1,7 +1,8 @@
 /**
  * Slime lab: the marmots and their burrows. They only draw what `round.ts` decides: how far out
  * each one is, whether it is golden, whether it has just been hit. The one warm thing on a cold
- * hill, so they read at a glance; a hit one takes the colour of the slime that got it.
+ * hill, so they read at a glance; a hit one takes the colour of the slime that got it, and keeps
+ * on its fur the blob that landed there, flattened (splash.ts): never more slime than was thrown.
  *
  * The same marmots sit in the game's night class (lesson.ts), as young ones: smaller, they shake
  * their head at a wrong colour and dance at the right one instead of being dizzy.
@@ -28,6 +29,7 @@ import {
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { BURROWS, MARMOT, groundHeight, groundNormal } from "./field";
 import { PALETTE, TIME, blobMaterial, haloMaterial } from "./shaders";
+import { gobShape } from "./splash";
 
 const FUR = "#9b7452";
 const PALE = "#dcbd90";
@@ -133,6 +135,9 @@ interface View {
   /** 1 just after a hit, easing back to 0: the squash and the wobble. */
   squash: number;
   slimed: boolean;
+  /** The blob that left the gob: its radius, and the seconds since it landed. */
+  gobRadius: number;
+  gobAge: number;
 }
 
 /** Comes out a little too far, then settles: 0 at 0, 1 at 1. */
@@ -168,6 +173,8 @@ export class Marmots {
         facing,
         squash: 0,
         slimed: false,
+        gobRadius: 0,
+        gobAge: 0,
       };
       view.eyes.position.set(...EYES);
       view.halo.position.set(0, 0.32, 0.05);
@@ -185,8 +192,11 @@ export class Marmots {
     return out.set(BURROWS[burrow].x, view.root.position.y + MARMOT.rise, BURROWS[burrow].z);
   }
 
-  /** A blob landed on this marmot: a gob stays on the side it came from, and the fur takes the colour. */
-  slime(burrow: number, point: Vector3, color: Color): void {
+  /**
+   * A blob of this radius landed on this marmot: it stays on the side it came from, as the ball
+   * it was and then flattened into a patch (splash.ts), and the fur takes the colour.
+   */
+  slime(burrow: number, point: Vector3, color: Color, radius: number): void {
     const view = this.views[burrow];
     view.tint.copy(color);
     view.slimed = true;
@@ -197,10 +207,23 @@ export class Marmots {
     side.normalize();
     view.gob.quaternion.setFromUnitVectors(AHEAD, side);
     view.gob.position.copy(side).multiply(GIRTH).add(CORE);
-    view.gob.scale.set(0.13, 0.13, 0.07);
+    view.gobRadius = radius;
+    view.gobAge = 0;
+    this.shape(view);
     (view.gob.material.uniforms.uColor.value as Color).copy(color);
     view.gob.visible = true;
     view.halo.material.color.copy(color);
+  }
+
+  private shape(view: View): void {
+    const { wide, thick } = gobShape(view.gobRadius, view.gobAge);
+    view.gob.scale.set(wide, wide, thick);
+  }
+
+  /** The gob on this burrow's marmot: its half-widths across the fur and out of it, metres. Null when it has none. */
+  gob(burrow: number): { wide: number; thick: number } | null {
+    const view = this.views[burrow];
+    return view?.gob.visible ? { wide: view.gob.scale.x, thick: view.gob.scale.z } : null;
   }
 
   /** `round`: whoever decides what the marmots do now, a round of the night or a lesson of the class. */
@@ -228,6 +251,10 @@ export class Marmots {
       // One that waits to be hit (the first night's first marmot) hops on the spot: look at me.
       if (marmot.patient && marmot.phase === "out") view.root.position.y += 0.05 * Math.abs(Math.sin(TIME.value * 4.2));
       view.squash = Math.max(0, view.squash - dt * 2.6);
+      if (view.gob.visible) {
+        view.gobAge += dt;
+        this.shape(view);
+      }
       const wide = 1 + 0.24 * view.squash * Math.cos(TIME.value * 26);
       view.body.scale.set(wide, (1 + 0.025 * Math.sin(own * 3.1)) / wide, wide);
       // Out and watching: it looks left and right. Hit: it sways on the spot. In class, a wrong

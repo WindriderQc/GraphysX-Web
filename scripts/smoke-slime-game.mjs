@@ -276,7 +276,14 @@ try {
   // Hit: the round goes on like any other, and the hill lights up under the game's own key.
   await page.evaluate((index) => { const lab = window.__SLIME_LAB__; lab.throwAt(...lab.marmotAt(index)); }, patient.burrow);
   assert.ok(await stepUntil("round.score", { above: 0 }, 200) > 0, "the blob meets the marmot that waited");
+  // Settled in the headset (2027-01-02): what stays on its fur is the blob that was thrown, 5 cm in
+  // radius, flattened there. It was a gob of 13 cm, there at once: as if a much bigger ball had landed.
+  const gobOf = () => page.evaluate((index) => window.__SLIME_LAB__.gobOf(index), patient.burrow);
+  const landed = await gobOf();
+  assert.ok(landed && landed.wide <= 0.05 && landed.thick <= 0.05, `the gob lands no bigger than the blob: ${JSON.stringify(landed)}`);
   await steps(10);
+  const spread = await gobOf();
+  assert.ok(spread.wide > landed.wide && spread.wide <= 0.08 && spread.thick < landed.thick * 0.7, `and flattens into a patch: ${JSON.stringify(spread)}`);
   const begun = await state();
   assert.deepEqual([begun.round.hits, begun.round.score, begun.round.waiting], [1, 10, false]);
   assert.ok(begun.round.left < waiting.round.left, "the round's time runs again");
