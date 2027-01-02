@@ -293,6 +293,37 @@ establish a matching live player input loop or working network races.
 The Web RacinX world uses the Atmel binding. InitSound in Vehicule.cpp
 does not supply an engine recording.
 
+### Redressement et poursuite des deux CarScene
+
+En conduite sur **Atmel** ou **RacinX**, **P** redresse le châssis à sa
+position actuelle et le soulève de 0,2 unité. **O** le replace en
+(0, 5, 0) dans le repère TV3D. La translation de présentation de 400
+unités place donc la voiture à Y = 405 dans le Garage. La chute qui suit
+est longue. **R** revient au départ habituel et **Échap** met en pause.
+Les boutons Redresser et Origine donnent accès aux mêmes actions au
+toucher. Les parcours du dépôt et l’ovale gardent P pour la pause.
+
+Les trois copies de `Vehicule.cpp` (AtmelCubx, RacinX et RacinX2)
+ont le même SHA-256
+`bf74e4b916e3544cddc7e7f37a23dca872df5ddacfe63483dc569034324d61f4`.
+Les lignes 263–275 appellent `VehicleReset`, remettent la rotation à
+zéro et fixent la position. Le Web déclenche l’action une fois par
+pression. Rapier remet à zéro les vitesses et les roues, puis reprend
+la simulation. Le départ enregistré et la révision de la scène sont
+préservés. La réponse exacte du solveur reste à comparer.
+
+**C** ou **Caméra C++** active la poursuite du châssis.
+`AtmelCubx/AtmelCubx/CarScene.cpp:38,70` et
+`Yanik C++ BCKUP/RacinX/3DScenes.h:238,285` donnent le champ de 45°,
+les plans 0,1 et 1 000, le décalage local (0, 5, −15) et la cible à
+l’origine du châssis. Le décalage Web (0, 5, 15) suit la rotation
+complète de la voiture. Le suivi direct reprend la mesure du même
+[appel à vitesse 1 000 dans FlightX](FLIGHTX_REVIVAL.md#atmel-flight).
+Le banc TV3D de cette passe a échoué à l’initialisation du tampon de
+profondeur Direct3D 9. La réponse exacte sur le châssis reste à mesurer.
+Le cadrage Web lissé reste le choix initial. Le retour à l’inspection
+rétablit les paramètres de la caméra du Garage.
+
 Controllers follow body lifetime. Solver snapshots include their configuration, held
 controls, steering and wheel phases; backend tests verify exact continuation after a
 mid-turn restore and kinematic host suspension. Exported documents never retain held keys.
