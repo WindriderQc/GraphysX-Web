@@ -52,7 +52,6 @@ import { groundDistanceKm, passLabel, passLines, searchPasses, type NextPasses }
 import { createEarthMoon, moonShares, MOON_CHANGE_SECONDS } from "./earth-moon";
 import { createEarth } from "./earth";
 import { FrameMeter } from "./frame-meter";
-import type { MicTrial } from "./mic-trial";
 import { createNestor } from "./nestor-voice";
 import { earthFixedVector, earthOrientation, subsolarPoint, type SubsolarPoint } from "./sun-position";
 import { createStationModel, STATION_GPUS } from "./station-model";
@@ -66,7 +65,7 @@ import { behindEarth, createEntry, ENTRY_HOLD_SECONDS, ENTRY_SECONDS } from "./s
 import { createHouseLiveState, houseItemCard, houseSummary, lanternsInOrder, deviceState, sensorSuspect } from "./house-data";
 import { demoHouse } from "./house-demo";
 import { createHouseModel, LANTERN_LOOK } from "./house-model";
-import { createHandRail, earthQuiet, ease, followRail, gazeHitsBall, handPrecision, pairMotion, palmFacesHead, pickByAngle, stepGain, type AimCandidate, type HandRail, type PairMotion } from "./station-gestures";
+import { createHandRail, earthQuiet, ease, followRail, gazeHitsBall, handPrecision, pairMotion, sharedStep, wristsLead, wristsTip, type WristLead, palmFacesHead, pickByAngle, stepGain, type AimCandidate, type HandRail, type PairMotion } from "./station-gestures";
 import { createEcosystemLiveState } from "../ecosystem-live-state";
 import { agedInventory, parseHostInventory, sampleInventory, stackCard, type HostInventory } from "./inventory";
 import { ECOSYSTEM_NODES, ecoNode } from "../ecosystem-data";
@@ -80,6 +79,8 @@ import { createStationTable, type TableModelId } from "./station-table";
 const PROFILE = "quality" as const;
 const params = new URLSearchParams(window.location.search);
 const pollCore = params.get("live") === "core";
+/** The same station, served by Core: the only one with the home's data and Nestor. Private to the home. */
+const CORE_STATION = "https://agentx.specialblend.icu/station";
 const frozenAt = (() => {
   const raw = params.get("at");
   if (!raw) return null;
@@ -518,6 +519,7 @@ function refreshTable(): void {
       demo,
     },
     house: houseReading(),
+    houseUnread: houseLive.view().status === "waiting" ? "lecture en cours" : "Core non lu",
     ribbon: dockRibbon(data, Date.now()),
   });
 }
@@ -724,8 +726,7 @@ camera.add(veil);
 
 const INTRO_SECONDS = ENTRY_SECONDS;
 // Reduced motion: no flight, the seat at once.
-const micWanted = params.get("mic") === "1";
-const introWanted = params.get("intro") !== "0" && !reducedMotion && !micWanted;
+const introWanted = params.get("intro") !== "0" && !reducedMotion;
 let introElapsed = introWanted ? 0 : INTRO_SECONDS;
 // 24 Dec, live test: the entry opened on the station; it now opens on the whole scene, the Earth
 // first, and the eye travels to the seat. Any gesture cuts it short (two seconds to the seat).
@@ -793,7 +794,7 @@ function placePanel(heading: number, head: Vector3): void {
   nestor?.face(heading, head);
 }
 /** Nestor, only where Core serves this page: his own page is on the same origin (nestor-voice.ts). */
-const nestor = pollCore && !micWanted ? createNestor() : null;
+const nestor = pollCore ? createNestor() : null;
 if (nestor) rig.add(nestor.group);
 placePanel(0, new Vector3());
 rig.add(panel);
@@ -828,7 +829,7 @@ const panelHead = new Vector3();
 // 23 Dec: « Poste » and « Station » felt like the same thing: one « Station » button (the seat
 // stays the starting view, and « Retour » walks back to it); its place goes to « Aide », the gestures.
 type PlaceSlot = `place:${number}`;
-type NavButton = { id: "back" | "station" | "earth" | "house" | "help" | "nestor" | PlaceSlot; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean; glow: MeshBasicMaterial; pressedUntil: number; near: number; paint(label: string, role?: Place["role"]): void };
+type NavButton = { id: "back" | "station" | "earth" | "house" | "help" | "nestor" | "upright" | PlaceSlot; label: string; mesh: Mesh; material: MeshBasicMaterial; enabled: boolean; glow: MeshBasicMaterial; pressedUntil: number; near: number; paint(label: string, role?: Place["role"]): void };
 // 24 Dec: "no feedback at all when we touch or come near" (the halo behind the buttons did not show).
 // Now a lit frame drawn over the button (never hidden by the panel), the button swelling toward
 // the finger, and a ring under the fingertip on the panel that tightens as the finger comes in.
@@ -846,6 +847,7 @@ const navButtons: NavButton[] = ([
   ...Array.from({ length: PLACE_SLOTS }, (_, slot): [PlaceSlot, string] => [`place:${slot}`, ""]),
   // Under them, alone: it opens the microphone, and no finger on its way elsewhere should meet it.
   ...(nestor ? [["nestor", "Nestor"]] : []),
+  ["upright", "Redresser"],
 ] as [NavButton["id"], string][]).map(([id, label], index) => {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
@@ -879,7 +881,7 @@ const navButtons: NavButton[] = ([
   const mesh = new Mesh(new PlaneGeometry(0.088, 0.036), material);
   mesh.name = `Station.NavButton:${id}`;
   const ofPlaces = index >= FIXED_BUTTONS;
-  if (id === "nestor") mesh.position.set(-0.235, -0.24, 0.002);
+  if (id === "nestor" || id === "upright") mesh.position.set(id === "nestor" ? -0.235 : -0.235 + 5 * 0.094, -0.24, 0.002);
   else mesh.position.set(-0.235 + (ofPlaces ? index - FIXED_BUTTONS : index) * 0.094, ofPlaces ? -0.186 : -0.14, 0.002);
   panel.add(mesh);
   // 23 Dec: "a feedback when the finger reaches the button": a halo behind it that brightens as the
@@ -1017,6 +1019,10 @@ function refreshNavButtons(): void {
       button.paint(open ? "Pause Nestor" : "Nestor", open ? "here" : undefined);
       continue;
     }
+    if (button.id === "upright") {
+      button.enabled = button.mesh.visible = Math.abs(nav.lean()) > 0.03; // There only while the view leans.
+      continue;
+    }
     button.enabled = button.id === "help" ? true : button.id === "back" ? nav.canGoBack()
       : button.id === "station" ? !nav.overview() : button.id === "house" ? nav.focus() !== "home" : true;
     // Already at the Earth, its button goes on to the Earth and the Moon together.
@@ -1036,6 +1042,7 @@ function pressNavButton(id: NavButton["id"] | "home"): boolean {
   // 1 January 2027: "my house, my house… where am I?": straight to it, from anywhere.
   if (id === "house") return focusHome();
   if (id === "nestor") { nestor?.toggle(); return !!nestor; }
+  if (id === "upright") return straighten();
   if (id === "help") {
     if (screen.shown() === "help") closeSatellite(); else openHelp("api");
     return true;
@@ -1055,7 +1062,6 @@ function focusEarthMoon(): boolean {
 
 // ---------------------------------------------------------------- state
 const meter = new FrameMeter(1000);
-let micTrial: MicTrial | null = null;
 let pinches = 0;
 let lastPinchHand: XRHandedness | null = null;
 let hands = 0;
@@ -1080,6 +1086,8 @@ type Hold = {
   mode: "turn" | "satellite" | "module" | "station" | "beacon" | "earth" | "iss" | "home" | "button" | "dock" | "table" | "house";
   /** `smooth` follows the hand through a short low-pass filter: tracked fingers jitter by millimetres. */
   anchor: Object3D; start: Vector3; last: Vector3; smooth: Vector3; at: number; target?: string;
+  /** The wrist behind the fingers, through the same filter, and where it was on the last frame. */
+  wrist?: { at: Vector3; turn: Quaternion; lastAt: Vector3; lastTurn: Quaternion };
   /** What started it: a pinch (or a controller's trigger), or a controller's grip grabbing the world. */
   kind?: "pinch" | "grip";
   /** Set once a hand alone has started to move the observer. */
@@ -1106,7 +1114,7 @@ type Hold = {
  * Both hands: each part of the gesture starts once clearly meant (its travel passes the threshold),
  * so holding still moves nothing and a zoom does not also turn; then the parts combine.
  */
-const TWO_HAND_START = { spread: 0.06, pull: 0.02, twist: 0.08, rise: 0.02, side: 0.025, tip: 0.03 };
+const TWO_HAND_START = { spread: 0.06, pull: 0.02, twist: 0.08, rise: 0.02, side: 0.025, roll: 0.14, grips: 0.12 };
 type TwoHandPart = keyof typeof TWO_HAND_START;
 let twoHands: Record<TwoHandPart, { travel: number; on: boolean }> | null = null;
 const holds = new Map<XRHandedness, Hold>();
@@ -1734,11 +1742,6 @@ function systemGesture(source: XRInputSource): boolean {
 }
 
 function onXrAction(event: VrInputAction): void {
-  // The microphone's trial: a pinch anywhere is "next", and nothing ever moves the view.
-  if (micWanted) {
-    if (event.phase !== "end" && !event.cancelled && event.action === (event.source.hand ? "grab" : "select")) micTrial?.press();
-    return;
-  }
   // With hands, the Quest's pinch reaches the rig as a "grab" (VrInputRig maps a hand's native
   // select there); with controllers, the trigger is "select" and the grip button is ignored.
   const pinch = event.source.hand ? event.action === "grab" : event.action === "select";
@@ -2015,7 +2018,6 @@ const xrSession = new VrSessionController({
     restartIntro();
     xrInput.setActive(session.visibilityState === "visible");
   },
-  // Not the microphone's trial: the permission it may ask for covers the scene too.
   onInterrupted: () => {
     xrInput.setActive(false);
     // The headset came off: nobody is there to talk. Its own menu, over the scene, leaves him listening.
@@ -2023,7 +2025,6 @@ const xrSession = new VrSessionController({
   },
   onEnded: () => {
     xrInput.setActive(false);
-    micTrial?.stop();
     nestor?.pause();
     meter.reset();
     hands = 0;
@@ -2071,6 +2072,18 @@ xrSession.subscribe((snapshot) => {
 });
 enterButton.addEventListener("click", () => { void xrSession.enter(); });
 void xrSession.checkSupport();
+// 2 January 2027: "I see nothing to talk to Nestor, and AgentX's data look disconnected". The public page
+// has neither, and did not say so.
+if (!pollCore) {
+  const away = document.createElement("p");
+  away.id = "station-public";
+  away.textContent = demo ? "Démonstration : données inventées, sans Nestor. " : "Page publique : elle n'est pas reliée à AgentX, donc ni tes données ni Nestor. ";
+  const link = document.createElement("a");
+  link.href = CORE_STATION;
+  link.textContent = "Ouvrir la station reliée à AgentX";
+  away.append(link);
+  enterButton.before(away);
+}
 // Nestor, before the headset: the browser asks for the microphone here, where its question can be read.
 if (nestor) {
   const talk = document.createElement("button");
@@ -2087,31 +2100,6 @@ if (nestor) {
   window.setInterval(say, 250);
   // On a screen, a hidden page is nobody listening; in the headset, the session itself tells.
   document.addEventListener("visibilitychange", () => { if (document.hidden && !renderer.xr.isPresenting) nestor.pause(); });
-}
-
-// ---------------------------------------------------------------- the microphone's trial (`?mic=1`)
-// Its own chunk: nobody else loads it. To remove once the headset has answered (docs, « Essai du micro »).
-if (micWanted) {
-  void import("./mic-trial").then(({ createMicTrial }) => {
-    const allowButton = document.createElement("button");
-    allowButton.type = "button";
-    allowButton.id = "station-mic";
-    allowButton.textContent = "1. Permettre le micro";
-    const words = document.createElement("p");
-    words.id = "station-mic-result";
-    words.setAttribute("role", "status");
-    words.style.cssText = "margin:0;padding:12px 18px;border-radius:14px;background:rgba(6,12,26,.88);white-space:pre-line;font-size:16px;color:#ffffff;pointer-events:auto;user-select:text";
-    words.textContent = "Essai du micro. Le son reste dans le casque.";
-    enterButton.before(words, allowButton);
-    // Nothing else on the page: on a small window the dock's list covered the button.
-    for (const id of ["dock-twin", "station-modes"]) document.getElementById(id)?.style.setProperty("display", "none");
-    enterButton.textContent = "2. Entrer et faire l'essai";
-    const trial = createMicTrial((text) => { words.textContent = text; });
-    micTrial = trial;
-    trial.face(0, { x: 0, y: 0, z: 0 });
-    rig.add(trial.group);
-    allowButton.addEventListener("click", () => { void trial.allow().then((text) => { words.textContent = text; }); });
-  });
 }
 
 function resize(): void {
@@ -2162,7 +2150,7 @@ function paintPanel(): void {
   context.stroke();
   context.fillStyle = "#e8eeff";
   context.font = "600 40px system-ui, sans-serif";
-  context.fillText(demo ? "DÉMO · données fictives" : "Station · ciel réel", 36, 66);
+  context.fillText(demo ? "DÉMO · données fictives" : pollCore ? "Station · ciel réel" : "Page publique · sans AgentX ni Nestor", 36, 66, panelCanvas.width - 72);
   context.font = "500 30px system-ui, sans-serif";
   const ok = fps !== null && fps >= target - 2;
   context.fillStyle = fps === null ? "#9aa6c4" : ok ? "#7ff0b8" : "#ffb35c";
@@ -2383,11 +2371,16 @@ const FLY_GAIN_MIN = 2;
  */
 const TWIST_GAIN = 1.5;
 /**
- * One hand up, the other down: over what the eyes are on, or under it. 1 January 2027: "with both hands,
- * keep what we have, but find a way to add vertical rotation". 15 cm each way make about 50 degrees. The
- * right hand pulls the near side down: seen from above.
+ * 2 January 2027, in the headset: "the new axis of rotation with the hands is the wrong one, and I think
+ * we must think rotation in the three axes". One hand up and the other down used to go over the subject;
+ * hands that do that hold a steering wheel, and the scene now leans as they do, one for one. Going over is
+ * both wrists rolled together, like a motorcycle's grips: back toward you, seen from above.
  */
-const TIP_GAIN = 6;
+const WHEEL_GAIN = 1;
+const GRIPS_GAIN = 1.6;
+/** Hands that let go nearly upright meant upright. */
+const UPRIGHT_WITHIN = 0.14;
+const UPRIGHT_SECONDS = 0.6;
 const FLY_LIMIT_METRES = 200;
 /**
  * How far what the eyes were on was as the grab chose its centre: it sets the pace of the whole grab.
@@ -2414,21 +2407,58 @@ function chooseFlightCentre(): void {
   lookedAt.copy(at).add(pivotOffset);
   flightAway = Math.max(0, rig.position.distanceTo(lookedAt) - (focus === "earth" ? EARTH_RADIUS : lookedAt.distanceTo(MOON_CENTRE) < 0.01 ? MOON_RADIUS : 0));
 }
-function navigateWithBoth(left: Hold, right: Hold, precision: number): void {
-  const now = pairMotion(left.last, right.last, left.smooth, right.smooth, headPoint);
-  twoHands ??= { spread: { travel: 0, on: false }, pull: { travel: 0, on: false }, twist: { travel: 0, on: false }, rise: { travel: 0, on: false }, side: { travel: 0, on: false }, tip: { travel: 0, on: false } };
+const wristLead: WristLead = { turn: 0, arm: 0 };
+function navigateWithBoth(left: Hold, right: Hold, precision: number, seconds: number): void {
+  const pair = pairMotion(left.last, right.last, left.smooth, right.smooth, headPoint);
+  const a = left.wrist, b = right.wrist;
+  const now = { ...pair, grips: a && b ? wristsTip(a.lastTurn, b.lastTurn, a.turn, b.turn, pair.right) : 0 };
+  // A wrist that rolls swings the fingers, or drops under fingers that hold still, as on a throttle: the
+  // arms travel only as far as both the wrists and the fingers do.
+  const wrists = a && b ? pairMotion(a.lastAt, b.lastAt, a.at, b.at, headPoint) : pair;
+  const part = () => ({ travel: 0, on: false });
+  twoHands ??= { spread: part(), pull: part(), twist: part(), rise: part(), side: part(), roll: part(), grips: part() };
   let begins = false;
+  // The wrists, or the arms: raising the arms turns the wrists too, and must not tip the view.
+  const travelled = { pull: sharedStep(wrists.pull, pair.pull), rise: sharedStep(wrists.rise, pair.rise), side: sharedStep(wrists.side, pair.side) };
+  if (wristsLead(wristLead, now.grips, Math.hypot(travelled.pull, travelled.rise), seconds)) now.pull = now.rise = now.side = 0;
+  else now.grips = 0;
   for (const part of Object.keys(TWO_HAND_START) as TwoHandPart[]) {
     const state = twoHands[part];
-    state.travel += now[part];
+    state.travel += part === "pull" || part === "rise" || part === "side" ? travelled[part] : now[part];
     if (!state.on && Math.abs(state.travel) >= TWO_HAND_START[part]) { state.on = true; begins = true; }
     if (!state.on) now[part] = 0;
   }
   // Each part of the gesture takes what the eyes are on as it begins, and keeps it until the hands let go.
   if (begins) chooseFlightCentre();
   nav.zoom(Math.exp(now.spread * SPREAD_GAIN * precision));
-  nav.orbit(-now.twist * TWIST_GAIN * precision, now.tip * TIP_GAIN * precision);
+  nav.orbit(-now.twist * TWIST_GAIN * precision, now.grips * GRIPS_GAIN);
+  if (now.roll !== 0) lean(now.roll * WHEEL_GAIN);
   travel(now, precision);
+}
+/** Lean the view; the edges darken meanwhile, for the stomach. */
+function lean(angle: number): boolean {
+  if (!nav.roll(angle)) return false;
+  leanVeil.wanted = 0.55;
+  return true;
+}
+const leanVeil = { wanted: 0, now: 0 };
+let uprighting: { angle: number; elapsed: number } | null = null;
+/** The head up again, without leaving the place: what « Redresser » does. */
+function straighten(): boolean {
+  const angle = -nav.lean();
+  if (Math.abs(angle) < 1e-3) return false;
+  uprighting = { angle, elapsed: 0 };
+  return true;
+}
+function keepUprighting(seconds: number): void {
+  if (uprighting) {
+    const share = () => ease((uprighting?.elapsed ?? 0) / UPRIGHT_SECONDS);
+    const before = share();
+    uprighting.elapsed += seconds;
+    if (!lean(uprighting.angle * (share() - before)) || uprighting.elapsed >= UPRIGHT_SECONDS) uprighting = null;
+  }
+  leanVeil.now += (leanVeil.wanted - leanVeil.now) * (1 - Math.exp(-seconds / 0.15));
+  leanVeil.wanted = 0;
 }
 /** The observer's own movement: ahead where the eyes look, up and down, to the sides. */
 function travel(now: PairMotion, precision: number): void {
@@ -2462,13 +2492,13 @@ function flyBy(delta: Vector3): void {
 }
 const flightEye = new Vector3();
 /** Hands made up by the page's API (smokes, desktop): each slides from one point to another. */
-type MadeUpHand = { anchor: Group; from: Vector3; to: Vector3; via: Vector3 | null; elapsed: number; seconds: number };
+type MadeUpHand = { tip: number; anchor: Group; from: Vector3; to: Vector3; via: Vector3 | null; elapsed: number; seconds: number };
 const madeUpHands = new Map<XRHandedness, MadeUpHand>();
-function dragHand(handedness: "left" | "right", from: [number, number, number], to: [number, number, number], seconds = 0.5, via: [number, number, number] | null = null): boolean {
+function dragHand(handedness: "left" | "right", from: [number, number, number], to: [number, number, number], seconds = 0.5, via: [number, number, number] | null = null, tip = 0): boolean {
   if (renderer.xr.isPresenting || holds.has(handedness) || nav.moving()) return false;
   const anchor = new Group();
   anchor.position.set(...from);
-  madeUpHands.set(handedness, { anchor, from: new Vector3(...from), to: new Vector3(...to), via: via && new Vector3(...via), elapsed: 0, seconds });
+  madeUpHands.set(handedness, { tip, anchor, from: new Vector3(...from), to: new Vector3(...to), via: via && new Vector3(...via), elapsed: 0, seconds });
   // As a real hand: on a maquette, it takes it.
   rig.updateMatrixWorld(true);
   const aim = atFingers(rig.localToWorld(new Vector3(...from))) ?? { mode: "turn" as const };
@@ -2480,6 +2510,7 @@ function moveMadeUpHands(seconds: number): void {
   for (const [handedness, hand] of madeUpHands) {
     hand.elapsed += seconds;
     const share = Math.min(1, hand.elapsed / hand.seconds);
+    hand.anchor.rotation.x = hand.tip * share;
     if (!hand.via) hand.anchor.position.lerpVectors(hand.from, hand.to, share);
     else if (share < 0.5) hand.anchor.position.lerpVectors(hand.from, hand.via, share * 2);
     else hand.anchor.position.lerpVectors(hand.via, hand.to, share * 2 - 1);
@@ -2493,6 +2524,7 @@ function resumeHold(hold: Hold): void {
   hold.smooth.copy(hold.anchor.position);
   hold.last.copy(hold.smooth);
   hold.seen = hold.anchor.position.clone();
+  hold.wrist = undefined; // Taken again where it is now.
 }
 function applyHolds(seconds: number): void {
   // A hand that turns its palm to the eyes mid-pinch is going for the system menu: let go.
@@ -2526,6 +2558,11 @@ function applyHolds(seconds: number): void {
     if (hold.seen.distanceTo(hold.anchor.position) > Math.max(0.05, HAND_LEAP * seconds)) resumeHold(hold);
     hold.seen.copy(hold.anchor.position);
     hold.smooth.lerp(hold.anchor.position, follow);
+    const wrist = slot?.source?.hand ? slot.hand.joints["wrist"] : undefined;
+    const arm = wrist?.visible ? wrist : slot?.source?.hand ? null : hold.anchor;
+    if (!arm) hold.wrist = undefined;
+    else if (!hold.wrist) hold.wrist = { at: arm.position.clone(), turn: arm.quaternion.clone(), lastAt: arm.position.clone(), lastTurn: arm.quaternion.clone() };
+    else { hold.wrist.at.lerp(arm.position, follow); hold.wrist.turn.slerp(arm.quaternion, follow); }
     // A maquette held and pulled toward oneself (8 cm): dive into it (V3D-C5).
     if (hold.mode === "table" && hold.target?.startsWith("table:") && reach(hold.start) - reach(hold.smooth) > 0.08) {
       diveModel(hold.target.slice(6) as TableModelId);
@@ -2542,19 +2579,26 @@ function applyHolds(seconds: number): void {
   const left = holds.get("left");
   const right = holds.get("right");
   const both = left?.mode === "turn" && right?.mode === "turn";
-  if (!both) twoHands = null;
-  else left.begun = right.begun = false; // The hand that stays takes its own centre again.
+  if (!both) {
+    if (twoHands?.roll.on && Math.abs(nav.lean()) < UPRIGHT_WITHIN) straighten();
+    twoHands = null;
+  } else left.begun = right.begun = false; // The hand that stays takes its own centre again.
   if (nav.moving() || (both && waiting)) {
     // A jump is under way, or one of the two hands is away: the hands wait.
   } else if (both) {
-    navigateWithBoth(left, right, Math.max(precisionOf(left), precisionOf(right)));
+    uprighting = null;
+    navigateWithBoth(left, right, Math.max(precisionOf(left), precisionOf(right)), seconds);
   } else {
     for (const hold of holds.values()) {
       if (hold.mode !== "turn") continue;
       travelWithHand(hold, precisionOf(hold), seconds);
     }
   }
-  for (const hold of holds.values()) hold.last.copy(hold.smooth);
+  for (const hold of holds.values()) {
+    hold.last.copy(hold.smooth);
+    hold.wrist?.lastAt.copy(hold.wrist.at);
+    hold.wrist?.lastTurn.copy(hold.wrist.turn);
+  }
 }
 
 let lastFocus = nav.focus();
@@ -2570,12 +2614,9 @@ function frame(time: number, xrFrame?: XRFrame): void {
 
   xrInput.setActive(!!xrFrame);
   xrInput.update(seconds);
-  panel.visible = panelShown() && !micWanted; // The page chrome already says this on a screen.
-  if (micWanted) micTrial?.tick(frameMs, activeHz ?? QUEST_PROFILES[PROFILE].targetHz);
-  else {
-    pokeNavButtons();
-    readControllers(seconds);
-  }
+  panel.visible = panelShown(); // The page chrome already says this on a screen.
+  pokeNavButtons();
+  readControllers(seconds);
 
   // The Earth turns at its real rate: re-aim it every ten seconds (a 2.5-arcminute step).
   orientTimer -= seconds;
@@ -2587,6 +2628,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
   const black = applyIntro(seconds);
   moveMadeUpHands(seconds);
   applyHolds(seconds);
+  keepUprighting(seconds);
   orbit.updateMatrixWorld(true);
   station.group.getWorldPosition(stationCentre);
   // The pivot a grab or a move chose stays until the view changes subject or jumps.
@@ -2635,7 +2677,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
     }
   }
   const closed = Math.max(black, pose.black);
-  veilMaterial.uniforms.amount.value = Math.max(closed, pose.fade);
+  veilMaterial.uniforms.amount.value = Math.max(closed, pose.fade, leanVeil.now);
   if (panelOnScreen && !renderer.xr.isPresenting) {
     panel.quaternion.copy(camera.quaternion);
     panel.position.set(0, 0.05, -0.55).applyQuaternion(camera.quaternion).add(camera.position);
@@ -2682,7 +2724,6 @@ function frame(time: number, xrFrame?: XRFrame): void {
         table.face(heading, viewerPoint);
         chairYaw = heading;
         placePanel(heading, viewerPoint); // The rig sits at the origin, unturned: the same frame.
-        micTrial?.face(heading, viewerPoint);
       }
     }
   }
@@ -2822,7 +2863,9 @@ declare global {
       /** A made-up pinching hand sliding from one point to another (metres, from the head), as the gestures read it. */
       /** What both hands do in the headset as they start: turn about what is seen in this direction (world). */
       lookToward(direction: [number, number, number]): boolean;
-      dragHand(handedness: "left" | "right", from: [number, number, number], to: [number, number, number], seconds?: number, via?: [number, number, number] | null): boolean;
+      dragHand(handedness: "left" | "right", from: [number, number, number], to: [number, number, number], seconds?: number, via?: [number, number, number] | null, tip?: number): boolean;
+      /** The head up again, where the view is. */
+      straighten(): boolean;
       /** Open a satellite's screen (as a held pinch would), or close it. */
       openSatellite(id: string): boolean;
       /** Open a module's fiche (ugfrank, ugalien, ugbrutal, or an edge pod). */
@@ -2859,7 +2902,6 @@ window.graphysxStation = {
   state: () => ({
     lot: "NVR-C7",
     nestor: nestor && { ...nestor.view(), shown: nestor.group.visible },
-    mic: micTrial && { step: micTrial.step(), result: micTrial.result() },
     xr: xrSession.snapshot.phase,
     frames: meter.reading().frames,
     fps: meter.reading().fps,
@@ -2885,6 +2927,7 @@ window.graphysxStation = {
     facing: { yaw: rig.rotation.y + 0, tilt: rig.rotation.x + 0, roll: rig.rotation.z + 0 }, // No minus zero.
     selected: selected ? selected.id ?? selected.kind : null,
     chosenSign: chosenSign.mesh.visible,
+    lean: nav.lean(),
     places: places.map(({ id, role }) => `${role}:${id}`),
     lit: highlights.filter((highlight) => highlight.ring.visible).map((highlight) => highlight.tag.text),
     pivot: pivotOffset.toArray().map((value) => Number(value.toFixed(3)) + 0),
@@ -2914,6 +2957,7 @@ window.graphysxStation = {
   zoom: (factor) => nav.zoom(factor),
   move: moveView,
   dragHand,
+  straighten,
   lookToward: (direction) => turnAboutGaze(rig.position.clone(), new Vector3(...direction).normalize()),
   openSatellite: (id) => openSatellite(id, "api"),
   openModule: (id) => openModule(id, "api"),

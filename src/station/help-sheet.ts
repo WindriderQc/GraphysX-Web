@@ -9,13 +9,13 @@ export type LegendSign = {
   colour: string;
   word?: string;
 };
-export type HandSign = "pick" | "step" | "fly" | "shift" | "pivot" | "tip";
+export type HandSign = "pick" | "step" | "fly" | "shift" | "pivot" | "wheel" | "grips";
 /** A drawing, its name, and a few words. */
 export type HelpRow<Sign> = [Sign, string, string];
 export type HelpSheet = { signs: HelpRow<LegendSign>[]; hands: HelpRow<HandSign>[] };
 /** Twice the small card's canvas, same shape: its sheet of glass only grows. */
 export const SHEET = { width: 1280, height: 800 };
-export const SHEET_ROWS = 6;
+export const SHEET_ROWS = 7;
 
 /** What held pinches do, in the order they are learned. */
 export const HANDS: HelpSheet["hands"] = [
@@ -24,7 +24,8 @@ export const HANDS: HelpSheet["hands"] = [
   ["fly", "Deux mains vers toi", "avancer ; les écarter : approcher"],
   ["shift", "Deux mains ensemble", "monter, descendre, de côté"],
   ["pivot", "Comme un volant à plat", "tourner autour"],
-  ["tip", "Une monte, l'autre descend", "voir de dessus ou de dessous"],
+  ["wheel", "Comme un volant", "incliner la vue"],
+  ["grips", "Comme un guidon de moto", "tourne les poignets : de dessus, de dessous"],
 ];
 
 const FONT = "Inter, system-ui, sans-serif";
@@ -295,11 +296,16 @@ function paintHands(at: CanvasRenderingContext2D, sign: HandSign): void {
     paintHand(at, -30, 0, -1);
     paintArrow(at, 0, -8, 0, -32);
     paintArrow(at, 0, 8, 0, 32);
-  } else if (sign === "tip") {
-    paintHand(at, 30, 9, 1);
-    paintHand(at, -30, -9, -1);
-    paintArrow(at, -10, 16, -10, -24);
-    paintArrow(at, 10, -16, 10, 24);
+  } else if (sign === "wheel") {
+    paintHand(at, 32, 6, 1);
+    paintHand(at, -32, -6, -1);
+    paintCurve(at, 0, 0, 32, Math.PI * 1.3, Math.PI * 1.8);
+    paintCurve(at, 0, 0, 32, Math.PI * 0.3, Math.PI * 0.8);
+  } else if (sign === "grips") {
+    paintHand(at, 34, 8, 1);
+    paintHand(at, -34, 8, -1);
+    paintCurve(at, 14, -14, 13, Math.PI * 1.9, Math.PI * 0.7);
+    paintCurve(at, -14, -14, 13, Math.PI * 1.1, Math.PI * 2.3);
   } else {
     paintHand(at, 30, 0, 1);
     paintHand(at, -30, 0, -1);
@@ -331,7 +337,7 @@ export function paintHelpSheet(at: CanvasRenderingContext2D, title: string, stat
       at.fillText(words, x, y, right - x);
     };
     rows.slice(0, SHEET_ROWS).forEach(([sign, name, words], index) => {
-      const middle = 206 + index * 100;
+      const middle = (rows.length > 6 ? 192 : 206) + index * (rows.length > 6 ? 92 : 100);
       at.save();
       at.translate(left + indent / 2 - 10, middle);
       draw(sign);

@@ -1,4 +1,4 @@
-import { Vector3 } from "three";
+import { type Quaternion, Vector3 } from "three";
 
 /**
  * Gesture math for the station (lot NVR-C6). Pure: vectors in, numbers out, so the Node tests
@@ -41,8 +41,8 @@ export type PairMotion = {
   pull: number; rise: number; side: number;
   /** Radians the pair turned about the vertical. */
   twist: number;
-  /** Metres the second hand went down while the first went up, each (or the reverse: below zero). */
-  tip: number;
+  /** Radians the pair turned like a steering wheel held up in front: clockwise as the observer sees it. */
+  roll: number;
   /** The way « to the right » points, level. */
   right: Vector3;
 };
@@ -59,20 +59,54 @@ export function pairMotion(previousA: Vector3, previousB: Vector3, a: Vector3, b
   const right = new Vector3(-ahead.z, 0, ahead.x);
   const stepA = a.clone().sub(previousA);
   const stepB = b.clone().sub(previousB);
-  // One up, the other down: what they do opposite ways. Hands that part along a slant spread, they do not tip.
-  const upright = Math.abs(stepA.y) + Math.abs(stepB.y) > Math.hypot(stepA.x, stepA.z) + Math.hypot(stepB.x, stepB.z);
-  const tip = upright ? sharedStep(stepA.y, -stepB.y) : 0;
-  // Tipped hands are further apart; that is no spread.
-  const level = new Vector3(0, tip, 0);
+  // A steering wheel: each hand goes round the other, in the upright plane before the observer. One hand
+  // alone turns nothing.
+  const across = previousB.clone().sub(previousA).dot(right), up = previousB.y - previousA.y;
+  const wheel = Math.hypot(across, up);
+  const around = (step: Vector3) => (step.dot(right) * up - step.y * across) / wheel;
+  let roll = wheel < 0.08 ? 0 : (2 * sharedStep(around(stepB), -around(stepA))) / wheel;
+  let spread = Math.log(pinchScale(previousA.distanceTo(previousB), a.distanceTo(b)));
+  // Hands never follow the circle, nor part along a straight line: what they do most is what they mean.
+  if (Math.abs(roll) > Math.abs(spread)) spread = 0; else roll = 0;
   return {
-    spread: Math.log(pinchScale(previousA.distanceTo(previousB), a.clone().sub(level).distanceTo(b.clone().add(level)))),
-    tip,
+    spread,
+    roll,
     pull: sharedStep(-stepA.dot(ahead), -stepB.dot(ahead)),
     rise: sharedStep(stepA.y, stepB.y),
     side: sharedStep(stepA.dot(right), stepB.dot(right)),
     twist: pairTwist(previousA, previousB, a, b),
     right,
   };
+}
+
+/**
+ * How far both wrists tipped together since the previous frame, in radians, about the line that goes to
+ * the right: a motorcycle's grips. Above zero, rolled back toward oneself. One wrist alone does nothing.
+ */
+export function wristsTip(previousA: Quaternion, previousB: Quaternion, a: Quaternion, b: Quaternion, right: Vector3): number {
+  const about = (before: Quaternion, now: Quaternion) => {
+    const turn = now.clone().multiply(before.clone().invert());
+    if (turn.w < 0) turn.set(-turn.x, -turn.y, -turn.z, -turn.w);
+    return 2 * Math.atan2(turn.x * right.x + turn.y * right.y + turn.z * right.z, turn.w);
+  };
+  return sharedStep(about(previousA, a), about(previousB, b));
+}
+
+/**
+ * Do the wrists lead, or the arms? Raising the arms turns the wrists about 3 radians a metre, pulling them
+ * in a little more; rolling a throttle, ten times that. Told from the last quarter of a second, not from how
+ * the gesture began: fingers that close already part the hands a little, and must not rule the rest.
+ */
+export type WristLead = { turn: number; arm: number };
+const WRIST_MEMORY = 0.25;
+const WRIST_RADIANS_PER_METRE = 8;
+/** Radians in that time: about 5 degrees a second, a careful roll. Below, a tremble. */
+const WRIST_LEAST = 0.02;
+export function wristsLead(lead: WristLead, turn: number, arm: number, seconds: number): boolean {
+  const kept = Math.exp(-seconds / WRIST_MEMORY);
+  lead.turn = lead.turn * kept + Math.abs(turn);
+  lead.arm = lead.arm * kept + Math.abs(arm);
+  return lead.turn > WRIST_LEAST && lead.turn > lead.arm * WRIST_RADIANS_PER_METRE;
 }
 
 /**
@@ -92,7 +126,7 @@ export function followRail(rail: HandRail, now: PairMotion): PairMotion {
   const first = axes.reduce((best, axis) => (led(axis) > led(best) ? axis : best), axes[0]);
   if (led(first) >= RAIL.start && (!rail.axis || led(first) > led(rail.axis) * RAIL.lead)) rail.axis = first;
   const only = (axis: (typeof axes)[number]) => (rail.axis === axis ? now[axis] : 0);
-  return { ...now, spread: 0, twist: 0, tip: 0, pull: only("pull"), rise: only("rise"), side: only("side") };
+  return { ...now, spread: 0, twist: 0, roll: 0, pull: only("pull"), rise: only("rise"), side: only("side") };
 }
 
 /**

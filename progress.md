@@ -6146,3 +6146,11 @@ Original prompt: Continue avec les prochains gros morceaux jouables du backlog, 
 - The initial mobile camera fell inside the default fog. Gave the scene a longer viewing envelope. Moved the shore colliders back from the dock triggers to leave room for the tug.
 - Verified the source manifest against 150 files. The vendor check needs LF blobs for the generated JSON on Windows. Use the Git blobs in scratch for that byte comparison.
 - Won all three routes by directional inputs in both game and edited Studio copies. Checked the wrong dock, hull contact, traffic direction by actor ID, timeout, simultaneous touches, exports and reimports.
+
+## 2027-01-02 — Rotation on three axes, and a public page that says what it is
+
+- Two hands turn the station view on three axes: a wheel lying flat goes round, a steering wheel leans, a motorcycle's grips go over. « Redresser » brings the head up again.
+- The public station page says it is not connected to AgentX, and links to the one Core serves.
+- The table's house says it is being read, or that Core did not give it, instead of « pas encore construite ». Same walls, in warmer colours once read.
+- The throwaway microphone trial is gone.
+- Emulated tracked hands showed that the grips gesture did nothing: closing fingers counted as a spread and barred it. Wrists and arms are now told apart continuously. Not tried in the headset: how leaning feels.

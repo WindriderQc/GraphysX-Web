@@ -121,6 +121,9 @@ try {
   assert.match(out.chrome.status, /navigateur du Quest|HTTPS/);
   assert.equal(out.chrome.buttonHidden, true);
   assert.equal(out.chrome.lang, "fr");
+  // 2 January 2027: "AgentX's data look disconnected": away from Core, the page says so and leads there.
+  assert.match(await page.textContent("#station-public"), /AgentX|inventées/);
+  assert.match(await page.getAttribute("#station-public a", "href"), /^https:\/\/[^/]+\/station$/);
 
   await page.screenshot({ path: path.join(ART, "station-desktop.png") });
 
@@ -451,10 +454,22 @@ try {
     assert.ok(same(is, was) && JSON.stringify(is.facing) === JSON.stringify(was.facing), `and never turns ${JSON.stringify([was, is])}`);
   }
   const level = await navAnd();
-  // "Find a way to add vertical rotation": one hand up, the other down.
-  const turnedLeft = await withBoth([[-0.2, -0.2, -0.4], [-0.2, -0.05, -0.4]], [[0.2, -0.2, -0.4], [0.2, -0.35, -0.4]]);
-  assert.ok(turnedLeft.nav.pitch - level.nav.pitch > 0.4, `both hands tip the view ${JSON.stringify([level.nav, turnedLeft.nav])}`);
-  assert.ok(Math.abs(turnedLeft.nav.distance - level.nav.distance) < 1e-4 && Math.abs(turnedLeft.nav.yaw - level.nav.yaw) < 1e-6, "and only tip it");
+  // 2 January 2027, in the headset: "the new axis is the wrong one; we must think rotation in the three
+  // axes". Hands on a steering wheel lean the view; wrists rolled back together go over the subject.
+  const wheel = await withBoth([[-0.2, -0.2, -0.4], [-0.2, -0.05, -0.4]], [[0.2, -0.2, -0.4], [0.2, -0.35, -0.4]]);
+  const leaned = await page.evaluate(() => window.graphysxStation.state().lean);
+  assert.ok(leaned > 0.3, `a wheel turned clockwise leans the scene clockwise: ${leaned}`);
+  // What the view turns about is taken anew as the hands begin; the eye itself stays.
+  assert.ok(Math.hypot(...wheel.eye.map((value, index) => value - level.eye[index])) < 0.01, `and moves nothing ${JSON.stringify([level.eye, wheel.eye])}`);
+  await page.screenshot({ path: path.join(ART, "station-leaned.png") });
+  assert.equal(await page.evaluate(() => window.graphysxStation.straighten()), true);
+  await page.waitForFunction(() => Math.abs(window.graphysxStation.state().lean) < 1e-6, null, { timeout: SMOKE_TIMEOUT });
+  const headUp = await navAnd();
+  assert.ok(Math.hypot(...headUp.eye.map((value, index) => value - wheel.eye[index])) < 0.002, "head up again, without leaving the place");
+  const grips = [[-0.2, -0.2, -0.4], [-0.2, -0.2, -0.4], 0.5, null, 0.5], other = grips.map((part) => Array.isArray(part) ? [-part[0], part[1], part[2]] : part);
+  const turnedLeft = await withBoth(grips, other);
+  assert.ok(turnedLeft.nav.pitch - headUp.nav.pitch > 0.25, `both wrists go over the subject ${JSON.stringify([headUp.nav, turnedLeft.nav])}`);
+  assert.ok(Math.abs(turnedLeft.nav.distance - headUp.nav.distance) < 1e-4, "and only go over it");
   await page.screenshot({ path: path.join(ART, "station-tipped.png") });
   // Both spread: closer, nothing else.
   assert.equal(await page.evaluate(() => window.graphysxStation.dragHand("left", [-0.1, -0.2, -0.4], [-0.3, -0.2, -0.4]) && window.graphysxStation.dragHand("right", [0.1, -0.2, -0.4], [0.3, -0.2, -0.4])), true);
@@ -499,8 +514,8 @@ try {
   for (let push = 0; push < 6 && await globeAway() <= 48; push += 1) await withBoth([[-0.2, -0.2, -0.3], [-0.2, -0.2, -0.65]], [[0.2, -0.2, -0.3], [0.2, -0.2, -0.65]]);
   await page.screenshot({ path: path.join(ART, "station-stepped-back.png") });
   assert.ok(await globeAway() > 48, "the whole globe in view");
-  // "It is not easy to make the Earth turn": both hands go round it like a station in orbit, over the
-  // pole and down the other side.
+  // "It is not easy to make the Earth turn": both wrists, as on grips, go round it like a station in orbit,
+  // over the pole and down the other side.
   assert.equal(await page.evaluate(() => window.graphysxStation.focusEarth()), true);
   await settled();
   assert.equal(await page.evaluate(() => window.graphysxStation.state().selected), "earth");
@@ -514,7 +529,7 @@ try {
   const outward = ({ eye }) => [eye[0], eye[1] - 25.16, eye[2] + 96.78].map((value) => value / orbitAway);
   let swept = 0, orbitLast = orbitFrom;
   for (; orbitGrabs < 12 && swept < 2.6; orbitGrabs += 1) {
-    const now = await withBoth([[-0.2, -0.2, -0.4], [-0.2, 0, -0.4]], [[0.2, 0, -0.4], [0.2, -0.2, -0.4]]);
+    const now = await withBoth(grips, other);
     assert.ok(Math.abs(await globeAway() - orbitAway) < 0.01, "always as far from the Earth's centre");
     swept += Math.acos(Math.min(1, along(outward(orbitLast), outward(now))));
     orbitLast = now;
