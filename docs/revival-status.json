@@ -765,7 +765,7 @@
       "id": "cubx-actor-lineage",
       "disposition": "modern-counterpart",
       "implementation": "src/cubx-workshop-scene.ts",
-      "note": "All 16 CubXActor files are playable with native ranges. Eight menu actors and eight standalone studies remain distinct. The composer reuses all 36 glyph meshes. The Atmel welcome links SYSTEM to all three Explosion1.TVP emitters and the sun anchor. The closed machine rotates at 20 degrees per second on each axis with sampled TV3D yaw, pitch and roll. The Atmel idle camera uses the measured fixed 5° view with an optional 5°/s Web tour. CubX uses Clear Night, Lost Valley and the TV3D water profile. The Studio copy retains the phase of the 43.2-second cycle."
+      "note": "All 16 CubXActor files are playable with native ranges. Eight menu actors and eight standalone studies remain distinct. The composer reuses all 36 glyph meshes. The Atmel welcome links SYSTEM to all three Explosion1.TVP emitters and the sun anchor. The closed machine rotates at 20 degrees per second on each axis with sampled TV3D yaw, pitch and roll. The Atmel idle camera uses the measured fixed 5° view with an optional 5°/s Web tour. CubX uses Clear Night, Lost Valley and the TV3D water profile. The Studio copy retains the phase of the 43.2-second cycle. The four schedule displays use the original clock control geometry, including both textured Accept surfaces. The Web extends the LightTimeOn cursor and digit callbacks to the other three displays and constrains the digits to valid times."
     },
     {
       "id": "cubz-tva-animation",
