@@ -6185,3 +6185,8 @@ Physical touchscreen acceptance remains open.
 - Added a three-board memory game with solo records and local two-player turns. The 18 models are bound to exact Dominus catalog references. See REVIVAL_AND_UX for custody.
 - Played every board by clicking the real controls and replayed each after changing a caption in Studio, saving, exporting and restarting the browser. Verified import and solo record isolation. Exercised a missed pair, a turn handoff, keyboard navigation and touch at 320, 390 and 844 pixels.
 - Repeated activation of an open card is checked with Enter because the open card is deliberately aria-disabled. The Studio uses saved poses, so keep the faces apart and save two of each model. Physical touch testing remains open.
+
+## 2027-01-02 · Rebond in Unity Arena
+
+- Added a separate five-goal Web match on the preserved Unity mesh. Solo and two local players share the same fixed-step simulation. Play with arrows, A/D or Q/D, or drag on each half.
+- Checked the source conversion and atlas, played through the games shelf, then changed J1 X in Studio, saved, exported, closed Chromium, played the saved duel and imported the document again. Touch at 320, 390 and 844 pixels is emulated. Physical two-player touch remains open.

@@ -370,16 +370,17 @@ Contrôles liés : [smoke-maison.mjs](../scripts/smoke-maison.mjs), [inspect-ble
 
 Source : 3. Implemented legacy scene classes and modes, ligne 99 du recensement. État daté : `RESTORED`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Le maillage OBJ et l’atlas Unity Arena restent visitables dans leur scène sans jeu. Deux chasses Web séparées dans ZombieKiller utilisent le même modèle pour le rendu et les collisions.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Le maillage OBJ et l’atlas Unity Arena restent visitables dans leur scène sans jeu. Deux chasses Web séparées dans ZombieKiller utilisent le même modèle pour le rendu et les collisions. Rebond propose un match de palet en cinq buts contre la machine ou à deux, avec retour au Studio.
 
 - Accueil → Archives — `archive-unity-arena` ; [branchement](../src/main.ts).
 - Jeux → ZombieKiller → La percée ou Le siège — [?app=zombiekiller](https://graphysx.specialblend.ca/?app=zombiekiller) ; [branchement](../src/main.ts).
+- Jeux → Rebond · Unity Arena — [?app=rebond](https://graphysx.specialblend.ca/?app=rebond) ; [branchement](../src/main.ts).
 
 À poursuivre : Rendu/éclairage du moteur Unity adaptés.
 
-Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts), [src/zombiekiller-scene.ts](../src/zombiekiller-scene.ts), [src/zombiekiller-app.ts](../src/zombiekiller-app.ts).
+Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts), [src/zombiekiller-scene.ts](../src/zombiekiller-scene.ts), [src/zombiekiller-app.ts](../src/zombiekiller-app.ts), [src/rebond-scene.ts](../src/rebond-scene.ts), [src/rebond-app.ts](../src/rebond-app.ts).
 
-Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs), [smoke-octagon-hunts.mjs](../scripts/smoke-octagon-hunts.mjs), [hunt.test.mjs](../test/hunt.test.mjs).
+Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs), [smoke-octagon-hunts.mjs](../scripts/smoke-octagon-hunts.mjs), [hunt.test.mjs](../test/hunt.test.mjs), [rebond.test.mjs](../test/rebond.test.mjs), [smoke-rebond.mjs](../scripts/smoke-rebond.mjs).
 
 <a id="archive-census-25"></a>
 ## 25. Archive Level 1 — ASCII

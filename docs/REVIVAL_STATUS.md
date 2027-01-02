@@ -325,6 +325,16 @@ neuf groupes de matériaux, ainsi que les images wood.jpg et Slide3.png du terra
 Le modèle visible de l’ascenseur suit son déplacement physique.
 [Sources, adaptations et reproduction](STOCKROOM_SCENES_REVIVAL.md).
 
+## Unity Arena · Rebond
+
+[Rebond](https://graphysx.specialblend.ca/?app=rebond) se joue en cinq buts
+contre la machine ou à deux sur le même écran. Déplace la raquette turquoise
+avec les flèches ou en glissant en bas du terrain. Le deuxième joueur utilise
+A/D, Q/D ou le haut de l’écran. Le Studio conserve le mode et les positions
+de départ sur l’axe X. La visite de 2017 reste accessible séparément.
+Le [jeu Web et ses limites](REVIVAL_AND_UX.md) sont couverts par
+`test/rebond.test.mjs` et `scripts/smoke-rebond.mjs`.
+
 ## ObjectLibrary · Duo
 
 [Duo](https://graphysx.specialblend.ca/?app=duo) réunit 18 modèles

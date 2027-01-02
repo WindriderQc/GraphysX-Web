@@ -166,6 +166,29 @@ scene provides no gameplay scripts. The archive visit remains an environment.
 Two [ZombieKiller](ZOMBIEKILLER_REVIVAL.md) missions reuse its geometry and atlas
 in separate, explicitly Web-authored playable scenes.
 
+[Rebond](https://graphysx.specialblend.ca/?app=rebond) is a separate Web paddle game.
+The preserved inputs under `web-prototype/public/assets/arena-archive/` at
+`f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25` are `Arena.obj` (SHA-256
+`ae582845ac6eab09c65430eed51e866ad40e787cbf4b652de0b4a9dbe620be45`)
+and `arena.png` (`b643ebc1b13ba2c04f8d32df35b2874cf3717f7057bcc36cefd2f3c321572245`).
+Rebuilding with `scripts/vendor-archive-arena.mjs` into scratch matches
+`archive-unity-arena.json` byte for byte. The model uses its original 40-unit span.
+The centred Y bounds put the floor at −0.731366 minus the bounds midpoint before lift.
+`src/rebond-scene.ts` takes the inner rim radius (19.379) and central column
+radius (1.444) from the vertices. It offsets eight planes by the puck radius
+(0.72) and approximates the central octagon with its circumscribed circle.
+
+The top view, 120 Hz planar motion, five goals, opponent and paddles are Web choices.
+A hit on the front edge redirects the puck by up to 1.06 radians and adds
+1.45 units/s up to 32. After ten seconds without a hit or goal a vertical
+impulse breaks stalled orbits. The goal lines are at Z ±15. Keep the paddles
+at Z ±12, axis aligned, between 1 and 12 units wide and within X ±12.8
+including their half width. Edit starting X or width and test again in Studio.
+Other scenery is decorative. The court, puck size and goals use fixed dimensions.
+`applyHostPoses` animates the paused world and the host restores the original
+poses on exit. Only completed solo games update the local longest rally.
+`scripts/smoke-rebond.mjs` checks cold replay with J1 at X −4 and export/import.
+
 **Common Room.** The decoded `room.tvm` shell (180 vertices, 250 triangles) uses an inline
 `mesh` entity with the original DDS diffuse and normal textures. The visit camera and
 lighting are adapted because the mesh record supplies no authored scene composition.
