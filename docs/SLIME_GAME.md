@@ -35,8 +35,8 @@ with its assertions as they were, but for one measure (see "What is checked").
 
 | What | How it behaves |
 | --- | --- |
-| The lantern of knowledge | A paper lantern on a crooked post, on the left, where the gong would be in a mirror. Its face is a disc as wide as a disc of the lab and carries "1 2 3" and "+ × =". It glows violet and its light beats slowly while it invites. It is a target: slime on it opens the class. It goes down with the stones for a night. |
-| The first time | Two mushrooms come out between the lantern and the slab: a small one with "5 6 7" over it, a big one with "8 9 10". The slab asks "Quel âge as-tu ?" and names them. Slime on one chooses the level, which the device keeps; the mushroom takes the slime's colour and goes back down. It is never asked again on that device. |
+| The lantern of knowledge | A paper lantern on a crooked post, on the left, where the gong would be in a mirror. Its face is a disc as wide as a disc of the lab and carries "1 2 3" and "a b c". It glows violet and its light beats slowly while it invites. It is a target: slime on it opens the class, and the four lanterns of the subjects come out (next section). It goes down with the stones for a night. |
+| The first time | Once a subject is chosen, two mushrooms come out between the lantern and the slab: a small one with "5 6 7" over it, a big one with "8 9 10". The slab asks "Quel âge as-tu ?" and names them. Slime on one chooses the level, which the device keeps for the four subjects; the mushroom takes the slime's colour and goes back down. It is never asked again on that device. |
 | A lesson | One rule, twelve placards. Discs, gong and stones go down. The banner gives the class, the subject, the ages and the rule. Each pot gets a sign behind it with what its colour means, in that colour, and the slab recalls both at its top. A young marmot comes out of a near or a side burrow with a placard over its head: a number, dots to count, an operation on two lines, a fraction. |
 | The right colour | Slime from the right pot, by hand or by slingshot: the marmot is lit and dances, the placard takes that colour on its rim and goes up on the slab, big, beside what it was, and one of twelve small lights on the slab is lit in that colour. Nothing is lit on the hill and nothing is scored: this is not a night. |
 | A wrong colour | The slime slides off in drops, the marmot shakes its head and waits. At the second wrong colour the light over the right pot pulses and its sign swells. Nothing is said or written about it, and nothing is taken away. A placard helped that way comes back once before the end of the lesson. |
@@ -51,20 +51,48 @@ on additions up to 10, for the small ones; "Pair ou impair ?", "Vrai ou faux ?" 
 tables, "Multiple de 3 ?" and "Plus petit ou plus grand que ½ ?" for the big ones. A level goes
 through its rules in order, lesson after lesson, again and again.
 
+## The four subjects
+
+Step 5 of the plan: sciences, English and French beside maths, the sky of what is known, and a
+word for the parent. A lesson is played exactly as in maths: what is new is how one gets to it,
+what a placard shows, and what a right answer leaves behind. Built, not yet played in a headset.
+
+| What | How it behaves |
+| --- | --- |
+| Four lanterns | Slime on the lantern of knowledge brings four smaller paper lanterns out of the hill, hung on a line between two poles in front of the slab: maths, sciences, English, French, from the left. Each carries a drawing and its name: "1 2 3 + × =", a flask, a speech bubble saying "Hello!", "a b c é à ç". The slab keeps two lines above them: "La classe de la nuit" and "Lance sur une lanterne". Slime on one starts that subject's next lesson; slime that misses paints the slab. Slime on the lantern of knowledge again sends them back. The gong still opens the night. |
+| The level | Asked once, by the two mushrooms, the first time any subject is chosen; it is kept for the four. After that each subject's level moves by itself, as in maths. |
+| A subject's lessons | Each subject goes through its own rules in order, lesson after lesson, whatever the others did. The banner names it: "La classe de la nuit · sciences · 5 à 7 ans". |
+| A placard of a list | For the small ones, a picture with its word under it; for the big ones, a word alone, or two words one over the other ("black" then "= noir"). A word of more than ten letters is cut in two lines. Cream on night blue, like a number. |
+| A star | A placard answered with the right colour at the first throw, twice running, lights a star of its rule's constellation. The two times need not be in the same lesson, and other placards in between do not break the run; a wrong first colour starts it again. A star never goes out. A chime plays and the star flares in the sky; nothing is written on the slab. |
+| The sky of what is known | One constellation a rule, eighteen in all, in an arch above and behind the slab, clear of the moon's path: maths on the left, then sciences, English, French. Each has as many stars as its rule has placards, twelve at most (210 in all). A rule that was never played shows nothing; once it was played, its stars that are not lit yet show faint, and each lit star is joined by a line to another star of its figure. The stars pale with the dawn like the others, and are still there the next night. "The sky shows what is known, the hill shows what was played." |
+| The parent's word | Off the headset, a closed line "Pour le parent" at the top right of the page. Opened, it lists the rules that were played, by subject, each with two of its placards as an example, the lessons finished, the placards put away, the stars lit, and "À revoir ensemble" with up to five placards that were missed at the first throw twice or more and have not been right twice running since. Words only: no mark, no count of mistakes, no name asked, nothing sent. It is written again each time a lesson ends. |
+
+The rules by list, eleven of them, forty placards each: in sciences "Vivant ou non vivant ?" and
+"Flotte ou coule ?" for the small ones, "Mammifère ou oiseau ?", "Solide ou liquide ?" and "Attiré
+par l'aimant ?" for the big ones; in English "Le mot va avec l'image ?", then "Animal ou
+nourriture ?" and "Le mot et sa traduction vont ensemble ?"; in French "Le ou la ?", then "Nom ou
+verbe ?" and "Masculin ou féminin ?". Every placard is in
+[SLIME_LISTS_REVIEW.md](SLIME_LISTS_REVIEW.md), to be read by a person: a test can count and
+compare, it cannot say whether an aubergine floats. Three points of content are still open there.
+
 ### Where it lives
 
 | File | What it holds |
 | --- | --- |
-| `lesson.ts` | The rules, pure and import-free: the maths rules and their placards, how a lesson is dealt from a seed, the lesson itself (who comes out, what an answer does, the second try, the hint, the placard that comes back, the end), its summary, and the notebook the device keeps. Tests: `test/slime-lab-lesson.test.mjs`. |
-| `placard.ts` | What is drawn on a placard and on a pot's sign, as marks a canvas pen follows, and how wide a placard has to be at a distance. Pure. Tests: `test/slime-lab-placard.test.mjs`. |
-| `classroom.ts` | What is seen: the lantern, the two mushrooms, the placards over the marmots, the signs behind the pots. No real light. Where the lantern and the mushrooms stand is `LANTERN` and `SPROUTS` in `field.ts`, tested in `test/slime-lab-classroom.test.mjs`. |
-| `school.ts` | Holds the lesson and what is seen of it for the page, says what the slab and the banner need, and is the only file to touch the browser's storage for the notebook. |
+| `lesson.ts` | The rules, pure and import-free: the four subjects, the maths rules and their placards, how a list becomes a rule (`listRules`), how a lesson is dealt from a seed, the lesson itself (who comes out, what an answer does, the second try, the hint, the placard that comes back, the end), its summary, and the notebook the device keeps, one a subject. Tests: `test/slime-lab-lesson.test.mjs`, `test/slime-lab-subjects.test.mjs`. |
+| `lists.ts` | The content of sciences, English and French: eleven rules of forty placards, pure data, and how a long word is cut in two lines. Tests: `test/slime-lab-lists.test.mjs`. The review board is written from it by `scripts/slime-lists-review.mjs`. |
+| `constellations.ts` | The stars, pure: what lights one, what the device keeps of each placard, what is told to the parent, and where every star of every constellation stands in the sky. Tests: `test/slime-lab-constellations.test.mjs`. |
+| `recap.ts` | The parent's words, pure: from what the sky keeps to the lines the page shows. Tests: `test/slime-lab-subjects.test.mjs`. |
+| `placard.ts` | What is drawn on a placard and on a pot's sign, as marks a canvas pen follows (a number, dots, an operation, a fraction, a word, a picture over its word, two words), and how wide a placard has to be at a distance. Pure. Tests: `test/slime-lab-placard.test.mjs`. |
+| `classroom.ts` | What is seen: the lantern, the line of four lanterns, the two mushrooms, the placards over the marmots, the signs behind the pots, and the trial board of the pictures. No real light. Where they stand is `LANTERN`, `GARLAND` and `SPROUTS` in `field.ts`, tested in `test/slime-lab-classroom.test.mjs`. |
+| `starsky.ts` | The sky of what is known, drawn: every star in one instanced mesh and every line in another, unlit and additive, two draw calls when there is something to show and none on a device that never came to class. |
+| `school.ts` | Holds the lesson and what is seen of it for the page, joins the lists to the rules, says what the slab and the banner need, and is the only file to touch the browser's storage for the notebooks and the sky. |
 
 In `main.ts`, all of it behind `school`, which is `null` in the lab: a blob's flight is tested
-against the lantern after the stones, and against the two mushrooms and the class's marmots where
+against the lantern after the stones, against the four lanterns while they hang, and against the two mushrooms and the class's marmots where
 it was tested against the night's; a hit on a young marmot is an answer rather than a point; the
 gong and the stones answer nothing during a lesson; the pouch's colour; and `school` in the state
-read by the tests. `writing.ts` learned to draw a placard, the two meanings side by side, the
+read by the tests; the parent's word is written into the page by `tellParent`. `writing.ts` learned to draw a placard, the two meanings side by side, the
 twelve lights and the two heaps; `clearing.ts` writes what the class hands it when there is a
 class; `scoreboard.ts` writes the class's lines on the banner; `marmots.ts` draws a pupil smaller,
 makes it dance for a right answer and shake its head for a wrong one.
@@ -121,38 +149,45 @@ The game keeps its own things, apart from the lab's trials:
 | `graphysx.slime-et-marmottes.season` | The season: `{"v":1,"nights":"21-----"}`. One character a night: the best moons it ever had, `0` to `3`, or `-` for a night that never reached its dawn. |
 | `graphysx.slime-et-marmottes.hill` | The game's hill, in the lab's format (`hill.ts`). |
 | `graphysx.slime-et-marmottes.night.<seconds>` | The best night in glows, per round length, as in the lab. |
-| `graphysx.slime-et-marmottes.lesson` | The class's notebook: `{"v":1,"level":0,"finished":[4,0],"strong":1,"weak":0}`. The level (0 the small ones, 1 the big ones, `null` before it is chosen), the lessons finished at each level, which says the rule that comes next, and how many strong or weak lessons came in a row. No answer and no placard is kept. |
+| `graphysx.slime-et-marmottes.lesson` | The notebook of maths: `{"v":1,"level":0,"finished":[4,0],"strong":1,"weak":0}`. The level (0 the small ones, 1 the big ones, `null` before it is chosen), the lessons finished at each level, which says the rule that comes next, and how many strong or weak lessons came in a row. |
+| `graphysx.slime-et-marmottes.lesson.sciences`, `.lesson.anglais`, `.lesson.francais` | The notebooks of the three other subjects, in the same format. Maths keeps the key it had before there were four. |
+| `graphysx.slime-et-marmottes.stars` | The sky: `{"v":1,"rules":{"vivant":{"lessons":2,"known":["tortue","clé"],"marks":{"tortue":[3,0,3],"lune":[2,1,0]}}}}`. For each rule that was played: the lessons finished, the placards whose star is lit, in the order they were lit, and for each placard met how many times it was answered, how many of those with a wrong colour first, and how many times running it was right at once. A placard is named by its word, its sum or its pair; nothing says who played or when. |
 
 The lab goes on reading and writing `graphysx.slime-lab.hill` and `graphysx.slime-lab.night.<seconds>`
 and nothing else. Neither page reads the other's keys: a hill lit while tuning in the lab is not
 the game's, and a game started again leaves the lab's trials alone.
 
 Reading the notebook is tolerant too (`Notebook.read`): anything that is not a notebook of this
-version is a new one, and the level is asked again.
+version is a new one, and the level is asked again. So is reading the sky
+(`Constellations.read`): what cannot be read is left out, a rule or a placard the game no longer
+has is kept without being shown, and a star that was lit stays lit.
 
 Reading the season is tolerant (`Season.read`), like the hill's: nothing stored, text that is not
 JSON, or a season of another version gives a new season; a damaged one keeps every night that can
 be read and ignores the rest. The page cannot fail on what it finds. A season of another version
 is not converted: the step that changes the format has to write the conversion.
 
-One season and one notebook per device: there is no choice of player.
+One season, one sky and one notebook a subject per device: there is no choice of player, and no
+name is asked. Nothing of it leaves the device: the page makes no request but for its own files.
 
 ## Tuning from the address
 
 Nothing is offered on the page. The lab's parameters still work here, since the modules are the
 same ([SLIME_LAB.md](SLIME_LAB.md), "Tuning from the address"): `manche`, `aide`, `profil`,
-`colline`, and the lab's other ones. Four are the game's own:
+`colline`, and the lab's other ones. Seven are the game's own:
 
 | Parameter | Meaning |
 | --- | --- |
-| `partie=neuve` | Starts from nothing, for trials: everything the game keeps on this device (season, hill, records, the class's notebook) is put away, once. The setting then leaves the address, so a reload does not do it again. Nothing of the lab's is touched. Not offered on the page, on purpose. |
+| `partie=neuve` | Starts from nothing, for trials: everything the game keeps on this device (season, hill, records, the class's four notebooks and its sky) is put away, once. The setting then leaves the address, so a reload does not do it again. Nothing of the lab's is touched. Not offered on the page, on purpose. |
 | `mesures=1` | Puts the bench's board of measures back (last throw, frame rate, assist), to read a headset session. |
-| `niveau=petit`, `niveau=grand` | Sets the class's level as a mushroom would, and keeps it: the lantern then opens a lesson without asking. |
-| `lecon=<rule>` | A trial lesson on one rule, whatever the level: `points-5`, `chiffres-5`, `addition-10`, `pair-impair`, `multiplication`, `multiple-3`, `demi`. The level is not asked and nothing is kept of it. |
+| `niveau=petit`, `niveau=grand` | Sets the class's level as a mushroom would, and keeps it: for maths, and for every subject that already has a level. A lantern then opens a lesson without asking. |
+| `lecon=<rule>` | A trial lesson on one rule, whatever the subject and the level: slime on the lantern of knowledge starts it at once, without the four lanterns. In maths `points-5`, `chiffres-5`, `addition-10`, `pair-impair`, `multiplication`, `multiple-3`, `demi`; in sciences `vivant`, `flotte`, `mammifere-oiseau`, `solide-liquide`, `aimant`; in English `image-mot`, `animal-nourriture`, `traduction`; in French `le-la`, `nom-verbe`, `masculin-feminin`. The level is not asked, no star is lit and nothing is kept of it. |
+| `ciel=essai`, `ciel=plein` | A trial sky, the same every time, in place of the device's own, which is left alone: constellations at every stage (never played, begun, under way, whole), or every one of the 210 stars on. The parent's word shows the trial too. Lessons played under it keep nothing in the sky. |
+| `planche=images` | The trial board of the pictures: the 96 pictures of the lists with their words, each drawn as a placard draws it, on one board in front of the slab. It is there to see in the headset whether the Quest's browser paints them in colour. |
 
-Without a headset, `L` does what slime on the lantern does (the page's notice covers part of the
-lantern), and during a lesson the left button throws from the green pot and the right button from
-the pink one.
+Without a headset, `L` does what slime on the lantern of knowledge does (the page's notice covers
+part of it); a click on one of the four lanterns then throws at it. During a lesson the left
+button throws from the green pot and the right button from the pink one.
 
 `colline=essai` and `colline=pleine` give the game a trial hill without touching the kept one, and
 `colline=neuve` puts out the game's hill only, as in the lab.
@@ -187,7 +222,8 @@ board and settings. No request leaves the site. The lab's own journey, `slime-la
 
 One measure of it changed with step 4, and stays exact: what the game's page adds to a frame over
 the lab's, under the same hill, was four draw calls for the clearing and is now seven, the
-lantern's post, paper and light being three more.
+lantern's post, paper and light being three more. Step 5 leaves it at seven: the four lanterns
+are in the hill until the class opens, and a sky with no star in it is not drawn.
 
 The pictures it takes (`slime-game-*.png`) were looked at: see the pull request.
 
@@ -241,6 +277,58 @@ what the stones and the writing cost in frames (the checks count draw calls: the
 four to the lab's, under the same hill, which says nothing of the pixels a Quest has to blend);
 and whether aim assist, which bends a near miss toward an awake stone as it does toward the gong,
 starts nights nobody asked for while the slab is being painted.
+
+### The four subjects
+
+`test/slime-lab-lists.test.mjs` checks the form of the lists: eleven rules, forty placards a rule,
+half for each pot, none twice; every word short enough for its placard; a picture that is one
+emoji a headset of 2023 can draw; no placard that says its own answer; what can be argued over
+kept out of sciences and of French; and the review board in step with the lists.
+`test/slime-lab-constellations.test.mjs` plays the rules of the stars: twice running at the first
+throw, a run of its own for each placard, nothing ever put out, what is kept and every way it can
+be found damaged, what is told of a rule, a shape for each constellation that is in one piece with
+no line across another, and the place of each of the 210 stars, the same at every visit, none on
+the moon's way nor under it. `test/slime-lab-subjects.test.mjs` joins
+them: each list read as a rule with a placard for each entry, lessons dealt from them with twelve
+different words, a notebook a subject, a lesson that lights its stars and is told to the parent,
+and the parent's words in every case, none of them against the child.
+`test/slime-lab-placard.test.mjs` lays out every one of the 440 placards of the lists: inside the
+board, its lines clear of one another, a picture far taller than its letters, and
+how tall the smallest letters and the smallest picture are from the furthest burrow of the class
+(0.7 and 2.5 degrees: arithmetic, not a verdict). `test/slime-lab-classroom.test.mjs` checks the
+line of four lanterns: in front of the slab, apart from one another, each about as wide in the eye
+as a near disc, its poles on free ground, every lantern whole over the bench and under the slab's
+two lines, and no moon stone behind one, for eyes from 1.25 m to 1.85 m.
+
+`scripts/smoke-slime-subjects.mjs` (check `slime-subjects`) plays it in a desktop browser: the
+closed word for the parent, which asks for nothing; the four lanterns out for nine draw calls and
+back for none; a blob that misses them; sciences chosen, the level asked once for the four
+subjects, a seeded lesson of pictures and its notebook alone counting it; English with no question
+of age, the same rule twice, one placard answered with the wrong colour first in both lessons: the
+first star lit, drawn, flaring and kept at once, ten stars and nine lines after the lesson, and
+that placard named to the parent; French; a reload that finds the sky, for two draw calls, and the
+parent's word, opened by a click that throws nothing; trial lessons with a word and with a pair of
+words, every kind of placard pictured on a near marmot and on a side one, lighting and keeping
+nothing; the two trial skies, which leave the device's own alone; the trial board and its 96
+pictures; a night on the same device, whose dawn pales the stars without putting them out;
+`?partie=neuve`; the gong while the lanterns hang; and the lab, which has neither. No request
+leaves the site and none is anything but a read of its own files. `slime-lesson` goes through the
+lantern of maths where it went straight to the lesson, and is otherwise what it was.
+
+The pictures it takes (`slime-subjects-*.png`) were looked at: see the pull request.
+
+**Not checked, and only a headset can say:** whether the Quest's browser paints the pictures in
+colour in a texture, or at all (`?planche=images` is there to see it; the desktop browser of the
+check does, with its own font); whether a word reads on its placard from a side burrow, 4.9 m
+away (the longest words are the smallest: "coccinelle", "balle de tennis"); whether the drawings
+on the four lanterns are understood by a child who does not read their names; whether the four
+lanterns, 50 cm across at 3.2 m, are hit with a bare hand as readily as a near disc, and whether a
+blob meant for one often takes its neighbour; whether a constellation reads as one in the sky, at
+the size and the brightness chosen, and whether a star coming on is noticed by a child looking at
+a marmot (a chime says it too); whether the sky of what is known crowds the night's own stars;
+and what the sky and the lanterns cost in frames. **Not checked by anyone yet:** the content of
+the lists, which is for Yanik to read in [SLIME_LISTS_REVIEW.md](SLIME_LISTS_REVIEW.md), with its
+three open points (what floats, "agrafe", masculine nouns that begin with a vowel).
 
 ## Choices made while building it
 
@@ -320,3 +408,46 @@ first, mistakes without penalty. These were not decided, and each is a small cha
 18. **A placard** is cream on night blue, never a pot's colour until it is answered; 64 cm wide at
     a near burrow, 95 cm at a side one.
 19. **No Doyenne in class**: no golden marmot during a lesson.
+
+### Step 5, the four subjects
+
+The design had decided: four lanterns, one a subject, with a drawing; lists for sciences, English
+and French; a star for what is known, in constellations, one a rule; a word for the parent off the
+headset; everything on the device. These were not decided, and each is a small change:
+
+1. **Two throws to a lesson**: the lantern of knowledge, then a subject's lantern. Step 4 went
+   from the lantern straight to maths; `slime-lesson` now goes through the lantern of maths, and
+   its other assertions are what they were.
+2. **Where the four lanterns hang**: on a line in front of the slab, their middle 88 cm above the
+   ground, 50 cm across, 72 cm apart. There, a blob that misses paints the slab and no burrow is behind one. The
+   slab keeps two lines above them.
+3. **What the lanterns show**: drawings made by the page ("1 2 3 + × =", a flask, "Hello!" in a
+   bubble, "a b c é à ç") over the subject's name, and no emoji, so they do not depend on the
+   headset's font. No flag for English. The lantern of knowledge now says "1 2 3" and "a b c".
+4. **Slime on the lantern of knowledge again** sends the four back. Nothing else closes the choice
+   but the gong, which opens the night.
+5. **One notebook a subject.** The level is asked once and given to the four; after that each
+   subject's level moves by itself. Maths keeps its key and its format.
+6. **A subject goes through its own rules in order**, like maths. English has one rule for the
+   small ones, French one: it is played again and again, with other placards each time.
+7. **Twelve stars a constellation at most**, though a list has forty placards: the first twelve
+   placards known light it whole. The two smallest rules of maths have eight and ten.
+8. **What lights a star**: the right colour at the first throw twice running, for the same
+   placard; the two can be lessons apart. Nothing ever goes out.
+9. **A star is told by the sky, a flare and a chime only.** Nothing is added to the slab or to the
+   banner of a lesson, which are what step 4 left. A line on the end slab ("2 étoiles de plus")
+   would be a change to the lesson: suggested, not done.
+10. **A rule never played shows nothing; a rule played shows its unlit stars faint.** The sky of a
+    device that never came to class is the night's own, and costs nothing.
+11. **Where the constellations are**: an arch above and behind the slab, 17 to 56 degrees up,
+    maths on the left and French on the right, clear of the moon's path.
+12. **A placard of a list**: a picture over its word for the small ones, a word alone or two words
+    for the big ones. The word is always written, so a picture is never the only clue.
+13. **The parent's word** is a closed line at the top right of the page, outside the panel, and
+    hidden in the headset. It names at most five placards to go over, those missed at the first
+    throw twice or more and not right twice running since, under "À revoir ensemble".
+14. **A trial lesson, a trial sky and the trial board keep nothing**, and a lesson played under a
+    trial sky lights no star on the device.
+15. **The address**: `ciel` and `planche`; `lecon` takes any of the eighteen rules.
+16. **The content of the lists** is to be read by Yanik before a child plays it, with three open
+    points: see [SLIME_LISTS_REVIEW.md](SLIME_LISTS_REVIEW.md).

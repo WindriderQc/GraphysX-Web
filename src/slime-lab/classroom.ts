@@ -6,12 +6,16 @@
  * - The lantern of knowledge, at the player's left where the gong's mirror image would be: a round
  *   paper lantern hanging from a crook, its face as big as a disc. Slime sticks to it, and opens the
  *   class. Three draw calls: the wood, the lantern, its light.
+ * - The four lanterns of the subjects, on a line stretched in front of the slab: they come out of
+ *   the hill when the class opens, each with its pictogram and its name, and slime on one chooses
+ *   its subject. Nine draw calls while they are out, none otherwise.
  * - Two mushrooms, a small one and a big one, that come out of the ground the first time only, to
  *   ask the level.
  * - The placard each young marmot holds up above its head (placard.ts paints it), turned to the
  *   player whatever the marmot does.
  * - The sign behind each pot that says what its colour means, and the light that beats over a pot
  *   to show it.
+ * - A trial board of every picture the lists use, for the headset: only when the address asks.
  *
  * Unlit, like everything that glows here: no light is added to the scene.
  */
@@ -35,7 +39,7 @@ import {
   type BufferGeometry,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { BURROWS, LANTERN, POTS, POT_RADIUS, SPROUTS, groundHeight, sproutCentre } from "./field";
+import { BURROWS, GARLAND, LANTERN, POTS, POT_RADIUS, SPROUTS, groundHeight, sproutCentre } from "./field";
 import { PLACARD_PIXELS, POT_SIGN_PIXELS, POT_SIGN_RATIO, PLACARD_RATIO, paintPlacard, paintPotSign, placardSize, type PlacardFace } from "./placard";
 import { PALETTE, TIME, haloMaterial } from "./shaders";
 
@@ -46,24 +50,109 @@ const EYES = new Vector3(0, 1.6, 0);
 const LAMPLIGHT = PALETTE[4];
 const css = (color: Color): string => `#${color.getHexString()}`;
 
-// ---------------------------------------------------------------- the lantern of knowledge
+// ---------------------------------------------------------------- the lanterns
 
-/** Seconds the lantern takes to go down into the hill, or to come back. */
+/** Seconds a lantern takes to go down into the hill, or to come back. */
 const TUCK = 0.7;
-/** How thick the lantern is, how far above its face's middle it hangs from, and how tall its crook stands. */
+/** How thick a lantern is. */
 const DRUM = 0.16;
-const HANG = LANTERN.radius + 0.1;
-const CROOK = LANTERN.post + HANG + 0.12;
-/** Where, on the lantern's picture, its paper and its wood are a plain colour: the parts that are not its face take their colour there. */
+/** Where, on a lantern's picture, its paper and its wood are a plain colour: the parts that are not its face take their colour there. */
 const PAPER_AT = new Vector2(0.035, 0.035);
 const WOOD_AT = new Vector2(0.965, 0.035);
+const INK = "#2b1f55";
+const WOOD = "#4a3a34";
+
+/** What is painted on a lantern's paper: the picture is 512 wide, its middle is the face's, and the pen writes centred in ink. */
+type Sign = (context: CanvasRenderingContext2D) => void;
+
+/** Two lines of signs, the second smaller: what the lantern of knowledge and two of the subjects show. */
+const written = (top: string, bottom: string, high: number, size: number): Sign => (context) => {
+  context.font = `800 ${size}px ${FONT}`;
+  context.fillText(top, 256, high);
+  context.font = `800 ${Math.round(size * 0.62)}px ${FONT}`;
+  context.fillText(bottom, 256, high + size * 0.82);
+};
+
+/** The lantern of knowledge: figures and letters, what the class teaches. */
+const KNOWLEDGE: Sign = written("1 2 3", "a b c", 214, 168);
 
 /**
- * The lantern's face: lit paper with its ribs, and what is taught behind it for now, numbers and
- * their signs. The corners of the picture, which a round face never shows, hold the plain paper
- * and the plain wood the rest of the lantern is made of.
+ * The pictogram of each subject. None is an emoji: a lantern must read the same on every device.
+ * Maths is figures and their signs, French is letters and their accents, English is a word said
+ * aloud, sciences is a flask.
  */
-function lanternFace(): CanvasTexture {
+const PICTOGRAMS: Record<string, Sign> = {
+  maths: written("1 2 3", "+  ×  =", 166, 150),
+  francais: written("a b c", "é  à  ç", 158, 150),
+  anglais: (context) => {
+    context.lineWidth = 14;
+    context.lineJoin = "round";
+    context.strokeStyle = INK;
+    context.fillStyle = "#fffdf2";
+    context.beginPath();
+    context.roundRect(84, 92, 344, 180, 46);
+    context.fill();
+    context.stroke();
+    // Its tail, open onto the bubble.
+    context.beginPath();
+    context.moveTo(168, 265);
+    context.lineTo(148, 336);
+    context.lineTo(240, 265);
+    context.fill();
+    context.stroke();
+    context.fillStyle = INK;
+    context.font = `800 92px ${FONT}`;
+    context.fillText("Hello!", 256, 186);
+  },
+  sciences: (context) => {
+    const flask = (): void => {
+      context.beginPath();
+      context.moveTo(222, 84);
+      context.lineTo(222, 168);
+      context.lineTo(140, 306);
+      context.quadraticCurveTo(126, 336, 162, 336);
+      context.lineTo(350, 336);
+      context.quadraticCurveTo(386, 336, 372, 306);
+      context.lineTo(290, 168);
+      context.lineTo(290, 84);
+    };
+    context.lineWidth = 14;
+    context.lineJoin = context.lineCap = "round";
+    context.strokeStyle = INK;
+    // What it holds, in the lantern's own violet: never a pot's colour.
+    context.save();
+    flask();
+    context.clip();
+    context.fillStyle = "#9a7bff";
+    context.fillRect(0, 240, 512, 120);
+    context.restore();
+    flask();
+    context.stroke();
+    context.beginPath();
+    context.moveTo(202, 84);
+    context.lineTo(310, 84);
+    context.stroke();
+    for (const [x, y, radius] of [[244, 212, 11], [272, 178, 8], [250, 140, 6]]) {
+      context.beginPath();
+      context.arc(x, y, radius, 0, Math.PI * 2);
+      context.fill();
+    }
+  },
+};
+
+/** A subject's lantern: its pictogram, and its name under it. */
+const subjectSign = (key: string, name: string): Sign => (context) => {
+  PICTOGRAMS[key]?.(context);
+  context.fillStyle = INK;
+  context.font = `800 60px ${FONT}`;
+  context.fillText(name, 256, 414);
+};
+
+/**
+ * A lantern's face: lit paper with its ribs, and its sign. The corners of the picture, which a
+ * round face never shows, hold the plain paper and the plain wood the rest of the lantern is made of.
+ */
+function lanternFace(sign: Sign): CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 512;
   const context = canvas.getContext("2d")!;
@@ -95,13 +184,10 @@ function lanternFace(): CanvasTexture {
   context.beginPath();
   context.arc(256, 256, 246, 0, Math.PI * 2);
   context.stroke();
-  context.fillStyle = "#2b1f55";
+  context.fillStyle = INK;
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.font = `800 168px ${FONT}`;
-  context.fillText("1 2 3", 256, 214);
-  context.font = `800 104px ${FONT}`;
-  context.fillText("+  ×  =", 256, 352);
+  sign(context);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   return texture;
@@ -114,20 +200,36 @@ function plain(piece: BufferGeometry, at: Vector2): BufferGeometry {
   return piece;
 }
 
-/** What slime meets of the lantern: the middle of its paper face and the way it looks, in the world, and what a splat hangs on to. */
+/** What slime meets of a lantern: the middle of its paper face and the way it looks, in the world, and what a splat hangs on to. */
 export interface LanternFace {
   readonly pivot: Group;
   readonly centre: Vector3;
   readonly normal: Vector3;
 }
 
+/** Where a lantern hangs: `post` is the height of the middle of its face above the ground, `radius` the paper face slime lands on. */
+export interface LanternPlace {
+  readonly x: number;
+  readonly z: number;
+  readonly post: number;
+  readonly radius: number;
+}
+
+/**
+ * A round paper lantern that swings from what it hangs on, turned to the player. The lantern of
+ * knowledge hangs from a crook of its own; one with a `line` hangs from that line instead, whose
+ * ground it is measured from, and has no wood of its own.
+ */
 export class Lantern {
   readonly root = new Group();
   readonly face: LanternFace;
+  readonly radius: number;
   /** 0 standing, 1 down in the hill. */
   tucked = 0;
   /** How brightly it is lit, 0 to 1, as last drawn. */
   lit = 0;
+  /** How high above its ground it hangs from. */
+  readonly height: number;
   private readonly foot: number;
   private readonly front = new Object3D();
   private readonly paper: MeshBasicMaterial;
@@ -136,45 +238,51 @@ export class Lantern {
   private readonly swing = new Vector2();
   private readonly local = new Vector3();
 
-  constructor() {
+  constructor(place: LanternPlace = LANTERN, sign: Sign = KNOWLEDGE, line: { readonly ground: number } | null = null) {
+    const { radius } = place;
+    this.radius = radius;
     this.root.name = "Lantern";
-    this.foot = groundHeight(LANTERN.x, LANTERN.z);
-    this.root.position.set(LANTERN.x, this.foot, LANTERN.z);
-    this.root.rotation.y = Math.atan2(-LANTERN.x, -LANTERN.z);
-    // A crook: a post beside the lantern, and an arm over it that the lantern hangs from.
-    const aside = -(LANTERN.radius + 0.14);
-    const wood = new Mesh(
-      mergeGeometries([
-        new CylinderGeometry(0.03, 0.046, CROOK + 0.4, 8).translate(aside, (CROOK - 0.4) / 2, 0),
-        new CylinderGeometry(0.022, 0.03, -aside + 0.06, 8).rotateZ(Math.PI / 2).translate(aside / 2, CROOK - 0.02, 0),
-        new SphereGeometry(0.045, 10, 8).translate(aside, CROOK, 0),
-      ]),
-      new MeshLambertMaterial({ color: "#4a3a34" }),
-    );
+    this.foot = line ? line.ground : groundHeight(place.x, place.z);
+    this.root.position.set(place.x, this.foot, place.z);
+    this.root.rotation.y = Math.atan2(-place.x, -place.z);
+    const crook = place.post + radius + 0.22;
+    this.height = crook - 0.02;
     // The lantern swings from the arm: a round drum of paper, a wooden cap above and below.
     const pivot = new Group();
-    pivot.position.y = CROOK - 0.02;
-    const drop = -(CROOK - 0.02 - LANTERN.post);
+    pivot.position.y = this.height;
+    const drop = -(this.height - place.post);
     // Its side is plain paper; its two round faces carry the picture, the right way up.
-    this.paper = new MeshBasicMaterial({ map: lanternFace() });
+    this.paper = new MeshBasicMaterial({ map: lanternFace(sign) });
     const lamp = new Mesh(
       mergeGeometries([
-        plain(new CylinderGeometry(LANTERN.radius, LANTERN.radius, DRUM, 40, 1, true).rotateX(Math.PI / 2), PAPER_AT).translate(0, drop, 0),
-        new CircleGeometry(LANTERN.radius, 40).translate(0, drop, DRUM / 2),
-        new CircleGeometry(LANTERN.radius, 40).rotateY(Math.PI).translate(0, drop, -DRUM / 2),
-        plain(new CylinderGeometry(0.008, 0.008, -drop - LANTERN.radius, 6), WOOD_AT).translate(0, (drop + LANTERN.radius) / 2, 0),
-        plain(new CylinderGeometry(0.07, 0.1, 0.05, 12), WOOD_AT).translate(0, drop + LANTERN.radius + 0.01, 0),
-        plain(new CylinderGeometry(0.1, 0.06, 0.05, 12), WOOD_AT).translate(0, drop - LANTERN.radius - 0.01, 0),
-        plain(new CylinderGeometry(0.012, 0.03, 0.16, 6), PAPER_AT).translate(0, drop - LANTERN.radius - 0.11, 0),
+        plain(new CylinderGeometry(radius, radius, DRUM, 40, 1, true).rotateX(Math.PI / 2), PAPER_AT).translate(0, drop, 0),
+        new CircleGeometry(radius, 40).translate(0, drop, DRUM / 2),
+        new CircleGeometry(radius, 40).rotateY(Math.PI).translate(0, drop, -DRUM / 2),
+        plain(new CylinderGeometry(0.008, 0.008, -drop - radius, 6), WOOD_AT).translate(0, (drop + radius) / 2, 0),
+        plain(new CylinderGeometry(0.07, 0.1, 0.05, 12), WOOD_AT).translate(0, drop + radius + 0.01, 0),
+        plain(new CylinderGeometry(0.1, 0.06, 0.05, 12), WOOD_AT).translate(0, drop - radius - 0.01, 0),
+        plain(new CylinderGeometry(0.012, 0.03, 0.16, 6), PAPER_AT).translate(0, drop - radius - 0.11, 0),
       ]),
       this.paper,
     );
     this.halo = new Sprite(haloMaterial(LAMPLIGHT, 0.4));
     this.halo.position.set(0, drop, 0.05);
-    this.halo.scale.setScalar(1.7);
+    this.halo.scale.setScalar(radius * 5.67);
     this.front.position.set(0, drop, DRUM / 2 + 0.001);
     pivot.add(lamp, this.halo, this.front);
-    this.root.add(wood, pivot);
+    this.root.add(pivot);
+    if (!line) {
+      // A crook: a post beside the lantern, and an arm over it that the lantern hangs from.
+      const aside = -(radius + 0.14);
+      this.root.add(new Mesh(
+        mergeGeometries([
+          new CylinderGeometry(0.03, 0.046, crook + 0.4, 8).translate(aside, (crook - 0.4) / 2, 0),
+          new CylinderGeometry(0.022, 0.03, -aside + 0.06, 8).rotateZ(Math.PI / 2).translate(aside / 2, crook - 0.02, 0),
+          new SphereGeometry(0.045, 10, 8).translate(aside, crook, 0),
+        ]),
+        new MeshLambertMaterial({ color: WOOD }),
+      ));
+    }
     this.face = { pivot, centre: new Vector3(), normal: new Vector3(0, 0, 1) };
     this.update(0, false, 0);
   }
@@ -200,7 +308,7 @@ export class Lantern {
   update(dt: number, down: boolean, light: number): void {
     this.tucked = Math.min(1, Math.max(0, this.tucked + (down ? dt : -dt) / TUCK));
     const share = this.tucked * this.tucked * (3 - 2 * this.tucked);
-    this.root.position.y = this.foot - share * (CROOK + 0.25);
+    this.root.position.y = this.foot - share * (this.height + 0.27);
     this.root.visible = share < 0.999;
     const { tilt, swing } = this;
     swing.x += (-42 * tilt.x - 1.6 * swing.x) * dt;
@@ -215,6 +323,77 @@ export class Lantern {
     this.lit = light === 0 ? 0.45 : light === 1 ? 0.86 + 0.14 * Math.sin(TIME.value * 3) : 1;
     this.paper.color.setScalar(this.lit);
     this.halo.material.opacity = light === 0 ? 0.08 : light === 1 ? 0.34 + 0.16 * Math.sin(TIME.value * 3) : 0.5;
+  }
+}
+
+// ---------------------------------------------------------------- the four lanterns of the subjects
+
+/**
+ * The line of the subjects: four paper lanterns hanging side by side from a line stretched between
+ * two poles, in front of the slab and above its stones, each with its subject's pictogram and its
+ * name. The whole of it comes out of the hill while a subject is being chosen, and goes back down
+ * once one is.
+ */
+export class Garland {
+  readonly group = new Group();
+  readonly lanterns: readonly Lantern[];
+  /** How far out of the hill it is, 0 to 1. */
+  out = 0;
+  /** The lantern chosen since they last came out, or -1. */
+  picked = -1;
+  private readonly depth: number;
+
+  /** `subjects`: the key and the name of each, from the left. */
+  constructor(subjects: readonly { readonly key: string; readonly name: string }[]) {
+    this.group.name = "SubjectLanterns";
+    const ground = groundHeight(0, GARLAND.z);
+    this.lanterns = GARLAND.xs.map((x, index) => {
+      const subject = subjects[index] ?? { key: "", name: "" };
+      const lantern = new Lantern({ x, z: GARLAND.z, post: GARLAND.rise, radius: GARLAND.radius }, subjectSign(subject.key, subject.name), { ground });
+      lantern.root.name = `Lantern.${subject.key}`;
+      return lantern;
+    });
+    const high = this.lanterns[0].height;
+    this.depth = high + 0.3;
+    const pole = (x: number): BufferGeometry[] => [
+      new CylinderGeometry(0.03, 0.046, high + 0.5, 8).translate(x, ground + (high - 0.5) / 2 + 0.04, GARLAND.z),
+      new SphereGeometry(0.045, 10, 8).translate(x, ground + high + 0.04, GARLAND.z),
+    ];
+    const wood = new Mesh(
+      mergeGeometries([
+        ...pole(-GARLAND.poles),
+        ...pole(GARLAND.poles),
+        new CylinderGeometry(0.011, 0.011, GARLAND.poles * 2, 6).rotateZ(Math.PI / 2).translate(0, ground + high, GARLAND.z),
+      ]),
+      new MeshLambertMaterial({ color: WOOD }),
+    );
+    this.group.add(wood, ...this.lanterns.map((lantern) => lantern.root));
+    this.update(0, false);
+  }
+
+  /** True while slime on one of its lanterns is an answer. */
+  get asking(): boolean {
+    return this.out > 0.8 && this.picked < 0;
+  }
+
+  /** They come out again, all alike: nothing chosen yet. */
+  ask(): void {
+    this.picked = -1;
+  }
+
+  /** Slime landed on one: it is the one chosen. */
+  pick(index: number): void {
+    this.picked = index;
+  }
+
+  /** Time passing. `show` brings the line out of the hill, and sends it back when it stops. */
+  update(dt: number, show: boolean): void {
+    this.out = Math.min(1, Math.max(0, this.out + (show ? dt : -dt) / TUCK));
+    const share = 1 - this.out * this.out * (3 - 2 * this.out);
+    this.group.position.y = -share * this.depth;
+    this.group.visible = share < 0.999;
+    // The one that was chosen stays lit while the line goes down; before that they all beat, each in its turn.
+    this.lanterns.forEach((lantern, index) => lantern.update(dt, false, this.picked < 0 ? 1 : this.picked === index ? 2 : 0));
   }
 }
 
@@ -440,6 +619,8 @@ export class Placards {
         ? [{
             burrow,
             text: board.text,
+            /** What kind of placard it is: dots, a number, an operation, a fraction, a word, a picture with its word, a pair of words. */
+            kind: board.shown?.kind ?? "",
             edge: board.edge,
             width: board.face.scale.x,
             height: board.face.scale.x * PLACARD_RATIO,
@@ -527,5 +708,45 @@ export class PotSigns {
       one.beacon.scale.setScalar(0.95 + 0.5 * beat);
       one.beacon.material.opacity = 0.45 + 0.4 * beat;
     });
+  }
+}
+
+// ---------------------------------------------------------------- the trial board of the pictures
+
+/** The trial board: how many pictures a row and how many pixels each is wide, how wide the whole board is in metres, how far it stands and how high its foot is above the ground. */
+const TRIAL = { columns: 12, cell: 170, width: 2.76, z: -2.4, foot: 0.75 } as const;
+
+/**
+ * Every picture the lists use on one board, each painted as a placard paints it, with its word.
+ * For the headset, which alone can say whether its browser draws them in colour, in one colour, or
+ * as empty boxes: the address asks for it (`planche=images`), and no game shows it.
+ */
+export class PictureBoard {
+  readonly mesh: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  /** Pictures shown, and rows of them. */
+  readonly shown: number;
+  readonly rows: number;
+
+  /** `pictures`: each emoji with the lines of its word. */
+  constructor(pictures: readonly { readonly emoji: string; readonly lines: readonly string[] }[]) {
+    this.shown = pictures.length;
+    this.rows = Math.max(1, Math.ceil(pictures.length / TRIAL.columns));
+    const canvas = document.createElement("canvas");
+    const high = Math.round(TRIAL.cell * PLACARD_RATIO);
+    canvas.width = TRIAL.columns * TRIAL.cell;
+    canvas.height = this.rows * high;
+    const context = canvas.getContext("2d")!;
+    pictures.forEach((picture, index) => {
+      context.save();
+      context.translate((index % TRIAL.columns) * TRIAL.cell, Math.floor(index / TRIAL.columns) * high);
+      paintPlacard(context, { kind: "picture", emoji: picture.emoji, lines: picture.lines }, TRIAL.cell);
+      context.restore();
+    });
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    const tall = (TRIAL.width * canvas.height) / canvas.width;
+    this.mesh = new Mesh(new PlaneGeometry(TRIAL.width, tall), new MeshBasicMaterial({ map: texture, transparent: true }));
+    this.mesh.name = "PictureBoard";
+    this.mesh.position.set(0, groundHeight(0, TRIAL.z) + TRIAL.foot + tall / 2, TRIAL.z);
   }
 }

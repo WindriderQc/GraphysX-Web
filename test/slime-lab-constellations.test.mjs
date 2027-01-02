@@ -7,18 +7,16 @@ import { test } from "node:test";
 import {
   Constellations, MOON_WAY, STARS, STARS_VERSION, STAR_SKY, figureFor, figureShape, skyAngle, skyDirection, starLayout,
 } from "../src/slime-lab/constellations.ts";
-import { LISTS } from "../src/slime-lab/lists.ts";
+import { MATHS, listRules } from "../src/slime-lab/lesson.ts";
+import { LISTS, listLines } from "../src/slime-lab/lists.ts";
 import { SKY, moonDirection } from "../src/slime-lab/sky.ts";
 
 const near = (actual, expected, tolerance, label) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: ${actual} is not within ${tolerance} of ${expected}`);
 const FIGURES = [figureFor("vivant", 40), figureFor("le-la", 40), figureFor("points", 8)];
 const sky = () => new Constellations(FIGURES);
-/** The sky of the game as it will be: seven rules of maths made by the code (placards counted by hand here), then the lists. */
-const GAME = [
-  ...[["points-5", 8], ["chiffres-5", 10], ["addition-10", 45], ["pair-impair", 100], ["multiplication", 64], ["multiple-3", 58], ["demi", 20]].map(([key, placards]) => figureFor(key, placards)),
-  ...LISTS.map((rule) => figureFor(rule.key, rule.entries[0].length + rule.entries[1].length)),
-];
+/** The sky of the game, as school.ts makes it: a constellation for each rule of maths, then for each rule of the lists. */
+const GAME = [...MATHS, ...listRules(LISTS, listLines)].map((rule) => figureFor(rule.id, rule.cards[0].length + rule.cards[1].length));
 
 test("a placard right at the first throw twice running lights a star", () => {
   assert.deepEqual([STARS.run, STARS.most], [2, 12], "twice running; twelve stars a constellation");

@@ -4,9 +4,11 @@ import path from "node:path";
 import { SMOKE_TIMEOUT, applySmokeTimeout, launchSmokeBrowser } from "./smoke-harness.mjs";
 
 // "Slime et Marmottes", the night class, as a desktop browser meets it: the lantern of knowledge
-// on the left of the clearing, the two mushrooms that ask the level the first time, a seeded maths
-// lesson played to its twelfth placard with the colour of the slime as the answer, its end on the
-// slab, and what the device keeps of it. The rules themselves (which placards, how many tries, when
+// on the left of the clearing, the four lanterns of the subjects it brings out (this journey takes
+// the one of maths every time; the three others, the sky of what is known and the parent's page are
+// scripts/smoke-slime-subjects.mjs), the two mushrooms that ask the level the first time, a seeded
+// maths lesson played to its twelfth placard with the colour of the slime as the answer, its end on
+// the slab, and what the device keeps of it. The rules themselves (which placards, how many tries, when
 // the level moves) are checked without a browser in test/slime-lab-lesson.test.mjs; the night, its
 // stones and its marmots are scripts/smoke-slime-game.mjs, which this class must leave as they are.
 // Everything here is played with the mouse stand-in, frames stepped by hand. Headless Chromium has
@@ -24,6 +26,8 @@ const NIGHT_KEYS = ["graphysx.slime-et-marmottes.season", "graphysx.slime-et-mar
 /** The two pots, as the palette names their colours, and as the rim of an answered placard takes them. */
 const GREEN = 0;
 const PINK = 1;
+/** The lantern of maths: the first of the four, from the left. */
+const MATHS = 0;
 const RIMS = ["#b6ff3d", "#ff4fd8"];
 /** The rules of each level, in the order the notebook goes through them (lesson.ts). */
 const SMALL = ["points-5", "chiffres-5", "addition-10"];
@@ -119,6 +123,25 @@ try {
    * clear of the slab and of every burrow, where it answers nothing.
    */
   const throwAtLantern = (pot = GREEN) => page.evaluate((from) => { const lab = window.__SLIME_LAB__; lab.throwAt(...lab.school.lantern.face.centre.toArray(), from); }, pot);
+  const throwAtSubject = (subject, pot) => page.evaluate(([index, from]) => { const lab = window.__SLIME_LAB__; lab.throwAt(...lab.school.garland.lanterns[index].face.centre.toArray(), from); }, [subject, pot]);
+  /**
+   * Slime on the lantern of knowledge, then, once its four lanterns hang and can be answered, on
+   * the one of maths. What follows is the caller's to see: the level asked, or the lesson.
+   */
+  const openMaths = async (pot = GREEN) => {
+    await throwAtLantern(pot);
+    assert.ok((await untilPhase("choosing", 72 * 3)) > 0, "the blob reaches the lantern of knowledge and the class asks the subject");
+    const hung = await page.evaluate(() => {
+      const lab = window.__SLIME_LAB__;
+      for (let frame = 0; frame <= 72 * 3; frame++) {
+        if (lab.school.choosing) return frame;
+        lab.step(1 / 72);
+      }
+      return -1;
+    });
+    assert.ok(hung >= 0, "the four lanterns of the subjects come out");
+    await throwAtSubject(MATHS, pot);
+  };
   const throwAtSprout = (sprout, pot) => page.evaluate(([index, from]) => { const lab = window.__SLIME_LAB__; lab.throwAt(...lab.school.sprouts.ball(index).centre.toArray(), from); }, [sprout, pot]);
   const throwAway = (pot) => page.evaluate((from) => window.__SLIME_LAB__.throwAt(4.6, 0.3, -5.2, from), pot);
   /**
@@ -215,16 +238,16 @@ try {
   await shot("slime-lesson-lantern.png");
   await view(...DESK);
 
-  // ---- slime on the lantern: the first time, two mushrooms ask the level
-  await throwAtLantern(GREEN);
-  assert.ok((await untilPhase("asking", 72 * 3)) > 0, "the blob reaches the lantern and the class asks the level");
+  // ---- slime on the lantern, then on the lantern of maths: the first time, two mushrooms ask the level
+  await openMaths(GREEN);
+  assert.ok((await untilPhase("asking", 72 * 3)) > 0, "the blob reaches the lantern of maths and the class asks the level");
   await steps(72);
   const asking = await state();
   assert.equal(asking.round.banner, "La classe de la nuit\nPetit ou grand ? Lance sur un champignon");
   assert.equal(asking.season.slate, "La classe de la nuit\nLa Doyenne fait l’école\nQuel âge as-tu ?\nLance sur le petit champignon : 5 à 7 ans\nLance sur le grand champignon : 8 à 10 ans");
   assert.deepEqual([asking.school.sprouts.asking, asking.school.sprouts.picked, asking.school.sprouts.grown > 0.95], [true, -1, true], "both mushrooms are out, and neither is chosen");
   assert.deepEqual([asking.night.phase, asking.round.fieldClear, asking.season.stones.standing, asking.school.lantern.opens], ["idle", false, true, false], "no night began, the discs and the stones stand, and the lantern has nothing more to open");
-  assert.equal(asking.splats, 1, "the slime stays on the lantern");
+  assert.equal(asking.splats, 2, "the slime stays on the lantern, and on the lantern of maths that went back down");
   const [small, big] = asking.school.sprouts.centres;
   assert.ok(small[0] < big[0] && small[1] < big[1], `the small mushroom is on the left and lower: ${small} and ${big}`);
   assert.deepEqual([await inView(STANDING, [small, big]), await inView(LEFT, [small, big])], [[true, true], [true, true]], "both are in view, looking at the slab or at the lantern");
@@ -425,8 +448,8 @@ try {
   const back = await open(PAGE);
   assert.deepEqual([back.school.phase, back.school.level, back.school.next, back.school.kept], ["closed", 0, SMALL[1], notebook(0, [1, 0])], "a reload finds the level and where the class was");
   assert.deepEqual([back.round.banner, back.season.slate], [WELCOME, IDLE_SLATE], "and the welcome of the night");
-  await throwAtLantern(PINK);
-  assert.ok((await untilPhase("lesson", 72 * 3)) > 0, "no question this time: the lesson starts");
+  await openMaths(PINK);
+  assert.ok((await untilPhase("lesson", 72 * 3)) > 0, "no question of age this time: the lesson starts");
   const again = await state();
   assert.deepEqual([again.school.rule, again.school.sprouts.asking, again.school.sprouts.grown], [SMALL[1], false, 0]);
   assert.equal(again.round.banner, "La classe de la nuit · maths · 5 à 7 ans\nPlus petit ou plus grand que 5 ?");
@@ -457,7 +480,7 @@ try {
 
   // ---- a lesson nobody plays ends by itself
   await open(PAGE);
-  await throwAtLantern(GREEN);
+  await openMaths(GREEN);
   assert.ok((await untilPhase("lesson", 72 * 3)) > 0);
   const alone = await untilPhase("closed", 72 * 70);
   assert.ok(alone > 72 * 58 && alone < 72 * 64, `a minute without a throw closes the class: ${(alone / 72).toFixed(1)} s`);
@@ -468,7 +491,7 @@ try {
   // ---- the address: the level as a mushroom would set it, and a trial lesson on one rule
   const grown = await open(`${PAGE}?niveau=grand`);
   assert.deepEqual([grown.school.level, grown.school.next, await kept(LESSON_KEY)], [1, BIG[0], notebook(1, [1, 0])], "?niveau=grand sets the level and keeps it");
-  await throwAtLantern(GREEN);
+  await openMaths(GREEN);
   assert.ok((await untilPhase("lesson", 72 * 3)) > 0);
   const parity = await state();
   assert.deepEqual([parity.round.banner, parity.school.pots], ["La classe de la nuit · maths · 8 à 10 ans\nPair ou impair ?", "Vert : pair · Rose : impair"]);
@@ -508,7 +531,7 @@ try {
   await keep(LESSON_KEY, notebook(0, [2, 0], 2));
   const rising = await open(PAGE);
   assert.deepEqual([rising.school.level, rising.school.next], [0, SMALL[2]]);
-  await throwAtLantern(GREEN);
+  await openMaths(GREEN);
   assert.ok((await untilPhase("lesson", 72 * 3)) > 0);
   assert.equal(await playOn(null), 12);
   const risen = await state();
@@ -524,8 +547,8 @@ try {
   await keep(LESSON_KEY, notebook(1, [0, 2]));
   const fresh = await open(`${PAGE}?partie=neuve`);
   assert.deepEqual([fresh.school.level, await kept(LESSON_KEY)], [null, null], "a game from nothing has no level");
-  await throwAtLantern(GREEN);
-  assert.ok((await untilPhase("asking", 72 * 3)) > 0, "and the lantern asks it again");
+  await openMaths(GREEN);
+  assert.ok((await untilPhase("asking", 72 * 3)) > 0, "and the class asks it again");
   // The gong while the mushrooms ask: the night starts, and the question goes away.
   await page.keyboard.press("Enter");
   await steps(72 * 2);

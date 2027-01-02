@@ -56,6 +56,11 @@ export function reviewBoard() {
   out.push(`- Une barre « / » montre où un mot de plus de ${LIST_LINE} lettres est coupé en deux lignes sur la pancarte.`);
   out.push("- Dans les règles « vont ensemble, oui ou non », la troisième colonne dit ce qui aurait été juste.");
   out.push("- La clé entre accents graves est le nom de la règle dans le code.", "");
+  out.push("## Trois points laissés à Yanik", "");
+  out.push("Pas encore tranchés. Les listes sont jouables telles quelles ; chacun est repris sous sa règle.", "");
+  out.push("1. **Flotte ou coule ?** Rien n'a été mis dans une bassine : la règle repose sur ce qu'on sait. À essayer avant de valider : aubergine, concombre, arachide dans sa coque, laitue, poivron et champignon côté flotte ; patate et raisins côté coule.");
+  out.push("2. **Attiré par l'aimant ?** le mot « agrafe » plutôt que « broche », qu'on dit plus souvent ici ; et aucun métal côté non, donc la règle ne dit pas encore qu'un métal peut ne pas être attiré.");
+  out.push("3. **Masculin ou féminin ?** Trois masculins à voyelle initiale restent (oiseau, éléphant, océan), pour que la première lettre ne donne pas la réponse ; ceux qui changent de genre dans la langue de tous les jours sont écartés.", "");
   out.push("## Sommaire", "");
   out.push("| Matière | Règle | Âge | Sur la pancarte | Vert | Rose | Pancartes |", "| --- | --- | --- | --- | --- | --- | --- |");
   for (const subject of LIST_SUBJECTS) {

@@ -85,6 +85,62 @@
       button:disabled {
         opacity: 0.5;
       }
+      /* What the page tells a parent, out of the headset: closed until it is asked for. */
+      #recap {
+        position: fixed;
+        right: 16px;
+        top: 16px;
+        width: min(380px, calc(100% - 32px));
+        max-height: calc(100% - 32px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #2c3a7a transparent;
+        box-sizing: border-box;
+        border-radius: 18px;
+        background: #0a0f2bd9;
+        border: 1px solid #2c3a7a;
+      }
+      #recap:not(:has(details[open])) {
+        width: auto;
+      }
+      #recap.quiet {
+        opacity: 0.35;
+      }
+      #recap summary {
+        padding: 10px 18px;
+        color: #eef2ff;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      #recap-told {
+        padding: 0 18px 12px;
+      }
+      #recap h3 {
+        margin: 12px 0 2px;
+        color: #eef2ff;
+        font-size: 15px;
+      }
+      #recap .rule {
+        margin: 6px 0 10px;
+        color: #b9c4ee;
+        font-size: 13px;
+      }
+      #recap .rule > * {
+        display: block;
+      }
+      #recap .rule strong {
+        color: #e6ebff;
+        font-size: 14px;
+      }
+      #recap .examples,
+      #recap .note {
+        color: #8f9bd0;
+      }
+      #recap .total,
+      #recap .review {
+        color: #ffe9a8;
+      }
     </style>
   </head>
   <body>
@@ -108,14 +164,22 @@
         nuits&nbsp;: lance sur une pierre éveillée pour rejouer la sienne.
       </p>
       <p>
-        À gauche, la lanterne du savoir ouvre la classe de la nuit&nbsp;: chaque pot prend un sens, un marmotton sort
-        avec une pancarte, et la réponse est la couleur de la slime que tu lui lances. Douze pancartes, aucune note.
+        À gauche, la lanterne du savoir ouvre la classe de la nuit&nbsp;: quatre lanternes sortent, maths, sciences,
+        anglais, français. Lance sur l’une d’elles&nbsp;: chaque pot prend un sens, un marmotton sort avec une
+        pancarte, et la réponse est la couleur de la slime que tu lui lances. Douze pancartes, aucune note&nbsp;: une
+        pancarte réussie du premier coup, deux fois de suite, allume une étoile.
       </p>
       <p class="mouse">
         Sans casque&nbsp;: clic pour lancer, Maj+clic pour le lance-pierre, Entrée pour le gong, L pour la lanterne.
         En classe&nbsp;: clic gauche pour la slime verte, clic droit pour la rose.
       </p>
     </section>
+    <aside id="recap">
+      <details>
+        <summary>Pour le parent</summary>
+        <div id="recap-told"></div>
+      </details>
+    </aside>
     <script type="module" src="/src/slime-lab/main.ts"></script>
   </body>
 </html>

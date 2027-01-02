@@ -14,6 +14,14 @@ Comment lire :
 - Dans les règles « vont ensemble, oui ou non », la troisième colonne dit ce qui aurait été juste.
 - La clé entre accents graves est le nom de la règle dans le code.
 
+## Trois points laissés à Yanik
+
+Pas encore tranchés. Les listes sont jouables telles quelles ; chacun est repris sous sa règle.
+
+1. **Flotte ou coule ?** Rien n'a été mis dans une bassine : la règle repose sur ce qu'on sait. À essayer avant de valider : aubergine, concombre, arachide dans sa coque, laitue, poivron et champignon côté flotte ; patate et raisins côté coule.
+2. **Attiré par l'aimant ?** le mot « agrafe » plutôt que « broche », qu'on dit plus souvent ici ; et aucun métal côté non, donc la règle ne dit pas encore qu'un métal peut ne pas être attiré.
+3. **Masculin ou féminin ?** Trois masculins à voyelle initiale restent (oiseau, éléphant, océan), pour que la première lettre ne donne pas la réponse ; ceux qui changent de genre dans la langue de tous les jours sont écartés.
+
 ## Sommaire
 
 | Matière | Règle | Âge | Sur la pancarte | Vert | Rose | Pancartes |

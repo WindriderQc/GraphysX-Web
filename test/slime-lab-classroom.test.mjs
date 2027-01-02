@@ -1,11 +1,15 @@
-// Slime et Marmottes: where the night class stands on the hill. The lantern of knowledge, the two
-// mushrooms that ask the level, and the burrows its young marmots come out of. No browser, no
+// Slime et Marmottes: where the night class stands on the hill. The lantern of knowledge, the four
+// lanterns of the subjects on their line, the two mushrooms that ask the level, and the burrows its
+// young marmots come out of. No browser, no
 // headset: whether a mushroom can be hit with a bare hand, and whether the lantern is hit by a
 // blob meant for a marmot, is for the headset to say.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BURROWS, FORK, GONG, LANTERN, MARMOT, POTS, POT_RADIUS, SPROUTS, STONES, TARGETS, TARGET_RADIUS, WALL, benchHeight, groundHeight, sphereEntry, sproutCentre, stoneFrame } from "../src/slime-lab/field.ts";
-import { classBurrows, sightPairs } from "../src/slime-lab/lesson.ts";
+import {
+  BURROWS, FORK, GARLAND, GONG, LANTERN, MARMOT, POTS, POT_RADIUS, SPROUTS, STONES, TARGETS, TARGET_RADIUS, WALL, benchHeight, garlandCentre, groundHeight, sphereEntry,
+  sproutCentre, stoneFrame, wallFrame,
+} from "../src/slime-lab/field.ts";
+import { SUBJECTS, classBurrows, sightPairs } from "../src/slime-lab/lesson.ts";
 
 /** A short player, a middle one, a tall one: eyes in the headset, standing where the game puts them. */
 const EYES = [[0, 1.25, 0], [0, 1.6, 0], [0, 1.85, 0]];
@@ -102,4 +106,79 @@ test("the class sits at the near and the side burrows, and never holds two placa
     assert.ok(reach > 2.6 && reach < 5, `burrow ${burrow} is ${reach.toFixed(2)} m away: where a placard can be read`);
   }
   assert.deepEqual(sightPairs(BURROWS, open), [[0, 3], [2, 4]]);
+});
+
+/** The four lanterns of the subjects: the middle of each, and the top of its wooden cap (classroom.ts). */
+const lanterns = GARLAND.xs.map((_, index) => garlandCentre(index));
+const CAP_TOP = GARLAND.radius + 0.06;
+const degrees = (radius, away) => (2 * Math.atan(radius / away) * 180) / Math.PI;
+
+test("four lanterns hang on a line in front of the slab, one a subject, in the order one reads them", () => {
+  assert.equal(GARLAND.xs.length, SUBJECTS.length, "one lantern a subject");
+  GARLAND.xs.forEach((x, index) => {
+    assert.ok(Math.abs(x + GARLAND.xs[GARLAND.xs.length - 1 - index]) < 1e-12, "the line is the same on both sides of the middle");
+    if (index) assert.ok(x - GARLAND.xs[index - 1] > 2 * GARLAND.radius + 0.18, `lanterns ${index - 1} and ${index} swing without touching`);
+    assert.ok(Math.abs(x) + GARLAND.radius < WALL.width / 2 - 0.05, `lantern ${index} hangs in front of the slab: slime that misses it paints the slate`);
+  });
+  assert.ok(GARLAND.z > WALL.z + 0.2 && GARLAND.z < WALL.z + 0.5, "a step in front of the slab");
+  for (const [index, centre] of lanterns.entries()) {
+    assert.deepEqual([centre[0], centre[2]], [GARLAND.xs[index], GARLAND.z]);
+    // A paper face about as big in the eye as a near disc's, from where the player stands.
+    const away = Math.hypot(centre[0], centre[2]);
+    const disc = degrees(TARGET_RADIUS, Math.hypot(TARGETS[0].x, TARGETS[0].z));
+    assert.ok(degrees(GARLAND.radius, away) > disc * 0.9, `lantern ${index}: ${degrees(GARLAND.radius, away).toFixed(1)} degrees across, a near disc ${disc.toFixed(1)}`);
+    assert.ok(away < Math.hypot(BURROWS[3].x, BURROWS[3].z), "nearer than a side burrow: what a child already hits");
+    // The moon stones stand at the foot of the slab, a hand behind the line: the paper hangs above them.
+    for (let stone = 0; stone < STONES.count; stone++) {
+      const behind = stoneFrame(stone).centre;
+      assert.ok(centre[2] - behind[2] > 0.15 && centre[1] - GARLAND.radius > behind[1] + STONES.radius + 0.1, `lantern ${index} is in front of stone ${stone} and its paper above it`);
+    }
+  }
+});
+
+test("the line's two poles stand on free ground, clear of the slab, its stones and the burrows", () => {
+  for (const x of [-GARLAND.poles, GARLAND.poles]) {
+    assert.ok(Math.abs(x) > WALL.width / 2 + 0.2, "beside the slab, not in front of it");
+    assert.ok(Math.abs(x) > Math.abs(stoneFrame(0).centre[0]) + STONES.radius + 0.15, "beside the row of stones");
+    // A burrow's hole and the ring of earth round it reach 0.36 m from its middle (marmots.ts).
+    for (const burrow of BURROWS) assert.ok(Math.hypot(x - burrow.x, GARLAND.z - burrow.z) > 0.36 + 0.06, "not in a burrow's ring");
+    for (const post of TARGETS) assert.ok(Math.hypot(x - post.x, GARLAND.z - post.z) > 0.5, "not at the foot of a disc");
+    for (const thing of [GONG, LANTERN]) assert.ok(Math.hypot(x - thing.x, GARLAND.z - thing.z) > 1, "far from the gong and from the lantern of knowledge");
+  }
+  // The mushrooms that ask the level next come out nearer the player: neither under the line nor in its way.
+  for (const sprout of SPROUTS) assert.ok(sprout.z > GARLAND.z + 0.6);
+});
+
+test("each of the four lanterns shows whole over the bench, under the two lines of the slab, for a short player and a tall one", () => {
+  const wall = wallFrame();
+  // The slab's writing starts a twentieth from its top, and the class's two lines take 241 of its 955 pixels (writing.ts, school.ts).
+  const written = WALL.height * (1 - 0.05 - 241 / 955);
+  for (const eye of EYES) {
+    const bench = benchHeight(eye[1]);
+    const inTheWay = [
+      { centre: [FORK.x + FORK.pouch[0], bench + FORK.rise + FORK.pouch[1], FORK.z + FORK.pouch[2]], radius: FORK.ball },
+      ...[-1, 1].map((side) => ({ centre: [FORK.x + side * FORK.halfWidth, bench + FORK.rise, FORK.z], radius: 0.04 })),
+      ...POTS.map((pot) => ({ centre: [pot.x, bench - 0.06, pot.z], radius: POT_RADIUS + 0.05 })),
+    ];
+    for (const [index, centre] of lanterns.entries()) {
+      const rim = [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0]].map(([across, up]) => [centre[0] + across * GARLAND.radius, centre[1] + up * GARLAND.radius, centre[2]]);
+      for (const point of rim) {
+        for (const thing of inTheWay) assert.equal(sphereEntry(eye, point, thing.centre, thing.radius), null, `lantern ${index} from eyes at ${eye[1]} m is behind something on the bench`);
+      }
+      // Where the top of its cap falls on the slab, seen from these eyes: under what is written there.
+      const top = [centre[0], centre[1] + CAP_TOP, centre[2]];
+      const ray = top.map((value, axis) => value - eye[axis]);
+      const reach = wall.normal.reduce((sum, value, axis) => sum + value * (wall.centre[axis] - eye[axis]), 0) / wall.normal.reduce((sum, value, axis) => sum + value * ray[axis], 0);
+      const high = wall.up.reduce((sum, value, axis) => sum + value * (eye[axis] + ray[axis] * reach - wall.centre[axis]), 0) + WALL.height / 2;
+      assert.ok(reach > 1 && high < written - 0.03, `lantern ${index} from eyes at ${eye[1]} m reaches ${high.toFixed(2)} m up the slab, its lines end at ${written.toFixed(2)} m`);
+      // And no moon stone is behind its paper: a night can still be chosen while the lanterns hang.
+      for (let stone = 0; stone < STONES.count; stone++) {
+        const { centre: middle } = stoneFrame(stone);
+        for (const [across, up] of [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0]]) {
+          const point = [middle[0] + across * STONES.radius, middle[1] + up * STONES.radius, middle[2]];
+          assert.equal(sphereEntry(eye, point, centre, GARLAND.radius + 0.03), null, `stone ${stone} from eyes at ${eye[1]} m is behind lantern ${index}`);
+        }
+      }
+    }
+  }
 });
