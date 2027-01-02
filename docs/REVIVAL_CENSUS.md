@@ -764,15 +764,17 @@ Contrôles liés : [smoke-milkyway.mjs](../scripts/smoke-milkyway.mjs), [smoke-b
 
 Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 164 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** La coque room.tvm et ses cartes DDS diffuse et normale sont accessibles. Le Studio ouvre aussi le dôme sky.tvm, ses six groupes et ses trois textures DDS. Le changement de vue est annulable. Les 250 triangles couvrent les quatre murs et le sol. La vue Salle + ciel montre le dôme à travers le plafond ouvert et sauvegarde les deux composants visibles.
+**Aujourd’hui : destination actuelle, avec limites explicites.** La coque room.tvm et ses cartes DDS diffuse et normale sont accessibles. Le Studio ouvre aussi le dôme sky.tvm, ses six groupes et ses trois textures DDS. Le changement de vue est annulable. Les 250 triangles couvrent les quatre murs et le sol. La vue Salle + ciel montre le dôme à travers le plafond ouvert et sauvegarde les deux composants visibles. Décale réutilise la grille de 25 cases du sol dans dix casse-têtes Web éditables. La salle historique conserve ses vues séparées.
 
 - Accueil → Archives — `archive-common-room` ; [branchement](../src/main.ts).
+- Décale → Common Room — [?app=decale](https://graphysx.specialblend.ca/?app=decale) ; [branchement](../src/main.ts).
+- Jeux → Tous → Décale · Common Room — `archive-decale` ; [branchement](../src/main.ts).
 
 À poursuivre : La vue combinée centre le dôme agrandi dans la salle. L’assemblage, la caméra et l’éclairage sont des choix Web. L’hôte CommonRoom1/sky.tvm reste à retrouver.
 
-Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts), [docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md](../docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md), [src/archive-workbench.ts](../src/archive-workbench.ts), [src/content/common-scenes.json](../src/content/common-scenes.json), [docs/REVIVAL_AND_UX.md](../docs/REVIVAL_AND_UX.md).
+Implémentation / données : [src/archive-worlds.ts](../src/archive-worlds.ts), [docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md](../docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md), [src/archive-workbench.ts](../src/archive-workbench.ts), [src/content/common-scenes.json](../src/content/common-scenes.json), [docs/REVIVAL_AND_UX.md](../docs/REVIVAL_AND_UX.md), [src/decale-scene.ts](../src/decale-scene.ts), [src/decale-puzzle.ts](../src/decale-puzzle.ts), [src/decale-app.ts](../src/decale-app.ts), [docs/REVIVAL_AND_UX.md](../docs/REVIVAL_AND_UX.md).
 
-Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs), [audit-world1-gate-hosts.mjs](../scripts/audit-world1-gate-hosts.mjs), [probe-archive-host.cs](../scripts/probe-archive-host.cs), [world1-suzanne-room.json](../scripts/fixtures/world1-suzanne-room.json), [gate-world1-revival.test.mjs](../test/gate-world1-revival.test.mjs).
+Contrôles liés : [smoke-archive-worlds.mjs](../scripts/smoke-archive-worlds.mjs), [audit-world1-gate-hosts.mjs](../scripts/audit-world1-gate-hosts.mjs), [probe-archive-host.cs](../scripts/probe-archive-host.cs), [world1-suzanne-room.json](../scripts/fixtures/world1-suzanne-room.json), [gate-world1-revival.test.mjs](../test/gate-world1-revival.test.mjs), [decale.test.mjs](../test/decale.test.mjs), [smoke-decale.mjs](../scripts/smoke-decale.mjs).
 
 <a id="archive-census-50"></a>
 ## 50. Common Room 2 / Sky Space

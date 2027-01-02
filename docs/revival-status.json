@@ -746,11 +746,13 @@
       "id": "common-archive",
       "disposition": "modern-counterpart",
       "implementation": "src/archive-worlds.ts",
-      "note": "The shell has five faces and no ceiling. Studio can display the original six-group sky through the opening or separately. The combined view uses an adapted scale and location. The original joint host remains open.",
+      "note": "The shell has five faces and no ceiling. Studio can display the original six-group sky through the opening or separately. The combined view uses an adapted scale and location. The original joint host remains open. Décale (?app=decale) uses the original floor grid for ten Web-authored push puzzles. The archive visit keeps its own controls and geometry.",
       "verification": [
         "scripts/audit-world1-gate-hosts.mjs",
         "scripts/smoke-archive-worlds.mjs",
-        "scripts/fixtures/world1-suzanne-room.json"
+        "scripts/fixtures/world1-suzanne-room.json",
+        "test/decale.test.mjs",
+        "scripts/smoke-decale.mjs"
       ]
     },
     {
