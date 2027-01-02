@@ -4,6 +4,7 @@
  * stands, and what he is doing, in one shape and three or four words.
  *
  * Contract (AgentX docs/ECOSYSTEM_LIVE.md): `/dad?view=station` exposes `AgentXStationVoice`, version 1.
+ * What he shows and what he asks come through the same bridge, and are drawn by nestor-board.ts.
  */
 import {
   CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, RingGeometry, SphereGeometry, SRGBColorSpace, TorusGeometry,
@@ -17,19 +18,27 @@ export const NESTOR_LOAD_SECONDS = 30;
 const GOODBYE_SECONDS = 4;
 
 export type VoiceReading = { ready: boolean; state: string; active: boolean; asleep: boolean; input: number; speech: number; words: string };
-export type VoiceBridge = { version: number; read(): VoiceReading; start(): boolean; pause(): boolean };
+/** A command that waits for a yes, as his page shows it. */
+export type VoiceApproval = { id: string; title: string; reason: string; command: string; where: string; truncated: boolean; warning: string;
+  answered: boolean; status: string; notice: string; choices: { choice: string; label: string; ready: boolean }[] };
+/** The picture on his board: its address on this origin once it can be seen, or the words that stand for it. */
+export type VoicePicture = { key: string; title: string; url: string; words: string };
+export type VoiceBridge = { version: number; read(): VoiceReading; start(): boolean; pause(): boolean;
+  /** Missing on a Core that does not offer them yet. */
+  approval?(): VoiceApproval | null; answer?(id: string, choice: string): boolean; picture?(): VoicePicture | null };
 
 export type NestorMood = "off" | "coming" | "asleep" | "listening" | "hearing" | "thinking" | "speaking" | "failed";
 export type NestorView = { mood: NestorMood; words: string; detail: string; level: number };
 
 const THINKING = ["transcribing", "waiting", "thinking", "preparing"];
 /** What the conversation is doing, in the words of someone across the table. */
-export function nestorView(reading: VoiceReading): NestorView {
+export function nestorView(reading: VoiceReading, asking = false): NestorView {
   const say = (mood: NestorMood, words: string, level = 0, detail = ""): NestorView => ({ mood, words, detail, level: Math.min(1, Math.max(0, level)) });
   if (reading.state === "error") return say("failed", "Nestor ne peut pas répondre", 0, reading.words);
   if (reading.state === "speaking") return say("speaking", "Nestor parle", reading.speech);
   if (reading.state === "hearing") return say("hearing", "Je t'entends", reading.input);
   if (reading.state === "listening") return reading.asleep ? say("asleep", "Dis « Hey Nestor »") : say("listening", "Je t'écoute", reading.input);
+  if (asking) return say("thinking", "J'attends ton accord", 0, "Ta réponse se donne avec le doigt.");
   if (THINKING.includes(reading.state)) return say("thinking", "Je réfléchis…");
   return reading.active ? say("coming", "Nestor arrive…") : say("off", "Micro fermé");
 }
@@ -71,6 +80,8 @@ export type Nestor = {
   /** Close the microphone: the headset came off, or the visit is over. */
   pause(): void;
   view(): NestorView;
+  /** His page's bridge, once it is there. */
+  voice(): VoiceBridge | null;
   /** Before the eyes, whichever way the chair faces (rig frame). */
   face(heading: number, head: { x: number; z: number }): void;
   tick(seconds: number): void;
@@ -154,6 +165,7 @@ export function createNestor(open: () => ReturnType<typeof openNestorPage> = () 
     },
     pause() { wanted = false; if (bridge?.read().active) bridge.pause(); },
     view: () => now,
+    voice: () => bridge,
     face(heading, head) {
       // A little left of straight ahead, just over the horizon: the table and the panel keep their places.
       const x = -0.38, z = -0.86;
@@ -161,7 +173,7 @@ export function createNestor(open: () => ReturnType<typeof openNestorPage> = () 
       group.rotation.set(0, Math.atan2(head.x - group.position.x, head.z - group.position.z), 0);
     },
     tick(seconds) {
-      if (bridge && !wanted) show(nestorView(bridge.read()));
+      if (bridge && !wanted) show(nestorView(bridge.read(), bridge.approval?.()?.answered === false));
       closedFor = now.mood === "off" ? closedFor + seconds : 0;
       group.visible = closedFor < GOODBYE_SECONDS;
       if (!group.visible) return;
