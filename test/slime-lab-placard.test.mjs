@@ -152,6 +152,17 @@ test("a placard is painted as it is laid out, in cream on night blue: never in a
   assert.ok(3 * 0.9 * line.size <= 0.86 * 512);
 });
 
+test("a placard that was answered takes the slime's colour on its rim, and on nothing else", () => {
+  const asking = pen();
+  paintPlacard(asking, { kind: "number", value: 42 });
+  const answered = pen();
+  paintPlacard(answered, { kind: "number", value: 42 }, 512, "#ff4fd8");
+  assert.deepEqual(answered.asked.strokes, ["#ff4fd8"], "the rim is the pot's colour");
+  assert.deepEqual(answered.asked.fills, asking.asked.fills, "the board and the ink are what they were");
+  assert.deepEqual(answered.asked.texts, asking.asked.texts, "and so is what is written");
+  assert.deepEqual(answered.asked.boxes, asking.asked.boxes);
+});
+
 test("a pot's sign says what its colour means, in that colour, on one line or two", () => {
   assert.deepEqual(potSignLines("pair"), ["pair"]);
   assert.deepEqual(potSignLines("impair"), ["impair"]);

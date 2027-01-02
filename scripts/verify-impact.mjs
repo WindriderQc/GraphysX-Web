@@ -40,8 +40,8 @@ const RULES = [
   // standalone WebXR pages over the same modules, published at /slime-lab.html and
   // /slime-et-marmottes.html. A module reruns both journeys; a page's own markup only its own.
   { match: /^slime-lab\.html$/, checks: ["slime-lab"], label: "Slime lab page (published at /slime-lab.html)", deploy: true },
-  { match: /^slime-et-marmottes\.html$/, checks: ["slime-game"], label: "Slime et Marmottes page (published at /slime-et-marmottes.html)", deploy: true },
-  { match: /^src\/slime-lab\/[\w-]+\.ts$/, checks: ["slime-lab", "slime-game"], label: "Slime lab modules (shared by /slime-lab.html and /slime-et-marmottes.html)", deploy: true },
+  { match: /^slime-et-marmottes\.html$/, checks: ["slime-game", "slime-lesson"], label: "Slime et Marmottes page (published at /slime-et-marmottes.html)", deploy: true },
+  { match: /^src\/slime-lab\/[\w-]+\.ts$/, checks: ["slime-lab", "slime-game", "slime-lesson"], label: "Slime lab modules (shared by /slime-lab.html and /slime-et-marmottes.html)", deploy: true },
   { match: /^(?:ballsy(?:-giant)?\.html|src\/ballsy-[\w-]+\.(?:ts|css)|src\/ballsy\.css)$/, checks: ["ballsy", "ballsy-volcano", "ballsy-giant", "ballsy-setup", "ballsy-entrypoints", "ballsy-camera-finish", "ballsy-contact-visual", "ballsy-shared-vr"], label: "Ballsy local two-player course", deploy: true },
   { match: /^scripts\/fixtures\/ballsy-race-pilot\.mjs$/, checks: ["ballsy-camera-finish"], label: "Ballsy physical race QA driver", deploy: false },
   { match: /^scripts\/(?:(?:package-cyber-race|extract-cyber-race-film|install-cyber-race-gamx)\.mjs|gamx\/[\w-]+\.ps1)$/, checks: [], label: "Cyber Race local packaging tools", deploy: false },

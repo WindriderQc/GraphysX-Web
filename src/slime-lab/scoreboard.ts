@@ -36,6 +36,11 @@ export interface Welcome {
   readonly again: boolean;
   /** True while a marmot waits to be hit, the round's time standing still: the first night's tutorial. */
   readonly waiting: boolean;
+  /**
+   * The banner's lines while the night class has it (school.ts), as [text, size, colour]: they are
+   * said in the place of everything else. Absent outside the class.
+   */
+  readonly said?: readonly (readonly [string, number, string])[];
 }
 
 const plural = (count: number, word: string): string => `${count} ${word}${count > 1 ? "s" : ""}`;
@@ -79,6 +84,7 @@ export class Scoreboard {
    */
   static words(round: MarmotRound, night: Night, record: number, fresh: boolean, welcome?: Welcome): [string, number, string][] {
     const rounds = night.stages.length;
+    if (welcome?.said) return welcome.said.map(([text, size, color]) => [text, size, color]);
     if (night.phase === "round") {
       const stage: [string, number, string] = [`${welcome ? `Nuit ${welcome.night} · manche` : "Manche"} ${night.stage + 1} sur ${rounds} · ${night.current.name}`, 50, SOFT];
       if (round.phase === "countdown") return [stage, [String(Math.max(1, Math.ceil(round.left))), 150, LIME]];

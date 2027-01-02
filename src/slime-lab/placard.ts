@@ -145,9 +145,13 @@ function draw(pen: Pen, marks: readonly Mark[], width: number, ink: string, rise
   }
 }
 
-/** Paint a placard over the whole of a canvas `width` pixels wide and `PLACARD_RATIO` times that high. */
-export function paintPlacard(pen: Pen, face: PlacardFace, width: number = PLACARD_PIXELS.width): void {
-  board(pen, width, width * PLACARD_RATIO, PLACARD_COLORS.edge);
+/**
+ * Paint a placard over the whole of a canvas `width` pixels wide and `PLACARD_RATIO` times that
+ * high. `edge` is the colour of its rim: pale wood while it asks, and once it has been answered
+ * the colour of the slime that answered it (any CSS colour). The board and the ink never change.
+ */
+export function paintPlacard(pen: Pen, face: PlacardFace, width: number = PLACARD_PIXELS.width, edge: string = PLACARD_COLORS.edge): void {
+  board(pen, width, width * PLACARD_RATIO, edge);
   draw(pen, placardMarks(face), width, PLACARD_COLORS.ink);
 }
 

@@ -25,6 +25,12 @@ const MOONLIT = "#eef2ff";
 
 const plural = (count: number, word: string): string => `${count} ${word}${count > 1 ? "s" : ""}`;
 
+/** The slab as the night class uses it: what it writes there, and whether the stones go down for it. */
+export interface Blackboard {
+  readonly lines: readonly SlateLine[];
+  readonly down: boolean;
+}
+
 /**
  * `partie=neuve` in the address puts away everything the game keeps on this device under `prefix`
  * (its season, its hill, its records), once: the setting is then taken off the address and off
@@ -166,12 +172,15 @@ export class Clearing {
   /**
    * Time passing. The stones are down in the hill for the whole of a night, its pauses included:
    * a night is not left for another by a stray blob. The writing fades for a round only.
+   *
+   * `board` is the night class's, while it has the slab (school.ts): its lines are written in the
+   * place of the clearing's, and the stones go down for a lesson as they do for a night.
    */
-  update(dt: number, night: Night, round: MarmotRound): void {
+  update(dt: number, night: Night, round: MarmotRound, board?: Blackboard | null): void {
     const clear = round.phase === "countdown" || round.phase === "playing";
-    this.stones.update(dt, night.phase === "round" || night.phase === "pause");
+    this.stones.update(dt, night.phase === "round" || night.phase === "pause" || !!board?.down);
     // What is written changes while it cannot be read: as a round starts, and once it is over.
-    if (!clear) this.writing.show(this.lines(night));
+    if (!clear) this.writing.show(board ? board.lines : this.lines(night));
     this.writing.update(dt, clear);
   }
 

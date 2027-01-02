@@ -85,6 +85,33 @@ export function stoneFrame(index: number): { centre: Vec3; normal: Vec3; up: Vec
 }
 
 /**
+ * The game's lantern of knowledge, which opens the night class (lesson.ts): it hangs where the
+ * gong would be in a mirror, to the player's left, at the gong's height. `radius` is the paper face
+ * slime lands on, as big as a disc's. Like the gong it goes down into the hill for a night. The
+ * lab has none.
+ */
+export const LANTERN = { x: -GONG.x, z: GONG.z, post: GONG.post, radius: TARGET_RADIUS } as const;
+
+/**
+ * The two mushrooms that ask the class's level, the first time only: a small one for the small
+ * ones, a big one for the big ones, between the lantern and the slab, in the order one reads
+ * them: the small one on the left. They are far enough for the pots on the bench not to hide
+ * them from a tall player (test/slime-lab-classroom.test.mjs). `cap` is the radius of the cap and
+ * `tall` the height of its top; `ball` is the radius of the ball a blob has to meet, whose middle
+ * is the cap's. They are out of the ground only while the question is asked.
+ */
+export const SPROUTS = [
+  { x: -1.0, z: -1.85, cap: 0.17, tall: 0.32, ball: 0.23 },
+  { x: -0.42, z: -2.25, cap: 0.27, tall: 0.52, ball: 0.31 },
+] as const;
+
+/** Sprout `index` fully grown: the middle of the ball a blob has to meet. */
+export function sproutCentre(index: number): Vec3 {
+  const { x, z, cap, tall } = SPROUTS[index];
+  return [x, groundHeight(x, z) + tall - cap * 0.5, z];
+}
+
+/**
  * A marmot that is fully out: the ball a blob has to meet, `rise` above the ground at its burrow,
  * a little wider than the animal so a near miss counts. `depth` is how far it sinks to disappear.
  */

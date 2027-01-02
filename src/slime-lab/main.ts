@@ -19,7 +19,9 @@
  * Marmottes" (slime-et-marmottes.html, `data-page="jeu"` on its root), is the same hill with a
  * clearing (clearing.ts): its name on the slab, a season of seven nights, seven moon stones to play
  * a night again, and no setting shown. Each page keeps its own hill, nights and record on the
- * device, so that a trial in the lab never touches a game.
+ * device, so that a trial in the lab never touches a game. The game also has a night class
+ * (school.ts): slime on the lantern of knowledge, to the player's left, opens a lesson in which
+ * the colour of the slime is the answer (lesson.ts).
  */
 import {
   CanvasTexture,
@@ -48,7 +50,7 @@ import { QUEST_PROFILES, negotiateQuestRate, type QuestProfile } from "../xr/que
 import { SlimeAudio } from "./audio";
 import { Clearing, startAfresh } from "./clearing";
 import { DecalPool, DropletPool, ShotPool, Strand, type Shot, type SurfaceHit, type Trace } from "./effects";
-import { BURROWS, FORK, GRAVITY, MARMOT, POT_RADIUS, STONES, TARGET_RADIUS, WALL, benchHeight, groundHeight, groundNormal, sphereEntry, wallFrame } from "./field";
+import { BURROWS, FORK, GRAVITY, LANTERN, MARMOT, POT_RADIUS, STONES, TARGET_RADIUS, WALL, benchHeight, groundHeight, groundNormal, sphereEntry, wallFrame } from "./field";
 import { FLOW_LEVELS, bodyEdgeBelow, bodySlide, describeFlow } from "./flow";
 import {
   FIT_WINDOW, FLING, FlingDetector, GripThrow, HandGrip, PoseTrail, SLING, aimDirection, assistAim, clampPull, flightPoint, handOpenness, pouchBetween,
@@ -56,8 +58,10 @@ import {
 } from "./gesture";
 import { Hillside } from "./hillside";
 import { Marmots } from "./marmots";
+import type { LessonEvent } from "./lesson";
 import { NIGHT, Night, nightStages } from "./night";
 import { MarmotRound, type RoundEvent } from "./round";
+import { School } from "./school";
 import { Scoreboard } from "./scoreboard";
 import {
   DECAL_FREE, DECAL_ON_DISC, DECAL_ON_GROUND, DECAL_ON_WALL, PALETTE, TIME, blobMaterial, dripMaterial, haloMaterial, splatMaterial,
@@ -166,6 +170,10 @@ const discs = [...world.targets, world.gong];
 const clearing = GAME ? new Clearing(scene, `${KEPT}.season`) : null;
 /** The moon stones slime sticks to as well, after the discs: none in the lab. */
 const stones = clearing?.faces ?? [];
+/** The game's night class: the lantern that opens it, its lessons, its notebook on this device. The lab has none. */
+const school = GAME ? new School(scene, world.station, `${KEPT}.lesson`, params) : null;
+/** The lantern of the class, which slime sticks to as well, after the stones. */
+const lantern = school?.lantern ?? null;
 
 // The banner floats above the slab, turned toward the player's eyes.
 const hud = wallCentre.clone().addScaledVector(wallUp, WALL.height / 2 + 0.5);
@@ -181,12 +189,13 @@ function touch(from: Vector3, to: Vector3, radius: number, centre: Vector3, norm
 
 const trace: Trace = (from, to, radius) => {
   let best: SurfaceHit | null = null;
-  for (let index = 0; index < discs.length + stones.length; index++) {
-    // Discs that are down in the hill for a round catch nothing, nor do the stones during a night.
-    const stone = index >= discs.length;
-    if (stone ? !clearing?.stones.standing : game.tucked >= 0.5) continue;
-    const target = stone ? stones[index - discs.length] : discs[index];
-    const size = stone ? STONES.radius : TARGET_RADIUS;
+  for (let index = 0; index < discs.length + stones.length + (lantern ? 1 : 0); index++) {
+    // Discs that are down in the hill for a round catch nothing, nor do the stones and the lantern during a night.
+    const lamp = lantern && index >= discs.length + stones.length ? lantern : null;
+    const stone = !lamp && index >= discs.length;
+    if (lamp ? !lamp.standing : stone ? !clearing?.stones.standing : game.tucked >= 0.5) continue;
+    const target = lamp ? lamp.face : stone ? stones[index - discs.length] : discs[index];
+    const size = lamp ? LANTERN.radius : stone ? STONES.radius : TARGET_RADIUS;
     const fraction = touch(from, to, radius, target.centre, target.normal);
     if (fraction === null || (best && fraction >= best.fraction)) continue;
     at.copy(from).lerp(to, fraction);
@@ -314,14 +323,19 @@ function storedRecord(): number {
     return 0;
   }
 }
-/** `tucked`: 0 with the discs and the gong standing, 1 with them down in the hill for a round. */
-const game = { record: storedRecord(), fresh: false, tucked: 0, seed: undefined as number | undefined };
+/**
+ * `tucked`: 0 with the discs and the gong standing, 1 with them down in the hill for a round.
+ * `pot`: the pot last touched, by a hand or by the mouse stand-in, or -1 before any.
+ */
+const game = { record: storedRecord(), fresh: false, tucked: 0, seed: undefined as number | undefined, pot: -1 };
 
 /**
  * The gong was struck, or its stand-in was pressed: the night's next round starts, or a new night,
  * unless a round is being played.
  */
 function strikeGong(): boolean {
+  // Not during a lesson of the class: the gong is down in the hill, and its stand-in does nothing.
+  if (school?.playing) return false;
   audio.gong(world.gong.centre);
   return advance();
 }
@@ -336,6 +350,8 @@ function advance(chosen?: number): boolean {
   if (night.stage === 0) {
     game.fresh = false;
     clearing?.begin(chosen);
+    // The slab and the banner go back to the night, if the class was asking or showing something.
+    school?.close();
   }
   // A seeded night replays the same three rounds, each with marmots of its own.
   round.start(game.seed === undefined ? undefined : game.seed + night.stage, clearing ? clearing.setup(night.stage, stage) : stage);
@@ -347,9 +363,21 @@ function advance(chosen?: number): boolean {
  * after one: the stones are down in the hill for the whole of a night.
  */
 function strikeStone(stone: number): boolean {
-  if (!clearing?.answers(stone) || (night.phase !== "idle" && night.phase !== "dawn")) return false;
+  if (school?.playing || !clearing?.answers(stone) || (night.phase !== "idle" && night.phase !== "dawn")) return false;
   audio.chime(stones[stone].centre);
   return advance(stone);
+}
+
+/**
+ * Slime landed on the lantern of knowledge: the night class opens, by its question the first time
+ * and by a lesson after that, or the lesson being played is left. Only before a night or after
+ * one: the lantern is down in the hill for the whole of a night. A seeded device replays the same
+ * lesson.
+ */
+function strikeLantern(): boolean {
+  if (!school || (night.phase !== "idle" && night.phase !== "dawn") || !school.strike(game.seed)) return false;
+  audio.chime(school.lantern.face.centre);
+  return true;
 }
 
 /** The night is over: its moons go to its stone in the game, and its glows against the best night kept on this device. */
@@ -370,6 +398,7 @@ function threw(how: string, speed: number): void {
   stats.thrown++;
   stats.last = `${how} · ${speed.toFixed(1)} m/s`;
   night.threw();
+  school?.threw();
 }
 
 const creature = new Vector3();
@@ -381,6 +410,12 @@ function onRound(event: RoundEvent): void {
     audio.fanfare(hud);
     if (night.finish(round)) closeNight();
   }
+}
+
+function onLesson(event: LessonEvent): void {
+  if (event.type === "pop") audio.pop(marmots.centre(event.burrow, creature), false);
+  // A lesson played to its last placard ends as a round does. One that was left ends quietly.
+  else if (event.type === "end" && !event.short) audio.fanfare(hud);
 }
 
 const travel = new Vector3();
@@ -406,17 +441,55 @@ function bonk(shot: Shot, hit: SurfaceHit, burrow: number, speed: number): void 
   if (points > 0) scoreboard.pop(hit.point, points, color);
 }
 
+/**
+ * A blob met a young marmot of the class: the colour of its slime is the answer. The right colour
+ * stays on its fur, and it lights up. Any other slides off it to the foot of its burrow: nothing
+ * is lost, it waits for another.
+ */
+function answer(shot: Shot, hit: SurfaceHit, burrow: number, speed: number): void {
+  const color = PALETTE[shot.color];
+  audio.splat(hit.point, shot.radius);
+  stats.splats++;
+  if (school?.answer(burrow, shot.color)?.right) {
+    marmots.slime(burrow, hit.point, color);
+    droplets.burst(hit.point, hit.normal, travel, color, Math.round(12 + speed), Math.max(2.5, speed * 0.5), shot.radius * 0.32);
+    audio.squeak(hit.point);
+    audio.pop(hit.point, true);
+    return;
+  }
+  for (let drop = 0; drop < 12; drop++) {
+    lie.set((Math.random() - 0.5) * 1.1, -0.2 - 0.9 * Math.random(), (Math.random() - 0.5) * 1.1);
+    droplets.emit(spot.copy(hit.point).addScaledVector(lie, 0.08), lie, color, shot.radius * (0.16 + 0.22 * Math.random()), 1.8);
+  }
+  audio.plip(hit.point);
+}
+
+/** A blob met one of the two mushrooms that ask the class's level: its cap takes the slime's colour, and the first lesson starts. */
+function choose(shot: Shot, hit: SurfaceHit, sprout: number, speed: number): void {
+  const color = PALETTE[shot.color];
+  droplets.burst(hit.point, hit.normal, travel, color, Math.round(10 + speed), Math.max(2.5, speed * 0.5), shot.radius * 0.32);
+  audio.splat(hit.point, shot.radius);
+  stats.splats++;
+  if (school?.pick(sprout, color, game.seed)) audio.chime(hit.point);
+}
+
 function impact(shot: Shot, hit: SurfaceHit): void {
   const speed = shot.velocity.length();
   travel.copy(shot.velocity).multiplyScalar(1 / Math.max(speed, 1e-5));
   if (hit.marmot !== undefined) {
-    bonk(shot, hit, hit.marmot, speed);
+    // Past the burrows, the class's two mushrooms. In a lesson the marmots are the class's.
+    if (hit.marmot >= BURROWS.length) choose(shot, hit, hit.marmot - BURROWS.length, speed);
+    else if (school?.playing) answer(shot, hit, hit.marmot, speed);
+    else bonk(shot, hit, hit.marmot, speed);
     return;
   }
   const color = PALETTE[shot.color];
   stick(splats, hit, travel, shot.radius * (1.9 + 0.12 * Math.min(speed, 12)), color, true);
   droplets.burst(hit.point, hit.normal, travel, color, Math.round(7 + speed * 0.9), Math.max(2, speed * 0.55), shot.radius * 0.3);
-  if (hit.target >= discs.length) strikeStone(hit.target - discs.length);
+  if (lantern && hit.target >= discs.length + stones.length) {
+    lantern.kick(travel, Math.min(4, speed * 0.35) * (shot.radius / 0.05));
+    strikeLantern();
+  } else if (hit.target >= discs.length) strikeStone(hit.target - discs.length);
   else if (hit.target >= 0) {
     discs[hit.target].kick(travel, Math.min(4, speed * 0.35) * (shot.radius / 0.05));
     if (hit.target < world.targets.length) stats.hits++;
@@ -443,32 +516,47 @@ function land(hit: SurfaceHit, drop: { size: number; color: Color; velocity: Vec
 
 const asVec = (v: Vector3): Vec3 => [v.x, v.y, v.z];
 
-/** What a blob meets first: a marmot that is out of its burrow, or the world. Drops fly through marmots. */
+/**
+ * What a blob meets first: a marmot that is out of its burrow, or the world. Drops fly through
+ * marmots. In the game's class the marmots are the lesson's, and while the level is asked its two
+ * mushrooms are in the way too: they count as marmots past the last burrow.
+ */
 const traceShot: Trace = (from, to, radius) => {
   let best = trace(from, to, radius);
-  if (round.phase !== "playing") return best;
-  for (let burrow = 0; burrow < BURROWS.length; burrow++) {
-    if (!round.hittable(burrow)) continue;
-    marmots.centre(burrow, creature);
-    const fraction = sphereEntry(asVec(from), asVec(to), asVec(creature), MARMOT.radius + radius * 0.5);
-    if (fraction === null || (best && fraction >= best.fraction)) continue;
+  const ball = (centre: Vector3, size: number, marmot: number): void => {
+    const fraction = sphereEntry(asVec(from), asVec(to), asVec(centre), size + radius * 0.5);
+    if (fraction === null || (best && fraction >= best.fraction)) return;
     const point = from.clone().lerp(to, fraction);
-    const normal = point.clone().sub(creature);
+    const normal = point.clone().sub(centre);
     if (normal.lengthSq() < 1e-8) normal.set(0, 0, 1);
-    best = { point, normal: normal.normalize(), parent: null, kind: DECAL_FREE, disc: null, room: 0, target: -1, fraction, marmot: burrow };
+    best = { point, normal: normal.normalize(), parent: null, kind: DECAL_FREE, disc: null, room: 0, target: -1, fraction, marmot };
+  };
+  if (school?.playing || round.phase === "playing") {
+    for (let burrow = 0; burrow < BURROWS.length; burrow++) {
+      if (school?.playing ? school.hittable(burrow) : round.hittable(burrow)) ball(marmots.centre(burrow, creature), MARMOT.radius, burrow);
+    }
+  }
+  if (school?.phase === "asking" && school.sprouts.asking) {
+    for (let sprout = 0; sprout < 2; sprout++) {
+      const asked = school.sprouts.ball(sprout);
+      ball(asked.centre, asked.radius, BURROWS.length + sprout);
+    }
   }
   return best;
 };
 
 /**
  * Bend a launch toward something it nearly hits: a disc or the gong while they stand, a moon stone
- * that is awake, a marmot that is out. `share` scales the help for more precise launchers.
+ * that is awake, a marmot that is out; in the game's class, its lantern before and after a night
+ * (not during a lesson, which it would end), its two mushrooms while they ask, its marmots.
+ * `share` scales the help for more precise launchers.
  */
 function assisted(from: Vector3, velocity: Vec3, share = 1): Vec3 {
   const aims = game.tucked < 0.5 ? discs.map((disc) => asVec(disc.centre)) : [];
   for (const stone of clearing?.aims() ?? []) aims.push(asVec(stone));
+  if (school && (night.phase === "idle" || night.phase === "dawn")) for (const aim of school.aims()) aims.push(asVec(aim));
   for (let burrow = 0; burrow < BURROWS.length; burrow++) {
-    if (round.hittable(burrow)) aims.push(asVec(marmots.centre(burrow, creature)));
+    if (school?.playing ? school.hittable(burrow) : round.hittable(burrow)) aims.push(asVec(marmots.centre(burrow, creature)));
   }
   return assistAim(asVec(from), velocity, aims, GRAVITY, cone(), tuning.assist * share);
 }
@@ -704,6 +792,7 @@ function updateHand(hand: Hand, dt: number, forward: Vec3): void {
     if (hand.pot !== dipped) {
       pot.ripple(hand.dipAt.x, hand.dipAt.y, 0.006);
       audio.scoop(hand.tip);
+      game.pot = dipped;
     }
     if (hand.color < 0) {
       hand.color = pot.color;
@@ -891,6 +980,13 @@ function onAction(event: VrInputAction): void {
   fire();
 }
 
+/** Fill the pouch with slime of this colour, an index in the palette. */
+function dyeSling(color: number): void {
+  sling.color = color;
+  (sling.ball.material.uniforms.uColor.value as Color).copy(PALETTE[color]);
+  sling.halo.material.color.copy(PALETTE[color]);
+}
+
 function updateSling(dt: number): void {
   placeSling();
   const held = pouchBetween(sling.holders.map((holder) => ({ side: holder.side, at: asVec(holder.slot.anchor.getWorldPosition(pinch)) })), FORK.grip);
@@ -914,12 +1010,13 @@ function updateSling(dt: number): void {
     sling.pouch.addScaledVector(sling.swing, dt);
   }
   if (!held) sling.axis.lerp(pinch.set(1, 0, 0), Math.min(1, dt * 12)).normalize();
+  // In the class the colour is the answer: the pouch takes the colour of the pot last touched, at
+  // once, the left pot's before any. Anywhere else it goes through the palette, shot after shot.
+  const taught = school?.playing ? world.pots[Math.max(0, game.pot)].color : -1;
   if (!sling.ready && (sling.reload -= dt) <= 0) {
     sling.ready = true;
-    sling.color = (sling.color + 1) % PALETTE.length;
-    (sling.ball.material.uniforms.uColor.value as Color).copy(PALETTE[sling.color]);
-    sling.halo.material.color.copy(PALETTE[sling.color]);
-  }
+    dyeSling(taught >= 0 ? taught : (sling.color + 1) % PALETTE.length);
+  } else if (taught >= 0 && sling.color !== taught) dyeSling(taught);
   const pull = sling.pouch.distanceTo(sling.centre) / SLING.maxPull;
   sling.ball.visible = sling.halo.visible = sling.ready;
   sling.ball.position.copy(sling.pouch);
@@ -1052,14 +1149,18 @@ function update(dt: number, tracking: boolean): void {
   for (const event of round.update(dt)) onRound(event);
   // Between two rounds the night waits for the gong, and ends by itself if nothing is thrown.
   if (night.update(dt)) closeNight();
+  if (school) for (const event of school.update(dt)) onLesson(event);
   // A round clears the field: the discs and the gong go down into the hill, and come back after it.
-  const clear = round.phase === "countdown" || round.phase === "playing";
+  // So does a lesson of the class.
+  const clear = round.phase === "countdown" || round.phase === "playing" || !!school?.playing;
   game.tucked = Math.min(1, Math.max(0, game.tucked + (clear ? dt : -dt) / 0.7));
   world.tuck(game.tucked * game.tucked * (3 - 2 * game.tucked));
   world.update(dt);
-  marmots.update(dt, round);
+  // The marmots are the class's while any of its pupils shows, the night's otherwise.
+  marmots.update(dt, school?.pupils ?? round);
   hillside.update(dt, night.phase, round);
-  clearing?.update(dt, night, round);
+  clearing?.update(dt, night, round, school?.board());
+  school?.draw(dt, night.phase === "round" || night.phase === "pause", (burrow) => marmots.centre(burrow, creature).y - MARMOT.rise);
   // The gong glows for a blob while nothing is being played.
   world.gongHalo.material.opacity = clear ? 0.06 : 0.3 + 0.16 * Math.sin(TIME.value * 3);
   for (const hand of hands) updateHand(hand, dt, forward);
@@ -1070,7 +1171,8 @@ function update(dt: number, tracking: boolean): void {
   specks.update();
   drips.update();
   // Last, so the banner says what this frame's blobs did.
-  scoreboard.show(round, night, game.record, game.fresh, clearing?.welcome(round));
+  const welcome = clearing?.welcome(round);
+  scoreboard.show(round, night, game.record, game.fresh, welcome && school ? { ...welcome, said: school.banner() } : welcome);
   scoreboard.update(dt);
   audio.listener(head, look);
   frames++;
@@ -1139,8 +1241,10 @@ function reach(origin: Vector3, target: Vector3, speeds: readonly number[]): Vec
 }
 
 let potTurn = 0;
-function throwFromPot(target: Vector3): void {
-  const pot = world.pots[potTurn++ % world.pots.length];
+/** `which`: the pot to throw from; each in turn when it is not said. */
+function throwFromPot(target: Vector3, which = potTurn++ % world.pots.length): void {
+  const pot = world.pots[which];
+  game.pot = which;
   from.set(pot.x, world.stationHeight + 0.3, pot.z);
   launch.set(...reach(from, target, [7, 9, 11.5, 14.5, 18]));
   shots.spawn(pot.color, 0.05, from, launch);
@@ -1164,13 +1268,18 @@ canvas.addEventListener("pointerdown", (event) => {
   audio.unlock();
   if (renderer.xr.isPresenting) return;
   const target = pointed(event.clientX, event.clientY);
-  if (event.shiftKey || event.button === 2) slingAt(target);
+  // In the class the colour is the answer: the left button throws from the left pot, the right
+  // button from the right one, and the slingshot keeps Shift.
+  if (school?.playing && !event.shiftKey) throwFromPot(target, event.button === 2 ? 1 : 0);
+  else if (event.shiftKey || event.button === 2) slingAt(target);
   else throwFromPot(target);
 });
 window.addEventListener("keydown", (event) => {
   if (renderer.xr.isPresenting || event.repeat) return;
   if (event.code === "KeyR") clearSlime();
   if (event.code === "Enter") strikeGong();
+  // The page's panel covers part of the lantern, which a click then cannot reach.
+  if (event.code === "KeyL") strikeLantern();
   if (event.code === "Space") {
     event.preventDefault();
     audio.unlock();
@@ -1243,6 +1352,9 @@ const lab = {
   /** The game's clearing, or null on the lab's page; what slime on one of its moon stones does. */
   clearing,
   strikeStone,
+  /** The game's night class, or null on the lab's page; what slime on its lantern does. */
+  school,
+  strikeLantern,
   /** Nights started from now on replay the same marmots; no argument gives chance back its say. */
   seedRounds(seed?: number): void {
     game.seed = seed;
@@ -1252,9 +1364,9 @@ const lab = {
     const { x, z } = BURROWS[burrow];
     return [x, groundHeight(x, z) + MARMOT.rise, z];
   },
-  /** The mouse stand-ins, by coordinates. */
-  throwAt(x: number, y: number, z: number): void {
-    throwFromPot(goal.set(x, y, z));
+  /** The mouse stand-ins, by coordinates. `pot`: the pot a blob is thrown from, each in turn when it is not said. */
+  throwAt(x: number, y: number, z: number, pot?: number): void {
+    throwFromPot(goal.set(x, y, z), pot);
   },
   slingAt(x: number, y: number, z: number): void {
     slingAt(goal.set(x, y, z));
@@ -1330,6 +1442,8 @@ const lab = {
       hill: hillside.state(),
       /** The game's page only: its season, its moon stones and what is written on the slab. */
       ...(clearing ? { season: clearing.state() } : {}),
+      /** The game's page only: its night class, the lantern that opens it and the lesson being played. */
+      ...(school ? { school: school.state() } : {}),
       axes: "metres, +x right, +y up, -z forward, player at the origin",
     };
   },
