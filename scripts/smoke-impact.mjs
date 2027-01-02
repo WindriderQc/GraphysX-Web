@@ -115,6 +115,13 @@ const routes = {
     [4, 14],
     [4, 3],
     [11, 3],
+    // A glancing pass can leave a row just inside the right rail.
+    // Sweep the inner lanes toward both exits before parking.
+    [10, 14],
+    [8, 14],
+    [8, 3],
+    [5, 3],
+    [5, 14],
   ],
   bridge: [
     [12.5, 3],

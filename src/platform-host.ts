@@ -49,6 +49,8 @@ import {
 } from "./agent-world-runtime";
 import { createAgentWorldApi } from "./agent-world-api";
 import { AgentWorldAudioLayer } from "./agent-world-audio";
+import { mountHarbor } from "./harbor-app";
+import { tug, voyages, voyageId, type Voyage } from "./harbor-scene";
 import { mountImpact } from "./impact-app";
 import { tableId, tables, type Table } from "./impact-scene";
 import { mountBallzPlay, type BallzPlayOptions } from "./ballz-play";
@@ -313,7 +315,7 @@ export class PlatformHost {
    */
   readonly audio: AgentWorldAudioLayer;
   /** Teardown for the active play layer (arrow keys + HUD), when a playable world is loaded. */
-  private restartingImpact = false;
+  private restartingChallenge = false;
   private playLayer: (() => void) | null = null;
   /**
    * The chase-camera subject: the steerable ball, when the loaded world has one. Play mode
@@ -491,7 +493,7 @@ export class PlatformHost {
         this.applyEnvironment();
         return;
       }
-      if (event.type !== "world.loaded" || this.restartingImpact) return;
+      if (event.type !== "world.loaded" || this.restartingChallenge) return;
       this.applyEnvironment();
       // A world that contains something to play IS a game, however it arrived — the human Play
       // button, an agent's levels.play(), or a stored scene. Keying on content rather than on
@@ -1408,24 +1410,32 @@ export class PlatformHost {
   /** Tear down and rebuild the play layer against whatever world is loaded right now. */
   private remountPlayLayer(): void {
     this.playLayer?.();
-    // Impact interprets the player crossing the fall sensor as a loss.
-    // Mount the same table controls and scoring when testing a Studio copy.
+    // Test the edited challenge with its own controls, without campaign records.
     if (this.currentMode === "play") {
-      const source = this.api.rules.get()?.presentation?.sourceId;
+      const rules = this.api.rules.get();
+      const source = rules?.presentation?.sourceId;
       const table = (Object.keys(tables) as Table[]).find(key => tableId(key) === source);
-      if (table) {
+      const voyage = rules?.subjectId === tug && rules.finish && rules.timer?.limitSeconds
+        ? (Object.keys(voyages) as Voyage[]).find(key => voyageId(key) === source)
+        : undefined;
+      if (table || voyage) {
         this.chaseTargetId = null;
         const back = () => this.exitPlay();
         // Rebuild the authored poses, including overturned cylinders. Keep
         // this play layer mounted during its own synchronous document reload.
+        // The steering visual tracks the live boat, so capture its original
+        // pose before the first frame of this Studio test.
+        const harborDocument = voyage ? this.api.exportDocument() : null;
         const reload = () => {
-          const document = this.api.exportDocument();
-          if (!document) throw Error("Missing Impact scene");
-          this.restartingImpact = true;
+          const document = harborDocument ?? this.api.exportDocument();
+          if (!document) throw Error("Missing challenge scene");
+          this.restartingChallenge = true;
           try { return this.api.create(document); }
-          finally { this.restartingImpact = false; }
+          finally { this.restartingChallenge = false; }
         };
-        this.playLayer = mountImpact(this.container, this, back, back, {table, reload}).dispose;
+        this.playLayer = voyage
+          ? mountHarbor(this.container, this, back, back, { voyage, reload }).dispose
+          : mountImpact(this.container, this, back, back, { table: table!, reload }).dispose;
         return;
       }
     }

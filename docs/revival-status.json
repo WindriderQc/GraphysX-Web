@@ -118,7 +118,8 @@
         "MainBoard_medPoly.3ds.zip supplies a 16,135-vertex, 23,376-triangle board and two original texture files. The fountain draft (five vertices) and seven Dominus foliage instances are explicitly identified archive variants; the strict library retains the missing references.",
         "Pipe_set_01.zip supplies valve_handle.obj (276 source vertices, 572 triangulated faces) and all three TGA maps. The GLB embeds the lossless image conversions and the original CC-BY-NC-ND-3.0 license and archangelstudio attribution.",
         "The original ObjectLibrary XML supplies a position template for all 61 pivots. Studio can reapply placements in one undoable transaction.",
-        "The TV3D duplicate probe on the archived bush_01.x variant confirms the inherited scale and alpha reference of 128. The library uses this threshold for XMESH and records each duplicate target. Missing pivots can be framed during the visit and in Studio."
+        "The TV3D duplicate probe on the archived bush_01.x variant confirms the inherited scale and alpha reference of 128. The library uses this threshold for XMESH and records each duplicate target. Missing pivots can be framed during the visit and in Studio.",
+        "Courrier du port (?app=harbor) reuses nine port meshes in three timed delivery routes. The bay, boats, traffic, mission order and records are Web designs. The 28 source placements remain in the separate gallery."
       ],
       "remaining": [
         "Twelve exact XML references remain unresolved. The optional variants fill ten of those positions and leave ArcheChinois and SpaceControlTower empty. The 65-model gallery remains an inspection layout of the archived assets. No distinct completed composition has been established."
@@ -129,7 +130,9 @@
         "scripts/smoke-revival-lifecycle.mjs",
         "scripts/fixtures/object-library-bush.csv",
         "scripts/probe-archive-host.cs",
-        "scripts/vendor-object-library-recovery.mjs"
+        "scripts/vendor-object-library-recovery.mjs",
+        "scripts/smoke-harbor.mjs",
+        "test/harbor.test.mjs"
       ]
     },
     {

@@ -1,0 +1,91 @@
+/* Use the same campaign shell and touch dimensions as Impact. */
+.gx-harbor {
+  --ice: #ffd475;
+  --ember: #73e9ed;
+}
+.gx-harbor section {
+  background: linear-gradient(145deg, #064352fa, #052034fa);
+  border-color: #81c3bf;
+}
+.gx-harbor header strong {
+  color: white;
+  background: #043144da;
+  padding: 10px 15px;
+  border-radius: 30px;
+}
+.sea-menu h1 {
+  font:
+    800 clamp(37px, 4vw, 62px)/0.97 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+}
+.gx-harbor .sea-menu nav button[aria-pressed="true"] {
+  background: #13626a;
+}
+.sea-hud b {
+  display: block;
+  margin: 4px 0 10px;
+  font-size: 18px;
+}
+.sea-pad [data-sail="up"] {
+  grid-column: 2;
+}
+.sea-pad [data-sail="left"] {
+  grid-column: 1;
+}
+.sea-pad [data-sail="boost"] {
+  background: var(--ice);
+  color: #072d35;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  font-size: 17px;
+}
+.sea-pad .held {
+  background: #008a8a;
+  color: white;
+}
+.sea-marker {
+  position: absolute;
+  transform: translate(-50%, -150%);
+  background: #ffdf69;
+  color: #19343b;
+  font-size: 15px;
+  font-weight: 800;
+  border-radius: 8px;
+  padding: 6px 11px;
+  box-shadow: 0 3px 16px #00172488;
+}
+.sea-marker:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 98%;
+  transform: translateX(-50%);
+  border: 9px solid transparent;
+  border-top-color: #ffdf69;
+}
+@media (max-width: 739px) {
+  .sea-menu h1 {
+    font-size: 28px;
+  }
+  .sea-menu h1 br {
+    display: none;
+  }
+  .sea-marker {
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+  .sea-hud b {
+    font-size: 16px;
+  }
+}
+@media (max-height: 740px) {
+  .sea-menu h1,
+  .sea-menu small {
+    display: none;
+  }
+  .sea-menu p {
+    font-size: 12px;
+  }
+}

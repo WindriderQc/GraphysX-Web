@@ -297,6 +297,22 @@ neuf groupes de matériaux, ainsi que les images wood.jpg et Slide3.png du terra
 Le modèle visible de l’ascenseur suit son déplacement physique.
 [Sources, adaptations et reproduction](STOCKROOM_SCENES_REVIVAL.md).
 
+## Dominus · Courrier du port
+
+Le remorqueur orange dessert trois tournées chronométrées. Les flèches ou
+WASD donnent le cap, Espace accélère. Sur écran tactile, maintiens une ou deux
+directions avec Turbo. La balise indique la prochaine escale. Termine chaque
+livraison en revenant à l’entrepôt.
+
+- [La baie](https://graphysx.specialblend.ca/?app=harbor&voyage=bay) relie le marché, le moulin et le phare en 45 s.
+- [Les épaves](https://graphysx.specialblend.ca/?app=harbor&voyage=wreck) demande quatre escales en 55 s avec deux récifs à contourner.
+- [Quart de nuit](https://graphysx.specialblend.ca/?app=harbor&voyage=convoy) ajoute deux navettes mobiles sur un trajet de cinq escales en 60 s.
+
+Les [neuf modèles et les règles](REVIVAL_AND_UX.md#dominus-harbor) sont
+réutilisables dans le Studio. Les records locaux concernent les tournées
+du jeu. La [galerie historique](https://graphysx.specialblend.ca/?app=dominus)
+conserve les placements du catalogue.
+
 ## Impact · La table Alien
 
 [Les tours](https://graphysx.specialblend.ca/?app=impact&table=towers) gardent
