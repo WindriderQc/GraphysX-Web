@@ -20,6 +20,7 @@ import {
   type ShaderMaterial,
 } from "three";
 import { PALETTE, TIME, blobMaterial, haloMaterial, strandMaterial } from "./shaders";
+import { leavesMark } from "./splash";
 
 /** Where a flying thing met the world. */
 export interface SurfaceHit {
@@ -148,7 +149,7 @@ interface Droplet {
   size: number;
   life: number;
   color: Color;
-  /** False for drops that only decorate a flight: they vanish where they land. */
+  /** False for drops that only fly (the tail of a throw, every other drop of a crown): they vanish where they land. */
   stains: boolean;
 }
 
@@ -181,7 +182,7 @@ export class DropletPool {
     drop.color.copy(color);
   }
 
-  /** A crown of drops off a surface: mostly outward, carried along by what hit. */
+  /** A crown of drops off a surface: mostly outward, carried along by what hit. Which of them leave a mark is splash.ts's to say. */
   burst(point: Vector3, normal: Vector3, incoming: Vector3, color: Color, count: number, speed: number, dropSize: number): void {
     const bounce = heading.copy(incoming).addScaledVector(normal, -2 * incoming.dot(normal)).normalize().clone();
     for (let index = 0; index < count; index++) {
@@ -192,6 +193,8 @@ export class DropletPool {
         out.multiplyScalar(speed * (0.2 + 0.45 * Math.random())),
         color,
         dropSize * (0.5 + Math.random()),
+        2.4,
+        leavesMark(index),
       );
     }
   }

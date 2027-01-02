@@ -262,7 +262,7 @@ the slab stands between the player and a burrow; then the round, then the discs 
 | --- | --- |
 | Burrows | Three near (about 2.9 m, 10 points), two on the sides of the slab (about 4.9 m, 20 points), two far up the hill (about 7.4 m, 30 points). None behind the slab, for a short or a tall player. A round may open only some of them. |
 | Marmots | Never twice running from the same burrow. How many are out together and how long each stays are the round's own settings (the table above); a round that says nothing plays the lab's first rules: one at a time for the first third, two until three quarters, then three, each out about 3 s at the start and 1.7 s at the end, for 60 s. |
-| A hit | The marmot must be at least half out. The blob meets a ball a little wider than the animal (29 cm in radius), so a near miss counts. It takes the slime's colour, keeps a gob where it was hit, sways dizzy for half a second and drops. Points float up from it. |
+| A hit | The marmot must be at least half out. The blob meets a ball a little wider than the animal (29 cm in radius), so a near miss counts. It takes the slime's colour, keeps on its fur the blob that hit it, flattened into a patch (about 15 cm across for a hand's blob, never a bigger ball than was thrown), sways dizzy for half a second and drops. Points float up from it. |
 | Golden marmot | After the first tenth of a round: 50 points wherever it comes out, and it stays only 60 % as long. How often is the round's setting. |
 | A miss | A marmot that goes back down untouched is counted as escaped. Nothing is lost: the banner says "n marmottes sur m". One still out when the time is up is nobody's miss, and is not counted as having come out. |
 | Aim assist | Bare-hand throws are bent toward a marmot that is out, as they are toward a disc; the slingshot gets a smaller share, as before. |
@@ -300,6 +300,15 @@ shader (hot core, rim, bubbles, two highlights), additive halo sprites as fake b
 instanced pieces for splats (a procedural shape with gooey arms and drops, clipped to the disc or
 the slab it landed on, following the ground on the hill), drips, and flying droplets.
 
+What a blob leaves where it lands is counted in `splash.ts`, plain numbers with no imports, tested
+in `test/slime-lab-splash.test.mjs`. Its crown is 6 drops and 0.7 more for each metre a second it
+came at (9 and 0.8 off a marmot): ten for a hand's throw at the ground. One drop in two leaves a
+mark where it falls, the first of a crown always, and chance has no say in it. A mark is 1.15
+times as wide as its drop: 2 to 5 cm for a hand's blob, up to 1.45 times as long where the drop
+came skimming. On a marmot the blob stays as the ball it was and flattens in a sixth of a second
+into a patch 1.45 of its radii wide and half a radius thick, half of it in the fur: never more
+slime than was thrown.
+
 A splat is not a sticker. In a headset a flat shape stays flat whatever its shading says, so each
 splat is a grid whose vertices rise with the thickness of the slime: a steep wet rim, then a
 mound, about 4 cm at the middle of a hand-thrown blob's splat. It lands small and tall, then
@@ -330,9 +339,10 @@ triangles; fully lit it is three draw calls and 14,448 triangles more, as the sm
 full one from the same place). Pools, halos and galleries are
 added to the picture and overlap near the burrows: what that costs a Quest in pixels is not known.
 The sky is the dome it was, with the moon's place and the dawn as two uniforms.
-`field.ts`, `gesture.ts`, `round.ts`, `night.ts`, `flow.ts`, `hill.ts` and `sky.ts` are plain maths
-with no imports, tested in `test/slime-lab.test.mjs`, `test/slime-lab-round.test.mjs`,
-`test/slime-lab-night.test.mjs`, `test/slime-lab-flow.test.mjs` and `test/slime-lab-hill.test.mjs`.
+`field.ts`, `gesture.ts`, `round.ts`, `night.ts`, `flow.ts`, `splash.ts`, `hill.ts` and `sky.ts` are
+plain maths with no imports, tested in `test/slime-lab.test.mjs`, `test/slime-lab-round.test.mjs`,
+`test/slime-lab-night.test.mjs`, `test/slime-lab-flow.test.mjs`, `test/slime-lab-splash.test.mjs`
+and `test/slime-lab-hill.test.mjs`.
 The hill is written twice, in `field.ts` and in `GROUND_GLSL` (`shaders.ts`): change both.
 
 ### Slime that goes on flowing
@@ -486,6 +496,26 @@ Two things. The bare-hand throw is so-so: it should follow the grab, hand closed
 slingshot's handles are too far apart: they should be on the sides of the ball. Both are done
 since, and neither has been tried in the headset yet.
 
+## What the third session said (2027-01-02)
+
+On the game's page, after its four subjects. Three things about slime that lands, all changed
+since (`splash.ts`) and none of them tried in the headset yet:
+
+- A blob on a marmot looked, all at once, as if a much bigger ball had been thrown. The gob left
+  on its fur was 26 cm across whatever the blob, two and a half times a hand's, and it was there
+  at once. It is now the blob itself, which flattens there (`GOB`).
+- On the ground the splash is liked, but the drops got far too big once they had landed: a mark
+  was 2.8 times as wide as its drop, 5 to 17 cm. It is now 1.15 times (`MARK`).
+- There were a few too many of them, and they coloured the ground too much: six drops in ten left
+  a mark, by chance. Now one in two does, and a crown has about a fifth fewer drops (`CROWN`).
+
+One thing looked wrong and was not found to be: many green mushrooms were lit after a session
+played almost only in pink. A pink blob lights a pink mushroom (the check `slime-lab` says so, and
+it was tried again by hand), the hill keeps on the device every light of the nights before, and
+the slingshot's lights are cyan. `?partie=neuve` on the game's page, or `?colline=neuve` here,
+starts again from a dark hill. Whether the player should be told that the hill is kept is not
+settled.
+
 ## Next headset session
 
 1. Dip a hand, close it on the slime, swing and open the hand: ten blobs from each pot at the
@@ -533,3 +563,7 @@ since, and neither has been tried in the headset yet.
    game to go? Read the frames per second on the board, and compare with "essai" (a dark hill).
    If it drops: the pools on the ground are the first thing to make smaller or to leave out of
    the light image profile.
+17. Hit a marmot with a blob from the hand and look at its fur: a patch of slime, or still a
+   ball? With the slingshot's bigger ball? Then throw at the ground near you and watch the drops
+   land: are their marks small enough now, and few enough? If the ground still fills with colour,
+   say whether it is the marks of the drops or the splat itself and the light around it.

@@ -231,6 +231,17 @@ try {
   assert.equal(painted.flying, 0);
   assert.equal(painted.splats, 1, "it landed");
   assert.ok(painted.specks > 3, `the crown left small drops: ${painted.specks}`);
+  // Settled in the headset (2027-01-02): the mark of a drop is a drop wide, where it was up to
+  // seventeen centimetres. The blob was 5 cm in radius and its drops 0.75 to 2.25: a mark's body
+  // fills 0.42 of its quad's half-width (MARK_SHARE in splash.ts), and is up to 1.45 times as long
+  // along the way a skimming drop was going.
+  const marks = await page.evaluate(() => {
+    const lab = window.__SLIME_LAB__;
+    return Array.from({ length: lab.state().specks }, (_, index) => lab.piece("specks", index).matrix).map((m) => [2 * 0.42 * Math.hypot(m[4], m[5], m[6]), 2 * 0.42 * Math.hypot(m[0], m[1], m[2])]);
+  });
+  for (const [across, along] of marks) assert.ok(across > 0.015 && across < 0.055 && along >= across - 1e-9 && along < 0.08, `a mark is a drop wide: ${JSON.stringify(marks)}`);
+  // One drop in two marks, and chance has no say in it: never more marks than half the crown of the fastest click.
+  assert.ok(painted.specks <= 10, `and the ground is not filled with them: ${painted.specks}`);
   assert.ok(painted.drips >= 1, "slime runs down the slab");
   await page.evaluate(() => {
     const lab = window.__SLIME_LAB__;

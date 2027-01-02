@@ -319,7 +319,8 @@ The pictures it takes (`slime-subjects-*.png`) were looked at: see the pull requ
 
 **Not checked, and only a headset can say:** whether the Quest's browser paints the pictures in
 colour in a texture, or at all (`?planche=images` is there to see it; the desktop browser of the
-check does, with its own font); whether a word reads on its placard from a side burrow, 4.9 m
+check does, with its own font; a first try in the headset on 2027-01-02 showed no picture, and
+whether the board itself was on screen is not known yet, so nothing is concluded); whether a word reads on its placard from a side burrow, 4.9 m
 away (the longest words are the smallest: "coccinelle", "balle de tennis"); whether the drawings
 on the four lanterns are understood by a child who does not read their names; whether the four
 lanterns, 50 cm across at 3.2 m, are hit with a bare hand as readily as a near disc, and whether a
