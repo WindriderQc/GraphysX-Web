@@ -314,6 +314,21 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     notice = result.ok ? "" : result.error ?? "Le changement de relief a échoué.";
     render();
   };
+  const syncFormula = () => {
+    const formula = api.query({ ids: ["native-molecules"] })[0]?.formula;
+    if (!formula) return;
+    el<HTMLSelectElement>("[data-ng-formula]").value = formula.kind;
+    const csharp = selected === "math-csharp";
+    for (const key of ["a", "b", "c", "m", "xOffset"] as const) {
+      const input = el<HTMLInputElement>(`[aria-label="Paramètre source ${key}"]`);
+      const limit = csharp ? key === "a" ? .1 : key === "b" ? 1 : 10 : 5;
+      input.value = String(formula[key]);
+      input.min = String(-limit);
+      input.max = String(limit);
+      input.step = csharp ? key === "a" ? ".01" : key === "b" ? ".1" : "1" : ".01";
+      input.parentElement!.hidden = csharp && key === "m";
+    }
+  };
   const patchFormula = (patch: Record<string, unknown>) => { if (owned()) { const current = api.exportDocument()?.entities.find(e => e.id === "native-molecules")?.formula; const result = api.update("native-molecules", { formula: { ...current, ...patch } }); if (!result.ok) notice = result.error ?? "Modification refusée"; render(); } };
   el<HTMLSelectElement>("[data-ng-formula]").onchange = e => patchFormula({ kind: (e.target as HTMLSelectElement).value });
   for (const key of ["a", "b", "c", "m", "xOffset"]) {
@@ -350,7 +365,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
         startRound();
         return;
       }
-      if (ready) { frame(); const formula = api.query({ ids: ["native-molecules"] })[0]?.formula; if (formula) for (const key of ["a", "b", "c", "m", "xOffset"] as const) { const input = el<HTMLInputElement>(`[aria-label="Paramètre source ${key}"]`); input.value = String(formula[key]); const csharp = selected === "math-csharp", limit = csharp ? key === "a" ? .1 : key === "b" ? 1 : 10 : 5; input.min = String(-limit); input.max = String(limit); input.parentElement!.hidden = csharp && key === "m"; } render(); }
+      if (ready) { frame(); syncFormula(); render(); }
     }
     const playing = host.mode === "play", run = api.rules.status(), phase = run?.phase;
     if (playing && run?.phase === "expired" && profile()?.kind === "collection") {
@@ -364,6 +379,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     const localProfile = !playing && arduinoProfile(selected);
     const recordChanged = localProfile && el("[data-ng-record]").textContent !== arduinoRecordLabel(localProfile);
     if (playing !== wasPlaying || phase !== lastPhase || recordChanged) {
+      if (!playing && wasPlaying && profile()?.kind === "formula") syncFormula();
       wasPlaying = playing; lastPhase = phase; render();
     }
   });

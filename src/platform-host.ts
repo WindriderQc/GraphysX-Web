@@ -1464,6 +1464,7 @@ export class PlatformHost {
     }
     this.playLayer = this.currentMode === "play"
       ? mountBallzPlay(this.api, this.container, () => this.exitPlay(), {
+          mathHost: this.api.rules.get()?.presentation?.sourceId === "math-csharp" ? this : undefined,
           exitLabel: this.modeBeforePlay === "editor" ? "← Scene Editor" : this.onExitPlay
             ? this.playExitLabel?.() ?? "← Back"
             : "← Scene",

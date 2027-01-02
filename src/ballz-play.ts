@@ -49,6 +49,7 @@ import { createScene3dProjectiles, isScene3dSuzanne, playScene3dSoundtrack, type
  * the ball itself, so a key press is an ordinary API call an agent could make too.
  */
 export type BallzPlayOptions = {
+  mathHost?: import("./platform-host").PlatformHost;
   onRestart?: () => boolean;
   onCameraToggle?: () => void;
   stageBench?: (entityId: string) => void;

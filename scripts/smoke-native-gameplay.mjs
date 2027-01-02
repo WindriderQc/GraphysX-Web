@@ -379,6 +379,21 @@ try{
    receipts.push({actualKeyboardMove:true,blurReleased:true,savedCameraAndFreeToggle:true,pauseRestartUsesSourceComposer:true});
   }
   if(id.startsWith('math')){assert.equal(await page.locator('.gx-bz-source-hud').count(),1);assert.equal((await state()).run.phase,'running');await page.evaluate(()=>window.__GRAPHYSX__.step(1));assert.equal((await state()).run.phase,'running');}
+  if (id === 'math-cpp') assert.equal(await page.locator('.gx-ng-math-live').count(), 0);
+  if (id === 'math-csharp') {
+   const panel = page.locator('.gx-ng-math-live');
+   for (const [label, key, expected] of [['A','a',.01],['B','b',.1],['C','c',1],['X · sans effet','xOffset',1]]) {
+    await panel.getByLabel(label, {exact:true}).press('ArrowRight');
+    const field = (await sceneDocument(page)).entities.find(e => e.id === 'native-molecules').formula;
+    assert.equal(field[key], expected);
+    assert.equal(field.m, 1);
+   }
+   await shot('math-live');
+   await page.click('[data-ng-menu]');
+   await page.waitForFunction(() => document.querySelector('[aria-label="Paramètre source a"]').value === '0.01');
+   assert.equal(await panel.count(), 0);
+   receipts.push({mathLiveSliders:true,mathMenuSynced:true});
+  }
   if (id.startsWith('scene3d')) {
    await probeAirplaneFlight(id + '-airplane');
    await probeSuzanneMouseDrive(id + '-mouse-drive');
