@@ -391,6 +391,10 @@ try{
    await shot('math-live');
    await page.keyboard.press('c');
    assert.equal(await page.locator('.gx-bz-source-hud [aria-pressed]').getAttribute('aria-pressed'), 'true');
+   await page.keyboard.down('ArrowUp');
+   await page.waitForFunction(() => window.__GRAPHYSX_HOST__.camera.position.z > -249);
+   await page.keyboard.up('ArrowUp');
+   assert.equal(await panel.getByLabel('X · sans effet').inputValue(), '1');
    await page.keyboard.press('c');
    await page.keyboard.press('n');
    await page.waitForFunction(() => document.querySelector('[aria-label="Paramètre source a"]').value === '0.01');
