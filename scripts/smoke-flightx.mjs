@@ -92,14 +92,18 @@ try {
   assert.equal(native.environment.dayNight.day.sky, "lostvalley");
   assert.equal(native.environment.dayNight.night.sky, "clearnight");
   const sky = page.locator('.gx-ed-field:has(.gx-ed-label:text-is("Sky")) select');
+  const lighting = page.locator('.gx-ed-field:has(.gx-ed-label:text-is("Lighting"))');
+  assert.equal(await lighting.isVisible(), false);
   assert.equal(await sky.locator("option:checked").textContent(), "Day / night · 43.2 s");
   await sky.selectOption("clearblue");
+  assert.equal(await lighting.isVisible(), true);
   assert.equal(await page.evaluate(() => window.__GRAPHYSX_HOST__.dayNightState), null);
   assert.equal(await page.evaluate(() => window.__GRAPHYSX__.exportDocument().environment.sky), "clearblue");
   await sky.evaluate(select => select.blur());
   await page.evaluate(() => window.__GRAPHYSX__.undo());
   await ready(page);
   await draw(page);
+  assert.equal(await lighting.isVisible(), false);
   assert.equal(await sky.locator("option:checked").textContent(), "Day / night · 43.2 s");
   assert.equal(await page.evaluate(() => window.__GRAPHYSX_HOST__.dayNightState.sky), "clearnight");
   await page.click('[data-archive-action="native-pose-2011"]'); await ready(page); await draw(page); await capture(page, "flightx-native-2011");

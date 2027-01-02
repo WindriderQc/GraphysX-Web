@@ -4593,7 +4593,7 @@ const EDITOR_CSS = `
 .gx-ed-ibl-grid select{width:100%;padding:3px 4px}
 .gx-ed-ibl-detail{display:flex;flex-direction:column;gap:3px;padding:5px 6px;border-left:2px solid rgba(35,225,183,.45);background:rgba(3,12,18,.28);font-size:9.5px;line-height:1.35;color:#8eb5c0;overflow-wrap:anywhere}
 .gx-ed-ibl-detail[hidden]{display:none}
-.gx-ed-ibl[hidden]{display:none}
+.gx-ed-ibl[hidden],.gx-ed-field:has(>.gx-ed-ibl[hidden]){display:none}
 .gx-ed-ibl-detail>a{color:#68d8c3;text-decoration:none}
 .gx-ed-ibl-detail>a:hover,.gx-ed-ibl-detail>a:focus{text-decoration:underline}
 .gx-ed-vec{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
