@@ -317,7 +317,9 @@ préservés. La réponse exacte du solveur reste à comparer.
 `Yanik C++ BCKUP/RacinX/3DScenes.h:238,285` donnent le champ de 45°,
 les plans 0,1 et 1 000, le décalage local (0, 5, −15) et la cible à
 l’origine du châssis. Le décalage Web (0, 5, 15) suit la rotation
-complète de la voiture. Le suivi direct reprend la mesure du même
+complète de la voiture. Sur mobile, la projection remonte de 12 % de
+la hauteur de l’écran pour dégager les roues au-dessus des commandes.
+Le suivi direct reprend la mesure du même
 [appel à vitesse 1 000 dans FlightX](FLIGHTX_REVIVAL.md#atmel-flight).
 Le banc TV3D de cette passe a échoué à l’initialisation du tampon de
 profondeur Direct3D 9. La réponse exacte sur le châssis reste à mesurer.

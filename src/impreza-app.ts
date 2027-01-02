@@ -139,12 +139,20 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
     }
     host.frameView(compact.matches ? [x + 6, y + 4.2, z + 8] : [x + 7, y + 3.6, z + 8], compact.matches ? [x, y - 1.9, z] : [x - 1.5, y + .5, z], 0);
   };
+  const frameChase = () => {
+    if (!previousLens) return;
+    // Keep the optical axis on the chassis, above the touch dashboard.
+    if (compact.matches) host.camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(innerHeight * .12), innerWidth, innerHeight);
+    else host.camera.clearViewOffset();
+  };
   const setChase = (enabled: boolean) => {
     const camera = host.camera;
     if (enabled && !previousLens) {
       previousLens = { fov: camera.fov, near: camera.near, far: camera.far };
       Object.assign(camera, { fov: 45, near: .1, far: 1000 });
+      frameChase();
     } else if (!enabled && previousLens) {
+      camera.clearViewOffset();
       Object.assign(camera, previousLens);
       previousLens = undefined;
     } else return;
@@ -360,7 +368,8 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
   const loseFocus = () => { release(); if (mode === "drive") api.pause(true); refresh(); };
   const visibility = () => { if (document.hidden) loseFocus(); };
   window.addEventListener("keydown", keyDown); window.addEventListener("keyup", keyUp); window.addEventListener("blur", loseFocus); document.addEventListener("visibilitychange", visibility);
-  const resize = () => { if (mode === "inspect") frame(); }; compact.addEventListener("change", resize);
+  const resize = () => { if (mode === "inspect") frame(); else frameChase(); };
+  window.addEventListener("resize", resize);
   const unsubscribe = host.subscribeFrame(delta => {
     if (disposed) return;
     const car = player();
@@ -408,7 +417,7 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
     },
     dispose: () => {
       if (disposed) return;
-      release(); setChase(false); disposed = true; link.dispose(); watchWorld(); unsubscribe(); window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); window.removeEventListener("blur", loseFocus); document.removeEventListener("visibilitychange", visibility); compact.removeEventListener("change", resize);
+      release(); setChase(false); disposed = true; link.dispose(); watchWorld(); unsubscribe(); window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); window.removeEventListener("blur", loseFocus); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("resize", resize);
       host.setOrbitEnabled(previousControls); document.title = previousTitle; document.documentElement.lang = previousLanguage; surface.remove();
       document.body.classList.toggle("gx-impreza-active", previousBodyClass);
     },

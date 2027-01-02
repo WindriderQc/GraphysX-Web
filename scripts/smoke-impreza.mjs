@@ -275,9 +275,30 @@ try {
     await page.locator("[data-impreza-chase]").tap();
     await draw(page);
     assert.equal(await page.evaluate(() => window.__GRAPHYSX_HOST__.camera.fov), 45);
+    const clearance = await page.evaluate(() => {
+      const host = window.__GRAPHYSX_HOST__, api = window.__GRAPHYSX__;
+      const bottom = document.querySelector(".gx-impreza-dashboard").getBoundingClientRect().top;
+      const wheels = api.query({ tag: "impreza-wheel" }).filter(e => e.id.startsWith("impreza-player-"));
+      const points = [];
+      for (const wheel of wheels) {
+        host.world.getEntityObject(wheel.id).traverse(mesh => {
+          if (!mesh.isMesh) return;
+          mesh.geometry.computeBoundingBox();
+          const box = mesh.geometry.boundingBox;
+          for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+            const p = mesh.localToWorld(mesh.position.clone().set(x, y, z)).project(host.camera);
+            points.push((1 - p.y) * innerHeight / 2);
+          }
+        });
+      }
+      return { wheels: wheels.length, pixels: bottom - Math.max(...points) };
+    });
+    assert.equal(clearance.wheels, 4);
+    assert.ok(clearance.pixels > 8, "The dashboard must clear all wheels: " + JSON.stringify(clearance));
     await capture(page, `impreza-chase-${width}`);
     await page.locator("[data-impreza-inspect]").tap();
     assert.notEqual(await page.evaluate(() => window.__GRAPHYSX_HOST__.camera.fov), 45);
+    assert.ok(await page.evaluate(() => !window.__GRAPHYSX_HOST__.camera.view?.enabled));
     await page.locator('[data-impreza-world="racinx"]').scrollIntoViewIfNeeded(); await page.locator('[data-impreza-world="racinx"]').tap(); await ready(page);
     assert.equal((await read(page)).sourceRings, 100);
     await page.locator("[data-impreza-studio]").tap(); await enterCompleteStudio(page); await page.locator(".gx-ed-toolbar").waitFor();
