@@ -66,6 +66,8 @@ export function mountArduinoMath(host: PlatformHost, container: HTMLElement, but
   const updateMode = () => {
     clear();
     const free = Boolean(isFree?.());
+    // A keyboard toggle from a slider must give the arrows back to the camera.
+    if (free && panel?.contains(document.activeElement)) button.focus({ preventScroll: true });
     button.setAttribute("aria-pressed", String(free));
     button.textContent = free ? "Vue fixe · C" : "Caméra libre · C";
     button.title = free ? "Flèches pour se déplacer, Maj et Ctrl droits pour monter et descendre, glisser pour regarder" : "Explorer la grille";
