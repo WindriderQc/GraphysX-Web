@@ -7,6 +7,7 @@ import { productAssetManifest } from "../scripts/product-assets.mjs";
 import { validateStoredSceneDefinition } from "../server/scene-commands.mjs";
 const { atmelIdleCamera, ATMEL_IDLE_SECONDS, buildCubxAtmel, atmelSequence, atmelState, atmelStudioPose, atmelClock, updateAtmelClock, atmelPanelCommands, atmelAutomatic, ATMEL_INDICATOR_SLOT, ATMEL_MACHINE } = await importBrowserModule(new URL("../src/cubx-atmel-scene.ts", import.meta.url));
 const { sampleKeyframeTrack } = await importBrowserModule(new URL("../src/agent-world-motion.ts", import.meta.url));
+const { clockDigit, moveClockDigit, stepClockDigit, dialId } = await importBrowserModule(new URL("../src/cubx-clock-controls.ts", import.meta.url));
 const data = JSON.parse(readFileSync(new URL("../public/assets/ports/archive-cubx-atmel.json", import.meta.url)));
 const reflection = new Matrix4().makeScale(1, 1, -1);
 function commandsOn(document, commands) {
@@ -209,6 +210,45 @@ test("the Atmel idle camera uses the six source delays and follows the machine p
     assert.ok(new Vector3(...tour.position).distanceTo(new Vector3(...atmelIdleCamera(delay,delay+1,center).position))>40);
     assert.deepEqual(tour.target,center);
   }
+});
+
+test("the four 3D schedules retain the original controls, cursor stops and digit positions", async () => {
+  const scene = buildCubxAtmel(data);
+  const shipped = new Set((await productAssetManifest()).files);
+  const pins = JSON.parse(readFileSync(new URL("../src/content/cubx-atmel-sources.json", import.meta.url)));
+  for (const [key, vertices, triangles, groups] of [["arrow", 18, 8, 1], ["plus", 72, 44, 1], ["selector", 48, 32, 1], ["accept", 797, 820, 2]]) {
+    const url = "/assets/ports/archive-cubx-clock-" + key + ".json";
+    const model = JSON.parse(readFileSync(new URL("../public" + url, import.meta.url)));
+    assert.ok(shipped.has(url));
+    assert.equal(model.provenance.sourceSha256, [...pins.records, ...pins.clockControls].find(pin => pin.source === model.provenance.archiveSource).sha256);
+    const mesh = model.meshes[0];
+    assert.deepEqual([mesh.positions.length / 3, mesh.indices.length / 3, mesh.groups.length], [vertices, triangles, groups]);
+    if (key === "arrow") assert.equal(mesh.normals, undefined, "Zero normals must use the loader's face reconstruction");
+    for (const material of mesh.materials) if (material.textureUrl) assert.ok(shipped.has(material.textureUrl));
+    if (key === "accept") assert.deepEqual(mesh.materials.map(m => m.name), ["ClosedIcon.bmp", "gold_01.jpg"]);
+  }
+  for (const clock of ["light-on", "light-off", "fan-on", "fan-off"]) {
+    const id = dialId(clock);
+    const get = key => scene.entities.find(e => e.id === id + key);
+    assert.equal(get("").visible, false);
+    assert.equal(get("-select").visible, false);
+    assert.deepEqual(get("-minus").geometry, { width: 80 * .03, height: 15 * .03, depth: 10 * .03 });
+    assert.equal(get("-right").transform.rotationDegrees[2], 270);
+    assert.deepEqual(get("-plus").transform.position, [10.5, 2.25, 0]);
+    assert.deepEqual(get("-accept").transform.position, [15, .75, 0]);
+    assert.deepEqual(moveClockDigit(scene, clock, -1, .03), []);
+    let current = scene;
+    for (const [i, offset] of [55, 165, 220].entries()) {
+      current = commandsOn(current, moveClockDigit(current, clock, 1, .03));
+      assert.equal(clockDigit(current, clock), i + 1);
+      assert.deepEqual(current.entities.find(e => e.id === id + "-cursor").transform.position, [offset * .03, .75, 0]);
+    }
+    assert.deepEqual(moveClockDigit(current, clock, 1, .03), []);
+  }
+  assert.equal(stepClockDigit("23:59", 3, 1), "23:50");
+  assert.equal(stepClockDigit("00:00", 2, -1), "00:50");
+  assert.equal(stepClockDigit("23:59", 1, 1), "20:59");
+  assert.equal(stepClockDigit("19:59", 0, 1), "09:59");
 });
 
 test("panel schedules cross midnight, switch at minute boundaries and keep manual overrides", () => {

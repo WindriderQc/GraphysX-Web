@@ -5,6 +5,14 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## CubX Atmel · réglage des horaires en 3D
+
+[Le panneau Atmel](https://graphysx.specialblend.ca/?app=cubx&view=atmel)
+reprend les flèches, le curseur, le plus, le moins et la validation.
+Sélectionne un afficheur pour modifier ses chiffres directement dans la
+scène. Le Web étend aux quatre horaires les actions du premier afficheur.
+Le Studio conserve les horaires et les commandes 3D. [Détail des sources](CUBX_ATMEL.md#les-quatre-afficheurs-3d)
+
 ## CubX et FlightX · ciel et eau du 2 janvier 2027
 
 Dans [CubX Atmel](https://graphysx.specialblend.ca/?app=cubx&view=atmel),

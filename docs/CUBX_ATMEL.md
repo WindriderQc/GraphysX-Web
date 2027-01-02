@@ -52,6 +52,38 @@ Dans FLIGHTX_MODE, `Area.cpp` actualise l’atmosphère et commente
 l’appel à l’eau. Les entraînements restent accessibles
 depuis **Archives → FlightX**.
 
+## Les quatre afficheurs 3D
+
+Dans **Le panneau Atmel**, clique sur un horaire dans la scène ou sur
+**Régler en 3D**. Les flèches déplacent le curseur vert d’un chiffre
+à la fois. **+** et **−** modifient le chiffre sélectionné. Le bouton
+de validation referme le réglage et revient à la vue du panneau.
+Le réglage isole l’horaire actif et renforce le bleu des flèches sur
+le ciel nocturne. Les autres éléments retrouvent leur visibilité ensuite.
+Les 18 sommets de `Fleche.TVM` ont des normales nulles. Le moteur
+recalcule les normales à partir des faces pour les flèches de l’horloge.
+Les mêmes commandes sont accessibles au clavier et au toucher dans
+la carte. Les changements sont immédiats. Le Studio conserve les
+chiffres, les modèles, la position du curseur et la visibilité des commandes.
+
+`ClockDisplay.cpp` construit les contrôles des quatre afficheurs avec
+`Fleche.tvm`, `Plus.tvm`, `NumSelect.tvm` et `Accept.tvm`. Le signe
+moins est une boîte de 80 × 15 × 10. La zone de sélection transparente
+mesure 300 × 125 × 10. La flèche droite duplique la gauche et tourne
+de 180° de plus. Le curseur suit les quatre décalages 0, 55, 165, 220.
+Le bouton de validation utilise les deux surfaces de son TVM avec
+`ClosedIcon.bmp` et `gold_01.jpg`. Les autres commandes reprennent
+les couleurs imposées par le C++.
+
+`CubXScene.cpp` gère la sélection et la validation des quatre horaires.
+Seul `LightTimeOn` possède les quatre actions de déplacement et de
+modification dans les copies AtmelCubx, AtmelCubx 1 et AtmelCubxCar.
+Le Web étend ces actions aux quatre horaires et conserve les libellés
+gravés du panneau. Le C++ boucle de 0 à 9. Le Web boucle dans les
+chiffres compatibles avec une heure valide, pour garder les horaires
+et la simulation RTC cohérents. Le cadrage reprend la direction de
+la caméra C++ avec un centrage adapté à l’espace visible.
+
 ## SYSTEM et bloc-notes
 
 Dans **L’accueil complet**, clique sur le cube SYSTEM ou sur **Déclencher
@@ -174,7 +206,7 @@ Additional read-only source pins at the archive revision below (SHA-256)
 ## Source custody and reproducibility
 
 The original `GraphysX` directory is read-only input and remains necessary. This recovery
-does not authorize deleting it. `src/content/cubx-atmel-sources.json` pins 54 files by
+does not authorize deleting it. `src/content/cubx-atmel-sources.json` pins 54 welcome files and four additional clock files by
 path, size and SHA-256 at archive revision `f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25`.
 Those are file pins, not a count of restored scenes.
 The C++ closed-mesh path names the absent `Media/CubX/` location; the actual retained
@@ -201,7 +233,7 @@ serial port, device, private host or native engine is opened.
 | `AtmelCubx/AtmelCubx/CubX.cpp`, `CubXScene.cpp` and companion classes | Controller evidence, placements, size semantics, texture overrides, source glyph offsets and terrain parameters |
 | `Media/Models/Earth.TVM`, `Sphere.tvm`, `Box.tvm`, `fleche.TVM`, `MenuDomo.TVM` | Earth/grid, System/Tools cubes, arrow, gold indicators and detailed original panel; MenuDomo has 14,422 vertices / 28,524 triangles |
 | `Media/Alphabet/0.tvm` … `9.tvm` | All ten original numeric glyphs, used directly in twenty editable digit meshes and also discoverable as Studio models |
-| Seven original model textures | Byte-identical copies, including Earth grid with a black color key, gold, marble and grass |
+| Eight original model textures | Byte-identical copies, including Earth grid with a black color key, gold, marble, grass and the clock confirmation icon |
 | `textures n else/Heightmaps/heightmapSplit.jpg` | Original red-channel height samples resampled to a 64-segment v2 terrain |
 
 There are 18 palette model entries, including texture variants of the same Box/Sphere

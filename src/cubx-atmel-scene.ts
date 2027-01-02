@@ -6,6 +6,7 @@ import { nativeParticleId, NATIVE_PARTICLE_LIBRARY } from "./agent-world-native-
 import { noteBlockEntities } from "./notes-block";
 import { tv3dAroundMesh } from "./tv3d-camera";
 import { atmelAtmosphere, atmelWater } from "./atmel-atmosphere";
+import { clockControls, digitOffsets } from "./cubx-clock-controls";
 
 type Tuple3 = [number, number, number];
 type SourceMesh = Parameters<typeof sourceActorMesh>[0];
@@ -115,7 +116,8 @@ export function buildCubxAtmel(data: CubxAtmelSource, capturedTime = "11:11"): A
     const digits = (key === "main" ? capturedTime : "11:11").replace(":", "");
     if (!/^\d{4}$/.test(digits)) throw new Error("Invalid initial source clock");
     entities.push({ id: `atmel-time-${key}`, type: "group", parentId: key === "main" ? "atmel-main" : "atmel-controls", label: clockNames[key] });
-    [0, 55, 165, 220].forEach((offset, i) => entities.push({ id: `atmel-time-${key}-${i}`, type: "mesh", parentId: `atmel-time-${key}`, label: `${clockNames[key]} · chiffre ${i + 1}`, mesh: sourceActorMesh(data.glyphs["digit-" + digits[i]]), material: { color: "#1455ff", roughness: .4 }, transform: { position: sourcePosition([position[0] + offset * size, position[1], position[2]]), scale: [size * ATMEL_SCALE, size * ATMEL_SCALE, size * ATMEL_SCALE], rotationDegrees: [90, 0, 0] }, tags: ["atmel-native-digit", "atmel-digit-" + digits[i]] }));
+    if (key !== "main") entities.push(...clockControls(key, sourcePosition(position), ATMEL_SCALE));
+    digitOffsets.forEach((offset, i) => entities.push({ id: `atmel-time-${key}-${i}`, type: "mesh", parentId: `atmel-time-${key}`, label: `${clockNames[key]} · chiffre ${i + 1}`, mesh: sourceActorMesh(data.glyphs["digit-" + digits[i]]), material: { color: "#1455ff", roughness: .4 }, transform: { position: sourcePosition([position[0] + offset * size, position[1], position[2]]), scale: [size * ATMEL_SCALE, size * ATMEL_SCALE, size * ATMEL_SCALE], rotationDegrees: [90, 0, 0] }, tags: ["atmel-native-digit", "atmel-digit-" + digits[i]] }));
     [15, 50].forEach((offset, i) => entities.push({ id: `atmel-time-${key}-dot-${i}`, type: "sphere", parentId: `atmel-time-${key}`, geometry: { radius: 10 * size * ATMEL_SCALE }, transform: { position: sourcePosition([position[0] + 110 * size, position[1] + offset * size, position[2]]) }, material: { color: "#387aff", roughness: .4 }, tags: ["source-procedural-clock-colon"] }));
   }
   return { schema: "graphysx.agent-world/v2", id: ATMEL_WORLD, label: "CubX · l’accueil Atmel retrouvé", entities,
