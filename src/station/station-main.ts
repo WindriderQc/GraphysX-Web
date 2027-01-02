@@ -52,6 +52,7 @@ import { groundDistanceKm, passLabel, passLines, searchPasses, type NextPasses }
 import { createEarthMoon, moonShares, MOON_CHANGE_SECONDS } from "./earth-moon";
 import { createEarth } from "./earth";
 import { FrameMeter } from "./frame-meter";
+import { createNestorBoard } from "./nestor-board";
 import { createNestor } from "./nestor-voice";
 import { earthFixedVector, earthOrientation, subsolarPoint, type SubsolarPoint } from "./sun-position";
 import { createStationModel, STATION_GPUS } from "./station-model";
@@ -792,10 +793,28 @@ function placePanel(heading: number, head: Vector3): void {
   panel.position.x += head.x;
   panel.position.z += head.z;
   nestor?.face(heading, head);
+  nestorBoard?.face(heading, head);
 }
 /** Nestor, only where Core serves this page: his own page is on the same origin (nestor-voice.ts). */
 const nestor = pollCore ? createNestor() : null;
 if (nestor) rig.add(nestor.group);
+/** What he shows and what he asks, in the headset only (nestor-board.ts). */
+const nestorBoard = nestor ? createNestorBoard() : null;
+if (nestorBoard) rig.add(nestorBoard.group);
+/** The fingertips as they are on this frame. A hand out of sight, pinching or holding the view answers nothing. */
+const boardForward = new Vector3();
+function tickNestorBoard(seconds: number): void {
+  if (!nestor || !nestorBoard) return;
+  const tips = xrInput.slots.flatMap((slot) => {
+    if (!slot.source) return [];
+    const hand = slot.source.handedness;
+    const tip = slot.source.hand ? (slot.hand as unknown as { joints?: Record<string, Object3D | undefined> }).joints?.["index-finger-tip"] : slot.grip;
+    const seen = !!tip?.visible && (!slot.source.hand || slot.hand.visible) && !holds.has(hand);
+    return [{ hand, tip: seen && tip ? tip.getWorldPosition(new Vector3()) : null }];
+  });
+  const head = renderer.xr.isPresenting && !nav.entering() ? { position: camera.position, forward: boardForward.set(0, 0, -1).applyQuaternion(camera.quaternion) } : null;
+  nestorBoard.tick(seconds, nestor.voice(), head, tips);
+}
 placePanel(0, new Vector3());
 rig.add(panel);
 /**
@@ -1158,6 +1177,7 @@ type AimResult = { mode: Hold["mode"]; target?: string; position?: Vector3; size
  */
 function aimAt(origin: Vector3, direction: Vector3, fingers: Vector3 | null = null): AimResult {
   if (nav.moving()) return { mode: "turn" };
+  if (nestorBoard?.blocks(origin, direction)) return { mode: "button" }; // Nothing behind a request is taken through it.
   const near = fingers && atFingers(fingers);
   if (near) return near;
   station.group.getWorldPosition(stationCentre);
@@ -1169,6 +1189,8 @@ function aimAt(origin: Vector3, direction: Vector3, fingers: Vector3 | null = nu
       small.push({ mode: "button", target: button.id, position, size: 0.06, name: button.label, candidate: { position, maxAngle: 0.07 } });
     }
   }
+  const pictured = nestorBoard?.picture();
+  if (pictured) small.push({ mode: "button", target: "picture", position: pictured.position, size: 0.2, name: "Fermer l'image", candidate: { position: pictured.position, maxAngle: 0.2 } });
   const stationScale = STATION_WORLD_SCALE;
   if (nav.focus() === "station") {
     for (const entry of satellites.targets()) {
@@ -1852,7 +1874,8 @@ function tapOn(hold: Pick<AimResult, "mode" | "target">): void {
   if (hold.mode === "dock" && hold.target === "dock") focusDock();
   if (hold.mode === "earth" || hold.mode === "station" || hold.mode === "iss" || hold.mode === "home") selected = { kind: hold.mode };
   if (hold.mode === "station" && nav.dive(stationCentre)) openStationCard("api");
-  if (hold.mode === "button" && hold.target) pressNavButton(hold.target as NavButton["id"]);
+  if (hold.mode === "button" && hold.target === "picture") nestorBoard?.closePicture();
+  else if (hold.mode === "button" && hold.target) pressNavButton(hold.target as NavButton["id"]);
   if (hold.mode === "beacon") nav.surface();
   if (hold.mode === "earth") showEarth();
   if (hold.mode === "iss" && navInputs.issCentre && nav.focusIss(rig.position, navInputs.issCentre)) openIssCard("api");
@@ -2093,7 +2116,7 @@ if (nestor) {
   enterButton.after(talk);
   const say = () => {
     const { mood, words, detail } = nestor.view();
-    const text = mood === "off" ? "Parler à Nestor" : mood === "failed" ? `${words}. ${detail} Réessayer` : `${words} · fermer le micro`;
+    const text = mood === "off" ? "Parler à Nestor" : mood === "failed" ? `${words}. ${detail} Réessayer` : nestor.voice()?.approval?.()?.answered === false ? "Nestor attend ton accord : réponds dans le casque" : `${words} · fermer le micro`;
     if (talk.textContent !== text) talk.textContent = text;
   };
   say();
@@ -2700,6 +2723,7 @@ function frame(time: number, xrFrame?: XRFrame): void {
   // The sky is around the observer wherever they go: never a ball seen from outside (ninth test).
   realSky.group.position.copy(viewerPoint);
   nestor?.tick(seconds);
+  tickNestorBoard(seconds);
   station.setSun(sunNow);
   station.tick(elapsed, viewerPoint, selected?.id?.startsWith("module:") ? selected.id.slice(7) : null);
   satellites.tick(seconds, Date.now());
@@ -2849,6 +2873,7 @@ declare global {
       /** Back to the previous view (the Retour button). */
       back(): boolean;
       surface(): boolean;
+      nestorReach(id: string): { button: number[]; finger: number[] | null } | null;
       turn(radians: number): void;
       /** Orbit the focus (radians, around the vertical, then up or down). */
       orbit(yaw: number, pitch: number): void;
@@ -2902,6 +2927,7 @@ window.graphysxStation = {
   state: () => ({
     lot: "NVR-C7",
     nestor: nestor && { ...nestor.view(), shown: nestor.group.visible },
+    nestorBoard: nestorBoard?.state() ?? null,
     xr: xrSession.snapshot.phase,
     frames: meter.reading().frames,
     fps: meter.reading().fps,
@@ -2949,6 +2975,12 @@ window.graphysxStation = {
   dive: () => nav.dive(station.group.getWorldPosition(stationCentre)),
   back: () => nav.back(),
   surface: () => nav.surface(),
+  /** A button of Nestor's request and the right fingertip, in the rig's frame, for the checks. */
+  nestorReach: (id) => {
+    const at = nestorBoard?.buttonAt(id);
+    const tip = xrInput.slots.find((slot) => slot.source?.hand && slot.source.handedness === "right")?.hand.joints["index-finger-tip"];
+    return at ? { button: rig.worldToLocal(at).toArray(), finger: tip ? rig.worldToLocal(tip.getWorldPosition(new Vector3())).toArray() : null } : null;
+  },
   turn: (radians) => nav.orbit(radians, 0),
   orbit: (deltaYaw, deltaPitch) => nav.orbit(deltaYaw, deltaPitch),
   focusEarth: showEarth,

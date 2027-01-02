@@ -113,7 +113,24 @@ voice loop here, and no sound passes through this code.
 - Needs a Core that lets the station frame that page; with an older one, « Nestor ne répond pas ».
 - Checked by AgentX `core/tests/browser/stationNestorJourney.cjs`: the real page and loop in an emulated headset,
   with made-up answers.
-- Not yet: what Nestor shows (pages, images), and asking him to move the view.
+
+### What he shows, and what he asks (2 January 2027)
+
+`nestor-board.ts` and `finger-hold.ts`, in the headset only. Both are read from his page through the same bridge.
+
+- His newest picture stands over him. Pinch it to close it; the next one opens again. Words stand for a drawing
+  under way, or for a picture that cannot come.
+- A command that waits for a yes comes 45 cm in front of the eyes: why, where, and the **whole** command. Nothing is
+  cut: it takes as many pages as it needs, and signs that draw nothing or reorder text are written out.
+- « Refuser » or « Autoriser une fois »: the index finger stays two seconds on the button while it fills.
+  « Autoriser » opens once the last page was read. « Toujours autoriser » is on Nestor's page only.
+- **Every doubt is a no.** A hand lost for one frame, a finger let go early or slid off, a frame longer than 0.2 s, a
+  board that comes under a finger: the count ends, and the finger must leave before it can press. The pinch that
+  survives a lost hand has no part here.
+- The answer presses the button of the card on his page: AgentX keeps the request, its deadline and its token. A
+  request that expired, or was settled elsewhere, says so and sends nothing.
+- Speaking stops his turn, which withdraws the request: answer before talking.
+- Not yet: pages, lists and videos he shows, and asking him to move the view.
 
 ## The bridge and the table (vues 3D, lots V3D-C1 to C5)
 
