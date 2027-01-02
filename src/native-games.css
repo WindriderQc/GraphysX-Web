@@ -64,7 +64,10 @@
 .gx-ng-math-live label { display:grid; grid-template-columns:1fr 1.4fr 4em; align-items:center; gap:8px; min-height:44px; }
 .gx-ng-math-live input { min-width:0; width:100%; accent-color:#8bdcc4; }
 .gx-ng-math-live output { text-align:right; font-variant-numeric:tabular-nums; }
-.gx-bz-source-hud [aria-pressed="true"] { background:#a8dfce; color:#12333a; }
+.gx-bz-source-hud button[aria-pressed="true"] { background:#a8dfce; color:#12333a; }
+@media(max-width:739px) {
+  .gx-native-games:has([data-ng-math]:not([hidden])) .gx-ng-playbar { top:114px; bottom:auto; }
+}
 @media(max-height:490px) {
   .gx-ng-math-live { max-height:55dvh; }
 }

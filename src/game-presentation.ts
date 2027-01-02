@@ -63,7 +63,8 @@ export function mountPresentationViewer(api: GraphysXAgentWorldApi, container: H
   const unmountMath = options.mathHost && mountArduinoMath(options.mathHost, container, camera, options.isFreeCamera);
   const refresh = () => { pause.textContent = api.state()?.paused ? "Simuler" : "Pause"; };
   const key = (e: KeyboardEvent) => {
-    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target instanceof HTMLElement && e.target.closest("input,select,textarea,[contenteditable=true]")) return;
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.target instanceof HTMLElement && e.target.closest("input,select,textarea,[contenteditable=true]") && !e.target.closest(".gx-ng-math-live")) return;
     if (e.code === "KeyC") { e.preventDefault(); camera.click(); }
     else if (e.code === "Escape") { e.preventDefault(); onExit?.(); }
   };

@@ -160,7 +160,8 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     const record = el("[data-ng-record]"), arena = el<HTMLButtonElement>("[data-ng-arena]");
     record.hidden = arena.hidden = !localProfile;
     arena.disabled = !ready || !owned();
-    el("[data-ng-menu]").textContent = fromIntro ? "ArduinoGUI · N" : localProfile ? "Sources · N" : "Sources";
+    el("[data-ng-menu]").textContent = fromIntro && !authored ? "ArduinoGUI · N"
+      : selected === "math-csharp" ? "Paramètres · N" : localProfile ? "Sources · N" : "Sources";
     if (localProfile) {
       record.textContent = arduinoRecordLabel(localProfile);
       const index = ARDUINO_PROFILES.indexOf(localProfile);
@@ -172,7 +173,9 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
       el("[data-ng-counts]").textContent = `Nbr Lap: ${laps} · Nbr Human: ${humanCount}`;
       el("[data-ng-archived-record]").textContent = `Best Score: ${archivedBest}`;
     }
-    el("[data-ng-camera]").textContent = p?.cameraNote ?? "";
+    el("[data-ng-camera]").textContent = p?.id === "math-csharp"
+      ? "C active la caméra libre. Utilise les flèches pour te déplacer, Maj et Ctrl de droite pour monter et descendre. Glisse pour regarder autour de toi."
+      : p?.cameraNote ?? "";
     el("[data-ng-evidence]").textContent = p ? JSON.stringify({
       ...(p.base === "level0" && { ballz2011: source?.ballz2011 }),
       sources: p.sources, rules: api.rules.get(), archiveFindings: source?.findings,
@@ -282,10 +285,10 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
     host.setMode("scene"); api.pause(true); frame(); render();
   };
   window.addEventListener("keydown", event => {
-    if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || !owned() ||
-        (event.target instanceof HTMLElement && event.target.closest("input,textarea,select,[contenteditable],[role=dialog]"))) return;
+    if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || !owned()) return;
+    if (event.target instanceof HTMLElement && event.target.closest("input,textarea,select,[contenteditable],[role=dialog]") && !event.target.closest(".gx-ng-math-live")) return;
     if (event.key === "z" && intro()) { picker.toggle(); return; }
-    if (event.key !== "n" || host.mode !== "play" || (!arduinoProfile(selected) && !(fromIntro && selected === "math-csharp"))) return;
+    if (event.key !== "n" || host.mode !== "play" || (!arduinoProfile(selected) && selected !== "math-csharp")) return;
     el<HTMLButtonElement>("[data-ng-menu]").click();
   }, { signal: abort.signal });
   el("[data-ng-retry]").onclick = () => { el("[data-ng-retry]").hidden = true; if (source) void choose(selected); else void loadSource(); };
@@ -352,6 +355,7 @@ export function mountNativeGames(root: HTMLElement, host: PlatformHost, onHome: 
       const fields = e.data.fields as string[] | undefined;
       const pickup = e.entityIds.every(id => api.query({ ids: [id] })[0]?.tags.includes("collectible"));
       if (!(e.type === "entity.updated" && pickup && fields?.every(f => f === "visible"))) authored = true;
+      if (authored && selected === "math-csharp" && host.mode === "play") render();
     }
   });
   const frames = host.subscribeFrame(() => {
