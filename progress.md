@@ -6138,3 +6138,11 @@ Original prompt: Continue avec les prochains gros morceaux jouables du backlog, 
 - `/station` opens Nestor's own page out of sight and presses its button: same voice, same conversation, no second loop. A ball and a few words tell what he is doing.
 - The owner tried the throwaway microphone trial in the headset: the sound works.
 - Not tried in the headset with the real Nestor.
+
+## 2027-01-01 — Courrier du port
+
+- Continued the playable archive backlog with three Dominus delivery routes. Deferred serial connections and fine tuning.
+- Linked nine source meshes. Used the ordinary steering visual for boat hulls, ordered stops and a return gate for delivery, plus two waypoint pilots at night.
+- The initial mobile camera fell inside the default fog. Gave the scene a longer viewing envelope. Moved the shore colliders back from the dock triggers to leave room for the tug.
+- Verified the source manifest against 150 files. The vendor check needs LF blobs for the generated JSON on Windows. Use the Git blobs in scratch for that byte comparison.
+- Won all three routes by directional inputs in both game and edited Studio copies. Checked the wrong dock, hull contact, traffic direction by actor ID, timeout, simultaneous touches, exports and reimports.

@@ -235,6 +235,38 @@ the product. Playground and Dominus now have editable v2 ports; Dominus includes
 newly decoded binary-X models that the older gallery snapshot marked unsupported.
 Source presence, porting, browser qualification and deployment remain separate evidence.
 
+### Dominus harbor
+
+[Courrier du port](https://graphysx.specialblend.ca/?app=harbor) uses nine
+Dominus Art meshes from `Yanik C++ BCKUP/Media/Models/Dominus Art` at
+`f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25`. The [source manifest](../public/assets/ports/archive-dominus.json)
+records the path, SHA-256, bounds and material counts for each model. The
+gallery and the 28 ObjectLibrary placements remain separate from this scene.
+
+| Port mesh IDs | Game use |
+| --- | --- |
+| `port_market`, `port_windmill`, `port_lighthouse` | Market, mill and lighthouse stops |
+| `port_fishhouse`, `port_shipyard`, `port_crateshed` | Fishery, shipyard and home warehouse. The shed uses the decoded binary X. |
+| `port_minidock` | One pier per island |
+| `port_sunkship`, `port_shippiece` | Two reefs on the second and third routes |
+
+`src/harbor-scene.ts` sets the new positions and fit sizes, water, night
+lighting and boat shapes. No historic harbor layout or delivery rules
+are inferred from the catalog. A sphere of radius 1 moves horizontally
+under Rapier with gravity set to zero. Steering attaches the visual hull
+to its heading. The player uses force 24 at 32% throttle or full throttle
+with Turbo and a directional speed cap of 9. At night two independent
+pilots follow opposing closed paths at Z ±4.6 with cruise speed 5.
+
+The visible rings guide players to the ordered v2 gates. Each checks the
+boat center against the trigger bounds. Returning to the warehouse counts
+only after the last delivery. Route limits are 45, 55 and 60 seconds.
+`src/harbor-app.ts` reads progress from those rules and stores clean
+times per route. Studio Test reloads the edited poses, including the
+steering visuals, and leaves records alone. `test/harbor.test.mjs` checks
+the mesh bindings and clearances. `scripts/smoke-harbor.mjs` drives each
+route with directional inputs and tests touch and cold Studio replay.
+
 ### ObjectLibrary
 
 **Studio → Fichier → Exporter les positions XML** écrit les 61 pivots dans

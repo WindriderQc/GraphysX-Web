@@ -794,15 +794,17 @@ Contrôles liés : [smoke-meshlight.mjs](../scripts/smoke-meshlight.mjs), [smoke
 
 Source : 7. Standalone environments, vehicles, gameplay, and demos, ligne 166 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** Les 65 modèles Dominus et les 28 placements de catalogue sont éditables ; les deux X binaires sont décodés. La bibliothèque complémentaire retrouve Lamp.TVM et expose dix variantes de modèles archivés à leurs poses XML, dont MainBoard 3DS avec ses deux textures et la vanne Valve OBJ avec ses trois cartes.
+**Aujourd’hui : destination actuelle, avec limites explicites.** Les 65 modèles Dominus et les 28 placements de catalogue sont éditables ; les deux X binaires sont décodés. La bibliothèque complémentaire retrouve Lamp.TVM et expose dix variantes de modèles archivés à leurs poses XML, dont MainBoard 3DS avec ses deux textures et la vanne Valve OBJ avec ses trois cartes. Courrier du port réunit neuf modèles de la galerie dans trois tournées jouables et éditables, avec escales ordonnées, épaves et navettes de nuit. La carte et les missions sont des créations Web.
 
 - Accueil → Archives → Dominus — [?app=dominus](https://graphysx.specialblend.ca/?app=dominus) ; [branchement](../src/main.ts).
+- Dominus → Courrier du port — [?app=harbor](https://graphysx.specialblend.ca/?app=harbor) ; [branchement](../src/main.ts).
+- Jeux → Tous → Dominus · Courrier du port — `archive-harbor` ; [branchement](../src/main.ts).
 
 À poursuivre : La source prouve un WIP d’environnement/éditeur, pas un village terminé. Galerie actuelle distincte de la composition.
 
-Implémentation / données : [src/archive-dominus-scene.ts](../src/archive-dominus-scene.ts), [src/content/object-library-recovered.json](../src/content/object-library-recovered.json), [scripts/vendor-object-library-recovery.mjs](../scripts/vendor-object-library-recovery.mjs).
+Implémentation / données : [src/archive-dominus-scene.ts](../src/archive-dominus-scene.ts), [src/content/object-library-recovered.json](../src/content/object-library-recovered.json), [scripts/vendor-object-library-recovery.mjs](../scripts/vendor-object-library-recovery.mjs), [src/harbor-scene.ts](../src/harbor-scene.ts), [src/harbor-app.ts](../src/harbor-app.ts).
 
-Contrôles liés : [smoke-revival-dominus.mjs](../scripts/smoke-revival-dominus.mjs), [smoke-revival-lifecycle.mjs](../scripts/smoke-revival-lifecycle.mjs), [archive-revivals.test.mjs](../test/archive-revivals.test.mjs).
+Contrôles liés : [smoke-revival-dominus.mjs](../scripts/smoke-revival-dominus.mjs), [smoke-revival-lifecycle.mjs](../scripts/smoke-revival-lifecycle.mjs), [archive-revivals.test.mjs](../test/archive-revivals.test.mjs), [smoke-harbor.mjs](../scripts/smoke-harbor.mjs), [harbor.test.mjs](../test/harbor.test.mjs).
 
 <a id="archive-census-52"></a>
 ## 52. Piste Ovale / Impreza
