@@ -6147,6 +6147,14 @@ Original prompt: Continue avec les prochains gros morceaux jouables du backlog, 
 - Verified the source manifest against 150 files. The vendor check needs LF blobs for the generated JSON on Windows. Use the Git blobs in scratch for that byte comparison.
 - Won all three routes by directional inputs in both game and edited Studio copies. Checked the wrong dock, hull contact, traffic direction by actor ID, timeout, simultaneous touches, exports and reimports.
 
+## 2027-01-02 · Fronde
+
+Added five gravity shots to Games using the Voie Lactée maps and the
+existing attractor, steering and checkpoint APIs. The archive route is
+unchanged. See REVIVAL_AND_UX for custody. The fronde browser journey
+checks five clean wins and five cold Studio replays, file round trips,
+collision, missed shots, pause, records and touch layouts.
+
 ## 2027-01-02 — Rotation on three axes, and a public page that says what it is
 
 - Two hands turn the station view on three axes: a wheel lying flat goes round, a steering wheel leans, a motorcycle's grips go over. « Redresser » brings the head up again.

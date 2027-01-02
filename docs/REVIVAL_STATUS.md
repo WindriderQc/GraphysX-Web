@@ -5,6 +5,14 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## Atmel et RacinX · 2 janvier 2027
+
+Sur les deux terrains de l’Impreza, P redresse la voiture sur place
+et O rejoue la chute depuis l’origine. C active la poursuite du châssis.
+Les [commandes et mesures](IMPREZA_REVIVAL.md#redressement-et-poursuite-des-deux-carscene)
+précisent les paramètres du C++, le décalage vertical et la limite du
+banc Direct3D 9. Le départ éditable reste disponible dans le Studio.
+
 ## RacinX et CarX · 1er janvier 2027
 
 La [fiche 12](REVIVAL_CENSUS.md#archive-census-12) distingue le lancement
@@ -296,6 +304,22 @@ les 200 clés de la porte BonedGate. Les six TVM de World1 retrouvent leurs
 neuf groupes de matériaux, ainsi que les images wood.jpg et Slide3.png du terrain.
 Le modèle visible de l’ascenseur suit son déplacement physique.
 [Sources, adaptations et reproduction](STOCKROOM_SCENES_REVIVAL.md).
+
+## Voie Lactée · Fronde
+
+Dans [Fronde](https://graphysx.specialblend.ca/?app=fronde), règle l’angle
+et la puissance de la sonde, puis lance-la à travers les balises dorées
+jusqu’au portail turquoise. La gravité courbe le trajet. La prévision se
+raccourcit après Vénus et la trace du dernier tir permet de corriger le suivant.
+
+Les cinq missions vont de la Lune au passage entre trois mondes. Chacune
+a son record local. Dans le Studio, les champs d’attraction sont indépendants
+des astres. Pour déplacer les deux ensemble, sélectionne les deux objets.
+Les essais d’une sauvegarde laissent les records du jeu intacts.
+
+Ces parcours sont une création Web. La [provenance](REVIVAL_AND_UX.md#voie-lactée-gravity-shots)
+distingue les cartes et rotations historiques des règles de tir. La scène
+à cinq corps conserve son accès dans les Archives.
 
 ## Dominus · Courrier du port
 

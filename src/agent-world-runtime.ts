@@ -3750,6 +3750,21 @@ export class AgentWorldRuntime {
     this.synchronizeStoppedBody(subject, clearSpin);
   }
 
+  /** Recover a driven chassis in place without changing the authored departure or reloading the scene. */
+  resetVehiclePose(id: string, position: AgentWorldVector3): boolean {
+    const runtime = this.entities.get(id);
+    const steering = runtime?.definition.steering;
+    if (!runtime?.body || runtime.definition.physics?.mode !== "dynamic" || !steering?.vehicle ||
+        !position.every(Number.isFinite)) return false;
+    this.physicsWorld.configureVehicle(runtime.body, steering.vehicle);
+    steering.thrust = steering.turn = steering.brake = 0;
+    runtime.object.position.set(...position);
+    runtime.object.quaternion.identity();
+    this.synchronizeStoppedBody(runtime);
+    this.placeVehicleWheels();
+    return true;
+  }
+
   /** Place a live test subject without editing its authored spawn or awarding a pickup or lap. */
   stageRunSubject(position: AgentWorldVector3): void {
     const id = this.rules?.subjectId;
