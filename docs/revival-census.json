@@ -61,7 +61,7 @@
     },
     {
       "title": "6. Scènes, éditeurs et fidélité visuelle",
-      "work": "Fronde rend les astres de Voie Lactée jouables dans cinq missions Web distinctes de la scène historique. Dominus propose trois tournées de livraison Web construites avec neuf modèles du port. Conserver séparément les 28 placements de catalogue et poursuivre la recherche d’une composition d’époque. Six XML StockRoom et BallZ2015 et les 36 objets actifs ouvrent dans le Studio, dont le cycle BonedGate et la composition Suzanne1 V1_0. Level1.TVM de BallZ2015 rejoint la galerie avec ses 23 groupes et ses trois textures d’origine. World1 retrouve l’assemblage exact des 528 triangles, les deux ouvertures décalées et un ascenseur dont le trajet est adapté. Les vues Départ TVM et Quai cadrent les deux extrémités. Trois maquettes Blender de Suzanne sont de nouveau accessibles. Les deux contrôleurs d’ascenseur retrouvés appartiennent à d’autres maquettes. La fabrique Gate1 est active dans la sauvegarde et la cadence de BonedGate est vérifiée dans TV3D. Retrouver l’hôte de World1 et un éventuel appel de l’animation BonedGate. Les cinq pièces de World1 ont une composition TVM fixe dans le Studio. L’atelier Scene3D retrouve la composition C++, le relief PPL et l’assemblage XML. Les axes et les formes Rapier reprennent deux commandes GfxNet. Comparer les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus indépendante du catalogue. Les 61 entrées de la grille sont éditables, dont les 28 poses du port. La bibliothèque exacte affiche 49 objets et la vue étendue 59, avec dix variantes identifiées. Douze références attendent leurs exports exacts, dont deux sans géométrie de remplacement. Les nuages des cinq compositions retrouvent leur transparence à partir des pixels StockRoom. Le premier banc BallZ2015 ajoute les deux cubes de référence, Finish, les grandes piles, les planètes aux poses de 2015 et AirplaneLP. Corridor.TVM est une étude distincte. Suzanne2 reprend les 296 sommets et les normales mesurés dans TV3D, le décalage local Z de −3,5 et l’inertie du C++. Le ciel sky.tvm et ses six groupes sont éditables seuls ou avec la salle ouverte au plafond dans Common Room. Le chargeur V1_3 de Suzanne2 lit une masse nulle pour BonedGate et l’avion. La chute et le cycle X restent des options Web.",
+      "work": "Le sol de Common Room accueille les dix casse-têtes de Décale. L’hôte TV3D qui réunissait éventuellement la salle et le ciel reste à établir. Fronde rend les astres de Voie Lactée jouables dans cinq missions Web distinctes de la scène historique. Dominus propose trois tournées de livraison Web construites avec neuf modèles du port. Conserver séparément les 28 placements de catalogue et poursuivre la recherche d’une composition d’époque. Six XML StockRoom et BallZ2015 et les 36 objets actifs ouvrent dans le Studio, dont le cycle BonedGate et la composition Suzanne1 V1_0. Level1.TVM de BallZ2015 rejoint la galerie avec ses 23 groupes et ses trois textures d’origine. World1 retrouve l’assemblage exact des 528 triangles, les deux ouvertures décalées et un ascenseur dont le trajet est adapté. Les vues Départ TVM et Quai cadrent les deux extrémités. Trois maquettes Blender de Suzanne sont de nouveau accessibles. Les deux contrôleurs d’ascenseur retrouvés appartiennent à d’autres maquettes. La fabrique Gate1 est active dans la sauvegarde et la cadence de BonedGate est vérifiée dans TV3D. Retrouver l’hôte de World1 et un éventuel appel de l’animation BonedGate. Les cinq pièces de World1 ont une composition TVM fixe dans le Studio. L’atelier Scene3D retrouve la composition C++, le relief PPL et l’assemblage XML. Les axes et les formes Rapier reprennent deux commandes GfxNet. Comparer les caméras et matériaux des visites, les anciens ciels et le rendu Blender Internal et Unity. Qualifier les ombres WebGL de Room2, les shaders et mélanges TV3D, le timing des émetteurs, leurs comportements compilés et leurs attaches. Chercher une composition Dominus indépendante du catalogue. Les 61 entrées de la grille sont éditables, dont les 28 poses du port. La bibliothèque exacte affiche 49 objets et la vue étendue 59, avec dix variantes identifiées. Douze références attendent leurs exports exacts, dont deux sans géométrie de remplacement. Les nuages des cinq compositions retrouvent leur transparence à partir des pixels StockRoom. Le premier banc BallZ2015 ajoute les deux cubes de référence, Finish, les grandes piles, les planètes aux poses de 2015 et AirplaneLP. Corridor.TVM est une étude distincte. Suzanne2 reprend les 296 sommets et les normales mesurés dans TV3D, le décalage local Z de −3,5 et l’inertie du C++. Le ciel sky.tvm et ses six groupes sont éditables seuls ou avec la salle ouverte au plafond dans Common Room. Le chargeur V1_3 de Suzanne2 lit une masse nulle pour BonedGate et l’avion. La chute et le cycle X restent des options Web.",
       "references": [
         "REVIVAL_AND_UX.md",
         "PROTOTYPES_REVIVAL.md",
@@ -2342,13 +2342,17 @@
         "datedFinding": "Dedicated standalone visit preserves the exact 180-vertex/250-triangle inward shell and logo DDS pair; no authored host assembly survives, so its camera/light remain explicitly inferred"
       },
       "disposition": "mapped-current",
-      "current": "La coque room.tvm et ses cartes DDS diffuse et normale sont accessibles. Le Studio ouvre aussi le dôme sky.tvm, ses six groupes et ses trois textures DDS. Le changement de vue est annulable. Les 250 triangles couvrent les quatre murs et le sol. La vue Salle + ciel montre le dôme à travers le plafond ouvert et sauvegarde les deux composants visibles.",
+      "current": "La coque room.tvm et ses cartes DDS diffuse et normale sont accessibles. Le Studio ouvre aussi le dôme sky.tvm, ses six groupes et ses trois textures DDS. Le changement de vue est annulable. Les 250 triangles couvrent les quatre murs et le sol. La vue Salle + ciel montre le dôme à travers le plafond ouvert et sauvegarde les deux composants visibles. Décale réutilise la grille de 25 cases du sol dans dix casse-têtes Web éditables. La salle historique conserve ses vues séparées.",
       "remaining": "La vue combinée centre le dôme agrandi dans la salle. L’assemblage, la caméra et l’éclairage sont des choix Web. L’hôte CommonRoom1/sky.tvm reste à retrouver.",
       "implementation": [
         "src/archive-worlds.ts",
         "docs/BALLZ2015_ACTOR_LEVEL_REVIVAL.md",
         "src/archive-workbench.ts",
         "src/content/common-scenes.json",
+        "docs/REVIVAL_AND_UX.md",
+        "src/decale-scene.ts",
+        "src/decale-puzzle.ts",
+        "src/decale-app.ts",
         "docs/REVIVAL_AND_UX.md"
       ],
       "destinations": [
@@ -2358,6 +2362,20 @@
           "entry": "Accueil → Archives",
           "file": "src/main.ts",
           "token": "\"archive-common-room\""
+        },
+        {
+          "kind": "route",
+          "id": "?app=decale",
+          "entry": "Décale → Common Room",
+          "file": "src/main.ts",
+          "token": "mountDecale"
+        },
+        {
+          "kind": "game",
+          "id": "archive-decale",
+          "entry": "Jeux → Tous → Décale · Common Room",
+          "file": "src/main.ts",
+          "token": "archive-decale"
         }
       ],
       "verification": [
@@ -2365,7 +2383,9 @@
         "scripts/audit-world1-gate-hosts.mjs",
         "scripts/probe-archive-host.cs",
         "scripts/fixtures/world1-suzanne-room.json",
-        "test/gate-world1-revival.test.mjs"
+        "test/gate-world1-revival.test.mjs",
+        "test/decale.test.mjs",
+        "scripts/smoke-decale.mjs"
       ]
     },
     {

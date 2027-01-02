@@ -235,6 +235,45 @@ the product. Playground and Dominus now have editable v2 ports; Dominus includes
 newly decoded binary-X models that the older gallery snapshot marked unsupported.
 Source presence, porting, browser qualification and deployment remain separate evidence.
 
+### Common Room push puzzles
+
+[Décale](https://graphysx.specialblend.ca/?app=decale) reuses the open
+room from census 49. The original archive visit and its sky options remain
+separate. No recovered host links this room to a puzzle game.
+
+At GraphysX `f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25`, the inputs under
+`common/` have these SHA-256 digests.
+
+| File | SHA-256 |
+| --- | --- |
+| room.tvm | `7f929eeb285b8dce89e95cf8cf46a327ab7a02a0e730b620fa40120fa8cdc8f2` |
+| tv3dlogo_d.dds | `2bda6c0ac362a747a88475d3011016bb16934de002d8c705a7c3f16fcab656c7` |
+| tv3dlogo_n.dds | `7143b7b3846c2736e6c845e343beb8d7de8a6b225029f2b1331ca73cc4781275` |
+
+Both DDS maps match the same files in `web-prototype/public/assets/textures/common`
+and the shipped texture registry byte for byte. The diffuse map also matches
+`StockRoom/tv3dlogo_d.dds` at mirror `e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d`.
+
+`buildCommonRoom` retains the decoded 180 vertices and 250 triangles from
+`src/content/common-scenes.json`, including the handedness and DDS UV adapters.
+The TV3D measurement in `scripts/fixtures/world1-suzanne-room.json` confirms
+the local bounds. The 50 floor triangles lie at Y = 0 with edges at
+±12.5, ±7.5 and ±2.5 along X and Z. The five centers on each axis are
+−10, −5, 0, 5 and 10. Rows advance toward +Z.
+
+`src/decale-scene.ts` adds the tint, grid, lights, robot, cargo, targets
+and barriers. These are ordinary editable v2 entities. The ten layouts,
+single-crate pushes, undo, per-board local records and shortest-path hints
+are Web designs. `src/decale-puzzle.ts` searches by step count and treats
+crates as interchangeable. Hints stop after 65,000 explored states on large
+edits. The game snaps group origins to their nearest cells for play.
+The Studio uses the tagged groups from the saved scene without campaign
+record writes. Unrelated decorations have no collision role.
+
+`test/decale.test.mjs` checks floor geometry, saved definitions and minimum
+lengths. `scripts/smoke-decale.mjs` plays ten wins and checks a moved
+target and an extra decoration across export, browser restart and import.
+
 ### Voie Lactée gravity shots
 
 [Fronde](https://graphysx.specialblend.ca/?app=fronde) is a Web game
