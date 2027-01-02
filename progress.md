@@ -6195,3 +6195,7 @@ Physical touchscreen acceptance remains open.
 
 - Added three flights alongside the original orbit. Steer with arrows or a drag, hold Shift or Turbo, and line up the cross with the next ring. The game reads the saved gate positions on each Studio replay.
 - Checked the source manifest and original assets using LF blobs. Flew all three routes, lost a run, exercised pause and boost, and tested a cold Studio replay and reimport after moving the first ring to X −8. Two simultaneous touches were emulated at 320, 390 and 844 pixels. Physical phone testing remains open.
+
+## 2027-01-02 — Nestor's error messages are whole in the headset
+
+- First real headset visit with his voice and a picture: both work. An error message was cut after two lines; its plate now grows downward, up to eight lines.
