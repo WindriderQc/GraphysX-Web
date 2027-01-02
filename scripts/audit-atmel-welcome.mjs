@@ -8,6 +8,11 @@ assert.ok(archive, "Supply --archive=path/to/GraphysX");
 const read = file => readFile(path.join(archive, file));
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const sources = {
+  "Atmosphere.cpp": "b179c1ec400a3df1cd2d97c9145a1dc7fe4a44555dd4dfa9d61ea9ec8a3d8dfb",
+  "Atmosphere.h": "cef62f2a1a0ab01eb270c241e64ae4ab3039cc2235014bf0355491b2d4cb6703",
+  "Clock.cpp": "8def37a82d9ab0c6daa2e2e6e1e28b41bb78dd39b566057e912b3f385848a177",
+  "Clock.h": "2dcce3f957b43daae799efb41907cabe70887926b5f5be710ac4e1cef501d7b9",
+  "Global.cpp": "abac2e86bacfce3de0a338d786a234541b814f7d4833af590dcdd8a6d77025e4",
   "Area.cpp": "f28950e4c191ab9f1524e535c4a7721151cad9ab46e4144664d12ceb203d34ff",
   "Animation.cpp": "82d3ee7d8f699df8037ceb3a090eed3a0c758a559506b40a9b7c3819d076ca88",
   "CubXScene.cpp": "25626834a79e4d8a86f78598ec10f0f6a6c7e81aa94f445d9eae1ded45047ff0",
@@ -24,6 +29,31 @@ for (const [name, expected] of Object.entries(sources)) {
   files[name] = bytes.toString("latin1");
 }
 const area = files["Area.cpp"];
+const atmosphere = files["Atmosphere.cpp"];
+assert.match(files["Global.cpp"], /SetbLOAD_ATMOSPHERE\(true\);[\s\S]*?SetRenderAtmos\(true\);/);
+assert.match(files["Clock.h"], /#define MILLISEC_PER_DAY 86400000/);
+assert.match(files["Clock.cpp"], /fTotalTimeElapsed = 0;\s*lTimeScale = 2000;/);
+assert.match(atmosphere, /clClock->update\(TimeElapsed\);\s*lTimeOfDay = clClock->getTimeOfDay\(\);/);
+assert.match(atmosphere, /SkyBox_SetTexture\(texNightFront[\s\S]*?SkyBox_SetTexture\(texDayFront/);
+assert.match(atmosphere, /WaterHeight = 85;\s*pWaterMesh->AddFloor\(iDUDV, -2048, -2048, 2048, 2048, WaterHeight, 16, 16, true\);/);
+assert.match(atmosphere, /SetWaterReflectionBumpAnimation\(pWaterMesh,true,0.5,0.5\)/);
+const cubxMode = area.slice(area.indexOf("case CUBX_MODE:"), area.indexOf("case BALLZ_MODE:"));
+const flightMode = area.slice(area.indexOf("case FLIGHTX_MODE:"), area.indexOf("pScene->FinalizeShadows"));
+assert.match(cubxMode, /clWater->StartReflectRender\(\);[\s\S]*?clWater->StartRefractRender\(\);[\s\S]*?clAtmos->UpdateAndRender\(TimeElapsed\);\s*clWater->Render\(\);/);
+assert.match(flightMode, /clAtmos->UpdateAndRender\(TimeElapsed\);\s*\/\/clWater->Render\(\);/);
+const selectors = JSON.parse(await readFile(new URL("./fixtures/selectors-sources.json", import.meta.url)));
+const skies = selectors.assets.filter(asset => /\/sky\/(clearnight|lostvalley)\//.test(asset.url));
+assert.equal(skies.length, 12);
+for (const asset of skies) {
+  const source = selectors.sourceFiles.find(file => file.path === asset.source);
+  assert.equal(hash(await read(source.path)), source.sha256, source.path);
+  assert.equal(hash(await readFile(new URL("../public" + asset.url, import.meta.url))), asset.sha256, asset.url);
+  assert.ok(atmosphere.toLowerCase().includes(path.basename(source.path).toLowerCase()));
+}
+for (const [file, url] of [["sun.jpg", "textures/sun.jpg"], ["distortiontexture.dds", "selectors/car/distortiontexture.dds"]]) {
+  const bytes = await read("Yanik C++ BCKUP/Media/Models/" + file);
+  assert.deepEqual(await readFile(new URL("../public/assets/" + url, import.meta.url)), bytes);
+}
 const camera = JSON.parse(await readFile(new URL("../test/fixtures/revival/tv3d-camera.json", import.meta.url)));
 for (const [file, expected] of Object.entries(camera.sha256)) {
   assert.equal(hash(await read(file)), expected, file);
@@ -57,4 +87,4 @@ assert.equal(hash(compiled), preset.source.sha256);
 assert.deepEqual(await read("Archive/bckup/BallZ2015.bckup/Media/explosion1.TVP"), compiled);
 assert.deepEqual(preset.emitters.map(emitter => emitter.maxParticles), [10, 64, 8]);
 assert.ok(preset.emitters.every(emitter => !emitter.looping));
-console.log("Atmel welcome: nine source pins, seven camera pins, two native click paths, 50 plates, three one-shot emitters and 20 degrees/s per axis.");
+console.log("Atmel welcome: 14 controller pins, seven camera pins, 12 sky faces, sun, water, 50 plates, three one-shot emitters and 20 degrees/s per axis.");

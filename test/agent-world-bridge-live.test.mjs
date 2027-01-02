@@ -753,6 +753,9 @@ test("FlightX native pose is undoable and preserves authored edits while stoppin
   accepted(flightx.applyFlightxPose(w.api, true));
   assert.deepEqual(w.api.query({ ids: ["flight-plane"] })[0].position, [0, 16, 0]);
   const native = w.api.exportDocument(), model = native.entities.find(e => e.id === "flight-plane-model");
+  assert.equal(native.environment.dayNight.cycleSeconds, 43.2);
+  assert.equal(native.environment.ground.visible, false);
+  assert.equal(native.entities.some(e => e.type === "water"), false);
   const controls = doc => doc.entities.find(e => e.id === "flight-plane").behaviors;
   assert.equal(controls(native).find(b => b.id === "flight-control").speed, 10);
   assert.deepEqual(controls(native).find(b => b.id === "my-bank"), controls(authored).find(b => b.id === "my-bank"));
@@ -766,11 +769,14 @@ test("FlightX native pose is undoable and preserves authored edits while stoppin
   accepted(w.api.undo()); assert.deepEqual(canonical(w.api.exportDocument()), canonical(authored));
   accepted(w.api.redo()); assert.deepEqual(canonical(w.api.exportDocument()), canonical(native));
   accepted(flightx.applyFlightxPose(w.api, false));
+  assert.equal(w.api.exportDocument().environment.dayNight, null);
+  assert.equal(w.api.exportDocument().environment.ground.visible, true);
   assert.equal(controls(w.api.exportDocument()).find(b => b.id === "flight-control").speed, 18);
   assert.deepEqual(w.api.exportDocument().entities.find(e => e.id === "flight-plane-model").transform.rotationDegrees, [0, 0, 0]);
   assert.equal(w.api.query({ tag: "adapted-inspection-marker" }).every(e => e.visible), true);
   assert.equal(w.api.query({ ids: ["my-flight-marker"] }).length, 1);
   accepted(flightx.applyFlightxPose(w.api, true, "ballz2011"));
+  assert.equal(w.api.exportDocument().environment.dayNight, null);
   assert.equal(controls(w.api.exportDocument()).find(b => b.id === "flight-control").speed, 10);
   assert.deepEqual(w.api.exportDocument().entities.find(e => e.id === "flight-plane-model").transform.scale, [.001, .001, .001]);
   assert.deepEqual(w.api.exportDocument().entities.find(e => e.id === "flight-source-pipe").transform.scale, [.05, .05, .05]);

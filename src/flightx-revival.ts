@@ -1,4 +1,5 @@
 import source from "./content/flightx-source.json";
+import { atmelAtmosphere } from "./atmel-atmosphere";
 import type { AgentWorldCommand, AgentWorldDefinition, AgentWorldEntityDefinition, GraphysXAgentWorldApi } from "./agent-world-runtime";
 
 export const FLIGHTX_SOURCE = source;
@@ -42,12 +43,22 @@ export function buildRecoveredFlightX(): AgentWorldDefinition {
 }
 
 /** An undoable pose preset, preserving material edits, labels, extra entities and model data. */
-export function applyFlightxPose(api: GraphysXAgentWorldApi, native: boolean, revision: "atmel" | "ballz2011" = "atmel") {
+export function applyFlightxPose(api: GraphysXAgentWorldApi, native: boolean, revision: "atmel" | "ballz2011" = "atmel", phase = 0) {
   const modelScale = scale * (native && revision === "ballz2011" ? .1 : 1);
-  const plane = api.exportDocument()?.entities.find(entity => entity.id === "flight-plane");
+  const document = api.exportDocument();
+  const plane = document?.entities.find(entity => entity.id === "flight-plane");
   const control = plane?.behaviors?.find(behavior => behavior.type === "flight" && behavior.id === "flight-control");
   const speed = native ? sourceSpeed : visitSpeed;
   const changes: AgentWorldCommand[] = [];
+  const atmel = native && revision === "atmel";
+  const state = api.state();
+  const sky = state?.environment.dayNight;
+  if (state && (atmel || (sky?.day.sky === "lostvalley" && sky.night.sky === "clearnight"))) {
+    changes.push({ op: "set-environment", environment: {
+      dayNight: atmel ? atmelAtmosphere(phase, state.elapsedSeconds) : null,
+      ground: { ...state.environment.ground, visible: !atmel, grid: !atmel },
+    } });
+  }
   if (control?.type === "flight" && control.speed !== speed) {
     changes.push(
       { op: "detach-behavior", id: "flight-plane", behaviorId: "flight-control" },

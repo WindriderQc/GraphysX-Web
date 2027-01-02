@@ -89,6 +89,8 @@ try {
   assert.deepEqual(await page.evaluate(() => window.__GRAPHYSX__.exportDocument().entities.find(e => e.id === "flight-plane-model").modelMaterialOverrides),
     custom.entities.find(e => e.id === "flight-plane-model").modelMaterialOverrides);
   const native = await page.evaluate(() => window.__GRAPHYSX__.exportDocument());
+  assert.equal(native.environment.dayNight.day.sky, "lostvalley");
+  assert.equal(native.environment.dayNight.night.sky, "clearnight");
   await page.click('[data-archive-action="native-pose-2011"]'); await ready(page); await draw(page); await capture(page, "flightx-native-2011");
   assert.deepEqual(await page.evaluate(() => window.__GRAPHYSX__.exportDocument().entities.find(e => e.id === "flight-plane-model").transform.scale), [.001, .001, .001]);
   await page.evaluate(() => window.__GRAPHYSX__.undo()); await ready(page);
@@ -96,6 +98,7 @@ try {
   await page.evaluate(() => window.__GRAPHYSX__.undo()); assert.deepEqual(canonical(await page.evaluate(() => window.__GRAPHYSX__.exportDocument())), canonical(custom));
   await page.evaluate(() => window.__GRAPHYSX__.redo()); assert.deepEqual(canonical(await page.evaluate(() => window.__GRAPHYSX__.exportDocument())), canonical(native));
   await page.click('[data-archive-action="flight-pose"]');
+  assert.equal(await page.evaluate(() => window.__GRAPHYSX_HOST__.dayNightState), null);
   await page.evaluate(() => window.__GRAPHYSX__.pause(true)); const before = await position(page);
   const authoredBefore = await page.evaluate(() => JSON.stringify(window.__GRAPHYSX__.exportDocument()));
   await page.locator("canvas").first().click({ position: { x: 850, y: 500 } });
@@ -146,6 +149,7 @@ try {
   assert.equal(exported.entities.find(e => e.id === "flight-plane-model").label, "My FlightX variant");
   assert.ok(exported.entities.find(e => e.id === "flight-plane").tags.includes("flightx-tv3d-axes"));
   assert.equal(exported.entities.find(e => e.id === "flight-plane").behaviors.find(b => b.id === "flight-control").speed, 10);
+  assert.equal(exported.environment.dayNight.cycleSeconds, 43.2);
   await page.click(".gx-ed-exit"); await page.locator(".gx-welcome--center").waitFor();
   assert.equal(await page.locator(".gx-archive-workbench").count(), 0);
   await page.goto(new URL("?host=editor&paused=1&localScene=FlightX%20native%20variant", base).href);

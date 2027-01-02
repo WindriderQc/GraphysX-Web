@@ -7,6 +7,8 @@
 .gx-atmel-notes button { width: 100%; min-height: 44px; margin-bottom: 12px; }
 .gx-atmel-actions:has(button:not([hidden])) { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; margin-bottom: 12px; }
 .gx-atmel .gx-atmel-actions button { min-height: 44px; font-size: 13px; }
+.gx-atmel-sky:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 6px; margin-bottom: 12px; }
+.gx-atmel .gx-atmel-sky button { min-height: 44px; font-size: 13px; }
 .gx-atmel-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 18px; position: sticky; top: -16px; z-index: 2; padding: 6px 0; background: #12303b; }
 .gx-atmel-views button { min-height: 44px; padding: 8px; font-size: 11px; }
 .gx-atmel-views button[aria-pressed="true"] { color: #102a2e; background: var(--cubz-accent); border-color: var(--cubz-accent); }

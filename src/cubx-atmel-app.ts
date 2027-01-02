@@ -1,6 +1,7 @@
 import { Raycaster, Vector2, Vector3 } from "three";
 import type { PlatformHost } from "./platform-host";
 import type { AgentWorldCommand } from "./agent-world-runtime";
+import { atmelAtmosphere } from "./atmel-atmosphere";
 import { ATMEL_IDLE_SECONDS, atmelIdleCamera, ATMEL_CLOCKS, ATMEL_MACHINE, atmelClock, atmelSequence, atmelState, atmelStudioPose, buildCubxAtmel, loadCubxAtmelSource, resetAtmel, atmelAutomatic, atmelPanelCommands, atmelExplosionCommands, ATMEL_EXPLOSION, type AtmelClockId } from "./cubx-atmel-scene";
 import "./cubz-menu.css";
 import "./cubx-atmel.css";
@@ -46,6 +47,11 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
       <div class="gx-atmel-actions">
         <button type="button" data-atmel-system hidden>Déclencher l’explosion · SYSTEM</button>
         <button type="button" data-atmel-flight hidden>Soleil · FlightX ↗</button>
+      </div>
+      <div class="gx-atmel-sky" data-atmel-sky hidden>
+        <button type="button" data-atmel-phase="0">Minuit</button>
+        <button type="button" data-atmel-phase="0.5">Midi</button>
+        <button type="button" data-atmel-cycle>Cycle · 43,2 s</button>
       </div>
       <fieldset class="gx-cubz-choices"><legend>Quel cube veux-tu ouvrir ?</legend><div>${Array.from({ length: 8 }, (_, i) => `<button type="button" data-atmel-choice="${i + 1}" aria-label="Ouvrir le cube ${i + 1}" aria-pressed="false"><small>CUBE</small><b>0${i + 1}</b></button>`).join("")}</div></fieldset>
       <div class="gx-cubz-status"><span data-atmel-status role="status"></span><div class="gx-cubz-progress" aria-hidden="true"><i></i></div></div>
@@ -115,6 +121,11 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
     system.hidden = view !== "overview" || unavailable;
     system.disabled = current.phase !== "idle";
     find("[data-atmel-flight]").hidden = system.hidden;
+    const sky = find("[data-atmel-sky]");
+    sky.hidden = system.hidden || !snapshot.environment?.dayNight || current.phase !== "idle" || playingEffect;
+    const cycle = find("[data-atmel-cycle]");
+    const cycleLabel = paused ? "Cycle · 43,2 s" : "Figer le ciel";
+    if (cycle.textContent !== cycleLabel) cycle.textContent = cycleLabel;
     const action = playingEffect ? "Rejouer l’explosion · SYSTEM" : "Déclencher l’explosion · SYSTEM";
     if (system.textContent !== action) system.textContent = action;
     find("[data-atmel-inside]").hidden = current.phase !== "opened" || view === "panel" || view === "notes";
@@ -159,7 +170,9 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
       { op: "update", id: "atmel-notes", patch: { visible: next !== "panel" } },
     ])) {
       if (playingEffect) { playingEffect = false; api.pause(true); }
-      view = next; refresh(); frame();
+      view = next;
+      if (state().phase === "idle") api.pause(next !== "overview" || reduced.matches);
+      refresh(); frame();
       if (next === "panel") find("[data-atmel-clock-panel]").scrollIntoView({ block: "nearest" });
       if (next === "notes") find("[data-atmel-add-note]").scrollIntoView({ block: "nearest" });
     }
@@ -216,9 +229,26 @@ export async function mountCubxAtmel(root: HTMLElement, host: PlatformHost, onEx
   surface.querySelectorAll<HTMLInputElement>("[data-atmel-time]").forEach(input => input.addEventListener("change", () => { observe(); if (input.validity.valid && input.value && state().phase !== "unavailable") apply(atmelPanelCommands(data, snapshot, { clock: input.dataset.atmelTime as AtmelClockId, value: input.value })); }));
   find("[data-atmel-panel]").addEventListener("click", () => setView("panel"));
   find("[data-atmel-system]").addEventListener("click", explode);
+  for (const button of surface.querySelectorAll<HTMLButtonElement>("[data-atmel-phase]")) {
+    button.addEventListener("click", () => {
+      const clock = api.state();
+      observe(clock);
+      if (!clock || state(clock).phase !== "idle" || playingEffect) return;
+      const dayNight = atmelAtmosphere(Number(button.dataset.atmelPhase), clock.elapsedSeconds);
+      if (apply([{ op: "set-environment", environment: { dayNight } }])) api.pause(true);
+      refresh();
+    });
+  }
+  find("[data-atmel-cycle]").addEventListener("click", () => {
+    if (state().phase === "idle" && !playingEffect) api.pause(!api.state()?.paused);
+    refresh();
+  });
   const fly = (): void => {
     observe();
-    if (state().phase !== "unavailable") location.assign(route("flightx", "source") + "&pilot=atmel");
+    if (state().phase !== "unavailable") {
+      const phase = host.dayNightState?.phase ?? 0;
+      location.assign(route("flightx", "source") + "&pilot=atmel&atmelPhase=" + phase);
+    }
   };
   find("[data-atmel-flight]").addEventListener("click", fly);
   find("[data-atmel-add-note]").addEventListener("click", addNote);

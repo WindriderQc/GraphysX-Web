@@ -284,9 +284,9 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
       if (previousTabIndex === null) viewport.removeAttribute("tabindex");
       else viewport.setAttribute("tabindex", previousTabIndex);
     });
-    const flyAtmel = (): void => {
+    const flyAtmel = (phase: number): void => {
       clear();
-      const result = applyFlightxPose(host.api, true);
+      const result = applyFlightxPose(host.api, true, "atmel", phase);
       if (!result.ok) { note.textContent = result.error ?? "Impossible d’ouvrir le vol Atmel."; return; }
       panel.open = false;
       summary.textContent = "FlightX · W/S · Flèches · R · Commandes";
@@ -301,8 +301,11 @@ export function mountArchiveWorkbench(container: HTMLElement, host: PlatformHost
       setFollow("atmel");
       host.api.pause(false);
     };
-    button("Piloter · Atmel", flyAtmel, "atmel-flight");
-    if (initialView === "atmel") startView = flyAtmel;
+    button("Piloter · Atmel", () => flyAtmel(0), "atmel-flight");
+    if (initialView === "atmel") startView = () => {
+      const phase = Number(new URLSearchParams(location.search).get("atmelPhase"));
+      flyAtmel(Number.isFinite(phase) && phase >= 0 && phase <= 1 ? phase : 0);
+    };
     const position = new Vector3(), behind = new Vector3(), ahead = new Vector3();
     cleanups.push(host.subscribeFrame(() => {
       if (!following) return;

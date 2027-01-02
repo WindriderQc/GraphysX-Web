@@ -158,6 +158,20 @@ test("waiting rotates the complete closed machine and aligns from its actual pos
   assert.equal(atmelState(aligned, 1.7 + .45).phase, "rotating");
 });
 
+test("the Atmel welcome carries its two source skies and water into Studio at the current time", () => {
+  const scene = buildCubxAtmel(data);
+  const sky = scene.environment.dayNight;
+  assert.deepEqual([sky.cycleSeconds, sky.phaseOffset, sky.day.sky, sky.night.sky], [43.2, 0, "lostvalley", "clearnight"]);
+  const water = scene.entities.find(entity => entity.id === "atmel-water");
+  assert.equal(water.parentId, "atmel-main");
+  assert.deepEqual(water.transform.position, [0, 85 * .03, 0]);
+  assert.deepEqual([water.water.profile, water.water.size, water.water.rippleScale, water.water.flowSpeed], ["tv3d-selector", 4096 * .03, 16, .5]);
+  const pose = atmelStudioPose(scene, 54);
+  assert.equal(pose.environment.dayNight.phaseOffset, .25);
+  assert.equal(sky.phaseOffset, 0);
+  assert.deepEqual(pose.entities.find(entity => entity.id === water.id), water);
+});
+
 test("the Atmel welcome keeps all fifty plates and the three compiled emitters at source scale", () => {
   const scene = buildCubxAtmel(data);
   const ids = new Set(["atmel-main", "atmel-sun", "atmel-notes", "atmel-explosion"]);
