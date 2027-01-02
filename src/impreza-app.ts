@@ -1,6 +1,6 @@
 import { Vector3 } from "three";
 import type { PlatformHost } from "./platform-host";
-import { buildImprezaWorld, IMPREZA_PLAYER } from "./impreza-scene";
+import { buildImprezaWorld, IMPREZA_PLAYER, IMPREZA_PRESENTATION_LIFT } from "./impreza-scene";
 import { loadImprezaSource, type ImprezaWorldId } from "./impreza-source";
 import { buildMotorPark, isPark, parkId, vehicleFor, vehicles, type ParkWorld } from "./motor-park";
 import { garageRecords } from "./garage-records";
@@ -36,6 +36,9 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
   let vehicle = vehicleFor(params.get("vehicle"));
   let mode: "inspect" | "drive" = "inspect", disposed = false, ready = false, pendingDrive = false, notice = "", modelReady = 0, modelTotal = 0;
   let sourceDrop = false, lastUi = "";
+  const carScene = () => world === "atmel" || world === "racinx";
+  let chase = false;
+  let previousLens: { fov: number; near: number; far: number } | undefined;
   const held = new Map<string, string>(), controls = { thrust: 0, turn: 0, brake: 0 };
   const compact = matchMedia("(max-width: 740px)"), position = new Vector3(), look = new Vector3(), desired = new Vector3(), direction = new Vector3();
   surface.innerHTML = `
@@ -87,7 +90,20 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
       <p class="gx-impreza-help">Glisse pour regarder · molette pour zoomer</p>
     </section>
     <div class="gx-duel-board" hidden><span data-duel-you></span><span data-duel-rival></span></div>
-    <section class="gx-impreza-dashboard" aria-label="Conduite" hidden><div><small data-park-name>IMPREZA STi</small><b><span data-impreza-speed>0</span> <em>km/h</em></b><span data-impreza-contact>4 roues au sol</span></div><p>↑ / Z / W : accélérer · ↓ / S : reculer<br>← / Q / A et → / D : tourner · Ctrl droit / Espace : frein<br>R : départ · P / Échap : pause</p><div class="gx-impreza-drive-actions"><button type="button" data-impreza-pause>Pause</button><button type="button" data-impreza-reset aria-label="Revenir au départ">Au départ</button><button type="button" data-impreza-inspect>Regarder le modèle</button></div><p role="status" data-impreza-drive-status></p></section>
+    <section class="gx-impreza-dashboard" aria-label="Conduite" hidden>
+      <div><small data-park-name>IMPREZA STi</small><b><span data-impreza-speed>0</span> <em>km/h</em></b><span data-impreza-contact>4 roues au sol</span></div>
+      <p>↑ / Z / W : accélérer · ↓ / S : reculer<br>← / Q / A et → / D : tourner · Ctrl droit / Espace : frein<br>
+        <span data-impreza-keys></span></p>
+      <div class="gx-impreza-drive-actions">
+        <button type="button" data-impreza-pause>Pause</button>
+        <button type="button" data-impreza-reset aria-label="Revenir au départ">Au départ</button>
+        <button type="button" data-impreza-upright>Redresser</button>
+        <button type="button" data-impreza-origin>Origine</button>
+        <button type="button" data-impreza-chase aria-pressed="false">Caméra C++</button>
+        <button type="button" data-impreza-inspect>Regarder le modèle</button>
+      </div>
+      <p role="status" data-impreza-drive-status></p>
+    </section>
     <div class="gx-impreza-touch" aria-label="Commandes tactiles" hidden><div><button type="button" data-impreza-input="left" aria-label="Tourner à gauche">←</button><button type="button" data-impreza-input="right" aria-label="Tourner à droite">→</button></div><div><button type="button" data-impreza-input="brake">Frein</button><button type="button" data-impreza-input="reverse" aria-label="Reculer">↓</button><button type="button" data-impreza-input="forward" aria-label="Accélérer">↑</button></div></div>`;
   const find = <T extends HTMLElement = HTMLElement>(selector: string): T => surface.querySelector<T>(selector)!;
   const picker = find<HTMLSelectElement>("[data-park-vehicle]");
@@ -123,16 +139,42 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
     }
     host.frameView(compact.matches ? [x + 6, y + 4.2, z + 8] : [x + 7, y + 3.6, z + 8], compact.matches ? [x, y - 1.9, z] : [x - 1.5, y + .5, z], 0);
   };
-  const inspect = () => { release(); mode = "inspect"; api.pause(true); host.setOrbitEnabled(previousControls); frame(); refresh(); };
+  const setChase = (enabled: boolean) => {
+    const camera = host.camera;
+    if (enabled && !previousLens) {
+      previousLens = { fov: camera.fov, near: camera.near, far: camera.far };
+      Object.assign(camera, { fov: 45, near: .1, far: 1000 });
+    } else if (!enabled && previousLens) {
+      Object.assign(camera, previousLens);
+      previousLens = undefined;
+    } else return;
+    camera.updateProjectionMatrix();
+    position.copy(camera.position);
+    look.copy(host.orbitTarget);
+  };
+  const inspect = () => { release(); setChase(false); mode = "inspect"; api.pause(true); host.setOrbitEnabled(previousControls); frame(); refresh(); };
+  const recover = (origin: boolean) => {
+    if (!ready || foreign || !carScene() || mode !== "drive") return;
+    const car = player();
+    if (!car) return;
+    const [x, y, z] = car.position;
+    release();
+    if (!host.world.resetVehiclePose(IMPREZA_PLAYER, origin ? [0, 5 + IMPREZA_PRESENTATION_LIFT, 0] : [x, y + .2, z])) return;
+    notice = origin ? "Retour à l’origine C++ · chute depuis la hauteur native 5. R pour repartir." : "Voiture redressée sur place.";
+    refresh();
+  };
   const startDrive = () => {
     if (!ready) return;
     if (finished) { rebuild(world, false, true); return; }
     release(); mode = "drive"; notice = sourceDrop ? "Chute historique : l’impact peut retourner la voiture. Reviens au départ pour repartir." : ""; api.pause(false); host.setOrbitEnabled(false);
+    setChase(chase && carScene());
     position.copy(host.camera.position); look.copy(host.orbitTarget); refresh();
   };
   const rebuild = (nextWorld: ImprezaWorldId | ParkWorld | "oval" = world, drop = false, drive = false) => {
     if (foreign) { refresh(); return; }
     link.reset();
+    setChase(false);
+    if (world !== nextWorld) chase = false;
     release(); world = nextWorld; finished = false; sourceDrop = drop; mode = "inspect"; ready = false; modelReady = 0; pendingDrive = drive; notice = "";
     duel = duel && (isPark(world) || world === "oval");
     rally = (rally || duel) && isPark(world);
@@ -159,7 +201,7 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
     if (disposed) return;
     const car = player(), paused = clock().paused;
     const changedWorld = foreign || clock().worldId !== worldId();
-    if (changedWorld) { held.clear(); Object.assign(controls, { thrust: 0, turn: 0, brake: 0 }); ready = false; pendingDrive = false; mode = "inspect"; host.setOrbitEnabled(previousControls); notice = "La scène a changé. Continue dans le Studio pour la conserver."; }
+    if (changedWorld) { setChase(false); held.clear(); Object.assign(controls, { thrust: 0, turn: 0, brake: 0 }); ready = false; pendingDrive = false; mode = "inspect"; host.setOrbitEnabled(previousControls); notice = "La scène a changé. Continue dans le Studio pour la conserver."; }
     if (!ready && !changedWorld) {
       const models = api.query({ type: "model" }); modelReady = models.filter(e => e.asset?.status === "ready").length;
       const failed = models.some(e => e.asset?.status === "error");
@@ -186,7 +228,7 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
         best = records.read(recordKey());
       }
     }
-    const ui = JSON.stringify([world, vehicle, rally, duel, mode, ready, paused, notice, modelReady, finished]);
+    const ui = JSON.stringify([world, vehicle, rally, duel, mode, ready, paused, notice, modelReady, finished, chase]);
     if (ui !== lastUi) {
       lastUi = ui; surface.dataset.mode = mode; surface.dataset.ready = String(ready);
       surface.querySelectorAll<HTMLButtonElement>("[data-impreza-world]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.imprezaWorld === world)));
@@ -195,6 +237,11 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
       find<HTMLButtonElement>("[data-impreza-drop]").disabled = !ready || isPark(world) || world === "oval";
       find("[data-impreza-drop]").hidden = isPark(world) || world === "oval";
       find<HTMLButtonElement>("[data-impreza-pause]").disabled = finished;
+      for (const key of ["upright", "origin", "chase"]) find(`[data-impreza-${key}]`).hidden = !carScene();
+      find("[data-impreza-chase]").setAttribute("aria-pressed", String(chase));
+      find("[data-impreza-keys]").textContent = carScene()
+        ? "P : redresser · O : origine · C : caméra C++ · R : départ · Échap : pause"
+        : "R : départ · P / Échap : pause";
       const carx = world === "atmel" && params.get("launch") === "carx";
       find("[data-carx-launch]").hidden = !carx;
       find(".gx-racinx-link").hidden = world !== "racinx" || !ready || changedWorld;
@@ -245,6 +292,15 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
   const pause = () => { if (finished) return; release(); api.pause(!clock().paused); refresh(); };
   find("[data-impreza-drive]").addEventListener("click", startDrive);
   find("[data-impreza-pause]").addEventListener("click", pause);
+  find("[data-impreza-upright]").onclick = () => recover(false);
+  find("[data-impreza-origin]").onclick = () => recover(true);
+  const toggleChase = () => {
+    if (!ready || foreign || !carScene() || mode !== "drive") return;
+    chase = !chase;
+    setChase(chase);
+    refresh();
+  };
+  find("[data-impreza-chase]").onclick = toggleChase;
   find("[data-impreza-inspect]").addEventListener("click", inspect);
   find("[data-impreza-frame]").addEventListener("click", frame);
   find("[data-impreza-reset]").addEventListener("click", () => rebuild(world, false, true));
@@ -279,7 +335,12 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
     if (event.code === "Space" && event.target instanceof HTMLButtonElement) return;
     const action = keyAction(event.code);
     if (action) { event.preventDefault(); if (!clock().paused) { held.set(`key:${event.code}`, action); send(); } }
-    if (!event.repeat && ["KeyP", "Escape"].includes(event.code)) { event.preventDefault(); pause(); }
+    if (!event.repeat && carScene() && ["KeyP", "KeyO", "KeyC"].includes(event.code)) {
+      event.preventDefault();
+      if (event.code === "KeyC") toggleChase();
+      else recover(event.code === "KeyO");
+    }
+    if (!event.repeat && (event.code === "Escape" || (!carScene() && event.code === "KeyP"))) { event.preventDefault(); pause(); }
     if (!event.repeat && event.code === "KeyR") { event.preventDefault(); rebuild(world, false, true); }
   };
   const keyUp = (event: KeyboardEvent) => { if (held.delete(`key:${event.code}`)) { event.preventDefault(); send(); } };
@@ -307,7 +368,12 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
       const [x, y, z] = car.position;
       if ((Math.max(Math.abs(x),Math.abs(z)) > (world === "ramps" ? 820 : 253) || y < -30) && !clock().paused) { release(); api.pause(true); notice = "Bord du terrain retrouvé. Reviens au départ pour continuer."; }
       const object = host.world.getEntityObject(IMPREZA_PLAYER);
-      if (object) {
+      if (object && chase && carScene()) {
+        // TV3D's mesh-relative (0, 5, -15) faces +Z after the Web reflection.
+        position.set(0, 5, 15).applyQuaternion(object.quaternion).add(object.position);
+        look.copy(object.position);
+        host.frameView(position.toArray(), look.toArray(), 0);
+      } else if (object) {
         direction.set(0, 0, 1).applyQuaternion(object.quaternion); direction.y = 0; direction.normalize();
         desired.set(x + direction.x * (compact.matches ? 10 : 11), y + (compact.matches ? 6.5 : 4.8), z + direction.z * (compact.matches ? 10 : 11));
         const blend = 1 - Math.exp(-5 * Math.min(delta, .05)); position.lerp(desired, blend);
@@ -342,7 +408,7 @@ export async function mountImpreza(root: HTMLElement, host: PlatformHost, onExit
     },
     dispose: () => {
       if (disposed) return;
-      release(); disposed = true; link.dispose(); watchWorld(); unsubscribe(); window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); window.removeEventListener("blur", loseFocus); document.removeEventListener("visibilitychange", visibility); compact.removeEventListener("change", resize);
+      release(); setChase(false); disposed = true; link.dispose(); watchWorld(); unsubscribe(); window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); window.removeEventListener("blur", loseFocus); document.removeEventListener("visibilitychange", visibility); compact.removeEventListener("change", resize);
       host.setOrbitEnabled(previousControls); document.title = previousTitle; document.documentElement.lang = previousLanguage; surface.remove();
       document.body.classList.toggle("gx-impreza-active", previousBodyClass);
     },

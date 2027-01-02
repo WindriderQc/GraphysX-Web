@@ -28,3 +28,9 @@ body.gx-impreza-active .gx-display-settings{display:none!important}
 .gx-racinx-link output{display:block;white-space:pre;font:12px/1.6 monospace;color:var(--accent);overflow:auto}
 .gx-racinx-link output:empty{display:none}
 .gx-impreza [data-carx-launch]{font-size:14px;color:var(--accent)}
+.gx-impreza-drive-actions button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.gx-impreza-drive-actions button[hidden]{display:none}
+@media(max-width:740px){
+  .gx-impreza-drive-actions:has([data-impreza-upright]:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gx-impreza-drive-actions button{white-space:normal}
+}

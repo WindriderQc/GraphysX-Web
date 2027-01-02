@@ -144,6 +144,40 @@ try {
   await page.evaluate(() => window.__GRAPHYSX__.step(5));
   assert.ok((await read(page)).player.every(Number.isFinite)); assert.ok((await read(page)).player[1] > -2 && (await read(page)).player[1] < 5, "The historic drop collides with the terrain; a 50m impact is allowed to roll the car");
   assert.ok(await wheelAlignment(page) < 1e-8, "Wheels remain attached through the source-height impact");
+  phase = "car-scene-recovery";
+  const pose = () => page.evaluate(() => {
+    const host = window.__GRAPHYSX_HOST__, api = window.__GRAPHYSX__;
+    const chassis = host.world.getEntityObject("impreza-player");
+    const offset = chassis.position.clone().set(0, 5, 15).applyQuaternion(chassis.quaternion).add(chassis.position);
+    return { eyeError: host.camera.position.distanceTo(offset), aimError: host.orbitTarget.distanceTo(chassis.position),
+      lens: [host.camera.fov, host.camera.near, host.camera.far], revision: api.state().revision,
+      pos: chassis.position.toArray(), rotation: chassis.quaternion.toArray(),
+      start: api.exportDocument().entities.find(e => e.id === "impreza-player").transform };
+  });
+  const before = await pose();
+  await page.keyboard.press("c");
+  await draw(page);
+  const chase = await pose();
+  assert.deepEqual(chase.lens, [45, .1, 1000]);
+  assert.ok(chase.eyeError < 1e-6 && chase.aimError < 1e-6);
+  await page.keyboard.press("p");
+  await draw(page);
+  const upright = await pose();
+  assert.deepEqual(upright.rotation, [0, 0, 0, 1]);
+  assert.deepEqual(upright.pos.map(n => +n.toFixed(3)), [before.pos[0], before.pos[1] + .2, before.pos[2]].map(n => +n.toFixed(3)));
+  assert.equal(upright.revision, before.revision);
+  assert.ok(await wheelAlignment(page) < 1e-8);
+  await capture(page, "impreza-chase");
+  await page.keyboard.press("o");
+  await draw(page);
+  const origin = await pose();
+  assert.deepEqual(origin.pos, [0, 405, 0]);
+  assert.deepEqual(origin.start, before.start);
+  assert.equal(origin.revision, before.revision);
+  assert.ok(origin.eyeError < 1e-6 && origin.aimError < 1e-6);
+  await page.keyboard.press("c");
+  assert.deepEqual((await pose()).lens, before.lens);
+  await capture(page, "impreza-origin");
   console.log("PASS Impreza: source generations, all rings/height samples, hidden native water and source-height impact.");
   await page.click("[data-impreza-reset]"); await ready(page);
   const authoredEdits = await page.evaluate(() => {
@@ -237,7 +271,13 @@ try {
     assert.deepEqual((await read(page)).controls, { thrust: 0, turn: 0, brake: 0 });
     assert.ok((await read(page)).player[2] < -2);
     assert.ok(await wheelAlignment(page) < 1e-8); await page.waitForTimeout(600); await capture(page, `impreza-touch-${width}`);
+    await page.locator("[data-impreza-upright]").tap();
+    await page.locator("[data-impreza-chase]").tap();
+    await draw(page);
+    assert.equal(await page.evaluate(() => window.__GRAPHYSX_HOST__.camera.fov), 45);
+    await capture(page, `impreza-chase-${width}`);
     await page.locator("[data-impreza-inspect]").tap();
+    assert.notEqual(await page.evaluate(() => window.__GRAPHYSX_HOST__.camera.fov), 45);
     await page.locator('[data-impreza-world="racinx"]').scrollIntoViewIfNeeded(); await page.locator('[data-impreza-world="racinx"]').tap(); await ready(page);
     assert.equal((await read(page)).sourceRings, 100);
     await page.locator("[data-impreza-studio]").tap(); await enterCompleteStudio(page); await page.locator(".gx-ed-toolbar").waitFor();
