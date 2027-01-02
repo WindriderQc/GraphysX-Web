@@ -5,6 +5,17 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## FlightX · 2 janvier 2027
+
+[Piloter · Atmel](https://graphysx.specialblend.ca/?app=flightx&view=source&pilot=atmel)
+ouvre le vol en poursuite depuis le Studio ou le soleil de CubX. Les deux
+poses C++ utilisent 10 unités/s pour W et S, calculées à partir de la
+commande d’origine, du temps en millisecondes et de l’échelle 1/100.
+La visite guidée reste à 18 unités/s. Sur écran tactile, ↓ et Espace
+ensemble accentuent le piqué. Le Studio conserve le réglage au rechargement.
+La [fiche FlightX](FLIGHTX_REVIVAL.md) détaille le calcul et la limite
+du relevé direct de déplacement sous Direct3D 9.
+
 ## Atmel et RacinX · 2 janvier 2027
 
 Sur les deux terrains de l’Impreza, P redresse la voiture sur place

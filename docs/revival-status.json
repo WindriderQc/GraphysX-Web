@@ -291,14 +291,20 @@
         "Atmel CAR_MODE confirms Right Control for the rear handbrake. The FlightX workbench matches the archived TV3D degree-mode quaternions at one and sixty steps.",
         "Atmel and RacinX restore the P and O chassis resets. C enables the optional mesh-relative chase view with the source frustum. The speed 1000 follow uses the FlightX measurement. The car-specific probe stopped at Direct3D depth initialization.",
         "Atmel Area.cpp maps pSoleil to FLIGHTX_MODE. The Studio follows the plane at the recorded offset with direct tracking confirmed against TV3D. See src/content/flightx-source.json and scripts/smoke-cubx-atmel.mjs.",
+        "Atmel, RacinX and BallZ 2011 issue the same W/S MoveRelative calls. Both C++ poses and the Atmel launch use the derived 10 Studio units/s. The guided visit retains 18. The Studio exposes Atmel takeoff and the Down plus Space dive on touch.",
         "Atmel TOOLS opens CarX and the Launch callback selects CAR_MODE. The RacinX garage exposes the console's eight-byte message and the separate 64-byte TV3D chassis matrix through a browser-local exchange. Both RacinX managers comment out their socket calls. Ten Vehicule.cpp implementations use the Impreza and leave InitSound empty. See docs/IMPREZA_REVIVAL.md and scripts/smoke-impreza.mjs.",
         "The x86 TV3D camera probe confirms progressive speed 2 until the sky icon bounds, the accumulated CubXSolution heading and immediate Atmel FlightX tracking at speed 1000. The fixed BallZ 2011 heading and the Atmel idle view repeat unchanged at both measured rates."
       ],
       "remaining": [
-        "Newton tire and solver response, glass materials, and pixel-level TV3D water shader equivalence."
+        "Newton tire and solver response, glass materials, and pixel-level TV3D water shader equivalence.",
+        "Direct FlightX mesh displacement at both scales. The x86 probe stopped at Direct3D depth initialization."
       ],
       "verification": [
         "test/archive-selectors.test.mjs",
+        "test/flightx-source.test.mjs",
+        "test/agent-world-bridge-live.test.mjs",
+        "scripts/smoke-flightx.mjs",
+        "scripts/smoke-cubx-atmel.mjs",
         "test/live-steering.test.mjs",
         "scripts/smoke-impreza.mjs",
         "scripts/smoke-archive-selectors.mjs",
@@ -846,7 +852,7 @@
       "id": "vehicles-flight",
       "state": "partial",
       "evidence": "docs/IMPREZA_REVIVAL.md",
-      "next": "Piste Ovale retains the MGR4 gallery model and now supports timed TVM Impreza laps. FlightX restores the Web prototype’s 14 Pipe Loop gates with adapted level turns. See scripts/smoke-archive-courses.mjs. Two Web air races over the garage DBO and RecTrack5 use the recovered FlightX biplane with 10 and 13 ordered gates. See scripts/smoke-flightx-landscapes.mjs. The garage restores the two terrain.dbo frames, a separate terrainbase OBJ and four drivable vehicle assemblies. FreeCar matches all 661 Primera faces. See src/content/motor-park.json and scripts/smoke-motor-park.mjs. Two Web time trials add a ramp jump and a valley loop with eight vehicle-specific records and cold Studio replay in scripts/smoke-motor-rally.mjs. The oval, ramps and valley also support Web duels with a live second rig, independent standings and Studio replay in scripts/smoke-garage-duel.mjs. Native audio/network, solver/tire semantics, orphan-car bindings and historical FlightX layouts remain open."
+      "next": "FlightX source poses and the Atmel launch use 10 Studio units/s from the archived W/S calls. See docs/FLIGHTX_REVIVAL.md. Piste Ovale retains the MGR4 gallery model and now supports timed TVM Impreza laps. FlightX restores the Web prototype’s 14 Pipe Loop gates with adapted level turns. See scripts/smoke-archive-courses.mjs. Two Web air races over the garage DBO and RecTrack5 use the recovered FlightX biplane with 10 and 13 ordered gates. See scripts/smoke-flightx-landscapes.mjs. The garage restores the two terrain.dbo frames, a separate terrainbase OBJ and four drivable vehicle assemblies. FreeCar matches all 661 Primera faces. See src/content/motor-park.json and scripts/smoke-motor-park.mjs. Two Web time trials add a ramp jump and a valley loop with eight vehicle-specific records and cold Studio replay in scripts/smoke-motor-rally.mjs. The oval, ramps and valley also support Web duels with a live second rig, independent standings and Studio replay in scripts/smoke-garage-duel.mjs. Native audio/network, solver/tire semantics, orphan-car bindings and historical FlightX layouts and direct TV3D mesh displacement remain open."
     },
     {
       "id": "device-integration",

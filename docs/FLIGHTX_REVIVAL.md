@@ -7,11 +7,12 @@ ordinary Studio, with keyboard/touch controls, Save, Export, undo and the shared
 
 ## Atmel flight
 
-Click the sun or **Soleil · FlightX** in the complete CubX welcome or open
+Click **Piloter · Atmel** in the source workbench, click the sun or **Soleil · FlightX** in the complete CubX welcome, or open
 `?app=flightx&view=source&pilot=atmel`. This starts the original plane and pipe
 in Studio with the inspection rings hidden. **Poursuite Atmel** toggles the
 chase camera. **Vue de visite** frees the camera for editing. W/S, arrows,
-Space and R use the existing source pilot controls.
+Space and R use the existing source pilot controls. On touch, hold **↓** and
+**Espace · piqué** together for the stronger downward pitch.
 
 Atmel `Area.cpp` lines 162–174 and 249–254 link `pSoleil` to `FLIGHTX_MODE`.
 The SDK's `CTVCamera.h` identifies the end position and aim as mesh-relative.
@@ -77,7 +78,14 @@ The SDK declares `MoveRelative(float fForward, float fUp, float fRight)`. The fi
 port incorrectly inferred X/Y/Z arguments. Source TVM VTAIL geometry occupies negative Z,
 behind the fuselage, so model-forward positive Z becomes **−Z** after reflection.
 The Web binding follows that evidence and retains native model yaw. The native matrix and clock probes below establish the rotation channels.
-The translation speed of 18 Web units/s remains an adaptation.
+Atmel, RacinX and BallZ 2011 all call `MoveRelative(±1 * ElapsedTime, 0, 0)`
+on W/S in FlightXScene.cpp:107–110. The importer checks those calls in all
+three files. Atmel passes milliseconds, so at 1/100 scale the source poses
+and the Atmel launch use **10 Studio units/s** (1 × 1000 × 0.01). The 2011
+mesh scale changes the model size. Both poses use the same world distance.
+The guided visit uses 18 units/s. Applying a pose changes the speed in the
+same undoable transaction as the transforms and guide visibility. Existing
+saved scenes retain their authored speed until a pose is applied.
 
 ### Native rotation witness
 
@@ -102,8 +110,10 @@ Local X then Z reproduces both results within 0.00001 per component.
 Left, Up and W take precedence over Right, Down and S respectively.
 New source visits persist the explicit rates and `flightx-tv3d-axes`.
 Old scenes retain their rotation order and defaults. The four Web
-courses keep their own inputs and rates. Mesh movement and an actual
-recording of a native flight remain unmeasured.
+courses keep their own inputs and rates. The January 2027 x86 mesh probe
+stopped at Direct3D 9 depth initialization. The distance is derived from
+the C++ calls and the measured clock. Direct native mesh travel, including
+the effect of model scale, still needs a device measurement.
 
 Shared `flight.forwardAxis` accepts `"x"` or `"-z"`; omitted values preserve existing +X
 worlds. Runtime and storage share validation. W/S moves forward/back; arrows operate
@@ -114,7 +124,7 @@ C++ `SetMatrix(identity)` reset in the Web scene's lifted coordinates.
 
 ## Boundaries and qualification
 
-Camera, speed/rates, ground, visit markers and PBR are adapters. Recovered MGR4 colors
+The ground, visit markers, compact framing and PBR are Web adaptations. Recovered MGR4 colors
 and alpha do not certify historical appearance: the C++ scene overrides them with
 `StdMat`. Native collision response, aerodynamics, SDK timing and authored race/lap
 layouts remain unverified. The four intended flight forms are playable as explicitly
@@ -123,7 +133,7 @@ The older prototype 14-gate recovery route is not presented as an original layou
 
 ```powershell
 node scripts/vendor-flightx.mjs --archive=C:/Users/Yanik/codes/GraphysX --check
-node --test test/flightx-source.test.mjs
+node --test test/flightx-source.test.mjs test/agent-world-bridge-live.test.mjs
 npm run verify -- --checks=flightx,archive-worlds,editor,roundtrip,startup --wait
 ```
 
