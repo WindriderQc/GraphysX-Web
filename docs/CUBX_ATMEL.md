@@ -60,6 +60,8 @@ Dans **Le panneau Atmel**, clique sur un horaire dans la scène ou sur
 de validation referme le réglage et revient à la vue du panneau.
 Le réglage isole l’horaire actif et renforce le bleu des flèches sur
 le ciel nocturne. Les autres éléments retrouvent leur visibilité ensuite.
+Les 18 sommets de `Fleche.TVM` ont des normales nulles. Le moteur
+recalcule les normales à partir des faces pour les flèches de l’horloge.
 Les mêmes commandes sont accessibles au clavier et au toucher dans
 la carte. Les changements sont immédiats. Le Studio conserve les
 chiffres, les modèles, la position du curseur et la visibilité des commandes.

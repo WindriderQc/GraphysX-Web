@@ -97,6 +97,8 @@ for (const [key, file, label, color] of [
   const source = media + "Models/" + file;
   const native = decodeTvmGeometry(bytes.get(source), source);
   const { rewoundTriangles, ...mesh } = webTvmMesh(native);
+  // Fleche.TVM exports zero vectors. Let the model loader derive creased normals.
+  if (mesh.normals.every(value => value === 0)) delete mesh.normals;
   const materials = color
     ? [{ name: "ClockDisplay · SetColor", color, emissive: color.slice(0, 3).map(c => c * .18) }]
     : [icon, "gold_01.jpg"].map(name => ({ name, textureUrl: textureDirectory + name, textureFlipY: false, specularPower: 10 }));
@@ -105,7 +107,9 @@ for (const [key, file, label, color] of [
     catalog: { label: "CubX · " + label + " de l’horloge", category: "archive-prop" },
     sourceBounds: native.bounds, origin: "native",
     provenance: { archiveSource: source, sourceSha256: native.sha256, materialRecordSha256: native.materialRecordSha256,
-      materialRecordVersion: native.materialRecordVersion, rewoundTriangles, host: "AtmelCubx/AtmelCubx/ClockDisplay.cpp" },
+      materialRecordVersion: native.materialRecordVersion, rewoundTriangles,
+      normals: mesh.normals ? "native" : "zero vectors in TVM, reconstructed from faces at load time",
+      host: "AtmelCubx/AtmelCubx/ClockDisplay.cpp" },
     meshes: [{ name: file, ...mesh, materials }],
   });
 }

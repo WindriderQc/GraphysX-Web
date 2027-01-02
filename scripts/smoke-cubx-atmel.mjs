@@ -245,6 +245,13 @@ try {
   assert.equal((await state(page)).dial, "light-on");
   assert.equal(await page.evaluate(() => window.__GRAPHYSX__.query({ ids: ["atmel-time-light-off"] })[0].visible), false);
   assertUnobscured(await frameBounds(page, [dial]), "clock controls");
+  assert.ok(await page.evaluate(id => {
+    let lit = false;
+    window.__GRAPHYSX_HOST__.world.getEntityObject(id + "-right").traverse(object => {
+      if (object.isMesh) lit = object.geometry.attributes.normal.array.some(value => Math.abs(value) > .1);
+    });
+    return lit;
+  }, dial), "Clock arrows have usable lighting normals");
   await capture(page, "native-clock-controls");
   await hit(dial + "-right", [0, 90, 0]);
   assert.equal(await page.locator("[data-atmel-digit]").textContent(), "11:11 · chiffre 2 sur 4");

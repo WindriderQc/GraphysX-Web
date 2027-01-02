@@ -223,6 +223,7 @@ test("the four 3D schedules retain the original controls, cursor stops and digit
     assert.equal(model.provenance.sourceSha256, [...pins.records, ...pins.clockControls].find(pin => pin.source === model.provenance.archiveSource).sha256);
     const mesh = model.meshes[0];
     assert.deepEqual([mesh.positions.length / 3, mesh.indices.length / 3, mesh.groups.length], [vertices, triangles, groups]);
+    if (key === "arrow") assert.equal(mesh.normals, undefined, "Zero normals must use the loader's face reconstruction");
     for (const material of mesh.materials) if (material.textureUrl) assert.ok(shipped.has(material.textureUrl));
     if (key === "accept") assert.deepEqual(mesh.materials.map(m => m.name), ["ClosedIcon.bmp", "gold_01.jpg"]);
   }
