@@ -235,6 +235,49 @@ the product. Playground and Dominus now have editable v2 ports; Dominus includes
 newly decoded binary-X models that the older gallery snapshot marked unsupported.
 Source presence, porting, browser qualification and deployment remain separate evidence.
 
+### Voie Lactée gravity shots
+
+[Fronde](https://graphysx.specialblend.ca/?app=fronde) is a Web game
+derived from census 48. The existing five-body scene remains in Archives.
+
+- At GraphysX `f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25`,
+  `GraphysX_1/Scene.cpp:760-771` (`CLScene::CreateVoieLactee`) supplies the
+  radii of Earth (6), clouds (6.1), Moon (2), Mars (12) and Venus (4)
+  and the 23° Earth tilt. `Archive/bckup/VoieLactee.cpp:51-55`
+  (`CLVoieLactee::Update`) advances Earth and clouds by 0.02° and 0.06°
+  per update. We reuse the existing 60 updates/s interpretation in
+  `src/archive-milkyway.ts`. The lunar orbit stays in the archive scene.
+- The four shipped maps match `web-prototype/public/assets/archives/milky-way`
+  and the corresponding `StockRoom/Galaxy` files at GraphysX mirror
+  `e113a1a0b016f7b52e90fca1dfba9f91d8a0e01d` byte for byte.
+  SHA-256 for each pair follows.
+
+| Web | StockRoom | SHA-256 |
+| --- | --- | --- |
+| earthgood.jpg | earthgood.jpg | `6b189a5fff6b403628da1d726dc469a378396860467652cd8e150b6a5042d6af` |
+| moon.jpg | MoonMap.jpg | `b3cc11fc452cfb88743fdaecf71c1c830bca0cfdbaeb9134f91f063a83aab65b` |
+| venus.jpg | VenusMap.JPG | `096477d63cfd2abf7224f06e6e62f4b56829a25ed917227d14763cad02172625` |
+| mars.jpg | MarsMap.jpg | `36991f3fd72e79611a09b835ae137394e06a8bfbbf7111e60ae5632fb263bc86` |
+
+The existing cloud alpha conversion uses the 2048 × 1024 luminance
+samples from `EarthCloudsLowRes.png`. See
+`scripts/fixtures/prototypes/archive-cloud-alpha.json` and
+`python scripts/vendor-archive-cloud-alpha.py --check` for custody.
+
+`src/orbital-shot-scene.ts` halves all radii and adds a 72° display rotation,
+new lighting, static XZ centers, separate attractors, a unit-mass probe,
+ordered center gates and a seven-second limit. The five layouts, strengths,
+launch angles, power range, camera, collision and scoring rules are Web
+designs. `src/orbital-shot-app.ts` estimates the dotted path with the field
+sampler. Only the live steering kick, Rapier steps at 1/60 s and world rules
+decide the result. Spherical contact or leaving the play area ends a shot.
+Studio tests restore the edited launch document for each retry and keep
+campaign times separate. The forecast assumes the supplied planar setup.
+
+`test/orbital-shot.test.mjs` checks stored scenes and source constants.
+`scripts/smoke-fronde.mjs` plays all five missions, edits, exports, closes
+the browser, reopens each save and wins again before reimporting each file.
+
 ### Dominus harbor
 
 [Courrier du port](https://graphysx.specialblend.ca/?app=harbor) uses nine
