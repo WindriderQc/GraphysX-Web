@@ -335,7 +335,8 @@ try {
   await page.keyboard.up("w");
   const flying = await chaseCamera();
   assert.ok(flying.offset.every((v, i) => Math.abs(v - initial.offset[i]) < 1e-5) && flying.targetError < 1e-5);
-  assert.ok(await page.evaluate(() => window.__GRAPHYSX__.query({ ids: ["flight-plane"] })[0].position[2] < -10));
+  const flown = await page.evaluate(() => window.__GRAPHYSX__.query({ ids: ["flight-plane"] })[0].position);
+  assert.ok(Math.abs(Math.hypot(flown[0], flown[1] - 16, flown[2]) - 10) < 1e-5, "One second of Atmel flight covers 10 Studio units");
   assert.ok(await page.evaluate(() => {
     const q = window.__GRAPHYSX_HOST__.world.getEntityObject("flight-plane").quaternion;
     return Math.abs(q.x) > .05 && Math.abs(q.z) > .1;

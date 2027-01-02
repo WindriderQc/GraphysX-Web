@@ -58,6 +58,7 @@ test("full native FlightX meshes, all 51 surface groups and six original BMPs re
   assert.equal(source.originals.length, 30);
   assert.deepEqual(source.sourceCamera, { offset: [0, 250, -800], target: [0, 0, 0] });
   assert.equal(source.sourceControls.signature, "MoveRelative(fForward, fUp, fRight)");
+  assert.equal(source.sourceControls.thrustPerElapsedUnit, 1);
   assert.equal(source.originals.filter(file => /FlightXScene\.(cpp|h)$/.test(file.source)).length, 12);
   assert.deepEqual(source.sourceVariants.map(variant => [variant.id, variant.planeScale, variant.pipeScale]), [["atmel", 1, 5], ["racinx", 1, 5], ["ballz2011", .1, 5]]);
   for (const [key, expected] of [["airplane", [10261, 11168, 48]], ["pipe", [1432, 2160, 3]]]) {

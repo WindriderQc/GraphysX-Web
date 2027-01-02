@@ -54,6 +54,14 @@ const sourceVariants = [
   { id: "racinx", source: "Yanik C++ BCKUP/RacinX/FlightXScene.cpp", sha256: "bf88670e0da456f01299895643d2068d0a79f2f2e39ec5b87285e7bfb763eebf", planeScale: 1, pipeScale: 5 },
   { id: "ballz2011", source: "Yanik C++ BCKUP/BallZ 2011/FlightXScene.cpp", sha256: "799885bb519dd59babfcc5b93b6f6bc4ad8423334abfd2820a64036a9effa67c", planeScale: .1, pipeScale: 5 },
 ];
+// Both directions use the same elapsed-time coefficient, with W taking priority.
+const thrustPerElapsedUnit = 1;
+for (const variant of sourceVariants) {
+  const cpp = (await readFile(path.join(archive, variant.source))).toString().replace(/\s+/g, "");
+  const motion = "if(pTVInput->IsKeyPressed(cTV_KEY_W))clPlane->GetMesh()->MoveRelative(" + thrustPerElapsedUnit
+    + "*ElapsedTime,0,0);elseif(pTVInput->IsKeyPressed(cTV_KEY_S))clPlane->GetMesh()->MoveRelative(-" + thrustPerElapsedUnit + "*ElapsedTime,0,0);";
+  assert.ok(cpp.includes(motion), "Unexpected FlightX controls in " + variant.source);
+}
 for (const [folder, pin] of [
   ["RacinX", sourceVariants[1].sha256], ["AtmelCubxCar", sourceVariants[0].sha256], ["BallZ 2011", sourceVariants[2].sha256],
   ["AtmelCubx", sourceVariants[0].sha256], ["AtmelCubx 1", sourceVariants[0].sha256],
@@ -80,9 +88,9 @@ await output("src/content/flightx-source.json", {
   sourceComposition: { plane: { position: [0, 0, 0], scale: 1 }, pipe: { position: [0, -500, 0], scale: 5 } },
   sourceControls: { translationAxis: "native forward (+Z), reflected to Web -Z", signature: "MoveRelative(fForward, fUp, fRight)", sdkSource: "Archive/GNet/Deps/Include/TV3D65/CTVMesh.h",
     axisEvidence: "SDK argument names plus source TVM nose/tail orientation; native engine execution remains uncertified",
-    rollAxis: "local Z", pitchAxis: "local X", rollFactor: .9, pitchUpFactor: .4, pitchDownFactor: .5, spaceDownAddition: .1, thrustPerElapsedUnit: 1,
+    rollAxis: "local Z", pitchAxis: "local X", rollFactor: .9, pitchUpFactor: .4, pitchDownFactor: .5, spaceDownAddition: .1, thrustPerElapsedUnit,
     resetCall: "SetMatrix(identity) and TVQuaternionIdentity; Web attitude reset and return-to-start are separate controls" },
-  presentation: { worldScale: .01, liftY: 16, coordinateBoundary: "[x,y,-z]; native origins retained", pilot: "v2 kinematic control uses the reflected native forward (-Z), moderated Web speed/rates and separate attitude/start reset; no exact native timestep or aerodynamics claim",
+  presentation: { worldScale: .01, liftY: 16, coordinateBoundary: "[x,y,-z]; native origins retained", pilot: "C++ poses use the Atmel millisecond clock and world scale for W/S. The guided visit uses 18 Web units/s. Mesh displacement and native flight timing remain unmeasured.",
     modelYawDegrees: 0, modelYawEvidence: "Native orientation retained. SDK MoveRelative receives forward/up/right, not X/Y/Z; vertical tail occupies native negative Z.",
     markers: "Eight modern visit markers, not source gates or racing rules", absent: ["authored racing layout", "native collision response", "exact TV3D material/light parity", "certified SDK timestep/handling", "four historical flight modes"] },
 });

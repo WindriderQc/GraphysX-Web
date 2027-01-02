@@ -124,6 +124,19 @@ try {
   assert.deepEqual(await page.evaluate(() => window.__GRAPHYSX__.query({ ids: ["flight-plane"] })[0].rotationDegrees), [0, 0, 0]);
   await page.click('[data-archive-action="reset-flight"]'); assert.deepEqual(await position(page), [0, 16, 0]);
   await draw(page); await capture(page, "flightx-pilot");
+  await showControls(page);
+  await page.click('[data-archive-action="atmel-flight"]');
+  await page.waitForFunction(() => document.activeElement === window.__GRAPHYSX_HOST__.renderer.domElement);
+  assert.equal(await page.evaluate(() => window.__GRAPHYSX__.state().paused), false);
+  assert.equal(await page.getAttribute('[data-archive-action="atmel-chase"]', "aria-pressed"), "true");
+  await page.evaluate(() => window.__GRAPHYSX__.pause(true));
+  for (const [key, z] of [["w", -10], ["s", 0]]) {
+    await page.keyboard.down(key);
+    await page.evaluate(() => window.__GRAPHYSX__.step(1));
+    await page.keyboard.up(key);
+    assert.ok(Math.abs((await position(page))[2] - z) < 1e-5, "Atmel follows the elapsed-time coefficient in both directions");
+  }
+  await draw(page); await capture(page, "flightx-atmel-pilot");
   page.once("dialog", dialog => dialog.accept("FlightX native variant"));
   await page.locator(".gx-ed-toolbar").getByRole("button", { name: "Save", exact: true }).click();
   await waitForStoredScene(page, "FlightX native variant");
@@ -132,13 +145,16 @@ try {
   const exported = JSON.parse(await readFile(path.join(artifacts, "flightx-variant.json"), "utf8"));
   assert.equal(exported.entities.find(e => e.id === "flight-plane-model").label, "My FlightX variant");
   assert.ok(exported.entities.find(e => e.id === "flight-plane").tags.includes("flightx-tv3d-axes"));
+  assert.equal(exported.entities.find(e => e.id === "flight-plane").behaviors.find(b => b.id === "flight-control").speed, 10);
   await page.click(".gx-ed-exit"); await page.locator(".gx-welcome--center").waitFor();
   assert.equal(await page.locator(".gx-archive-workbench").count(), 0);
   await page.goto(new URL("?host=editor&paused=1&localScene=FlightX%20native%20variant", base).href);
   await page.waitForFunction(() => window.__GRAPHYSX__?.query({ ids: ["flight-plane-model"] })[0]?.materialSlots?.length === 48);
   const reloaded = await page.evaluate(() => window.__GRAPHYSX__.exportDocument());
   assert.deepEqual(canonical(reloaded), canonical(exported)); assert.equal(await page.locator(".gx-archive-workbench").count(), 0);
-  await page.evaluate(() => { const api = window.__GRAPHYSX__; api.pause(true); api.pilotLive("flight-plane", { roll: 1, pitch: 1 }); for (let i=0;i<60;i++) api.step(1/60); });
+  await page.evaluate(() => { const api = window.__GRAPHYSX__; api.pause(true); api.pilotLive("flight-plane", { thrust: 1 }); api.step(1); });
+  assert.ok(Math.abs((await position(page))[2] + 10) < 1e-5, "Cold Studio reload retains the source speed");
+  await page.evaluate(() => { const api = window.__GRAPHYSX__; api.pilotLive("flight-plane", { thrust: 0, roll: 1, pitch: 1 }); for (let i=0;i<60;i++) api.step(1/60); });
   const restored = await page.evaluate(() => window.__GRAPHYSX_HOST__.world.getEntityObject("flight-plane").quaternion.toArray());
   assert.ok(restored.every((v,i) => Math.abs(v - [-.060695, .000139, .136564, .988768][i]) < .00002), JSON.stringify(restored));
   assert.deepEqual(errors, []); receipts.push({ device: "desktop", loaded, sourcePoseUndo: true, authoredEditsRetained: true, controls: true, saveExportReload: true, errors });
@@ -164,6 +180,15 @@ try {
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     const moved = await position(page); assert.ok(moved[2] < -4.5);
     await page.evaluate(() => window.__GRAPHYSX__.step(.5)); assert.deepEqual(await position(page), moved, "Both touch controls release without stuck flight");
+    const dive = page.locator('[data-archive-action="Space"]'), down = page.locator('[data-archive-action="ArrowDown"]');
+    await dive.scrollIntoViewIfNeeded();
+    const initialPitch = await page.evaluate(() => window.__GRAPHYSX_HOST__.world.getEntityObject("flight-plane").quaternion.clone().toArray());
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [touch(1, await down.boundingBox()), touch(2, await dive.boundingBox())] });
+    await page.evaluate(() => window.__GRAPHYSX__.step(1));
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    const finalPitch = await page.evaluate(() => window.__GRAPHYSX_HOST__.world.getEntityObject("flight-plane").quaternion.toArray());
+    const angle = 2 * Math.acos(Math.abs(finalPitch.reduce((sum, value, i) => sum + value * initialPitch[i], 0)));
+    assert.ok(Math.abs(angle - .6 * (Math.PI / 180) ** 2 * 1000) < 1e-5, "Down and Space together use the source dive rate");
     await page.locator('[data-archive-action="native-pose"]').scrollIntoViewIfNeeded(); await page.locator('[data-archive-action="native-pose"]').tap(); await ready(page);
     await page.locator(".gx-archive-workbench summary").tap(); await draw(page);
     const overview = [];
