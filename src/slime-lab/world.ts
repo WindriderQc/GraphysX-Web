@@ -39,6 +39,12 @@ export interface Pot {
   readonly x: number;
   readonly z: number;
   readonly color: number;
+  /** Radius of its slime, metres. */
+  readonly radius: number;
+  /** The pot with its stump and its light, in the bench's own space: the game's third pot grows out of the ground. */
+  readonly group: Group;
+  /** False for a pot that is not there to dip a hand in: the game's third pot before it is earned, and during a lesson. */
+  ready: boolean;
   readonly surface: Mesh<BufferGeometry, ShaderMaterial>;
   /** Start a ripple at a point of the pot's own xz plane. */
   ripple(x: number, z: number, height: number): void;
@@ -61,6 +67,8 @@ export interface World {
   /** Holds the pots and the slingshot; its height follows the player. */
   readonly station: Group;
   readonly pots: Pot[];
+  /** One more pot on the bench, after the others: the game's third colour (field.ts, THIRD_POT). */
+  addPot(spec: PotSpec): Pot;
   readonly targets: Target[];
   /** The disc that starts a round when slime lands on it, and the light that says so. */
   readonly gong: Target;
@@ -263,35 +271,46 @@ function target(spec: { readonly x: number; readonly z: number; readonly post: n
   };
 }
 
-function pot(spec: (typeof POTS)[number]): { group: Group; pot: Pot } {
+/** Where a pot stands on the bench, the colour of its slime (an index in the palette), and its radius when it is not the lab's. */
+export interface PotSpec {
+  readonly x: number;
+  readonly z: number;
+  readonly color: number;
+  readonly radius?: number;
+}
+
+function pot(spec: PotSpec): { group: Group; pot: Pot } {
   const group = new Group();
   group.position.set(spec.x, 0, spec.z);
   const color = PALETTE[spec.color];
+  const radius = spec.radius ?? POT_RADIUS;
+  // A smaller pot is the same pot, smaller: every measure follows its slime's radius.
+  const size = radius / POT_RADIUS;
   const profile = [
     [0.001, -0.17], [0.1, -0.17], [0.165, -0.125], [0.188, -0.065], [0.176, -0.018],
     [POT_RADIUS + 0.014, 0.002], [POT_RADIUS + 0.02, 0.013], [POT_RADIUS + 0.002, 0.012],
-  ].map(([radius, y]) => new Vector2(radius, y));
+  ].map(([wide, y]) => new Vector2(wide * size, y * size));
   const bowl = new Mesh(
     new LatheGeometry(profile, 28),
     new MeshLambertMaterial({ color: "#3b2c60", emissive: color, emissiveIntensity: 0.14, side: DoubleSide }),
   );
-  const stump = new Mesh(new CylinderGeometry(0.2, 0.25, 1.5, 14), new MeshLambertMaterial({ color: "#2c2233" }));
-  stump.position.y = -0.17 - 0.75;
+  const stump = new Mesh(new CylinderGeometry(0.2 * size, 0.25 * size, 1.5, 14), new MeshLambertMaterial({ color: "#2c2233" }));
+  stump.position.y = -0.17 * size - 0.75;
   const surface = new Mesh<BufferGeometry, ShaderMaterial>(
-    new RingGeometry(0.0005, POT_RADIUS, 48, 14).rotateX(-Math.PI / 2),
-    potMaterial(color, POT_RADIUS),
+    new RingGeometry(0.0005, radius, 48, 14).rotateX(-Math.PI / 2),
+    potMaterial(color, radius),
   );
   group.add(bowl, stump, surface);
   // Slime that ran over the rim: three fat drops down the outside.
   for (const [angle, drop] of [[0.9, 0.05], [2.6, 0.075], [4.4, 0.04]] as const) {
     const run = new Mesh(new IcosahedronGeometry(1, 3), blobMaterial(color, 0.03));
-    run.scale.set(0.017, drop, 0.017);
-    run.position.set(Math.cos(angle) * 0.178, -drop * 0.7, Math.sin(angle) * 0.178);
+    run.scale.set(0.017 * size, drop * size, 0.017 * size);
+    run.position.set(Math.cos(angle) * 0.178 * size, -drop * 0.7 * size, Math.sin(angle) * 0.178 * size);
     group.add(run);
   }
   const halo = new Sprite(haloMaterial(color, 0.3));
   halo.position.y = 0.05;
-  halo.scale.setScalar(0.85);
+  halo.scale.setScalar(0.85 * size);
   group.add(halo);
   const ripples = surface.material.uniforms.uRipple.value as Vector4[];
   const dents = surface.material.uniforms.uDent.value as Vector4[];
@@ -302,6 +321,9 @@ function pot(spec: (typeof POTS)[number]): { group: Group; pot: Pot } {
       x: spec.x,
       z: spec.z,
       color: spec.color,
+      radius,
+      group,
+      ready: true,
       surface,
       ripple(x, z, height) {
         ripples[next].set(x, z, TIME.value, height);
@@ -423,6 +445,12 @@ export function buildWorld(scene: Scene): World {
   const world: World = {
     station,
     pots: pots.map(({ pot: made }) => made),
+    addPot(spec) {
+      const more = pot(spec);
+      station.add(more.group);
+      world.pots.push(more.pot);
+      return more.pot;
+    },
     targets: built.slice(0, TARGETS.length).map(({ target: made }) => made),
     gong: gong.target,
     gongHalo,

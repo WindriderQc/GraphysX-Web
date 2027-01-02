@@ -155,19 +155,20 @@ describe("verification by changed area", () => {
   it("reruns every slime journey for a shared module, and only a page's own for its markup", () => {
     const baseline = names(selectVerification(["slime-lab.html"])).filter((name) => !name.startsWith("slime-"));
     const slime = (files) => names(selectVerification(files)).filter((name) => name.startsWith("slime-"));
-    for (const module of ["src/slime-lab/main.ts", "src/slime-lab/round.ts", "src/slime-lab/season.ts", "src/slime-lab/clearing.ts", "src/slime-lab/lesson.ts", "src/slime-lab/school.ts", "src/slime-lab/lists.ts", "src/slime-lab/constellations.ts", "src/slime-lab/starsky.ts", "src/slime-lab/recap.ts"]) {
+    for (const module of ["src/slime-lab/main.ts", "src/slime-lab/round.ts", "src/slime-lab/season.ts", "src/slime-lab/clearing.ts", "src/slime-lab/lesson.ts", "src/slime-lab/school.ts", "src/slime-lab/lists.ts", "src/slime-lab/constellations.ts", "src/slime-lab/starsky.ts", "src/slime-lab/recap.ts", "src/slime-lab/traits.ts", "src/slime-lab/weather.ts", "src/slime-lab/emblems.ts"]) {
       const plan = selectVerification([module]);
       assert.deepEqual([plan.mode, plan.deploy], ["targeted", true]);
-      assert.deepEqual(slime([module]), ["slime-lab", "slime-game", "slime-lesson", "slime-subjects"], module);
+      assert.deepEqual(slime([module]), ["slime-lab", "slime-game", "slime-lesson", "slime-subjects", "slime-nights"], module);
       assert.deepEqual(names(plan).filter((name) => !name.startsWith("slime-")), baseline, "and nothing else than the baseline");
     }
     assert.deepEqual(slime(["slime-lab.html"]), ["slime-lab"]);
-    assert.deepEqual(slime(["slime-et-marmottes.html"]), ["slime-game", "slime-lesson", "slime-subjects"]);
+    assert.deepEqual(slime(["slime-et-marmottes.html"]), ["slime-game", "slime-lesson", "slime-subjects", "slime-nights"]);
     assert.equal(selectVerification(["slime-et-marmottes.html"]).deploy, true);
     assert.deepEqual(slime(["scripts/smoke-slime-game.mjs"]), ["slime-game"]);
     assert.deepEqual(slime(["scripts/smoke-slime-lesson.mjs"]), ["slime-lesson"]);
     assert.deepEqual(slime(["scripts/smoke-slime-subjects.mjs"]), ["slime-subjects"]);
-    const words = selectVerification(["docs/SLIME_GAME.md", "docs/SLIME_LAB.md", "docs/SLIME_LISTS_REVIEW.md", "test/slime-lab-season.test.mjs", "test/slime-lab-stones.test.mjs", "test/slime-lab-lesson.test.mjs", "test/slime-lab-classroom.test.mjs", "test/slime-lab-subjects.test.mjs", "test/slime-lab-lists.test.mjs", "test/slime-lab-constellations.test.mjs"]);
+    assert.deepEqual(slime(["scripts/smoke-slime-nights.mjs"]), ["slime-nights"]);
+    const words = selectVerification(["docs/SLIME_GAME.md", "docs/SLIME_LAB.md", "docs/SLIME_LISTS_REVIEW.md", "test/slime-lab-season.test.mjs", "test/slime-lab-stones.test.mjs", "test/slime-lab-lesson.test.mjs", "test/slime-lab-classroom.test.mjs", "test/slime-lab-subjects.test.mjs", "test/slime-lab-lists.test.mjs", "test/slime-lab-constellations.test.mjs", "test/slime-lab-traits.test.mjs"]);
     assert.deepEqual([words.mode, words.deploy], ["static", false]);
   });
 

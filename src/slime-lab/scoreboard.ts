@@ -15,6 +15,7 @@ const FONT = 'system-ui, "Segoe UI", sans-serif';
 const LIME = "#b6ff3d";
 const CYAN = "#3df5e0";
 const SOFT = "#b9c4ee";
+const GOLD = "#ffd76a";
 const WHITE = new Color("#ffffff");
 /** Seconds a "+20" stays in the air. */
 const POP_LIFE = 1.1;
@@ -36,6 +37,8 @@ export interface Welcome {
   readonly again: boolean;
   /** True while a marmot waits to be hit, the round's time standing still: the first night's tutorial. */
   readonly waiting: boolean;
+  /** True when the one that waits is the Doyenne, at the end of her night (round.ts, `farewell`). */
+  readonly doyenne?: boolean;
   /**
    * The banner's lines while the night class has it (school.ts), as [text, size, colour]: they are
    * said in the place of everything else. Absent outside the class.
@@ -89,7 +92,7 @@ export class Scoreboard {
       const stage: [string, number, string] = [`${welcome ? `Nuit ${welcome.night} · manche` : "Manche"} ${night.stage + 1} sur ${rounds} · ${night.current.name}`, 50, SOFT];
       if (round.phase === "countdown") return [stage, [String(Math.max(1, Math.ceil(round.left))), 150, LIME]];
       // The first marmot of the first night waits: the clock is not running, so it is not shown.
-      if (welcome?.waiting) return [stage, ["Lance de la slime sur la marmotte", 96, LIME]];
+      if (welcome?.waiting) return [stage, [welcome.doyenne ? "Lance de la slime sur la Doyenne" : "Lance de la slime sur la marmotte", 96, welcome.doyenne ? GOLD : LIME]];
       const left = Math.ceil(round.left);
       const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
       // The glows of the night so far, this round's included.

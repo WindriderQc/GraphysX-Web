@@ -1,6 +1,7 @@
 /**
  * Slime et Marmottes: the seven moon stones leaning against the foot of the slab. One stone a night
- * of the season (season.ts). Each carries its night's number and three moons, a crescent, a half and a
+ * of the season (season.ts). Each carries its night's number, the emblem of what that night has of
+ * its own (traits.ts, emblems.ts) and three moons, a crescent, a half and a
  * full one: the moons that night has earned are lit. A stone that is asleep is dark; the stone of
  * the night the gong starts wears the gong's gold, played or not. Slime sticks to them as it does to the discs, under
  * their signs, and like the discs they go down into the hill, for the whole of a night.
@@ -26,9 +27,11 @@ import {
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { drawEmblem } from "./emblems";
 import { STONES, WALL, stoneFrame, wallFrame } from "./field";
 import type { Season } from "./season";
 import { TIME, haloMaterial } from "./shaders";
+import { traitOf } from "./traits";
 
 /** One stone as slime meets it: the middle of its face and the way it looks, in the world, and what a splat hangs on to. */
 export interface StoneFace {
@@ -56,6 +59,9 @@ const DEPTH = STONES.radius * 2 + 0.16;
 /** The three moons of a face, in a cell of the canvas: where each is, from the middle, and its radius. */
 const MOONS: readonly (readonly [number, number])[] = [[-66, -22], [0, -62], [66, -22]];
 const MOON_RADIUS = 31;
+/** Under the moons, side by side: the night's emblem (where its middle is, and its radius) and its number (where, and how big), in a cell of the canvas. */
+const EMBLEM: readonly [number, number, number] = [-42, 54, 33];
+const NUMBER: readonly [number, number, number] = [38, 58, 74];
 
 /**
  * A lit moon on a canvas: a crescent (phase 0), a half moon (1) or a full one (2). The three a
@@ -107,7 +113,10 @@ export function drawSocket(context: CanvasRenderingContext2D, phase: number, x: 
   if (lit) drawMoon(context, phase, x, y, radius);
 }
 
-/** One stone's face: its ring, its three moons and its number. `led` is the stone the gong leads to: it wears the gong's gold. */
+/**
+ * One stone's face: its ring, its three moons, and under them its night's emblem beside its number.
+ * `led` is the stone the gong leads to: it wears the gong's gold.
+ */
 function face(context: CanvasRenderingContext2D, left: number, top: number, night: number, sign: Sign, moons: number, led: boolean): void {
   const x = left + CELL / 2;
   const y = top + CELL / 2;
@@ -118,7 +127,13 @@ function face(context: CanvasRenderingContext2D, left: number, top: number, nigh
   context.arc(x, y, CELL / 2 - 12, 0, Math.PI * 2);
   context.stroke();
   MOONS.forEach(([dx, dy], phase) => drawSocket(context, phase, x + dx, y + dy, MOON_RADIUS, sign === "played" && moons > phase, sign === "asleep"));
-  context.font = `800 96px ${FONT}`;
+  // What its night has of its own, for who cannot read a number: on a dark patch, to be seen over slime too.
+  context.fillStyle = sign === "asleep" ? "rgba(5, 8, 26, 0.3)" : "rgba(5, 8, 26, 0.72)";
+  context.beginPath();
+  context.arc(x + EMBLEM[0], y + EMBLEM[1], EMBLEM[2] + 5, 0, Math.PI * 2);
+  context.fill();
+  drawEmblem(context, traitOf(night).kind, x + EMBLEM[0], y + EMBLEM[1], EMBLEM[2], sign === "asleep" ? "faint" : led ? "gold" : "lit");
+  context.font = `800 ${NUMBER[2]}px ${FONT}`;
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.fillStyle = sign === "asleep" ? "rgba(122, 138, 205, 0.3)" : led ? "#ffd76a" : "#eef2ff";
@@ -127,15 +142,15 @@ function face(context: CanvasRenderingContext2D, left: number, top: number, nigh
     // Its glow.
     context.shadowColor = led ? "rgba(255, 190, 60, 0.9)" : "rgba(170, 190, 255, 0.8)";
     context.shadowBlur = 18;
-    context.fillText(number, x, y + 62);
+    context.fillText(number, x + NUMBER[0], y + NUMBER[1]);
     context.shadowBlur = 0;
   }
   // Then a dark edge under the number itself: it has to be read over slime of any colour.
   context.lineJoin = "round";
-  context.lineWidth = 12;
+  context.lineWidth = 11;
   context.strokeStyle = sign === "asleep" ? "rgba(5, 8, 26, 0.35)" : "rgba(5, 8, 26, 0.85)";
-  context.strokeText(number, x, y + 62);
-  context.fillText(number, x, y + 62);
+  context.strokeText(number, x + NUMBER[0], y + NUMBER[1]);
+  context.fillText(number, x + NUMBER[0], y + NUMBER[1]);
 }
 
 export class Stones {

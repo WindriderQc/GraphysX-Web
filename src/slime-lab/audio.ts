@@ -8,6 +8,8 @@ export class SlimeAudio {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
+  /** The wind of the game's fourth night, while it has blown once: one voice, louder and quieter. */
+  private air: { gain: GainNode; pan: StereoPannerNode } | null = null;
 
   /** Browsers only start audio from a click or a tap: call this from one. */
   unlock(): void {
@@ -148,12 +150,73 @@ export class SlimeAudio {
     this.tone(voice, "triangle", 2350, 2340, 0.5, 0.06, 0.12);
   }
 
-  /** A marmot coming out: a short rising bloop, with a sparkle for a golden one. */
-  pop(point: Vector3, golden: boolean): void {
+  /** A marmot coming out: a short rising bloop, with a sparkle for a golden one. `delay` puts it a moment later: the second of two twins. */
+  pop(point: Vector3, golden: boolean, delay = 0): void {
     const voice = this.at(point);
     if (!voice) return;
-    this.tone(voice, "sine", 250, 640, 0.1, 0.45);
-    if (golden) for (const [note, delay] of [[1320, 0.05], [1760, 0.12], [2640, 0.19]]) this.tone(voice, "sine", note, note, 0.14, 0.16, delay);
+    this.tone(voice, "sine", delay > 0 ? 310 : 250, delay > 0 ? 780 : 640, 0.1, 0.45, delay);
+    if (golden) for (const [note, after] of [[1320, 0.05], [1760, 0.12], [2640, 0.19]]) this.tone(voice, "sine", note, note, 0.14, 0.16, delay + after);
+  }
+
+  /** A shy marmot peeking over the edge of its burrow: two small questioning notes. */
+  peek(point: Vector3): void {
+    const voice = this.at(point);
+    if (!voice) return;
+    this.tone(voice, "sine", 520, 560, 0.07, 0.16);
+    this.tone(voice, "sine", 620, 700, 0.09, 0.14, 0.11);
+  }
+
+  /** Something given on top: both twins, the colour asked for. Three quick notes up. */
+  bonus(point: Vector3): void {
+    const voice = this.at(point);
+    if (!voice) return;
+    for (const [note, delay] of [[880, 0], [1109, 0.07], [1319, 0.14]]) this.tone(voice, "sine", note, note, 0.2, 0.2, delay);
+  }
+
+  /** The third pot growing on the bench: a bubbling rise, then a bright chord that rings. */
+  gift(point: Vector3): void {
+    const voice = this.at(point);
+    if (!voice) return;
+    this.burst(voice, "bandpass", 300, 1400, 0.9, 0.3, 4);
+    this.tone(voice, "sine", 196, 392, 0.9, 0.3);
+    for (const [note, delay] of [[784, 0.85], [988, 0.95], [1175, 1.05], [1568, 1.15]]) this.tone(voice, "sine", note, note, 1.2, 0.18, delay);
+  }
+
+  /** The Doyenne's last farewell was answered: the season's night ends on a long rise of bells. */
+  finale(point: Vector3): void {
+    const voice = this.at(point);
+    if (!voice) return;
+    [523, 659, 784, 1047, 1319, 1568, 2093].forEach((note, index) => {
+      this.tone(voice, "sine", note, note, 0.9 + index * 0.12, 0.2, index * 0.11);
+      this.tone(voice, "triangle", note * 2, note * 2, 0.4, 0.05, index * 0.11);
+    });
+  }
+
+  /**
+   * The wind: `level` is how hard it blows, 0 to 1, and `side` where it blows to, -1 the left and 1
+   * the right. Called every frame of a night that has wind; silent until it first blows.
+   */
+  gust(level: number, side: number): void {
+    if (!this.context || !this.master || !this.noise || this.context.state !== "running") return;
+    if (!this.air) {
+      if (level < 0.02) return;
+      const source = this.context.createBufferSource();
+      source.buffer = this.noise;
+      source.loop = true;
+      const filter = this.context.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 520;
+      filter.Q.value = 0.5;
+      const gain = this.context.createGain();
+      gain.gain.value = 0;
+      const pan = this.context.createStereoPanner();
+      source.connect(filter).connect(gain).connect(pan).connect(this.master);
+      source.start();
+      this.air = { gain, pan };
+    }
+    const now = this.context.currentTime;
+    this.air.gain.gain.setTargetAtTime(0.3 * Math.min(1, Math.max(0, level)), now, 0.12);
+    this.air.pan.pan.setTargetAtTime(0.7 * Math.min(1, Math.max(-1, side)), now, 0.25);
   }
 
   /** A marmot taking a blob: a squeak that falls. */

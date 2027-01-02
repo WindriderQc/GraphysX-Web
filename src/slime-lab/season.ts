@@ -137,8 +137,8 @@ export class Season {
  * What a night of the season changes in one of its rounds, given as that round's setup (round.ts,
  * RoundSetup): `plain` is the round as the plain night plays it (night.ts), `stage` its place in the
  * night, 0 being the first. The first night is the tutorial: the first marmot of its first round
- * waits to be hit. The six others play the plain night for now: what each of them has of its own
- * is a later step.
+ * waits to be hit. What each of the six others has of its own is traits.ts's to say, from the
+ * setup this gives back.
  */
 export function nightSetup<Plain extends { readonly tuning: object }>(night: number, stage: number, plain: Plain, tuning: SeasonTuning = SEASON): Plain {
   if (night !== 0 || stage !== 0 || tuning.patient <= 0) return plain;

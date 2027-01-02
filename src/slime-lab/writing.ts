@@ -10,9 +10,11 @@
  * sorted into their two pots.
  */
 import { CanvasTexture, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from "three";
+import { drawEmblem } from "./emblems";
 import { WALL, wallFrame } from "./field";
 import { PLACARD_RATIO, paintPlacard, type PlacardFace } from "./placard";
 import { drawSocket } from "./stones";
+import type { TraitKind } from "./traits";
 
 /** A placard as the slab shows it: what it carries, and the same in plain words. */
 export interface Shown {
@@ -31,6 +33,8 @@ export interface Shown {
 export type SlateLine =
   | { readonly text: string; readonly size: number; readonly color: string; readonly hand?: "title" | "season" }
   | { readonly moons: number; readonly size: number }
+  /** What a night of the season has of its own: its emblem (emblems.ts), then its words. */
+  | { readonly emblem: TraitKind; readonly text: string; readonly size: number; readonly color: string }
   | { readonly rule: true }
   | { readonly pots: readonly [string, string]; readonly names: readonly [string, string]; readonly colors: readonly [string, string]; readonly size: number }
   | { readonly placard: Shown; readonly caption: string; readonly color: string; readonly height: number }
@@ -58,6 +62,7 @@ function tall(line: SlateLine): number {
   if ("rule" in line) return 34;
   if ("space" in line) return line.space;
   if ("moons" in line) return line.size * 1.3;
+  if ("emblem" in line) return line.size * 1.6;
   if ("pots" in line) return line.size * (1 + NAME) * 1.2;
   if ("placard" in line) return line.height + 28;
   if ("lights" in line) return line.size * 1.4;
@@ -134,6 +139,24 @@ export class SlateWriting {
       if ("moons" in line) {
         const radius = line.size * 0.42;
         for (let phase = 0; phase < MOONS; phase++) drawSocket(context, phase, WIDTH / 2 + (phase - 1) * line.size * 1.3, middle, radius, line.moons > phase);
+        continue;
+      }
+      if ("emblem" in line) {
+        // The night's emblem in a dark round, then its words: the two centred together.
+        const round = line.size * 0.7;
+        let fitted = line.size;
+        do context.font = `650 ${fitted}px ${FONT}`;
+        while (context.measureText(line.text).width > WIDTH - 190 - round * 2 && (fitted -= 4) > 24);
+        const words = context.measureText(line.text).width;
+        const left = (WIDTH - (round * 2 + 26 + words)) / 2;
+        context.fillStyle = "rgba(5, 8, 26, 0.55)";
+        context.beginPath();
+        context.arc(left + round, middle, round, 0, Math.PI * 2);
+        context.fill();
+        drawEmblem(context, line.emblem, left + round, middle, round * 0.8);
+        context.textAlign = "left";
+        this.glow(context, line.text, left + round * 2 + 26, middle, line.color, 16);
+        context.textAlign = "center";
         continue;
       }
       if ("pots" in line) {

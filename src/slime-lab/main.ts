@@ -21,7 +21,9 @@
  * a night again, and no setting shown. Each page keeps its own hill, nights and record on the
  * device, so that a trial in the lab never touches a game. The game also has a night class
  * (school.ts): slime on the lantern of knowledge, to the player's left, opens a lesson in which
- * the colour of the slime is the answer (lesson.ts).
+ * the colour of the slime is the answer (lesson.ts). And each of its seven nights has something of
+ * its own (traits.ts): twins, mist, wind, shy ones, colours asked for, the Doyenne's farewell; a
+ * third pot, cyan, grows on the bench once the first night has been played.
  */
 import {
   CanvasTexture,
@@ -50,7 +52,7 @@ import { QUEST_PROFILES, negotiateQuestRate, type QuestProfile } from "../xr/que
 import { SlimeAudio } from "./audio";
 import { Clearing, startAfresh } from "./clearing";
 import { DecalPool, DropletPool, ShotPool, Strand, type Shot, type SurfaceHit, type Trace } from "./effects";
-import { BURROWS, FORK, GRAVITY, MARMOT, POT_RADIUS, STONES, TARGET_RADIUS, WALL, benchHeight, groundHeight, groundNormal, sphereEntry, wallFrame } from "./field";
+import { BURROWS, FORK, GRAVITY, MARMOT, STONES, TARGET_RADIUS, THIRD_POT, WALL, benchHeight, groundHeight, groundNormal, sphereEntry, wallFrame } from "./field";
 import { FLOW_LEVELS, bodyEdgeBelow, bodySlide, describeFlow } from "./flow";
 import {
   FIT_WINDOW, FLING, FlingDetector, GripThrow, HandGrip, PoseTrail, SLING, aimDirection, assistAim, clampPull, flightPoint, handOpenness, pouchBetween,
@@ -67,6 +69,8 @@ import { MARK, MARK_SHARE, SKIM, SPLAT_SHARE, crownDrops, leavesMark } from "./s
 import {
   DECAL_FREE, DECAL_ON_DISC, DECAL_ON_GROUND, DECAL_ON_WALL, PALETTE, TIME, blobMaterial, dripMaterial, haloMaterial, splatMaterial,
 } from "./shaders";
+import { Mist, Wind, trialNight, tunedNights, windDrift, windStrength } from "./traits";
+import { Weather } from "./weather";
 import { buildWorld } from "./world";
 
 // ---------------------------------------------------------------- tuning from the address
@@ -77,6 +81,14 @@ const GAME = document.documentElement.dataset.page === "jeu";
 const KEPT = GAME ? "graphysx.slime-et-marmottes" : "graphysx.slime-lab";
 // `?partie=neuve` starts the game from nothing on this device, before anything is read from it.
 if (GAME) startAfresh(params, KEPT);
+/**
+ * `?nuit=3` plays one night of the game's season as a trial, 0 being the first here; null for the
+ * device's own season. A trial keeps nothing and touches nothing kept: its season, its hill and its
+ * record last as long as the page.
+ */
+const TRIAL = GAME ? trialNight(params.get("nuit")) : null;
+/** The nights' settings, with what the address changes in them for a trial: `vent`, `brume`, `jumelles`, `timides`, `couleurs`, `doyenne` (traits.ts). */
+const NIGHTLY = tunedNights((name) => (params.has(name) ? Number(params.get(name)) : null));
 function setting(name: string, fallback: number, min: number, max: number): number {
   const value = Number(params.get(name));
   return params.has(name) && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
@@ -133,7 +145,7 @@ const night = new Night(nightStages(BURROWS, tuning.round));
 const marmots = new Marmots();
 scene.add(marmots.group);
 // What earlier nights lit on this hill, and the sky that tells a round's time.
-const hillside = new Hillside(scene, world, params, `${KEPT}.hill`);
+const hillside = new Hillside(scene, world, params, `${KEPT}.hill`, TRIAL !== null);
 const audio = new SlimeAudio();
 const shots = new ShotPool(20);
 const droplets = new DropletPool(160);
@@ -168,13 +180,31 @@ const off = new Vector3();
 /** Everything round that slime sticks to: the targets, then the gong. */
 const discs = [...world.targets, world.gong];
 /** The game's clearing: its season, its moon stones, the writing on the slab. The lab has none. */
-const clearing = GAME ? new Clearing(scene, `${KEPT}.season`) : null;
+const clearing = GAME ? new Clearing(scene, `${KEPT}.season`, TRIAL, NIGHTLY) : null;
 /** The moon stones slime sticks to as well, after the discs: none in the lab. */
 const stones = clearing?.faces ?? [];
 /** The game's night class: the lantern that opens it, its lessons, its notebook on this device. The lab has none. */
 const school = GAME ? new School(scene, world.station, { lesson: `${KEPT}.lesson`, stars: `${KEPT}.stars` }, params) : null;
 /** The lanterns of the class, which slime sticks to as well, after the stones: the lantern of knowledge, then the four of the subjects. */
 const lamps = school ? [school.lantern, ...school.garland.lanterns] : [];
+/**
+ * The game's third pot, cyan: in the ground until the first night has been played through, and for
+ * the time of a lesson, whose answers are the two others. `?pot3=x,z` stands it elsewhere on the
+ * bench, in metres, to try its place in the headset. The lab has none.
+ */
+function thirdPlace(): { x: number; z: number; color: number; radius: number } {
+  const asked = (params.get("pot3") ?? "").split(",").map(Number);
+  if (asked.length !== 2 || !asked.every(Number.isFinite)) return THIRD_POT;
+  return { ...THIRD_POT, x: Math.min(0.8, Math.max(-0.8, asked[0])), z: Math.min(0, Math.max(-0.9, asked[1])) };
+}
+const third = GAME ? world.addPot(thirdPlace()) : null;
+/** `up`: 0 with the third pot in the ground, 1 with it grown. `sung`: its coming has been told by a sound. */
+const bench = { up: clearing?.third ? 1 : 0, sung: false };
+/** The weather of two of the season's nights, the mist of the third and the wind of the fourth (traits.ts), and what is seen of it. */
+const mist = new Mist(BURROWS, NIGHTLY);
+const wind = new Wind(NIGHTLY);
+const weather = GAME ? new Weather() : null;
+if (weather) scene.add(weather.group);
 
 // The banner floats above the slab, turned toward the player's eyes.
 const hud = wallCentre.clone().addScaledVector(wallUp, WALL.height / 2 + 0.5);
@@ -332,7 +362,7 @@ function storedRecord(): number {
  * `tucked`: 0 with the discs and the gong standing, 1 with them down in the hill for a round.
  * `pot`: the pot last touched, by a hand or by the mouse stand-in, or -1 before any.
  */
-const game = { record: storedRecord(), fresh: false, tucked: 0, seed: undefined as number | undefined, pot: -1 };
+const game = { record: storedRecord(), fresh: false, tucked: 0, seed: undefined as number | undefined, pot: -1, misty: false };
 
 /**
  * The gong was struck, or its stand-in was pressed: the night's next round starts, or a new night,
@@ -359,7 +389,14 @@ function advance(chosen?: number): boolean {
     school?.close();
   }
   // A seeded night replays the same three rounds, each with marmots of its own.
-  round.start(game.seed === undefined ? undefined : game.seed + night.stage, clearing ? clearing.setup(night.stage, stage) : stage);
+  round.start(game.seed === undefined ? undefined : game.seed + night.stage, clearing ? clearing.setup(night.stage, night.stages.length, stage) : stage);
+  // The night's weather: the mist is whole as the night begins, and each round has gusts of its own.
+  const kind = clearing?.trait?.kind;
+  if (night.stage === 0) {
+    mist.reset();
+    game.misty = kind === "mist";
+  }
+  wind.start(kind === "wind" ? windStrength(night.stage, NIGHTLY) : 0, game.seed === undefined ? undefined : game.seed + 100 + night.stage);
   return true;
 }
 
@@ -397,7 +434,8 @@ function chooseSubject(subject: number): boolean {
 /** The night is over: its moons go to its stone in the game, and its glows against the best night kept on this device. */
 function closeNight(): void {
   clearing?.dawn(night.moons);
-  if (night.glows <= game.record) return;
+  // A trial night is kept nowhere: the device's record stays what it was.
+  if (TRIAL !== null || night.glows <= game.record) return;
   game.record = night.glows;
   game.fresh = true;
   try {
@@ -419,7 +457,12 @@ const creature = new Vector3();
 function onRound(event: RoundEvent): void {
   if (event.type === "count" || event.type === "hurry") audio.beat(hud, false);
   else if (event.type === "go") audio.beat(hud, true);
-  else if (event.type === "pop") audio.pop(marmots.centre(event.burrow, creature), event.golden);
+  else if (event.type === "pop") {
+    // A shy one peeks first, quietly. Of two twins, the second answers the first.
+    const at = marmots.centre(event.burrow, creature);
+    if (event.shy) audio.peek(at);
+    else audio.pop(at, event.golden, event.twin !== undefined && event.twin < event.burrow ? 0.09 : 0);
+  } else if (event.type === "leap") audio.pop(marmots.centre(event.burrow, creature), false);
   else if (event.type === "end") {
     audio.fanfare(hud);
     if (night.finish(round)) closeNight();
@@ -440,9 +483,28 @@ const lie = new Vector3();
 /** A blob met a marmot: slime on its fur and around its burrow, points in the air. */
 function bonk(shot: Shot, hit: SurfaceHit, burrow: number, speed: number): void {
   const color = PALETTE[shot.color];
-  const points = round.hit(burrow);
+  const points = round.hit(burrow, shot.color);
   // It carries the light down into its galleries: the hill lights up around its burrow, and stays lit.
   if (points > 0) hillside.touch(burrow, shot.color, round.marmots[burrow].golden);
+  const struck = points > 0 ? round.struck : null;
+  if (struck) {
+    // What the night gives on top. Light chases the mist from this burrow.
+    if (game.misty) mist.touch(burrow);
+    if (struck.twin >= 0) {
+      // Both twins: one more light at each of their burrows, each in the colour its marmot was given.
+      const sister = round.marmots[struck.twin].dyed;
+      hillside.touch(burrow, shot.color, false);
+      hillside.touch(struck.twin, sister >= 0 ? sister : shot.color, false);
+    }
+    // The colour it asked for: one more light.
+    if (struck.granted) hillside.touch(burrow, shot.color, false);
+    if (struck.twin >= 0 || struck.granted) audio.bonus(hit.point);
+    if (struck.last) {
+      // The Doyenne's last farewell: gold flies up from her burrow, and the night is won.
+      audio.finale(hud);
+      for (let spray = 0; spray < 3; spray++) droplets.burst(hit.point, lie.set(0, 1, 0), spot.set(0, 1, 0), PALETTE[3], 16, 4.2 + spray * 1.4, 0.022);
+    }
+  }
   marmots.slime(burrow, hit.point, color, shot.radius);
   droplets.burst(hit.point, hit.normal, travel, color, crownDrops(speed, "marmot"), Math.max(2.5, speed * 0.5), shot.radius * 0.32);
   // What did not stay on the fur lands around the burrow, thrown on past it.
@@ -802,7 +864,9 @@ function updateHand(hand: Hand, dt: number, forward: Vec3): void {
   for (let index = 0; index < world.pots.length; index++) {
     const pot = world.pots[index];
     const depth = world.stationHeight + 0.02 - hand.tip.y;
-    const inside = !busy && Math.hypot(hand.tip.x - pot.x, hand.tip.z - pot.z) < POT_RADIUS - 0.012 && depth > 0.008 && depth < 0.17;
+    // The third pot stands where the pouch is drawn back to: a hand just off the slingshot takes nothing from it.
+    const free = pot.ready && !busy && (pot !== third || hand.slung <= 0);
+    const inside = free && Math.hypot(hand.tip.x - pot.x, hand.tip.z - pot.z) < pot.radius - 0.012 && depth > 0.008 && depth < 0.17;
     if (inside) {
       dipped = index;
       hand.dipAt.set(hand.tip.x - pot.x, hand.tip.z - pot.z);
@@ -1033,8 +1097,11 @@ function updateSling(dt: number): void {
   }
   if (!held) sling.axis.lerp(pinch.set(1, 0, 0), Math.min(1, dt * 12)).normalize();
   // In the class the colour is the answer: the pouch takes the colour of the pot last touched, at
-  // once, the left pot's before any. Anywhere else it goes through the palette, shot after shot.
-  const taught = school?.playing ? world.pots[Math.max(0, game.pot)].color : -1;
+  // once, the left pot's before any; the third pot is no answer there. On the night the marmots ask
+  // for colours it takes the last pot's too, any of the three. Anywhere else it goes through the
+  // palette, shot after shot.
+  const asked = clearing?.trait?.kind === "wish" && (night.phase === "round" || night.phase === "pause");
+  const taught = school?.playing ? world.pots[game.pot === 1 ? 1 : 0].color : asked ? world.pots[Math.max(0, game.pot)].color : -1;
   if (!sling.ready && (sling.reload -= dt) <= 0) {
     sling.ready = true;
     dyeSling(taught >= 0 ? taught : (sling.color + 1) % PALETTE.length);
@@ -1064,7 +1131,9 @@ function updateSling(dt: number): void {
   sling.dots.count = 0;
   if (made && sling.ready) {
     for (let index = 1; index <= 26; index++) {
-      const [x, y, z] = flightPoint(asVec(sling.pouch), made.velocity, GRAVITY, index * 0.035);
+      const [still, y, z] = flightPoint(asVec(sling.pouch), made.velocity, GRAVITY, index * 0.035);
+      // The path bends as the wind would bend the shot, if it went on blowing as it blows now.
+      const x = still + windDrift(wind.push, index * 0.035);
       if (y < groundHeight(x, z)) break;
       sling.dots.setMatrixAt(sling.dots.count++, placed.makeTranslation(x, y, z));
     }
@@ -1154,6 +1223,36 @@ let manual = false;
 let frames = 0;
 let window500 = 0;
 
+/** Seconds the third pot takes to grow out of the ground, or to go back into it. */
+const GROW = 1.6;
+/**
+ * The game's third pot: it grows between the two others once the first night has been played
+ * through, with a sound and a spray of its slime the night it is earned, and goes back into the
+ * ground for a lesson of the class.
+ */
+function updateThird(dt: number): void {
+  if (!third || !clearing) return;
+  const wanted = clearing.third && !school?.playing;
+  const was = third.ready;
+  bench.up = Math.min(1, Math.max(0, bench.up + (wanted ? dt : -dt) / GROW));
+  const share = bench.up * bench.up * (3 - 2 * bench.up);
+  third.group.position.y = (share - 1) * (world.stationHeight + 0.3);
+  third.group.visible = share > 0.001;
+  // No hand takes from it while it goes down: in a lesson the two other pots are the answers.
+  third.ready = wanted && bench.up > 0.9;
+  if (!clearing.gifted) {
+    bench.sung = false;
+    return;
+  }
+  spot.set(third.x, world.stationHeight + 0.04, third.z);
+  if (wanted && !bench.sung) {
+    bench.sung = true;
+    audio.gift(spot);
+  }
+  // Grown: its slime leaps, so that it is seen by who was looking at the hill.
+  if (third.ready && !was) droplets.burst(spot, lie.set(0, 1, 0), travel.set(0, 1, 0), PALETTE[third.color], 18, 3.4, 0.016);
+}
+
 function update(dt: number, tracking: boolean): void {
   TIME.value += dt;
   input.setActive(tracking);
@@ -1185,9 +1284,17 @@ function update(dt: number, tracking: boolean): void {
   school?.draw(dt, night.phase === "round" || night.phase === "pause", (burrow) => marmots.centre(burrow, creature).y - MARMOT.rise, hillside.sky.dawn);
   // The gong glows for a blob while nothing is being played.
   world.gongHalo.material.opacity = clear ? 0.06 : 0.3 + 0.16 * Math.sin(TIME.value * 3);
+  updateThird(dt);
+  // The night's weather. The wind blows only while marmots are being played, and its gusts wait with a marmot that waits.
+  wind.update(dt, round.phase === "playing" && !round.waiting);
+  const misty = game.misty && (night.phase === "round" || night.phase === "pause");
+  if (weather) {
+    weather.update(dt, (burrow) => (misty ? mist.veil(burrow) : 0), misty ? mist.left : 0, NIGHTLY.mist.density, wind.push);
+    audio.gust(wind.strength > 0 ? Math.abs(wind.push) / wind.strength : 0, Math.sign(wind.push));
+  }
   for (const hand of hands) updateHand(hand, dt, forward);
   updateSling(dt);
-  shots.update(dt, GRAVITY, traceShot, impact, shed);
+  shots.update(dt, GRAVITY, traceShot, impact, shed, wind.push);
   droplets.update(dt, GRAVITY, trace, land);
   splats.update();
   specks.update();
@@ -1263,8 +1370,12 @@ function reach(origin: Vector3, target: Vector3, speeds: readonly number[]): Vec
 }
 
 let potTurn = 0;
-/** `which`: the pot to throw from; each in turn when it is not said. */
-function throwFromPot(target: Vector3, which = potTurn++ % world.pots.length): void {
+/** The pot the keys 1, 2 and 3 chose for the clicks that follow, or -1: each in turn (0 gives the turn back). */
+let keyPot = -1;
+/** `which`: the pot to throw from; when it is not said, the one a key chose, or each pot that is there in turn. */
+function throwFromPot(target: Vector3, which?: number): void {
+  const there = world.pots.flatMap((pot, index) => (pot.ready ? [index] : []));
+  if (which === undefined || !world.pots[which]?.ready) which = there.includes(keyPot) ? keyPot : there[potTurn++ % there.length];
   const pot = world.pots[which];
   game.pot = which;
   from.set(pot.x, world.stationHeight + 0.3, pot.z);
@@ -1299,6 +1410,9 @@ canvas.addEventListener("pointerdown", (event) => {
 window.addEventListener("keydown", (event) => {
   if (renderer.xr.isPresenting || event.repeat) return;
   if (event.code === "KeyR") clearSlime();
+  // Without hands to dip, the keys 1, 2 and 3 choose the pot the next clicks throw from: the night of colours needs it.
+  const digit = /^(?:Digit|Numpad)([0-3])$/.exec(event.code);
+  if (digit && GAME) keyPot = Number(digit[1]) - 1;
   if (event.code === "Enter") strikeGong();
   // The page's panel covers part of the lantern, which a click then cannot reach.
   if (event.code === "KeyL") strikeLantern();
@@ -1407,6 +1521,11 @@ const lab = {
   /** The game's clearing, or null on the lab's page; what slime on one of its moon stones does. */
   clearing,
   strikeStone,
+  /** The game's third pot, or null on the lab's page; the mist and the wind of its nights, and what is drawn of them. */
+  third,
+  mist,
+  wind,
+  weather,
   /** The game's night class, or null on the lab's page; what slime on its lantern does, and on the lantern of a subject (0 to 3). */
   school,
   strikeLantern,
@@ -1502,6 +1621,27 @@ const lab = {
       hill: hillside.state(),
       /** The game's page only: its season, its moon stones and what is written on the slab. */
       ...(clearing ? { season: clearing.state() } : {}),
+      /** The game's page only: what the night being played has of its own, as it stands now. */
+      ...(clearing && third && weather ? {
+        nightly: {
+          /** The pots on the bench: the colour of each, whether a hand can be dipped in it, and how far the third one has grown, 0 to 1. */
+          pots: world.pots.map((pot) => ({ color: pot.color, ready: pot.ready, at: [pot.x, pot.z], radius: pot.radius })),
+          thirdUp: bench.up,
+          /** The pot the last blob came from, thrown by the mouse or taken by a hand; -1 before any. */
+          from: game.pot,
+          /** Marmots out of their burrow, with what the night gave them: how far out (0 to 1), a twin's burrow, seconds left peeking, a colour asked for and whether it was given, which farewell of the Doyenne. */
+          out: round.marmots.flatMap((marmot, burrow) => (marmot.phase === "hidden" ? [] : [{ burrow, phase: marmot.phase, far: marmot.out, golden: marmot.golden, twin: marmot.twin, peek: marmot.peek, wish: marmot.wish, granted: marmot.granted, bow: marmot.bow }])),
+          /** The last hit of the round and what it earned on top, or null. */
+          struck: round.struck,
+          bows: round.bows,
+          /** The mist: the burrows it lies over, how thick it still is over each burrow, what is left of it, and whether this night has any. */
+          mist: { over: [...mist.over], veil: BURROWS.map((_, burrow) => mist.veil(burrow)), left: mist.left, on: game.misty },
+          /** The wind: its push on slime in flight now (m/s², above 0 to the right), the gust's side and strength, and whether one blows. */
+          wind: { push: wind.push, side: wind.side, gusting: wind.gusting, strength: wind.strength },
+          /** What is drawn of them. */
+          drawn: weather.state(),
+        },
+      } : {}),
       /** The game's page only: its night class, the lantern that opens it, the lesson being played and the sky of what is known. */
       ...(school ? { school: school.state() } : {}),
       axes: "metres, +x right, +y up, -z forward, player at the origin",
