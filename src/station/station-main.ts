@@ -796,12 +796,13 @@ function placePanel(heading: number, head: Vector3): void {
   nestor?.face(heading, head);
   nestorBoard?.face(heading, head);
 }
-/** Nestor, only where Core serves this page: his own page is on the same origin (nestor-voice.ts). */
+/** What Nestor may ask of the view: where the visitor is, a place by its name, a whole spoken order. */
 const guide: StationGuide = {
   here: () => { const here = placeHere(); return { here: here ? placeLabel(here) : "vue de départ", places: PLACES.filter(placeThere).map(placeLabel) }; },
   go: (name) => { const place = placeNamed(name); return !!place && follow(place); },
   hear: (words) => { const way = spokenWay(words); return !!way && follow(way); },
 };
+/** Nestor, only where Core serves this page: his own page is on the same origin (nestor-voice.ts). */
 const nestor = pollCore ? createNestor(undefined, guide) : null;
 if (nestor) rig.add(nestor.group);
 /** What he shows and what he asks, in the headset only (nestor-board.ts). */
