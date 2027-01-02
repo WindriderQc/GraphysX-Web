@@ -152,20 +152,21 @@ describe("verification by changed area", () => {
     assert.equal(selectVerification(["src/cyber-racer.ts"]).mode, "full");
   });
 
-  it("reruns both slime journeys for a shared module, and only a page's own for its markup", () => {
+  it("reruns every slime journey for a shared module, and only a page's own for its markup", () => {
     const baseline = names(selectVerification(["slime-lab.html"])).filter((name) => !name.startsWith("slime-"));
     const slime = (files) => names(selectVerification(files)).filter((name) => name.startsWith("slime-"));
-    for (const module of ["src/slime-lab/main.ts", "src/slime-lab/round.ts", "src/slime-lab/season.ts", "src/slime-lab/clearing.ts"]) {
+    for (const module of ["src/slime-lab/main.ts", "src/slime-lab/round.ts", "src/slime-lab/season.ts", "src/slime-lab/clearing.ts", "src/slime-lab/lesson.ts", "src/slime-lab/school.ts"]) {
       const plan = selectVerification([module]);
       assert.deepEqual([plan.mode, plan.deploy], ["targeted", true]);
-      assert.deepEqual(slime([module]), ["slime-lab", "slime-game"], module);
+      assert.deepEqual(slime([module]), ["slime-lab", "slime-game", "slime-lesson"], module);
       assert.deepEqual(names(plan).filter((name) => !name.startsWith("slime-")), baseline, "and nothing else than the baseline");
     }
     assert.deepEqual(slime(["slime-lab.html"]), ["slime-lab"]);
-    assert.deepEqual(slime(["slime-et-marmottes.html"]), ["slime-game"]);
+    assert.deepEqual(slime(["slime-et-marmottes.html"]), ["slime-game", "slime-lesson"]);
     assert.equal(selectVerification(["slime-et-marmottes.html"]).deploy, true);
     assert.deepEqual(slime(["scripts/smoke-slime-game.mjs"]), ["slime-game"]);
-    const words = selectVerification(["docs/SLIME_GAME.md", "docs/SLIME_LAB.md", "test/slime-lab-season.test.mjs", "test/slime-lab-stones.test.mjs"]);
+    assert.deepEqual(slime(["scripts/smoke-slime-lesson.mjs"]), ["slime-lesson"]);
+    const words = selectVerification(["docs/SLIME_GAME.md", "docs/SLIME_LAB.md", "test/slime-lab-season.test.mjs", "test/slime-lab-stones.test.mjs", "test/slime-lab-lesson.test.mjs", "test/slime-lab-classroom.test.mjs"]);
     assert.deepEqual([words.mode, words.deploy], ["static", false]);
   });
 

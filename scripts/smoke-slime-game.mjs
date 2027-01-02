@@ -450,14 +450,16 @@ try {
   const bare = await state();
   assert.deepEqual([bare.splats, bare.night.phase], [1, "idle"]);
   assert.notEqual(await page.evaluate(() => window.__SLIME_LAB__.piece("splats", 0).kind), ON_DISC, "no stone to land on");
-  // What the clearing adds to a frame, both pages under the same fully lit hill, with the board of
-  // measures and from the same place: the stones, their faces, the light round one of them, the writing.
+  // What the game adds to a frame, both pages under the same fully lit hill, with the board of
+  // measures and from the same place. The clearing: the stones, their faces, the light round one of
+  // them, the writing. The night class, closed: its lantern's post, its paper and its light
+  // (scripts/smoke-slime-lesson.mjs plays the class itself).
   await open("slime-lab.html?colline=pleine");
   await view(...STANDING);
   await steps(2);
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   out.cost.lab = await page.evaluate(() => window.__SLIME_LAB__.cost());
-  assert.equal(out.cost.game.calls - out.cost.lab.calls, 4, `the clearing costs four draw calls: ${JSON.stringify(out.cost)}`);
+  assert.equal(out.cost.game.calls - out.cost.lab.calls, 4 + 3, `the clearing costs four draw calls and the lantern of the class three: ${JSON.stringify(out.cost)}`);
 
   out.state = dawn;
   out.contextLosses = (await drawing()).losses;

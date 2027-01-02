@@ -2,6 +2,9 @@
  * Slime lab: the marmots and their burrows. They only draw what `round.ts` decides: how far out
  * each one is, whether it is golden, whether it has just been hit. The one warm thing on a cold
  * hill, so they read at a glance; a hit one takes the colour of the slime that got it.
+ *
+ * The same marmots sit in the game's night class (lesson.ts), as young ones: smaller, they shake
+ * their head at a wrong colour and dance at the right one instead of being dizzy.
  */
 import {
   BoxGeometry,
@@ -24,7 +27,6 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { BURROWS, MARMOT, groundHeight, groundNormal } from "./field";
-import type { MarmotRound } from "./round";
 import { PALETTE, TIME, blobMaterial, haloMaterial } from "./shaders";
 
 const FUR = "#9b7452";
@@ -102,6 +104,22 @@ function burrows(): Group {
   );
   return group;
 }
+
+/**
+ * What is drawn of one marmot: a round's (round.ts), or a pupil of the night class (lesson.ts).
+ * `no` is a pupil's only: the seconds left of the head it shakes at a wrong colour. A marmot that
+ * has it is a young one, and its "stunned" is the dance of a right answer.
+ */
+export interface MarmotLook {
+  readonly out: number;
+  readonly phase: "hidden" | "rising" | "out" | "sinking" | "stunned";
+  readonly golden: boolean;
+  readonly patient?: boolean;
+  readonly no?: number;
+}
+
+/** A young marmot's size, against a grown one's. The ball a blob has to meet stays the same. */
+const YOUNG = 0.84;
 
 interface View {
   readonly root: Group;
@@ -185,7 +203,8 @@ export class Marmots {
     view.halo.material.color.copy(color);
   }
 
-  update(dt: number, round: MarmotRound): void {
+  /** `round`: whoever decides what the marmots do now, a round of the night or a lesson of the class. */
+  update(dt: number, round: { readonly marmots: readonly MarmotLook[] }): void {
     this.views.forEach((view, burrow) => {
       const marmot = round.marmots[burrow];
       const shown = marmot.out > 0.001;
@@ -197,16 +216,25 @@ export class Marmots {
       }
       const out = marmot.phase === "rising" ? spring(marmot.out) : marmot.out;
       view.root.position.y = view.ground + (out - 1) * MARMOT.depth;
-      const dizzy = marmot.phase === "stunned";
+      // A pupil of the class: a young one, glad where a marmot of the night is dizzy.
+      const pupil = marmot.no !== undefined;
+      const glad = pupil && marmot.phase === "stunned";
+      const no = pupil && (marmot.no ?? 0) > 0 && !glad;
+      const dizzy = !pupil && marmot.phase === "stunned";
       const own = TIME.value + burrow * 1.7;
+      view.root.scale.setScalar(pupil ? YOUNG : 1);
+      // The right colour: it hops on the spot, turning from side to side.
+      if (glad) view.root.position.y += 0.1 * Math.abs(Math.sin(TIME.value * 8.5));
       // One that waits to be hit (the first night's first marmot) hops on the spot: look at me.
       if (marmot.patient && marmot.phase === "out") view.root.position.y += 0.05 * Math.abs(Math.sin(TIME.value * 4.2));
       view.squash = Math.max(0, view.squash - dt * 2.6);
       const wide = 1 + 0.24 * view.squash * Math.cos(TIME.value * 26);
       view.body.scale.set(wide, (1 + 0.025 * Math.sin(own * 3.1)) / wide, wide);
-      // Out and watching: it looks left and right. Hit: it sways on the spot.
-      view.root.rotation.y = view.facing + (dizzy ? 0.5 * Math.sin(TIME.value * 13) : 0.3 * Math.sin(own * 1.3));
-      view.root.rotation.z = dizzy ? 0.17 * Math.sin(TIME.value * 11) : 0;
+      // Out and watching: it looks left and right. Hit: it sways on the spot. In class, a wrong
+      // colour makes it shake its head, quick and small, and the right one makes it dance.
+      const turn = dizzy ? 0.5 * Math.sin(TIME.value * 13) : glad ? 0.75 * Math.sin(TIME.value * 6.5) : no ? 0.5 * Math.sin(TIME.value * 19) : 0.3 * Math.sin(own * 1.3);
+      view.root.rotation.y = view.facing + turn;
+      view.root.rotation.z = dizzy ? 0.17 * Math.sin(TIME.value * 11) : glad ? 0.1 * Math.sin(TIME.value * 8.5) : 0;
       view.eyes.scale.y = dizzy ? 0.16 : own % 2.3 < 0.09 ? 0.1 : 1;
       const slimed = view.slimed ? 1 : 0;
       const look = view.body.material;
