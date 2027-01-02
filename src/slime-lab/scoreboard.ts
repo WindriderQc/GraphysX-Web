@@ -2,7 +2,8 @@
  * Slime lab: what the night says to the player. A banner above the slab (how to start, which round
  * is being played with its countdown, its time and the glows so far, how a round went and what the
  * gong starts next, the night's result) and the points that float up from a hit marmot. Drawn on
- * canvases, redrawn only when the words change.
+ * canvases, redrawn only when the words change. On the game's page it also says the game's name,
+ * which night of the season is played and which one the gong starts (`Welcome`).
  */
 import { CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Sprite, SpriteMaterial, Vector3 } from "three";
 import type { Night } from "./night";
@@ -22,6 +23,19 @@ interface Pop {
   readonly sprite: Sprite;
   readonly from: Vector3;
   age: number;
+}
+
+/** What the game's page adds to the banner (clearing.ts). The lab's banner has none of it. */
+export interface Welcome {
+  /** The game's name. */
+  readonly title: string;
+  /** The night of the season being played or just played, and the one the gong starts: 1 for the first night, 0 for none yet. */
+  readonly night: number;
+  readonly next: number;
+  /** True when the night the gong starts has been played before. */
+  readonly again: boolean;
+  /** True while a marmot waits to be hit, the round's time standing still: the first night's tutorial. */
+  readonly waiting: boolean;
 }
 
 const plural = (count: number, word: string): string => `${count} ${word}${count > 1 ? "s" : ""}`;
@@ -61,12 +75,15 @@ export class Scoreboard {
   /**
    * What the banner says for this moment of the night, as a list of [text, size, colour] lines.
    * `record` is the best night on this device, in glows; `fresh` says this night has just beaten it.
+   * `welcome` is given by the game's page only.
    */
-  static words(round: MarmotRound, night: Night, record: number, fresh: boolean): [string, number, string][] {
+  static words(round: MarmotRound, night: Night, record: number, fresh: boolean, welcome?: Welcome): [string, number, string][] {
     const rounds = night.stages.length;
     if (night.phase === "round") {
-      const stage: [string, number, string] = [`Manche ${night.stage + 1} sur ${rounds} · ${night.current.name}`, 50, SOFT];
+      const stage: [string, number, string] = [`${welcome ? `Nuit ${welcome.night} · manche` : "Manche"} ${night.stage + 1} sur ${rounds} · ${night.current.name}`, 50, SOFT];
       if (round.phase === "countdown") return [stage, [String(Math.max(1, Math.ceil(round.left))), 150, LIME]];
+      // The first marmot of the first night waits: the clock is not running, so it is not shown.
+      if (welcome?.waiting) return [stage, ["Lance de la slime sur la marmotte", 96, LIME]];
       const left = Math.ceil(round.left);
       const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
       // The glows of the night so far, this round's included.
@@ -82,12 +99,17 @@ export class Scoreboard {
       ];
     }
     if (night.phase === "dawn") {
+      const gong = welcome && `le gong ${welcome.again ? "rejoue" : "ouvre"} la nuit ${welcome.next}`;
       return [
         [`${night.short ? "La nuit s’achève :" : "L’aube !"} ${plural(night.glows, "lueur")}`, 80, LIME],
         [`${plural(night.moons, "lune")} sur ${night.tuning.moons.length} · ${plural(night.hits, "marmotte")} sur ${night.out}`, 48, CYAN],
-        [fresh ? "Nouveau record ! Encore une nuit ?" : `${record > 0 ? `Record ${plural(record, "lueur")} · encore` : "Encore"} une nuit ?`, 46, SOFT],
+        gong
+          ? [fresh ? `Nouveau record ! ${capital(gong)}` : `${record > 0 ? `Record ${plural(record, "lueur")} · ${gong}` : capital(gong)}`, 46, SOFT]
+          : [fresh ? "Nouveau record ! Encore une nuit ?" : `${record > 0 ? `Record ${plural(record, "lueur")} · encore` : "Encore"} une nuit ?`, 46, SOFT],
       ];
     }
+    // The game's page says its name, and sends the player to the gong: nothing else is asked.
+    if (welcome) return [[welcome.title, 84, LIME], ["Lance sur le gong pour veiller", 54, CYAN]];
     return [
       ["Lance de la slime sur le gong doré", 64, LIME],
       [`Une nuit : ${rounds} manches de ${night.stages[0].tuning.seconds} s${record > 0 ? ` · record ${plural(record, "lueur")}` : ""}`, 50, SOFT],
@@ -95,8 +117,8 @@ export class Scoreboard {
   }
 
   /** Redraw the banner if what it says has changed. */
-  show(round: MarmotRound, night: Night, record: number, fresh: boolean): void {
-    const lines = Scoreboard.words(round, night, record, fresh);
+  show(round: MarmotRound, night: Night, record: number, fresh: boolean, welcome?: Welcome): void {
+    const lines = Scoreboard.words(round, night, record, fresh, welcome);
     const said = lines.map(([text, , color]) => text + color).join("\n");
     if (said === this.said) return;
     this.said = said;

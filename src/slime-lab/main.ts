@@ -13,6 +13,13 @@
  *
  * Hands come from the shared rig (src/xr). On a screen the mouse stands in, as an explicit
  * equivalent: it shows the visuals, it says nothing about how the gestures feel.
+ *
+ * Two pages are built on this file. The lab (slime-lab.html) is the bench where the slime, the
+ * gestures and the night are tuned, every setting offered on the page. The game, "Slime et
+ * Marmottes" (slime-et-marmottes.html, `data-page="jeu"` on its root), is the same hill with a
+ * clearing (clearing.ts): its name on the slab, a season of seven nights, seven moon stones to play
+ * a night again, and no setting shown. Each page keeps its own hill, nights and record on the
+ * device, so that a trial in the lab never touches a game.
  */
 import {
   CanvasTexture,
@@ -39,8 +46,9 @@ import { VrInputRig, type VrInputAction, type VrInputSlot } from "../xr/vr-input
 import { VrSessionController, type VrSessionPhase } from "../xr/vr-session";
 import { QUEST_PROFILES, negotiateQuestRate, type QuestProfile } from "../xr/quest-profile";
 import { SlimeAudio } from "./audio";
+import { Clearing, startAfresh } from "./clearing";
 import { DecalPool, DropletPool, ShotPool, Strand, type Shot, type SurfaceHit, type Trace } from "./effects";
-import { BURROWS, FORK, GRAVITY, MARMOT, POT_RADIUS, TARGET_RADIUS, WALL, benchHeight, groundHeight, groundNormal, sphereEntry, wallFrame } from "./field";
+import { BURROWS, FORK, GRAVITY, MARMOT, POT_RADIUS, STONES, TARGET_RADIUS, WALL, benchHeight, groundHeight, groundNormal, sphereEntry, wallFrame } from "./field";
 import { FLOW_LEVELS, bodyEdgeBelow, bodySlide, describeFlow } from "./flow";
 import {
   FIT_WINDOW, FLING, FlingDetector, GripThrow, HandGrip, PoseTrail, SLING, aimDirection, assistAim, clampPull, flightPoint, handOpenness, pouchBetween,
@@ -58,6 +66,12 @@ import { buildWorld } from "./world";
 
 // ---------------------------------------------------------------- tuning from the address
 const params = new URLSearchParams(window.location.search);
+/** The game's page, or the lab's: see the top of this file. */
+const GAME = document.documentElement.dataset.page === "jeu";
+/** Under what each page keeps its hill, its nights and its record on the device. */
+const KEPT = GAME ? "graphysx.slime-et-marmottes" : "graphysx.slime-lab";
+// `?partie=neuve` starts the game from nothing on this device, before anything is read from it.
+if (GAME) startAfresh(params, KEPT);
 function setting(name: string, fallback: number, min: number, max: number): number {
   const value = Number(params.get(name));
   return params.has(name) && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
@@ -114,7 +128,7 @@ const night = new Night(nightStages(BURROWS, tuning.round));
 const marmots = new Marmots();
 scene.add(marmots.group);
 // What earlier nights lit on this hill, and the sky that tells a round's time.
-const hillside = new Hillside(scene, world, params);
+const hillside = new Hillside(scene, world, params, `${KEPT}.hill`);
 const audio = new SlimeAudio();
 const shots = new ShotPool(20);
 const droplets = new DropletPool(160);
@@ -148,6 +162,10 @@ const at = new Vector3();
 const off = new Vector3();
 /** Everything round that slime sticks to: the targets, then the gong. */
 const discs = [...world.targets, world.gong];
+/** The game's clearing: its season, its moon stones, the writing on the slab. The lab has none. */
+const clearing = GAME ? new Clearing(scene, `${KEPT}.season`) : null;
+/** The moon stones slime sticks to as well, after the discs: none in the lab. */
+const stones = clearing?.faces ?? [];
 
 // The banner floats above the slab, turned toward the player's eyes.
 const hud = wallCentre.clone().addScaledVector(wallUp, WALL.height / 2 + 0.5);
@@ -163,24 +181,27 @@ function touch(from: Vector3, to: Vector3, radius: number, centre: Vector3, norm
 
 const trace: Trace = (from, to, radius) => {
   let best: SurfaceHit | null = null;
-  // Discs that are down in the hill for a round catch nothing.
-  for (let index = 0; index < (game.tucked < 0.5 ? discs.length : 0); index++) {
-    const target = discs[index];
+  for (let index = 0; index < discs.length + stones.length; index++) {
+    // Discs that are down in the hill for a round catch nothing, nor do the stones during a night.
+    const stone = index >= discs.length;
+    if (stone ? !clearing?.stones.standing : game.tucked >= 0.5) continue;
+    const target = stone ? stones[index - discs.length] : discs[index];
+    const size = stone ? STONES.radius : TARGET_RADIUS;
     const fraction = touch(from, to, radius, target.centre, target.normal);
     if (fraction === null || (best && fraction >= best.fraction)) continue;
     at.copy(from).lerp(to, fraction);
     off.copy(at).sub(target.centre);
     off.addScaledVector(target.normal, -off.dot(target.normal));
     const reach = off.length();
-    if (reach > TARGET_RADIUS + radius * 0.4) continue;
-    if (reach > TARGET_RADIUS * 0.94) off.multiplyScalar((TARGET_RADIUS * 0.94) / reach);
-    const half = Math.sqrt(Math.max(TARGET_RADIUS * TARGET_RADIUS - (off.lengthSq() - off.y * off.y), 0));
+    if (reach > size + radius * 0.4) continue;
+    if (reach > size * 0.94) off.multiplyScalar((size * 0.94) / reach);
+    const half = Math.sqrt(Math.max(size * size - (off.lengthSq() - off.y * off.y), 0));
     best = {
       point: target.centre.clone().add(off),
       normal: target.normal.clone(),
       parent: target.pivot,
       kind: DECAL_ON_DISC,
-      disc: { centre: target.centre.clone(), radius: TARGET_RADIUS },
+      disc: { centre: target.centre.clone(), radius: size },
       room: Math.max(0, off.y + half),
       target: index,
       fraction,
@@ -284,7 +305,7 @@ function stick(pool: DecalPool, hit: SurfaceHit, travel: Vector3, body: number, 
 
 // ---------------------------------------------------------------- the night and its rounds
 /** Best night on this device, in glows, kept per round length: 60 s rounds do not beat 30 s ones. */
-const RECORD_KEY = `graphysx.slime-lab.night.${tuning.round}`;
+const RECORD_KEY = `${KEPT}.night.${tuning.round}`;
 function storedRecord(): number {
   try {
     const value = Number(window.localStorage.getItem(RECORD_KEY));
@@ -302,16 +323,38 @@ const game = { record: storedRecord(), fresh: false, tucked: 0, seed: undefined 
  */
 function strikeGong(): boolean {
   audio.gong(world.gong.centre);
+  return advance();
+}
+
+/**
+ * The night's next round starts, or a new night. In the game a new night is one of the season's:
+ * the one whose stone was struck (`chosen`), or the one the gong leads to.
+ */
+function advance(chosen?: number): boolean {
   const stage = night.strike();
   if (!stage) return false;
-  if (night.stage === 0) game.fresh = false;
+  if (night.stage === 0) {
+    game.fresh = false;
+    clearing?.begin(chosen);
+  }
   // A seeded night replays the same three rounds, each with marmots of its own.
-  round.start(game.seed === undefined ? undefined : game.seed + night.stage, stage);
+  round.start(game.seed === undefined ? undefined : game.seed + night.stage, clearing ? clearing.setup(night.stage, stage) : stage);
   return true;
 }
 
-/** The night is over: its glows against the best night kept on this device. */
+/**
+ * Slime landed on a moon stone: its night starts, if that stone is awake. Only before a night or
+ * after one: the stones are down in the hill for the whole of a night.
+ */
+function strikeStone(stone: number): boolean {
+  if (!clearing?.answers(stone) || (night.phase !== "idle" && night.phase !== "dawn")) return false;
+  audio.chime(stones[stone].centre);
+  return advance(stone);
+}
+
+/** The night is over: its moons go to its stone in the game, and its glows against the best night kept on this device. */
 function closeNight(): void {
+  clearing?.dawn(night.moons);
   if (night.glows <= game.record) return;
   game.record = night.glows;
   game.fresh = true;
@@ -373,7 +416,8 @@ function impact(shot: Shot, hit: SurfaceHit): void {
   const color = PALETTE[shot.color];
   stick(splats, hit, travel, shot.radius * (1.9 + 0.12 * Math.min(speed, 12)), color, true);
   droplets.burst(hit.point, hit.normal, travel, color, Math.round(7 + speed * 0.9), Math.max(2, speed * 0.55), shot.radius * 0.3);
-  if (hit.target >= 0) {
+  if (hit.target >= discs.length) strikeStone(hit.target - discs.length);
+  else if (hit.target >= 0) {
     discs[hit.target].kick(travel, Math.min(4, speed * 0.35) * (shot.radius / 0.05));
     if (hit.target < world.targets.length) stats.hits++;
     else strikeGong();
@@ -417,11 +461,12 @@ const traceShot: Trace = (from, to, radius) => {
 };
 
 /**
- * Bend a launch toward something it nearly hits: a disc or the gong while they stand, a marmot
- * that is out. `share` scales the help for more precise launchers.
+ * Bend a launch toward something it nearly hits: a disc or the gong while they stand, a moon stone
+ * that is awake, a marmot that is out. `share` scales the help for more precise launchers.
  */
 function assisted(from: Vector3, velocity: Vec3, share = 1): Vec3 {
   const aims = game.tucked < 0.5 ? discs.map((disc) => asVec(disc.centre)) : [];
+  for (const stone of clearing?.aims() ?? []) aims.push(asVec(stone));
   for (let burrow = 0; burrow < BURROWS.length; burrow++) {
     if (round.hittable(burrow)) aims.push(asVec(marmots.centre(burrow, creature)));
   }
@@ -917,8 +962,12 @@ readoutTexture.colorSpace = SRGBColorSpace;
 const board = new Mesh(new PlaneGeometry(0.44, 0.165), new MeshBasicMaterial({ map: readoutTexture, transparent: true }));
 board.position.set(-0.68, 0.14, -0.4);
 board.rotation.set(-0.35, 0.8, 0, "YXZ");
+// The bench's own instrument. The game shows no setting in the headset: its board is there only
+// when the address asks for it (`?mesures=1`), to read a frame rate back.
+board.visible = !GAME || params.get("mesures") === "1";
 world.station.add(board);
 function drawReadout(): void {
+  if (!board.visible) return;
   const context = readout.getContext("2d")!;
   context.clearRect(0, 0, 512, 192);
   context.fillStyle = "rgba(8, 12, 34, 0.78)";
@@ -1010,6 +1059,7 @@ function update(dt: number, tracking: boolean): void {
   world.update(dt);
   marmots.update(dt, round);
   hillside.update(dt, night.phase, round);
+  clearing?.update(dt, night, round);
   // The gong glows for a blob while nothing is being played.
   world.gongHalo.material.opacity = clear ? 0.06 : 0.3 + 0.16 * Math.sin(TIME.value * 3);
   for (const hand of hands) updateHand(hand, dt, forward);
@@ -1020,7 +1070,7 @@ function update(dt: number, tracking: boolean): void {
   specks.update();
   drips.update();
   // Last, so the banner says what this frame's blobs did.
-  scoreboard.show(round, night, game.record, game.fresh);
+  scoreboard.show(round, night, game.record, game.fresh, clearing?.welcome(round));
   scoreboard.update(dt);
   audio.listener(head, look);
   frames++;
@@ -1140,7 +1190,7 @@ const FRENCH: Record<VrSessionPhase, string> = {
   checking: "Vérification de la réalité virtuelle…",
   unsupported: "Pas de VR ici. Ouvre cette page dans le navigateur du Quest, ou essaie à la souris.",
   ready: "Prêt. Mets le casque, pose les manettes et entre.",
-  starting: "Entrée dans le labo…",
+  starting: GAME ? "Entrée dans la clairière…" : "Entrée dans le labo…",
   active: "En VR.",
   stopping: "Sortie de la VR…",
   error: "La VR n’a pas démarré. Vérifie les autorisations du casque et réessaie.",
@@ -1190,6 +1240,9 @@ const lab = {
   night,
   /** What a blob on the gong does: the night's next round, or a new night. */
   strikeGong,
+  /** The game's clearing, or null on the lab's page; what slime on one of its moon stones does. */
+  clearing,
+  strikeStone,
   /** Nights started from now on replay the same marmots; no argument gives chance back its say. */
   seedRounds(seed?: number): void {
     game.seed = seed;
@@ -1249,6 +1302,8 @@ const lab = {
         open: [...round.open],
         /** True while the discs and the gong are down in the hill. */
         fieldClear: game.tucked > 0.5,
+        /** True while a marmot waits to be hit and the round's time stands still (the game's first night). */
+        waiting: round.waiting,
         banner: scoreboard.text,
         floating: scoreboard.floating,
         /** Marmots out of their burrow, by burrow index. */
@@ -1273,6 +1328,8 @@ const lab = {
       },
       /** What is lit on the hill and kept on this device, and the sky: the moon as a round's clock, the dawn. */
       hill: hillside.state(),
+      /** The game's page only: its season, its moon stones and what is written on the slab. */
+      ...(clearing ? { season: clearing.state() } : {}),
       axes: "metres, +x right, +y up, -z forward, player at the origin",
     };
   },

@@ -6,8 +6,12 @@ throwing it. Since the first headset session had not yet chosen between them, th
 built on both: timed rounds of marmots popping out of burrows, started from inside the lab and
 played with either gesture, so the choice can be made in the game it is for. That game is becoming
 "Slime et Marmottes": its design and its building plan are in
-[SLIME_GAME_DESIGN.md](SLIME_GAME_DESIGN.md). The lab now plays the first two steps of that plan:
-a night of three rounds, and a hill that lights up with every marmot hit and stays lit.
+[SLIME_GAME_DESIGN.md](SLIME_GAME_DESIGN.md). The lab plays the first two steps of that plan:
+a night of three rounds, and a hill that lights up with every marmot hit and stays lit. Since the
+third step the game has a page of its own, `/slime-et-marmottes.html`, built on the lab's modules:
+see [SLIME_GAME.md](SLIME_GAME.md). The lab stays the bench where things are tuned: every setting
+below is still on its page, and it keeps its own hill and records on the device, apart from the
+game's.
 
 It is a **separate page**, not part of the GraphysX runtime: `slime-lab.html` with its code in
 `src/slime-lab/`, its own three.js renderer and frame loop, on the shared WebXR pieces in
@@ -266,7 +270,9 @@ the slab stands between the player and a burrow; then the round, then the discs 
 The rules are in `round.ts`: plain data and one seeded generator, no drawing and no clock of its
 own, so a round can be replayed exactly (tests in `test/slime-lab-round.test.mjs`). Its numbers
 are in `ROUND` at the top of that file; `MarmotRound.start` takes a `RoundSetup` for one round:
-the open burrows and any of those numbers. `marmots.ts` draws what the round decides and
+the open burrows and any of those numbers. One of them, `patient`, is 0 in every round of the lab:
+it is how many of a round's first marmots wait to be hit, time stopped, and only the game's first
+night sets it ([SLIME_GAME.md](SLIME_GAME.md)). `marmots.ts` draws what the round decides and
 `scoreboard.ts` writes the banner and the floating points.
 Burrow places are `BURROWS` in `field.ts`; a test checks that a whole marmot shows at each of
 them from eye heights of 1.25 m to 1.85 m and from the desktop camera.

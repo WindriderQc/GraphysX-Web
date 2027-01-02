@@ -2,7 +2,8 @@
  * Slime lab: the marmot round. Who is out of which burrow, for how long, and what a hit is worth.
  * Pure and import-free (Node tests load it directly): no drawing, no sound, no clock of its own.
  * Every choice comes from one seeded generator, so a round can be replayed exactly. A round can
- * open only some of the burrows and take settings of its own (`RoundSetup`): night.ts says which.
+ * open only some of the burrows and take settings of its own (`RoundSetup`): night.ts says which,
+ * and season.ts what a night of the game adds.
  */
 export interface Burrow {
   /** What a marmot hit here is worth. */
@@ -32,6 +33,12 @@ export interface RoundTuning {
   goldenChance: number;
   goldenPoints: number;
   goldenDwell: number;
+  /**
+   * Marmots at the start of the round that wait to be hit. Such a marmot never goes back down by
+   * itself, and while it is out the round's time stands still and nobody else comes out: a
+   * tutorial (season.ts). None in any other round.
+   */
+  patient: number;
 }
 
 /** What one round may change: the burrows marmots come out of, and any of the settings. */
@@ -55,6 +62,7 @@ export const ROUND: RoundTuning = {
   goldenChance: 0.12,
   goldenPoints: 50,
   goldenDwell: 0.6,
+  patient: 0,
 };
 
 export type RoundPhase = "idle" | "countdown" | "playing" | "results";
@@ -67,6 +75,8 @@ export interface Marmot {
   /** Seconds left fully out, or left dizzy. */
   timer: number;
   golden: boolean;
+  /** It waits to be hit: it does not go back down by itself. */
+  patient: boolean;
 }
 
 export type RoundEvent =
@@ -109,12 +119,14 @@ export class MarmotRound {
   private wait = 0;
   private last = -1;
   private beat = 0;
+  /** Marmots sent so far in this round. */
+  private sent = 0;
 
   constructor(burrows: readonly Burrow[], tuning: RoundTuning = ROUND) {
     this.burrows = burrows;
     this.base = this.tuning = tuning;
     this.open = burrows.map((_, burrow) => burrow);
-    this.marmots = burrows.map(() => ({ phase: "hidden" as MarmotPhase, out: 0, timer: 0, golden: false }));
+    this.marmots = burrows.map(() => ({ phase: "hidden" as MarmotPhase, out: 0, timer: 0, golden: false, patient: false }));
   }
 
   /**
@@ -133,10 +145,11 @@ export class MarmotRound {
     this.wait = 0.4;
     this.last = -1;
     this.beat = 0;
+    this.sent = 0;
     for (const marmot of this.marmots) {
       marmot.phase = "hidden";
       marmot.out = 0;
-      marmot.golden = false;
+      marmot.golden = marmot.patient = false;
     }
     return true;
   }
@@ -149,6 +162,11 @@ export class MarmotRound {
   /** Marmots out of their burrow, whatever they are doing there. */
   get out(): number {
     return this.marmots.reduce((count, marmot) => count + Number(marmot.phase !== "hidden"), 0);
+  }
+
+  /** True while a patient marmot is out and has not been hit: the round's time stands still for it. */
+  get waiting(): boolean {
+    return this.phase === "playing" && this.marmots.some((marmot) => marmot.patient && (marmot.phase === "rising" || marmot.phase === "out"));
   }
 
   /** A blob can only hit a marmot that is at least half out, during the round, and once. */
@@ -188,13 +206,16 @@ export class MarmotRound {
       return events;
     }
     const playing = this.phase === "playing";
+    // A marmot that waits to be hit holds the round where it is: no clock, nobody else.
+    const waiting = this.waiting;
     const before = this.left;
-    this.left = Math.max(0, this.left - dt);
+    if (!waiting) this.left = Math.max(0, this.left - dt);
     this.move(dt, playing, events);
     if (!playing) {
       if (this.left <= 0) this.phase = "idle";
       return events;
     }
+    if (waiting) return events;
     if (this.left <= 0) {
       // Time is up: whoever is out goes back down, and that is nobody's miss.
       this.phase = "results";
@@ -215,7 +236,8 @@ export class MarmotRound {
         marmot.out = Math.min(1, marmot.out + dt / rise);
         if (marmot.out >= 1) marmot.phase = "out";
       } else if (marmot.phase === "out") {
-        marmot.timer -= dt;
+        // A patient one stays until it is hit.
+        if (!marmot.patient) marmot.timer -= dt;
         if (marmot.timer <= 0) marmot.phase = "sinking";
       } else if (marmot.phase === "sinking") {
         marmot.out = Math.max(0, marmot.out - dt / sink);
@@ -236,7 +258,7 @@ export class MarmotRound {
   }
 
   private send(dt: number, events: RoundEvent[]): void {
-    const { crowd, dwell, gap, goldenChance, goldenDwell, most, rise } = this.tuning;
+    const { crowd, dwell, gap, goldenChance, goldenDwell, most, patient, rise } = this.tuning;
     const progress = this.progress;
     this.wait -= dt;
     const wanted = Math.min(most, progress < crowd[0] ? 1 : progress < crowd[1] ? 2 : 3);
@@ -249,6 +271,7 @@ export class MarmotRound {
     const burrow = free[Math.min(free.length - 1, Math.floor(this.random() * free.length))];
     const marmot = this.marmots[burrow];
     marmot.golden = progress > 0.1 && this.random() < goldenChance;
+    marmot.patient = this.sent++ < patient;
     marmot.phase = "rising";
     marmot.out = 0;
     marmot.timer = lerp(dwell[0], dwell[1], progress) * (marmot.golden ? goldenDwell : 1) * (0.85 + 0.3 * this.random());

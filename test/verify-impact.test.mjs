@@ -152,6 +152,23 @@ describe("verification by changed area", () => {
     assert.equal(selectVerification(["src/cyber-racer.ts"]).mode, "full");
   });
 
+  it("reruns both slime journeys for a shared module, and only a page's own for its markup", () => {
+    const baseline = names(selectVerification(["slime-lab.html"])).filter((name) => !name.startsWith("slime-"));
+    const slime = (files) => names(selectVerification(files)).filter((name) => name.startsWith("slime-"));
+    for (const module of ["src/slime-lab/main.ts", "src/slime-lab/round.ts", "src/slime-lab/season.ts", "src/slime-lab/clearing.ts"]) {
+      const plan = selectVerification([module]);
+      assert.deepEqual([plan.mode, plan.deploy], ["targeted", true]);
+      assert.deepEqual(slime([module]), ["slime-lab", "slime-game"], module);
+      assert.deepEqual(names(plan).filter((name) => !name.startsWith("slime-")), baseline, "and nothing else than the baseline");
+    }
+    assert.deepEqual(slime(["slime-lab.html"]), ["slime-lab"]);
+    assert.deepEqual(slime(["slime-et-marmottes.html"]), ["slime-game"]);
+    assert.equal(selectVerification(["slime-et-marmottes.html"]).deploy, true);
+    assert.deepEqual(slime(["scripts/smoke-slime-game.mjs"]), ["slime-game"]);
+    const words = selectVerification(["docs/SLIME_GAME.md", "docs/SLIME_LAB.md", "test/slime-lab-season.test.mjs", "test/slime-lab-stones.test.mjs"]);
+    assert.deepEqual([words.mode, words.deploy], ["static", false]);
+  });
+
   it("runs no 3D checks and does not deploy documentation or verification tooling", () => {
     const plan = selectVerification(["README.md", "docs/CI_PERFORMANCE.md", "CLAUDE.md", "test/README.md", "test/verify-impact.test.mjs", "scripts/verify.mjs", "scripts/verify-impact.mjs", "scripts/with-verify-lock.mjs", "scripts/plan-verification.mjs", ".github/workflows/ci.yml"]);
     assert.equal(plan.mode, "static");

@@ -138,6 +138,16 @@ export class SlimeAudio {
     this.tone(voice, "triangle", 392, 380, 0.6, 0.12);
   }
 
+  /** A moon stone that answers: two clear notes, the second held, higher than the gong they stand in for. */
+  chime(point: Vector3): void {
+    const voice = this.at(point);
+    if (!voice) return;
+    this.burst(voice, "lowpass", 1200, 300, 0.06, 0.35);
+    this.tone(voice, "sine", 784, 780, 0.5, 0.32);
+    this.tone(voice, "sine", 1175, 1170, 1.1, 0.26, 0.12);
+    this.tone(voice, "triangle", 2350, 2340, 0.5, 0.06, 0.12);
+  }
+
   /** A marmot coming out: a short rising bloop, with a sparkle for a golden one. */
   pop(point: Vector3, golden: boolean): void {
     const voice = this.at(point);

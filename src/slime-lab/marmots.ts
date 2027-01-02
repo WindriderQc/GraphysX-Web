@@ -199,6 +199,8 @@ export class Marmots {
       view.root.position.y = view.ground + (out - 1) * MARMOT.depth;
       const dizzy = marmot.phase === "stunned";
       const own = TIME.value + burrow * 1.7;
+      // One that waits to be hit (the first night's first marmot) hops on the spot: look at me.
+      if (marmot.patient && marmot.phase === "out") view.root.position.y += 0.05 * Math.abs(Math.sin(TIME.value * 4.2));
       view.squash = Math.max(0, view.squash - dt * 2.6);
       const wide = 1 + 0.24 * view.squash * Math.cos(TIME.value * 26);
       view.body.scale.set(wide, (1 + 0.025 * Math.sin(own * 3.1)) / wide, wide);

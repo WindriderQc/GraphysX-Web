@@ -14,7 +14,8 @@ import type { World } from "./world";
 
 /**
  * One hill per device, whatever the length of the rounds played on it. Its own key, apart from the
- * record's (`graphysx.slime-lab.night.<seconds>` in main.ts).
+ * record's (`graphysx.slime-lab.night.<seconds>` in main.ts). This one is the lab's; the game's page
+ * keeps its hill under a key of its own.
  */
 const HILL_KEY = "graphysx.slime-lab.hill";
 /** A light read back from the device is shown lit at once: as if lit long before the page opened. */
@@ -31,19 +32,22 @@ export class Hillside {
   readonly kept: boolean;
   private readonly world: World;
   private readonly zones = hillZones(field.BURROWS);
+  private readonly key: string;
 
   /**
    * `params` is the page's address. `colline=essai` and `colline=pleine` play on a trial hill.
    * `colline=neuve` puts the device's hill out, once: the setting is then taken off the address and
-   * off `params`, so that neither a reload nor one of the page's links does it again.
+   * off `params`, so that neither a reload nor one of the page's links does it again. `key` is
+   * where this page keeps its hill on the device.
    */
-  constructor(scene: Scene, world: World, params: URLSearchParams) {
+  constructor(scene: Scene, world: World, params: URLSearchParams, key: string = HILL_KEY) {
     this.world = world;
+    this.key = key;
     const wish = params.get("colline");
     this.kept = wish !== "essai" && wish !== "pleine";
     if (wish === "neuve") {
       try {
-        window.localStorage.removeItem(HILL_KEY);
+        window.localStorage.removeItem(key);
       } catch {
         // Nothing was kept, so there is nothing to put out.
       }
@@ -54,7 +58,7 @@ export class Hillside {
     let stored: string | null = null;
     if (this.kept) {
       try {
-        stored = window.localStorage.getItem(HILL_KEY);
+        stored = window.localStorage.getItem(key);
       } catch {
         // A browser that keeps nothing still plays: the hill lasts as long as the page.
       }
@@ -90,7 +94,7 @@ export class Hillside {
     came.forEach((light, order) => this.glow.light(light.burrow, light.unit, PALETTE[light.color], light.elder, TIME.value + order * 0.18));
     if (came.length && this.kept) {
       try {
-        window.localStorage.setItem(HILL_KEY, this.hill.write());
+        window.localStorage.setItem(this.key, this.hill.write());
       } catch {
         // Not kept: the hill lasts as long as the page.
       }
