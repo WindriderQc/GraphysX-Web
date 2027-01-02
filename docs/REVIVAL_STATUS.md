@@ -5,6 +5,15 @@ Le [registre structuré](revival-status.json) relie chaque découverte à ses so
 à son implémentation, aux limites connues et aux contrôles qui la vérifient.
 Les commits et descriptions de PR conservent les résultats de validation et de publication.
 
+## CubX et FlightX · ciel et eau du 2 janvier 2027
+
+Dans [CubX Atmel](https://graphysx.specialblend.ca/?app=cubx&view=atmel),
+**L’accueil complet** propose Minuit, Midi et le cycle de 43,2 secondes.
+Clear Night et Lost Valley se succèdent au-dessus de l’eau à Y=2,55.
+Le soleil lance FlightX à la même heure. Le Studio conserve la phase
+et les réglages de la surface. Les [sources de l’atmosphère](CUBX_ATMEL.md#ciel-et-eau-de-laccueil)
+précisent les choix du rendu Web.
+
 ## FlightX · 2 janvier 2027
 
 [Piloter · Atmel](https://graphysx.specialblend.ca/?app=flightx&view=source&pilot=atmel)

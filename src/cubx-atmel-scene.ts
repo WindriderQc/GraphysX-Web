@@ -5,6 +5,7 @@ import { cubzSourceTrack, sourceActorMesh, sourceActorTransform, type CubzActor 
 import { nativeParticleId, NATIVE_PARTICLE_LIBRARY } from "./agent-world-native-particles";
 import { noteBlockEntities } from "./notes-block";
 import { tv3dAroundMesh } from "./tv3d-camera";
+import { atmelAtmosphere, atmelWater } from "./atmel-atmosphere";
 
 type Tuple3 = [number, number, number];
 type SourceMesh = Parameters<typeof sourceActorMesh>[0];
@@ -71,6 +72,7 @@ export function buildCubxAtmel(data: CubxAtmelSource, capturedTime = "11:11"): A
     { id: "atmel-fill", type: "ambient-light", intensity: 1.1, material: { color: "#ffffff" } },
     { id: "atmel-key", type: "directional-light", intensity: 2.3, transform: { position: [12, 45, 24] }, material: { color: "#fff0cf" } },
     { id: "atmel-main", type: "group", label: "Accueil Atmel · constellation source" },
+    atmelWater(ATMEL_SCALE),
     { id: "atmel-controls", type: "group", label: "Panneau Atmel · réglages locaux", visible: false },
     { id: "atmel-notes", type: "group", label: "Bloc-notes · 50 plaques", transform: { scale: [3, 3, 3] } },
     ...noteBlockEntities("atmel-notes"),
@@ -117,7 +119,10 @@ export function buildCubxAtmel(data: CubxAtmelSource, capturedTime = "11:11"): A
     [15, 50].forEach((offset, i) => entities.push({ id: `atmel-time-${key}-dot-${i}`, type: "sphere", parentId: `atmel-time-${key}`, geometry: { radius: 10 * size * ATMEL_SCALE }, transform: { position: sourcePosition([position[0] + 110 * size, position[1] + offset * size, position[2]]) }, material: { color: "#387aff", roughness: .4 }, tags: ["source-procedural-clock-colon"] }));
   }
   return { schema: "graphysx.agent-world/v2", id: ATMEL_WORLD, label: "CubX · l’accueil Atmel retrouvé", entities,
-    environment: { background: "#102532", ground: { visible: false, size: 160, color: "#283d35", grid: false, gridColor: "#456057" }, lighting: { source: "hdri", hdri: "studio-small-08", intensity: .65, yawDegrees: -25, backgroundIntensity: .4, backgroundBlur: .3 }, envelope: { cameraFar: 1200, fogNear: 300, fogFar: 800 } } };
+    environment: { background: "#102532", dayNight: atmelAtmosphere(),
+      ground: { visible: false, size: 160, color: "#283d35", grid: false, gridColor: "#456057" },
+      lighting: { source: "hdri", hdri: "studio-small-08", intensity: .65, yawDegrees: -25, backgroundIntensity: .4, backgroundBlur: .3 },
+      envelope: { cameraFar: 1200, fogNear: 300, fogFar: 800 } } };
 }
 
 const owns = (entity: AgentWorldEntityDefinition, behavior: { id?: string }): boolean =>
@@ -242,6 +247,9 @@ export function atmelPanelCommands(data: CubxAtmelSource, scene: AgentWorldDefin
 export function atmelStudioPose(document: AgentWorldDefinition, elapsed: number): AgentWorldDefinition {
   if (atmelState(document, elapsed).phase === "unavailable") return structuredClone(document);
   const copy = structuredClone(document);
+  // The Studio starts a new clock. Carry the current sky with the frozen actor pose.
+  const sky = copy.environment?.dayNight;
+  if (sky) sky.phaseOffset = (sky.phaseOffset + elapsed / sky.cycleSeconds) % 1;
   for (const entity of copy.entities) {
     const owned = entity.behaviors?.filter(b => owns(entity, b)) ?? [];
     if (!owned.length) continue;

@@ -296,7 +296,8 @@
         "Atmel Area.cpp maps pSoleil to FLIGHTX_MODE. The Studio follows the plane at the recorded offset with direct tracking confirmed against TV3D. See src/content/flightx-source.json and scripts/smoke-cubx-atmel.mjs.",
         "Atmel, RacinX and BallZ 2011 issue the same W/S MoveRelative calls. Both C++ poses and the Atmel launch use the derived 10 Studio units/s. The guided visit retains 18. The Studio exposes Atmel takeoff and the Down plus Space dive on touch.",
         "Atmel TOOLS opens CarX and the Launch callback selects CAR_MODE. The RacinX garage exposes the console's eight-byte message and the separate 64-byte TV3D chassis matrix through a browser-local exchange. Both RacinX managers comment out their socket calls. Ten Vehicule.cpp implementations use the Impreza and leave InitSound empty. See docs/IMPREZA_REVIVAL.md and scripts/smoke-impreza.mjs.",
-        "The x86 TV3D camera probe confirms progressive speed 2 until the sky icon bounds, the accumulated CubXSolution heading and immediate Atmel FlightX tracking at speed 1000. The fixed BallZ 2011 heading and the Atmel idle view repeat unchanged at both measured rates."
+        "The x86 TV3D camera probe confirms progressive speed 2 until the sky icon bounds, the accumulated CubXSolution heading and immediate Atmel FlightX tracking at speed 1000. The fixed BallZ 2011 heading and the Atmel idle view repeat unchanged at both measured rates.",
+        "The Atmel clock drives the Clear Night and Lost Valley pair in CubX and FlightX. Only CubX draws water. See docs/CUBX_ATMEL.md."
       ],
       "remaining": [
         "Newton tire and solver response, glass materials, and pixel-level TV3D water shader equivalence.",
@@ -762,7 +763,7 @@
       "id": "cubx-actor-lineage",
       "disposition": "modern-counterpart",
       "implementation": "src/cubx-workshop-scene.ts",
-      "note": "All 16 CubXActor files are playable with native ranges. Eight menu actors and eight standalone studies remain distinct. The composer reuses all 36 glyph meshes. The Atmel welcome links SYSTEM to all three Explosion1.TVP emitters and the sun anchor. The closed machine rotates at 20 degrees per second on each axis with sampled TV3D yaw, pitch and roll. The Atmel idle camera uses the measured fixed 5° view with an optional 5°/s Web tour."
+      "note": "All 16 CubXActor files are playable with native ranges. Eight menu actors and eight standalone studies remain distinct. The composer reuses all 36 glyph meshes. The Atmel welcome links SYSTEM to all three Explosion1.TVP emitters and the sun anchor. The closed machine rotates at 20 degrees per second on each axis with sampled TV3D yaw, pitch and roll. The Atmel idle camera uses the measured fixed 5° view with an optional 5°/s Web tour. CubX uses Clear Night, Lost Valley and the TV3D water profile. The Studio copy retains the phase of the 43.2-second cycle."
     },
     {
       "id": "cubz-tva-animation",
@@ -857,7 +858,7 @@
       "id": "vehicles-flight",
       "state": "partial",
       "evidence": "docs/IMPREZA_REVIVAL.md",
-      "next": "FlightX source poses and the Atmel launch use 10 Studio units/s from the archived W/S calls. See docs/FLIGHTX_REVIVAL.md. Piste Ovale retains the MGR4 gallery model and now supports timed TVM Impreza laps. FlightX restores the Web prototype’s 14 Pipe Loop gates with adapted level turns. See scripts/smoke-archive-courses.mjs. Two Web air races over the garage DBO and RecTrack5 use the recovered FlightX biplane with 10 and 13 ordered gates. See scripts/smoke-flightx-landscapes.mjs. The garage restores the two terrain.dbo frames, a separate terrainbase OBJ and four drivable vehicle assemblies. FreeCar matches all 661 Primera faces. See src/content/motor-park.json and scripts/smoke-motor-park.mjs. Two Web time trials add a ramp jump and a valley loop with eight vehicle-specific records and cold Studio replay in scripts/smoke-motor-rally.mjs. The oval, ramps and valley also support Web duels with a live second rig, independent standings and Studio replay in scripts/smoke-garage-duel.mjs. Native audio/network, solver/tire semantics, orphan-car bindings and historical FlightX layouts and direct TV3D mesh displacement remain open."
+      "next": "Atmel FlightX carries the CubX sky phase and runs the 43.2-second cycle. FlightX source poses and the Atmel launch use 10 Studio units/s from the archived W/S calls. See docs/FLIGHTX_REVIVAL.md. Piste Ovale retains the MGR4 gallery model and now supports timed TVM Impreza laps. FlightX restores the Web prototype’s 14 Pipe Loop gates with adapted level turns. See scripts/smoke-archive-courses.mjs. Two Web air races over the garage DBO and RecTrack5 use the recovered FlightX biplane with 10 and 13 ordered gates. See scripts/smoke-flightx-landscapes.mjs. The garage restores the two terrain.dbo frames, a separate terrainbase OBJ and four drivable vehicle assemblies. FreeCar matches all 661 Primera faces. See src/content/motor-park.json and scripts/smoke-motor-park.mjs. Two Web time trials add a ramp jump and a valley loop with eight vehicle-specific records and cold Studio replay in scripts/smoke-motor-rally.mjs. The oval, ramps and valley also support Web duels with a live second rig, independent standings and Studio replay in scripts/smoke-garage-duel.mjs. Native audio/network, solver/tire semantics, orphan-car bindings and historical FlightX layouts and direct TV3D mesh displacement remain open."
     },
     {
       "id": "device-integration",
