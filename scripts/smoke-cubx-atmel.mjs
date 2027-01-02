@@ -229,6 +229,31 @@ try {
   assert.equal((await state(page)).paused, true);
   await exerciseWelcome(page);
   await page.locator('[data-atmel-view="panel"]').click();
+  await draw(page);
+  const dial = "atmel-time-light-on-controls";
+  const hit = async (id, local = [0, 0, 0]) => {
+    const point = await page.evaluate(({ id, local }) => {
+      const host = window.__GRAPHYSX_HOST__, object = host.world.getEntityObject(id);
+      const p = object.localToWorld(object.position.clone().fromArray(local)).project(host.camera);
+      const rect = host.renderer.domElement.getBoundingClientRect();
+      return { x: rect.left + (p.x + 1) * rect.width / 2, y: rect.top + (1 - p.y) * rect.height / 2 };
+    }, { id, local });
+    await page.mouse.click(point.x, point.y);
+    await draw(page);
+  };
+  await hit(dial + "-select");
+  assert.equal((await state(page)).dial, "light-on");
+  assertUnobscured(await frameBounds(page, [dial]), "clock controls");
+  await capture(page, "native-clock-controls");
+  await hit(dial + "-right", [0, 90, 0]);
+  assert.equal(await page.locator("[data-atmel-digit]").textContent(), "11:11 · chiffre 2 sur 4");
+  await hit(dial + "-plus");
+  assert.equal((await state(page)).clocks["light-on"], "12:11");
+  await hit(dial + "-minus");
+  assert.equal((await state(page)).clocks["light-on"], "11:11");
+  await hit(dial + "-left", [0, 90, 0]);
+  await hit(dial + "-accept");
+  assert.equal((await state(page)).dial, undefined);
   const time = page.locator('[data-atmel-time="light-on"]'); await time.fill("06:45"); await time.press("Tab"); await draw(page);
   assert.equal((await state(page)).clocks["light-on"], "06:45");
   assert.equal(await page.evaluate(() => window.__GRAPHYSX__.undo().ok), true); await draw(page); assert.equal((await state(page)).clocks["light-on"], "11:11");

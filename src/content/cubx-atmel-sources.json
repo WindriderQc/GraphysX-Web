@@ -2,6 +2,28 @@
   "schema": "graphysx.cubx-atmel-pins/v1",
   "archiveRevision": "f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25",
   "note": "Read-only source pins for the native CubXActor family and its Atmel welcome composition. Source paths are archive-relative; aliases in the C++ remain explicit.",
+  "clockControls": [
+    {
+      "source": "Yanik C++ BCKUP/Media/Models/Plus.tvm",
+      "bytes": 3174,
+      "sha256": "50daacdb1f6d5be8a7e2f0623120297396712c3675ad063eeb70c9df3141052f"
+    },
+    {
+      "source": "Yanik C++ BCKUP/Media/Models/NumSelect.tvm",
+      "bytes": 2286,
+      "sha256": "cf10889f34875721e9ec79cc4295a1a51ab158c05df9cfe751e9e4e77b5de315"
+    },
+    {
+      "source": "Yanik C++ BCKUP/Media/Models/accept.tvm",
+      "bytes": 34347,
+      "sha256": "71ea4e8733ea0f7e0ccde8dab216c0706472fa35779cc85d3c09ba0212b5b03d"
+    },
+    {
+      "source": "Yanik C++ BCKUP/Media/Models/ClosedIcon.bmp",
+      "bytes": 127154,
+      "sha256": "f37ec3a25c52b81179332e2f650c34f0e33c25595ebb3c658465e2ca58fe7289"
+    }
+  ],
   "records": [
     {
       "source": "AtmelCubx/AtmelCubx/ClockDisplay.cpp",

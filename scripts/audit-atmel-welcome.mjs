@@ -63,6 +63,23 @@ assert.match((await read("AtmelCubx/AtmelCubx/Screensaver.cpp")).toString("latin
 assert.match((await read("Yanik C++ BCKUP/CubXSolution/3DScenes.cpp")).toString("latin1"),
   /fActualAngle = fActualAngle \+ fRotationAngle;\s*pTVCamera->RotateAroundMesh\(mCameraAim,true,fActualAngle,500\)/);
 const pins = JSON.parse(await readFile(new URL("../src/content/cubx-atmel-sources.json", import.meta.url)));
+const displayPin = pins.records.find(item => item.source.endsWith("/ClockDisplay.cpp"));
+const display = await read(displayPin.source);
+assert.equal(hash(display), displayPin.sha256);
+const layout = display.toString("latin1");
+assert.match(layout, /pLeftArrow->RotateZ\(90,false\);[\s\S]*?pRightArrow->RotateZ\(180,false\);/);
+assert.match(layout, /pMinus->CreateBox\(80\* size,15\* size,10\* size,false\)/);
+assert.match(layout, /pDisplaySelect->CreateBox\(300\*size,125\*size,10\*size,false\)/);
+assert.match(layout, /pNumSelect->SetScale\(1.25\*size,1.25\*size,1.75\*size\)/);
+assert.match(layout, /pAccept->LoadTVM\("Media\\\\Accept.tvm", true,true\)/);
+for (const variant of ["AtmelCubx", "AtmelCubx 1", "AtmelCubxCar"]) {
+  assert.equal(hash(await read("Yanik C++ BCKUP/" + variant + "/CubXScene.cpp")), sources["CubXScene.cpp"]);
+}
+const clicks = files["CubXScene.cpp"].split("void CLCubXScene::DomoticClickedAction")[1];
+for (const clock of ["LightTimeOn", "LightTimeOff", "FanTimeOn", "FanTimeOff"]) {
+  for (const action of ["DisplaySelect", "Accept"]) assert.ok(clicks.includes(clock + "->p" + action + "->iMeshIndex"));
+  for (const action of ["LeftArrow", "RightArrow", "Plus", "Minus"]) assert.equal(clicks.includes(clock + "->p" + action + "->iMeshIndex"), clock === "LightTimeOn");
+}
 const cubx = pins.records.find(item => item.source.endsWith("/CubX.cpp"));
 const controller = await read(cubx.source);
 assert.equal(hash(controller), cubx.sha256);

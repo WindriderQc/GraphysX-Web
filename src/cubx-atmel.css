@@ -21,7 +21,13 @@
 .gx-atmel-panel { border-top: 1px solid #8cbbba33; margin: 16px 0; padding-top: 14px; }
 .gx-atmel-panel h2 { font-size: 15px; }
 .gx-atmel-panel p { color: var(--cubz-muted); font-size: 11px; line-height: 1.6; }
-.gx-atmel-panel > div:not(.gx-atmel-indicators) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gx-atmel-panel > div:not(.gx-atmel-indicators, [hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gx-atmel-panel [data-atmel-edit] { width: 100%; min-height: 44px; font-size: 12px; margin-top: 4px; }
+.gx-atmel-panel > [data-atmel-dial]:not([hidden]) { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.gx-atmel-panel [data-atmel-dial] output, .gx-atmel-panel [data-atmel-action="accept"] { grid-column: 1 / -1; }
+.gx-atmel-panel [data-atmel-dial] output { font-size: 16px; font-variant-numeric: tabular-nums; text-align: center; }
+.gx-atmel-panel [data-atmel-action] { min-height: 44px; font-size: 18px; }
+.gx-atmel-panel [data-atmel-action="accept"] { font-size: 14px; color: #092d29; background: #63d3a2; }
 .gx-atmel-preview { align-items: end; margin-bottom: 14px; }
 .gx-atmel-preview button { min-height: 44px; font-size: 12px; }
 .gx-atmel-panel button[aria-pressed="true"] { color: #092d29; background: #63d3a2; }
