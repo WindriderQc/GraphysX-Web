@@ -154,8 +154,13 @@ Chaque étape se termine par quelque chose qu'on joue dans le casque. Le code es
 `/slime-et-marmottes.html`, décrite dans [SLIME_GAME.md](SLIME_GAME.md) avec ses choix à
 confirmer. L'étape 4 est construite, pas encore jouée dans le casque : sur cette page, la lanterne
 du savoir ouvre la classe de la nuit, en maths et sur deux niveaux (même note, « The night
-class », avec ses choix à confirmer ; une seule lanterne tant qu'il n'y a qu'une matière). Les
-règles restent dans des fichiers purs et testés, comme `round.ts`.
+class », avec ses choix à confirmer). L'étape 5 est construite, pas encore jouée dans le casque :
+la lanterne du savoir fait sortir quatre lanternes, les leçons de sciences, d'anglais et de
+français se jouent par listes avec des pancartes de mots et d'images, les réussites allument des
+étoiles gardées sur l'appareil et dessinées en constellations, et la page hors casque a un mot
+pour le parent (même note, « The four subjects », avec ses choix à confirmer). Le contenu des
+listes reste à relire par Yanik dans [SLIME_LISTS_REVIEW.md](SLIME_LISTS_REVIEW.md), avec trois
+points ouverts. Les règles restent dans des fichiers purs et testés, comme `round.ts`.
 
 | Étape | Ce qu'on joue à la fin | Ce que ça touche |
 | --- | --- | --- |
@@ -163,14 +168,14 @@ règles restent dans des fichiers purs et testés, comme `round.ts`.
 | 2. La colline se rallume | Champignons et galeries qui s'allument à chaque touche et restent, d'une nuit à l'autre. Lune-horloge, aube | Décor, stockage sur l'appareil, captures à regarder |
 | 3. L'accueil sans menu | Titre, gong pour la prochaine nuit, sept pierres de lune, première nuit-tutoriel. Le jeu prend sa propre page ; le labo reste l'établi de réglage | Nouvelle page qui réutilise les modules du labo |
 | 4. Learning, maths | Lanterne du savoir, pancartes, règle sur l'ardoise, erreurs sans pénalité, deux niveaux. Règles de maths seulement | Un nouveau `lesson.ts` pur, pancartes (`placard.ts`), décor et façade de la classe (`classroom.ts`, `school.ts`), tests Node, smoke `slime-lesson` |
-| 5. Learning, les trois autres matières | Sciences, anglais, français par listes. Constellations. Récapitulatif pour le parent sur la page hors casque | Listes de contenu, ciel, stockage |
+| 5. Learning, les trois autres matières | Sciences, anglais, français par listes. Constellations. Récapitulatif pour le parent sur la page hors casque | Listes de contenu (`lists.ts`), étoiles et ciel (`constellations.ts`, `starsky.ts`), mot du parent (`recap.ts`), quatre lanternes et pancartes de mots et d'images, un carnet par matière, tests Node, smoke `slime-subjects` |
 | 6. Les sept nuits de la Veillée | Une particularité par nuit, la nuit de la Doyenne, la troisième couleur | Réglages par nuit |
 | 7. Le Potager de minuit | Deuxième saison jouable | Nouvelles règles de manche, nouvelles marmottes |
 | 8. La Fête des Lueurs | Troisième saison jouable, parade | Couleur réclamée, mélanges |
 | 9. Learning, formats suivants | La bonne marmotte, puis le labo du lance-pierre | Nouveaux types de leçon |
 
-Validation à chaque étape : tests Node pour les règles, smokes `slime-lab`, `slime-game` et
-`slime-lesson` ciblés pour les parcours du labo, du jeu et de la classe, captures inspectées pour tout ce qui se voit, un seul gate à
+Validation à chaque étape : tests Node pour les règles, smokes `slime-lab`, `slime-game`,
+`slime-lesson` et `slime-subjects` ciblés pour les parcours du labo, du jeu, de la classe et des quatre matières, captures inspectées pour tout ce qui se voit, un seul gate à
 la fois sur la machine. Le rythme, la lisibilité et le ressenti ne se vérifient que dans le casque.
 
 ## Ce qui reste ouvert

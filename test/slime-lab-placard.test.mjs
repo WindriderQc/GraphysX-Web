@@ -4,10 +4,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BURROWS } from "../src/slime-lab/field.ts";
-import { MATHS, classBurrows } from "../src/slime-lab/lesson.ts";
+import { MATHS, classBurrows, listRules } from "../src/slime-lab/lesson.ts";
+import { LISTS, listLines } from "../src/slime-lab/lists.ts";
 import {
-  PLACARD, PLACARD_COLORS, PLACARD_PIXELS, PLACARD_RATIO, POT_SIGN_PIXELS, POT_SIGN_RATIO, degreesTall, paintPlacard, paintPotSign, placardMarks,
-  placardSize, potSignLines, potSignMarks, smallestSign,
+  PICTURE_FONT, PLACARD, PLACARD_COLORS, PLACARD_PIXELS, PLACARD_RATIO, POT_SIGN_PIXELS, POT_SIGN_RATIO, degreesTall, paintPlacard, paintPotSign, placardMarks,
+  placardSize, potSignLines, potSignMarks, signHeight, signWidth, smallestSign,
 } from "../src/slime-lab/placard.ts";
 
 /** Share of a bold digit's font height that it is tall, and that it advances by: what placard.ts plans with. A space is narrower. */
@@ -18,6 +19,10 @@ const EDGE = 0.045;
 /** Width of a line of text, in font heights. */
 const wide = (words, advance = ADVANCE) => [...words].reduce((sum, sign) => sum + (sign === " " ? SPACE : advance), 0);
 const faces = MATHS.flatMap((rule) => [...rule.cards[0], ...rule.cards[1]].map((card) => card.face));
+/** The placards of sciences, English and French: words, pictures with their word, pairs of words. */
+const listed = listRules(LISTS, listLines).flatMap((rule) => [...rule.cards[0], ...rule.cards[1]].map((card) => card.face));
+/** Share of a bold letter's font height that a line of letters advances by at most, a letter: what placard.ts plans words with. */
+const LETTER = 0.58;
 
 /** The box a mark takes on the board, in board widths. */
 function box(mark) {
@@ -29,7 +34,7 @@ function box(mark) {
 
 /** A pen that draws nothing and keeps what it was asked. Text is as wide as `advance` says. */
 function pen(advance = ADVANCE) {
-  const asked = { texts: [], dots: [], boxes: [], fills: [], strokes: [], cleared: 0 };
+  const asked = { texts: [], fonts: [], dots: [], boxes: [], fills: [], strokes: [], cleared: 0 };
   let size = 0;
   return {
     asked,
@@ -41,6 +46,7 @@ function pen(advance = ADVANCE) {
     set font(value) {
       size = Number(/(\d+)px/.exec(value)[1]);
       this.weight = value.split(" ")[0];
+      this.family = value.slice(value.indexOf("px ") + 3);
     },
     clearRect() {
       asked.cleared++;
@@ -63,6 +69,7 @@ function pen(advance = ADVANCE) {
     },
     fillText(words, x, y) {
       asked.texts.push({ words, x, y, size, color: this.fillStyle, align: this.textAlign });
+      asked.fonts.push({ weight: this.weight, family: this.family, baseline: this.textBaseline });
     },
   };
 }
@@ -210,4 +217,100 @@ test("a placard is big enough to read from every burrow a lesson uses", () => {
     }
   }
   assert.ok(Math.abs(degreesTall(1, 57.3) - 1) < 1e-3, "one metre at 57.3 m is one degree");
+});
+
+test("a placard of a list is laid out for its kind: a word, a picture over its word, two words", () => {
+  const [word] = placardMarks({ kind: "word", lines: ["chien"] });
+  assert.deepEqual([word.text, word.look, word.x, word.y], ["chien", "word", 0.5, PLACARD_RATIO / 2], "one word, in the middle of the board");
+  const [top, bottom] = placardMarks({ kind: "word", lines: ["chauve-", "souris"] });
+  assert.deepEqual([top.text, bottom.text, top.size], ["chauve-", "souris", bottom.size], "a long word on two lines of one size");
+  assert.ok(top.y < bottom.y && top.size < word.size, "smaller than a word alone on its line");
+  assert.ok(placardMarks({ kind: "word", lines: ["coccinelle"] })[0].size < placardMarks({ kind: "word", lines: ["chat"] })[0].size, "a long word is written smaller, to fit");
+  assert.equal(placardMarks({ kind: "word", lines: ["os"] })[0].size, placardMarks({ kind: "word", lines: ["eau"] })[0].size, "and a very short one no bigger than the board takes");
+
+  const shown = placardMarks({ kind: "picture", emoji: "🐱", lines: ["chat"] });
+  assert.deepEqual(shown.map((mark) => [mark.text, mark.look]), [["🐱", "picture"], ["chat", "word"]], "the picture, then its word under it");
+  assert.ok(shown[0].y < shown[1].y);
+  assert.ok(signHeight(shown[0]) > 3 * signHeight(shown[1]), "the picture is what a child who does not read yet goes by: far bigger than the letters");
+  const long = placardMarks({ kind: "picture", emoji: "🎾", lines: ["balle de", "tennis"] });
+  assert.deepEqual(long.map((mark) => mark.text), ["🎾", "balle de", "tennis"]);
+  assert.ok(long[0].size < shown[0].size && long[0].y < long[1].y && long[1].y < long[2].y, "a smaller picture leaves room for two lines");
+
+  const pair = placardMarks({ kind: "pair", top: "black", bottom: "noir" });
+  assert.deepEqual(pair.map((mark) => [mark.text, mark.look]), [["black", "word"], ["= noir", "word"]], "a word, then what the placard says it means: like an operation and its result");
+  assert.equal(pair[0].size, pair[1].size);
+  assert.ok(pair[0].y < pair[1].y);
+  // Figures are what they were: nothing says "word" or "picture" on a placard of maths.
+  for (const face of faces) for (const mark of placardMarks(face)) assert.equal(mark.look, undefined);
+});
+
+test("every placard of every list fits on its board", () => {
+  assert.equal(listed.length, 440, "eleven rules of forty placards");
+  /** The box a line takes: a picture is as tall as its font; letters reach a little above their capitals' middle and hang under the line. */
+  const taken = (mark) => {
+    const [above, below] = mark.look === "picture" ? [0.5, 0.5] : [0.4, 0.58];
+    return { left: mark.x - signWidth(mark) / 2, right: mark.x + signWidth(mark) / 2, top: mark.y - above * mark.size, bottom: mark.y + below * mark.size };
+  };
+  for (const face of listed) {
+    const marks = placardMarks(face);
+    assert.ok(marks.length >= 1 && marks.every((mark) => mark.kind === "text"));
+    const boxes = marks.map(taken);
+    for (const one of boxes) {
+      assert.ok(one.left >= EDGE && one.right <= 1 - EDGE && one.top >= EDGE && one.bottom <= PLACARD_RATIO - EDGE, `${JSON.stringify(face)} stays inside the board's edge`);
+    }
+    for (let index = 1; index < boxes.length; index++) assert.ok(boxes[index].top >= boxes[index - 1].bottom + 0.015, `${JSON.stringify(face)}: a clear gap between its lines`);
+    for (const mark of marks) {
+      if (mark.look === "word") assert.ok(mark.text.length * LETTER * mark.size <= mark.fit + 1e-9, `"${mark.text}" is planned at a size that fits`);
+    }
+  }
+});
+
+test("a word is painted heavy and cream like a figure, a picture in the device's own colours", () => {
+  const sheet = pen(LETTER);
+  paintPlacard(sheet, { kind: "picture", emoji: "🐱", lines: ["chat"] });
+  const laid = placardMarks({ kind: "picture", emoji: "🐱", lines: ["chat"] });
+  assert.deepEqual(sheet.asked.texts.map((line) => [line.words, line.align]), [["🐱", "center"], ["chat", "center"]]);
+  const [picture, word] = sheet.asked.fonts;
+  assert.deepEqual([picture.family, picture.baseline], [PICTURE_FONT, "middle"], "an emoji font, centred on its point as the font sets it");
+  assert.match(picture.weight, /^\d+px$/, "and no weight: a picture is not bold");
+  assert.match(PICTURE_FONT, /Noto Color Emoji/, "the Quest's colour font is asked for by name");
+  assert.deepEqual([word.weight, word.baseline], ["800", "alphabetic"]);
+  assert.deepEqual([sheet.asked.texts[0].x, sheet.asked.texts[0].y], [256, laid[0].y * 512]);
+  assert.ok(Math.abs(sheet.asked.texts[1].y - (laid[1].y + 0.36 * laid[1].size) * 512) < 1e-6, "a word sits by the middle of its capitals");
+  assert.deepEqual(sheet.asked.strokes, [PLACARD_COLORS.edge]);
+  assert.deepEqual(sheet.asked.fills, [PLACARD_COLORS.board], "nothing else is filled: the board, then the writing");
+
+  const pair = pen(LETTER);
+  paintPlacard(pair, { kind: "pair", top: "window", bottom: "fenêtre" }, 512, "#b6ff3d");
+  assert.deepEqual(pair.asked.texts.map((line) => [line.words, line.color]), [["window", PLACARD_COLORS.ink], ["= fenêtre", PLACARD_COLORS.ink]]);
+  assert.deepEqual(pair.asked.strokes, ["#b6ff3d"], "answered, its rim takes the slime's colour, and the ink stays cream");
+
+  // Letters wider than planned: the line shrinks until it fits.
+  const broad = pen(0.8);
+  paintPlacard(broad, { kind: "word", lines: ["coccinelle"] });
+  assert.ok(10 * 0.8 * broad.asked.texts[0].size <= 0.86 * 512);
+});
+
+test("a word and a picture can be read from every burrow a lesson uses", () => {
+  // A Quest 3 shows about 25 pixels a degree. From the furthest burrow of a lesson, the small
+  // letters of the longest word are still 0.7 of a degree tall, some eighteen pixels, and its
+  // capitals one degree; a picture is more than two and a half degrees, some sixty-five pixels.
+  // Arithmetic, not a verdict: the headset has the say.
+  const open = classBurrows(BURROWS);
+  let least = Infinity;
+  let smallest = Infinity;
+  for (const burrow of open) {
+    const away = Math.hypot(BURROWS[burrow].x, BURROWS[burrow].z);
+    const { width } = placardSize(away);
+    for (const face of listed) {
+      least = Math.min(least, smallestSign(face, away));
+      for (const mark of placardMarks(face)) if (mark.look === "picture") smallest = Math.min(smallest, degreesTall(signHeight(mark) * width, away));
+    }
+  }
+  assert.ok(least >= 0.7, `the smallest letters: ${least.toFixed(2)} degrees`);
+  assert.ok(smallest >= 2.5, `the smallest picture: ${smallest.toFixed(2)} degrees`);
+  // Most words are short, and written far bigger: half the placards show letters above 1.1 degrees.
+  const near = placardSize(2.9).width;
+  const sizes = listed.map((face) => degreesTall(Math.min(...placardMarks(face).filter((mark) => mark.look === "word").map(signHeight)) * near, 2.9)).sort((a, b) => a - b);
+  assert.ok(sizes[Math.floor(sizes.length / 2)] >= 1.1, `half the placards: ${sizes[Math.floor(sizes.length / 2)].toFixed(2)} degrees`);
 });

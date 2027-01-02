@@ -50,7 +50,7 @@ import { QUEST_PROFILES, negotiateQuestRate, type QuestProfile } from "../xr/que
 import { SlimeAudio } from "./audio";
 import { Clearing, startAfresh } from "./clearing";
 import { DecalPool, DropletPool, ShotPool, Strand, type Shot, type SurfaceHit, type Trace } from "./effects";
-import { BURROWS, FORK, GRAVITY, LANTERN, MARMOT, POT_RADIUS, STONES, TARGET_RADIUS, WALL, benchHeight, groundHeight, groundNormal, sphereEntry, wallFrame } from "./field";
+import { BURROWS, FORK, GRAVITY, MARMOT, POT_RADIUS, STONES, TARGET_RADIUS, WALL, benchHeight, groundHeight, groundNormal, sphereEntry, wallFrame } from "./field";
 import { FLOW_LEVELS, bodyEdgeBelow, bodySlide, describeFlow } from "./flow";
 import {
   FIT_WINDOW, FLING, FlingDetector, GripThrow, HandGrip, PoseTrail, SLING, aimDirection, assistAim, clampPull, flightPoint, handOpenness, pouchBetween,
@@ -171,9 +171,9 @@ const clearing = GAME ? new Clearing(scene, `${KEPT}.season`) : null;
 /** The moon stones slime sticks to as well, after the discs: none in the lab. */
 const stones = clearing?.faces ?? [];
 /** The game's night class: the lantern that opens it, its lessons, its notebook on this device. The lab has none. */
-const school = GAME ? new School(scene, world.station, `${KEPT}.lesson`, params) : null;
-/** The lantern of the class, which slime sticks to as well, after the stones. */
-const lantern = school?.lantern ?? null;
+const school = GAME ? new School(scene, world.station, { lesson: `${KEPT}.lesson`, stars: `${KEPT}.stars` }, params) : null;
+/** The lanterns of the class, which slime sticks to as well, after the stones: the lantern of knowledge, then the four of the subjects. */
+const lamps = school ? [school.lantern, ...school.garland.lanterns] : [];
 
 // The banner floats above the slab, turned toward the player's eyes.
 const hud = wallCentre.clone().addScaledVector(wallUp, WALL.height / 2 + 0.5);
@@ -189,13 +189,14 @@ function touch(from: Vector3, to: Vector3, radius: number, centre: Vector3, norm
 
 const trace: Trace = (from, to, radius) => {
   let best: SurfaceHit | null = null;
-  for (let index = 0; index < discs.length + stones.length + (lantern ? 1 : 0); index++) {
+  for (let index = 0; index < discs.length + stones.length + lamps.length; index++) {
     // Discs that are down in the hill for a round catch nothing, nor do the stones and the lantern during a night.
-    const lamp = lantern && index >= discs.length + stones.length ? lantern : null;
+    // The four lanterns of the subjects catch slime only while they ask.
+    const lamp = index >= discs.length + stones.length ? lamps[index - discs.length - stones.length] : null;
     const stone = !lamp && index >= discs.length;
-    if (lamp ? !lamp.standing : stone ? !clearing?.stones.standing : game.tucked >= 0.5) continue;
+    if (lamp ? !(lamp === lamps[0] ? lamp.standing : school?.choosing) : stone ? !clearing?.stones.standing : game.tucked >= 0.5) continue;
     const target = lamp ? lamp.face : stone ? stones[index - discs.length] : discs[index];
-    const size = lamp ? LANTERN.radius : stone ? STONES.radius : TARGET_RADIUS;
+    const size = lamp ? lamp.radius : stone ? STONES.radius : TARGET_RADIUS;
     const fraction = touch(from, to, radius, target.centre, target.normal);
     if (fraction === null || (best && fraction >= best.fraction)) continue;
     at.copy(from).lerp(to, fraction);
@@ -369,14 +370,23 @@ function strikeStone(stone: number): boolean {
 }
 
 /**
- * Slime landed on the lantern of knowledge: the night class opens, by its question the first time
- * and by a lesson after that, or the lesson being played is left. Only before a night or after
- * one: the lantern is down in the hill for the whole of a night. A seeded device replays the same
- * lesson.
+ * Slime landed on the lantern of knowledge: the night class opens, and its four lanterns come out
+ * to ask the subject, or the lesson being played is left. Only before a night or after one: the
+ * lantern is down in the hill for the whole of a night. A seeded device replays the same lesson.
  */
 function strikeLantern(): boolean {
   if (!school || (night.phase !== "idle" && night.phase !== "dawn") || !school.strike(game.seed)) return false;
   audio.chime(school.lantern.face.centre);
+  return true;
+}
+
+/**
+ * Slime landed on the lantern of a subject (0 maths, 1 sciences, 2 English, 3 French), or its
+ * stand-in was pressed: its lesson starts, after the level has been asked the first time.
+ */
+function chooseSubject(subject: number): boolean {
+  if (!school || (night.phase !== "idle" && night.phase !== "dawn") || !school.choose(subject, game.seed)) return false;
+  audio.chime(school.garland.lanterns[subject].face.centre);
   return true;
 }
 
@@ -416,6 +426,8 @@ function onLesson(event: LessonEvent): void {
   if (event.type === "pop") audio.pop(marmots.centre(event.burrow, creature), false);
   // A lesson played to its last placard ends as a round does. One that was left ends quietly.
   else if (event.type === "end" && !event.short) audio.fanfare(hud);
+  // What the page tells the parent follows what was just played.
+  if (event.type === "end") tellParent();
 }
 
 const travel = new Vector3();
@@ -455,6 +467,8 @@ function answer(shot: Shot, hit: SurfaceHit, burrow: number, speed: number): voi
     droplets.burst(hit.point, hit.normal, travel, color, Math.round(12 + speed), Math.max(2.5, speed * 0.5), shot.radius * 0.32);
     audio.squeak(hit.point);
     audio.pop(hit.point, true);
+    // A star of the rule's constellation has just come on, up in the sky.
+    if (school.star) audio.chime(hud);
     return;
   }
   for (let drop = 0; drop < 12; drop++) {
@@ -486,9 +500,11 @@ function impact(shot: Shot, hit: SurfaceHit): void {
   const color = PALETTE[shot.color];
   stick(splats, hit, travel, shot.radius * (1.9 + 0.12 * Math.min(speed, 12)), color, true);
   droplets.burst(hit.point, hit.normal, travel, color, Math.round(7 + speed * 0.9), Math.max(2, speed * 0.55), shot.radius * 0.3);
-  if (lantern && hit.target >= discs.length + stones.length) {
-    lantern.kick(travel, Math.min(4, speed * 0.35) * (shot.radius / 0.05));
-    strikeLantern();
+  const lamp = hit.target - discs.length - stones.length;
+  if (lamp >= 0 && lamps[lamp]) {
+    lamps[lamp].kick(travel, Math.min(4, speed * 0.35) * (shot.radius / 0.05));
+    if (lamp === 0) strikeLantern();
+    else chooseSubject(lamp - 1);
   } else if (hit.target >= discs.length) strikeStone(hit.target - discs.length);
   else if (hit.target >= 0) {
     discs[hit.target].kick(travel, Math.min(4, speed * 0.35) * (shot.radius / 0.05));
@@ -548,7 +564,8 @@ const traceShot: Trace = (from, to, radius) => {
 /**
  * Bend a launch toward something it nearly hits: a disc or the gong while they stand, a moon stone
  * that is awake, a marmot that is out; in the game's class, its lantern before and after a night
- * (not during a lesson, which it would end), its two mushrooms while they ask, its marmots.
+ * (not during a lesson, which it would end), the four lanterns of the subjects and its two
+ * mushrooms while they ask, its marmots.
  * `share` scales the help for more precise launchers.
  */
 function assisted(from: Vector3, velocity: Vec3, share = 1): Vec3 {
@@ -1160,7 +1177,7 @@ function update(dt: number, tracking: boolean): void {
   marmots.update(dt, school?.pupils ?? round);
   hillside.update(dt, night.phase, round);
   clearing?.update(dt, night, round, school?.board());
-  school?.draw(dt, night.phase === "round" || night.phase === "pause", (burrow) => marmots.centre(burrow, creature).y - MARMOT.rise);
+  school?.draw(dt, night.phase === "round" || night.phase === "pause", (burrow) => marmots.centre(burrow, creature).y - MARMOT.rise, hillside.sky.dawn);
   // The gong glows for a blob while nothing is being played.
   world.gongHalo.material.opacity = clear ? 0.06 : 0.3 + 0.16 * Math.sin(TIME.value * 3);
   for (const hand of hands) updateHand(hand, dt, forward);
@@ -1311,11 +1328,44 @@ session.subscribe(({ phase }) => {
   enter.disabled = phase === "starting" || phase === "stopping";
   enter.textContent = session.session ? "Quitter la VR" : "Entrer en VR";
   panel.classList.toggle("quiet", phase === "active");
+  document.querySelector<HTMLElement>("#recap")?.classList.toggle("quiet", phase === "active");
 });
 enter.addEventListener("click", () => {
   audio.unlock();
   void (session.session ? session.exit() : session.enter());
 });
+/**
+ * The game's page tells a parent, out of the headset, what the night class has seen on this device
+ * (recap.ts): written again whenever a lesson ends. Words only, and nothing is sent anywhere.
+ */
+function tellParent(): void {
+  const told = document.querySelector<HTMLElement>("#recap-told");
+  if (!school || !told) return;
+  const recap = school.recap();
+  const line = (tag: string, text: string, name = ""): HTMLElement => {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    if (name) element.className = name;
+    return element;
+  };
+  const parts: HTMLElement[] = [line("p", recap.intro)];
+  if (recap.total) parts.push(line("p", recap.total, "total"));
+  for (const group of recap.groups) {
+    parts.push(line("h3", group.name));
+    for (const rule of group.rules) {
+      const item = document.createElement("div");
+      item.className = "rule";
+      item.dataset.rule = rule.rule;
+      item.append(line("strong", rule.title), line("span", rule.examples, "examples"), line("span", `${rule.played} · ${rule.stars}`));
+      if (rule.review) item.append(line("span", rule.review, "review"));
+      parts.push(item);
+    }
+  }
+  parts.push(line("p", recap.note, "note"));
+  told.replaceChildren(...parts);
+  told.dataset.empty = String(recap.empty);
+}
+tellParent();
 // Each link flips one setting of the address, so nothing has to be typed in the headset.
 for (const link of document.querySelectorAll<HTMLAnchorElement>("#panel a[data-param]")) {
   const name = link.dataset.param ?? "";
@@ -1352,9 +1402,10 @@ const lab = {
   /** The game's clearing, or null on the lab's page; what slime on one of its moon stones does. */
   clearing,
   strikeStone,
-  /** The game's night class, or null on the lab's page; what slime on its lantern does. */
+  /** The game's night class, or null on the lab's page; what slime on its lantern does, and on the lantern of a subject (0 to 3). */
   school,
   strikeLantern,
+  chooseSubject,
   /** Nights started from now on replay the same marmots; no argument gives chance back its say. */
   seedRounds(seed?: number): void {
     game.seed = seed;
@@ -1442,7 +1493,7 @@ const lab = {
       hill: hillside.state(),
       /** The game's page only: its season, its moon stones and what is written on the slab. */
       ...(clearing ? { season: clearing.state() } : {}),
-      /** The game's page only: its night class, the lantern that opens it and the lesson being played. */
+      /** The game's page only: its night class, the lantern that opens it, the lesson being played and the sky of what is known. */
       ...(school ? { school: school.state() } : {}),
       axes: "metres, +x right, +y up, -z forward, player at the origin",
     };

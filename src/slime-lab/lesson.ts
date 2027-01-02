@@ -6,9 +6,10 @@
  * little later. A wrong colour takes nothing away: the marmot shakes its head and waits again, and
  * after the second wrong colour the right pot is shown.
  *
- * This file holds the rules (maths only for now, made by the code), deals a lesson's placards, says
- * which marmot is out with which placard and what a colour thrown at it means, and keeps what the
- * device remembers: the level, and which rule comes next.
+ * This file holds the rules (those of maths are made by the code; those of sciences, English and
+ * French are read from the lists of lists.ts), deals a lesson's placards, says which marmot is out
+ * with which placard and what a colour thrown at it means, and keeps what the device remembers: the
+ * level, and which rule comes next.
  *
  * Pure and import-free, like round.ts and night.ts (Node tests load it directly): no drawing, no
  * sound, no clock of its own, no storage. Every choice comes from one seeded generator, so a lesson
@@ -22,6 +23,15 @@ export const LEVELS = [
   { name: "grand", ages: "8 à 10 ans" },
 ] as const;
 
+/** The four subjects of the night class, in the order their lanterns hang. `word` is how the banner names one. */
+export type Subject = "maths" | "sciences" | "anglais" | "francais";
+export const SUBJECTS: readonly { readonly key: Subject; readonly name: string; readonly word: string }[] = [
+  { key: "maths", name: "Maths", word: "maths" },
+  { key: "sciences", name: "Sciences", word: "sciences" },
+  { key: "anglais", name: "Anglais", word: "anglais" },
+  { key: "francais", name: "Français", word: "français" },
+];
+
 /** An answer is a pot: 0 the lime one on the left, 1 the magenta one on the right (field.ts, POTS). */
 export type Answer = 0 | 1;
 /** What the two pots' colours are called on the slate. */
@@ -34,7 +44,13 @@ export type Face =
   | { readonly kind: "dots"; readonly count: number }
   /** A sum or a product with the result it claims, right or wrong: "6 × 7 = 42". */
   | { readonly kind: "operation"; readonly a: number; readonly sign: "+" | "×"; readonly b: number; readonly shown: number }
-  | { readonly kind: "fraction"; readonly top: number; readonly bottom: number };
+  | { readonly kind: "fraction"; readonly top: number; readonly bottom: number }
+  /** A word alone, on one line or cut in two. */
+  | { readonly kind: "word"; readonly lines: readonly string[] }
+  /** A picture, which is one emoji, with its word under it. */
+  | { readonly kind: "picture"; readonly emoji: string; readonly lines: readonly string[] }
+  /** Two words the placard says go together, right or wrong: "black" over "= noir". */
+  | { readonly kind: "pair"; readonly top: string; readonly bottom: string };
 
 export interface Card {
   readonly face: Face;
@@ -44,11 +60,13 @@ export interface Card {
   readonly text: string;
   /** What the placard is about, whatever it claims: "6 × 7". A lesson shows a stem once if it can. */
   readonly stem: string;
+  /** What the sky and the parent's page know the placard by, within its rule: its text in maths, its list's key otherwise. */
+  readonly key: string;
 }
 
 export interface Rule {
   readonly id: string;
-  readonly subject: "maths";
+  readonly subject: Subject;
   readonly level: Level;
   /** The question, as the slate asks it. */
   readonly title: string;
@@ -60,12 +78,13 @@ export interface Rule {
 
 // ---------------------------------------------------------------- the rules of maths
 
-const numberCard = (value: number, answer: Answer): Card => ({ face: { kind: "number", value }, answer, text: String(value), stem: String(value) });
-const dotsCard = (count: number, answer: Answer): Card => ({ face: { kind: "dots", count }, answer, text: "•".repeat(count), stem: `${count} points` });
-const fractionCard = (top: number, bottom: number, answer: Answer): Card => ({ face: { kind: "fraction", top, bottom }, answer, text: `${top}/${bottom}`, stem: `${top}/${bottom}` });
+const numberCard = (value: number, answer: Answer): Card => ({ face: { kind: "number", value }, answer, text: String(value), stem: String(value), key: String(value) });
+const dotsCard = (count: number, answer: Answer): Card => ({ face: { kind: "dots", count }, answer, text: "•".repeat(count), stem: `${count} points`, key: "•".repeat(count) });
+const fractionCard = (top: number, bottom: number, answer: Answer): Card => ({ face: { kind: "fraction", top, bottom }, answer, text: `${top}/${bottom}`, stem: `${top}/${bottom}`, key: `${top}/${bottom}` });
 function operationCard(a: number, sign: "+" | "×", b: number, shown: number): Card {
   const right = sign === "+" ? a + b : a * b;
-  return { face: { kind: "operation", a, sign, b, shown }, answer: shown === right ? 0 : 1, text: `${a} ${sign} ${b} = ${shown}`, stem: `${a} ${sign} ${b}` };
+  const text = `${a} ${sign} ${b} = ${shown}`;
+  return { face: { kind: "operation", a, sign, b, shown }, answer: shown === right ? 0 : 1, text, stem: `${a} ${sign} ${b}`, key: text };
 }
 const range = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, index) => from + index);
 const sides = (cards: readonly Card[]): [Card[], Card[]] => [cards.filter((card) => card.answer === 0), cards.filter((card) => card.answer === 1)];
@@ -139,6 +158,60 @@ export const MATHS: readonly Rule[] = [
   },
   { id: "demi", subject: "maths", level: 1, title: "Plus petit ou plus grand que ½ ?", meaning: ["plus petit que ½", "plus grand que ½"], cards: sides(fractions()) },
 ];
+
+// ---------------------------------------------------------------- the rules read from lists
+
+/** A placard of a list, as lists.ts writes it down. */
+export interface ListItem {
+  readonly key: string;
+  readonly answer: Answer;
+  readonly emoji?: string;
+  readonly word: string;
+  readonly second?: string;
+}
+
+/** A rule written down as a list (lists.ts). This file imports nothing: the page hands the lists over. */
+export interface ListSource {
+  readonly key: string;
+  readonly subject: string;
+  readonly level: Level;
+  readonly title: string;
+  readonly meaning: readonly [string, string];
+  /** What its placards show: a picture and its word, a word alone, or two words. */
+  readonly show: "image" | "word" | "pair";
+  readonly entries: readonly [readonly ListItem[], readonly ListItem[]];
+}
+
+/**
+ * The rules of the lists, as lessons play them: one rule a list, in the lists' order, each placard
+ * with its face and its plain words ("🐱 chat", "chien", "black = noir"). `lines` cuts a word that
+ * is too long for one line of a placard (lists.ts, `listLines`). A list of a subject the class does
+ * not teach is left out. A word is a placard's stem: a lesson shows a word once if it can, whatever
+ * picture or translation it is set against.
+ */
+export function listRules(lists: readonly ListSource[], lines: (word: string) => readonly string[] = (word) => [word]): Rule[] {
+  const card = (list: ListSource, item: ListItem): Card => {
+    const face: Face =
+      list.show === "pair"
+        ? { kind: "pair", top: item.word, bottom: item.second ?? "" }
+        : list.show === "image"
+          ? { kind: "picture", emoji: item.emoji ?? "", lines: lines(item.word) }
+          : { kind: "word", lines: lines(item.word) };
+    const text = list.show === "pair" ? `${item.word} = ${item.second ?? ""}` : list.show === "image" ? `${item.emoji ?? ""} ${item.word}` : item.word;
+    return { face, answer: item.answer, text, stem: item.word, key: item.key };
+  };
+  return lists.flatMap((list): Rule[] => {
+    const subject = SUBJECTS.find((one) => one.key === list.subject)?.key;
+    if (!subject) return [];
+    return [{
+      id: list.key, subject, level: list.level, title: list.title, meaning: list.meaning,
+      cards: [list.entries[0].map((item) => card(list, item)), list.entries[1].map((item) => card(list, item))],
+    }];
+  });
+}
+
+/** The rules of one subject, in the order lessons play them. */
+export const subjectRules = (subject: Subject, rules: readonly Rule[]): Rule[] => rules.filter((rule) => rule.subject === subject);
 
 /** The rules of one level, in the order lessons play them. */
 export const rulesFor = (level: Level, rules: readonly Rule[] = MATHS): Rule[] => rules.filter((rule) => rule.level === level);
@@ -616,8 +689,9 @@ export const ADJUST = { strong: 11 / 12, weak: 0.5, up: 3, down: 2 } as const;
 const whole = (value: unknown, most = Number.MAX_SAFE_INTEGER): number => (typeof value === "number" && Number.isInteger(value) && value >= 0 ? Math.min(value, most) : 0);
 
 /**
- * The class's notebook, one per device: the level chosen the first time, how many lessons were
- * finished at each level (which says the rule that comes next), and how the last ones went.
+ * A notebook of the class, one per subject and per device (the rules it is given are its
+ * subject's): the level chosen the first time, how many lessons were finished at each level (which
+ * says the rule that comes next), and how the last ones went.
  */
 export class Notebook {
   /** Null until it has been chosen: the page then asks, once. */

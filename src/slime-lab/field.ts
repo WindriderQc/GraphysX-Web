@@ -93,6 +93,22 @@ export function stoneFrame(index: number): { centre: Vec3; normal: Vec3; up: Vec
 export const LANTERN = { x: -GONG.x, z: GONG.z, post: GONG.post, radius: TARGET_RADIUS } as const;
 
 /**
+ * The four lanterns of the class's subjects (lesson.ts, `SUBJECTS`), in their order from the left:
+ * paper lanterns hanging from a line stretched between two poles, in front of the slab and above
+ * its moon stones, so that slime that misses one paints the slate. `xs` is where each hangs along
+ * the line, `rise` the height of the middle of a face above the ground under the middle of the
+ * line, `radius` the paper face slime lands on, `poles` how far to either side the poles stand:
+ * clear of the slab, of its stones and of the burrows. They are out of the hill only while a
+ * subject is being chosen. The lab has none.
+ */
+export const GARLAND = { z: -3, xs: [-1.08, -0.36, 0.36, 1.08], rise: 0.88, radius: 0.25, poles: 1.66 } as const;
+
+/** Lantern `index` of the line, hanging still: the middle of its face. */
+export function garlandCentre(index: number): Vec3 {
+  return [GARLAND.xs[index], groundHeight(0, GARLAND.z) + GARLAND.rise, GARLAND.z];
+}
+
+/**
  * The two mushrooms that ask the class's level, the first time only: a small one for the small
  * ones, a big one for the big ones, between the lantern and the slab, in the order one reads
  * them: the small one on the left. They are far enough for the pots on the bench not to hide
