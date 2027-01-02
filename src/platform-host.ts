@@ -49,6 +49,7 @@ import {
 } from "./agent-world-runtime";
 import { createAgentWorldApi } from "./agent-world-api";
 import { AgentWorldAudioLayer } from "./agent-world-audio";
+import { mountDuo } from "./duo-app";
 import { mountDecale } from "./decale-app";
 import { mountOrbitalShot } from "./orbital-shot-app";
 import { routes as orbitalRoutes, orbitalId, probeId } from "./orbital-shot-scene";
@@ -1417,10 +1418,11 @@ export class PlatformHost {
     if (this.currentMode === "play") {
       const rules = this.api.rules.get();
       const source = rules?.presentation?.sourceId;
-      if (this.api.query({ tag: "decale-pilot" }).length) {
+      const duo = this.api.query({ tag: "duo-card" }).length > 0;
+      if (duo || this.api.query({ tag: "decale-pilot" }).length) {
         this.chaseTargetId = null;
         const back = () => this.exitPlay();
-        this.playLayer = mountDecale(this.container, this, back, back, true).dispose;
+        this.playLayer = (duo ? mountDuo : mountDecale)(this.container, this, back, back, true).dispose;
         return;
       }
       const table = (Object.keys(tables) as Table[]).find(key => tableId(key) === source);

@@ -11,6 +11,7 @@ export const SHELF_SCENE_THUMBNAIL_IDS: ReadonlySet<string> = new Set([
   "archive-spline-flight",
   "archive-sky-selector",
   "archive-car-selector",
+  "archive-duo",
   "archive-decale",
   "archive-fronde",
   "archive-harbor",

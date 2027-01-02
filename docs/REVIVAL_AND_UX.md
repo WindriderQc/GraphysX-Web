@@ -235,6 +235,40 @@ the product. Playground and Dominus now have editable v2 ports; Dominus includes
 newly decoded binary-X models that the older gallery snapshot marked unsupported.
 Source presence, porting, browser qualification and deployment remain separate evidence.
 
+### ObjectLibrary memory game
+
+[Duo](https://graphysx.specialblend.ca/?app=duo) uses 18 Dominus entries
+from census 45. The collection is a grid of objects. The two-player game,
+deals, angles, card backs, names, record keeping and hints about turns
+are Web designs. The 61 original records stay in the library.
+
+At GraphysX `f4cf357bc98cfad689d7a40a07fdd2dd0dc15d25`, the document
+`Archive/bckup/BallZ2015.bckup/Media/ObjectLibrary.xml` has SHA-256
+`4bf51e84f92084e8be2b91214391bfa8839b29bceb4c942187dd73b2b04af432`.
+The [source manifest](../public/assets/ports/archive-dominus.json) gives
+the original X path, SHA-256, material counts and texture digests for
+each selected ID. The [placement table](../src/content/object-library-placements.json)
+connects the lowercased XML names to this inventory.
+
+| Board | Dominus model IDs |
+| --- | --- |
+| Au port | port_lighthouse, port_market, port_sunkship, port_windmill |
+| Au camp | camp1_tent1, tree_green04, port_cottage1, port_fishhouse, port_weathervain, tree_dead02 |
+| Au village | port_inn01, port_crateshed, camp1_tent2, port_hut, port_house01, port_shipyard, port_const1, port_pub1 |
+
+`src/duo-scene.ts` uses the registered assets and the gallery color key
+for cutouts. It places two copies per model on a four-unit XY grid.
+Each uses a 2.38-unit fit and 22° pitch. The second yaw adds 67° to the
+first. The exported document contains the layout and local duel tags.
+`src/duo-app.ts` projects controls over the live models. A match compares
+resolved model URLs independently of labels. The second player takes
+over after a 1.4-second miss. The Studio starts a new round with the saved
+arrangement and keeps the game record separate.
+
+`test/duo.test.mjs` checks every binding, stored layout, tie and handoff.
+`scripts/smoke-duo.mjs` exercises the game through the shelf, including
+keyboard, touch, solo records, duel, edited saves, restart and import.
+
 ### Common Room push puzzles
 
 [Décale](https://graphysx.specialblend.ca/?app=decale) reuses the open
