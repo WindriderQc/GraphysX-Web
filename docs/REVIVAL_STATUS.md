@@ -345,6 +345,13 @@ neuf groupes de matériaux, ainsi que les images wood.jpg et Slide3.png du terra
 Le modèle visible de l’ascenseur suit son déplacement physique.
 [Sources, adaptations et reproduction](STOCKROOM_SCENES_REVIVAL.md).
 
+## Tour arcade
+
+[Les trois coupes](https://graphysx.specialblend.ca/?app=arcade) réunissent
+21 épreuves dans sept jeux Web. Les records existants comptent. Dans Rebond,
+le record d’échange ne prouvait aucune victoire. L’écart de buts est désormais
+conservé après une victoire solo hors Studio. Voir [les objectifs](REVIVAL_AND_UX.md).
+
 ## Three.js Playground · Sillage
 
 [Sillage](https://graphysx.specialblend.ca/?app=sillage) propose trois vols de difficulté croissante.
