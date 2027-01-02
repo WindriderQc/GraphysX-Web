@@ -316,6 +316,19 @@ neuf groupes de matériaux, ainsi que les images wood.jpg et Slide3.png du terra
 Le modèle visible de l’ascenseur suit son déplacement physique.
 [Sources, adaptations et reproduction](STOCKROOM_SCENES_REVIVAL.md).
 
+## Common Room · Décale
+
+[Décale](https://graphysx.specialblend.ca/?app=decale) reprend les 25 cases
+du sol de la salle TV3D. Le robot bleu pousse une caisse à la fois vers
+les cercles verts. Les dix tableaux se résolvent en 2 à 41 pas au minimum.
+L’indice recherche le plus court chemin depuis la position actuelle.
+Le joueur peut annuler ses coups et améliorer son record sur chaque tableau.
+
+Dans le Studio, déplacer un groupe de pièces de 5 unités sur X ou Z décale
+son emplacement d’une case. Tester une variante modifiée laisse les records
+du jeu intacts. Les règles et les dix configurations sont des créations Web.
+La salle et le ciel restent accessibles dans les Archives.
+
 ## Voie Lactée · Fronde
 
 Dans [Fronde](https://graphysx.specialblend.ca/?app=fronde), règle l’angle

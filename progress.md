@@ -6163,6 +6163,17 @@ collision, missed shots, pause, records and touch layouts.
 - The throwaway microphone trial is gone.
 - Emulated tracked hands showed that the grips gesture did nothing: closing fingers counted as a spread and barred it. Wrists and arms are now told apart continuously. Not tried in the headset: how leaning feels.
 
+## 2027-01-02 · Décale
+
+Built ten Web push puzzles over the original fifty floor triangles of
+Common Room. See REVIVAL_AND_UX for geometry and custody. Tested shortest
+paths of 2 to 41 steps, undo, dead ends and edited Studio replays. Moving a
+target in Studio reduces the first route to one step after a browser restart.
+Chromium dropped the click after a swipe despite delivering touchend.
+The panel now commits a tap once on release inside the same button.
+The phone journey covers single taps, undo and swipe followed by tap.
+Physical touchscreen acceptance remains open.
+
 ## 2027-01-02 — What Nestor shows and asks, in the headset
 
 - His newest picture stands over him in the station. A command that waits for a yes comes within the finger's reach, in full, over as many pages as it needs.
