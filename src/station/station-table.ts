@@ -4,8 +4,8 @@
  *
  * - The dock: a number, the decisions waiting for you, and its arm at work or at rest.
  * - The station: the three machines, their halos, how many reactors are lit, failed jobs.
- * - The house: its walls and most pressing lanterns once it is read. The city, and the house until then:
- *   their places, « pas encore construite », with nothing invented.
+ * - The house: its walls, and its most pressing lanterns once it is read; until then it is grey and says
+ *   that it is being read, or that Core did not give it. The city: its place, « à venir », nothing invented.
  * - The ribbon along the front edge: at most seven decisions, verb, object, age, in Core's order
  *   (it is the sas: the same list).
  * Simplified models, not the scenes; a handful of draw calls. It lights up, model by model, with
@@ -24,8 +24,14 @@ export type TableReadings = {
   station: { halos: (string | null)[]; reactorsLit: number; reactors: number; failed: number | null; demo: boolean };
   /** The house on the Earth: null while nothing was read. The lanterns' colours, the most pressing first. */
   house: { words: string; stale: boolean; lanterns: string[] } | null;
+  /** What to say of a house that was not read. It is built: 2 January 2027, it was taken for unbuilt. */
+  houseUnread: string;
   ribbon: RibbonEntry[];
 };
+
+/** The house's walls and floor: warm once read, grey before, or when the reading is old. */
+const HOUSE_READ = { wall: "#e6dccb", floor: "#8a5f3c" };
+const HOUSE_UNREAD = { wall: "#6d7688", floor: "#454c5a" };
 
 /** In the seat's frame (the rig at home, facing −z): the table's height, distance and width. */
 export const TABLE_HEIGHT = -0.42;
@@ -170,21 +176,16 @@ export function createStationTable(): StationTable {
   stationNumber.mesh.position.set(0, 0.14, 0);
   stationModel.body.add(stationNumber.mesh);
 
-  // The house and the city: their places, announced, nothing invented.
-  let sketch: Mesh | null = null;
-  for (const id of ["house", "city"] as const) {
-    const model = models.get(id) as Model;
-    const shape = new Mesh(id === "house" ? keep(new OctahedronGeometry(0.045, 0)) : keep(new BoxGeometry(0.09, 0.07, 0.09)), futureMaterial);
-    shape.position.y = 0.06;
-    model.body.add(shape);
-    if (id === "house") sketch = shape;
-  }
-  // The house once it is read: roof off, as over home, with its three most pressing lanterns.
+  // The city: its place, announced, nothing invented.
+  const cityShape = new Mesh(keep(new BoxGeometry(0.09, 0.07, 0.09)), futureMaterial);
+  cityShape.position.y = 0.06;
+  (models.get("city") as Model).body.add(cityShape);
+  // The house: roof off, as over home, with its three most pressing lanterns once it is read.
   const houseModel = models.get("house") as Model;
   const houseBody = new Group();
-  houseBody.visible = false;
-  const houseWall = own(new MeshBasicMaterial({ color: "#8d99b0" }));
-  const houseFloor = new Mesh(keep(new BoxGeometry(0.13, 0.008, 0.1)), own(new MeshBasicMaterial({ color: "#6b5644" })));
+  const houseWall = own(new MeshLambertMaterial({ color: HOUSE_UNREAD.wall }));
+  const houseGround = own(new MeshLambertMaterial({ color: HOUSE_UNREAD.floor }));
+  const houseFloor = new Mesh(keep(new BoxGeometry(0.13, 0.008, 0.1)), houseGround);
   houseFloor.position.y = 0.02;
   houseBody.add(houseFloor);
   for (const [x, z, w, d] of [[0, -0.05, 0.134, 0.005], [-0.065, 0, 0.005, 0.1], [0.065, 0, 0.005, 0.1], [-0.042, 0.05, 0.05, 0.005], [0.042, 0.05, 0.05, 0.005], [0, -0.015, 0.004, 0.07]] as const) {
@@ -292,15 +293,16 @@ export function createStationTable(): StationTable {
       const jobs = station.failed === null ? "tâches non lues" : station.failed === 0 ? "aucune tâche en échec" : `${station.failed} tâche${station.failed > 1 ? "s" : ""} en échec`;
       plateText(stationModel, `${station.demo ? "Démo · " : ""}${jobs}`, station.failed ? "#ff9aa8" : "#9fb0cc");
       const { house } = next;
-      houseBody.visible = !!house;
-      if (sketch) sketch.visible = !house;
+      const look = house && !house.stale ? HOUSE_READ : HOUSE_UNREAD;
+      houseWall.color.set(look.wall);
+      houseGround.color.set(look.floor);
       houseLanterns.forEach((lantern, index) => {
         const colour = house?.lanterns[index];
         lantern.visible = !!colour;
         if (colour) (lantern.material as MeshBasicMaterial).color.set(colour);
       });
-      plateText(houseModel, house ? house.words : "pas encore construite", house && !house.stale ? "#9fb0cc" : grey);
-      plateText(models.get("city") as Model, "pas encore construite", grey);
+      plateText(houseModel, house ? house.words : next.houseUnread, house && !house.stale ? "#9fb0cc" : grey);
+      plateText(models.get("city") as Model, "à venir", grey);
       ribbonEntries = next.ribbon.slice(0, RIBBON_ROWS);
       paintPlane(ribbon, (context, width, height) => {
         context.fillStyle = "rgba(4, 9, 20, 0.86)";
@@ -358,7 +360,7 @@ export function createStationTable(): StationTable {
       const list: TableTarget[] = [];
       for (const model of models.values()) {
         if (!model.root.visible) continue;
-        list.push({ id: `table:${model.id}`, kind: "model", name: `${model.name}${model.id === "city" || (model.id === "house" && !readings?.house) ? " · pas encore construite" : ""}`,
+        list.push({ id: `table:${model.id}`, kind: "model", name: `${model.name}${model.id === "city" ? " · à venir" : model.id === "house" && !readings?.house ? ` · ${readings?.houseUnread ?? "lecture en cours"}` : ""}`,
           position: model.root.localToWorld(new Vector3(0, 0.08, 0)), size: 0.12 * MODEL_SCALE * (1 + model.liftAmount) });
       }
       if (ribbon.mesh.visible) {
