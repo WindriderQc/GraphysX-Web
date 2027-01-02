@@ -6190,3 +6190,8 @@ Physical touchscreen acceptance remains open.
 
 - Added a separate five-goal Web match on the preserved Unity mesh. Solo and two local players share the same fixed-step simulation. Play with arrows, A/D or Q/D, or drag on each half.
 - Checked the source conversion and atlas, played through the games shelf, then changed J1 X in Studio, saved, exported, closed Chromium, played the saved duel and imported the document again. Touch at 320, 390 and 844 pixels is emulated. Physical two-player touch remains open.
+
+## 2027-01-02 · Sillage in Three.js Playground
+
+- Added three flights alongside the original orbit. Steer with arrows or a drag, hold Shift or Turbo, and line up the cross with the next ring. The game reads the saved gate positions on each Studio replay.
+- Checked the source manifest and original assets using LF blobs. Flew all three routes, lost a run, exercised pause and boost, and tested a cold Studio replay and reimport after moving the first ring to X −8. Two simultaneous touches were emulated at 320, 390 and 844 pixels. Physical phone testing remains open.

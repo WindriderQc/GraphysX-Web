@@ -77,7 +77,8 @@
       "exactRuntimeAssets": 9,
       "discovered": [
         "Original planet X updates were commented out; the new X controls are explicitly optional adaptations.",
-        "SceneSubject was imported but commented out of the source composition, so it is not added as a recovered object."
+        "SceneSubject was imported but commented out of the source composition, so it is not added as a recovered object.",
+        "Sillage reuses the aircraft GLB, asteroid sky and Earth texture for three original Web gate courses with Studio replay. The source demonstration still flies the radius-five orbit."
       ],
       "remaining": [
         "Historical pixel-for-pixel rendering is not certified; modern lighting and colour management are disclosed."
@@ -85,6 +86,8 @@
       "verification": [
         "test/archive-revivals.test.mjs",
         "scripts/smoke-revival-playground.mjs",
+        "scripts/smoke-sillage.mjs",
+        "test/sillage.test.mjs",
         "scripts/smoke-revival-lifecycle.mjs"
       ]
     },

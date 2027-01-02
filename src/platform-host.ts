@@ -49,6 +49,7 @@ import {
 } from "./agent-world-runtime";
 import { createAgentWorldApi } from "./agent-world-api";
 import { AgentWorldAudioLayer } from "./agent-world-audio";
+import { mountSillage } from "./sillage-app";
 import { mountRebond } from "./rebond-app";
 import { mountDuo } from "./duo-app";
 import { mountDecale } from "./decale-app";
@@ -1419,12 +1420,13 @@ export class PlatformHost {
     if (this.currentMode === "play") {
       const rules = this.api.rules.get();
       const source = rules?.presentation?.sourceId;
+      const sillage = this.api.query({ tag: "sillage-plane" }).length > 0;
       const rebond = this.api.query({ tag: "rebond-puck" }).length > 0;
       const duo = this.api.query({ tag: "duo-card" }).length > 0;
-      if (rebond || duo || this.api.query({ tag: "decale-pilot" }).length) {
+      if (sillage || rebond || duo || this.api.query({ tag: "decale-pilot" }).length) {
         this.chaseTargetId = null;
         const back = () => this.exitPlay();
-        this.playLayer = (rebond ? mountRebond : duo ? mountDuo : mountDecale)(this.container, this, back, back, true).dispose;
+        this.playLayer = (sillage ? mountSillage : rebond ? mountRebond : duo ? mountDuo : mountDecale)(this.container, this, back, back, true).dispose;
         return;
       }
       const table = (Object.keys(tables) as Table[]).find(key => tableId(key) === source);
