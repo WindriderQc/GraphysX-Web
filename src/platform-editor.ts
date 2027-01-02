@@ -1040,7 +1040,7 @@ export class PlatformEditor {
     this.pauseButton.setAttribute("aria-pressed", String(paused));
     this.syncDocumentStatus(false);
     if (this.namedScene?.definition?.id !== state?.world.id) this.namedScene = null;
-    if (this.experience === "simple") this.simpleStudio?.update({ world: state, selectedId: this.selectedId, savedName: this.namedScene?.name ?? null, dirty: this.dirty, notice: this.toolbarNotice, mode: this.gizmo.getMode(), canTest: Boolean(this.deps.onPlay && (this.deps.api.rules.get()?.hunt || this.deps.api.rules.get()?.presentation || state?.entities.some(entity => entity.tags.includes("decale-pilot")))) }, inspector);
+    if (this.experience === "simple") this.simpleStudio?.update({ world: state, selectedId: this.selectedId, savedName: this.namedScene?.name ?? null, dirty: this.dirty, notice: this.toolbarNotice, mode: this.gizmo.getMode(), canTest: Boolean(this.deps.onPlay && (this.deps.api.rules.get()?.hunt || this.deps.api.rules.get()?.presentation || state?.entities.some(entity => entity.tags.includes("decale-pilot") || entity.tags.includes("duo-card")))) }, inspector);
     this.readout.textContent = this.selectedId
       ? `${this.selectedId} · ${this.gizmo.getMode()} · rev ${state?.revision ?? 0}`
       : `${entities.length} entities · rev ${state?.revision ?? 0} · click to select`;

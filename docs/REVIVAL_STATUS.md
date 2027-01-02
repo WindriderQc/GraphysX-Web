@@ -325,6 +325,19 @@ neuf groupes de matériaux, ainsi que les images wood.jpg et Slide3.png du terra
 Le modèle visible de l’ascenseur suit son déplacement physique.
 [Sources, adaptations et reproduction](STOCKROOM_SCENES_REVIVAL.md).
 
+## ObjectLibrary · Duo
+
+[Duo](https://graphysx.specialblend.ca/?app=duo) réunit 18 modèles
+Dominus de la grille ObjectLibrary. Les trois plateaux proposent quatre,
+six puis huit paires. Chaque carte présente un objet sous un angle
+différent de son double. Le mélange et les règles sont des créations Web.
+
+En solo, le record compte les essais. À deux sur le même écran, le joueur
+qui trouve une paire marque un point et garde la main. Le Studio conserve
+la disposition des modèles et le mode de jeu. Renommer une carte ne change
+pas la paire, qui dépend de la ressource 3D. Les tests Studio laissent
+les records intacts. La bibliothèque historique garde son accès séparé.
+
 ## Common Room · Décale
 
 [Décale](https://graphysx.specialblend.ca/?app=decale) reprend les 25 cases
