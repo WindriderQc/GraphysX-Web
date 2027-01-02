@@ -264,11 +264,11 @@ Contrôles liés : [smoke-cubz-menu.mjs](../scripts/smoke-cubz-menu.mjs), [smoke
 
 Source : 3. Implemented legacy scene classes and modes, ligne 79 du recensement. État daté : `PARTIAL`.
 
-**Aujourd’hui : destination actuelle, avec limites explicites.** FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas. Pipe Loop restitue les 14 portes du prototype Web. Le soleil de CubX ouvre le biplan dans le Studio avec la caméra de poursuite Atmel. À la vitesse 1000, TV3D rejoint le nouvel offset dès le premier appel sur les seize poses observées. Deux courses Web font survoler les tremplins de terrain.dbo et les crêtes de RecTrack5.dds avec 10 et 13 portes. Les parcours sont éditables et rejouables depuis le Studio.
+**Aujourd’hui : destination actuelle, avec limites explicites.** FlightX offre vol libre, portes, chrono et tours ; les pistes actuelles restent distinctes de la composition C++. La visite source reproduit les rotations combinées mesurées dans TV3D en un et soixante pas. Pipe Loop restitue les 14 portes du prototype Web. Le soleil de CubX et Piloter · Atmel ouvrent le biplan dans le Studio avec la caméra de poursuite Atmel. Les deux poses C++ et le vol Atmel appliquent les 10 unités/s déduites de MoveRelative et de l’échelle 1/100. La visite guidée conserve 18 unités/s. Le piqué accentué est disponible au toucher. À la vitesse 1000, TV3D rejoint le nouvel offset dès le premier appel sur les seize poses observées. Deux courses Web font survoler les tremplins de terrain.dbo et les crêtes de RecTrack5.dds avec 10 et 13 portes. Les parcours sont éditables et rejouables depuis le Studio.
 
 - Accueil → Archives → FlightX — [?app=flightx](https://graphysx.specialblend.ca/?app=flightx) ; [branchement](../src/main.ts).
 
-À poursuivre : Tracés C++ non attestés, pilotage et réception humaine des modes. Le cadrage mobile éloigne la caméra le long du même axe.
+À poursuivre : Tracés C++ non attestés, pilotage et réception humaine des modes. Le cadrage mobile éloigne la caméra le long du même axe. Mesurer directement le déplacement du maillage TV3D aux deux échelles sur un appareil Direct3D 9 fonctionnel.
 
 Implémentation / données : [src/flightx-app.ts](../src/flightx-app.ts), [src/flightx-courses.ts](../src/flightx-courses.ts), [src/pipe-loop.ts](../src/pipe-loop.ts), [src/flightx-revival.ts](../src/flightx-revival.ts), [src/archive-workbench.ts](../src/archive-workbench.ts), [src/cubx-atmel-app.ts](../src/cubx-atmel-app.ts), [src/flightx-landscapes.ts](../src/flightx-landscapes.ts), [src/flightx-records.ts](../src/flightx-records.ts).
 
